@@ -91,7 +91,7 @@ static void
 check_span(const char *what, Span *s, Span *expected)
 {
   check(what, s && expected && span_eq(s, expected));
-  free(s); free(expected);
+  meos_free(s); meos_free(expected);
 }
 
 /* A box that must equal the box of a text */
@@ -100,7 +100,7 @@ check_box(const char *what, TBox *box, const char *expected)
 {
   TBox *exp = tbox_in(expected);
   check(what, box && exp && tbox_eq(box, exp));
-  free(box); free(exp);
+  meos_free(box); meos_free(exp);
 }
 
 /* An array of boxes that must equal the boxes of the texts */
@@ -113,10 +113,10 @@ check_boxes(const char *what, TBox *boxes, int count, const char **expected,
   {
     TBox *exp = tbox_in(expected[i]);
     ok = exp && tbox_eq(&boxes[i], exp);
-    free(exp);
+    meos_free(exp);
   }
   check(what, ok);
-  free(boxes);
+  meos_free(boxes);
 }
 
 /* Two arrays of boxes that must be equal */
@@ -128,7 +128,7 @@ check_same_boxes(const char *what, TBox *boxes1, int count1, TBox *boxes2,
   for (int i = 0; ok && i < count1; i++)
     ok = tbox_eq(&boxes1[i], &boxes2[i]);
   check(what, ok);
-  free(boxes1); free(boxes2);
+  meos_free(boxes1); meos_free(boxes2);
 }
 
 /* An array of bins that must equal the spans of the texts */
@@ -142,10 +142,10 @@ check_bins(const char *what, Span *bins, const int *count,
   {
     Span *exp = in(expected[i]);
     ok = exp && span_eq(&bins[i], exp);
-    free(exp);
+    meos_free(exp);
   }
   check(what, ok);
-  free(bins);
+  meos_free(bins);
 }
 
 /* The fragments of a split and their bins, which the caller owns, freed as
@@ -154,9 +154,9 @@ static void
 free_frags(Temporal **frags, int count, void *bins)
 {
   for (int i = 0; frags && i < count; i++)
-    free(frags[i]);
-  free(frags);
-  free(bins);
+    meos_free(frags[i]);
+  meos_free(frags);
+  meos_free(bins);
 }
 
 /* A call that must be refused with a given error */
@@ -182,7 +182,7 @@ int main(void)
     "[22, 24)", "[24, 26)"};
   check_bins("intspan_bins([15, 25], 2, 0)",
     intspan_bins(s, 2, 0, true, &count), &count, intspan_in, intbins, 6);
-  free(s);
+  meos_free(s);
   s = bigintspan_in("[5000000000, 5000000010]");
   const char *bigintbins[] = {"[4999999997, 5000000001)",
     "[5000000001, 5000000005)", "[5000000005, 5000000009)",
@@ -190,14 +190,14 @@ int main(void)
   check_bins("bigintspan_bins([5000000000, 5000000010], 4, 5000000001)",
     bigintspan_bins(s, 4, 5000000001, true, &count), &count, bigintspan_in,
     bigintbins, 4);
-  free(s);
+  meos_free(s);
   s = floatspan_in("(1, 10)");
   const char *floatbins[] = {"[-1, 1.5)", "[1.5, 4)", "[4, 6.5)", "[6.5, 9)",
     "[9, 11.5)"};
   check_bins("floatspan_bins((1, 10), 2.5, 1.5)",
     floatspan_bins(s, 2.5, 1.5, true, &count), &count, floatspan_in,
     floatbins, 5);
-  free(s);
+  meos_free(s);
   Interval *binsize = interval_in("1 week", -1);
   s = datespan_in("[2001-01-01, 2001-01-10]");
   const char *datebins[] = {"[2001-01-01, 2001-01-08)",
@@ -205,42 +205,42 @@ int main(void)
   check_bins("datespan_bins([2001-01-01, 2001-01-10], 1 week, 2001-01-01)",
     datespan_bins(s, binsize, date_in("2001-01-01"), true, &count), &count,
     datespan_in, datebins, 2);
-  free(s);
+  meos_free(s);
   s = tstzspan_in("[2001-01-01, 2001-01-10]");
   const char *tstzbins[] = {"[2001-01-01, 2001-01-08)",
     "[2001-01-08, 2001-01-15)"};
   check_bins("tstzspan_bins([2001-01-01, 2001-01-10], 1 week, 2001-01-01)",
     tstzspan_bins(s, binsize, timestamptz_in("2001-01-01", -1), true, &count),
     &count, tstzspan_in, tstzbins, 2);
-  free(s);
+  meos_free(s);
 
   SpanSet *ss = intspanset_in("{[1, 10]}");
   const char *intssbins[] = {"[1, 2)", "[2, 4)", "[4, 6)", "[6, 8)",
     "[8, 10)", "[10, 11)"};
   check_bins("intspanset_bins({[1, 10]}, 2, 0)",
     intspanset_bins(ss, 2, 0, true, &count), &count, intspan_in, intssbins, 6);
-  free(ss);
+  meos_free(ss);
   ss = bigintspanset_in("{[1, 10]}");
   const char *bigintssbins[] = {"[1, 3)", "[3, 5)", "[5, 7)", "[7, 9)",
     "[9, 11)"};
   check_bins("bigintspanset_bins({[1, 10]}, 2, 1)",
     bigintspanset_bins(ss, 2, 1, true, &count), &count, bigintspan_in,
     bigintssbins, 5);
-  free(ss);
+  meos_free(ss);
   ss = floatspanset_in("{(1, 10)}");
   const char *floatssbins[] = {"(1, 1.5)", "[1.5, 4)", "[4, 6.5)", "[6.5, 9)",
     "[9, 10)"};
   check_bins("floatspanset_bins({(1, 10)}, 2.5, 1.5)",
     floatspanset_bins(ss, 2.5, 1.5, true, &count), &count, floatspan_in,
     floatssbins, 5);
-  free(ss);
+  meos_free(ss);
   ss = datespanset_in("{[2001-01-01, 2001-01-10]}");
   const char *datessbins[] = {"[2001-01-01, 2001-01-08)",
     "[2001-01-08, 2001-01-11)"};
   check_bins("datespanset_bins({[2001-01-01, 2001-01-10]}, 1 week, "
     "2020-06-15)", datespanset_bins(ss, binsize, date_in("2020-06-15"), true,
     &count), &count, datespan_in, datessbins, 2);
-  free(ss);
+  meos_free(ss);
   ss = tstzspanset_in("{[2001-01-01, 2001-01-10]}");
   const char *tstzssbins[] = {"[2001-01-01, 2001-01-08)",
     "[2001-01-08, 2001-01-10]"};
@@ -248,8 +248,8 @@ int main(void)
     "2001-01-01)", tstzspanset_bins(ss, binsize,
     timestamptz_in("2001-01-01", -1), true, &count), &count, tstzspan_in,
     tstzssbins, 2);
-  free(ss);
-  free(binsize);
+  meos_free(ss);
+  meos_free(binsize);
 
   /* The answers of the SQL functions, from 025_temporal_tile.sql */
   check_span("intspan_get_bin(3, 2, 0)", intspan_get_bin(3, 2, 0),
@@ -286,7 +286,7 @@ int main(void)
         int start = int_get_bin(v, size, orig);
         ok = s && intspan_lower(s) == start &&
           intspan_upper(s) == start + size && contains_span_int(s, v);
-        free(s);
+        meos_free(s);
       }
   check("intspan_get_bin starts at int_get_bin and contains the value", ok);
   ok = true;
@@ -296,7 +296,7 @@ int main(void)
     double start = float_get_bin(v, 1.5, 0.25);
     ok = s && floatspan_lower(s) == start && floatspan_upper(s) ==
       start + 1.5 && contains_span_float(s, v);
-    free(s);
+    meos_free(s);
   }
   check("floatspan_get_bin starts at float_get_bin and contains the value",
     ok);
@@ -322,7 +322,7 @@ int main(void)
   check("tbox_get_value_time_tile is made of the bins",
     xspan && tspan && xbin && tbin && span_eq(xspan, xbin) &&
     span_eq(tspan, tbin));
-  free(tile); free(xspan); free(tspan); free(xbin); free(tbin);
+  meos_free(tile); meos_free(xspan); meos_free(tspan); meos_free(xbin); meos_free(tbin);
 
   /* The time tiles of a box of any number type, the float and time ones
    * from 025_temporal_tile.sql */
@@ -424,7 +424,7 @@ int main(void)
   /* A positive size still answers the value tiles */
   boxes = tintbox_value_tiles(intbox, 2, 0, true, &count1);
   check("tintbox_value_tiles, size 2", boxes && count1 > 0);
-  free(boxes);
+  meos_free(boxes);
 
   /* The bins, boxes and splits of a temporal number and the time bins of a
    * span refuse a size that is not positive and a missing duration */
@@ -479,25 +479,25 @@ int main(void)
   /* A positive size still answers, a float one below one included */
   Span *vbins = tint_value_bins(tint1, 2, 0, true, &count1);
   check("tint_value_bins, size 2", vbins && count1 > 0);
-  free(vbins);
+  meos_free(vbins);
   TBox *vboxes = tfloat_value_boxes(tfloat1, 0.5, 0.0, true, &count1);
   check("tfloat_value_boxes, size 0.5", vboxes && count1 > 0);
-  free(vboxes);
+  meos_free(vboxes);
   Temporal *tfloatinst = tfloat_in("3.2@2001-01-01");
   double *split_fbins = NULL;
   Temporal **split_frags = tfloat_value_split(tfloatinst, 0.5, 0.0, true,
     &split_fbins, &count1);
   check("tfloat_value_split, size 0.5", split_frags && count1 > 0);
   for (int i = 0; split_frags && i < count1; i++)
-    free(split_frags[i]);
-  free(split_frags); free(split_fbins);
+    meos_free(split_frags[i]);
+  meos_free(split_frags); meos_free(split_fbins);
   split_fbins = NULL;
   split_frags = tfloat_value_time_split(tfloatinst, 0.5, day, 0.0, torig, true,
     &split_fbins, &split_tbins, &count1);
   check("tfloat_value_time_split, size 0.5", split_frags && count1 > 0);
   for (int i = 0; split_frags && i < count1; i++)
-    free(split_frags[i]);
-  free(split_frags); free(split_fbins); free(split_tbins);
+    meos_free(split_frags[i]);
+  meos_free(split_frags); meos_free(split_fbins); meos_free(split_tbins);
 
   /* The functions tiling and boxing by value and time together take both
    * sizes, so a value size of 0 and a missing duration are refused */
@@ -541,19 +541,19 @@ int main(void)
    * grid of its dimension */
   boxes = tintbox_value_time_tiles(intbox, 2, day, 0, sep1, true, &count1);
   check("tintbox_value_time_tiles, size 2 and 1 day", boxes && count1 > 0);
-  free(boxes);
+  meos_free(boxes);
   vboxes = tfloat_value_time_boxes(tfloat1, 2.0, day, 0.0, torig, true,
     &count1);
   check("tfloat_value_time_boxes, size 2 and 1 day", vboxes && count1 > 0);
-  free(vboxes);
+  meos_free(vboxes);
   boxes = tintbox_value_tiles(intbox, 2, 0, true, &count1);
   check("tintbox_value_tiles, size 2", boxes && count1 > 0);
-  free(boxes);
+  meos_free(boxes);
   boxes = tintbox_time_tiles(intbox, day, sep1, true, &count1);
   check("tintbox_time_tiles, 1 day", boxes && count1 > 0);
-  free(boxes);
-  free(tint1); free(tbigint1); free(tfloat1); free(tfloatinst);
-  free(tstzspan1); free(datespan1); free(tstzspanset1); free(datespanset1);
+  meos_free(boxes);
+  meos_free(tint1); meos_free(tbigint1); meos_free(tfloat1); meos_free(tfloatinst);
+  meos_free(tstzspan1); meos_free(datespan1); meos_free(tstzspanset1); meos_free(datespanset1);
 
   /* A size that is not positive and a span of another type are refused by
    * the bins functions */
@@ -562,12 +562,12 @@ int main(void)
     intspan_bins(s, -2, 0, true, &count), MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tstzspan_bins, intspan",
     tstzspan_bins(s, week, torig, true, &count), MEOS_ERR_INVALID_ARG_TYPE);
-  free(s);
+  meos_free(s);
   ss = datespanset_in("{[2001-01-01, 2001-01-10]}");
   check_refused("datespanset_bins, duration 0",
     datespanset_bins(ss, zero, date_in("2001-01-01"), true, &count),
     MEOS_ERR_INVALID_ARG_VALUE);
-  free(ss);
+  meos_free(ss);
 
   /* A bin outside the range of the type is refused */
   check_refused("intspan_get_bin, bin past the greatest integer",
@@ -622,7 +622,7 @@ int main(void)
   frags = tfloat_value_time_split(tfseq, 2.0, day, 0.0, sep1, true, &fbins,
     &tbins, &nsplit);
   check("tfloat_value_time_split, linear sequence", frags && nsplit > 0);
-  free(tbins);
+  meos_free(tbins);
   free_frags(frags, nsplit, fbins);
   /* Each fragment of a linear sequence split by value and time is cut on the
    * segments of the sequence, so the fragments merge back into it */
@@ -636,14 +636,14 @@ int main(void)
   Temporal *merged = frags ? temporal_merge_array(frags, nsplit) : NULL;
   check("tfloat_value_time_split, fragments merging back into the sequence",
     merged && temporal_eq(merged, tfcut));
-  free(merged); free(tbins);
+  meos_free(merged); meos_free(tbins);
   free_frags(frags, nsplit, fbins);
-  free(tfcut); free(fivemin);
-  free(tfseq); free(tfstep); free(tiseq); free(tbseq); free(tfss);
+  meos_free(tfcut); meos_free(fivemin);
+  meos_free(tfseq); meos_free(tfstep); meos_free(tiseq); meos_free(tbseq); meos_free(tfss);
 
-  free(week); free(hour); free(zero);
-  free(day);
-  free(intbox); free(bigintbox); free(floatbox); free(timebox);
+  meos_free(week); meos_free(hour); meos_free(zero);
+  meos_free(day);
+  meos_free(intbox); meos_free(bigintbox); meos_free(floatbox); meos_free(timebox);
   meos_finalize();
 
   printf("%d check(s) failed\n", failures);

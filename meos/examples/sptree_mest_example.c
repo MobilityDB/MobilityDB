@@ -110,7 +110,7 @@ epoch_2020(void)
   TInstant *e = (TInstant *) tgeompoint_in(
     "SRID=25832;POINT(0 0)@2020-01-01 00:00:00+00");
   TimestampTz t0 = e->t;
-  free(e);
+  meos_free(e);
   return t0;
 }
 
@@ -263,7 +263,7 @@ run_kind(SPTreeKind kind, const char *kindname)
       if (truth[i])
         truth_count++;
     }
-    free(pboxes);
+    meos_free(pboxes);
     total_truth += truth_count;
 
     /* Single-box filter: the probe's single MBR */
@@ -397,12 +397,12 @@ run_kind(SPTreeKind kind, const char *kindname)
   sptree_free(degenerate);
   sptree_free(single);
   for (int q = 0; q < NUM_QUERIES; q++)
-    free(probes[q]);
+    meos_free(probes[q]);
   free(probes);
   for (int i = 0; i < NUM_TRIPS; i++)
   {
-    free(trip_boxes[i]);
-    free(trips[i]);
+    meos_free(trip_boxes[i]);
+    meos_free(trips[i]);
   }
   free(trip_boxes);
   free(trip_nboxes);

@@ -123,7 +123,7 @@ int main(void)
   Pcpoint *pt2 = pcpoint_from_hexwkb(hex1);
   char *hex2 = pt2 ? pcpoint_as_hexwkb(pt2, 0, &size_out) : NULL;
   assert(hex2 && strcmp(hex1, hex2) == 0);
-  free(pt); free(pt2); free(hex1); free(hex2);
+  meos_free(pt); meos_free(pt2); meos_free(hex1); meos_free(hex2);
 
   /* So does a pcpatch */
   Pcpatch *pa = pcpatch_from_hexwkb(PCPATCH_HEX);
@@ -135,7 +135,7 @@ int main(void)
   Pcpatch *pa2 = pcpatch_from_hexwkb(hex1);
   hex2 = pa2 ? pcpatch_as_hexwkb(pa2, 0, &size_out) : NULL;
   assert(hex2 && strcmp(hex1, hex2) == 0);
-  free(pa); free(pa2); free(hex1); free(hex2);
+  meos_free(pa); meos_free(pa2); meos_free(hex1); meos_free(hex2);
 
   /* A spatiotemporal value is written with no decimal digits */
   Temporal *temp = tgeompoint_in(
@@ -145,13 +145,13 @@ int main(void)
   printf("temporal_out(temp, 0): %s, errno %d\n", str ? str : "NULL",
     meos_errno());
   assert(str && meos_errno() == 0);
-  free(str);
+  meos_free(str);
   str = temporal_out(temp, -1, &size_out);
   printf("temporal_out(temp, -1): %s, errno %d\n", str ? "a value" : "NULL",
     meos_errno());
   assert(str == NULL && meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  free(temp);
+  meos_free(temp);
 
   /* A pose is rounded to no decimal digits */
   Pose *pose = pose_in("Pose(Point(1.25 2.75),0.5)");
@@ -161,7 +161,7 @@ int main(void)
   printf("pose_round(pose, 0): %s, errno %d\n", str ? str : "NULL",
     meos_errno());
   assert(rounded && meos_errno() == 0);
-  free(str); free(rounded);
+  meos_free(str); meos_free(rounded);
   rounded = pose_round(pose, -1);
   printf("pose_round(pose, -1): %s, errno %d\n", rounded ? "a value" : "NULL",
     meos_errno());
@@ -179,7 +179,7 @@ int main(void)
     meos_errno());
   assert(str == NULL && meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  free(pose);
+  meos_free(pose);
 
   /* So is a geodetic pose written in GeoPose */
   Pose *gpose = pose_in("Geodpose(Point(1 1),0.5)");
@@ -189,7 +189,7 @@ int main(void)
     meos_errno());
   assert(str == NULL && meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  free(gpose);
+  meos_free(gpose);
 
   /* So is a circular buffer */
   Cbuffer *cb = cbuffer_in("Cbuffer(Point(1 1),0.5)");
@@ -199,7 +199,7 @@ int main(void)
     meos_errno());
   assert(str == NULL && meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  free(cb);
+  meos_free(cb);
 
   /* A geometry is written with no decimal digits, and a negative count is
    * refused */
@@ -209,7 +209,7 @@ int main(void)
   printf("geo_as_text(gs, 0): %s, errno %d\n", str ? str : "NULL",
     meos_errno());
   assert(str && meos_errno() == 0);
-  free(str);
+  meos_free(str);
   str = geo_as_text(gs, -1, &size_out);
   printf("geo_as_text(gs, -1): %s, errno %d\n", str ? "a value" : "NULL",
     meos_errno());
@@ -220,7 +220,7 @@ int main(void)
     str ? "a value" : "NULL", meos_errno());
   assert(str == NULL && meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  free(gs);
+  meos_free(gs);
 
   /* The float set, span, span set and temporal float outputs refuse a
    * negative count */
@@ -348,8 +348,8 @@ int main(void)
   strarr = tspatialarr_as_text(tsparr, 1, 15);
   assert(strarr && strarr[0] && meos_errno() == 0);
   printf("tspatialarr_as_text(arr, 1, 15): %s\n", strarr[0]);
-  free(strarr[0]); free(strarr);
-  free(tsp); free(geo); free(cbuf); free(ps); free(pchain);
+  meos_free(strarr[0]); meos_free(strarr);
+  meos_free(tsp); meos_free(geo); meos_free(cbuf); meos_free(ps); meos_free(pchain);
   str = set_out(fset, -1, &size_out);
   printf("set_out(s, -1): %s, errno %d\n", str ? "a value" : "NULL",
     meos_errno());
@@ -373,8 +373,8 @@ int main(void)
   printf("temporal_as_mfjson(temp, 0, 0, 20, NULL): %s, errno %d\n",
     str ? str : "NULL", meos_errno());
   assert(str && str15 && strcmp(str, str15) == 0 && meos_errno() == 0);
-  free(str); free(str15);
-  free(fset); free(fspan); free(fspanset); free(tfloat); free(np); free(ns);
+  meos_free(str); meos_free(str15);
+  meos_free(fset); meos_free(fspan); meos_free(fspanset); meos_free(tfloat); meos_free(np); meos_free(ns);
 
   /* Finalize MEOS */
   meos_finalize();

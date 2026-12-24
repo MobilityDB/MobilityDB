@@ -90,7 +90,7 @@ int main(void)
   assert(a == b); assert(meos_errno() == 0);
   assert(pose_hash(pose1) == pose_hash(pose2)); assert(meos_errno() == 0);
 
-  free(pose1); free(pose2);
+  meos_free(pose1); meos_free(pose2);
 
   /* A 2D temporal pose and a 3D pose are of different dimensions, which the
    * comparisons report whatever the interpolation, as the restriction does */
@@ -114,7 +114,7 @@ int main(void)
     at ? "a value" : "NULL", meos_errno());
   assert(! at); assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  free(step); free(pose3d);
+  meos_free(step); meos_free(pose3d);
 
   /* Finalize MEOS */
   meos_finalize();

@@ -159,8 +159,8 @@ int main(void)
     (uint64_t) s2, meos_errno());
   assert(s2 != 0 && meos_errno() == 0);
 
-  free(cells);
-  free(pt); free(line); free(empty); free(gpt); free(gline); free(gempty);
+  meos_free(cells);
+  meos_free(pt); meos_free(line); meos_free(empty); meos_free(gpt); meos_free(gline); meos_free(gempty);
 
   /* Finalize MEOS */
   meos_finalize();

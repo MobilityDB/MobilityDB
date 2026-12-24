@@ -88,7 +88,7 @@ int main(void)
   text_result = cstring_to_text("azerty");
   char_result = text_out(text_result, &size_out);
   printf("cstring_to_text(\"azerty\"): %s\n", char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *icu_unicode_version(void); */
   text_result = icu_unicode_version();
@@ -96,55 +96,55 @@ int main(void)
   printf("icu_unicode_version(): %s\n", char_result);
   if (text_result)
   {
-    free(text_result); free(char_result);
+    meos_free(text_result); meos_free(char_result);
   }
 
   /* text *int32_to_bin(int32_t num); */
   text_result = int32_to_bin(int32_in1);
   char_result = text_out(text_result, &size_out);
   printf("int32_to_bin(%d): %s\n", int32_in1, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *int32_to_hex(int32_t num); */
   text_result = int32_to_hex(int32_in1);
   char_result = text_out(text_result, &size_out);
   printf("int32_to_hex(%d): %s\n", int32_in1, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *int32_to_oct(int32_t num); */
   text_result = int32_to_oct(int32_in1);
   char_result = text_out(text_result, &size_out);
   printf("int32_to_oct(%d): %s\n", int32_in1, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *int64_to_bin(int64_t num); */
   text_result = int64_to_bin(int64_in1);
   char_result = text_out(text_result, &size_out);
   printf("int64_to_bin(%" PRId64 "): %s\n", int64_in1, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *int64_to_hex(int64_t num); */
   text_result = int64_to_hex(int64_in1);
   char_result = text_out(text_result, &size_out);
   printf("int64_to_hex(%" PRId64 "): %s\n", int64_in1, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *int64_to_oct(int64_t num); */
   text_result = int64_to_oct(int64_in1);
   char_result = text_out(text_result, &size_out);
   printf("int64_to_oct(%" PRId64 "): %s\n", int64_in1, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* char *text_to_cstring(const text *txt); */
   char_result = text_to_cstring(text1);
   printf("text_to_cstring(%s): %s\n", text1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* text *text_cat(const text *txt1, const text *txt2); */
   text_result = text_cat(text1, text2);
   char_result = text_out(text_result, &size_out);
   printf("text_cat(%s, %s): %s\n", text1_out, text2_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* int text_cmp(const text *txt1, const text *txt2, Oid collid); */
   uint32_result = text_cmp(text1, text2, 100);
@@ -156,7 +156,7 @@ int main(void)
   text_result = text_concat((text **) textarr, 2);
   char_result = text_out(text_result, &size_out);
   printf("text_concat([%s, %s], 2): %s\n", text1_out, text2_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *text_concat_ws(text **textarr, int count, const text *sep); */
   text *text_concat_ws(text **textarr, int count, const text *sep);
@@ -164,13 +164,13 @@ int main(void)
   text_result = text_concat_ws(textarr, 2, sep);
   char_result = text_out(text_result, &size_out);
   printf("text_concat_ws([%s, %s], 2, \", \"): %s\n", text1_out, text2_out, char_result);
-  free(sep); free(char_result); free(text_result);
+  meos_free(sep); meos_free(char_result); meos_free(text_result);
 
   /* text *text_copy(const text *txt); */
   text_result = text_copy(text1);
   char_result = text_out(text_result, &size_out);
   printf("text_copy(%s): %s\n", text1_out, char_result);
-  free(text_result); free(char_result); 
+  meos_free(text_result); meos_free(char_result); 
 
   /* bool text_eq(const text *txt1, const text *txt2); */
   bool_result = text_eq(text1, text2);
@@ -196,19 +196,19 @@ int main(void)
   text_result = text_in("azerty");
   char_result = text_out(text_result, &size_out);
   printf("text_in(\"azerty\"): %s\n", char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *text_initcap(const text *txt); */
   text_result = text_initcap(text1);
   char_result = text_out(text_result, &size_out);
   printf("text_initcap(%s): %s\n", text1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *text_larger(const text *txt1, const text *txt2); */
   text_result = text_larger(text1, text2);
   char_result = text_out(text_result, &size_out);
   printf("text_larger(%s, %s): %s\n", text1_out, text2_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* bool text_le(const text *txt1, const text *txt2); */
   bool_result = text_le(text1, text2);
@@ -218,7 +218,7 @@ int main(void)
   text_result = text_left(text1, 3);
   char_result = text_out(text_result, &size_out);
   printf("text_left(%s, 3): %s\n", text1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* int32_t text_len(const text *txt); */
   int32_result = text_len(text1);
@@ -228,7 +228,7 @@ int main(void)
   text_result = text_lower(text1);
   char_result = text_out(text_result, &size_out);
   printf("text_lower(%s): %s\n", text1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* bool text_lt(const text *txt1, const text *txt2); */
   bool_result = text_lt(text1, text2);
@@ -245,19 +245,19 @@ int main(void)
   /* char *text_out(const text *txt, size_t *size_out); */
   char_result = text_out(text1, &size_out);
   printf("text_out(%s): %s\n", text1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* text *text_overlay(const text *txt1, const text *txt2, int from, int count); */
   text_result = text_overlay(text1, text2, 2, 2);
   char_result = text_out(text_result, &size_out);
   printf("text_overlay(%s, %s, 2, 2): %s\n", text1_out, text2_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *text_overlay_no_len(const text *txt1, const text *txt2, int from); */
   text_result = text_overlay_no_len(text1, text2, 2);
   char_result = text_out(text_result, &size_out);
   printf("text_overlay_no_len(%s, %s, 2): %s\n", text1_out, text2_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* bool text_pattern_ge(const text *txt1, const text *txt2); */
   bool_result = text_pattern_ge(text1, text2);
@@ -279,7 +279,7 @@ int main(void)
   text *search = text_in("c");
   int32_result = text_pos(text1, search);
   printf("text_pos(%s, \"c\"): %d\n", text1_out, int32_result);
-  free(search); 
+  meos_free(search); 
 
   /* text *text_replace(const text *txt, const text *from, const text *to); */
   text *from = text_in("c");
@@ -289,33 +289,33 @@ int main(void)
   text_result = text_replace(text1, from, to);
   char_result = text_out(text_result, &size_out);
   printf("text_replace(%s, %s, %s): %s\n", text1_out, from_out, to_out, char_result);
-  free(from); free(from_out); free(to); free(to_out);
-  free(text_result); free(char_result);
+  meos_free(from); meos_free(from_out); meos_free(to); meos_free(to_out);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *text_reverse(const text *txt); */
   text_result = text_reverse(text1);
   char_result = text_out(text_result, &size_out);
   printf("text_reverse(%s): %s\n", text1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *text_right(const text *txt, int n); */
   text_result = text_right(text1, 3);
   char_result = text_out(text_result, &size_out);
   printf("text_right(%s, 3): %s\n", text1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *text_smaller(const text *txt1, const text *txt2); */
   text_result = text_smaller(text1, text2);
   char_result = text_out(text_result, &size_out);
   printf("text_smaller(%s, %s): %s\n", text1_out, text2_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *text_split_part(const text *txt, const text *sep, int fldnum); */
   text *text_sep = text_in(", ");
   text_result = text_split_part(text1, text_sep, 1);
   char_result = text_out(text_result, &size_out);
   printf("text_split_part(%s, \", \", 1): %s\n", text1_out, char_result);
-  free(text_sep); free(text_result); free(char_result);
+  meos_free(text_sep); meos_free(text_result); meos_free(char_result);
 
   /* bool text_starts_with(const text *txt1, const text *txt2); */
   bool_result = text_starts_with(text1, text2);
@@ -325,25 +325,25 @@ int main(void)
   text_result = text_substr(text1, 3, 2);
   char_result = text_out(text_result, &size_out);
   printf("text_substr(%s, 3, 2): %s\n", text1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *text_substr_no_len(const text *txt, int32_t start); */
   text_result = text_substr_no_len(text1, 3);
   char_result = text_out(text_result, &size_out);
   printf("text_substr_no_len(%s, 3): %s\n", text1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *text_upper(const text *txt); */
   text_result = text_upper(text1);
   char_result = text_out(text_result, &size_out);
   printf("text_upper(%s): %s\n", text1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *textcat_text_text(const text *txt1, const text *txt2); */
   text_result = textcat_text_text(text1, text2);
   char_result = text_out(text_result, &size_out);
   printf("textcat_text_text(%s, %s): %s\n", text1_out, text2_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   // /* bool unicode_assigned(const text *txt); */
   // bool_result = unicode_assigned(text1);
@@ -358,26 +358,26 @@ int main(void)
   // text_result = unicode_normalize_func(text1, fmt);
   // char_result = text_out(text_result);
   // printf("unicode_normalize_func(%s, \"NFC\"): %s\n", text1_out, char_result);
-  // free(fmt); free(text_result); free(char_result);
+  // meos_free(fmt); meos_free(text_result); meos_free(char_result);
 
   /* text *unicode_version(void); */
   text_result = unicode_version();
   char_result = text_out(text_result, &size_out);
   printf("unicode_version(): %s\n", char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *unistr(const text *txt); */
   text_result = unistr(text1);
   char_result = text_out(text_result, &size_out);
   printf("unistr(%s): %s\n", text1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   printf("****************************************************************\n");
 
   /* Clean up */
-  free(b1_out);
-  free(text1); free(text2);
-  free(text1_out); free(text2_out);
+  meos_free(b1_out);
+  meos_free(text1); meos_free(text2);
+  meos_free(text1_out); meos_free(text2_out);
   
   /* Finalize MEOS */
   meos_finalize();

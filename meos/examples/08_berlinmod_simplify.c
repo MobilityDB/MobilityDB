@@ -131,7 +131,7 @@ int main(void)
       fclose(file);
       /* Free memory */
       for (j = 0; j < i; j++)
-        free(trips[j].trip);
+        meos_free(trips[j].trip);
       return EXIT_FAILURE;
     }
     if (read != 5)
@@ -169,15 +169,15 @@ int main(void)
       temporal_num_instants(trips[i].trip),
       temporal_num_instants(trips_dp[i]),
       temporal_num_instants(trips_sed[i]));
-    free(day_str);
+    meos_free(day_str);
   }
 
   /* Free memory */
   for (i = 0; i < num_records; i++)
   {
-    free(trips[i].trip);
-    free(trips_dp[i]);
-    free(trips_sed[i]);
+    meos_free(trips[i].trip);
+    meos_free(trips_dp[i]);
+    meos_free(trips_sed[i]);
   }
 
   /* Calculate the elapsed time */

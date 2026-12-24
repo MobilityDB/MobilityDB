@@ -106,19 +106,19 @@ int main(void)
   /* Division of numerics and intervals */
   Numeric one = numeric_in("1", -1);
   Numeric zero = numeric_in("0", -1);
-  Numeric n = numeric_div(one, zero); check("numeric 1 / 0", DIV); free(n);
-  n = numeric_div(one, one); check("numeric 1 / 1", 0); free(n);
-  n = numeric_mod(one, zero); check("numeric 1 % 0", DIV); free(n);
-  n = numeric_mod(one, one); check("numeric 1 % 1", 0); free(n);
+  Numeric n = numeric_div(one, zero); check("numeric 1 / 0", DIV); meos_free(n);
+  n = numeric_div(one, one); check("numeric 1 / 1", 0); meos_free(n);
+  n = numeric_mod(one, zero); check("numeric 1 % 0", DIV); meos_free(n);
+  n = numeric_mod(one, one); check("numeric 1 % 1", 0); meos_free(n);
   Interval *iday = interval_in("1 day", -1);
   Interval *i = div_interval_float8(iday, 0.0);
-  check("interval 1 day / 0", DIV); free(i);
+  check("interval 1 day / 0", DIV); meos_free(i);
   i = div_interval_float8(iday, 2.0);
-  check("interval 1 day / 2", 0); free(i);
+  check("interval 1 day / 2", 0); meos_free(i);
 
   /* Factorial of a negative number */
-  n = numeric_fac(-1); check("numeric_fac(-1)", NUM); free(n);
-  n = numeric_fac(3); check("numeric_fac(3)", 0); free(n);
+  n = numeric_fac(-1); check("numeric_fac(-1)", NUM); meos_free(n);
+  n = numeric_fac(3); check("numeric_fac(3)", 0); meos_free(n);
 
   /* Conversion of a NaN to an integer */
   Numeric nan = numeric_in("NaN", -1);
@@ -150,8 +150,8 @@ int main(void)
   timestamp_part(t, tfoo); check("timestamp_part foo", ARG);
   timestamp_part(t, tyear); check("timestamp_part year", 0);
 
-  free(one); free(zero); free(nan); free(iday); free(izero); free(imonth);
-  free(iquarter); free(ttz); free(tfoo); free(tyear);
+  meos_free(one); meos_free(zero); meos_free(nan); meos_free(iday); meos_free(izero); meos_free(imonth);
+  meos_free(iquarter); meos_free(ttz); meos_free(tfoo); meos_free(tyear);
   printf("%d answer(s) other than expected\n", failures);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

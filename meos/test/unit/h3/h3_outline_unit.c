@@ -165,7 +165,7 @@ main(int argc, char **argv)
           }
         }
       }
-      free(cells);
+      meos_free(cells);
     }
     printf("res %d: %ld cells, %ld shared vertices read, %ld of them "
       "extra vertices\n", res, ncells, shared, extra);

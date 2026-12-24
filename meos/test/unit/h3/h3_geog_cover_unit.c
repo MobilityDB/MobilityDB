@@ -121,9 +121,9 @@ cover_text(const Temporal *cover, char *buf, size_t size)
         (long long) lo, (long long) hi, ui ? "]" : ")");
       k = j;
     }
-    free(seqs[s]);
+    meos_free(seqs[s]);
   }
-  free(seqs);
+  meos_free(seqs);
   return;
 }
 
@@ -146,7 +146,7 @@ main(void)
         r->y[k]);
       GSERIALIZED *g = geog_in(wkt, -1);
       insts[k] = tpointinst_make(g, r->t[k]);
-      free(g);
+      meos_free(g);
     }
     Temporal *temp = (Temporal *) tsequence_make(insts, r->n, true, true,
       LINEAR, false);
@@ -161,10 +161,10 @@ main(void)
         r->res, buf, r->cover);
       failures++;
     }
-    free(cover);
-    free(temp);
+    meos_free(cover);
+    meos_free(temp);
     for (int k = 0; k < r->n; k++)
-      free(insts[k]);
+      meos_free(insts[k]);
   }
   meos_finalize();
   printf("%d rows, %d failures\n", nrows, failures);

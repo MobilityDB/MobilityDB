@@ -115,7 +115,7 @@ main(int argc, char **argv)
           }
         }
       }
-      free(cells);
+      meos_free(cells);
     }
     if (poles != 2)
     {

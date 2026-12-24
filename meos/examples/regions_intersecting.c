@@ -180,7 +180,7 @@ int main(void)
         if (geo_equals(subgeo, geoms[k]))
           clusterNos[k] = i;
       }
-      free(subgeo);
+      meos_free(subgeo);
     }
   }
 
@@ -201,7 +201,7 @@ int main(void)
   {
     char *point_str = geo_out(geoms[i], &size_out);
     fprintf(output_file,"%d,%s,%d\n", ids[i], point_str, clusterNos[i]);
-    free(point_str);
+    meos_free(point_str);
   }
 
   /* Close the output files */
@@ -223,10 +223,10 @@ cleanup:
 
  /* Free memory */
   for (i = 0; i < num_records; i++)
-    free(geoms[i]);
+    meos_free(geoms[i]);
   for (i = 0; i < num_clusters; i++)
-    free(clusters[i]);
-  free(clusters);
+    meos_free(clusters[i]);
+  meos_free(clusters);
 
   /* Finalize MEOS */
   meos_finalize();

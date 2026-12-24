@@ -169,18 +169,18 @@ int main(void)
   /* char *npoint_as_ewkt(const Npoint *np, int maxdd, size_t *size_out); */
   char_result = npoint_as_ewkt(npoint1, 6, &size_out);
   printf("npoint_as_ewkt(%s, 6): %s\n", npoint1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* char *npoint_as_hexwkb(const Npoint *np, uint8_t variant,
     size_t *size_out); */
   char_result = npoint_as_hexwkb(npoint1, 1, &size);
   printf("npoint_as_hexwkb(%s, 1, %ld): %s\n", npoint1_out, size, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* char *npoint_as_text(const Npoint *np, int maxdd, size_t *size_out); */
   char_result = npoint_as_text(npoint1, 6, &size_out);
   printf("npoint_as_text(%s, 6): %s\n", npoint1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* uint8_t *npoint_as_wkb(const Npoint *np, uint8_t variant,
     size_t *size_out); */
@@ -190,35 +190,35 @@ int main(void)
   npoint_result = npoint_from_hexwkb(npoint1_hexwkb);
   char_result = npoint_out(npoint_result, 6, &size_out);
   printf("npoint_from_hexwkb(%s): %s\n", npoint1_hexwkb, char_result);
-  free(npoint_result); free(char_result);
+  meos_free(npoint_result); meos_free(char_result);
 
   // /* Npoint *npoint_from_wkb(const uint8 *wkb, size_t size); */
   // npoint_result = npoint_from_wkb(npoint1_wkb, size_t size);
   // char_result = npoint_out(npoint_result, 6);
   // printf("npoint_from_wkb(%s, %s): %s\n", npoint1_wkb, char_result);
-  // free(npoint_result); free(char_result);
+  // meos_free(npoint_result); meos_free(char_result);
 
   /* Npoint *npoint_in(const char *str); */
   npoint_result = npoint_in(npoint1_in);
   char_result = npoint_out(npoint_result, 6, &size_out);
   printf("npoint_in(%s): %s\n", npoint1_in, char_result);
-  free(npoint_result); free(char_result);
+  meos_free(npoint_result); meos_free(char_result);
 
   /* char *npoint_out(const Npoint *np, int maxdd, size_t *size_out); */
   char_result = npoint_out(npoint1, 6, &size_out);
   printf("npoint_out(%s, 6): %s\n", npoint1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Nsegment *nsegment_in(const char *str); */
   nsegment_result = nsegment_in(nsegment1_in);
   char_result = nsegment_out(nsegment_result, 6, &size_out);
   printf("nsegment_in(%s): %s\n", nsegment1_in, char_result);
-  free(nsegment_result); free(char_result);
+  meos_free(nsegment_result); meos_free(char_result);
 
   /* char *nsegment_out(const Nsegment *ns, int maxdd, size_t *size_out); */
   char_result = nsegment_out(nsegment1, 6, &size_out);
   printf("nsegment_out(%s, 6): %s\n", nsegment1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Constructor functions */
   printf("****************************************************************\n");
@@ -227,13 +227,13 @@ int main(void)
   npoint_result = npoint_make(int64_in1, float8_in1);
   char_result = npoint_out(npoint_result, 6, &size_out);
   printf("npoint_make(%" PRId64 ", %lf): %s\n", int64_in1, float8_in1, char_result);
-  free(npoint_result); free(char_result);
+  meos_free(npoint_result); meos_free(char_result);
 
   /* Nsegment *nsegment_make(int64 rid, double pos1, double pos2); */
   nsegment_result = nsegment_make(int64_in1, float8_in1, float8_in2);
   char_result = nsegment_out(nsegment_result, 6, &size_out);
   printf("nsegment_make(%" PRId64 ", %lf, %lf): %s\n", int64_in1, float8_in1, float8_in2, char_result);
-  free(nsegment_result); free(char_result);
+  meos_free(nsegment_result); meos_free(char_result);
 
   /* Conversion functions */
   printf("****************************************************************\n");
@@ -244,7 +244,7 @@ int main(void)
   npoint_result = geompoint_to_npoint_tolerance(geom1, 1.0e6);
   char_result = npoint_out(npoint_result, 6, &size_out);
   printf("geompoint_to_npoint_tolerance(%s, 1.0e6): %s\n", geom1_out, char_result);
-  free(npoint_result); free(char_result);
+  meos_free(npoint_result); meos_free(char_result);
 
   /* The point of a network point lies on its route */
   GSERIALIZED *geom_route = npoint_to_geompoint(npoint1);
@@ -255,44 +255,44 @@ int main(void)
   npoint_result = geompoint_to_npoint(geom_route);
   char_result = npoint_out(npoint_result, 6, &size_out);
   printf("geompoint_to_npoint(%s): %s\n", geom_route_out, char_result);
-  free(npoint_result); free(char_result);
+  meos_free(npoint_result); meos_free(char_result);
 
   /* Nsegment *geom_to_nsegment(const GSERIALIZED *gs); */
   nsegment_result = geom_to_nsegment(geom_route);
   char_result = nsegment_out(nsegment_result, 6, &size_out);
   printf("geom_to_nsegment(%s): %s\n", geom_route_out, char_result);
-  free(nsegment_result); free(char_result);
-  free(geom_route); free(geom_route_out);
+  meos_free(nsegment_result); meos_free(char_result);
+  meos_free(geom_route); meos_free(geom_route_out);
 
   /* GSERIALIZED *npoint_to_geompoint(const Npoint *np); */
   geom_result = npoint_to_geompoint(npoint1);
   char_result = geo_as_text(geom_result, 6, &size_out);
   printf("npoint_to_geompoint(%s): %s\n", npoint1_out, char_result);
-  free(geom_result); free(char_result);
+  meos_free(geom_result); meos_free(char_result);
 
   /* Nsegment *npoint_to_nsegment(const Npoint *np); */
   nsegment_result = npoint_to_nsegment(npoint1);
   char_result = nsegment_out(nsegment_result, 6, &size_out);
   printf("npoint_to_nsegment(%s): %s\n", npoint1_out, char_result);
-  free(nsegment_result); free(char_result);
+  meos_free(nsegment_result); meos_free(char_result);
 
   /* STBox *npoint_to_stbox(const Npoint *np); */
   stbox_result = npoint_to_stbox(npoint1);
   char_result = stbox_out(stbox_result, 6, &size_out);
   printf("npoint_to_stbox(%s): %s\n", npoint1_out, char_result);
-  free(stbox_result); free(char_result);
+  meos_free(stbox_result); meos_free(char_result);
 
   /* GSERIALIZED *nsegment_to_geom(const Nsegment *ns); */
   geom_result = nsegment_to_geom(nsegment1);
   char_result = geo_as_text(geom_result, 6, &size_out);
   printf("nsegment_to_geom(%s): %s\n", nsegment1_out, char_result);
-  free(geom_result); free(char_result);
+  meos_free(geom_result); meos_free(char_result);
 
   /* STBox *nsegment_to_stbox(const Nsegment *np); */
   stbox_result = nsegment_to_stbox(nsegment1);
   char_result = stbox_out(stbox_result, 6, &size_out);
   printf("nsegment_to_stbox(%s, 6): %s\n", nsegment1_out, char_result);
-  free(stbox_result); free(char_result);
+  meos_free(stbox_result); meos_free(char_result);
 
   /* Accessor functions */
   printf("****************************************************************\n");
@@ -336,7 +336,7 @@ int main(void)
   const GSERIALIZED *route = route_geom(int64_in1);
   char_result = geo_as_text(route, 6, &size_out);
   printf("route_geom(%" PRId64 "): %s\n", int64_in1, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* double route_length(int64 rid); */
   float8_result = route_length(int64_in1);
@@ -349,13 +349,13 @@ int main(void)
   npoint_result = npoint_round(npoint1, 6);
   char_result = npoint_out(npoint_result, 6, &size_out);
   printf("npoint_round(%s, 6): %s\n", npoint1_out, char_result);
-  free(npoint_result); free(char_result);
+  meos_free(npoint_result); meos_free(char_result);
 
   /* Nsegment *nsegment_round(const Nsegment *ns, int maxdd); */
   nsegment_result = nsegment_round(nsegment1, 6);
   char_result = nsegment_out(nsegment_result, 6, &size_out);
   printf("nsegment_round(%s, 6): %s\n", nsegment1_out, char_result);
-  free(nsegment_result); free(char_result);
+  meos_free(nsegment_result); meos_free(char_result);
 
   /* Spatial reference system functions */
   printf("****************************************************************\n");
@@ -379,13 +379,13 @@ int main(void)
   stbox_result = npoint_timestamptz_to_stbox(npoint1, tstz1);
   char_result = stbox_out(stbox_result, 6, &size_out);
   printf("npoint_timestamptz_to_stbox(%s, %s): %s\n", npoint1_out, tstz1_out, char_result);
-  free(stbox_result); free(char_result);
+  meos_free(stbox_result); meos_free(char_result);
 
   /* STBox *npoint_tstzspan_to_stbox(const Npoint *np, const Span *s); */
   stbox_result = npoint_tstzspan_to_stbox(npoint1, tstzspan1);
   char_result = stbox_out(stbox_result, 6, &size_out);
   printf("npoint_tstzspan_to_stbox(%s, %s): %s\n", npoint1_out, tstzspan1_out, char_result);
-  free(stbox_result); free(char_result);
+  meos_free(stbox_result); meos_free(char_result);
 
   /* Comparison functions */
   printf("****************************************************************\n");
@@ -465,12 +465,12 @@ int main(void)
   npointset_result = npointset_in(npointset1_in);
   char_result = spatialset_as_text(npointset_result, 6, &size_out);
   printf("npointset_in(%s): %s\n", npointset1_in, char_result);
-  free(npointset_result); free(char_result);
+  meos_free(npointset_result); meos_free(char_result);
 
   /* char *set_out(const Set *s, int maxdd, size_t *size_out); */
   char_result = set_out(npointset1, 6, &size_out);
   printf("set_out(%s, 6): %s\n", npointset1_in, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Constructor functions */
   printf("****************************************************************\n");
@@ -481,7 +481,7 @@ int main(void)
   npointset_result = npointset_make(npointarray, 2);
   char_result = spatialset_as_text(npointset_result, 6, &size_out);
   printf("npointset_make({%s, %s}, 2): %s\n", npoint1_out, npoint2_out, char_result);
-  free(npointset_result); free(char_result);
+  meos_free(npointset_result); meos_free(char_result);
 
   /* Conversion functions */
   printf("****************************************************************\n");
@@ -490,7 +490,7 @@ int main(void)
   npointset_result = npoint_to_set(npoint1);
   char_result = spatialset_as_text(npointset_result, 6, &size_out);
   printf("npoint_to_set(%s): %s\n", npoint1_out, char_result);
-  free(npointset_result); free(char_result);
+  meos_free(npointset_result); meos_free(char_result);
 
   /* Accessor functions */
   printf("****************************************************************\n");
@@ -499,25 +499,25 @@ int main(void)
   npoint_result = npointset_end_value(npointset1);
   char_result = npoint_out(npoint_result, 6, &size_out);
   printf("npointset_end_value(%s): %s\n", npointset1_out, char_result);
-  free(npoint_result); free(char_result);
+  meos_free(npoint_result); meos_free(char_result);
 
   /* Set *npointset_routes(const Set *s); */
   bigintset_result = npointset_routes(npointset1);
   char_result = set_out(bigintset_result, 0, &size_out);
   printf("npointset_routes(%s): %s\n", npointset1_out, char_result);
-  free(bigintset_result); free(char_result);
+  meos_free(bigintset_result); meos_free(char_result);
 
   /* Npoint *npointset_start_value(const Set *s); */
   npoint_result = npointset_start_value(npointset1);
   char_result = npoint_out(npoint_result, 6, &size_out);
   printf("npointset_start_value(%s): %s\n", npointset1_out, char_result);
-  free(npoint_result); free(char_result);
+  meos_free(npoint_result); meos_free(char_result);
 
   /* bool npointset_value_n(const Set *s, int n, Npoint **result); */
   bool_result = npointset_value_n(npointset1, 1, &npoint_result);
   char_result = npoint_out(npoint_result, 6, &size_out);
   printf("npointset_value_n(%s, %s): %c\n", npointset1_out, char_result, bool_result ? 't' : 'n');
-  free(npoint_result); free(char_result);
+  meos_free(npoint_result); meos_free(char_result);
 
   /* Npoint **npointset_values(const Set *s, int *count); */
   npointarray_result = npointset_values(npointset1, &count);
@@ -530,10 +530,10 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(npointarray_result[i]);
-    free(char_result);
+    meos_free(npointarray_result[i]);
+    meos_free(char_result);
   }
-  free(npointarray_result);
+  meos_free(npointarray_result);
 
   /* Set operations */
   printf("****************************************************************\n");
@@ -551,50 +551,50 @@ int main(void)
   char_result = npointset_result ? spatialset_as_text(npointset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("intersection_npoint_set(%s, %s): %s\n", npoint1_out, npointset1_out, char_result);
   if (npointset_result)
-    free(npointset_result);
-  free(char_result);
+    meos_free(npointset_result);
+  meos_free(char_result);
 
   /* Set *intersection_set_npoint(const Set *s, const Npoint *np); */
   npointset_result = intersection_set_npoint(npointset1, npoint1);
   char_result = npointset_result ? spatialset_as_text(npointset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("intersection_set_npoint(%s, %s): %s\n", npointset1_out, npoint1_out, char_result);
   if (npointset_result)
-    free(npointset_result);
-  free(char_result);
+    meos_free(npointset_result);
+  meos_free(char_result);
 
   /* Set *minus_npoint_set(const Npoint *np, const Set *s); */
   npointset_result = minus_npoint_set(npoint1, npointset1);
   char_result = npointset_result ? spatialset_as_text(npointset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("minus_npoint_set(%s, %s): %s\n", npoint1_out, npointset1_out, char_result);
   if (npointset_result)
-    free(npointset_result);
-  free(char_result);
+    meos_free(npointset_result);
+  meos_free(char_result);
 
   /* Set *minus_set_npoint(const Set *s, const Npoint *np); */
   npointset_result = minus_set_npoint(npointset1, npoint1);
   char_result = npointset_result ? spatialset_as_text(npointset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("minus_set_npoint(%s, %s): %s\n", npointset1_out, npoint1_out, char_result);
   if (npointset_result)
-    free(npointset_result);
-  free(char_result);
+    meos_free(npointset_result);
+  meos_free(char_result);
 
   // /* Set *npoint_union_transfn(Set *state, const Npoint *np); */
   // npointset_result = npoint_union_transfn(Set *state, npoint1);
   // char_result = spatialset_as_text(npointset_result, 6);
   // printf("minus_set_npoint(%s, 6): %s\n", npoint1_out, char_result);
-  // free(npointset_result); free(char_result);
+  // meos_free(npointset_result); meos_free(char_result);
 
   /* Set *union_npoint_set(const Npoint *np, const Set *s); */
   npointset_result = union_npoint_set(npoint1, npointset1);
   char_result = spatialset_as_text(npointset_result, 6, &size_out);
   printf("union_npoint_set(%s, %s): %s\n", npoint1_out, npointset1_out, char_result);
-  free(npointset_result); free(char_result);
+  meos_free(npointset_result); meos_free(char_result);
 
   /* Set *union_set_npoint(const Set *s, const Npoint *np); */
   npointset_result = union_set_npoint(npointset1, npoint1);
   char_result = spatialset_as_text(npointset_result, 6, &size_out);
   printf("union_set_npoint(%s, %s): %s\n", npointset1_out, npoint1_out, char_result);
-  free(npointset_result); free(char_result);
+  meos_free(npointset_result); meos_free(char_result);
 
   /*===========================================================================*
    * Functions for temporal network points
@@ -609,12 +609,12 @@ int main(void)
   tnpoint_result = tnpoint_in(tnpoint1_in);
   char_result = temporal_out(tnpoint_result, 6, &size_out);
   printf("tnpoint_in(%s): %s\n", tnpoint1_in, char_result);
-  free(tnpoint_result); free(char_result);
+  meos_free(tnpoint_result); meos_free(char_result);
 
   /* char *temporal_out(const Temporal *temp, int maxdd, size_t *size_out); */
   char_result = temporal_out(tnpoint1, 6, &size_out);
   printf("temporal_out(%s, 6): %s\n", tnpoint1_in, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /*****************************************************************************
    * Constructor functions
@@ -625,7 +625,7 @@ int main(void)
   tnpoint_result = (Temporal *) tnpointinst_make(npoint1, tstz1);
   char_result = temporal_out(tnpoint_result, 6, &size_out);
   printf("tnpointinst_make(%s, %s): %s\n", npoint1_out, tstz1_out, char_result);
-  free(tnpoint_result); free(char_result);
+  meos_free(tnpoint_result); meos_free(char_result);
 
   /*****************************************************************************
    * Conversion functions
@@ -639,14 +639,14 @@ int main(void)
   tnpoint_result = tgeompoint_to_tnpoint(tgeompt_route);
   char_result = temporal_out(tnpoint_result, 6, &size_out);
   printf("tgeompoint_to_tnpoint(%s): %s\n", tgeompt_route_out, char_result);
-  free(tnpoint_result); free(char_result);
-  free(tgeompt_route); free(tgeompt_route_out);
+  meos_free(tnpoint_result); meos_free(char_result);
+  meos_free(tgeompt_route); meos_free(tgeompt_route_out);
 
   /* Temporal *tnpoint_to_tgeompoint(const Temporal *temp); */
   tgeompt_result = tnpoint_to_tgeompoint(tnpoint1);
   char_result = tspatial_as_ewkt(tgeompt_result, 6, &size_out);
   printf("tnpoint_to_tgeompoint(%s): %s\n", tnpoint1_out, char_result);
-  free(tgeompt_result); free(char_result);
+  meos_free(tgeompt_result); meos_free(char_result);
 
   /*****************************************************************************
    * Accessor functions
@@ -657,7 +657,7 @@ int main(void)
   tfloat_result = tnpoint_cumulative_length(tnpoint1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tnpoint_cumulative_length(%s, 6): %s\n", tnpoint1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* double tnpoint_length(const Temporal *temp); */
   float8_result = tnpoint_length(tnpoint1);
@@ -674,10 +674,10 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(nsegmentarray_result[i]);
-    free(char_result);
+    meos_free(nsegmentarray_result[i]);
+    meos_free(char_result);
   }
-  free(nsegmentarray_result);
+  meos_free(nsegmentarray_result);
 
   /* int64 tnpoint_route(const Temporal *temp); */
   int64_result = tnpoint_route(tnpoint1);
@@ -687,25 +687,25 @@ int main(void)
   bigintset_result = tnpoint_routes(tnpoint1);
   char_result = set_out(bigintset_result, 0, &size_out);
   printf("tnpoint_routes(%s, 6): %s\n", tnpoint1_out, char_result);
-  free(bigintset_result); free(char_result);
+  meos_free(bigintset_result); meos_free(char_result);
 
   /* Temporal *tnpoint_speed(const Temporal *temp); */
   tfloat_result = tnpoint_speed(tnpoint1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tnpoint_speed(%s, 6): %s\n", tnpoint1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* GSERIALIZED *tnpoint_trajectory(const Temporal *temp); */
   geom_result = tnpoint_trajectory(tnpoint1);
   char_result = geo_as_text(geom_result, 6, &size_out);
   printf("tnpoint_trajectory(%s): %s\n", tnpoint1_out, char_result);
-  free(geom_result); free(char_result);
+  meos_free(geom_result); meos_free(char_result);
 
   /* GSERIALIZED *tnpoint_twcentroid(const Temporal *temp); */
   geom_result = tnpoint_twcentroid(tnpoint1);
   char_result = geo_as_text(geom_result, 6, &size_out);
   printf("tnpoint_twcentroid(%s): %s\n", tnpoint1_out, char_result);
-  free(geom_result); free(char_result);
+  meos_free(geom_result); meos_free(char_result);
 
   /*****************************************************************************
    * Restriction functions
@@ -717,64 +717,64 @@ int main(void)
   char_result = tnpoint_result ? temporal_out(tnpoint_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("tnpoint_at_geom(%s, %s): %s\n", tnpoint1_out, geom2_out, char_result);
   if (tnpoint_result)
-    free(tnpoint_result);
-  free(char_result);
+    meos_free(tnpoint_result);
+  meos_free(char_result);
 
   /* Temporal *tnpoint_at_npoint(const Temporal *temp, const Npoint *np); */
   tnpoint_result = tnpoint_at_npoint(tnpoint1, npoint1);
   char_result = tnpoint_result ? temporal_out(tnpoint_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("tnpoint_at_npoint(%s, %s): %s\n", tnpoint1_out, npoint1_out, char_result);
   if (tnpoint_result)
-    free(tnpoint_result);
-  free(char_result);
+    meos_free(tnpoint_result);
+  meos_free(char_result);
 
   /* Temporal *tnpoint_at_npointset(const Temporal *temp, const Set *s); */
   tnpoint_result = tnpoint_at_npointset(tnpoint1, npointset1);
   char_result = tnpoint_result ? temporal_out(tnpoint_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("tnpoint_at_npointset(%s, %s): %s\n", tnpoint1_out, npointset1_out, char_result);
   if (tnpoint_result)
-    free(tnpoint_result);
-  free(char_result);
+    meos_free(tnpoint_result);
+  meos_free(char_result);
 
   /* Temporal *tnpoint_at_stbox(const Temporal *temp, const STBox *box, bool border_inc); */
   tnpoint_result = tnpoint_at_stbox(tnpoint1, stbox1, true);
   char_result = tnpoint_result ? temporal_out(tnpoint_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("tnpoint_at_stbox(%s, %s, true): %s\n", tnpoint1_out, stbox1_out, char_result);
   if (tnpoint_result)
-    free(tnpoint_result);
-  free(char_result);
+    meos_free(tnpoint_result);
+  meos_free(char_result);
 
   /* Temporal *tnpoint_minus_geom(const Temporal *temp, const GSERIALIZED *gs); */
   tnpoint_result = tnpoint_minus_geom(tnpoint1, geom2);
   char_result = tnpoint_result ? temporal_out(tnpoint_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("tnpoint_minus_geom(%s, %s): %s\n", tnpoint1_out, geom2_out, char_result);
   if (tnpoint_result)
-    free(tnpoint_result);
-  free(char_result);
+    meos_free(tnpoint_result);
+  meos_free(char_result);
 
   /* Temporal *tnpoint_minus_npoint(const Temporal *temp, const Npoint *np); */
   tnpoint_result = tnpoint_minus_npoint(tnpoint1, npoint1);
   char_result = tnpoint_result ? temporal_out(tnpoint_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("tnpoint_minus_npoint(%s, %s): %s\n", tnpoint1_out, npoint1_out, char_result);
   if (tnpoint_result)
-    free(tnpoint_result);
-  free(char_result);
+    meos_free(tnpoint_result);
+  meos_free(char_result);
 
   /* Temporal *tnpoint_minus_npointset(const Temporal *temp, const Set *s); */
   tnpoint_result = tnpoint_minus_npointset(tnpoint1, npointset1);
   char_result = tnpoint_result ? temporal_out(tnpoint_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("tnpoint_minus_npointset(%s, %s): %s\n", tnpoint1_out, npointset1_out, char_result);
   if (tnpoint_result)
-    free(tnpoint_result);
-  free(char_result);
+    meos_free(tnpoint_result);
+  meos_free(char_result);
 
   /* Temporal *tnpoint_minus_stbox(const Temporal *temp, const STBox *box, bool border_inc); */
   tnpoint_result = tnpoint_minus_stbox(tnpoint1, stbox1, true);
   char_result = tnpoint_result ? temporal_out(tnpoint_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("tnpoint_minus_stbox(%s, %s, true): %s\n", tnpoint1_out, stbox1_out, char_result);
   if (tnpoint_result)
-    free(tnpoint_result);
-  free(char_result);
+    meos_free(tnpoint_result);
+  meos_free(char_result);
 
   /*****************************************************************************
    * Distance functions
@@ -785,19 +785,19 @@ int main(void)
   tfloat_result = tdistance_tnpoint_npoint(tnpoint1, npoint1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tdistance_tnpoint_npoint(%s, %s): %s\n", tnpoint1_out, npoint1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tdistance_tnpoint_geo(const Temporal *temp, const GSERIALIZED *gs); */
   tfloat_result = tdistance_tnpoint_geo(tnpoint1, geom1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tdistance_tnpoint_geo(%s, %s): %s\n", tnpoint1_out, geom1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tdistance_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2); */
   tfloat_result = tdistance_tnpoint_tnpoint(tnpoint1, tnpoint2);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tdistance_tnpoint_tnpoint(%s, %s): %s\n", tnpoint1_out, tnpoint2_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* double nad_tnpoint_geo(const Temporal *temp, const GSERIALIZED *gs); */
   float8_result = nad_tnpoint_geo(tnpoint1, geom1);
@@ -819,37 +819,37 @@ int main(void)
   tnpoint_result = (Temporal *) nai_tnpoint_geo(tnpoint1, geom1);
   char_result = temporal_out(tnpoint_result, 6, &size_out);
   printf("nai_tnpoint_geo(%s, %s): %s\n", tnpoint1_out, geom1_out, char_result);
-  free(tnpoint_result); free(char_result);
+  meos_free(tnpoint_result); meos_free(char_result);
 
   /* TInstant *nai_tnpoint_npoint(const Temporal *temp, const Npoint *np); */
   tnpoint_result = (Temporal *) nai_tnpoint_npoint(tnpoint1, npoint1);
   char_result = temporal_out(tnpoint_result, 6, &size_out);
   printf("nai_tnpoint_npoint(%s, %s): %s\n", tnpoint1_out, npoint1_out, char_result);
-  free(tnpoint_result); free(char_result);
+  meos_free(tnpoint_result); meos_free(char_result);
 
   /* TInstant *nai_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2); */
   tnpoint_result = (Temporal *) nai_tnpoint_tnpoint(tnpoint1, tnpoint2);
   char_result = temporal_out(tnpoint_result, 6, &size_out);
   printf("nai_tnpoint_tnpoint(%s, %s): %s\n", tnpoint1_out, tnpoint2_out, char_result);
-  free(tnpoint_result); free(char_result);
+  meos_free(tnpoint_result); meos_free(char_result);
 
   /* GSERIALIZED *shortestline_tnpoint_geo(const Temporal *temp, const GSERIALIZED *gs); */
   geom_result = shortestline_tnpoint_geo(tnpoint1, geom1);
   char_result = geo_as_text(geom_result, 6, &size_out);
   printf("shortestline_tnpoint_geo(%s, %s): %s\n", tnpoint1_out, geom1_out, char_result);
-  free(geom_result); free(char_result);
+  meos_free(geom_result); meos_free(char_result);
 
   /* GSERIALIZED *shortestline_tnpoint_npoint(const Temporal *temp, const Npoint *np); */
   geom_result = shortestline_tnpoint_npoint(tnpoint1, npoint1);
   char_result = geo_as_text(geom_result, 6, &size_out);
   printf("shortestline_tnpoint_npoint(%s, %s): %s\n", tnpoint1_out, npoint1_out, char_result);
-  free(geom_result); free(char_result);
+  meos_free(geom_result); meos_free(char_result);
 
   /* GSERIALIZED *shortestline_tnpoint_tnpoint(const Temporal *temp1, const Temporal *temp2); */
   geom_result = shortestline_tnpoint_tnpoint(tnpoint1, tnpoint2);
   char_result = geo_as_text(geom_result, 6, &size_out);
   printf("shortestline_tnpoint_tnpoint(%s, %s): %s\n", tnpoint1_out, tnpoint2_out, char_result);
-  free(geom_result); free(char_result);
+  meos_free(geom_result); meos_free(char_result);
 
   /*****************************************************************************
    * Aggregate functions
@@ -921,13 +921,13 @@ int main(void)
   tbool_result = teq_tnpoint_npoint(tnpoint1, npoint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_tnpoint_npoint(%s, %s): %s\n", tnpoint1_out, npoint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_tnpoint_npoint(const Temporal *temp, const Npoint *np); */
   tbool_result = tne_tnpoint_npoint(tnpoint1, npoint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_tnpoint_npoint(%s, %s): %s\n", tnpoint1_out, npoint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Route functions */
   printf("****************************************************************\n");
@@ -1062,24 +1062,24 @@ int main(void)
 
   /* Clean up */
 
-  free(text_null);
-  free(tstz1_out);
-  free(tstz2_out);
-  free(tstzset1); free(tstzset1_out);
-  free(tstzspan1); free(tstzspan1_out);
-  free(tstzspanset1); free(tstzspanset1_out);
-  free(tgeompt1); free(tgeompt1_out);
-  free(npoint1); free(npoint1_out); free(npoint1_wkb); free(npoint1_hexwkb);
-  free(npoint2); free(npoint2_out);
-  free(npointset1); free(npointset1_out);
-  free(nsegment1); free(nsegment1_out);
-  free(nsegment2); free(nsegment2_out);
-  free(geom1); free(geom1_out);
-  free(geom2); free(geom2_out);
-  free(stbox1); free(stbox1_out);
-  free(tnpoint1); free(tnpoint1_out);
-  free(tnpoint2); free(tnpoint2_out);
-  free(bigintset1); free(bigintset1_out);
+  meos_free(text_null);
+  meos_free(tstz1_out);
+  meos_free(tstz2_out);
+  meos_free(tstzset1); meos_free(tstzset1_out);
+  meos_free(tstzspan1); meos_free(tstzspan1_out);
+  meos_free(tstzspanset1); meos_free(tstzspanset1_out);
+  meos_free(tgeompt1); meos_free(tgeompt1_out);
+  meos_free(npoint1); meos_free(npoint1_out); meos_free(npoint1_wkb); meos_free(npoint1_hexwkb);
+  meos_free(npoint2); meos_free(npoint2_out);
+  meos_free(npointset1); meos_free(npointset1_out);
+  meos_free(nsegment1); meos_free(nsegment1_out);
+  meos_free(nsegment2); meos_free(nsegment2_out);
+  meos_free(geom1); meos_free(geom1_out);
+  meos_free(geom2); meos_free(geom2_out);
+  meos_free(stbox1); meos_free(stbox1_out);
+  meos_free(tnpoint1); meos_free(tnpoint1_out);
+  meos_free(tnpoint2); meos_free(tnpoint2_out);
+  meos_free(bigintset1); meos_free(bigintset1_out);
   
   /* Finalize MEOS */
   meos_finalize();

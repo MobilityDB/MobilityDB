@@ -300,9 +300,9 @@ test_stbox_join(IndexSearchOp op, const char *opname, SPTreeKind kind1,
 
   meos_array_destroy(result);
   for (int i = 0; i < count1; i++)
-    free(boxes1[i]);
+    meos_free(boxes1[i]);
   for (int j = 0; j < count2; j++)
-    free(boxes2[j]);
+    meos_free(boxes2[j]);
   free(boxes1); free(boxes2); free(expected); free(found);
   sptree_free(sptree1); sptree_free(sptree2);
   return;
@@ -361,7 +361,7 @@ test_degenerate(void)
     sptree_join(filled, later, INDEX_OVERLAPS, result) == 0);
 
   meos_array_destroy(result);
-  free(box); free(farbox); free(nearbox); free(laterbox);
+  meos_free(box); meos_free(farbox); meos_free(nearbox); meos_free(laterbox);
   sptree_free(empty1); sptree_free(empty2); sptree_free(filled);
   sptree_free(far); sptree_free(near); sptree_free(later);
   return;
@@ -456,12 +456,12 @@ test_refused(void)
     meos_errno() == 0);
   meos_errno_reset();
 
-  free(box4326); free(box3857);
+  meos_free(box4326); meos_free(box3857);
   sptree_free(sp4326); sptree_free(sp4326b); sptree_free(sp3857);
   rtree_free(rt4326); rtree_free(rt4326b); rtree_free(rt3857);
 
   meos_array_destroy(result);
-  free(box);
+  meos_free(box);
   sptree_free(stboxtree); sptree_free(other); sptree_free(tboxtree);
   rtree_free(rtree1); rtree_free(rtree2);
   return;

@@ -71,7 +71,7 @@ path2(const char *e1, const char *e2)
 static void
 path2_free(text **path)
 {
-  free(path[0]); free(path[1]); free(path);
+  meos_free(path[0]); meos_free(path[1]); free(path);
 }
 
 /**
@@ -100,7 +100,7 @@ expect_jsonb(Jsonb *res, const char *want, const char *call)
   assert(out != NULL);
   assert(strcmp(out, want) == 0);
   assert(meos_errno() == 0);
-  free(out); free(res);
+  meos_free(out); meos_free(res);
 }
 
 /* Main program */
@@ -152,7 +152,7 @@ int main(void)
 
   path2_free(a_null); path2_free(d_null); path2_free(d_x); path2_free(a_b);
   path2_free(d_0);
-  free(jb); free(three);
+  meos_free(jb); meos_free(three);
 
   meos_finalize();
   printf("jsonb_set_path_error_test: all checks passed\n");

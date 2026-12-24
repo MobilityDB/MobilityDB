@@ -114,14 +114,14 @@ boxcorpus_check(const char *name, boxcorpus_cmp cmp, boxcorpus_eq eq,
       if (sortkey_order(ka, na, kb, nb) != c ||
           (c == 0) != eq(boxes[i], boxes[j]))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %d boxes, %ld pairs, %ld ordered or equated otherwise than "
     "their comparison\n", name, nboxes, pairs, bad);
   failures += bad;
   for (int i = 0; i < nboxes; i++)
-    free(boxes[i]);
+    meos_free(boxes[i]);
   nboxes = 0;
 }
 
@@ -163,14 +163,14 @@ int main(void)
       {
         Span *s = intspan_make(ints[a], ints[b] + 1, true, false);
         boxcorpus_add(tbox_make(s, periods[p]));
-        free(s);
+        meos_free(s);
       }
     for (int a = 0; a < nb; a++)
       for (int b = a; b < nb; b += 2)
       {
         Span *s = bigintspan_make(bigints[a], bigints[b] + 1, true, false);
         boxcorpus_add(tbox_make(s, periods[p]));
-        free(s);
+        meos_free(s);
       }
     for (int a = 0; a < nd; a++)
       for (int b = a; b < nd; b++)
@@ -178,7 +178,7 @@ int main(void)
         {
           Span *s = floatspan_make(dbl[a], dbl[b], true, (f || a == b));
           boxcorpus_add(tbox_make(s, periods[p]));
-          free(s);
+          meos_free(s);
         }
   }
   boxcorpus_check("tbox", (boxcorpus_cmp) tbox_cmp, (boxcorpus_eq) tbox_eq,
@@ -272,10 +272,10 @@ int main(void)
     printf("%s(box, size): %s of %zu bytes, errno %d\n", names[i],
       key ? "a key" : "NULL", size, meos_errno());
     assert(key != NULL && meos_errno() == 0);
-    free(key); free(values[i]);
+    meos_free(key); meos_free(values[i]);
   }
   for (int p = 0; p < np; p++)
-    free(periods[p]);
+    meos_free(periods[p]);
 
   printf("%ld pair(s) ordered or equated otherwise than their comparison\n",
     failures);

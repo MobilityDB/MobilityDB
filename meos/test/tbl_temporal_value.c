@@ -218,16 +218,16 @@ int main(void)
         {
           /* Get the number of instants of the result */
           int count = temporal_num_instants(rest);
-          free(rest);
+          meos_free(rest);
           printf("k1: %d, k2: %d: Number of instants of the result: %d\n",
             k1, k2, count);
           nrows++;
         }
         /* Free value, uncomment as necessary */
-        free(i); 
+        meos_free(i); 
       }
     } while (! feof(file2));
-    free(temp);
+    meos_free(temp);
   } while (! feof(file1));
 
   printf("Number of non-empty answers: %d\n", nrows);

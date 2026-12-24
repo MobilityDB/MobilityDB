@@ -66,7 +66,7 @@ read_srid(int kind, const char *srid_text)
       snprintf(buf, sizeof(buf), "SRID=%s;Point(1 1)", srid_text);
       GSERIALIZED *v = geom_in(buf, -1);
       if (v) result = geo_srid(v);
-      free(v);
+      meos_free(v);
       break;
     }
     case 1:
@@ -74,7 +74,7 @@ read_srid(int kind, const char *srid_text)
       snprintf(buf, sizeof(buf), "SRID=%s;Cbuffer(Point(1 1),0.5)", srid_text);
       Cbuffer *v = cbuffer_in(buf);
       if (v) result = cbuffer_srid(v);
-      free(v);
+      meos_free(v);
       break;
     }
     case 2:
@@ -82,7 +82,7 @@ read_srid(int kind, const char *srid_text)
       snprintf(buf, sizeof(buf), "SRID=%s;Pose(Point(1 1),0.5)", srid_text);
       Pose *v = pose_in(buf);
       if (v) result = pose_srid(v);
-      free(v);
+      meos_free(v);
       break;
     }
     case 3:
@@ -91,7 +91,7 @@ read_srid(int kind, const char *srid_text)
         srid_text);
       PoseChain *v = posechain_in(buf);
       if (v) result = posechain_srid(v);
-      free(v);
+      meos_free(v);
       break;
     }
     case 4:
@@ -99,7 +99,7 @@ read_srid(int kind, const char *srid_text)
       snprintf(buf, sizeof(buf), "SRID=%s;STBOX X((1,1),(2,2))", srid_text);
       STBox *v = stbox_in(buf);
       if (v) result = stbox_srid(v);
-      free(v);
+      meos_free(v);
       break;
     }
     case 5:
@@ -108,7 +108,7 @@ read_srid(int kind, const char *srid_text)
         "Point(2 2)@2001-01-02]", srid_text);
       Temporal *v = tgeompoint_in(buf);
       if (v) result = tspatial_srid(v);
-      free(v);
+      meos_free(v);
       break;
     }
     case 6:
@@ -117,7 +117,7 @@ read_srid(int kind, const char *srid_text)
         " Cbuffer(Point(2 2),0.5)@2001-01-02]}", srid_text);
       Temporal *v = tcbuffer_in(buf);
       if (v) result = tspatial_srid(v);
-      free(v);
+      meos_free(v);
       break;
     }
     default:
@@ -126,7 +126,7 @@ read_srid(int kind, const char *srid_text)
         srid_text);
       Set *v = geomset_in(buf);
       if (v) result = spatialset_srid(v);
-      free(v);
+      meos_free(v);
     }
   }
   /* A refusal raises an error, an answer leaves none */

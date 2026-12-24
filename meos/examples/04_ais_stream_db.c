@@ -297,7 +297,7 @@ main(int argc, char **argv)
       }
 
       /* Free memory */
-      free(temp_out);
+      meos_free(temp_out);
       free(query_buffer);
       num_writes++;
       printf("*");
@@ -312,13 +312,13 @@ main(int argc, char **argv)
      * - The timestamps are given in GMT time zone */
     GSERIALIZED *gs = geogpoint_make2d(4326, rec.Longitude, rec.Latitude);
     TInstant *inst = tpointinst_make(gs, rec.T);
-    free(gs);
+    meos_free(gs);
     if (! trips[j].trip)
       trips[j].trip = tsequence_make_exp(&inst, 1, NUM_INSTS_KEEP, true,
         true, LINEAR, false);
     else
       tsequence_append_tinstant(trips[j].trip, inst, 0.0, NULL, true);
-    free(inst);
+    meos_free(inst);
   } while (! feof(file));
 
   /* Close the file */
@@ -359,7 +359,7 @@ cleanup:
 
  /* Free memory */
   for (i = 0; i < num_ships; i++)
-    free(trips[i].trip);
+    meos_free(trips[i].trip);
 
   /* Close the connection to the database and cleanup */
   PQfinish(conn);

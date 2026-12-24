@@ -77,7 +77,7 @@ path2(const char *e1, const char *e2)
 static void
 path2_free(text **path)
 {
-  free(path[0]); free(path[1]); free(path);
+  meos_free(path[0]); meos_free(path[1]); free(path);
 }
 
 /**
@@ -117,7 +117,7 @@ expect_jsonb(Jsonb *res, const char *want, const char *call)
   assert(out != NULL);
   assert(strcmp(out, want) == 0);
   assert(meos_errno() == 0);
-  free(out); free(res);
+  meos_free(out); meos_free(res);
 }
 
 /**
@@ -215,11 +215,11 @@ int main(void)
   printf("tjsonb_extract_path({speed}): %s, jsonbset_extract_path({speed}): %s\n",
     speed_t ? "a value" : "NULL", speed_s ? "a value" : "NULL");
   assert(speed_t); assert(speed_s);
-  free(speed_t); free(speed_s);
+  meos_free(speed_t); meos_free(speed_s);
 
   path2_free(a_null); path2_free(null_a); path2_free(x_null);
   path2_free(null_null); path2_free(speed);
-  free(jb); free(three); free(js); free(tjb); free(tj); free(jbset);
+  meos_free(jb); meos_free(three); meos_free(js); meos_free(tjb); meos_free(tj); meos_free(jbset);
 
   meos_finalize();
   printf("jsonb_null_path_test: all checks passed\n");

@@ -80,7 +80,7 @@ int main(void)
   else
     result = temporal_time_split(tpoint, interv, torigin, true, &time_bins,
       &count);
-  free(sorigin); free(interv);
+  meos_free(sorigin); meos_free(interv);
 
   /* Print the input value to split */
   char *tpoint_str = tspatial_as_ewkt(tpoint, 3, &size_out);
@@ -88,7 +88,7 @@ int main(void)
   printf("| Value to split |\n");
   printf("------------------\n\n");
   printf("%s\n\n", tpoint_str);
-  free(tpoint_str); free(tpoint);
+  meos_free(tpoint_str); meos_free(tpoint);
 
   /* Output the resulting fragments */
   printf("-------------\n");
@@ -104,9 +104,9 @@ int main(void)
       "%s%s%s%s%s\n", space_str, spacesplit ? ", " : "",
       time_str, timesplit ? ", " : "", temp_str);
     printf("%s", output_buffer);
-    if (spacesplit) free(space_str);
-    if (timesplit) free(time_str);
-    free(temp_str);
+    if (spacesplit) meos_free(space_str);
+    if (timesplit) meos_free(time_str);
+    meos_free(temp_str);
   }
 
   /* Print information about the result */
@@ -117,12 +117,12 @@ int main(void)
   /* Clean up */
   for (i = 0; i < count; i++)
   {
-    free(space_bins[i]);
-    free(result[i]);
+    meos_free(space_bins[i]);
+    meos_free(result[i]);
   }
-  free(result);
-  free(space_bins);
-  free(time_bins);
+  meos_free(result);
+  meos_free(space_bins);
+  meos_free(time_bins);
 
   /* Finalize MEOS */
   meos_finalize();

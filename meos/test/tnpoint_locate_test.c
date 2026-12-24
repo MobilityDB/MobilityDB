@@ -70,7 +70,7 @@ takes(const Temporal *temp, int64 rid, double pos)
   printf("NPoint(%lld, %.17g): ever_eq %d, atValue %s\n", (long long) rid,
     pos, ever, at ? "a value" : "empty");
   assert(ever == (at != NULL));
-  free(at); free(np);
+  meos_free(at); meos_free(np);
   return ever;
 }
 
@@ -91,7 +91,7 @@ main(void)
     assert(route != NULL);
     char *hex = geo_as_hexewkb(route, WKB_NDR, &size_out);
     fprintf(file, "%d,%s\n", i, hex);
-    free(hex); free(route);
+    meos_free(hex); meos_free(route);
   }
   fclose(file);
   meos_set_ways_csv(WAYS);
@@ -105,11 +105,11 @@ main(void)
   assert(takes(temp, 0, 1.0 - 0x1p-24) == 1);
   /* Another route, and a position past an end */
   assert(takes(temp, 1, 0.5) == 0);
-  free(temp);
+  meos_free(temp);
   temp = tnpoint_in("[NPoint(0,0)@2001-01-01, NPoint(0,0.5)@2001-01-03]");
   assert(temp != NULL);
   assert(takes(temp, 0, 0.5 + 0x1p-24) == 0);
-  free(temp);
+  meos_free(temp);
 
   printf("tnpoint_locate_test: every position strictly inside a segment is a "
     "value the temporal network point takes\n");

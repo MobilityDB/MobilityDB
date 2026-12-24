@@ -91,7 +91,7 @@ path_entry(const char *json, const char *path, const char *vars,
   char what[128];
   snprintf(what, sizeof(what), "%s on %s", path, json);
   check(what, expected);
-  free(res); free(jvars); free(jp); free(jb);
+  meos_free(res); meos_free(jvars); meos_free(jp); meos_free(jb);
 }
 
 int main(void)
@@ -127,10 +127,10 @@ int main(void)
   Jsonb *jb = jsonb_from_text(dup, true);
   check("{\"a\": 1, \"a\": 2} with unique keys",
     MEOS_ERR_DUPLICATE_JSON_OBJECT_KEY_VALUE);
-  free(jb);
+  meos_free(jb);
   jb = jsonb_from_text(uni, true);
   check("{\"a\": 1, \"b\": 2} with unique keys", 0);
-  free(jb); free(dup); free(uni);
+  meos_free(jb); meos_free(dup); meos_free(uni);
 
   printf("%d answer(s) other than expected\n", failures);
   meos_finalize();

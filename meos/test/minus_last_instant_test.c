@@ -92,7 +92,7 @@ main(void)
     }
     else
       printf("OK: minus %s from %s: %s\n", CASES[i].t, CASES[i].value, out);
-    free(out); free(result); free(temp);
+    meos_free(out); meos_free(result); meos_free(temp);
   }
 
   meos_finalize();

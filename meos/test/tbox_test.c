@@ -126,35 +126,35 @@ int main(void)
   /* char *tbox_as_hexwkb(const TBox *box, uint8 variant, size_t *size); */
   char_result = tbox_as_hexwkb(tbox1, 1, &size);
   printf("tbox_as_hexwkb(%s, 1, %zu): %s\n", tbox1_out, size, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   // /* uint8 *tbox_as_wkb(const TBox *box, uint8 variant, size_t *size_out); */
   // binchar_result = tbox_as_wkb(tbox1, 1, &size);
   // printf("tbox_as_wkb(%s, 1, %zu): %s\n", tbox1_out, size, char_result);
-  // free(char_result);
+  // meos_free(char_result);
 
   // /* TBox *tbox_from_hexwkb(const char *hexwkb); */
   // tbox_result = tbox_from_hexwkb(const char *hexwkb);
   // char_result = tbox_out(tbox_result, 6);
   // printf("tbox_from_hexwkb(%s, %s): %s\n", xxx, char_result);
-  // free(char_result);
+  // meos_free(char_result);
   
   // /* TBox *tbox_from_wkb(const uint8 *wkb, size_t size); */
   // tbox_result = tbox_from_wkb(const uint8_t *wkb, &size);
   // char_result = tbox_out(tbox_result, 6);
   // printf("tbox_from_wkb(%s, %s): %s\n", xxx, char_result);
-  // free(char_result);
+  // meos_free(char_result);
 
   /* TBox *tbox_in(const char *str); */
   tbox_result = tbox_in(tbox1_in);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_in(%s): %s\n", tbox1_in, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* char *tbox_out(const TBox *box, int maxdd, size_t *size_out); */
   char_result = tbox_out(tbox1, 6, &size_out);
   printf("tbox_out(%s, 6): %s\n", tbox1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /*****************************************************************************
    * Constructor functions for box types
@@ -164,49 +164,49 @@ int main(void)
   tbox_result = float_timestamptz_to_tbox(float8_in1, tstz1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("float_timestamptz_to_tbox(%lf, %s): %s\n", float8_in1, tstz1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *float_tstzspan_to_tbox(double d, const Span *sp); */
   tbox_result = float_tstzspan_to_tbox(float8_in1, tstzspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("float_tstzspan_to_tbox(%lf, %s): %s\n", float8_in1, tstzspan1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *int_timestamptz_to_tbox(int32 i, TimestampTz t); */
   tbox_result = int_timestamptz_to_tbox(int32_in1, tstz1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_timestamptz_to_tbox(%d, %s): %s\n", int32_in1, tstz1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *int_tstzspan_to_tbox(int32 i, const Span *sp); */
   tbox_result = int_tstzspan_to_tbox(int32_in1, tstzspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_tstzspan_to_tbox(%d, %s): %s\n", int32_in1, tstzspan1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *numspan_tstzspan_to_tbox(const Span *span, const Span *sp); */
   tbox_result = numspan_tstzspan_to_tbox(fspan1, tstzspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("numspan_tstzspan_to_tbox(%s, %s): %s\n", fspan1_out, tstzspan1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *numspan_timestamptz_to_tbox(const Span *span, TimestampTz t); */
   tbox_result = numspan_timestamptz_to_tbox(fspan1, tstz1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("numspan_timestamptz_to_tbox(%s, %s): %s\n", fspan1_out, tstz1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_copy(const TBox *box); */
   tbox_result = tbox_copy(tbox1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_copy(%s): %s\n", tbox1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_make(const Span *sp1, const Span *sp2); */
   tbox_result = tbox_make(fspan1, tstzspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_make(%s, %s): %s\n", fspan1_out, tstzspan1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /*****************************************************************************
    * Conversion functions for box types
@@ -216,55 +216,55 @@ int main(void)
   tbox_result = float_to_tbox(float8_in1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("float_to_tbox(%lf): %s\n", float8_in1, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *int_to_tbox(int32 i); */
   tbox_result = int_to_tbox(int32_in1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_to_tbox(%d): %s\n", int32_in1, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *set_to_tbox(const Set *s); */
   tbox_result = set_to_tbox(fset1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("set_to_tbox(%s): %s\n", fset1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *span_to_tbox(const Span *sp); */
   tbox_result = span_to_tbox(fspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("span_to_tbox(%s): %s\n", fspan1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *spanset_to_tbox(const SpanSet *ss); */
   tbox_result = spanset_to_tbox(fspanset1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("spanset_to_tbox(%s): %s\n", fspanset1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* Span *tbox_to_intspan(const TBox *box); */
   ispan_result = tbox_to_intspan(tbox1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("tbox_to_intspan(%s): %s\n", tbox1_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Span *tbox_to_floatspan(const TBox *box); */
   fspan_result = tbox_to_floatspan(tbox1);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("tbox_to_floatspan(%s): %s\n", tbox1_out, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* Span *tbox_to_tstzspan(const TBox *box); */
   tstzspan_result = tbox_to_tstzspan(tbox1);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tbox_to_tstzspan(%s): %s\n", tbox1_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /* TBox *timestamptz_to_tbox(TimestampTz t); */
   tbox_result = timestamptz_to_tbox(tstz1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("timestamptz_to_tbox(%s): %s\n", tstz1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /*****************************************************************************
    * Accessor functions for box types
@@ -282,7 +282,7 @@ int main(void)
   bool_result = tbox_tmax(tbox1, &tstz_result);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tbox_tmax(%s, %s): %c\n", tbox1_out, char_result, bool_result ? 't' : 'n');
-  free(char_result);
+  meos_free(char_result);
 
   /* bool tbox_tmax_inc(const TBox *box, bool *result); */
   bool_result = tbox_tmax_inc(tbox1, &bool1_result);
@@ -292,7 +292,7 @@ int main(void)
   bool_result = tbox_tmin(tbox1, &tstz_result);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tbox_tmin(%s, %s): %c\n", tbox1_out, char_result, bool_result ? 't' : 'n');
-  free(char_result);
+  meos_free(char_result);
 
   /* bool tbox_tmin_inc(const TBox *box, bool *result); */
   bool_result = tbox_tmin_inc(tbox1, &bool1_result);
@@ -338,43 +338,43 @@ int main(void)
   tbox_result = tfloatbox_expand(tbox1, float8_in1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tfloatbox_expand(%s, %lf): %s\n", tbox1_out, float8_in1, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tintbox_expand(const TBox *box, int i); */
   tbox_result = tintbox_expand(tintbox1, int32_in1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tintbox_expand(%s, %d): %s\n", tintbox1_out, int32_in1, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_expand_time(const TBox *box, const Interval *interv); */
   tbox_result = tbox_expand_time(tbox1, interv1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_expand_time(%s, %s): %s\n", tbox1_out, interv1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_round(const TBox *box, int maxdd); */
   tbox_result = tbox_round(tbox1, 6);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_round(%s, 6): %s\n", tbox1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tfloatbox_shift_scale_value(const TBox *box, double shift, double width); */
   tbox_result = tfloatbox_shift_scale_value(tbox1, float8_in1, float8_in2);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tfloatbox_shift_scale_value(%s, %lf, %lf): %s\n", tbox1_out, float8_in1, float8_in2, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tintbox_shift_scale_value(const TBox *box, int shift, int width); */
   tbox_result = tintbox_shift_scale_value(tintbox1, int32_in1, int32_in2);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tintbox_shift_scale_value(%s, %d, %d): %s\n", tintbox1_out, int32_in1, int32_in2, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_shift_scale_time(const TBox *box, const Interval *shift, const Interval *duration); */
   tbox_result = tbox_shift_scale_time(tbox1, interv1, interv2);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_shift_scale_time(%s, %s, %s): %s\n", tbox1_out, interv1_out, interv2_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /*****************************************************************************
    * Set functions for box types
@@ -384,13 +384,13 @@ int main(void)
   tbox_result = union_tbox_tbox(tbox1, tbox2, true);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("union_tbox_tbox(%s, %s, true): %s\n", tbox1_out, tbox2_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *intersection_tbox_tbox(const TBox *box1, const TBox *box2); */
   tbox_result = intersection_tbox_tbox(tbox1, tbox2);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("intersection_tbox_tbox(%s, %s): %s\n", tbox1_out, tbox2_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /*****************************************************************************
    * Bounding box functions for box types
@@ -490,20 +490,20 @@ int main(void)
 
   /* Clean up */
 
-  free(tstz1_out);
+  meos_free(tstz1_out);
 
-  free(interv1); free(interv1_out);
-  free(interv2); free(interv2_out);
+  meos_free(interv1); meos_free(interv1_out);
+  meos_free(interv2); meos_free(interv2_out);
 
-  free(fset1); free(fset1_out);
-  free(fspan1); free(fspan1_out);
-  free(fspanset1); free(fspanset1_out);
+  meos_free(fset1); meos_free(fset1_out);
+  meos_free(fspan1); meos_free(fspan1_out);
+  meos_free(fspanset1); meos_free(fspanset1_out);
 
-  free(tstzspan1); free(tstzspan1_out);
-  free(tbox1); free(tbox1_out);
-  free(tbox2); free(tbox2_out);
+  meos_free(tstzspan1); meos_free(tstzspan1_out);
+  meos_free(tbox1); meos_free(tbox1_out);
+  meos_free(tbox2); meos_free(tbox2_out);
 
-  free(tintbox1); free(tintbox1_out);
+  meos_free(tintbox1); meos_free(tintbox1_out);
   
   /* Finalize MEOS */
   meos_finalize();

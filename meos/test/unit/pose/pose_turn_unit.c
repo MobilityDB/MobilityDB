@@ -107,7 +107,7 @@ check_turn(double t1, double t2, const char *name)
     "its angle is the exact middle, and not located otherwise (%lld)",
     name, (long long) r);
   check(middle ? r == DAYS2 / 2 : r < 0, msg);
-  free(start); free(end); free(mid);
+  meos_free(start); meos_free(end); meos_free(mid);
 }
 
 int
@@ -139,9 +139,9 @@ main(void)
       "has turned");
     check(ever_eq_tpose_pose(temp, value) == 1, "tpose: the value at the "
       "middle instant is ever equal to the temporal pose");
-    free(value);
+    meos_free(value);
   }
-  free(temp);
+  meos_free(temp);
 
   /* A pose lies on a segment where one ratio answers its position and its
    * angle: on the segment from (0 0) at angle 0 to (4 0) at angle 1, the pose
@@ -159,14 +159,14 @@ main(void)
     "the pose 2^-30 off the line in its angle is not located");
   check(locate_at(p0, p1, off_position) < 0,
     "the pose 2^-30 off the line in its position is not located");
-  free(p0); free(p1);
+  meos_free(p0); meos_free(p1);
   check(ever_eq_tpose_pose(line, on) == 1, "tpose: the pose on the line is "
     "a value it takes");
   check(ever_eq_tpose_pose(line, off_angle) == 0, "tpose: the pose off the "
     "line in its angle is no value it takes");
   check(ever_eq_tpose_pose(line, off_position) == 0, "tpose: the pose off "
     "the line in its position is no value it takes");
-  free(on); free(off_angle); free(off_position); free(line);
+  meos_free(on); meos_free(off_angle); meos_free(off_position); meos_free(line);
 
   printf("%d/%d checks passed\n", checks - failures, checks);
   meos_finalize();

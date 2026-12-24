@@ -73,11 +73,11 @@ stops_counts(const char *str, double maxdist, int *counts)
     {
       TSequence *seq = temporal_sequence_n((Temporal *) stops, i + 1);
       counts[i] = temporal_num_instants((Temporal *) seq);
-      free(seq);
+      meos_free(seq);
     }
-    free(stops);
+    meos_free(stops);
   }
-  free(temp); free(zero);
+  meos_free(temp); meos_free(zero);
   return n;
 }
 
@@ -95,7 +95,7 @@ main(void)
   assert(file != NULL);
   fprintf(file, "0,%s\n", hex);
   fclose(file);
-  free(hex); free(route);
+  meos_free(hex); meos_free(route);
   meos_set_ways_csv(WAYS);
   int counts[4];
 

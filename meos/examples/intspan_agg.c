@@ -114,8 +114,8 @@ int main(void)
     /* Output the input span */
     char *span_str = span_out(rec.span, 0, &size_out);
     printf("k: %d, span: %s\n", rec.k, span_str);
-    free(span_str);
-    free(rec.span);
+    meos_free(span_str);
+    meos_free(rec.span);
   } while (!feof(file));
 
   /* Close the file */
@@ -130,8 +130,8 @@ int main(void)
   /* Print the accumulated span set */
   char *spanset_str = spanset_out(final, 0, &size_out);
   printf("spanset: %s\n", spanset_str);
-  free(spanset_str);
-  free(final);
+  meos_free(spanset_str);
+  meos_free(final);
 
   /* Calculate the elapsed time */
   t = clock() - t;

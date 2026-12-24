@@ -82,7 +82,7 @@ expect_text(char *res, const char *expected, const char *call)
   assert(res != NULL);
   assert(strcmp(res, expected) == 0);
   assert(meos_errno() == 0);
-  free(res);
+  meos_free(res);
 }
 
 /* Main program */
@@ -131,7 +131,7 @@ int main(void)
     "geo_scale_geo_origin(factors, EMPTY)");
   expect_error(geo_scale_geo_origin(gs, factors, other), value,
     "geo_scale_geo_origin(factors, SRID=5676)");
-  free(empty); free(other);
+  meos_free(empty); meos_free(other);
 
   /* The factor point answers the scaled value, about the origin when there
    * is one */
@@ -139,23 +139,23 @@ int main(void)
   char *expected = tspatial_as_text(scaled, 6, &size_out);
   Temporal *res = tgeo_scale_geo(temp, factors);
   expect_text(tspatial_as_text(res, 6, &size_out), expected, "tgeo_scale_geo(2 3)");
-  free(res); free(scaled); free(expected);
+  meos_free(res); meos_free(scaled); meos_free(expected);
   Temporal *about = tgeompoint_in(
     "SRID=3812;[Point(1 1)@2001-01-01, Point(3 4)@2001-01-02]");
   expected = tspatial_as_text(about, 6, &size_out);
   res = tgeo_scale_geo_origin(temp, factors, origin);
   expect_text(tspatial_as_text(res, 6, &size_out), expected,
     "tgeo_scale_geo_origin(2 3, 1 1)");
-  free(res); free(about); free(expected);
+  meos_free(res); meos_free(about); meos_free(expected);
   GSERIALIZED *gres = geo_scale_geo(gs, factors);
   expect_text(geo_as_text(gres, 6, &size_out), "POINT(4 6)", "geo_scale_geo(2 3)");
-  free(gres);
+  meos_free(gres);
   gres = geo_scale_geo_origin(gs, factors, origin);
   expect_text(geo_as_text(gres, 6, &size_out), "POINT(3 4)",
     "geo_scale_geo_origin(2 3, 1 1)");
-  free(gres);
+  meos_free(gres);
 
-  free(temp); free(gs); free(factors); free(origin);
+  meos_free(temp); meos_free(gs); meos_free(factors); meos_free(origin);
   meos_finalize();
   return EXIT_SUCCESS;
 }

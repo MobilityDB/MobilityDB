@@ -126,7 +126,7 @@ int main(void)
   assert(qv[0] == quadbin_in("480fffffffffffff"));
   assert(qv[1] == quadbin_in("48427fffffffffff"));
   CHECK_ACCESSORS(quadbin, Quadbin, qs, qv, count, intset);
-  free(qv); free(qs);
+  meos_free(qv); meos_free(qs);
   CHECK_ERRORS(quadbinset_values, intset);
 
   /* S2: the values are the cells the set reads, in its order */
@@ -137,7 +137,7 @@ int main(void)
   assert(sv[0] == s2cell_in("47c3c3"));
   assert(sv[1] == s2cell_in("54b5c9"));
   CHECK_ACCESSORS(s2cell, S2CellId, ss, sv, count, intset);
-  free(sv); free(ss);
+  meos_free(sv); meos_free(ss);
   CHECK_ERRORS(s2cellset_values, intset);
 
   /* H3: each value, turned back into a one-cell set, writes the cell the set
@@ -153,13 +153,13 @@ int main(void)
     char *str = set_out(one, 0, &size_out);
     printf("  value %d: %s\n", i, str);
     assert(str && strcmp(str, expected[i]) == 0);
-    free(str); free(one);
+    meos_free(str); meos_free(one);
   }
   CHECK_ACCESSORS(h3index, H3Index, hs, hv, count, intset);
-  free(hv); free(hs);
+  meos_free(hv); meos_free(hs);
   CHECK_ERRORS(h3indexset_values, intset);
 
-  free(intset);
+  meos_free(intset);
 
   /* Finalize MEOS */
   meos_finalize();

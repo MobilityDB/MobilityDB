@@ -177,7 +177,7 @@ test_floatspan(MeosArray *ids)
     Span *s = floatspan_in(str);
     boxes[i] = *s;
     rtree_insert(rtree, &boxes[i], i);
-    free(s);
+    meos_free(s);
   }
 
   printf("FLOATSPAN:\n");
@@ -190,7 +190,7 @@ test_floatspan(MeosArray *ids)
   verify_search("contained by", rtree, INDEX_CONTAINED_BY, query,
     (char *) boxes, sizeof(Span), ids, contained_span_wrapper);
 
-  free(query);
+  meos_free(query);
   rtree_free(rtree);
   free(boxes);
 }
@@ -214,7 +214,7 @@ test_tstzspan(MeosArray *ids)
     Span *s = tstzspan_in(str);
     boxes[i] = *s;
     rtree_insert(rtree, &boxes[i], i);
-    free(s);
+    meos_free(s);
   }
 
   printf("TSTZSPAN:\n");
@@ -229,7 +229,7 @@ test_tstzspan(MeosArray *ids)
   verify_search("contained by", rtree, INDEX_CONTAINED_BY, query,
     (char *) boxes, sizeof(Span), ids, contained_span_wrapper);
 
-  free(query);
+  meos_free(query);
   rtree_free(rtree);
   free(boxes);
 }
@@ -256,7 +256,7 @@ test_tbox(MeosArray *ids)
     TBox *b = tbox_in(str);
     boxes[i] = *b;
     rtree_insert(rtree, &boxes[i], i);
-    free(b);
+    meos_free(b);
   }
 
   printf("TBOX:\n");
@@ -270,7 +270,7 @@ test_tbox(MeosArray *ids)
   verify_search("contained by", rtree, INDEX_CONTAINED_BY, query,
     (char *) boxes, sizeof(TBox), ids, contained_tbox_wrapper);
 
-  free(query);
+  meos_free(query);
   rtree_free(rtree);
   free(boxes);
 }
@@ -299,7 +299,7 @@ test_stbox(MeosArray *ids)
     STBox *b = stbox_in(str);
     boxes[i] = *b;
     rtree_insert(rtree, &boxes[i], i);
-    free(b);
+    meos_free(b);
   }
 
   printf("STBOX:\n");
@@ -314,7 +314,7 @@ test_stbox(MeosArray *ids)
   verify_search("contained by", rtree, INDEX_CONTAINED_BY, query,
     (char *) boxes, sizeof(STBox), ids, contained_stbox_wrapper);
 
-  free(query);
+  meos_free(query);
   rtree_free(rtree);
   free(boxes);
 }
@@ -349,8 +349,8 @@ test_temporal(MeosArray *ids)
     /* Extract bounding box for brute-force comparison */
     TBox *b = tnumber_to_tbox(temp);
     boxes[i] = *b;
-    free(b);
-    free(temp);
+    meos_free(b);
+    meos_free(temp);
   }
 
   printf("TEMPORAL (tfloat):\n");
@@ -379,8 +379,8 @@ test_temporal(MeosArray *ids)
     index_time / brute_time,
     index_count == brute_count ? "OK" : "MISMATCH");
 
-  free(query_box);
-  free(query);
+  meos_free(query_box);
+  meos_free(query);
   rtree_free(rtree);
   free(boxes);
 }

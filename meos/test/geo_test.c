@@ -94,7 +94,7 @@ int main(void)
     good ? "non-NULL" : "NULL", meos_errno());
   assert(good != NULL);
   assert(meos_errno() == 0);
-  free(good);
+  meos_free(good);
 
   /* The text representation of a box3d is the one PostGIS gives the type it
    * declares, so that the value crosses between a PostgreSQL session and any
@@ -130,7 +130,7 @@ int main(void)
     assert(box1 != NULL);
     char *str1 = box3d_out(box1, 15, &size_out);
     assert(strcmp(str, str1) == 0);
-    free(str); free(str1); free(box); free(box1);
+    meos_free(str); meos_free(str1); meos_free(box); meos_free(box1);
   }
 
   /* A box3d whose SRID is set still prints without one, as PostGIS does */
@@ -140,7 +140,7 @@ int main(void)
   char *str_srid = box3d_out(box_srid, 15, &size_out);
   printf("box3d_out(box3d_make(..., 4326)): \"%s\"\n", str_srid);
   assert(strcmp(str_srid, "BOX3D(1 1 1,5 5 5)") == 0);
-  free(str_srid); free(box_srid);
+  meos_free(str_srid); meos_free(box_srid);
 
   /* A pattern is matched against the native matrix, which relates a collection
    * of mixed dimensions like any other geometry, so the answer carries no
@@ -214,7 +214,7 @@ int main(void)
     assert(rel_bad == false);
     assert(errno_bad == MEOS_ERR_INVALID_ARG_VALUE);
   }
-  free(coll); free(away); free(through); free(tin); free(phs);
+  meos_free(coll); meos_free(away); meos_free(through); meos_free(tin); meos_free(phs);
   meos_errno_reset();
 
   /* A geometry shares a point with a collection wherever it shares one with a
@@ -241,7 +241,7 @@ int main(void)
       touch[i][1], meet, meos_errno());
     assert(meet);
     assert(geom_intersects2d(line, members));
-    free(members); free(line);
+    meos_free(members); meos_free(line);
   }
   meos_errno_reset();
 
@@ -290,7 +290,7 @@ int main(void)
     assert(strcmp(mm, "212F11FF2") == 0);
     assert(holds);
     assert(meos_errno() == 0);
-    free(mm); free(members); free(member);
+    meos_free(mm); meos_free(members); meos_free(member);
   }
   meos_errno_reset();
 
@@ -326,7 +326,7 @@ int main(void)
       i, i, self_covers, meos_errno());
     assert(self_covers == true);
     assert(meos_errno() == 0);
-    free(self);
+    meos_free(self);
   }
 
   /* Two areas whose boundaries CROSS share area, however little of it, so
@@ -376,7 +376,7 @@ int main(void)
     sliver_touches, meos_errno());
   assert(sliver_touches == false);
   assert(meos_errno() == 0);
-  free(sliver_geo_a); free(sliver_geo_b);
+  meos_free(sliver_geo_a); meos_free(sliver_geo_b);
   meos_errno_reset();
 
   /* Two areas that share a boundary edge meet along a LINE, however short
@@ -415,7 +415,7 @@ int main(void)
       meos_errno());
     assert(meets_line == true);
     assert(meos_errno() == 0);
-    free(sa); free(sb);
+    meos_free(sa); meos_free(sb);
   }
   meos_errno_reset();
 
@@ -445,7 +445,7 @@ int main(void)
     assert(strcmp(gm, "FF1F00102") == 0);
     assert(gi == true);
     assert(meos_errno() == 0);
-    free(gm); free(ga); free(gb);
+    meos_free(gm); meos_free(ga); meos_free(gb);
   }
   meos_errno_reset();
 
@@ -490,7 +490,7 @@ int main(void)
     assert(gm != NULL);
     assert(strcmp(gm, lineends[i].matrix) == 0);
     assert(meos_errno() == 0);
-    free(gm); free(ga); free(gb);
+    meos_free(gm); meos_free(ga); meos_free(gb);
   }
   meos_errno_reset();
 
@@ -521,7 +521,7 @@ int main(void)
     assert(gm != NULL);
     assert(strcmp(gm, crossends[i].matrix) == 0);
     assert(meos_errno() == 0);
-    free(gm); free(ga); free(gb);
+    meos_free(gm); meos_free(ga); meos_free(gb);
   }
   meos_errno_reset();
 
@@ -549,7 +549,7 @@ int main(void)
     assert(gm != NULL);
     assert(strcmp(gm, nearstarts[i].matrix) == 0);
     assert(meos_errno() == 0);
-    free(gm); free(ga); free(gb);
+    meos_free(gm); meos_free(ga); meos_free(gb);
   }
   meos_errno_reset();
 
@@ -580,7 +580,7 @@ int main(void)
     assert(gm != NULL);
     assert(strcmp(gm, alongs[i].matrix) == 0);
     assert(meos_errno() == 0);
-    free(gm); free(ga); free(gb);
+    meos_free(gm); meos_free(ga); meos_free(gb);
   }
   meos_errno_reset();
 
@@ -612,7 +612,7 @@ int main(void)
     assert(strcmp(gm, tinypts[i].matrix) == 0);
     assert(gi == tinypts[i].intersects);
     assert(meos_errno() == 0);
-    free(gm); free(ga); free(gb);
+    meos_free(gm); meos_free(ga); meos_free(gb);
   }
   meos_errno_reset();
 
@@ -665,7 +665,7 @@ int main(void)
     "meet): %d, errno %d\n", apart_overlaps, meos_errno());
   assert(apart_overlaps == false);
   assert(meos_errno() == 0);
-  free(apart_geo_a); free(apart_geo_b);
+  meos_free(apart_geo_a); meos_free(apart_geo_b);
   meos_errno_reset();
 
   /* The same construction with one of the two boundaries CIRCULAR. An area
@@ -709,7 +709,7 @@ int main(void)
     meos_errno());
   assert(arctouch_overlaps == false);
   assert(meos_errno() == 0);
-  free(arctouch_geo_a); free(arctouch_geo_b);
+  meos_free(arctouch_geo_a); meos_free(arctouch_geo_b);
   meos_errno_reset();
 
   /* The same construction with BOTH boundaries circular. The area below the
@@ -751,7 +751,7 @@ int main(void)
     "meet): %d, errno %d\n", aatouch_overlaps, meos_errno());
   assert(aatouch_overlaps == false);
   assert(meos_errno() == 0);
-  free(aatouch_geo_a); free(aatouch_geo_b);
+  meos_free(aatouch_geo_a); meos_free(aatouch_geo_b);
   meos_errno_reset();
 
   /* A line clipped by a surface reads the surface's edges out of an R-tree
@@ -814,9 +814,9 @@ int main(void)
   assert(pip_res_wkt && pip_res0_wkt);
   assert(strcmp(pip_res_wkt, pip_res0_wkt) == 0);
   assert(meos_errno() == 0);
-  free(pip_res_wkt); free(pip_res0_wkt);
-  free(pip_res); free(pip_res0);
-  free(pip_poly); free(pip_line); free(pip_poly0); free(pip_line0);
+  meos_free(pip_res_wkt); meos_free(pip_res0_wkt);
+  meos_free(pip_res); meos_free(pip_res0);
+  meos_free(pip_poly); meos_free(pip_line); meos_free(pip_poly0); meos_free(pip_line0);
   free(pip_wkt);
   meos_errno_reset();
 
@@ -839,7 +839,7 @@ int main(void)
   printf("geom_intersection2d(a flat arc rising from Z 1 to 3, a line across "
     "it at Z 9): %s\n", lift_wkt);
   assert(strncmp(lift_wkt, "POINT(", 6) == 0);
-  free(lift_wkt); free(lift_res); free(lift_arc); free(lift_line);
+  meos_free(lift_wkt); meos_free(lift_res); meos_free(lift_arc); meos_free(lift_line);
   meos_errno_reset();
 
   /* Two parallel lines 1e-13 apart, at Z 1 and Z 5. Neither passes within the
@@ -857,7 +857,7 @@ int main(void)
     lift_un_wkt);
   assert(strcmp(lift_un_wkt,
     "MULTILINESTRING Z ((0 0 1,1 0 1),(0.5 1e-13 5,2 1e-13 5))") == 0);
-  free(lift_un_wkt); free(lift_un); free(lift_low); free(lift_high);
+  meos_free(lift_un_wkt); meos_free(lift_un); meos_free(lift_low); meos_free(lift_high);
   meos_errno_reset();
 
   /* Two triangles whose edges cross at a point no double holds: each vertex
@@ -882,7 +882,7 @@ int main(void)
     "0.5320370876822902 0.6321219500316013,0.4817653623610816 "
     "0.4088454218578439,0.7071216151430605 0.46451628906371,"
     "0.7955903636001161 0.5727817318599232))") == 0);
-  free(near_wkt); free(near_res); free(near_a); free(near_b);
+  meos_free(near_wkt); meos_free(near_res); meos_free(near_a); meos_free(near_b);
   meos_errno_reset();
 
   /* Two lines meet where their segments do: at the crossing, written in each
@@ -919,8 +919,8 @@ int main(void)
       i ? "sharing an end" : "crossing at an angle near 1e-8",
       strcmp(meet_hex, want_hex) == 0 ? "the point they determine" : meet_hex);
     assert(strcmp(meet_hex, want_hex) == 0);
-    free(meet_hex); free(want_hex); free(meet); free(want);
-    free(la); free(lb);
+    meos_free(meet_hex); meos_free(want_hex); meos_free(meet); meos_free(want);
+    meos_free(la); meos_free(lb);
   }
   meos_errno_reset();
 
@@ -963,8 +963,8 @@ int main(void)
       i ? "on planes a few doubles apart" : "on one steep plane",
       strcmp(meet_hex, want_hex) == 0 ? "the point they determine" : meet_hex);
     assert(strcmp(meet_hex, want_hex) == 0);
-    free(meet_hex); free(want_hex); free(meet); free(want);
-    free(la); free(lb);
+    meos_free(meet_hex); meos_free(want_hex); meos_free(meet); meos_free(want);
+    meos_free(la); meos_free(lb);
   }
   meos_errno_reset();
 
@@ -1001,7 +1001,7 @@ int main(void)
     for (int i = 0; i < 4; i++)
       assert(b[i] == semi_unit[i] * semi_s);
     semi_ok++;
-    free(semi_box); free(semi); free(apex);
+    meos_free(semi_box); meos_free(semi); meos_free(apex);
   }
   printf("the box of a semicircle holds it, and meets its middle vertex, at "
     "%d scales from 1 to 2^-40, the same box to the last bit\n", semi_ok);
@@ -1033,7 +1033,7 @@ int main(void)
     assert(geom_distance2d(semi, apex) == 0.0);
     assert(geom_dwithin2d(semi, apex, 0.0));
     dist_ok++;
-    free(semi); free(above); free(apex);
+    meos_free(semi); meos_free(above); meos_free(apex);
   }
   printf("the distance from a point to a semicircle is its closed form, and "
     "its middle vertex lies on it, at %d scales from 1 to 2^-40\n", dist_ok);
@@ -1062,7 +1062,7 @@ int main(void)
       assert(box->ymax >= 5.0 && box->ymax < 5.000001);
       if (MEOS_FLAGS_GET_Z(box->flags))
         assert(box->zmin == 2.0 && box->zmax == 9.0);
-      free(box); free(arc);
+      meos_free(box); meos_free(arc);
     }
     GSERIALIZED *arc = geom_in("CIRCULARSTRING Z(5 0 2,3 4 2,0 5 2)", -1);
     Temporal *trip = tgeompoint_in(
@@ -1071,7 +1071,7 @@ int main(void)
     edwithin_tgeo_geo(trip, arc, 100.0, false);
     assert(meos_errno() != 0);
     meos_errno_reset();
-    free(arc); free(trip);
+    meos_free(arc); meos_free(trip);
     printf("the box of an arc with Z or M holds the arc\n");
   }
 
@@ -1103,7 +1103,7 @@ int main(void)
     assert(geom_distance2d(seg, semi) == seg_s);
     assert(geom_distance2d(semi, arc) == seg_s);
     seg_ok++;
-    free(semi); free(seg); free(arc);
+    meos_free(semi); meos_free(seg); meos_free(arc);
   }
   printf("the distance from a segment and from an arc to a semicircle is its "
     "closed form at %d scales from 1 to 2^-40\n", seg_ok);
@@ -1156,7 +1156,7 @@ int main(void)
     assert(strcmp(self, "2FFF1FFF2") == 0);
     assert(strcmp(inside, "212FF1FF2") == 0);
     exs_ok++;
-    free(self); free(inside); free(arc); free(seg); free(circ); free(sq);
+    meos_free(self); meos_free(inside); meos_free(arc); meos_free(seg); meos_free(circ); meos_free(sq);
   }
   printf("a segment crossing an arc, a circle against itself and a square "
     "inside it relate alike at %d scales from 1 to 2^-40\n", exs_ok);
@@ -1201,8 +1201,8 @@ int main(void)
     assert(strcmp(apart, "0FFFFF212") == 0);
     assert(strcmp(joined, "0FFFFF212") == 0);
     sp_ok++;
-    free(apart); free(joined); free(gap); free(shared); free(centre);
-    free(side);
+    meos_free(apart); meos_free(joined); meos_free(gap); meos_free(shared); meos_free(centre);
+    meos_free(side);
   }
   printf("a point relates alike to two members apart by 5e-13 s and to two "
     "sharing a side at %d scales from 1 to 2^-40\n", sp_ok);
@@ -1242,7 +1242,7 @@ int main(void)
     assert(geom_intersects2d(ca, cb) == true);
     assert(geom_intersects2d(na, nb) == false);
     ac_ok++;
-    free(ca); free(cb); free(na); free(nb);
+    meos_free(ca); meos_free(cb); meos_free(na); meos_free(nb);
   }
   printf("two semicircles 1e-6 s apart cross and two 1e-6 s short of touching "
     "meet nowhere, at %d scales from 1 to 2^-40\n", ac_ok);
@@ -1277,7 +1277,7 @@ int main(void)
     assert(strcmp(m_top, "2FFF1FFF2") == 0);
     assert(strcmp(m_left, "2FFF1FFF2") == 0);
     se_ok++;
-    free(m_top); free(m_left); free(top); free(left);
+    meos_free(m_top); meos_free(m_left); meos_free(top); meos_free(left);
   }
   printf("a square with a side 5e-13 s long relates to itself as a region at "
     "%d scales from 1 to 2^-40\n", se_ok);
@@ -1305,7 +1305,7 @@ int main(void)
     assert(m != NULL);
     assert(strcmp(m, "0F2FF1FF2") == 0);
     sl_ok++;
-    free(m); free(tri); free(pt);
+    meos_free(m); meos_free(tri); meos_free(pt);
   }
   printf("a triangle enclosing 5e-14 s^2 holds its point at %d scales from 1 "
     "to 2^-40\n", sl_ok);
@@ -1401,7 +1401,7 @@ int main(void)
     assert(fabs(geom_distance2d(ga, gb) - curve_dist[i].dist) <=
       curve_dist[i].tol);
     curve_ok++;
-    free(ga); free(gb);
+    meos_free(ga); meos_free(gb);
   }
   printf("the distance between curves is the value PostGIS's tests give, or "
     "the closed form, on %d pairs\n", curve_ok);
@@ -1451,7 +1451,7 @@ int main(void)
     char *wkt = geo_as_text(sl, 6, &size_out);
     assert(strcmp(wkt, curve_line[i].line) == 0);
     line_ok++;
-    free(wkt); free(sl); free(ga); free(gb);
+    meos_free(wkt); meos_free(sl); meos_free(ga); meos_free(gb);
   }
   printf("the shortest line runs from the first geometry to the second on %d "
     "pairs of curves\n", line_ok);
@@ -1492,8 +1492,8 @@ int main(void)
   assert(coll_diff != NULL);
   assert(fabs(geom_area(coll_diff) - 4.0) < 1e-9);
   assert(meos_errno() == 0);
-  free(coll_inter); free(coll_diff);
-  free(coll_geo_a); free(coll_geo_b);
+  meos_free(coll_inter); meos_free(coll_diff);
+  meos_free(coll_geo_a); meos_free(coll_geo_b);
   meos_errno_reset();
 
   /* Two polygons crossing where no grid holds the crossing: the edge from
@@ -1516,9 +1516,9 @@ int main(void)
     third_diff_wkt);
   assert(strstr(third_inter_wkt, "1 0.3333333333333333") != NULL);
   assert(strstr(third_diff_wkt, "1 0.3333333333333333") != NULL);
-  free(third_inter_wkt); free(third_diff_wkt);
-  free(third_inter); free(third_diff);
-  free(third_sq); free(third_tr);
+  meos_free(third_inter_wkt); meos_free(third_diff_wkt);
+  meos_free(third_inter); meos_free(third_diff);
+  meos_free(third_sq); meos_free(third_tr);
   meos_errno_reset();
 
   /* A subject drawing NOTHING has nothing for a clip to take, whatever the
@@ -1541,7 +1541,7 @@ int main(void)
       assert(md != NULL);
       assert(geo_is_empty(md));
       assert(meos_errno() == 0);
-      free(md); free(ms); free(mc);
+      meos_free(md); meos_free(ms); meos_free(mc);
       meos_errno_reset();
     }
 
@@ -1587,7 +1587,7 @@ int main(void)
       "%d, errno %d\n", i ? "2e-8" : "2 units", par_int, meos_errno());
     assert(par_int == false);
     assert(meos_errno() == 0);
-    free(pa); free(pb);
+    meos_free(pa); meos_free(pb);
   }
 
   /* Where two boundaries cross, each one runs through the other's interior on
@@ -1628,7 +1628,7 @@ int main(void)
     "inside the other): %d, errno %d\n", cross_cells, meos_errno());
   assert(cross_cells == true);
   assert(meos_errno() == 0);
-  free(cross_geo_a); free(cross_geo_b);
+  meos_free(cross_geo_a); meos_free(cross_geo_b);
   meos_errno_reset();
 
   /* A boundary node that two pieces of a buffer meet at is computed twice,
@@ -1661,7 +1661,7 @@ int main(void)
   printf("  it covers the geometry it is taken of: %d\n", holed_covers);
   assert(holed_covers == true);
   assert(meos_errno() == 0);
-  free(holed_geo); free(holed_buf);
+  meos_free(holed_geo); meos_free(holed_buf);
   meos_errno_reset();
 
   /* An erosion at projected coordinates erodes: the buffer of a 0.02 square
@@ -1689,7 +1689,7 @@ int main(void)
     assert(eroded_area < sq_area);
     assert(fabs(eroded_area - 3.24e-4) < 1e-9);
     assert(covers == true);
-    free(sq); free(eroded);
+    meos_free(sq); meos_free(eroded);
   }
   meos_errno_reset();
 
@@ -1749,7 +1749,7 @@ int main(void)
     printf("  it covers the geometry it is taken of: %d\n", covers);
     assert(covers == true);
     assert(meos_errno() == 0);
-    free(b); free(g);
+    meos_free(b); meos_free(g);
     meos_errno_reset();
   }
 
@@ -1783,7 +1783,7 @@ int main(void)
     assert(disc_matrix != NULL);
     assert(strcmp(disc_matrix, discpts[i].matrix) == 0);
     assert(meos_errno() == 0);
-    free(disc); free(pt); free(disc_matrix);
+    meos_free(disc); meos_free(pt); meos_free(disc_matrix);
     meos_errno_reset();
   }
 
@@ -1811,7 +1811,7 @@ int main(void)
   assert(pair_matrix != NULL);
   assert(strcmp(pair_matrix, "0F2FF1FF2") == 0);
   assert(meos_errno() == 0);
-  free(pair_geo); free(pair_buf); free(pair_matrix);
+  meos_free(pair_geo); meos_free(pair_buf); meos_free(pair_matrix);
   meos_errno_reset();
 
   /* Two computations of one node read as one node when they lie nearer than
@@ -1847,7 +1847,7 @@ int main(void)
     printf("  it covers the geometry it is taken of: %d\n", covers);
     assert(covers == true);
     assert(meos_errno() == 0);
-    free(b); free(g);
+    meos_free(b); meos_free(g);
     meos_errno_reset();
   }
 
@@ -1880,7 +1880,7 @@ int main(void)
     printf("  it covers the geometry it is taken of: %d\n", covers);
     assert(covers == true);
     assert(meos_errno() == 0);
-    free(b); free(g);
+    meos_free(b); meos_free(g);
     meos_errno_reset();
   }
 
@@ -1918,7 +1918,7 @@ int main(void)
     printf("  it covers the geometry it is taken of: %d\n", covers);
     assert(covers == true);
     assert(meos_errno() == 0);
-    free(b); free(g);
+    meos_free(b); meos_free(g);
     meos_errno_reset();
   }
 
@@ -1970,7 +1970,7 @@ int main(void)
   printf("  it covers the geometry it is taken of: %d\n", keepbound_covers);
   assert(keepbound_covers == true);
   assert(meos_errno() == 0);
-  free(keepbound_geo); free(keepbound_buf);
+  meos_free(keepbound_geo); meos_free(keepbound_buf);
   meos_errno_reset();
 
   /* A ring of a polygon can enclose no area at all -- a slit that runs out to
@@ -1996,7 +1996,7 @@ int main(void)
   printf("  it covers the geometry it is taken of: %d\n", slit_covers);
   assert(slit_covers == true);
   assert(meos_errno() == 0);
-  free(slit_geo); free(slit_buf);
+  meos_free(slit_geo); meos_free(slit_buf);
   meos_errno_reset();
 
   /* A hole enclosing more than the disc of the buffer distance can still be
@@ -2088,7 +2088,7 @@ int main(void)
     assert(covers == true);
     assert(rings == thin_holes[i].rings);
     assert(meos_errno() == 0);
-    free(text); free(b); free(g);
+    meos_free(text); meos_free(b); meos_free(g);
     meos_errno_reset();
   }
 
@@ -2122,7 +2122,7 @@ int main(void)
     printf("  covers(at, below): %d, covers(above, at): %d\n", grows, grown);
     assert(grows == true);
     assert(grown == true);
-    free(g); free(below); free(at); free(above);
+    meos_free(g); meos_free(below); meos_free(at); meos_free(above);
     meos_errno_reset();
   }
 
@@ -2164,7 +2164,7 @@ int main(void)
       assert(empty);
     else
       assert(fabs(area - erosions[i].area) <= 1e-6 * erosions[i].area);
-    free(e); free(g);
+    meos_free(e); meos_free(g);
     meos_errno_reset();
   }
 
@@ -2186,7 +2186,7 @@ int main(void)
   assert(has_plain == 1);
   assert(has_repeated == 1);
   assert(meos_errno() == 0);
-  free(outer); free(plain); free(repeated);
+  meos_free(outer); meos_free(plain); meos_free(repeated);
 
   /* A line whose vertices all coincide draws one point, so it relates to
    * every geometry exactly as that point does: its interior is the point and
@@ -2226,11 +2226,11 @@ int main(void)
       assert(strcmp(got, want) == 0);
       assert(strcmp(got_rev, want_rev) == 0);
       assert(meos_errno() == 0);
-      free(got); free(got_rev); free(line);
+      meos_free(got); meos_free(got_rev); meos_free(line);
     }
-    free(want); free(want_rev); free(partner);
+    meos_free(want); meos_free(want_rev); meos_free(partner);
   }
-  free(zl_point);
+  meos_free(zl_point);
 
   /* A cell of the matrix holds the largest dimension the geometries meet in,
    * whatever order their edges are read in. The witness is the pair the GEOS
@@ -2256,9 +2256,9 @@ int main(void)
     assert(strcmp(got, "F11F00212") == 0);
     assert(strcmp(got_rev, "FF2101102") == 0);
     assert(meos_errno() == 0);
-    free(got); free(got_rev); free(line);
+    meos_free(got); meos_free(got_rev); meos_free(line);
   }
-  free(ib_area);
+  meos_free(ib_area);
 
   /* Equality is read from the native DE-9IM matrix, so two circular strings
    * describing the SAME arc through DIFFERENT defining points are equal. The
@@ -2286,7 +2286,7 @@ int main(void)
   assert(part != NULL); assert(chords != NULL);
   assert(geo_equals(arc1, part) == 0);
   assert(geo_equals(arc1, chords) == 0);
-  free(arc1); free(arc2); free(arc3); free(part); free(chords);
+  meos_free(arc1); meos_free(arc2); meos_free(arc3); meos_free(part); meos_free(chords);
   meos_errno_reset();
 
   /* The minimum area does not name ONE rectangle. Every side of an acute
@@ -2307,7 +2307,7 @@ int main(void)
     env_perimeter, meos_errno());
   assert(env_perimeter > 33.48 && env_perimeter < 33.50);
   assert(meos_errno() == 0);
-  free(tri); free(env);
+  meos_free(tri); meos_free(env);
   meos_errno_reset();
 
   /* An EMPTY geometry draws no line and bounds no area, so it measures 0.
@@ -2332,7 +2332,7 @@ int main(void)
     assert(eper == 0.0);
     assert(ear == 0.0);
     assert(meos_errno() == 0);
-    free(e);
+    meos_free(e);
     meos_errno_reset();
   }
   /* The measures a NON-empty geometry carries are what says the removed guard
@@ -2346,7 +2346,7 @@ int main(void)
   assert(geom_perimeter(meas) == 14.0);
   assert(geom_area(meas) == 12.0);
   assert(meos_errno() == 0);
-  free(meas);
+  meos_free(meas);
   meos_errno_reset();
 
   /* The area a geometry of each dimension carries: a point and a line enclose
@@ -2367,7 +2367,7 @@ int main(void)
   assert(geom_area(ahole) == 96.0);
   assert(geom_area(amulti) == 16.0);
   assert(meos_errno() == 0);
-  free(apt); free(aln); free(ahole); free(amulti);
+  meos_free(apt); meos_free(aln); meos_free(ahole); meos_free(amulti);
   meos_errno_reset();
 
   /* The area of a geometry of straight edges is the double nearest its exact
@@ -2407,7 +2407,7 @@ int main(void)
       exact_areas[i].area, meos_errno());
     assert(a == exact_areas[i].area);
     assert(meos_errno() == 0);
-    free(g);
+    meos_free(g);
   }
   GSERIALIZED *aover = geom_in(
     "POLYGON((0 0,1.5e154 0,1.5e154 1.5e154,0 1.5e154,0 0))", -1);
@@ -2417,7 +2417,7 @@ int main(void)
   printf("area beyond the doubles: %g, errno %d\n", aov, meos_errno());
   assert(aov == -1.0);
   assert(meos_errno() == MEOS_ERR_VALUE_OUT_OF_RANGE);
-  free(aover);
+  meos_free(aover);
   meos_errno_reset();
 
   /* A geodetic geometry is refused, as it is by the other planar measures */
@@ -2428,7 +2428,7 @@ int main(void)
   printf("area of a geography: %g, errno %d\n", gar, meos_errno());
   assert(gar == -1.0);
   assert(meos_errno() != 0);
-  free(ageog);
+  meos_free(ageog);
   meos_errno_reset();
 
   /* A relationship of a curved geometry is read on the arc itself. The
@@ -2458,7 +2458,7 @@ int main(void)
   assert(arc_contains == true);
   assert(arc_covers == true);
   assert(meos_errno() == 0);
-  free(circle); free(inside);
+  meos_free(circle); meos_free(inside);
   meos_errno_reset();
 
   /* A malformed box3d returns NULL and sets the error status */
@@ -2500,11 +2500,11 @@ int main(void)
    * every collection in it belong to this caller. The geometries themselves
    * are released once the entries reading them are done, further down */
   for (int i = 0; i < nclusters; i++)
-    free(clusters[i]);
-  free(clusters);
+    meos_free(clusters[i]);
+  meos_free(clusters);
   for (int i = 0; i < nwithin; i++)
-    free(within[i]);
-  free(within);
+    meos_free(within[i]);
+  meos_free(within);
   meos_errno_reset();
 
   /* Clustering geometries of different SRIDs is an error */
@@ -2551,7 +2551,7 @@ int main(void)
   assert(kmeans[3] != kmeans[0]);
   printf("clusterKMeans over a line and three points: %d %d %d %d\n",
     kmeans[0], kmeans[1], kmeans[2], kmeans[3]);
-  free(kmeans);
+  meos_free(kmeans);
   meos_errno_reset();
 
   /* The k-means clustering reports a missing output parameter, which it reads
@@ -2562,9 +2562,9 @@ int main(void)
   assert(meos_errno() != 0);
   /* The last entry reading them has answered, so the parsed geometries go */
   for (int i = 0; i < 4; i++)
-    free((GSERIALIZED *) cl[i]);
+    meos_free((GSERIALIZED *) cl[i]);
   for (int i = 0; i < 2; i++)
-    free((GSERIALIZED *) mixed[i]);
+    meos_free((GSERIALIZED *) mixed[i]);
   meos_errno_reset();
 
   /* A ring that encloses no area draws its own linework and bounds no
@@ -2581,7 +2581,7 @@ int main(void)
   assert(geom_relate_pattern(realsq, square2, "**2******") == true);
   printf("a ring enclosing no area relates as the linework it draws\n");
   assert(meos_errno() == 0);
-  free(square2); free(noarea); free(realsq);
+  meos_free(square2); meos_free(noarea); meos_free(realsq);
   meos_errno_reset();
 
   /* Two members of a multipolygon may share a boundary edge, and that edge
@@ -2605,7 +2605,7 @@ int main(void)
   assert(geom_relate_pattern(adjtin, diag, "1********") == true);
   printf("a TIN covers what its triangles cover written any other way\n");
   assert(meos_errno() == 0);
-  free(adjmp); free(adjtin);
+  meos_free(adjmp); meos_free(adjtin);
   meos_errno_reset();
 
   /* A polyhedral surface covers what its faces cover, and the unit cube is the
@@ -2631,7 +2631,7 @@ int main(void)
   meos_errno_reset();
   /* The square and the diagonal are read by the cube as well as by the
    * surfaces above, so they go with the last reader of them */
-  free(cube); free(adjsq); free(diag);
+  meos_free(cube); meos_free(adjsq); meos_free(diag);
 
   /* The faces of a polyhedral surface are dissolved on the plane: the
    * vertical face projects onto an edge of the horizontal one, so the union is
@@ -2648,7 +2648,7 @@ int main(void)
   printf("geom_unary_union of a polyhedral surface: %s\n", uutext);
   assert(strstr(uutext, " Z") == NULL);
   assert(fabs(geom_area(uu) - 1.0) < 1e-12);
-  free(uutext); free(uu);
+  meos_free(uutext); meos_free(uu);
   /* The control is a geometry the overlay does read */
   meos_errno_reset();
   GSERIALIZED *mp = geom_in("MULTIPOLYGON(((0 0,0 1,1 1,1 0,0 0)),"
@@ -2657,7 +2657,7 @@ int main(void)
   assert(uu2 != NULL);
   assert(meos_errno() == 0);
   printf("the union of a multipolygon is answered as before\n");
-  free(phsurf); free(mp); free(uu2);
+  meos_free(phsurf); meos_free(mp); meos_free(uu2);
   meos_errno_reset();
 
   /* A geography is answered on the spheroid, so it is #geog_array_union() that
@@ -2675,7 +2675,7 @@ int main(void)
   char *ggwkt = geo_as_ewkt(ggu, 6, &size_out);
   printf("the union of two geography points: %s\n", ggwkt);
   assert(strcmp(ggwkt, "SRID=4326;MULTIPOINT(1 1,2 2)") == 0);
-  free(ggu); free(ggwkt);
+  meos_free(ggu); meos_free(ggwkt);
   meos_errno_reset();
 
   /* The planar entry turns a geography away rather than reading its degrees as
@@ -2695,7 +2695,7 @@ int main(void)
   assert(geog_array_union(ggparr, 2) == NULL);
   assert(meos_errno() == MEOS_ERR_FEATURE_NOT_SUPPORTED);
   printf("the geodetic union answers positions and declines the rest\n");
-  free(gg1); free(gg2); free(ggp1); free(ggp2);
+  meos_free(gg1); meos_free(gg2); meos_free(ggp1); meos_free(ggp2);
   meos_errno_reset();
 
   /* An array whose members fall on BOTH sides of the areal boundary is
@@ -2738,7 +2738,7 @@ int main(void)
     assert(mxwkt != NULL);
     printf("%s united with the square: %s\n", mixcases[i].piece, mxwkt);
     assert(strcmp(mxwkt, mixcases[i].result) == 0);
-    free(mx1); free(mx2); free(mxu); free(mxwkt);
+    meos_free(mx1); meos_free(mx2); meos_free(mxu); meos_free(mxwkt);
   }
   meos_errno_reset();
 
@@ -2792,7 +2792,7 @@ int main(void)
     assert(dmwkt != NULL);
     printf("union of %s with %s: %s\n", dimcases[i][0], dimcases[i][1], dmwkt);
     assert(strcmp(dmwkt, dimcases[i][2]) == 0);
-    free(dm1); free(dm2); free(dmu); free(dmwkt);
+    meos_free(dm1); meos_free(dm2); meos_free(dmu); meos_free(dmwkt);
     meos_errno_reset();
   }
 
@@ -2807,7 +2807,7 @@ int main(void)
   char *dmzwkt = geo_as_text(dmzu, 3, &size_out);
   printf("union of two elevated positions: %s\n", dmzwkt);
   assert(strcmp(dmzwkt, "MULTIPOINT Z ((0 0 1),(1 1 1))") == 0);
-  free(dmz1); free(dmz2); free(dmzu); free(dmzwkt);
+  meos_free(dmz1); meos_free(dmz2); meos_free(dmzu); meos_free(dmzwkt);
   meos_errno_reset();
 
   /* A union is computed on the PLANE while the Z and M its members carry are a
@@ -2869,7 +2869,7 @@ int main(void)
     printf("%s united with %s: %s\n", liftcases[i].first, liftcases[i].second,
       lfwkt);
     assert(strcmp(lfwkt, liftcases[i].result) == 0);
-    free(lf1); free(lf2); free(lfu); free(lfwkt);
+    meos_free(lf1); meos_free(lf2); meos_free(lfu); meos_free(lfwkt);
     meos_errno_reset();
   }
 
@@ -2913,7 +2913,7 @@ int main(void)
     assert(slwkt != NULL);
     printf("%s with a far point: %s\n", shortcases[i].line, slwkt);
     assert(strcmp(slwkt, shortcases[i].result) == 0);
-    free(sl); free(slu); free(slwkt);
+    meos_free(sl); meos_free(slu); meos_free(slwkt);
     meos_errno_reset();
   }
   /* The first vertex of this line lies off the line of its second edge by
@@ -2931,7 +2931,7 @@ int main(void)
   printf("union of a line whose sign the filter cannot tell: length %.17g of "
     "%.17g\n", geom_length(fzu), geom_length(fz));
   assert(geom_length(fzu) == geom_length(fz));
-  free(fz); free(fzu);
+  meos_free(fz); meos_free(fzu);
   meos_errno_reset();
   /* The fourth vertex of this line lies 5e-13 from the first, a distinct
    * point: the last edge walks back over that stretch of the first, and the
@@ -2949,7 +2949,7 @@ int main(void)
   printf("union of a line with two vertices 5e-13 apart: %s\n", swwkt);
   assert(strcmp(swwkt, "GEOMETRYCOLLECTION(POINT(-170 -80),LINESTRING(5e-13 0,"
     "1e-9 1e-9,1e-9 0,0 0,-1e-9 0))") == 0);
-  free(sw); free(swu); free(swwkt);
+  meos_free(sw); meos_free(swu); meos_free(swwkt);
   meos_errno_reset();
   /* A trajectory split in two where it turns back: the second half walks back
    * over the first along two edges, then leaves across it. The union of the
@@ -2971,9 +2971,9 @@ int main(void)
     "length %.17g\n", fkwkt, geom_length(fku));
   assert(strcmp(fkwkt, "MULTILINESTRING((0 0,10 0,10 1),(3 0,5 3,8 -4))") == 0);
   assert(fabs(geom_length(fku) - 22.221324381327896) < 1e-12);
-  free(fk1); free(fk2); free(fku); free(fkwkt);
+  meos_free(fk1); meos_free(fk2); meos_free(fku); meos_free(fkwkt);
   meos_errno_reset();
-  free(farpt);
+  meos_free(farpt);
 
   /* An arc is a curve, and the lift along it is read by ANGLE rather than by
    * the chord joining its ends. These two discs are mirror images about the
@@ -3001,7 +3001,7 @@ int main(void)
     "CIRCULARSTRING Z (0 0 1,1.2929 -1.8708 0.615,3.5 -1.3229 0.2301),"
     "CIRCULARSTRING Z (3.5 -1.3229 0.2301,5.7071 -1.8708 0.615,7 0 1),"
     "CIRCULARSTRING Z (7 0 1,5.7071 1.8708 0.615,3.5 1.3229 0.2301)))") == 0);
-  free(dsc1); free(dsc2); free(dscu); free(dscwkt);
+  meos_free(dsc1); meos_free(dsc2); meos_free(dscu); meos_free(dscwkt);
   meos_errno_reset();
 
   /* The dissolve of ONE geometry reads its ordinates back the same way: its
@@ -3027,7 +3027,7 @@ int main(void)
     == 0);
   assert(strcmp(uzwkt2,
     "POLYGON((2 1,3 1,3 3,1 3,1 2,0 2,0 0,2 0,2 1))") == 0);
-  free(uz1); free(uz2); free(uzu1); free(uzu2); free(uzwkt1); free(uzwkt2);
+  meos_free(uz1); meos_free(uz2); meos_free(uzu1); meos_free(uzu2); meos_free(uzwkt1); meos_free(uzwkt2);
   meos_errno_reset();
 
   /* Three placements of a vessel turning slowly at a berth, as the traversed
@@ -3060,7 +3060,7 @@ int main(void)
     "593210.207 6367213.065,593202.373 6367220.061,593201.593 6367220.043,"
     "593196.624 6367210.79,593200.922 6367186.416,593201.042 6367186.418,"
     "593201.042 6367186.418,593201.703 6367186.433))") == 0);
-  free(berth); free(berthu); free(berthwkt);
+  meos_free(berth); meos_free(berthu); meos_free(berthwkt);
   meos_errno_reset();
 
   /* Which positions of a set are equal is read from their coordinates, on the
@@ -3078,7 +3078,7 @@ int main(void)
   printf("the union of an elevated geography position with a flat one: %s\n",
     ggdwkt);
   assert(strcmp(ggdwkt, "SRID=4326;MULTIPOINT(1 1,2 2)") == 0);
-  free(ggd1); free(ggd2); free(ggdu); free(ggdwkt);
+  meos_free(ggd1); meos_free(ggd2); meos_free(ggdu); meos_free(ggdwkt);
   meos_errno_reset();
 
   /* Every base type #spatial_basetype admits renders in WKT. A cell index
@@ -3095,7 +3095,7 @@ int main(void)
   assert(meos_errno() == 0);
   printf("the WKT of a temporal cell index: %s\n", cell_text);
   assert(strcmp(cell_text, cell_out) == 0);
-  free(cell_text); free(cell_out); free(cell);
+  meos_free(cell_text); meos_free(cell_out); meos_free(cell);
   meos_errno_reset();
 
   /* A trajectory crosses cells that hold none of its instants, so the
@@ -3136,10 +3136,10 @@ int main(void)
   assert(ccomb != NULL && call != NULL && temporal_eq(ccomb, call));
   assert(meos_errno() == 0);
   printf("tpoint_tcentroid_combinefn answers the centroid of both values\n");
-  free(ccomb); free(call); free(tp2);
+  meos_free(ccomb); meos_free(call); meos_free(tp2);
   assert(ncoarse == 1); assert(nfine == 3);
-  free(vcoarse); free(vfine);
-  free(coarse); free(fine); free(tp);
+  meos_free(vcoarse); meos_free(vfine);
+  meos_free(coarse); meos_free(fine); meos_free(tp);
   meos_errno_reset();
 
   /* A set reads its elements through that same renderer, and a cell set
@@ -3157,8 +3157,8 @@ int main(void)
   assert(strcmp(h3t, "{\"831c02fffffffff\"}") == 0);
   assert(strcmp(qbt, "{\"484c1fffffffffff\"}") == 0);
   assert(strcmp(s2t, "{\"0000000000047c3c\"}") == 0);
-  free(h3t); free(qbt); free(s2t);
-  free(h3s); free(qbs); free(s2s);
+  meos_free(h3t); meos_free(qbt); meos_free(s2t);
+  meos_free(h3s); meos_free(qbs); meos_free(s2s);
   meos_errno_reset();
 
   /* A second surface lying clear of the first takes nothing away from what
@@ -3191,7 +3191,7 @@ int main(void)
   assert(geom_covers(ubu, ubp));
   assert(geom_intersects(ubu, ubp));
   assert(meos_errno() == 0);
-  free(ubmm); free(ubum); free(ubm); free(ubu); free(ubp);
+  meos_free(ubmm); meos_free(ubum); meos_free(ubm); meos_free(ubu); meos_free(ubp);
   meos_errno_reset();
   /* Whether a geometry is simple is a question about the curves it draws
    * meeting themselves, and an arc meets a curve along an arc as well as at
@@ -3217,7 +3217,7 @@ int main(void)
     printf("isSimple(%.44s): %d\n", simple_wkt[i], simple);
     assert(meos_errno() == 0);
     assert(simple == simple_exp[i]);
-    free(sg);
+    meos_free(sg);
     meos_errno_reset();
   }
 
@@ -3255,14 +3255,14 @@ int main(void)
     char *cw = geo_as_text(ci, 6, &size_out);
     printf("intersection: %s\n", cw);
     assert(strcmp(cw, clip_inter[i]) == 0);
-    free(cw); free(ci);
+    meos_free(cw); meos_free(ci);
     /* The difference answers the rest of the first geometry, so the two
      * together give it back */
     meos_errno_reset();
     GSERIALIZED *cd = geom_difference2d(ca, cb);
     assert(cd != NULL);
     assert(meos_errno() == 0);
-    free(cd); free(ca); free(cb);
+    meos_free(cd); meos_free(ca); meos_free(cb);
     meos_errno_reset();
   }
 
@@ -3329,7 +3329,7 @@ int main(void)
     char *aw = geo_as_text(ai, 6, &size_out);
     printf("arc intersection: %s\n", aw);
     assert(strcmp(aw, arc_inter[i]) == 0);
-    free(aw);
+    meos_free(aw);
     meos_errno_reset();
     GSERIALIZED *ad = geom_difference2d(aa, ab);
     assert(ad != NULL);
@@ -3337,7 +3337,7 @@ int main(void)
     aw = geo_as_text(ad, 6, &size_out);
     printf("arc difference: %s\n", aw);
     assert(strcmp(aw, arc_diff[i]) == 0);
-    free(aw);
+    meos_free(aw);
     /* The clip PARTITIONS its subject, so the two pieces give back the length
      * the whole curve draws. That holds of the arcs themselves rather than of
      * a drawing of them, which is what the exact answer buys */
@@ -3345,7 +3345,7 @@ int main(void)
     double part = geom_length(ai) + geom_length(ad);
     printf("arc length: %.9f against %.9f\n", part, whole);
     assert(fabs(part - whole) < 1e-9);
-    free(ai); free(ad); free(aa); free(ab);
+    meos_free(ai); meos_free(ad); meos_free(aa); meos_free(ab);
     meos_errno_reset();
   }
 
@@ -3376,7 +3376,7 @@ int main(void)
      * reaches the route that refuses the type */
     assert(pd != NULL);
     assert(ed == 0);
-    if (pd) free(pd);
+    if (pd) meos_free(pd);
     meos_errno_reset();
     GSERIALIZED *pi = geom_intersection2d(pa, pb);
     int ei = meos_errno();
@@ -3384,8 +3384,8 @@ int main(void)
       pi ? "answered" : "nothing", ei);
     assert(pi != NULL);
     assert(ei == 0);
-    if (pi) free(pi);
-    free(pa); free(pb);
+    if (pi) meos_free(pi);
+    meos_free(pa); meos_free(pb);
     meos_errno_reset();
   }
   /* WHERE TWO BOUNDARIES ARE TANGENT the walk that welds the answer's rings
@@ -3427,8 +3427,8 @@ int main(void)
   char *tan_gw = geo_as_text(tan_gk, 6, &size_out);
   printf("a tangent pair keeps: %s\n", tan_gw);
   assert(strstr(tan_gw, "CIRCULARSTRING") != NULL);
-  free(tan_gw);
-  free(tan_gi); free(tan_gk); free(tan_ga); free(tan_gb);
+  meos_free(tan_gw);
+  meos_free(tan_gi); meos_free(tan_gk); meos_free(tan_ga); meos_free(tan_gb);
   meos_errno_reset();
 
   /* KEEPING EVERY PIECE OF BOTH BOUNDARIES IS AN ANSWER, NOT A REFUSAL, FOR
@@ -3467,8 +3467,8 @@ int main(void)
   printf("an inscribed disc leaves: %s\n", insq_wk);
   assert(strstr(insq_wi, "CIRCULARSTRING") != NULL);
   assert(strstr(insq_wk, "CIRCULARSTRING") != NULL);
-  free(insq_wi); free(insq_wk);
-  free(insq_i); free(insq_k); free(insq_a); free(insq_b);
+  meos_free(insq_wi); meos_free(insq_wk);
+  meos_free(insq_i); meos_free(insq_k); meos_free(insq_a); meos_free(insq_b);
   meos_errno_reset();
 
   /* AND THE UNION STILL REPORTS THE TOUCH. Two discs meeting at one point do
@@ -3485,8 +3485,8 @@ int main(void)
   char *tdisc_w = geo_as_text(tdisc_i, 6, &size_out);
   printf("two discs touching share: %s\n", tdisc_w);
   assert(strcmp(tdisc_w, "POINT(2 1)") == 0);
-  free(tdisc_w);
-  free(tdisc_i); free(tdisc_a); free(tdisc_b);
+  meos_free(tdisc_w);
+  meos_free(tdisc_i); meos_free(tdisc_a); meos_free(tdisc_b);
   meos_errno_reset();
 
   /* WHAT THE REFUSAL IS STILL FOR. A collection is a region only when every
@@ -3507,8 +3507,8 @@ int main(void)
   printf("a collection that draws no region: %s\n",
     nrd ? "answered" : "reported the refusal");
   assert(nrd != NULL || nrerrno != 0);
-  if (nrd) free(nrd);
-  free(nra); free(nrb);
+  if (nrd) meos_free(nrd);
+  meos_free(nra); meos_free(nrb);
   meos_errno_reset();
   /* A region loses no area to a clip that covers none, so the difference is
    * the subject itself -- kept as the subject was WRITTEN, where the overlay
@@ -3545,10 +3545,10 @@ int main(void)
       printf("%.28s minus %.24s: %s\n", ar_subj[i], ar_clip[j],
         strcmp(dw, aw) == 0 ? "the subject" : dw);
       assert(strcmp(dw, aw) == 0);
-      free(dw); free(ad); free(ac);
+      meos_free(dw); meos_free(ad); meos_free(ac);
       meos_errno_reset();
     }
-    free(aw); free(as);
+    meos_free(aw); meos_free(as);
   }
   /* THE RULE IS ABOUT EVERY PART, NOT ABOUT A TOTAL. A subject mixing a
    * region with a ring that encloses no area is not a region throughout: the
@@ -3578,7 +3578,7 @@ int main(void)
     assert(strstr(pw, "3 0") == NULL);
     assert(strstr(pw, "5 0") == NULL);
     assert(fabs(pa_area - 1.0) < 1e-12);
-    free(pw); free(pr); free(ps1); free(ps2);
+    meos_free(pw); meos_free(pr); meos_free(ps1); meos_free(ps2);
     meos_errno_reset();
   }
   /* A hole enclosing no area removes nothing from the surface it sits in, so
@@ -3594,7 +3594,7 @@ int main(void)
   printf("a shell carrying a hole of no area, minus that hole's line: "
     "area %.6f\n", geom_area(dr));
   assert(fabs(geom_area(dr) - 100.0) < 1e-12);
-  free(dr); free(dh); free(dl);
+  meos_free(dr); meos_free(dh); meos_free(dl);
   meos_errno_reset();
 
   /* Only the DIFFERENCE of such a pair is answered from the subject. The
@@ -3611,7 +3611,7 @@ int main(void)
     ps_i ? "answered" : "nothing", ps_e);
   assert(ps_i != NULL);
   assert(ps_e == 0);
-  free(ps_i); free(ps_s); free(ps_l);
+  meos_free(ps_i); meos_free(ps_s); meos_free(ps_l);
   meos_errno_reset();
   /* A subject enclosing nothing is NOT one of them: the line it lies along
    * takes all of it, and the answer is the region of no area */
@@ -3624,7 +3624,7 @@ int main(void)
   char *fw = geo_as_text(fd, 6, &size_out);
   printf("a flat ring minus the line it lies along: %s\n", fw);
   assert(strstr(fw, "EMPTY") != NULL);
-  free(fw); free(fd); free(flat); free(along);
+  meos_free(fw); meos_free(fd); meos_free(flat); meos_free(along);
   meos_errno_reset();
 
   /* An areal pair is overlaid on the circles its operands carry. The two
@@ -3675,7 +3675,7 @@ int main(void)
     char *ow = geo_as_text(ores, 6, &size_out);
     printf("areal overlay %d: %.60s\n", i, ow);
     assert(strcmp(ow, ov_exp[i]) == 0);
-    free(ow); free(ores); free(oa); free(ob);
+    meos_free(ow); meos_free(ores); meos_free(oa); meos_free(ob);
     meos_errno_reset();
   }
   /* THE REGION OF NO AREA IS SPELLED ONE WAY, whichever operand is empty and
@@ -3702,7 +3702,7 @@ int main(void)
     char *ew = geo_as_text(er, 6, &size_out);
     printf("an empty areal operand answers: %s\n", ew);
     assert(strcmp(ew, "POLYGON EMPTY") == 0);
-    free(ew); free(er); free(ea); free(eb);
+    meos_free(ew); meos_free(er); meos_free(ea); meos_free(eb);
     meos_errno_reset();
   }
   /* TWO SURFACES SHARING NO AREA STILL SHARE WHAT THEY MEET AT. Two discs
@@ -3722,7 +3722,7 @@ int main(void)
   char *tgw = geo_as_text(tgi, 6, &size_out);
   printf("two discs touching at one point share: %s\n", tgw);
   assert(strcmp(tgw, "POINT(2 0)") == 0);
-  free(tgw); free(tgi);
+  meos_free(tgw); meos_free(tgi);
   /* The DIFFERENCE of the same pair takes a point set of no area from a
    * region, so it is the region -- and it keeps its arcs */
   meos_errno_reset();
@@ -3731,7 +3731,7 @@ int main(void)
   char *tgdw = geo_as_text(tgd, 6, &size_out);
   printf("the first of them less the second: %.44s\n", tgdw);
   assert(strstr(tgdw, "CIRCULARSTRING") != NULL);
-  free(tgdw); free(tgd); free(tg1); free(tg2);
+  meos_free(tgdw); meos_free(tgd); meos_free(tg1); meos_free(tg2);
   meos_errno_reset();
   /* AND THE POINT IS NOT A VERTEX ANY READING KEEPS BY LUCK. Turned off the
    * axes, the tangent point of the pair above is an ordinary point of both
@@ -3753,7 +3753,7 @@ int main(void)
   char *rtw = geo_as_text(rti, 6, &size_out);
   printf("two discs touching off the axes share: %s\n", rtw);
   assert(strcmp(rtw, "POINT(1.732051 1)") == 0);
-  free(rtw); free(rti); free(rt1); free(rt2);
+  meos_free(rtw); meos_free(rti); meos_free(rt1); meos_free(rt2);
   meos_errno_reset();
   /* THE MEETING IS NOT ALWAYS A POINT SET, AND THAT IS WHAT THE NODES CANNOT
    * SAY. Two half discs glued along their diameter meet along the whole of
@@ -3772,7 +3772,7 @@ int main(void)
   char *hdw = geo_as_text(hdi, 6, &size_out);
   printf("two half discs sharing their diameter answer: %s\n", hdw);
   assert(strcmp(hdw, "LINESTRING(2 0,-2 0)") == 0);
-  free(hdw); free(hdi); free(hd1); free(hd2);
+  meos_free(hdw); meos_free(hdi); meos_free(hd1); meos_free(hd2);
   meos_errno_reset();
   /* AND THE STRETCH KEEPS THE CIRCLE IT IS AN ARC OF. The disc and the lune
    * outside it share the upper semicircle and their interiors lie apart, so
@@ -3790,7 +3790,7 @@ int main(void)
   printf("a disc and a lune sharing an arc answer: %s\n", saw);
   assert(strstr(saw, "CIRCULARSTRING") != NULL);
   assert(strstr(saw, "(-2 0,") != NULL);
-  free(saw); free(sai); free(sa1); free(sa2);
+  meos_free(saw); meos_free(sai); meos_free(sa1); meos_free(sa2);
   meos_errno_reset();
   /* A BOUNDARY THE TWO SHARE IS PLACED, NOT DECLINED. Every piece of the
    * stretch they share lies on both boundaries, so which side each interior
@@ -3831,7 +3831,7 @@ int main(void)
     char *cwt = geo_as_text(cr, 6, &size_out);
     printf("a shared boundary %d: %.58s\n", i, cwt);
     assert(strcmp(cwt, cw_exp[i]) == 0);
-    free(cwt); free(cr); free(ca); free(cb);
+    meos_free(cwt); meos_free(cr); meos_free(ca); meos_free(cb);
     meos_errno_reset();
   }
   /* AND A PAIR OF PLAIN POLYGONS IS ASKED THE SAME QUESTION THROUGH ANOTHER
@@ -3890,7 +3890,7 @@ int main(void)
     char *pmt = geo_as_text(pr2, 6, &size_out);
     printf("two polygons meeting %d: %.52s\n", i, pmt);
     assert(strcmp(pmt, pm_exp[i]) == 0);
-    free(pmt); free(pr2); free(pa); free(pb);
+    meos_free(pmt); meos_free(pr2); meos_free(pa); meos_free(pb);
     meos_errno_reset();
   }
   /* WHERE THE ANSWER LEAVES TWO REGIONS TOUCHING AT ONE POINT, four piece-ends
@@ -3907,7 +3907,7 @@ int main(void)
   printf("two regions touching at a point: %.46s\n", pzw);
   assert(strncmp(pzw, "MULTIPOLYGON", 12) == 0);
   assert(fabs(geom_area(pz) - 8.0) < 1e-12);
-  free(pzw); free(pz); free(pz_a); free(pz_b);
+  meos_free(pzw); meos_free(pz); meos_free(pz_a); meos_free(pz_b);
   meos_errno_reset();
 
   /* THE SAME PINCH WITH THE OTHER OPERAND CURVED, which is what says the walk
@@ -3944,8 +3944,8 @@ int main(void)
   char *cz_w = geo_as_text(cz_k, 6, &size_out);
   printf("a curved pinch keeps: %.60s\n", cz_w);
   assert(strstr(cz_w, "CIRCULARSTRING") != NULL);
-  free(cz_w);
-  free(cz_i); free(cz_k); free(cz_a); free(cz_b);
+  meos_free(cz_w);
+  meos_free(cz_i); meos_free(cz_k); meos_free(cz_a); meos_free(cz_b);
   meos_errno_reset();
 
   /* A REGION WHOLLY INSIDE ANOTHER LEAVES NOTHING BEHIND, and it leaves
@@ -3986,7 +3986,7 @@ int main(void)
     char *iw = geo_as_text(ir, 6, &size_out);
     printf("a region inside another leaves: %s\n", iw);
     assert(strcmp(iw, "POLYGON EMPTY") == 0);
-    free(iw); free(ir); free(ia); free(ib);
+    meos_free(iw); meos_free(ir); meos_free(ia); meos_free(ib);
     meos_errno_reset();
   }
 
@@ -4023,7 +4023,7 @@ int main(void)
     /* Both parts are there, and every member is a polygon */
     assert(fabs(geom_area(tu) - tri_area[i]) < 1e-12);
     assert(strstr(tuw, "TRIANGLE") == NULL);
-    free(tuw); free(tu); free(ta[0]); free(ta[1]);
+    meos_free(tuw); meos_free(tu); meos_free(ta[0]); meos_free(ta[1]);
     meos_errno_reset();
   }
 
@@ -4059,7 +4059,7 @@ int main(void)
     assert(fabs(geom_area(fr) - fc_area[i]) < 1e-12);
     /* ONE region, not the faces it is written as */
     assert(strncmp(fw, "MULTI", 5) != 0);
-    free(fw); free(fr); free(fa); free(fb);
+    meos_free(fw); meos_free(fr); meos_free(fa); meos_free(fb);
     meos_errno_reset();
   }
 
@@ -4086,7 +4086,7 @@ int main(void)
     printf("triangle and polygon spellings of one region, %s: %.12f %.12f\n",
       op ? "minus" : "meet", an, ac);
     assert(fabs(an - ac) < 1e-12);
-    free(rn); free(rc); free(ta); free(pa2); free(cb2);
+    meos_free(rn); meos_free(rc); meos_free(ta); meos_free(pa2); meos_free(cb2);
     meos_errno_reset();
   }
 
@@ -4115,7 +4115,7 @@ int main(void)
     printf("a line against %s: shares nothing, keeps a length of %.6f, "
       "errno %d\n", ec_clips[i], geom_length(eckept), meos_errno());
     assert(meos_errno() == 0);
-    free(ecshared); free(eckept); free(ecl); free(ecc);
+    meos_free(ecshared); meos_free(eckept); meos_free(ecl); meos_free(ecc);
     meos_errno_reset();
   }
 
@@ -4130,7 +4130,7 @@ int main(void)
   assert(! geo_same(sr1, sr2));
   assert(meos_errno() == 0);
   printf("geo_same on one point stated in two reference systems: false\n");
-  free(sr1); free(sr2);
+  meos_free(sr1); meos_free(sr2);
 
   STBox *sb1 = stbox_in("SRID=4326;STBOX X((0,0),(2,2))");
   STBox *sb2 = stbox_in("SRID=4326;STBOX X((5,5),(7,7))");
@@ -4161,7 +4161,7 @@ int main(void)
   assert(stbox_extent_transfn(sbext, sb3) == NULL);
   assert(meos_errno() != 0);
   meos_errno_reset();
-  free(sbext); free(sbext_txt);
+  meos_free(sbext); meos_free(sbext_txt);
 
   /* The text of a box writes no SRID, its EWKT writes it, as for every
    * spatial type, and each states its size */
@@ -4174,8 +4174,8 @@ int main(void)
   printf("stbox_as_text: %s, stbox_out: %s\n", sb1_txt, sb1_ewkt);
   assert(strcmp(sb1_txt, "STBOX X((0,0),(2,2))") == 0);
   assert(strcmp(sb1_ewkt, "SRID=4326;STBOX X((0,0),(2,2))") == 0);
-  free(sb1_txt); free(sb1_ewkt);
-  free(sb1); free(sb2); free(sb3); free(sbt);
+  meos_free(sb1_txt); meos_free(sb1_ewkt);
+  meos_free(sb1); meos_free(sb2); meos_free(sb3); meos_free(sbt);
 
   /* A reversed line is a new geometry: the line it reverses keeps its vertex
    * order */
@@ -4188,7 +4188,7 @@ int main(void)
   printf("geo_reverse: %s, argument after the call %s\n", rev_txt, fwd_txt);
   assert(strcmp(rev_txt, "LINESTRING(3 5,2 2,1 1)") == 0);
   assert(strcmp(fwd_txt, "LINESTRING(1 1,2 2,3 5)") == 0);
-  free(fwd); free(rev); free(fwd_txt); free(rev_txt);
+  meos_free(fwd); meos_free(rev); meos_free(fwd_txt); meos_free(rev_txt);
 
   /* A line is densified in the plane and on the sphere, a point is returned
    * unchanged whatever the length, and a length that is not positive is
@@ -4201,21 +4201,21 @@ int main(void)
   char *seg_txt = geo_as_text(seg, 6, &size_out);
   printf("geo_segmentize: %s\n", seg_txt);
   assert(strcmp(seg_txt, "LINESTRING(0 0,1 0,2 0,3 0)") == 0);
-  free(seg); free(seg_txt);
+  meos_free(seg); meos_free(seg_txt);
   seg = geo_segmentize(sgline, 100000);
   seg_txt = geo_as_text(seg, 4, &size_out);
   printf("geo_segmentize: %s\n", seg_txt);
   assert(strcmp(seg_txt, "LINESTRING(4.35 50.85,3.8343 50.3533,3.3293 49.8543,"
     "2.8347 49.3532,2.35 48.85)") == 0);
-  free(seg); free(seg_txt);
+  meos_free(seg); meos_free(seg_txt);
   seg = geo_segmentize(sgpoint, -1);
   assert(seg != NULL && meos_errno() == 0);
-  free(seg);
+  meos_free(seg);
   assert(geo_segmentize(sline, 0) == NULL && meos_errno() != 0);
   meos_errno_reset();
   assert(geo_segmentize(sgline, 0) == NULL && meos_errno() != 0);
   meos_errno_reset();
-  free(sline); free(sgline); free(sgpoint);
+  meos_free(sline); meos_free(sgline); meos_free(sgpoint);
 
   /* The affine family answers through its own functions, each the
    * transformation its SQL function names. A rotation by pi/2 leaves the
@@ -4251,9 +4251,9 @@ int main(void)
     char *txt = tspatial_as_text(rounded, 6, &size_out);
     printf("%s: %s\n", aff[k].name, txt);
     assert(strcmp(txt, aff[k].expected) == 0);
-    free(txt); free(rounded); free(aff[k].res);
+    meos_free(txt); meos_free(rounded); meos_free(aff[k].res);
   }
-  free(trip);
+  meos_free(trip);
 
   /* A geometry moved out of its plane by geo_affine becomes three-dimensional,
    * as the temporal value is */
@@ -4264,7 +4264,7 @@ int main(void)
   char *affres_txt = geo_as_text(affres, 6, &size_out);
   printf("geo_affine: %s\n", affres_txt);
   assert(strcmp(affres_txt, "POINT Z (1 0 6)") == 0);
-  free(affpt); free(affres); free(affres_txt);
+  meos_free(affpt); meos_free(affres); meos_free(affres_txt);
 
   /* The affine family refuses a geodetic value: an affine map of longitude
    * and latitude is no transformation of the sphere */
@@ -4281,7 +4281,7 @@ int main(void)
   GSERIALIZED *gmoved = geo_translate(ggeo, 10, 20, 0);
   assert(gmoved == NULL && meos_errno() != 0);
   printf("geo_translate(geography) is refused\n");
-  free(ggeo); free(gtrip);
+  meos_free(ggeo); meos_free(gtrip);
   meos_errno_reset();
 
   /* geo_length measures a geometry as geom_length does and a geography as
@@ -4294,7 +4294,7 @@ int main(void)
   assert(glen == 5.0 && glen == geom_length(lgeom));
   assert(gglen == geog_length(lgeog, true));
   assert(gglen != geog_length(lgeog, false));
-  free(lgeom); free(lgeog);
+  meos_free(lgeom); meos_free(lgeog);
 
   /* A relationship is tested in 3D when both geometries have Z and in 2D
    * otherwise, as the temporal relationships decide it at every instant, and
@@ -4326,8 +4326,8 @@ int main(void)
   assert(! geom_dwithin(ept, eln, 0.0));
   assert(! geom_dwithin(ept, eax, 0.0));
   assert(geom_dwithin(esq, ein, 0.0) && geom_dwithin(ein, esq, 0.0));
-  free(e23); free(e12); free(eln); free(eax); free(ept); free(esq);
-  free(ein);
+  meos_free(e23); meos_free(e12); meos_free(eln); meos_free(eax); meos_free(ept); meos_free(esq);
+  meos_free(ein);
 
   /* The same in 3D: the distance is an exact 3, or sqrt(13), and two skew
    * segments are nearest inside both, 3 apart, or apart by the least double
@@ -4351,7 +4351,7 @@ int main(void)
   assert(geom_dwithin3d(ft1, ft2, 4.9406564584124654e-324));
   /* A geometry with no Z is answered on the common dimensions */
   assert(geom_dwithin3d(dz1, d2, 1.2) && geom_dwithin3d(d2, dz1, 1.2));
-  free(f122); free(f230); free(fs1); free(fs2); free(ft1); free(ft2);
+  meos_free(f122); meos_free(f230); meos_free(fs1); meos_free(fs2); meos_free(ft1); meos_free(ft2);
 
   /* Faces lying in a plane: the origin is 1/sqrt(3) from the triangle on the
    * plane x + y + z = 1, its foot inside; a square lies 3 below a larger
@@ -4392,8 +4392,8 @@ int main(void)
   assert(gtop && gbigsq && gbigpierce);
   assert(geom_distance3d(gtri, gtop) == 3.0);
   assert(geom_distance3d(gbigpierce, gbigsq) == 0.0);
-  free(go); free(gdiag); free(gsq); free(groof); free(gholed); free(gabove);
-  free(gtri); free(gpierce); free(gtop); free(gbigsq); free(gbigpierce);
+  meos_free(go); meos_free(gdiag); meos_free(gsq); meos_free(groof); meos_free(gholed); meos_free(gabove);
+  meos_free(gtri); meos_free(gpierce); meos_free(gtop); meos_free(gbigsq); meos_free(gbigpierce);
 
   /* An arc of radius 5 about the origin in the first quadrant. A point inside
    * the disk lies 5 - sqrt(2) from it, a segment on the far side 5 sqrt(2) - 5,
@@ -4431,8 +4431,8 @@ int main(void)
   assert(geom_dwithin2d(ao, ad, 0.0));
   assert(! geom_dwithin2d(aq, ad, 0.0));
   assert(geom_dwithin2d(aq, ad, 2.220446049250313e-16));
-  free(ac); free(ap); free(apn); free(apo); free(as); free(asc); free(aa);
-  free(ai); free(ax); free(ad); free(ao); free(aq); free(acc);
+  meos_free(ac); meos_free(ap); meos_free(apn); meos_free(apo); meos_free(as); meos_free(asc); meos_free(aa);
+  meos_free(ai); meos_free(ax); meos_free(ad); meos_free(ao); meos_free(aq); meos_free(acc);
   /* A triangle, a TIN and a polyhedral surface: the foot on a hypotenuse is 9/5
    * from the point, which no double holds, and a hole and the face filling it */
   GSERIALIZED *sp = geom_in("Point(3 3)", -1);
@@ -4464,8 +4464,8 @@ int main(void)
   assert(! geom_dwithin2d(sm, sh, 1.4999999999999998));
   assert(geom_dwithin2d(sm, sh, 1.5));
   assert(geom_dwithin2d(sm, sf, 0.0));
-  free(sp); free(st); free(stz); free(si); free(ss); free(sc); free(sn); free(sm);
-  free(sh); free(sf);
+  meos_free(sp); meos_free(st); meos_free(stz); meos_free(si); meos_free(ss); meos_free(sc); meos_free(sn); meos_free(sm);
+  meos_free(sh); meos_free(sf);
 
   assert(! geom_intersects(dz1, dz3) && geom_disjoint(dz1, dz3));
   assert(geom_intersects(dz1, d0) && ! geom_disjoint(dz3, d0));
@@ -4488,9 +4488,9 @@ int main(void)
     assert(dface && dsq);
     assert(geom_distance(dface, dsq) == sqrt(2.0));
     assert(geom_distance(dsq, dface) == sqrt(2.0));
-    free(dface);
+    meos_free(dface);
   }
-  free(dsq);
+  meos_free(dsq);
   /* A point facing a segment along an axis is at the difference of the other
    * coordinate, here 1 - 2^-54, a midpoint of two doubles rounded to the even
    * one, 1 */
@@ -4499,7 +4499,7 @@ int main(void)
   assert(dpt && dvert);
   assert(geom_distance(dpt, dvert) == 1.0 &&
     geom_distance(dvert, dpt) == 1.0);
-  free(dpt); free(dvert);
+  meos_free(dpt); meos_free(dvert);
   /* A distance answers -1.0, a value no distance has, where its operands have
    * no distance, an empty geometry or values sharing no time, with no error,
    * and where it raises one, which meos_errno() tells apart */
@@ -4507,7 +4507,7 @@ int main(void)
   assert(geom_distance(dempty, d2) == -1.0 && meos_errno() == 0);
   STBox *dbox = stbox_in("STBOX X((1,1),(2,2))");
   assert(nad_stbox_geo(dbox, dempty, true) == -1.0 && meos_errno() == 0);
-  free(dbox);
+  meos_free(dbox);
   Temporal *tjan = tgeompoint_in("[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]");
   Temporal *tjun = tgeompoint_in("[Point(1 1)@2001-06-01, Point(2 2)@2001-06-02]");
   Temporal *t3857 = tgeompoint_in(
@@ -4521,15 +4521,15 @@ int main(void)
   assert(temporal_lcss_distance(tjan, tnum, 1.0, true) == -1.0 &&
     meos_errno() != 0);
   meos_errno_reset();
-  free(tnum);
+  meos_free(tnum);
   printf("a distance with no answer: -1.0 with no error, a distance raising "
     "an error: -1.0 with an error\n");
-  free(dempty); free(tjan); free(tjun); free(t3857);
+  meos_free(dempty); meos_free(tjan); meos_free(tjun); meos_free(t3857);
   GSERIALIZED *dmix = geom_shortestline(dz1, d2);
   assert(dmix && ! FLAGS_GET_Z(dmix->gflags) && meos_errno() == 0);
-  free(dmix);
-  free(dline_wkt); free(dline);
-  free(dz1); free(dz2); free(dz3); free(d2); free(d0);
+  meos_free(dmix);
+  meos_free(dline_wkt); meos_free(dline);
+  meos_free(dz1); meos_free(dz2); meos_free(dz3); meos_free(d2); meos_free(d0);
 
   /* Values in two reference systems are not comparable: every similarity
    * distance raises the error that a nearest approach distance raises, the same
@@ -4568,7 +4568,7 @@ int main(void)
     meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
   printf("a similarity distance over two SRIDs raises an error\n");
-  free(s4326); free(s3857);
+  meos_free(s4326); meos_free(s3857);
 
   /* A value with no Z has any Z, so the distance is the 2D one whatever the
    * order of the operands, and no Z is read from a 2D point */
@@ -4578,7 +4578,7 @@ int main(void)
   assert(geom_distance3d(mp2, mp2b) == 5.0);
   assert(geom_distance3d(mp2, mp3) == 5.0);
   assert(geom_distance3d(mp3, mp2) == 5.0);
-  free(mp2); free(mp2b); free(mp3);
+  meos_free(mp2); meos_free(mp2b); meos_free(mp3);
   Temporal *mt2 = tgeompoint_in("[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]");
   Temporal *mt3 = tgeompoint_in(
     "[Point(3 4 12)@2001-01-01, Point(3 4 12)@2001-01-02]");
@@ -4593,7 +4593,7 @@ int main(void)
   assert(temporal_lcss_distance(mt2, mt3, 6.0, true) == 2.0);
   assert(temporal_lcss_distance(mt3, mt2, 6.0, true) == 2.0);
   printf("a distance over 2D and 3D operands is the 2D one in either order\n");
-  free(mt2); free(mt3);
+  meos_free(mt2); meos_free(mt3);
 
   /* Operands of different dimensions read the dimensions both have: the answer
    * is the one over the operand with no Z, in either order, with no error, and
@@ -4617,29 +4617,29 @@ int main(void)
   Temporal *wd1 = tdistance_tgeo_tgeo(c3, p2, true);
   Temporal *wdb = tdistance_tgeo_tgeo(p2, c3, true);
   assert(wd1 && wdb && temporal_eq(wd1, wd2) == 1 && temporal_eq(wdb, wd2) == 1);
-  free(wd1); free(wd2); free(wdb);
+  meos_free(wd1); meos_free(wd2); meos_free(wdb);
   Temporal *wg2 = tdistance_tgeo_geo(c2, r2, true);
   Temporal *wg1 = tdistance_tgeo_geo(c3, r2, true);
   Temporal *wgb = tdistance_tgeo_geo(c2, r3, true);
   assert(wg1 && wgb && temporal_eq(wg1, wg2) == 1 && temporal_eq(wgb, wg2) == 1);
-  free(wg1); free(wg2); free(wgb);
+  meos_free(wg1); meos_free(wg2); meos_free(wgb);
   /* The nearest approach instant is one of the value given, with its Z */
   TInstant *ni2 = nai_tgeo_geo(c2, r2, true);
   TInstant *ni3 = nai_tgeo_geo(c3, r2, true);
   TInstant *nig = nai_tgeo_geo(c2, r3, true);
   assert(ni3 && ni3->t == ni2->t && MEOS_FLAGS_GET_Z(ni3->flags));
   assert(nig && nig->t == ni2->t && ! MEOS_FLAGS_GET_Z(nig->flags));
-  free(ni2); free(ni3); free(nig);
+  meos_free(ni2); meos_free(ni3); meos_free(nig);
   TInstant *nit = nai_tgeo_tgeo(c3, p2, true);
   assert(nit && MEOS_FLAGS_GET_Z(nit->flags));
-  free(nit);
+  meos_free(nit);
   /* A shortest line of operands of different dimensions has no Z */
   GSERIALIZED *sl1 = shortestline_tgeo_tgeo(c3, p2, true);
   GSERIALIZED *sl2 = shortestline_tgeo_geo(c3, r2, true);
   GSERIALIZED *sl3 = shortestline_tgeo_geo(c2, r3, true);
   assert(sl1 && sl2 && sl3 && ! FLAGS_GET_Z(sl1->gflags) &&
     ! FLAGS_GET_Z(sl2->gflags) && ! FLAGS_GET_Z(sl3->gflags));
-  free(sl1); free(sl2); free(sl3);
+  meos_free(sl1); meos_free(sl2); meos_free(sl3);
   /* The boxes, whose Z a box of no Z does not read */
   assert(nad_stbox_stbox(b2, b3, true) == 0.0);
   assert(nad_stbox_stbox(b3, b2, true) == 0.0);
@@ -4659,19 +4659,19 @@ int main(void)
   assert(di1 && di2 && di0 && memcmp(di1, di0, sizeof(Interval)) == 0 &&
     memcmp(di2, di0, sizeof(Interval)) == 0 &&
     (di0->time != 0 || di0->day != 0));
-  free(di1); free(di2); free(di0); free(bp); free(bt);
+  meos_free(di1); meos_free(di2); meos_free(di0); meos_free(bp); meos_free(bt);
   STBox *bx = stbox_in("STBOX X((1,1),(2,2))");
   meos_errno_reset();
   assert(distance_tstzspan_stbox(ts, bx) == NULL && meos_errno() != 0);
   meos_errno_reset();
   assert(distance_tstzspanset_stbox(tss, bx) == NULL && meos_errno() != 0);
   meos_errno_reset();
-  free(bx); free(ts); free(tss);
+  meos_free(bx); meos_free(ts); meos_free(tss);
   /* The geometries, and the greatest distance */
   GSERIALIZED *o2 = geom_in("Point(0 0)", -1);
   assert(geom_max_distance(r3, o2) == sqrt(2.0));
   assert(geom_max_distance(o2, r3) == sqrt(2.0));
-  free(o2);
+  meos_free(o2);
   /* A relationship between two temporal values */
   assert(eintersects_tgeo_tgeo(c3, c2) == 1);
   assert(eintersects_tgeo_tgeo(c2, c3) == 1);
@@ -4682,7 +4682,7 @@ int main(void)
   Temporal *ti1 = tintersects_tgeo_tgeo(c3, c2);
   Temporal *tib = tintersects_tgeo_tgeo(c2, c3);
   assert(ti1 && tib && temporal_eq(ti1, ti2) == 1 && temporal_eq(tib, ti2) == 1);
-  free(ti1); free(ti2); free(tib);
+  meos_free(ti1); meos_free(ti2); meos_free(tib);
   /* Two arrays, each of one dimension */
   const Temporal *arr3[] = { c3 };
   const Temporal *arr2[] = { p2 };
@@ -4691,21 +4691,21 @@ int main(void)
   /* A temporal geometry, and a temporal geography */
   Temporal *wg3 = tgeometry_in("Point(0 0 1)@2001-01-01");
   assert(wg3 && nad_tgeo_geo(wg3, r2, true) == sqrt(2.0));
-  free(wg3);
+  meos_free(wg3);
   Temporal *ga2 = tgeogpoint_in("Point(1 1)@2001-01-01");
   Temporal *ga3 = tgeogpoint_in("Point(1 1 500)@2001-01-01");
   assert(ga2 && ga3 && nad_tgeo_tgeo(ga3, ga2, true) == 0.0);
   assert(nad_tgeo_tgeo(ga2, ga3, true) == 0.0);
-  free(ga2); free(ga3);
+  meos_free(ga2); meos_free(ga3);
   assert(meos_errno() == 0);
   /* The rule reads dimensions, never reference systems */
   Temporal *z3857 = tgeompoint_in(
     "SRID=3857;[Point(0 1)@2001-01-01, Point(2 1)@2001-01-03]");
   assert(nad_tgeo_tgeo(c3, z3857, true) == -1.0 && meos_errno() != 0);
   meos_errno_reset();
-  free(z3857);
+  meos_free(z3857);
   printf("operands of different dimensions read the dimensions both have\n");
-  free(r2); free(r3); free(c2); free(c3); free(p2); free(p3); free(b2); free(b3);
+  meos_free(r2); meos_free(r3); meos_free(c2); meos_free(c3); meos_free(p2); meos_free(p3); meos_free(b2); meos_free(b3);
 
   /* A temporal geo with no Z and with a Z: the type, the interpolation and the
    * box follow, a Z the value has stays, and force3D chooses the dimensions a
@@ -4717,12 +4717,12 @@ int main(void)
   assert(fflat && ! MEOS_FLAGS_GET_Z(fflat->flags) && temporal_eq(fflat, f2) == 1);
   STBox *fbox = tspatial_to_stbox(fflat);
   assert(! MEOS_FLAGS_GET_Z(fbox->flags));
-  free(fbox);
+  meos_free(fbox);
   Temporal *flift = tgeo_force3d(f2, 50.0);
   assert(flift && MEOS_FLAGS_GET_Z(flift->flags));
   fbox = tspatial_to_stbox(flift);
   assert(MEOS_FLAGS_GET_Z(fbox->flags) && fbox->zmin == 50.0 && fbox->zmax == 50.0);
-  free(fbox);
+  meos_free(fbox);
   Temporal *fkept = tgeo_force3d(f3, 50.0);
   assert(fkept && temporal_eq(fkept, f3) == 1);
   /* Dropping Z leaves an instant that a linear motion in 2D does not need */
@@ -4754,8 +4754,8 @@ int main(void)
   assert(tgeo_force3d(ffloat, 0.0) == NULL && meos_errno() != 0);
   meos_errno_reset();
   printf("force2D and force3D keep the type, the interpolation and the box: OK\n");
-  free(f2); free(f3); free(fflat); free(flift); free(fkept); free(fbend);
-  free(fnorm); free(fg3); free(fg2); free(fg3b); free(ffloat);
+  meos_free(f2); meos_free(f3); meos_free(fflat); meos_free(flift); meos_free(fkept); meos_free(fbend);
+  meos_free(fnorm); meos_free(fg3); meos_free(fg2); meos_free(fg3b); meos_free(ffloat);
 
   /* A temporal point contains and covers a geometry that is one point, in
    * every spelling of it, where and when it is at that point, and no other
@@ -4782,7 +4782,7 @@ int main(void)
     Temporal *opv = tcovers_tgeo_geo(opseq, op);
     assert(opc && temporal_eq(opc, opref) == 1);
     assert(opv && temporal_eq(opv, opref) == 1);
-    free(opc); free(opv); free(op);
+    meos_free(opc); meos_free(opv); meos_free(op);
   }
   const char *notoneps[] = {"MultiPoint(EMPTY,(1 1),(2 2))",
     "GeometryCollection(Point(1 1),Linestring(0 0,1 1))",
@@ -4797,10 +4797,10 @@ int main(void)
     Temporal *opv = tcovers_tgeo_geo(opseq, op);
     assert(opc && ever_eq_tbool_bool(opc, true) == 0);
     assert(opv && ever_eq_tbool_bool(opv, true) == 0);
-    free(opc); free(opv); free(op);
+    meos_free(opc); meos_free(opv); meos_free(op);
   }
   printf("a temporal point contains a geometry that is one point: OK\n");
-  free(opseq); free(oppt); free(opref);
+  meos_free(opseq); meos_free(oppt); meos_free(opref);
 
   /* Finalize MEOS */
   meos_finalize();

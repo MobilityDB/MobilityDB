@@ -63,9 +63,9 @@ main(void)
     assert(spans && tboxes && stboxes);
     printf("splitN(%d): %d spans, %d tboxes, %d stboxes\n", n, c1, c2, c3);
     assert(c1 >= 1 && c1 <= n && c2 >= 1 && c2 <= n && c3 >= 1 && c3 <= n);
-    free(spans); free(tboxes); free(stboxes);
+    meos_free(spans); meos_free(tboxes); meos_free(stboxes);
   }
-  free(tb); free(tf); free(tp);
+  meos_free(tb); meos_free(tf); meos_free(tp);
   meos_finalize();
   return EXIT_SUCCESS;
 }

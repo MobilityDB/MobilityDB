@@ -78,7 +78,7 @@ check(const char *dates, const char *zone, const char *expected)
       dates, zone, out ? out : "NULL", errors, expected ? expected : "NULL");
     failures++;
   }
-  free(s); free(z); free(res); free(out);
+  meos_free(s); meos_free(z); meos_free(res); meos_free(out);
   errors = 0;
   meos_errno_reset();
 }
@@ -104,7 +104,7 @@ check_local(const char *dates, const char *zone, const char *local,
       out ? out : "NULL", errors, expected ? expected : "NULL");
     failures++;
   }
-  free(s); free(z); free(l); free(res); free(out);
+  meos_free(s); meos_free(z); meos_free(l); meos_free(res); meos_free(out);
   errors = 0;
   meos_errno_reset();
 }
