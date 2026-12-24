@@ -21,6 +21,7 @@
 #include "utils/builtins.h"
 
 #include "meos_error.h"
+#include "base/meos_ensure.h"
 
 /*****************************************************************************/
 bool
@@ -167,11 +168,8 @@ bool_in(const char *str)
 char *
 bool_out(bool b, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = (char *) palloc(2);
   result[0] = (b) ? 't' : 'f';
   result[1] = '\0';

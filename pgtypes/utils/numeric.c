@@ -39,6 +39,7 @@
 /* MEOS */
 #include <pgtypes.h>
 #include "meos_error.h"
+#include "base/meos_ensure.h"
 
 /* ----------
  * Local data types
@@ -711,11 +712,8 @@ invalid_syntax:
 char *
 numeric_out(Numeric num, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = pg_numeric_out(num);
   if (result)
     *size_out = strlen(result) + 1;

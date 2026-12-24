@@ -37,6 +37,7 @@
 
 #include <pgtypes.h>
 #include "meos_error.h"
+#include "base/meos_ensure.h"
 
 // #include "access/detoast.h"
 // #include "access/toast_compression.h"
@@ -268,11 +269,8 @@ char *
 text_out(const text *txt, size_t *size_out)
 {
   assert(txt);
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = pg_text_to_cstring(txt);
   if (result)
     *size_out = VARSIZE_ANY_EXHDR(txt) + 1;
