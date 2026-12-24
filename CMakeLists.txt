@@ -109,9 +109,9 @@ if(MEOS)
   if(NOT BUILD_SHARED_LIBS)
     # The static libmeos exists to be linked into someone else's shared module,
     # so every object it carries must be position-independent. The individual
-    # object libraries set this only case by case (liblwgeom, ryu, geo),
-    #, which is enough for a shared build that links them directly but not
-    # for an archive that is relocated into a downstream .so/.dylib.
+    # object libraries set this only case by case (liblwgeom, ryu, geo), which
+    # is enough for a shared build that links them directly but not for an
+    # archive that is relocated into a downstream .so/.dylib.
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
   endif()
 else()
