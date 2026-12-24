@@ -272,6 +272,19 @@ if(MEOS)
     set(${_var} "${_text}" PARENT_SCOPE)
   endfunction()
 
+  # Replace a text of a header by another one. If a change of the header has
+  # removed the text, stop, because the installed header would be wrong.
+  function(replace_in_header _var _old _new)
+    string(FIND "${${_var}}" "${_old}" _position)
+    if(_position EQUAL -1)
+      message(FATAL_ERROR "The installed headers cannot be generated: "
+        "${_var} no longer contains the text\n${_old}\n"
+        "Change this text in meos/CMakeLists.txt as well")
+    endif()
+    string(REPLACE "${_old}" "${_new}" _text "${${_var}}")
+    set(${_var} "${_text}" PARENT_SCOPE)
+  endfunction()
+
   # Read files
   read_header(MEOS_H meos.h)
   read_header(MEOS_INTERNAL_H meos_internal.h)
@@ -293,34 +306,32 @@ if(MEOS)
   if(NOT LIBLWGEOM_SRID_DEFS)
     message(FATAL_ERROR "The configured liblwgeom.h states no SRID block")
   endif()
-  string(REPLACE "@LIBLWGEOM_SRID_DEFS@\n" "${LIBLWGEOM_SRID_DEFS}"
-    POSTGIS_EXT_DEFS_IN_H "${POSTGIS_EXT_DEFS_IN_H}")
+  replace_in_header(POSTGIS_EXT_DEFS_IN_H "@LIBLWGEOM_SRID_DEFS@\n" "${LIBLWGEOM_SRID_DEFS}")
   read_header(H3_EXT_DEFS_IN_H h3_ext_defs.in.h)
 
   # Generate meos_export.h
-  string(REPLACE "#if MEOS\n#include \"postgres_int_defs.h\"\n#else\n#include <postgres.h>\n#include <common/pg_prng.h>\n#include <utils/date.h>\n#include <utils/timestamp.h>\n#endif" "${POSTGRES_EXT_DEFS_IN_H}" MEOS_EXP_H1 "${MEOS_H}")
-  string(REPLACE "#ifndef __MEOS_ERROR_H__\n#define __MEOS_ERROR_H__\n" "" MEOS_EXP_H2 "${MEOS_EXP_H1}")
-  string(REPLACE "#include \"meos_error.h\"\n" "${MEOS_ERROR_H}" MEOS_EXP_H "${MEOS_EXP_H2}")
-  string(REPLACE "#include \"meos_alloc.h\"\n" "${MEOS_ALLOC_H}" MEOS_EXP_H "${MEOS_EXP_H}")
-  string(REPLACE "#include \"meos_array.h\"\n" "${MEOS_ARRAY_H}" MEOS_EXP_H "${MEOS_EXP_H}")
-  file(WRITE "${CMAKE_BINARY_DIR}/meos_export.h" "${MEOS_EXP_H}")
+  replace_in_header(MEOS_H "#if MEOS\n#include \"postgres_int_defs.h\"\n#else\n#include <postgres.h>\n#include <common/pg_prng.h>\n#include <utils/date.h>\n#include <utils/timestamp.h>\n#endif" "${POSTGRES_EXT_DEFS_IN_H}")
+  replace_in_header(MEOS_H "#include \"meos_error.h\"\n" "${MEOS_ERROR_H}")
+  replace_in_header(MEOS_H "#include \"meos_alloc.h\"\n" "${MEOS_ALLOC_H}")
+  replace_in_header(MEOS_H "#include \"meos_array.h\"\n" "${MEOS_ARRAY_H}")
+  file(WRITE "${CMAKE_BINARY_DIR}/meos_export.h" "${MEOS_H}")
 
   # Generate meos_internal_export.h
-  string(REGEX REPLACE "#include \"temporal/meos_catalog.h\"" "#include \"meos_catalog.h\"" MEOS_INTERNAL_EXP_H "${MEOS_INTERNAL_H}")
+  replace_in_header(MEOS_INTERNAL_H "#include \"temporal/meos_catalog.h\"" "#include \"meos_catalog.h\"")
   # meos.h, which it includes, already declares what meos_array.h does
-  string(REPLACE "#include \"meos_array.h\"\n" "" MEOS_ARRAY_INTERNAL_H "${MEOS_ARRAY_INTERNAL_H}")
-  string(REPLACE "#include \"base/meos_array_internal.h\"\n" "${MEOS_ARRAY_INTERNAL_H}" MEOS_INTERNAL_EXP_H "${MEOS_INTERNAL_EXP_H}")
-  file(WRITE "${CMAKE_BINARY_DIR}/meos_internal_export.h" "${MEOS_INTERNAL_EXP_H}")
+  replace_in_header(MEOS_ARRAY_INTERNAL_H "#include \"meos_array.h\"\n" "")
+  replace_in_header(MEOS_INTERNAL_H "#include \"base/meos_array_internal.h\"\n" "${MEOS_ARRAY_INTERNAL_H}")
+  file(WRITE "${CMAKE_BINARY_DIR}/meos_internal_export.h" "${MEOS_INTERNAL_H}")
 
   # Generate meos_geo_export.h
-  string(REGEX REPLACE "#include <liblwgeom.h>" "${POSTGIS_EXT_DEFS_IN_H}" MEOS_GEO_EXP_H "${MEOS_GEO_H}")
-  file(WRITE "${CMAKE_BINARY_DIR}/meos_geo_export.h" "${MEOS_GEO_EXP_H}")
+  replace_in_header(MEOS_GEO_H "#include <liblwgeom.h>" "${POSTGIS_EXT_DEFS_IN_H}")
+  file(WRITE "${CMAKE_BINARY_DIR}/meos_geo_export.h" "${MEOS_GEO_H}")
 
   if(H3)
     # Generate meos_h3_export.h: replace the include of h3_ext_defs.in.h,
     # which is not installed, with its content
-    string(REPLACE "#include \"h3_ext_defs.in.h\"\n" "${H3_EXT_DEFS_IN_H}" MEOS_H3_EXP_H "${MEOS_H3_H}")
-    file(WRITE "${CMAKE_BINARY_DIR}/meos_h3_export.h" "${MEOS_H3_EXP_H}")
+    replace_in_header(MEOS_H3_H "#include \"h3_ext_defs.in.h\"\n" "${H3_EXT_DEFS_IN_H}")
+    file(WRITE "${CMAKE_BINARY_DIR}/meos_h3_export.h" "${MEOS_H3_H}")
   endif()
 
   if(JSON)
@@ -328,8 +339,8 @@ if(MEOS)
     # types from the internal <pgtypes.h> umbrella; for the installed PUBLIC
     # header replace it with the public type headers <pg_numeric.h> (Numeric)
     # and <pg_json.h> (the opaque Jsonb / JsonPath types).
-    string(REGEX REPLACE "#include <pgtypes.h>\n" "#include <pg_numeric.h>\n#include <pg_json.h>\n\n${POSTGIS_EXT_DEFS_IN_H}" MEOS_JSON_EXP_H "${MEOS_JSON_H}")
-    file(WRITE "${CMAKE_BINARY_DIR}/meos_json_export.h" "${MEOS_JSON_EXP_H}")
+    replace_in_header(MEOS_JSON_H "#include <pgtypes.h>\n" "#include <pg_numeric.h>\n#include <pg_json.h>\n\n${POSTGIS_EXT_DEFS_IN_H}")
+    file(WRITE "${CMAKE_BINARY_DIR}/meos_json_export.h" "${MEOS_JSON_H}")
   endif()
 
   # Files from ${CMAKE_BINARY_DIR}
