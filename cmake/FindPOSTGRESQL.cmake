@@ -42,6 +42,14 @@
 
 SET(POSTGRESQL_BIN "" CACHE STRING "non-standard path to the postgresql program executables")
 
+# find_program does not search again for a program it has found, so forget the
+# pg_config of another POSTGRESQL_BIN
+if(NOT "${POSTGRESQL_BIN}" STREQUAL "${POSTGRESQL_BIN_SEARCHED}")
+  unset(POSTGRESQL_PG_CONFIG CACHE)
+endif()
+set(POSTGRESQL_BIN_SEARCHED "${POSTGRESQL_BIN}" CACHE INTERNAL
+  "The POSTGRESQL_BIN that POSTGRESQL_PG_CONFIG was searched in")
+
 if(NOT "${POSTGRESQL_BIN}" STREQUAL "")
   # Checking POSTGRESQL_PG_CONFIG
   find_program(POSTGRESQL_PG_CONFIG NAMES pg_config
@@ -72,8 +80,12 @@ if(POSTGRESQL_PG_CONFIG)
     COMMAND ${POSTGRESQL_PG_CONFIG} --bindir
     OUTPUT_STRIP_TRAILING_WHITESPACE
     OUTPUT_VARIABLE POSTGRESQL_BIN_DIR)
+elseif(NOT "${POSTGRESQL_BIN}" STREQUAL "")
+  message(FATAL_ERROR "There is no pg_config in ${POSTGRESQL_BIN}, the "
+    "directory that POSTGRESQL_BIN names")
 else()
-  message(FATAL_ERROR "Could not find pg_config")
+  message(FATAL_ERROR "Could not find pg_config. Name the directory it is in "
+    "with -DPOSTGRESQL_BIN=<directory>")
 endif()
 
 set(POSTGRESQL_PG_CONFIG "${POSTGRESQL_BIN_DIR}/pg_config")
