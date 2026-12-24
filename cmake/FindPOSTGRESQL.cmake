@@ -40,7 +40,7 @@
 # Redistribution and use is allowed according to the terms of the BSD license.
 # For details see the accompanying COPYING-CMAKE-SCRIPTS file.
 
-SET(POSTGRESQL_BIN "" CACHE STRING "non-standard path to the postgresql program executables")
+set(POSTGRESQL_BIN "" CACHE STRING "non-standard path to the postgresql program executables")
 
 # find_program does not search again for a program it has found, so forget the
 # pg_config of another POSTGRESQL_BIN
@@ -95,42 +95,29 @@ execute_process(
   OUTPUT_STRIP_TRAILING_WHITESPACE
   OUTPUT_VARIABLE POSTGRESQL_VERSION_STRING)
 
-string(SUBSTRING "${POSTGRESQL_VERSION_STRING}" 11 -1 POSTGRESQL_VERSION)
-
-# for XbetaY XalphaY XrcY -> X.Y
-string(REGEX REPLACE "^([0-9]+)[beta|alpha|rc|devel].*" "\\1.0" POSTGRESQL_VERSION ${POSTGRESQL_VERSION})
-
-#for X.Y.Z -> XY  Y<10
-string(REGEX REPLACE "^([0-9]+)\\.([0-9]+).*" "\\1.\\2" POSTGRESQL_VERSION ${POSTGRESQL_VERSION})
-string(REGEX REPLACE "^([0-9]+)\\.([0-9]+).*" "\\1" POSTGRESQL_VERSION_MAJOR ${POSTGRESQL_VERSION})
-string(REGEX REPLACE "^([0-9]+)\\.([0-9]+).*" "\\2" POSTGRESQL_VERSION_MINOR ${POSTGRESQL_VERSION})
+# Such as "PostgreSQL 18.7 (Debian 18.7-1)", or "PostgreSQL 19beta1", which has
+# no minor version
+if(NOT POSTGRESQL_VERSION_STRING MATCHES "^PostgreSQL ([0-9]+)(\\.([0-9]+))?")
+  message(FATAL_ERROR "${POSTGRESQL_PG_CONFIG} states no version of PostgreSQL: "
+    "${POSTGRESQL_VERSION_STRING}")
+endif()
+set(POSTGRESQL_VERSION_MAJOR "${CMAKE_MATCH_1}")
+set(POSTGRESQL_VERSION_MINOR "${CMAKE_MATCH_3}")
+if(POSTGRESQL_VERSION_MINOR STREQUAL "")
+  set(POSTGRESQL_VERSION_MINOR 0)
+endif()
+set(POSTGRESQL_VERSION "${POSTGRESQL_VERSION_MAJOR}.${POSTGRESQL_VERSION_MINOR}")
+# The same number as PG_VERSION_NUM
+math(EXPR POSTGRESQL_VERSION_NUMBER
+  "${POSTGRESQL_VERSION_MAJOR} * 10000 + ${POSTGRESQL_VERSION_MINOR}")
 
 message(STATUS "POSTGRESQL_VERSION_MAJOR=${POSTGRESQL_VERSION_MAJOR}")
 message(STATUS "POSTGRESQL_VERSION_MINOR=${POSTGRESQL_VERSION_MINOR}")
-math(EXPR POSTGRESQL_VERSION_NUMBER "${POSTGRESQL_VERSION_MAJOR} * 10000 + ${POSTGRESQL_VERSION_MINOR} * 100")
 
 execute_process(
   COMMAND ${POSTGRESQL_PG_CONFIG} --includedir-server
   OUTPUT_STRIP_TRAILING_WHITESPACE
   OUTPUT_VARIABLE POSTGRESQL_INCLUDE_DIR)
-
-#[[
-#instead of path and our own guesses
-find_path(POSTGRESQL_INCLUDE_DIR postgres.h
-  HINTS
-  ${TEMP_POSTGRESQL_INCLUDE_DIR}
-  PATHS
-  /usr/include/server
-  /usr/include/pgsql/server
-  /usr/local/include/pgsql/server
-  /usr/include/postgresql/server
-  /usr/include/postgresql/*/server
-  /usr/local/include/postgresql/server
-  /usr/local/include/postgresql/*/server
-  $ENV{ProgramFiles}/PostgreSQL/*/include/server
-  $ENV{SystemDrive}/PostgreSQL/*/include/server
-  )
-]]
 
 execute_process(
   COMMAND ${POSTGRESQL_PG_CONFIG} --libdir
