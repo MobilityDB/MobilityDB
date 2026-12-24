@@ -652,13 +652,14 @@ tgeometry (`172_trgeo_tempspatialrels`).
 
 ### 4a. `TNumber<T>` and the talpha types — the base/number reference surface
 
-`TNumber<T>` (**tint / tbigint / tfloat**) and the talpha types (**tbool / ttext /
-tjsonb**) are **not family folders** — their whole surface lives in
-`mobilitydb/sql/temporal/` and is the **hand-written reference** the generator
-templates derive from (the number-side analogue of `geo/` for TSpatial). They
-are **not in the generator's `subtypes:` list**, so their SQL is not re-emitted; only
-the **C boxops regions** inside their source files are generated. TNumber ops are
-documented inline in `temporal_types_p1/p2` (no separate number chapter).
+`TNumber<T>` (**tint / tbigint / tfloat**) and the talpha types **tbool / ttext**
+are **not family folders** — their surface lives in `mobilitydb/sql/temporal/`,
+the reference the generator templates derive from (the number-side analogue of
+`geo/` for TSpatial). They are **not in the generator's `subtypes:` list**: their
+files are governed by the `*_families` axes, as the table below states file by
+file. The talpha type **tjsonb** has its own folder, `mobilitydb/sql/json/`, and
+its `subtypes:` entry emits its comparisons file `458_tjsonb_compops`. TNumber ops
+are documented inline in `temporal_types_p1/p2` (no separate number chapter).
 
 | behaviour (file in `sql/temporal/`) | class | generated? | notes |
 |---|---|---|---|
