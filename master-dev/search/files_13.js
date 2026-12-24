@@ -76,5 +76,6 @@ var searchData=
   ['stbox_5fperiod_5ftest_2ec_73',['stbox_period_test.c',['../stbox__period__test_8c.html',1,'']]],
   ['stbox_5ftile_2ec_74',['stbox_tile.c',['../stbox__tile_8c.html',1,'']]],
   ['stratnum_2eh_75',['stratnum.h',['../stratnum_8h.html',1,'']]],
-  ['sync_5fcrossing_5ftest_2ec_76',['sync_crossing_test.c',['../sync__crossing__test_8c.html',1,'']]]
+  ['subtype_5finput_5funit_2ec_76',['subtype_input_unit.c',['../subtype__input__unit_8c.html',1,'']]],
+  ['sync_5fcrossing_5ftest_2ec_77',['sync_crossing_test.c',['../sync__crossing__test_8c.html',1,'']]]
 ];

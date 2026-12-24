@@ -98,7 +98,7 @@ $(function() {
           <td class="memname">#define CHECK_IMAGE</td>
           <td>(</td>
           <td class="paramtype">&#160;</td>
-          <td class="paramname">TYPE, </td>
+          <td class="paramname"><a class="el" href="subtype__input__unit_8c_a0a13bdaa0ec04dc9a68c3aa7b26dd2c8.html#a0a13bdaa0ec04dc9a68c3aa7b26dd2c8">TYPE</a>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -140,9 +140,9 @@ $(function() {
 <b>Value:</b><div class="fragment"><div class="line">  <span class="keywordflow">do</span> {                                                                       \</div>
 <div class="line">    <span class="keywordtype">int</span> size = mem_size(<a class="code hl_variable" href="delete__timestamptz__test_8c_a8556878012feffc9e0beb86cd78f424d.html#a8556878012feffc9e0beb86cd78f424d">value</a>);                                              \</div>
 <div class="line">    assert(size &gt; 0 &amp;&amp; size != INT_MAX);                                     \</div>
-<div class="line">    TYPE *image = malloc((<span class="keywordtype">size_t</span>) size);                                     \</div>
+<div class="line">    <a class="code hl_define" href="subtype__input__unit_8c_a0a13bdaa0ec04dc9a68c3aa7b26dd2c8.html#a0a13bdaa0ec04dc9a68c3aa7b26dd2c8">TYPE</a> *image = malloc((<span class="keywordtype">size_t</span>) size);                                     \</div>
 <div class="line">    memcpy(image, <a class="code hl_variable" href="delete__timestamptz__test_8c_a8556878012feffc9e0beb86cd78f424d.html#a8556878012feffc9e0beb86cd78f424d">value</a>, (<span class="keywordtype">size_t</span>) size);                                     \</div>
-<div class="line">    TYPE *<a class="code hl_function" href="infinite__time__refusal__test_8c_a9c75e20020f82fd14cc4fba83e0b403b.html#a9c75e20020f82fd14cc4fba83e0b403b">result</a> = copy(image);                                              \</div>
+<div class="line">    <a class="code hl_define" href="subtype__input__unit_8c_a0a13bdaa0ec04dc9a68c3aa7b26dd2c8.html#a0a13bdaa0ec04dc9a68c3aa7b26dd2c8">TYPE</a> *<a class="code hl_function" href="infinite__time__refusal__test_8c_a9c75e20020f82fd14cc4fba83e0b403b.html#a9c75e20020f82fd14cc4fba83e0b403b">result</a> = copy(image);                                              \</div>
 <div class="line">    printf(<span class="stringliteral">&quot;%s: %d bytes, image equal %s, copy equal %s\n&quot;</span>, NAME, size,      \</div>
 <div class="line">      eq(<a class="code hl_variable" href="delete__timestamptz__test_8c_a8556878012feffc9e0beb86cd78f424d.html#a8556878012feffc9e0beb86cd78f424d">value</a>, image) ? <span class="stringliteral">&quot;true&quot;</span> : <span class="stringliteral">&quot;false&quot;</span>,                                   \</div>
 <div class="line">      eq(<a class="code hl_variable" href="delete__timestamptz__test_8c_a8556878012feffc9e0beb86cd78f424d.html#a8556878012feffc9e0beb86cd78f424d">value</a>, <a class="code hl_function" href="infinite__time__refusal__test_8c_a9c75e20020f82fd14cc4fba83e0b403b.html#a9c75e20020f82fd14cc4fba83e0b403b">result</a>) ? <span class="stringliteral">&quot;true&quot;</span> : <span class="stringliteral">&quot;false&quot;</span>);                                 \</div>
@@ -163,6 +163,7 @@ $(function() {
 <div class="ttc" id="agroup__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3_html_gada390bc9c4a7a12ae8d2393a9dc3bee3"><div class="ttname"><a href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3">meos_errno</a></div><div class="ttdeci">int meos_errno(void)</div><div class="ttdoc">Read an error number.</div><div class="ttdef"><b>Definition:</b> meos_error.c:104</div></div>
 <div class="ttc" id="ainfinite__time__refusal__test_8c_a9c75e20020f82fd14cc4fba83e0b403b_html_a9c75e20020f82fd14cc4fba83e0b403b"><div class="ttname"><a href="infinite__time__refusal__test_8c_a9c75e20020f82fd14cc4fba83e0b403b.html#a9c75e20020f82fd14cc4fba83e0b403b">result</a></div><div class="ttdeci">static int result(void *v)</div><div class="ttdef"><b>Definition:</b> infinite_time_refusal_test.c:127</div></div>
 <div class="ttc" id="ameos__error_8h_ab19a8e0fe3ea0ea5c7259400cb389056_html_ab19a8e0fe3ea0ea5c7259400cb389056ae198a59d35e6419f8a661c15d884733f"><div class="ttname"><a href="meos__error_8h_ab19a8e0fe3ea0ea5c7259400cb389056.html#ab19a8e0fe3ea0ea5c7259400cb389056ae198a59d35e6419f8a661c15d884733f">MEOS_ERR_INVALID_ARG</a></div><div class="ttdeci">@ MEOS_ERR_INVALID_ARG</div><div class="ttdef"><b>Definition:</b> meos_error.h:47</div></div>
+<div class="ttc" id="asubtype__input__unit_8c_a0a13bdaa0ec04dc9a68c3aa7b26dd2c8_html_a0a13bdaa0ec04dc9a68c3aa7b26dd2c8"><div class="ttname"><a href="subtype__input__unit_8c_a0a13bdaa0ec04dc9a68c3aa7b26dd2c8.html#a0a13bdaa0ec04dc9a68c3aa7b26dd2c8">TYPE</a></div><div class="ttdeci">#define TYPE(type, interp, value)</div><div class="ttdef"><b>Definition:</b> subtype_input_unit.c:112</div></div>
 </div><!-- fragment -->
 <p>Check the image of a value of a variable-length type. </p>
 <p >The image of the size the value states is copied out into a buffer as a binding writes it, and the buffer is read back with the copy function as a binding reads it. Both the buffer and its copy answer equal to the value, the copy holds the bytes of the value and states the same size, and a null argument answers INT_MAX and NULL with <a class="el" href="group__meos__misc_gada390bc9c4a7a12ae8d2393a9dc3bee3.html#gada390bc9c4a7a12ae8d2393a9dc3bee3" title="Read an error number.">meos_errno</a> set </p>
