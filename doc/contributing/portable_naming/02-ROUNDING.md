@@ -55,10 +55,10 @@ Option B follows the rules family 1 settled.
 |---|---|---|
 | `floatRound` | `float`, `floatset`, `floatspan`, `floatspanset`, `tfloat`, `tfloat[]` | 6 |
 | `geoRound` | `geometry`, `geography`, `geomset`, `geogset`, `tgeompoint`, `tgeogpoint`, `tgeometry`, `tgeography`, `trgeometry` and the 5 arrays | 14 |
-| `cbufferRound` | `cbuffer`, `cbufferset`, `tcbuffer`, `tcbuffer[]` | 4 |
+| `cbufferRound` | `cbuffer`, `cbuffer[]`, `cbufferset`, `tcbuffer`, `tcbuffer[]` | 5 |
 | `npointRound` | `npoint`, `npointset`, `tnpoint`, `tnpoint[]` | 4 |
 | `nsegmentRound` | `nsegment` | 1 |
-| `poseRound` | `pose`, `poseset`, `tpose`, `tpose[]` | 4 |
+| `poseRound` | `pose`, `pose[]`, `poseset`, `tpose`, `tpose[]` | 5 |
 | `posechainRound` | `posechain`, `posechainset`, `tposechain`, `tposechain[]` | 4 |
 | `tboxRound` | `tbox` | 1 |
 | `stboxRound` | `stbox`, `stbox[]` | 2 |
