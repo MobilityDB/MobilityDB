@@ -13634,13 +13634,21 @@ walk_turn_pred(DyadicCtx *ctx, const void *arg)
  * walk running on reads 0 and 1 and one turning back 0 and -1; 2 where it
  * is not told. The direction of an arc is its tangent in the sense it runs
  * (#tower_arc_circle), as #buffer_round_walk_offsets reads the turn of two
- * segments
+ * segments. The directions of two segments are differences of input
+ * coordinates, so their signs are those of #cross_product_sign and
+ * #point_segment_dot_sign_inputs
  */
 int
 walk_turn_sign(const double *const in[3], int inarc,
   const double *const out[3], int outarc, int *dot)
 {
   assert(in); assert(out); assert(dot);
+  if (inarc == 0 && outarc == 0)
+  {
+    *dot = point_segment_dot_sign_inputs(in[2], in[0], out[0], out[2], 2);
+    return cross_product_sign(in[0][0], in[0][1], in[2][0], in[2][1],
+      out[0][0], out[0][1], out[2][0], out[2][1]);
+  }
   WalkTurnArg arg = {{in[0], in[1], in[2]}, {out[0], out[1], out[2]},
     inarc, outarc, dot};
   return dyadic_pred_run(walk_turn_pred, &arg);
@@ -20166,6 +20174,39 @@ gbox_merge_point2d(const POINT2D *p, GBOX *gbox)
 }
 
 /**
+ * @brief Return true if the segment from @p a to @p s and the segment from
+ * @p s to @p c meet at a point other than @p s
+ * @details Two segments following one another share @p s, and meet elsewhere
+ * only where the walk turns back at @p s (#walk_turn_sign): their directions
+ * parallel and opposite. The point @p s lies on both lines, so their
+ * intersection asks the sign of a zero, which the turn does not
+ * @pre @p a and @p c differ from @p s
+ */
+static bool
+seg2d_consecutive_meet(const POINT2D *a, const POINT2D *s, const POINT2D *c)
+{
+  const double pa[2] = {a->x, a->y}, ps[2] = {s->x, s->y},
+    pc[2] = {c->x, c->y};
+  const double *in[3] = {pa, pa, ps}, *out[3] = {ps, ps, pc};
+  int dot;
+  return walk_turn_sign(in, 0, out, 0, &dot) == 0 && dot < 0;
+}
+
+/**
+ * @brief Set a box of the sweep of #arr_box_pairs to the box of the segment
+ * from @p a to @p b
+ */
+static void
+seg2d_sweep_box(const POINT2D *a, const POINT2D *b, double box[4])
+{
+  GBOX gbox;
+  gbox_init_point2d(a, &gbox);
+  gbox_merge_point2d(b, &gbox);
+  box[0] = gbox.xmin; box[1] = gbox.xmax;
+  box[2] = gbox.ymin; box[3] = gbox.ymax;
+}
+
+/**
  * @brief Return the positions at which a sequence of points must be cut into
  * polylines that neither cross themselves nor repeat a point
  * @details The polyline joining the points is cut wherever two of its segments
@@ -20226,15 +20267,14 @@ pointarr_find_splits(const POINT2D **points, int npoints, int *count)
     gbox_merge_point2d(points[j], &box);
     while (j < end)
     {
-      /* Candidate for intersection */
+      /* Candidate for intersection: two consecutive segments necessarily
+       * touch each other in their common point */
       POINT2D p = { 0 }; /* make compiler quiet */
-      int intertype = seg2d_intersection(points[i], points[i + 1],
-        points[j], points[j + 1], &p);
-      if (intertype > 0 &&
-        /* Exclude the case when two consecutive segments that
-         * necessarily touch each other in their common point */
-        (intertype != MEOS_SEG_TOUCH_END || j != i + 1 ||
-         p.x != points[j]->x || p.y != points[j]->y))
+      bool meet = (j == i + 1) ?
+        seg2d_consecutive_meet(points[i], points[j], points[j + 1]) :
+        seg2d_intersection(points[i], points[i + 1], points[j], points[j + 1],
+          &p) > 0;
+      if (meet)
       {
         /* Set the new end */
         end = j;
@@ -23180,91 +23220,117 @@ pointarr_is_closed(const POINT2D **points, int npoints)
 }
 
 /**
- * @brief Return true if the polyline joining a sequence of points meets itself
- * nowhere it is not allowed to
- * @details Two segments that follow one another meet at the point they share,
- * and the first and the last segment of a closed polyline meet at the point
- * that closes it. Meeting anywhere else, meeting at more than a point, or an
- * end of one segment falling inside another, is the geometry crossing or
- * touching itself.
- * @param[in] points Array of points, holding no point that repeats the one
- * before it
- * @param[in] npoints Number of elements in the array of points
+ * @brief Return true if two segments of one polyline meet only where they are
+ * allowed to
+ * @details Two segments that follow one another meet at the point they share
+ * (#seg2d_consecutive_meet), and the first and the last segment of a closed
+ * polyline meet at the point that closes it. Meeting anywhere else, meeting
+ * at more than a point, or an end of one segment falling inside another, is
+ * the polyline crossing or touching itself.
+ * @param[in] points Points of the polyline
+ * @param[in] nsegs Number of its segments
+ * @param[in] closed True if the polyline closes on itself
+ * @param[in] i,j Positions of the two segments, @p i before @p j
  */
 static bool
-pointarr_is_simple(const POINT2D **points, int npoints)
+pointarr_segs_apart(const POINT2D **points, int nsegs, bool closed, int i,
+  int j)
 {
-  assert(points);
-  /* A single point and a single segment cannot meet themselves */
-  if (npoints < 3)
+  if (j == i + 1 && ! (closed && nsegs == 2))
+    return ! seg2d_consecutive_meet(points[i], points[j], points[j + 1]);
+  POINT2D p = { 0 }; /* make compiler quiet */
+  int intertype = seg2d_intersection(points[i], points[i + 1], points[j],
+    points[j + 1], &p);
+  if (intertype == MEOS_SEG_NO_INTERSECTION)
     return true;
-  const bool closed = pointarr_is_closed(points, npoints);
-  const int nsegs = npoints - 1;
-  for (int i = 0; i < nsegs; i++)
-  {
-    for (int j = i + 1; j < nsegs; j++)
-    {
-      POINT2D p = { 0 }; /* make compiler quiet */
-      int intertype = seg2d_intersection(points[i], points[i + 1],
-        points[j], points[j + 1], &p);
-      if (intertype == MEOS_SEG_NO_INTERSECTION)
-        continue;
-      /* Two segments that follow one another meet at the point they share */
-      if (intertype == MEOS_SEG_TOUCH_END && j == i + 1 &&
-          p.x == points[j]->x && p.y == points[j]->y)
-        continue;
-      /* The two ends of a closed polyline meet at the point that closes it */
-      if (intertype == MEOS_SEG_TOUCH_END && closed && i == 0 &&
-          j == nsegs - 1 && p.x == points[0]->x && p.y == points[0]->y)
-        continue;
-      return false;
-    }
-  }
-  return true;
+  return intertype == MEOS_SEG_TOUCH_END && closed && i == 0 &&
+    j == nsegs - 1 && p.x == points[0]->x && p.y == points[0]->y;
 }
 
 /**
- * @brief Return true if two polylines meet only at a point that ends both of
- * them
- * @details A closed polyline has no end, so a closed one meeting another
- * polyline anywhere is the pair touching itself.
- * @param[in] points1,points2 Arrays of points
- * @param[in] npoints1,npoints2 Number of elements in the arrays of points
+ * @brief Return true if a segment of one polyline and a segment of another
+ * meet only at a point ending both polylines
+ * @details Meeting along a stretch, or at a point inside either segment, is
+ * not the two ends meeting, and a closed polyline has no ends. The point ends
+ * both polylines, not only the two segments carrying it.
+ * @param[in] points1,points2 Points of the two polylines
+ * @param[in] npoints1,npoints2 Numbers of their points
+ * @param[in] closed1,closed2 True where a polyline closes on itself
+ * @param[in] i,j Positions of the two segments
  */
 static bool
-pointarrs_meet_at_ends(const POINT2D **points1, int npoints1,
-  const POINT2D **points2, int npoints2)
+pointarrs_segs_meet_at_ends(const POINT2D **points1, int npoints1,
+  bool closed1, int i, const POINT2D **points2, int npoints2, bool closed2,
+  int j)
 {
-  assert(points1); assert(points2);
-  if (npoints1 < 2 || npoints2 < 2)
+  POINT2D p = { 0 }; /* make compiler quiet */
+  int intertype = seg2d_intersection(points1[i], points1[i + 1], points2[j],
+    points2[j + 1], &p);
+  if (intertype == MEOS_SEG_NO_INTERSECTION)
     return true;
-  const bool closed1 = pointarr_is_closed(points1, npoints1);
-  const bool closed2 = pointarr_is_closed(points2, npoints2);
-  for (int i = 0; i < npoints1 - 1; i++)
+  return intertype == MEOS_SEG_TOUCH_END && ! closed1 && ! closed2 &&
+    ((p.x == points1[0]->x && p.y == points1[0]->y) ||
+     (p.x == points1[npoints1 - 1]->x && p.y == points1[npoints1 - 1]->y)) &&
+    ((p.x == points2[0]->x && p.y == points2[0]->y) ||
+     (p.x == points2[npoints2 - 1]->x && p.y == points2[npoints2 - 1]->y));
+}
+
+/**
+ * @brief Return true if polylines are each simple and meet one another only
+ * at points ending both
+ * @details A polyline is simple when two of its segments meet only where
+ * they are allowed to (#pointarr_segs_apart), and two polylines meet only at
+ * their ends (#pointarrs_segs_meet_at_ends). Two segments meet only where
+ * their boxes do, so only the pairs whose boxes meet are asked, the segments
+ * of every polyline in one sweep (#arr_box_pairs).
+ * @param[in] points Arrays of points, each holding no point that repeats the
+ * one before it
+ * @param[in] npoints Numbers of points of the arrays
+ * @param[in] n Number of arrays
+ */
+static bool
+pointarrs_are_simple(const POINT2D ***points, const int *npoints, int n)
+{
+  assert(points); assert(npoints);
+  /* The segments of the polylines one after the other: those of polyline m
+   * start at first[m] */
+  int *first = palloc(sizeof(int) * (n + 1));
+  bool *closed = palloc(sizeof(bool) * Max(n, 1));
+  first[0] = 0;
+  for (int m = 0; m < n; m++)
   {
-    for (int j = 0; j < npoints2 - 1; j++)
-    {
-      POINT2D p = { 0 }; /* make compiler quiet */
-      int intertype = seg2d_intersection(points1[i], points1[i + 1],
-        points2[j], points2[j + 1], &p);
-      if (intertype == MEOS_SEG_NO_INTERSECTION)
-        continue;
-      /* Meeting along a stretch, or at a point inside either segment, is not
-       * the two ends meeting */
-      if (intertype != MEOS_SEG_TOUCH_END || closed1 || closed2)
-        return false;
-      /* The point ends both polylines, not only the two segments carrying it */
-      if (! ((p.x == points1[0]->x && p.y == points1[0]->y) ||
-             (p.x == points1[npoints1 - 1]->x &&
-              p.y == points1[npoints1 - 1]->y)))
-        return false;
-      if (! ((p.x == points2[0]->x && p.y == points2[0]->y) ||
-             (p.x == points2[npoints2 - 1]->x &&
-              p.y == points2[npoints2 - 1]->y)))
-        return false;
-    }
+    first[m + 1] = first[m] + Max(npoints[m] - 1, 0);
+    closed[m] = npoints[m] > 1 && pointarr_is_closed(points[m], npoints[m]);
   }
-  return true;
+  const int nsegs = first[n];
+  double (*box)[4] = palloc(sizeof(double[4]) * Max(nsegs, 1));
+  int *owner = palloc(sizeof(int) * Max(nsegs, 1));
+  for (int m = 0; m < n; m++)
+    for (int s = first[m]; s < first[m + 1]; s++)
+    {
+      seg2d_sweep_box(points[m][s - first[m]], points[m][s - first[m] + 1],
+        box[s]);
+      owner[s] = m;
+    }
+  uint32_t npairs;
+  ArrPair *pairs = arr_box_pairs((const double (*)[4]) box, (uint32_t) nsegs,
+    &npairs);
+  bool result = true;
+  for (uint32_t k = 0; k < npairs && result; k++)
+  {
+    int s1 = (int) Min(pairs[k].i, pairs[k].j);
+    int s2 = (int) Max(pairs[k].i, pairs[k].j);
+    int m1 = owner[s1], m2 = owner[s2];
+    if (m1 == m2)
+      result = pointarr_segs_apart(points[m1], first[m1 + 1] - first[m1],
+        closed[m1], s1 - first[m1], s2 - first[m1]);
+    else
+      result = pointarrs_segs_meet_at_ends(points[m1], npoints[m1],
+        closed[m1], s1 - first[m1], points[m2], npoints[m2], closed[m2],
+        s2 - first[m2]);
+  }
+  pfree(pairs); pfree(owner); pfree(box); pfree(closed); pfree(first);
+  return result;
 }
 
 /**
@@ -23278,7 +23344,7 @@ ptarray_is_simple(const POINTARRAY *pa)
     return true;
   const POINT2D **points = palloc(sizeof(POINT2D *) * pa->npoints);
   int npoints = pointarr_collect(pa, points);
-  bool result = pointarr_is_simple(points, npoints);
+  bool result = pointarrs_are_simple(&points, &npoints, 1);
   pfree(points);
   return result;
 }
@@ -23319,28 +23385,15 @@ lwmline_is_simple(const LWMLINE *mline)
   assert(mline);
   const POINT2D ***points = palloc0(sizeof(POINT2D **) * mline->ngeoms);
   int *npoints = palloc0(sizeof(int) * mline->ngeoms);
-  bool result = true;
-  for (uint32_t i = 0; i < mline->ngeoms && result; i++)
+  for (uint32_t i = 0; i < mline->ngeoms; i++)
   {
     const LWLINE *line = mline->geoms[i];
     if (! line || ! line->points || line->points->npoints == 0)
       continue;
     points[i] = palloc(sizeof(POINT2D *) * line->points->npoints);
     npoints[i] = pointarr_collect(line->points, points[i]);
-    result = pointarr_is_simple(points[i], npoints[i]);
   }
-  for (uint32_t i = 0; i < mline->ngeoms && result; i++)
-  {
-    if (! points[i])
-      continue;
-    for (uint32_t j = i + 1; j < mline->ngeoms && result; j++)
-    {
-      if (! points[j])
-        continue;
-      result = pointarrs_meet_at_ends(points[i], npoints[i], points[j],
-        npoints[j]);
-    }
-  }
+  bool result = pointarrs_are_simple(points, npoints, (int) mline->ngeoms);
   for (uint32_t i = 0; i < mline->ngeoms; i++)
     if (points[i])
       pfree(points[i]);
@@ -23375,19 +23428,31 @@ static bool relate_same_point(double x1, double y1, double x2, double y2);
  * a second isolated point, or a span they run along together. Every other
  * pair meets nowhere at all. #relate_edges_meet reads the intersection type
  * rather than a count, so two arcs of one circle sharing a span answer here,
- * which is what a segment intersection cannot see
+ * which is what a segment intersection cannot see. Two edges meet only where
+ * their boxes do, so only the pairs whose boxes meet are asked
+ * (#arr_box_pairs over the boxes of #arr_box, which hold an arc's rounded
+ * extremes)
  */
 static bool
 meos_curve_edges_simple(Edge **edges, int nedges)
 {
+  if (nedges < 2)
+    return true;
   /* The two ends are input vertices, so the curve is closed exactly when they
    * are the same point */
-  bool closed = nedges > 1 &&
-    edges[0]->x1 == edges[nedges - 1]->x2 &&
+  bool closed = edges[0]->x1 == edges[nedges - 1]->x2 &&
     edges[0]->y1 == edges[nedges - 1]->y2;
+  double (*box)[4] = palloc(sizeof(double[4]) * nedges);
   for (int i = 0; i < nedges; i++)
-    for (int j = i + 1; j < nedges; j++)
+    arr_box(edges[i], box[i]);
+  uint32_t npairs;
+  ArrPair *pairs = arr_box_pairs((const double (*)[4]) box, (uint32_t) nedges,
+    &npairs);
+  bool result = true;
+  for (uint32_t pk = 0; pk < npairs && result; pk++)
     {
+      int i = (int) Min(pairs[pk].i, pairs[pk].j);
+      int j = (int) Max(pairs[pk].i, pairs[pk].j);
       /* The vertices the two legitimately share. Consecutive edges share the
        * one between them, and the two ends of a closed curve share where it
        * closes -- a closed curve of two edges is BOTH, and shares two */
@@ -23403,8 +23468,7 @@ meos_curve_edges_simple(Edge **edges, int nedges)
       }
       if (nshared == 0)
       {
-        if (relate_edges_meet(edges[i], edges[j]))
-          return false;
+        result = ! relate_edges_meet(edges[i], edges[j]);
         continue;
       }
       double ix[2], iy[2];
@@ -23413,20 +23477,19 @@ meos_curve_edges_simple(Edge **edges, int nedges)
       {
         /* Running along one another leaves no isolated point to read, so a
          * meeting the points do not account for is a span they share */
-        if (relate_edges_meet(edges[i], edges[j]))
-          return false;
+        result = ! relate_edges_meet(edges[i], edges[j]);
         continue;
       }
-      for (int k = 0; k < n; k++)
+      for (int k = 0; k < n && result; k++)
       {
         bool shared = false;
         for (int m = 0; m < nshared && ! shared; m++)
           shared = relate_same_point(ix[k], iy[k], sx[m], sy[m]);
-        if (! shared)
-          return false;
+        result = shared;
       }
     }
-  return true;
+  pfree(pairs); pfree(box);
+  return result;
 }
 
 /**
@@ -23434,9 +23497,10 @@ meos_curve_edges_simple(Edge **edges, int nedges)
  * end them both
  * @details A multi-curve is simple when each member is and the members meet
  * only on their boundaries, which is the rule #lwmline_is_simple applies to
- * straight members through #pointarrs_meet_at_ends. Two members running along
+ * straight members through #pointarrs_are_simple. Two members running along
  * one another share a span rather than a point, and report no isolated point
- * to read, so that case is asked of #relate_edges_meet
+ * to read, so that case is asked of #relate_edges_meet. Only the pairs whose
+ * boxes meet are asked (#arr_box_pairs over the boxes of #arr_box)
  */
 static bool
 meos_curves_meet_at_ends(Edge **ea, int na, Edge **eb, int nb)
@@ -23447,28 +23511,41 @@ meos_curves_meet_at_ends(Edge **ea, int na, Edge **eb, int nb)
   double ax1 = ea[na - 1]->x2, ay1 = ea[na - 1]->y2;
   double bx0 = eb[0]->x1, by0 = eb[0]->y1;
   double bx1 = eb[nb - 1]->x2, by1 = eb[nb - 1]->y2;
+  /* The edges of both members in one sweep, those of the first before those
+   * of the second; a pair within one member is not asked */
+  double (*box)[4] = palloc(sizeof(double[4]) * (na + nb));
   for (int i = 0; i < na; i++)
-    for (int j = 0; j < nb; j++)
+    arr_box(ea[i], box[i]);
+  for (int j = 0; j < nb; j++)
+    arr_box(eb[j], box[na + j]);
+  uint32_t npairs;
+  ArrPair *pairs = arr_box_pairs((const double (*)[4]) box,
+    (uint32_t) (na + nb), &npairs);
+  bool result = true;
+  for (uint32_t pk = 0; pk < npairs && result; pk++)
     {
+      int i = (int) Min(pairs[pk].i, pairs[pk].j);
+      int j = (int) Max(pairs[pk].i, pairs[pk].j) - na;
+      if (i >= na || j < 0)
+        continue;
       double ix[2], iy[2];
       int n = relate_any_edge_intersection(ea[i], eb[j], ix, iy);
       if (n == 0)
       {
-        if (relate_edges_meet(ea[i], eb[j]))
-          return false;
+        result = ! relate_edges_meet(ea[i], eb[j]);
         continue;
       }
-      for (int k = 0; k < n; k++)
+      for (int k = 0; k < n && result; k++)
       {
         bool ends_a = relate_same_point(ix[k], iy[k], ax0, ay0) ||
           relate_same_point(ix[k], iy[k], ax1, ay1);
         bool ends_b = relate_same_point(ix[k], iy[k], bx0, by0) ||
           relate_same_point(ix[k], iy[k], bx1, by1);
-        if (! ends_a || ! ends_b)
-          return false;
+        result = ends_a && ends_b;
       }
     }
-  return true;
+  pfree(pairs); pfree(box);
+  return result;
 }
 
 /**
@@ -23632,6 +23709,16 @@ meos_is_simple(const LWGEOM *geom, bool *result)
     {
       /* Every member answers for itself, as the straight multi-geometries do */
       const LWCOLLECTION *mcoll = (const LWCOLLECTION *) geom;
+      /* A multi-curve of straight members is a multi-line, asked on its
+       * points without reading its edges */
+      bool straight = geom->type == MULTICURVETYPE;
+      for (uint32_t i = 0; i < mcoll->ngeoms && straight; i++)
+        straight = ! mcoll->geoms[i] || mcoll->geoms[i]->type == LINETYPE;
+      if (straight)
+      {
+        *result = lwmline_is_simple((const LWMLINE *) geom);
+        return true;
+      }
       for (uint32_t i = 0; i < mcoll->ngeoms; i++)
       {
         bool component;
@@ -23646,7 +23733,7 @@ meos_is_simple(const LWGEOM *geom, bool *result)
         }
       }
       /* A multi-curve asks one thing more, which its straight twin asks
-       * through #pointarrs_meet_at_ends: the members meet only on their
+       * through #pointarrs_are_simple: the members meet only on their
        * boundaries. A multi-surface asks nothing more, exactly as a
        * multi-polygon of straight rings does not */
       if (geom->type == MULTICURVETYPE)

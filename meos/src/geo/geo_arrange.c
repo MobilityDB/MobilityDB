@@ -2522,13 +2522,6 @@ arr_segment_circle_off(const Arr *a, uint32_t s, uint32_t c)
   return true;
 }
 
-/* What the merge pass told of a pair of segments between tangent points by
- * the orientations of the ends of the second against the line of the first
- * (#arr_merge_stretches), which #arr_stretches_apart reads in their place */
-#define ARR_TOLD_NONE   0   /* Not told */
-#define ARR_TOLD_APART  1   /* Both ends strictly on one side */
-#define ARR_TOLD_SIDES  2   /* Not both strictly on one side */
-
 /**
  * @brief Return whether two stretches on whole circles or segments between
  * tangent points cannot meet, as the intervals holding the ends of their
@@ -3021,7 +3014,7 @@ arr_meet_curved(Arr *a, uint32_t i, uint32_t j, uint8_t told)
 
 /* The box of an edge, widened for an arc by the rounding of the box its
  * extremes are read from: a box that only admits candidates */
-static void
+void
 arr_box(const Edge *e, double box[4])
 {
   if (! arr_is_arc(e))
@@ -3067,13 +3060,6 @@ arr_sweep_cmp(const ArrSweep *p, const ArrSweep *q)
 #define ST_DEFINE
 #include "port/sort_template.h"
 
-/* A pair of edges whose boxes meet */
-typedef struct
-{
-  uint32_t i, j;
-  uint8_t told;   /* #ARR_TOLD_NONE, #ARR_TOLD_APART or #ARR_TOLD_SIDES */
-} ArrPair;
-
 /**
  * @brief Return the pairs of edges whose boxes meet, in the order a sweep
  * over the left ends of the boxes meets them
@@ -3086,11 +3072,9 @@ typedef struct
  * @param[in] n Number of edges
  * @param[out] npairs Number of pairs
  */
-static ArrPair *
+ArrPair *
 arr_box_pairs(const double (*box)[4], uint32_t n, uint32_t *npairs)
 {
-
-
   ArrSweep *sw = palloc(sizeof(ArrSweep) * Max(n, 1u));
   for (uint32_t i = 0; i < n; i++)
   {
