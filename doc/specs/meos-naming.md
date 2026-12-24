@@ -578,9 +578,9 @@ parser accepts the name only quoted, or when its binder owns the name. No
 engine, test, example or document calls a function through a quoted
 identifier: a name that needs quoting is renamed where it is decided.
 `tools/scripts/check_sql_engine_names.py` refuses a name a binding registers
-that DuckDB, Spark or Flink owns, each engine's names measured with the
-engine itself, its parser and its built-in functions, at the version the
-bindings build against.
+that DuckDB, Spark, Flink or NebulaStream owns, each engine's names measured
+with the engine itself, its parser and its built-in functions, at the
+version the bindings build against.
 
 ### 10.2 The names Spark and Flink take
 
