@@ -25560,6 +25560,19 @@ edge_index_make(Edge **edges, int nedges)
 }
 
 /**
+ * @brief Return the size in bytes of an index over the boxes of an edge array
+ */
+size_t
+edge_index_size(const EdgeIndex *index)
+{
+  assert(index);
+  /* Each edge stands once along each axis, with the side of its box unless it
+   * is kept apart */
+  return sizeof(EdgeIndex) + 2 * (size_t) index->nedges * sizeof(uint32_t) +
+    ((size_t) index->nbyy + (size_t) index->nbyx) * sizeof(double);
+}
+
+/**
  * @brief Release an index over the boxes of an edge array
  */
 void
@@ -33251,6 +33264,9 @@ typedef struct
                           the positions it covers, kept as the edges are
                           (#relate_ctx_keep_cover) */
   void (*cover_free)(void *);  /**< Its release */
+  size_t cover_size; /**< Its size in bytes */
+  size_t size;       /**< Bytes that the entry holds, as counted when it was
+                          last given back (#relate_ctx_entry_size) */
 } RelateCtxCacheEntry;
 
 /* Entries the cache holds. The working set of a walk is the DISTINCT
@@ -33262,6 +33278,13 @@ typedef struct
  * whether the geometry COMES BACK, never how large it is, and a floor refuses
  * exactly the small-geometry corpora whose reuse is highest. */
 #define RELATE_CTX_CACHE_SIZE 256
+
+/* Bytes that the entries may hold together. The edges of a geometry take over
+ * 20 times as much memory as its serialized form, and those of the union of a
+ * collection come on top, so 256 detailed geometries could take gigabytes,
+ * which a connection would keep until it closes. This holds 256 polygons of
+ * 1,400 points each. */
+#define RELATE_CTX_CACHE_MEMORY ((size_t) 128 * 1024 * 1024)
 
 /* AN ENTRY IS FILLED BY THE SECOND QUESTION ABOUT A VALUE, NEVER THE FIRST.
  * What a kept reading saves is the readings of the calls that FOLLOW it, so a
@@ -33297,10 +33320,16 @@ typedef struct
   /* The geometries the cache holds, keyed by their SERIALIZED value, so a hit
    * is decided without reading anything out of them */
   RelateCtxCacheEntry entries[RELATE_CTX_CACHE_SIZE];
-  uint32_t count;
-  /* The entry a full cache gives way at next, which walks round the entries so
-   * that admitting a value costs one of them rather than a pass over all */
+  /* The entry a value is filled into next, which walks round the entries so
+   * that admitting a value costs one of them rather than a pass over all. The
+   * oldest entries are the first ones after it */
   uint32_t next;
+  /* Bytes that the entries hold */
+  size_t size;
+  /* The two entries given back last, which hold the geometries of the last
+   * question. They are never dropped: a query often asks about the same
+   * geometry on every row, and that one may be larger than the limit */
+  const RelateCtxCacheEntry *last[2];
   /* Where a value is looked up and where it is admitted from */
   RelateCtxSeen seen[RELATE_CTX_SEEN];
 } RelateCtxCache;
@@ -33424,24 +33453,31 @@ relate_ctx_returns(RelateCtxCache *cache, uint64_t sig)
 }
 
 /**
- * @brief Return the entry a value is filled into, or NULL where every one of
- * them is being read
- * @details An empty entry is taken while the cache has one. Once it is full
- * the entries give way in turn, each admission costing the one the turn
- * reaches rather than a pass over all of them; an entry a call is READING is
- * never displaced, and the turn moves on to the next
+ * @brief Return true if an entry may be dropped: no call is reading it, and it
+ * does not hold a geometry of the last question
+ */
+static inline bool
+relate_ctx_droppable(const RelateCtxCache *cache, const RelateCtxCacheEntry *e)
+{
+  return ! e->busy && e != cache->last[0] && e != cache->last[1];
+}
+
+/**
+ * @brief Return the entry a value is filled into, or NULL where none of them
+ * may be dropped
+ * @details The entries give way in turn, each admission costing the one the
+ * turn reaches rather than a pass over all of them. Where that one may not be
+ * dropped (#relate_ctx_droppable), the turn moves on to the next
  * @param[in] cache Cache of the geometries asked about
  */
 static RelateCtxCacheEntry *
 relate_ctx_victim(RelateCtxCache *cache)
 {
-  if (cache->count < RELATE_CTX_CACHE_SIZE)
-    return &cache->entries[cache->count++];
   for (uint32_t i = 0; i < RELATE_CTX_CACHE_SIZE; i++)
   {
     RelateCtxCacheEntry *e = &cache->entries[cache->next];
     cache->next = (cache->next + 1) % RELATE_CTX_CACHE_SIZE;
-    if (! e->busy)
+    if (relate_ctx_droppable(cache, e))
       return e;
   }
   return NULL;
@@ -33465,7 +33501,7 @@ relate_ctx_hold(RelateCtxCache *cache, const RelateCtxCacheEntry *e)
  * @brief Release the context and the key an entry holds
  */
 static void
-relate_ctx_cache_clear_entry(RelateCtxCacheEntry *e)
+relate_ctx_cache_clear_entry(RelateCtxCache *cache, RelateCtxCacheEntry *e)
 {
   if (e->ctx)
     relate_ctx_free(e->ctx);
@@ -33478,10 +33514,80 @@ relate_ctx_cache_clear_entry(RelateCtxCacheEntry *e)
   e->ctx = NULL;
   e->cover = NULL;
   e->cover_free = NULL;
+  e->cover_size = 0;
   e->geom = NULL;
   e->key = NULL;
   e->hits = 0;
   e->busy = 0;
+  cache->size -= e->size;
+  e->size = 0;
+  return;
+}
+
+/**
+ * @brief Return the bytes that an array holds
+ */
+static inline size_t
+relate_ctx_array_size(const MeosArray *array)
+{
+  return array ? array->capacity * array->elem_size : 0;
+}
+
+/**
+ * @brief Return the bytes that an entry holds
+ * @details Only what grows with the geometry is counted: the serialized value,
+ * the structures of the members of a collection, the edges, their union, their
+ * index and the cover
+ */
+static size_t
+relate_ctx_entry_size(const RelateCtxCacheEntry *e)
+{
+  size_t result = e->cover_size;
+  if (e->key)
+    result += VARSIZE(e->key);
+  const LWCOLLECTION *coll = e->geom ? lwgeom_as_lwcollection(e->geom) : NULL;
+  if (coll)
+    result += coll->ngeoms *
+      (sizeof(LWGEOM *) + sizeof(LWPOINT) + sizeof(POINTARRAY));
+  const struct RelateCtx *ctx = (const struct RelateCtx *) e->ctx;
+  if (ctx)
+  {
+    result += relate_ctx_array_size(ctx->op.own);
+    if (ctx->op.arr != ctx->op.own)
+      result += relate_ctx_array_size(ctx->op.arr);
+    if (ctx->index)
+      result += edge_index_size(ctx->index);
+  }
+  return result;
+}
+
+/**
+ * @brief Give an entry back after a question
+ * @details The edges are read while a question is answered, so this is where
+ * the size of the entry is known. Where the entries hold more than
+ * #RELATE_CTX_CACHE_MEMORY together, the oldest ones are dropped
+ */
+static void
+relate_ctx_give_back(RelateCtxCacheEntry *e)
+{
+  RelateCtxCache *cache = MEOS_RELATE_CTX_CACHE;
+  e->busy--;
+  if (cache->last[0] != e)
+  {
+    cache->last[1] = cache->last[0];
+    cache->last[0] = e;
+  }
+  size_t size = relate_ctx_entry_size(e);
+  cache->size += size - e->size;
+  e->size = size;
+  for (uint32_t i = 0; i < RELATE_CTX_CACHE_SIZE &&
+    cache->size > RELATE_CTX_CACHE_MEMORY; i++)
+  {
+    RelateCtxCacheEntry *old =
+      &cache->entries[(cache->next + i) % RELATE_CTX_CACHE_SIZE];
+    if (old->key && relate_ctx_droppable(cache, old))
+      relate_ctx_cache_clear_entry(cache, old);
+  }
   return;
 }
 
@@ -33497,8 +33603,8 @@ meos_finalize_relate(void)
   RelateCtxCache *cache = MEOS_RELATE_CTX_CACHE;
   if (! cache)
     return;
-  for (uint32_t i = 0; i < cache->count; i++)
-    relate_ctx_cache_clear_entry(&cache->entries[i]);
+  for (uint32_t i = 0; i < RELATE_CTX_CACHE_SIZE; i++)
+    relate_ctx_cache_clear_entry(cache, &cache->entries[i]);
   pfree(cache);
   MEOS_RELATE_CTX_CACHE = NULL;
   return;
@@ -33579,7 +33685,7 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
   {
     e = relate_ctx_victim(cache);
     if (e && (e->key || e->ctx || e->geom))
-      relate_ctx_cache_clear_entry(e);
+      relate_ctx_cache_clear_entry(cache, e);
   }
 
   void *ctx = NULL;
@@ -33613,7 +33719,7 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
       *entry = e;
     }
     else
-      relate_ctx_cache_clear_entry(e);
+      relate_ctx_cache_clear_entry(cache, e);
   }
   meos_memory_switch(previous);
 
@@ -33683,7 +33789,7 @@ relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
     /* Read from the entry's OWN copy, for the reason #relate_ctx_borrow
      * states: a geometry is a view over the bytes it was read from */
     if (e->key || e->ctx || e->geom)
-      relate_ctx_cache_clear_entry(e);
+      relate_ctx_cache_clear_entry(cache, e);
     e->key = palloc(VARSIZE(gs));
     memcpy(e->key, gs, VARSIZE(gs));
     e->sig = sig;
@@ -33691,7 +33797,7 @@ relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
     e->geom = lwgeom_from_gserialized(e->key);
     if (! e->geom)
     {
-      relate_ctx_cache_clear_entry(e);
+      relate_ctx_cache_clear_entry(cache, e);
       meos_memory_switch(previous);
       return NULL;
     }
@@ -33754,7 +33860,7 @@ void
 relate_ctx_return_geom(void *entry)
 {
   if (entry)
-    ((RelateCtxCacheEntry *) entry)->busy--;
+    relate_ctx_give_back((RelateCtxCacheEntry *) entry);
   return;
 }
 
@@ -33794,15 +33900,18 @@ relate_ctx_cover(const void *entry)
  * #relate_ctx_borrow builds the edges
  * @param[in] entry Entry #relate_ctx_borrow_geom answered
  * @param[in] cover Cover, which the entry owns from now on
+ * @param[in] size Its size in bytes
  * @param[in] cover_free Its release
  */
 void
-relate_ctx_keep_cover(void *entry, void *cover, void (*cover_free)(void *))
+relate_ctx_keep_cover(void *entry, void *cover, size_t size,
+  void (*cover_free)(void *))
 {
   RelateCtxCacheEntry *e = (RelateCtxCacheEntry *) entry;
   if (e->cover && e->cover != cover)
     e->cover_free(e->cover);
   e->cover = cover;
+  e->cover_size = size;
   e->cover_free = cover_free;
   return;
 }
@@ -33817,7 +33926,7 @@ relate_ctx_return(void *ctx, void *entry)
 {
   if (entry)
   {
-    ((RelateCtxCacheEntry *) entry)->busy--;
+    relate_ctx_give_back((RelateCtxCacheEntry *) entry);
     return;
   }
   relate_ctx_free(ctx);
