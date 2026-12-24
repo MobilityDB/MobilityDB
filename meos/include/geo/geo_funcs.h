@@ -372,6 +372,7 @@ typedef struct
 } EdgeIndex;
 
 extern EdgeIndex *edge_index_make(Edge **edges, int nedges);
+extern size_t edge_index_size(const EdgeIndex *index);
 extern void edge_index_free(EdgeIndex *index);
 extern int edge_index_query(const EdgeIndex *index, Edge **edges,
   double xmin, double xmax, double ymin, double ymax, MeosArray *result);
@@ -1335,7 +1336,7 @@ extern void relate_ctx_return_geom(void *entry);
 extern int sum_sign_exact(const double *t, int k);
 extern void *relate_ctx_borrow_held(const GSERIALIZED *gs);
 extern void *relate_ctx_cover(const void *entry);
-extern void relate_ctx_keep_cover(void *entry, void *cover,
+extern void relate_ctx_keep_cover(void *entry, void *cover, size_t size,
   void (*cover_free)(void *));
 extern bool meos_spatialrel_ctx(const void *ctx1, const void *ctx2,
   spatialRel rel, bool *result);
