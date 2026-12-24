@@ -117,7 +117,7 @@ Requirements
 *   PostGIS >= 3.0
 *   PROJ >= 7.1
 *   JSON-C
-*   Development files for PostgreSQL, PostGIS, PROJ4, JSON-C
+*   Development files for PostgreSQL, PostGIS, PROJ, JSON-C
 
 For example, you can build the following command to install all MobilityDB build dependencies for Debian-based systems using PostgreSQL 16 and PostGIS 3:
 ```bash
