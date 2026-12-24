@@ -1411,6 +1411,30 @@ arc_pieces(const Edge *arc, const Span *intervarr, int count, bool inside,
 }
 
 /**
+ * @brief Return true if a stretch of an arc runs along a line of a geometry
+ * @details Two distinct circles share no stretch, and an arc shares none with
+ * a straight segment or a point, so the stretch runs along a line exactly
+ * where an arc of the line lies on its circle (#arc_same_circle) and holds
+ * the middle of the stretch, as #point_inter_points_lines asks of a point
+ * @param[in] arc The arc a stretch of which is asked about
+ * @param[in] mx,my The middle of the stretch
+ * @param[in] edges,nedges The edges of the geometry
+ */
+static bool
+arc_stretch_on_lines(const Edge *arc, double mx, double my, Edge **edges,
+  int nedges)
+{
+  for (int i = 0; i < nedges; i++)
+  {
+    const Edge *e = edges[i];
+    if (e->etype == EDGE_LINEARC && arc_same_circle(arc, e) &&
+        arc_contains_angle(e, atan2(my - e->cy, mx - e->cx)))
+      return true;
+  }
+  return false;
+}
+
+/**
  * @brief Order two parameters along an arc
  */
 static int
@@ -1522,11 +1546,8 @@ intervals_from_arc_subject(const Edge *arc, Edge **edges, int nedges,
     if (results)
       meos_array_destroy(results);
     if (! inside)
-    {
       /* A stretch a surface does not hold may still run along a line of it */
-      POINT2D mp = { mx, my };
-      inside = point_inter_points_lines(&mp, edges, nedges);
-    }
+      inside = arc_stretch_on_lines(arc, mx, my, edges, nedges);
     if (inside)
     {
       Span sp;

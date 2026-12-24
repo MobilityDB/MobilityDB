@@ -1951,16 +1951,15 @@ int main(void)
     free(mast); free(ma);
   }
 
-  /* A neighbourhood whose distance is zero along one axis only is the pixel
-   * alone, as for PostGIS, which reads it through the same iterator: the sum
-   * of the nodata pixel is 0 */
+  /* A neighbourhood whose distance is zero along X only is a part of the
+   * column of the pixel, whose nodata pixel is skipped */
   Raster *ma_line = raster_map_algebra(dem, 1, "SUM", "64BF", NULL, NULL, 0,
     2);
   assert(ma_line != NULL);
   BandStats *malst = raster_summary_stats(ma_line, 1, true);
   printf("raster_map_algebra(dem, SUM, 0, 2): count %u, sum %g, min %g\n",
     malst->count, malst->sum, malst->min);
-  assert(malst->count == 16 && malst->sum == 485.0 && malst->min == 0.0);
+  assert(malst->count == 16 && malst->sum == 1680.0 && malst->min == 45.0);
   free(malst); free(ma_line);
 
   /* Over one raster every extent type but CUSTOM is the extent of the

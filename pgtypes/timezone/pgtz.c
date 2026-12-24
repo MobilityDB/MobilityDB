@@ -400,7 +400,8 @@ pg_tzset(const char *name)
   entry = tzcache_insert(timezone_cache, uppername, &found);
   if (! found)
   {
-    entry->key = strdup(uppername);
+    /* MEOS: tzcache_my_destroy frees the key with pfree */
+    entry->key = pstrdup(uppername);
     entry->data = cached_tz;
     return cached_tz;
   }

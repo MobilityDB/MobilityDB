@@ -4808,6 +4808,7 @@ arcseg_arena_init(ArcsegArena *arena, bool wide)
   arena->unsafe = false;
   arena->wide = wide;
   arena->filter = false;
+  arena->keep = 0;
   arena->blocks = NULL;
   arena->warena = NULL;
   if (wide)
@@ -4826,6 +4827,49 @@ arcseg_arena_init_filter(ArcsegArena *arena)
   arcseg_arena_init(arena, false);
   arena->filter = true;
   return;
+}
+
+/* An empty arena of expansions that keep their @p keep largest components,
+ * the others folded into their bound, which holds each value within its
+ * bound of the exact one as an expansion does at a fraction of its length
+ * (#arcseg_x_kept) */
+void
+arcseg_arena_init_keep(ArcsegArena *arena, int keep)
+{
+  assert(keep > 0);
+  arcseg_arena_init(arena, false);
+  arena->keep = keep;
+  return;
+}
+
+/* The sum of the magnitudes of the components of an expansion, read as
+ * #arcseg_x_sign reads its last one */
+static double
+arcseg_x_mag(ArcsegExact a)
+{
+  double m = 0.0;
+  for (int i = 0; i < a.n; i++)
+    m += fabs(a.e[i]);
+  return m * (1.0 + 0x1p-50);
+}
+
+/* An expansion of an arena that keeps some components (#ArcsegArena): the
+ * components below the kept ones sum to at most the sum of their
+ * magnitudes, which the bound carries, read in doubles as #arcseg_x_bounds
+ * reads one: each of its additions loses at most an epsilon of it */
+static ArcsegExact
+arcseg_x_kept(const ArcsegArena *arena, ArcsegExact r)
+{
+  if (arena->keep <= 0 || r.n <= arena->keep)
+    return r;
+  int drop = r.n - arena->keep;
+  ArcsegExact low = r;
+  low.n = drop;
+  r.err += arcseg_x_mag(low) * (1.0 + (double) drop * DBL_EPSILON) +
+    0x1p-1074;
+  r.e += drop;
+  r.n = arena->keep;
+  return r;
 }
 
 /* A value of a filter arena: one component and its bound */
@@ -4948,7 +4992,7 @@ arcseg_x_add(ArcsegArena *arena, ArcsegExact a, ArcsegExact b)
   if (room)
     arcseg_arena_keep(arena, r.n);
   r.err = (a.err + b.err) * (1.0 + 0x1p-50);
-  return r;
+  return arcseg_x_kept(arena, r);
 }
 
 ArcsegExact
@@ -4991,17 +5035,6 @@ ArcsegExact
 arcseg_x_sub(ArcsegArena *arena, ArcsegExact a, ArcsegExact b)
 {
   return arcseg_x_add(arena, a, arcseg_x_scale(arena, b, -1.0));
-}
-
-/* The sum of the magnitudes of the components of an expansion, read as
- * #arcseg_x_sign reads its last one */
-static double
-arcseg_x_mag(ArcsegExact a)
-{
-  double m = 0.0;
-  for (int i = 0; i < a.n; i++)
-    m += fabs(a.e[i]);
-  return m * (1.0 + 0x1p-50);
 }
 
 ArcsegExact
@@ -5066,7 +5099,7 @@ arcseg_x_mul(ArcsegArena *arena, ArcsegExact a, ArcsegExact b)
     r.err = (arcseg_x_mag(a) * b.err + arcseg_x_mag(b) * a.err +
       a.err * b.err) * (1.0 + 0x1p-50) + 0x1p-1071;
   r.err += under;
-  return r;
+  return arcseg_x_kept(arena, r);
 }
 
 static inline int

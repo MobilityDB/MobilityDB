@@ -2037,10 +2037,40 @@ WITH rast AS (
 )
 SELECT transform(r, 0) FROM rast;
 
--- A pixel size stated for the result fixes its grid, as ST_Transform reads it,
--- and a raster to align to hands over its reference system, its pixel size,
--- its grid origin and its skew, so every pixel of the result coincides with a
--- pixel of its grid. PostGIS's ST_Transform is the oracle for both.
+-- The pixels of the result that lie outside the raster are 0 in a band without a
+-- nodata value.
+WITH rast AS (
+  SELECT ST_SetValues(
+    ST_AddBand(
+      ST_MakeEmptyRaster(3, 2, -20.0, 50.0, 1.0, -1.0, 0.0, 0.0, 4326),
+      '32BF'::text, 0.0::float8, NULL::float8),
+    1, 1, 1, ARRAY[ARRAY[11,12,13], ARRAY[21,22,23]]::float8[][]
+  ) AS r
+)
+SELECT ST_BandNoDataValue(transform(r, 3035), 1) AS nodata,
+  ST_DumpValues(transform(r, 3035), 1) AS values
+FROM rast;
+
+-- A band is resampled as it is alone, whether the other bands have a nodata
+-- value or not.
+WITH rast AS (
+  SELECT ST_SetValues(ST_SetValues(
+    ST_AddBand(ST_AddBand(
+      ST_MakeEmptyRaster(3, 2, 0.0, 50.0, 1.0, -1.0, 0.0, 0.0, 4326),
+      '32BF'::text, 0.0::float8, -9999::float8),
+      '32BF'::text, 0.0::float8, NULL::float8),
+    1, 1, 1, ARRAY[ARRAY[10,-9999,30], ARRAY[40,50,60]]::float8[][]),
+    2, 1, 1, ARRAY[ARRAY[1,2,3], ARRAY[4,5,6]]::float8[][]) AS r
+)
+SELECT b AS band, ST_BandNoDataValue(rescale(r, 0.5, -0.5, 'Bilinear'), b) AS nodata,
+  ST_DumpValues(rescale(r, 0.5, -0.5, 'Bilinear'), b) =
+    ST_DumpValues(rescale(ST_Band(r, b), 0.5, -0.5, 'Bilinear'), 1) AS as_alone
+FROM rast, generate_series(1, 2) b;
+
+-- A pixel size stated for the result fixes its grid, and a raster to align to
+-- hands over its reference system, its pixel size, its grid origin and its skew,
+-- so every pixel of the result coincides with a pixel of its grid. The grid
+-- covers the whole raster, as that of PostGIS since version 3.6.5.
 WITH rast AS (
   SELECT ST_SetValues(
     ST_AddBand(
@@ -2048,29 +2078,30 @@ WITH rast AS (
       '32BF'::text, 0.0::float8, -9999::float8),
     1, 1, 1, ARRAY[ARRAY[10,20,30], ARRAY[40,50,60], ARRAY[70,80,90]]::float8[][]
   ) AS r
-), grid AS (
-  SELECT ST_MakeEmptyRaster(1, 1, 50000.0, 350000.0, 100000.0, -100000.0,
-    0.0, 0.0, 3857) AS a
-), pair AS (
-  SELECT r, a,
-    transform(r, 3857, 'NearestNeighbour'::text, 0.125::float8,
+), result AS (
+  SELECT transform(r, 3857, 'NearestNeighbour'::text, 0.125::float8,
       150000.0::float8, -150000.0::float8) AS scaled,
-    ST_Transform(r, 3857, 'NearestNeighbour'::text, 0.125::float8,
-      150000.0::float8, -150000.0::float8) AS pg_scaled,
-    transform(r, a) AS aligned,
-    ST_Transform(r, a) AS pg_aligned
-  FROM rast, grid
+    transform(r, ST_MakeEmptyRaster(1, 1, 50000.0, 350000.0, 100000.0,
+      -100000.0, 0.0, 0.0, 3857)) AS aligned
+  FROM rast
 )
 SELECT ST_ScaleX(scaled) AS scalex, ST_ScaleY(scaled) AS scaley,
-  ST_MetaData(scaled) = ST_MetaData(pg_scaled) AS scaled_grid_as_postgis,
-  ST_DumpValues(scaled, 1) = ST_DumpValues(pg_scaled, 1)
-    AS scaled_values_as_postgis,
-  ST_UpperLeftX(aligned) AS aligned_ulx, ST_UpperLeftY(aligned) AS aligned_uly,
-  ST_ScaleX(aligned) AS aligned_scalex,
-  ST_MetaData(aligned) = ST_MetaData(pg_aligned) AS aligned_grid_as_postgis,
-  ST_DumpValues(aligned, 1) = ST_DumpValues(pg_aligned, 1)
-    AS aligned_values_as_postgis
-FROM pair;
+  ST_DumpValues(scaled, 1) AS scaled, ST_UpperLeftX(aligned) AS aligned_ulx,
+  ST_UpperLeftY(aligned) AS aligned_uly, ST_ScaleX(aligned) AS aligned_scalex,
+  ST_DumpValues(aligned, 1) AS aligned
+FROM result;
+
+-- The last pixel of the result covers the end of the raster, so its value is
+-- not lost.
+WITH rast AS (
+  SELECT ST_SetValues(
+    ST_AddBand(
+      ST_MakeEmptyRaster(4, 1, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326),
+      '32BF'::text, 0.0::float8, -9999::float8),
+    1, 1, 1, ARRAY[ARRAY[1,2,3,9]]::float8[][]
+  ) AS r
+)
+SELECT ST_DumpValues(rescale(r, 3, -3, 'Max'), 1) AS max FROM rast;
 
 -- A raster to align to standing in no reference system states no target.
 WITH rast AS (
@@ -2676,7 +2707,8 @@ FROM dem;
 
 -- Every statistic, over every neighbourhood up to 2 pixels on each side, is
 -- the raster PostGIS answers by ST_MapAlgebra with its 4ma callback, byte for
--- byte.
+-- byte. The distance is zero along both axes or along none, since PostGIS
+-- before 3.6.5 reads the pixel alone where it is zero along one of them.
 WITH dem AS (
   SELECT ST_SetValues(ST_AddBand(
     ST_MakeEmptyRaster(4, 4, 0.0, 4.0, 1.0, -1.0, 0.0, 0.0, 3857),
@@ -2691,11 +2723,11 @@ SELECT stat, count(*) AS cases,
     ::regprocedure, '64BF', 'FIRST', NULL, dx, dy))) AS same
 FROM dem, unnest(ARRAY['MIN', 'MAX', 'SUM', 'MEAN', 'RANGE', 'STDDEV']) stat,
   generate_series(0, 2) dx, generate_series(0, 2) dy
+WHERE (dx = 0) = (dy = 0)
 GROUP BY stat ORDER BY stat;
 
--- A neighbourhood whose distance is zero along one axis only is the pixel
--- alone, as for PostGIS, which reads it through the same iterator; the sum of
--- the nodata pixel is 0.
+-- A neighbourhood whose distance is zero along one axis only is a part of the
+-- column or of the row of the pixel, whose nodata pixels are skipped.
 WITH dem AS (
   SELECT ST_SetValues(ST_AddBand(
     ST_MakeEmptyRaster(4, 4, 0.0, 4.0, 1.0, -1.0, 0.0, 0.0, 3857),
@@ -2704,7 +2736,9 @@ WITH dem AS (
           [25, 35, 45, 55]]::double precision[][]) AS r
 )
 SELECT ST_DumpValues(mapAlgebra(r, 1, 'SUM', '64BF', distancex => 0,
-  distancey => 2), 1) AS sum
+  distancey => 2), 1) AS column_sum,
+  ST_DumpValues(mapAlgebra(r, 1, 'SUM', '64BF', distancex => 1,
+  distancey => 0), 1) AS row_sum
 FROM dem;
 
 -- A pixel type left NULL is the one of the band, every extent type but CUSTOM
