@@ -110,11 +110,13 @@ cmake ..
 make
 sudo make install
 </pre><p>
-				Cuando cambia la configuración
+				Para cambiar la configuración, ejecute de nuevo <code class="varname">cmake</code> en el mismo directorio con las opciones que cambian y vuelva a construir. Por ejemplo, para construir para otra instalación de PostgreSQL y con todas las familias opcionales
 			</p><pre class="programlisting">
-rm -rf build
+cmake -DPOSTGRESQL_BIN=/usr/lib/postgresql/18/bin -DALL=ON ..
+make
+sudo make install
 </pre><p>
-				e inicie el proceso de construcción como se mencionó anteriormente.
+				Las demás opciones conservan sus valores. No es necesario eliminar el directorio <code class="varname">build</code>.
 			</p></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="testing"></a>Pruebas</h3></div></div></div><p>
 				MobilityDB utiliza <code class="varname">ctest</code>, el programa controlador de pruebas de CMake, para realizar pruebas. Los archivos de prueba son ejecutados por <code class="varname">pg_regress</code>, el programa de pruebas de regresión de PostgreSQL, como una única prueba de <code class="varname">ctest</code> llamada <code class="varname">regress</code>.
 			</p><p>
