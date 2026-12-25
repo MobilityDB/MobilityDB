@@ -2231,8 +2231,10 @@ static bool
 arc_within_closure(const Edge *e, Edge **aedges, int na, bool has_area)
 {
   const int nsamp = 16;
-  double sweep = e->ccw ? angle_normalize(e->theta1 - e->theta0) :
-    - angle_normalize(e->theta0 - e->theta1);
+  /* The turn, signed by the sense the arc is traversed (#arc_span_sweep) */
+  double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
+  if (! e->ccw)
+    sweep = -sweep;
   for (int k = 1; k < nsamp; k++)
   {
     double phi = e->theta0 + sweep * ((double) k / nsamp);
