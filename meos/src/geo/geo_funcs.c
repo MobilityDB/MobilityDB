@@ -23435,6 +23435,22 @@ meos_edges_meet_only_at_shared(const Edge *a, const Edge *b, int nshared)
 }
 
 /**
+ * @brief Return true if the edges of a curve close on themselves
+ * @details The first edge starts and the last edge ends at input vertices,
+ * the first and the last point of the curve, so the curve is closed exactly
+ * where they are one point (#relate_points_equal), as #pointarr_is_closed
+ * reads a polyline
+ * @param[in] edges Edges of the curve, in its order
+ * @param[in] nedges Number of edges, at least one
+ */
+static inline bool
+meos_curve_edges_closed(Edge **edges, int nedges)
+{
+  return relate_points_equal(edges[0]->x1, edges[0]->y1,
+    edges[nedges - 1]->x2, edges[nedges - 1]->y2, true);
+}
+
+/**
  * @brief Return true if the edges one curve draws meet only where consecutive
  * edges share their endpoint
  * @details A curve is simple when it passes through no point twice, the two
@@ -23452,10 +23468,8 @@ meos_curve_edges_simple(Edge **edges, int nedges)
 {
   if (nedges < 2)
     return true;
-  /* The two ends are input vertices, so the curve is closed exactly when they
-   * are the same point */
-  bool closed = edges[0]->x1 == edges[nedges - 1]->x2 &&
-    edges[0]->y1 == edges[nedges - 1]->y2;
+  /* Closed as #pointarr_is_closed reads a polyline (#meos_curve_edges_closed) */
+  bool closed = meos_curve_edges_closed(edges, nedges);
   double (*box)[4] = palloc(sizeof(double[4]) * nedges);
   for (int i = 0; i < nedges; i++)
     arr_box(edges[i], box[i]);
@@ -23486,8 +23500,9 @@ meos_curve_edges_simple(Edge **edges, int nedges)
  * only on their boundaries, which is the rule #lwmline_is_simple applies to
  * straight members through #pointarrs_are_simple: two edges of the two
  * members meet only at the input vertices that end both members and both
- * edges (#meos_edges_meet_only_at_shared). Only the pairs whose
- * boxes meet are asked (#arr_box_pairs over the boxes of #arr_box)
+ * edges (#meos_edges_meet_only_at_shared), and a closed member has no ends,
+ * so a member meeting it anywhere makes the two not simple. Only the pairs
+ * whose boxes meet are asked (#arr_box_pairs over the boxes of #arr_box)
  */
 static bool
 meos_curves_meet_at_ends(Edge **ea, int na, Edge **eb, int nb)
@@ -23498,10 +23513,13 @@ meos_curves_meet_at_ends(Edge **ea, int na, Edge **eb, int nb)
   double ax1 = ea[na - 1]->x2, ay1 = ea[na - 1]->y2;
   double bx0 = eb[0]->x1, by0 = eb[0]->y1;
   double bx1 = eb[nb - 1]->x2, by1 = eb[nb - 1]->y2;
-  /* The ends of the first member that end the second as well, each once */
+  /* The ends of the first member that end the second as well, each once; a
+   * closed member has no ends (#pointarrs_segs_meet_at_ends) */
   double sx[2], sy[2];
   int ncommon = 0;
-  for (int k = 0; k < 2; k++)
+  bool closed = meos_curve_edges_closed(ea, na) ||
+    meos_curve_edges_closed(eb, nb);
+  for (int k = 0; k < 2 && ! closed; k++)
   {
     double x = k ? ax1 : ax0, y = k ? ay1 : ay0;
     if ((relate_points_equal(x, y, bx0, by0, true) ||

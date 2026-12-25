@@ -143,6 +143,22 @@ SELECT ST_AsText(g), want FROM (VALUES
 ) t(g, want)
 WHERE isSimple(g) <> want;
 
+-- A closed member of a multi-curve has no ends, so another member ending
+-- on it, at the point where it closes as at any other, makes the two not
+-- simple, with arcs as with straight members; two open members meeting at
+-- ends of both are simple
+SELECT ST_AsText(g), want FROM (VALUES
+  (geometry 'MULTICURVE(CIRCULARSTRING(0 0,1 1,2 0,1 -1,0 0),(0 0,-1 0))', false),
+  (geometry 'MULTICURVE((-1 0,0 0),CIRCULARSTRING(0 0,1 1,2 0,1 -1,0 0))', false),
+  (geometry 'MULTICURVE(COMPOUNDCURVE(CIRCULARSTRING(0 0,1 1,2 0),(2 0,0 0)),(0 0,-1 0))', false),
+  (geometry 'MULTICURVE((0 0,-1 0),COMPOUNDCURVE(CIRCULARSTRING(0 0,1 1,2 0),(2 0,0 0)))', false),
+  (geometry 'MULTICURVE((0 0,1 1,2 0,0 0),(0 0,-1 0))', false),
+  (geometry 'MULTICURVE(CIRCULARSTRING(0 0,1 1,2 0,1 -1,0 0),(-1 0,-2 0))', true),
+  (geometry 'MULTICURVE(CIRCULARSTRING(0 0,1 1,2 0),(0 0,-1 0))', true),
+  (geometry 'MULTICURVE((0 0,-1 0),CIRCULARSTRING(0 0,1 1,2 0))', true)
+) t(g, want)
+WHERE isSimple(g) <> want;
+
 -------------------------------------------------------------------------------
 -- buffer
 -- A buffer is bounded by the offsets of the geometry and by the joins and caps
