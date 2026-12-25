@@ -101,6 +101,21 @@ extern Datum datum_div(Datum l, Datum r, MeosType type);
 /* Comparison functions on datums */
 
 extern int datum_cmp(Datum l, Datum r, MeosType type);
+
+/**
+ * @brief Return -1, 0 or 1 as a double is below, equal to or above another,
+ * as qsort reads a comparator
+ * @details The doubles are finite, as every MEOS value is, so the order is
+ * total. The comparators of the bounds of spans, such as
+ * #span_bound_qsort_cmp, are named alike
+ */
+static inline int
+float8_qsort_cmp(const void *a, const void *b)
+{
+  double x = *(const double *) a, y = *(const double *) b;
+  return (x > y) - (x < y);
+}
+
 extern size_t datum_sortkey_size(MeosType type);
 extern bool datum_sortkey_type(MeosType type);
 extern size_t datum_sortkey_len(Datum d, MeosType type);

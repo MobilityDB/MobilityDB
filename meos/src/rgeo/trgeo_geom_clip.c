@@ -69,6 +69,7 @@
 #include <meos.h>
 #include "temporal/span.h"
 #include "temporal/meos_catalog.h"
+#include "temporal/type_util.h"
 #include "pose/pose.h"
 #include "geo/tgeo_spatialfuncs.h"
 
@@ -82,15 +83,6 @@
 /*****************************************************************************
  * Common helpers
  *****************************************************************************/
-
-static int
-double_cmp(const void *a, const void *b)
-{
-  double da = *(const double *)a, db = *(const double *)b;
-  if (da < db) return -1;
-  if (da > db) return 1;
-  return 0;
-}
 
 /**
  * @brief Append a critical t to an events buffer if it lies in [0, 1]
@@ -358,7 +350,7 @@ trgeometry_geom_clip_polygon(const POINT2D *a1, const POINT2D *b1,
       push_event(t, events, &nevents, cap);
   }
 
-  qsort(events, (size_t) nevents, sizeof(double), double_cmp);
+  qsort(events, (size_t) nevents, sizeof(double), float8_qsort_cmp);
   int nuniq = dedup_sorted(events, nevents);
 
   Span *out = palloc(sizeof(Span) * (size_t) (nuniq + 1));
@@ -564,7 +556,7 @@ trgeometry_geom_clip_polygon_posed(const POINT2D *p_a_local,
     }
   }
 
-  qsort(events, (size_t) nevents, sizeof(double), double_cmp);
+  qsort(events, (size_t) nevents, sizeof(double), float8_qsort_cmp);
   int nuniq = dedup_sorted(events, nevents);
 
   Span *out = palloc(sizeof(Span) * (size_t) (nuniq + 1));

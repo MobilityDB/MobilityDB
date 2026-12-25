@@ -5414,11 +5414,8 @@ mindist_tpoint_tpoint_threshold(const Temporal *temp1, const Temporal *temp2,
 static int
 tspatialarr_pair_cmp(const void *a, const void *b)
 {
-  double da = ((const TspatialarrPair *) a)->bd;
-  double db = ((const TspatialarrPair *) b)->bd;
-  if (da < db) return -1;
-  if (da > db) return 1;
-  return 0;
+  return float8_qsort_cmp(&((const TspatialarrPair *) a)->bd,
+    &((const TspatialarrPair *) b)->bd);
 }
 
 /**

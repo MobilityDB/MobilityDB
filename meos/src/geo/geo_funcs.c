@@ -20791,16 +20791,6 @@ hull_add_direction(double phi, double *dirs, int *ndirs)
 }
 
 /**
- * @brief Comparator of two directions
- */
-static int
-hull_direction_cmp(const void *a, const void *b)
-{
-  double x = *(const double *) a, y = *(const double *) b;
-  return (x < y) ? -1 : ((x > y) ? 1 : 0);
-}
-
-/**
  * @brief Return the directions in which the feature supporting the hull can
  * change
  * @details One feature gives way to another where the two reach equally far,
@@ -20845,7 +20835,7 @@ hull_directions(const HullFeature *feats, int nfeats, double **result)
   }
   if (ndirs == 0)
     hull_add_direction(0.0, dirs, &ndirs);
-  qsort(dirs, ndirs, sizeof(double), hull_direction_cmp);
+  qsort(dirs, ndirs, sizeof(double), float8_qsort_cmp);
   /* Remove the directions that repeat the one before them */
   int nuniq = 0;
   for (int i = 0; i < ndirs; i++)
@@ -22818,7 +22808,7 @@ mrr_arc(const LWGEOM *geom, const MeosArray *edges)
   for (int i = 0; i < ndirs; i++)
     cand[ncand++] = fmod(dirs[i], M_PI_2);
   pfree(dirs);
-  qsort(cand, ncand, sizeof(double), hull_direction_cmp);
+  qsort(cand, ncand, sizeof(double), float8_qsort_cmp);
 
   double best_area = DBL_MAX, best_phi = 0.0;
   for (int i = 0; i < ncand; i++)
@@ -26145,7 +26135,6 @@ static MeosArray *relate_union_edges(const LWGEOM *geom, MeosArray *all);
 static bool relate_area_boundary_edge(const Edge *e);
 static void relate_add_parameter(double t, double *params, int *nparams,
   int maxparams);
-static int relate_parameter_cmp(const void *a, const void *b);
 static int relate_segarc_points(const Edge *seg, const Edge *arc,
   double ix[2], double iy[2]);
 static bool relate_arc_ends_defined(const Edge *e);
@@ -28215,21 +28204,6 @@ relate_linear_area_interval(const Edge *line, double t0, double t1,
   return;
 }
 
-/**
- * @brief Sort an array of parameters in increasing order
- */
-static int
-relate_parameter_cmp(const void *a, const void *b)
-{
-  const double da = *(const double *) a;
-  const double db = *(const double *) b;
-  if (da < db)
-    return -1;
-  if (da > db)
-    return 1;
-  return 0;
-}
-
 /*****************************************************************************
  * Linear / Linear
  *****************************************************************************/
@@ -28249,13 +28223,8 @@ typedef struct
 static int
 relate_interval_cmp(const void *a, const void *b)
 {
-  const RelateInterval *i1 = (const RelateInterval *) a;
-  const RelateInterval *i2 = (const RelateInterval *) b;
-  if (i1->t0 < i2->t0)
-    return -1;
-  if (i1->t0 > i2->t0)
-    return 1;
-  return 0;
+  return float8_qsort_cmp(&((const RelateInterval *) a)->t0,
+    &((const RelateInterval *) b)->t0);
 }
 
 /**
@@ -28364,7 +28333,7 @@ relate_arc_overlap_ranges(const Edge *a, const Edge *b, RelateInterval *out)
     p[np++] = arc_point_parameter(a, b->x1, b->y1);
   if (point_on_arc(b->x2, b->y2, a))
     p[np++] = arc_point_parameter(a, b->x2, b->y2);
-  qsort(p, (size_t) np, sizeof(double), relate_parameter_cmp);
+  qsort(p, (size_t) np, sizeof(double), float8_qsort_cmp);
 
   int count = 0;
   for (int i = 0; i + 1 < np; i++)
@@ -28900,7 +28869,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
               y), bparams, &nbparams, maxbparams);
         }
       }
-      qsort(bparams, nbparams, sizeof(double), relate_parameter_cmp);
+      qsort(bparams, nbparams, sizeof(double), float8_qsort_cmp);
       for (int k = 0; k < nbparams - 1; k++)
       {
         double tm = (bparams[k] + bparams[k + 1]) * 0.5;
@@ -29006,7 +28975,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
 
     /* Classify every open portion between consecutive boundary
      * intersections, the cuts held once each (#relate_add_parameter) */
-    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
+    qsort(params, nparams, sizeof(double), float8_qsort_cmp);
     for (int j = 0; j < nparams - 1; j++)
     {
       relate_linear_area_interval(line, params[j], params[j + 1], &ra, m);
@@ -30012,7 +29981,7 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
 
   /* Classify each open interval between consecutive cuts, held once each
    * (#relate_add_parameter) */
-  qsort(params, nparams, sizeof(double), relate_parameter_cmp);
+  qsort(params, nparams, sizeof(double), float8_qsort_cmp);
   for (int i = 0; i < nparams - 1; i++)
   {
     double t = (params[i] + params[i + 1]) * 0.5;
@@ -31433,9 +31402,8 @@ done:
 static int
 relate_member_xmin_cmp(const void *x, const void *y)
 {
-  double a = ((const RelateMember *) x)->xmin;
-  double b = ((const RelateMember *) y)->xmin;
-  return (a > b) - (a < b);
+  return float8_qsort_cmp(&((const RelateMember *) x)->xmin,
+    &((const RelateMember *) y)->xmin);
 }
 
 /**
@@ -31571,12 +31539,12 @@ typedef struct
 
 /**
  * @brief Sort the cuts of an edge by their parameter, as
- * #relate_parameter_cmp sorts the parameters
+ * #float8_qsort_cmp sorts the parameters
  */
 static int
 relate_cut_cmp(const void *a, const void *b)
 {
-  return relate_parameter_cmp(&((const RelateCut *) a)->t,
+  return float8_qsort_cmp(&((const RelateCut *) a)->t,
     &((const RelateCut *) b)->t);
 }
 
@@ -32103,7 +32071,7 @@ relate_comp_covered(const LWGEOM *comp, const RelateComp *comps, int ncomp,
           relate_add_parameter(relate_any_edge_parameter(e, ix[k],
             iy[k]), params, &nparams, maxparams);
       }
-    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
+    qsort(params, nparams, sizeof(double), float8_qsort_cmp);
     for (int k = 0; k < nparams - 1 && result; k++)
     {
       double x, y;
@@ -33021,7 +32989,7 @@ relate_edges_cover(const RelateEdges *r1, Edge **e2, int n2)
             params, &nparams, maxparams);
       }
     }
-    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
+    qsort(params, nparams, sizeof(double), float8_qsort_cmp);
     for (int k = 0; k < nparams - 1 && result; k++)
     {
       double x, y;

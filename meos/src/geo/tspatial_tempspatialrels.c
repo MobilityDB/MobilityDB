@@ -2808,16 +2808,6 @@ geogsegm_sinusoid_extrema(double a, double b, double om, double *frac,
 }
 
 /**
- * @brief Comparator of two doubles for qsort
- */
-static int
-geog_double_cmp(const void *a, const void *b)
-{
-  double x = *(const double *) a, y = *(const double *) b;
-  return (x > y) - (x < y);
-}
-
-/**
  * @brief Return the number of fractions #geogsegmgeog_fractions can set
  * @details Each sinusoid adds at most two roots, each tried over three
  * periods; a vertex has two sinusoids and an edge six
@@ -2873,7 +2863,7 @@ geogsegmgeog_fractions(const GeogSegmGeog *sg, double dist, double *frac)
     geogsegm_sinusoid_roots(geog3d_dot(&sg->A, &sg->lune2[i]),
       geog3d_dot(&sg->C, &sg->lune2[i]), 0.0, sg->om, frac, &nfrac);
   }
-  qsort(frac, nfrac, sizeof(double), &geog_double_cmp);
+  qsort(frac, nfrac, sizeof(double), &float8_qsort_cmp);
   int n = 0;
   for (int i = 0; i < nfrac; i++)
     if (n == 0 || frac[i] > frac[n - 1])
@@ -2938,7 +2928,7 @@ geogsegmgeog_spheroid_extrema(const GeogSegmGeog *sg, double dist,
   for (int i = 0; i < sg->nedge; i++)
     geogsegm_sinusoid_near_extrema(geog3d_dot(&sg->A, &sg->pole[i]),
       geog3d_dot(&sg->C, &sg->pole[i]), sg->om, true, ang, band, ext, &next);
-  qsort(ext, next, sizeof(double), &geog_double_cmp);
+  qsort(ext, next, sizeof(double), &float8_qsort_cmp);
   return next;
 }
 
@@ -3007,7 +2997,7 @@ geogsegmgeog_touches(const GeogSegmGeog *sg, double *touch)
     geogsegm_sinusoid_roots(geog3d_dot(&sg->A, &sg->pole[i]),
       geog3d_dot(&sg->C, &sg->pole[i]), 0.0, sg->om, touch, &ntouch);
   }
-  qsort(touch, ntouch, sizeof(double), &geog_double_cmp);
+  qsort(touch, ntouch, sizeof(double), &float8_qsort_cmp);
   return ntouch;
 }
 
