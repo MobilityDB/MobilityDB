@@ -283,7 +283,7 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 | CF2 | `json_object` and the point cloud types bound as opaque handles: 39 functions | open |
 | CF3 | `enums.py` and `errors.py` generated from the catalog's enums and error codes; the template functions and the modifiers each read against a catalog statement | open |
 | CF4 | `build_header.py` loses `get_installed_headers` (B6 of [the bindings](BINDINGS.md)), and the dead `MACRO_ALIASED_FUNCTIONS` and `GEOSContextHandle_t` filters | open |
-| PY1 | The object layer of PyMEOS generated from the catalog's object model, family by family, each against the tests: 139 hand classes | open |
+| PY1 | The object layer of PyMEOS generated from the catalog's object model, family by family, each against the tests: 139 hand classes | MERGED family by family, the last as PyMEOS #161 (`6d5b3c1f65`, the temporal classes) after #138, #140, #145, #149 and #154; the binding census reads 0 hand lines on PyMEOS master `f589ab71`, the 1.3.0 names kept in `_released.py` for one release |
 | PY2 | A scheduled refresh of PyMEOS from MobilityDB master | open |
 | AP1 | MobilityAPI-Python is not maintained: its README points to MobilityAPI, the Go server, which serves every endpoint it does and the binary responses, the NDJSON and Parquet export and the DuckDB and Spark backends it lacks; the repository stays readable as it is, and no row of this plan includes it | the owner's ruling, 2026-12-01; the README note, MobilityAPI-Python #24 |
 
@@ -306,7 +306,7 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 
 | Task | Change | State |
 |---|---|---|
-| GO1 | The hand root package of GoMEOS leaves for the generated `types/`, its published names kept | open |
+| GO1 | The hand root package of GoMEOS leaves for the generated `types/`, its published names kept | MERGED as GoMEOS #64 (`938914a161`): `types` is the package users import and the root holds no Go file; the binding census reads 0 hand lines on GoMEOS main `aba16fd9` |
 | GO2 | The 77 object-layer deferrals (29 text-first functions without a `Text` receiver, 24 overloads on one Go type, 17 differing in arity or result, 4 name clashes, 3 without a flat wrapper) | open |
 | GO3 | The 194 functions over a raw `Datum` and the 33 over `json_object`, bound or each given its reason in the generator's report | open |
 | GO4 | `functions/` carries the "Code generated ... DO NOT EDIT" marker; `tools/README.md` and the workflow comments state the generator as it is | open |
@@ -341,10 +341,10 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 | NET3 | The lifecycle generated; `README.md`, `tools/README.md` and `tools/refresh.conf` state the generator as it is; the empty `MEOS.NET.NpgSql` project leaves | open |
 | JS1 | MEOS.js refreshed from MobilityDB master, `main` green | done: MEOS.js #67 merged (`a172c5f`), regenerated from the catalog of MobilityDB `4fd2d9e6f4`: 4208 functions generated, 8 by hand, 2 object-layer methods deferred |
 | JS4 | The WebAssembly build of a pull request compiles against the MobilityDB it clones, never a layer of the GitHub Actions cache. On #67 the build read headers older than its clone: 18 functions added to MobilityDB after 2026-11-19 undeclared, while the same Dockerfile without cache builds; deleting the cached layer the build imported after the clone and its indexes made it pass | open |
-| JS2 | The package exports the generated temporal classes: the 4706 hand lines of `core/types/` leave | open |
+| JS2 | The package exports the generated temporal classes: the 4706 hand lines of `core/types/` leave | MERGED as MEOS.js #79 (`d83856967f`): the generated classes are the main export and `core/types/` is gone; the binding census reads 0 hand lines on MEOS.js main `68e998e1` |
 | JS3 | The 144 object-layer deferrals, 10 raster arguments and 2 name collisions; why the object layer shrinks by about 2000 lines on the catalog of master | open |
-| RS1 | Both 1.4 FFI designs complete, green and comparable on the same surface (#6 resolved against `main`, the bindgen design carried to the same point), for the owner and the maintainer to choose | open |
-| RS2 | The object layer generated from the catalog's object model, over the FFI chosen | after RS1 |
+| RS1 | Both 1.4 FFI designs complete, green and comparable on the same surface (#6 resolved against `main`, the bindgen design carried to the same point), for the owner and the maintainer to choose | MERGED as meos-rs #6 (`dc7e7f9ec7`): the maintainer chose bindgen over the installed MEOS headers, keeping the names the catalog lists |
+| RS2 | The object layer generated from the catalog's object model, over the FFI chosen | open as meos-rs #32 (draft, `7221bee89`, CI green), stacked on #26, #23 and #33; the binding census reads 14164 hand lines on meos-rs main `862b69ce`, the ones it replaces |
 
 ## Part VII — every binding
 
