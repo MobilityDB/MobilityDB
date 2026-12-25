@@ -8655,7 +8655,7 @@ point_arc_offset_sign(const double *p, const Edge *e, double r)
     if (sa < 0 || sb < 0)
       return -1;
     /* The side of the line A B the half lies on, and the one @p p lies on */
-    int side = e->ccw ? -1 : 1;
+    int side = arc_chord_side(e);
     if (cross_product_sign(a[0], a[1], b[0], b[1], a[0], a[1], p[0],
         p[1]) == side)
     {
@@ -10808,30 +10808,8 @@ arc_circle_side(const Edge *e, double qx, double qy)
     return - centred_circle_side(e, qx, qy);
   if (e->diameter)
     return - cross_product_sign(e->sx, e->sy, qx, qy, qy, e->ex, e->ey, qx);
-  int turn = cross_product_sign(e->sx, e->sy, e->mx, e->my, e->sx, e->sy,
-    e->ex, e->ey);
-  return turn * incircle_sign(e->sx, e->sy, e->mx, e->my, e->ex, e->ey,
-    qx, qy);
-}
-
-/**
- * @brief Return the side of its chord from (sx,sy) to (ex,ey) an arc bulges
- * to, decided exactly: 1 on the left, -1 on the right
- * @details An arc given by three points bulges to the side its middle stands
- * on (#cross_product_sign); half of a whole circle, to the right of its
- * diameter turning counterclockwise and to the left turning clockwise. The
- * second half of a whole circle is read from its own start
- * (#arcseg_answered_arc). A point of the circle other than an end lies on
- * the arc exactly where it stands on this side of the chord
- * @param[in] e Arc edge, not centred
- */
-static int
-arc_chord_side(const Edge *e)
-{
-  if (e->diameter)
-    return e->ccw ? -1 : 1;
-  return cross_product_sign(e->sx, e->sy, e->ex, e->ey, e->sx, e->sy, e->mx,
-    e->my);
+  return - arc_chord_side(e) * incircle_sign(e->sx, e->sy, e->mx, e->my,
+    e->ex, e->ey, qx, qy);
 }
 
 /**
@@ -10915,10 +10893,10 @@ arc_same_circle(const Edge *a, const Edge *b)
 /*
  * The polynomials of a segment meeting an arc, in one arithmetic: the
  * quadratic qa t^2 + qb t + qc, the side h1 t + h0 of the chord S -> E that
- * P(t) stands on, and for an arc of three points the side its middle stands
- * on. The vectors are taken from A, so every factor is a difference of input
+ * P(t) stands on; the side of the chord the arc bulges to is #arc_chord_side.
+ * The vectors are taken from A, so every factor is a difference of input
  * coordinates. A centred arc is its whole circle, so every root of its
- * quadratic stands on it: h1 is zero and h0 has the arc's side.
+ * quadratic stands on it: h1 is zero and h0 is positive.
  */
 #define ARCSEG_POLYNOMIALS(T, DIFF, ADD, SUB, MUL, SCALE, ZERO)               \
 {                                                                            \
@@ -10928,7 +10906,7 @@ arc_same_circle(const Edge *a, const Edge *b)
   {                                                                          \
     /* |A + t R - C|^2 - r^2 = t^2 rr - 2 t R.(C - A) + |C - A|^2 - r^2,     \
      * every point of the whole circle on the arc: no chord, h1 = 0 and the  \
-     * side h0 and the arc's side both positive */                           \
+     * side h0 positive */                                                   \
     T kx = DIFF(arc->cx, ax), ky = DIFF(arc->cy, ay);                        \
     T kr = DIFF(arc->radius, 0.0);                                           \
     *qa = rr;                                                                \
@@ -10936,7 +10914,6 @@ arc_same_circle(const Edge *a, const Edge *b)
     *qc = SUB(ADD(MUL(kx, kx), MUL(ky, ky)), MUL(kr, kr));                   \
     *h1 = ZERO;                                                              \
     *h0 = rr;                                                                \
-    *side = rr;                                                              \
   }                                                                          \
   else                                                                       \
   {                                                                          \
@@ -10953,7 +10930,6 @@ arc_same_circle(const Edge *a, const Edge *b)
       *qa = rr;                                                              \
       *qb = SCALE(ADD(MUL(rx, px), MUL(ry, py)), -1.0);                      \
       *qc = ADD(MUL(sx, ex), MUL(sy, ey));                                   \
-      *side = rr;                                                            \
     }                                                                        \
     else                                                                     \
     {                                                                        \
@@ -10977,7 +10953,6 @@ arc_same_circle(const Edge *a, const Edge *b)
         *qb = ADD(*qb, tb);                                                  \
         *qc = ADD(*qc, tc);                                                  \
       }                                                                      \
-      *side = SUB(MUL(cx, SUB(my, sy)), MUL(cy, SUB(mx, sx)));               \
     }                                                                        \
   }                                                                          \
 }
@@ -10985,7 +10960,7 @@ arc_same_circle(const Edge *a, const Edge *b)
 static void
 arcseg_polynomials_filter(double ax, double ay, double bx, double by,
   const Edge *arc, ArcsegFilter *qa, ArcsegFilter *qb, ArcsegFilter *qc,
-  ArcsegFilter *h1, ArcsegFilter *h0, ArcsegFilter *side)
+  ArcsegFilter *h1, ArcsegFilter *h0)
 {
   const ArcsegFilter zero = {0.0, 0.0};
   ARCSEG_POLYNOMIALS(ArcsegFilter, arcseg_f_diff, arcseg_f_add, arcseg_f_sub,
@@ -11015,7 +10990,7 @@ arcseg_d_scale(DDBound a, double k)
 static void
 arcseg_polynomials_ddb(double ax, double ay, double bx, double by,
   const Edge *arc, DDBound *qa, DDBound *qb, DDBound *qc, DDBound *h1,
-  DDBound *h0, DDBound *side)
+  DDBound *h0)
 {
   const DDBound zero = {0.0, 0.0, 0.0};
   ARCSEG_POLYNOMIALS(DDBound, arcseg_d_diff, ddb_add, ddb_sub, ddb_mul,
@@ -11025,7 +11000,7 @@ arcseg_polynomials_ddb(double ax, double ay, double bx, double by,
 static void
 arcseg_polynomials_exact(ArcsegArena *arena, double ax, double ay, double bx,
   double by, const Edge *arc, ArcsegExact *qa, ArcsegExact *qb,
-  ArcsegExact *qc, ArcsegExact *h1, ArcsegExact *h0, ArcsegExact *side)
+  ArcsegExact *qc, ArcsegExact *h1, ArcsegExact *h0)
 {
 #define XDIFF(a, b) arcseg_x_diff(arena, a, b)
 #define XADD(a, b) arcseg_x_add(arena, a, b)
@@ -11074,7 +11049,7 @@ typedef struct
     MUL(SUB(DIFF(arc->ey, ay), DIFF(arc->sy, ay)), DIFF(by, ay)));           \
   sg->qa = SIGN(qa);                                                         \
   sg->disc = SIGN(disc);                                                     \
-  sg->side = arc->diameter ? (arc->ccw ? -1 : 1) : SIGN(side);               \
+  sg->side = arc->centred ? 1 : arc_chord_side(arc);                         \
   sg->u0 = SIGN(u0);                                                         \
   sg->u1 = SIGN(u1);                                                         \
   sg->uh = SIGN(uh);                                                         \
@@ -11091,9 +11066,8 @@ static bool
 arcseg_signs_filter(double ax, double ay, double bx, double by,
   const Edge *arc, ArcsegSigns *sg, double roots[2])
 {
-  ArcsegFilter qa, qb, qc, h1, h0, side;
-  arcseg_polynomials_filter(ax, ay, bx, by, arc, &qa, &qb, &qc, &h1, &h0,
-    &side);
+  ArcsegFilter qa, qb, qc, h1, h0;
+  arcseg_polynomials_filter(ax, ay, bx, by, arc, &qa, &qb, &qc, &h1, &h0);
   ARCSEG_SIGNS(ArcsegFilter, arcseg_f_sign, arcseg_f_add, arcseg_f_sub,
     arcseg_f_mul, arcseg_f_scale, arcseg_f_diff)
   /* The two roots in the stable form of the quadratic formula, the one of
@@ -11115,9 +11089,9 @@ static bool
 arcseg_signs_exact_ctx(ArcsegArena *arena, double ax, double ay, double bx,
   double by, const Edge *arc, ArcsegSigns *sg)
 {
-  ArcsegExact qa, qb, qc, h1, h0, side;
+  ArcsegExact qa, qb, qc, h1, h0;
   arcseg_polynomials_exact(arena, ax, ay, bx, by, arc, &qa, &qb, &qc, &h1,
-    &h0, &side);
+    &h0);
 #define XDIFF(a, b) arcseg_x_diff(arena, a, b)
 #define XADD(a, b) arcseg_x_add(arena, a, b)
 #define XSUB(a, b) arcseg_x_sub(arena, a, b)
@@ -11301,7 +11275,7 @@ static void edge_circle_origin(const Edge *e, double *ox, double *oy);
   *sab = SIGN(ADD(qa, qb));                                                  \
   *s2ab = SIGN(ADD(SCALE(qa, 2.0), qb));                                     \
   *sh1 = SIGN(h1);                                                           \
-  *sside = arc->diameter ? (arc->ccw ? -1 : 1) : SIGN(side);                 \
+  *sside = arc_chord_side(arc);                                              \
 }
 
 /* #arcseg_shared_signs in the arithmetic of @p arena */
@@ -11310,13 +11284,12 @@ arcseg_shared_signs_ctx(ArcsegArena *arena, double ax, double ay, double bx,
   double by, const Edge *arc, bool exact, int *sqa, int *sqb, int *sab,
   int *s2ab, int *sh1, int *sside)
 {
-  ArcsegFilter qa, qb, qc, h1, h0, side;
-  arcseg_polynomials_filter(ax, ay, bx, by, arc, &qa, &qb, &qc, &h1, &h0,
-    &side);
+  ArcsegFilter qa, qb, qc, h1, h0;
+  arcseg_polynomials_filter(ax, ay, bx, by, arc, &qa, &qb, &qc, &h1, &h0);
   ARCSEG_SHARED_SIGNS(ArcsegFilter, arcseg_f_sign, arcseg_f_add,
     arcseg_f_sub, arcseg_f_mul, arcseg_f_scale)
   if (! exact || (*sqa != 2 && *sqb != 2 && *sab != 2 && *s2ab != 2 &&
-      *sh1 != 2 && *sside != 2))
+      *sh1 != 2))
     return true;
   /* The quadratic is k (|P(t) - C|^2 - r^2) with k of the sign of the
    * side of the arc's middle, 1 for a half circle on a diameter, so with
@@ -11331,19 +11304,7 @@ arcseg_shared_signs_ctx(ArcsegArena *arena, double ax, double ay, double bx,
   ArcsegExact cy = arcseg_x_diff(arena, arc->ey, arc->sy);
   *sh1 = arcseg_x_sign_checked(arena, arcseg_x_sub(arena,
     arcseg_x_mul(arena, cx, ry), arcseg_x_mul(arena, cy, rx)));
-  int k;
-  if (arc->diameter)
-  {
-    *sside = arc->ccw ? -1 : 1;
-    k = 1;
-  }
-  else
-  {
-    *sside = arcseg_x_sign_checked(arena, arcseg_x_sub(arena,
-      arcseg_x_mul(arena, cx, arcseg_x_diff(arena, arc->my, arc->sy)),
-      arcseg_x_mul(arena, cy, arcseg_x_diff(arena, arc->mx, arc->sx))));
-    k = *sside;
-  }
+  int k = arc->diameter ? 1 : *sside;
   ArcsegExact mx, my, nx, ny, d;
   arcarc_centre_exact(arena, arc, &mx, &my, &nx, &ny, &d, NULL);
   int sd = arcseg_x_sign_checked(arena, d);
@@ -11407,15 +11368,21 @@ arcseg_meet_shared(double ax, double ay, double bx, double by,
   bool ashared = a_start || a_end, bshared = b_start || b_end;
   if (! ashared && ! bshared)
     return -1;
-  /* The two signs the shortcut below reads, the side h1 of the chord the
-   * segment runs to and the side of the arc's middle, are those of cross
-   * products of input points: asked first, at the cost of an orientation */
+  /* An arc of three points on one line has no side to bulge to */
+  int cside = arc_chord_side(arc);
+  if (cside == 0)
+    return -2;
+  /* A segment leaving the arc's end where the arc runs on, as an offset
+   * segment leaves its join arc: a second root strictly within the segment
+   * stands on the side h1 of the chord with A shared, -h1 with B shared.
+   * Where that side is not the arc's, the shared end is the only meeting.
+   * Both signs are those of cross products of input points, decided
+   * exactly at the cost of an orientation */
   if (! (ashared && bshared))
   {
     int ch1 = cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey, ax, ay,
       bx, by);
-    int cside = arc_chord_side(arc);
-    if (cside != 0 && ch1 != 0 && (ashared ? ch1 : - ch1) != cside)
+    if (ch1 != 0 && (ashared ? ch1 : - ch1) != cside)
     {
       out[0].kind = (a_start || b_start) ? ARCSEG_AT_ARC_START :
         ARCSEG_AT_ARC_END;
@@ -11428,29 +11395,11 @@ arcseg_meet_shared(double ax, double ay, double bx, double by,
   int sqa, sqb, sab, s2ab, sh1, sside;
   arcseg_shared_signs(ax, ay, bx, by, arc, false, &sqa, &sqb, &sab, &s2ab,
     &sh1, &sside);
-  if (sside == 0)
+  if ((sqa == 2 || sqb == 2 || sab == 2 || s2ab == 2 || sh1 == 2) &&
+      ! arcseg_shared_signs(ax, ay, bx, by, arc, true, &sqa, &sqb, &sab,
+        &s2ab, &sh1, &sside))
     return -2;
-  /* A segment leaving the arc's end where the arc runs on, as an offset
-   * segment leaves its join arc: a second root strictly within the segment
-   * stands on the side h1 of the chord with A shared, -h1 with B shared,
-   * and one at the shared end is double. Where that side is not the arc's,
-   * the shared end is the only meeting, whatever the sign the filter
-   * cannot tell, which is that of a value within rounding of zero */
-  if (! (ashared && bshared) && sh1 != 2 && sh1 != 0 && sside != 2 &&
-      (ashared ? sh1 : - sh1) != sside)
-  {
-    out[0].kind = (a_start || b_start) ? ARCSEG_AT_ARC_START :
-      ARCSEG_AT_ARC_END;
-    out[0].t = ashared ? 0.0 : 1.0;
-    out[0].sigma = 0;
-    out[0].smaller = false;
-    return 1;
-  }
-  if ((sqa == 2 || sqb == 2 || sab == 2 || s2ab == 2 || sh1 == 2 ||
-      sside == 2) && ! arcseg_shared_signs(ax, ay, bx, by, arc, true, &sqa,
-      &sqb, &sab, &s2ab, &sh1, &sside))
-    return -2;
-  if (sqa == 0 || sside == 0)
+  if (sqa == 0)
     return -2;
   /* Each meeting is classified as #arcsegm_meet_exact classifies a root; the
    * smaller root has the derivative of sign -qa */
@@ -11510,9 +11459,9 @@ arcseg_meet_shared(double ax, double ay, double bx, double by,
   }
   if (other)
   {
-    ArcsegFilter fqa, fqb, fqc, fh1, fh0, fside;
+    ArcsegFilter fqa, fqb, fqc, fh1, fh0;
     arcseg_polynomials_filter(ax, ay, bx, by, arc, &fqa, &fqb, &fqc, &fh1,
-      &fh0, &fside);
+      &fh0);
     double t = ashared ? - fqb.v / fqa.v : - (fqa.v + fqb.v) / fqa.v;
     /* Its position is rounded once, and a rounding that leaves the segment
      * stands at its end */
@@ -11611,9 +11560,9 @@ arcseg_root_nearest(double ax, double ay, double bx, double by,
   if (isfinite(guess) && guess >= 0.0)
   {
     ArcsegRootDdb rd;
-    DDBound h1, h0, side;
+    DDBound h1, h0;
     arcseg_polynomials_ddb(ax, ay, bx, by, arc, &rd.qa, &rd.qb, &rd.qc, &h1,
-      &h0, &side);
+      &h0);
     rd.sigma = sigma;
     /* One Newton step on two doubles brings the guess within a few doubles
      * of the root, which the search then places */
@@ -11630,9 +11579,9 @@ arcseg_root_nearest(double ax, double ay, double bx, double by,
   }
   ArcsegArena arena;
   arcseg_arena_init(&arena, true);
-  ArcsegExact qa, qb, qc, h1, h0, side;
+  ArcsegExact qa, qb, qc, h1, h0;
   arcseg_polynomials_exact(&arena, ax, ay, bx, by, arc, &qa, &qb, &qc, &h1,
-    &h0, &side);
+    &h0);
   bool ok = ! arena.unsafe;
   if (ok)
   {
@@ -19648,9 +19597,9 @@ meet_point_exact(ArcsegArena *arena, const MeetPoint *m, double ox,
     case MEET_SEGARC:
     {
       const Edge *p = m->p;
-      ArcsegExact qa, qb, qc, h1, h0, side;
+      ArcsegExact qa, qb, qc, h1, h0;
       arcseg_polynomials_exact(arena, p->x1, p->y1, p->x2, p->y2, m->q, &qa,
-        &qb, &qc, &h1, &h0, &side);
+        &qb, &qc, &h1, &h0);
       ArcsegExact rx = arcseg_x_diff(arena, p->x2, p->x1);
       ArcsegExact ry = arcseg_x_diff(arena, p->y2, p->y1);
       r->w = arcseg_x_scale(arena, qa, 2.0);
@@ -22289,9 +22238,7 @@ hull_walk(const POINT2D *hull, uint32_t nhull, const Edge **arcs, int narcs,
   for (int j = 0; j < narcs; j++)
   {
     const Edge *e = arcs[j];
-    bool ccw = (e->centred || e->diameter) ? e->ccw :
-      cross_product_sign(e->sx, e->sy, e->mx, e->my, e->sx, e->sy, e->ex,
-        e->ey) > 0;
+    bool ccw = arc_turns_ccw(e);
     first[j].arc = last[j].arc = e;
     first[j].x = ccw ? e->x1 : e->x2; first[j].y = ccw ? e->y1 : e->y2;
     last[j].x = ccw ? e->x2 : e->x1; last[j].y = ccw ? e->y2 : e->y1;
