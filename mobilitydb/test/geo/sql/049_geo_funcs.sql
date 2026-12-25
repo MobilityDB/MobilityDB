@@ -1376,6 +1376,14 @@ SELECT covers(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
 -- polygon's
 SELECT relate(geometry 'Polygon((0.5 1e-6,1.5 1e-6,1.5 1,0.5 1,0.5 1e-6))',
   geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-6,2 0),(2 0,0 0)))');
+-- The unit circle in three arcs, its first point 3e-16 above the axis, is
+-- equal to itself and to the same arcs started one arc later: the second arc
+-- runs from above the line through the centre to below it, and its end lies
+-- at the last parameter of the arc
+SELECT relate(geometry 'Curvepolygon(Circularstring(1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16))',
+  geometry 'Curvepolygon(Circularstring(1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16))'),
+  contains(geometry 'Curvepolygon(Circularstring(1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16))',
+  geometry 'Curvepolygon(Circularstring(-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385))');
 -- A rectangle across an arc whose height over its chord, 1e-9, lies far below
 -- the unit in the last place of the centre of its circle meets it, the arc as
 -- a curve polygon and as a line, and the rectangle the next double above the

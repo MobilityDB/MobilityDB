@@ -27336,37 +27336,6 @@ relate_area_point(const LWGEOM *area_geom, const LWGEOM *point_geom,
  *****************************************************************************/
 
 /**
- * @brief Compute the parameter of a point on an arc
- * @details The returned value is in [0,1], where 0 corresponds to theta0 and
- * 1 corresponds to theta1 following the orientation of the arc.
- */
-static double
-relate_arc_parameter(const Edge *e, double x, double y)
-{
-  double phi = angle_normalize(atan2(y - e->cy, x - e->cx));
-  double sweep;
-  double off;
-  if (e->ccw)
-  {
-    sweep = angle_normalize(e->theta1 - e->theta0);
-    off = angle_normalize(phi - e->theta0);
-  }
-  else
-  {
-    sweep = angle_normalize(e->theta0 - e->theta1);
-    off = angle_normalize(e->theta0 - phi);
-  }
-  if (sweep < MEOS_GEOM_TOLERANCE)
-    return 0.0;
-  double t = off / sweep;
-  if (t < 0.0)
-    t = 0.0;
-  if (t > 1.0)
-    t = 1.0;
-  return t;
-}
-
-/**
  * @brief Compute the point at parameter t on an edge
  * @details This preserves the exact circular representation of an arc.
  */
@@ -27537,22 +27506,22 @@ relate_arcs_overlap(const Edge *a, const Edge *b)
   double t;
   if (point_on_arc(b->x1, b->y1, a))
   {
-    t = relate_arc_parameter(a, b->x1, b->y1);
+    t = arc_point_parameter(a, b->x1, b->y1);
     p[np++] = t;
   }
   if (point_on_arc(b->x2, b->y2, a))
   {
-    t = relate_arc_parameter(a, b->x2, b->y2);
+    t = arc_point_parameter(a, b->x2, b->y2);
     p[np++] = t;
   }
   if (point_on_arc(a->x1, a->y1, b))
   {
-    t = relate_arc_parameter(a, a->x1, a->y1);
+    t = arc_point_parameter(a, a->x1, a->y1);
     p[np++] = t;
   }
   if (point_on_arc(a->x2, a->y2, b))
   {
-    t = relate_arc_parameter(a, a->x2, a->y2);
+    t = arc_point_parameter(a, a->x2, a->y2);
     p[np++] = t;
   }
 
@@ -28060,7 +28029,7 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
     for (int i = 0; i < n; i++)
     {
       double x = ix[i], y = iy[i];
-      double t = relate_arc_parameter(line, x, y);
+      double t = arc_point_parameter(line, x, y);
       const double xy[2] = {x, y};
       int lloc = relate_meeting_in_linear(xy, line, boundary, ends);
       if (lloc == 0)
@@ -28097,12 +28066,11 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
       {
         int side = exact ? relate_arc_point_side(line, bx[k], by[k]) :
           (point_on_arc(bx[k], by[k], line) ? 1 : -1);
-        if (side > 0)
-          relate_add_parameter(relate_arc_parameter(line, bx[k], by[k]),
+        /* An end of the line, side 0, is read at 0 or 1 exactly
+         * (#arc_point_parameter) */
+        if (side >= 0)
+          relate_add_parameter(arc_point_parameter(line, bx[k], by[k]),
             params, nparams, maxparams);
-        else if (side == 0)
-          relate_add_parameter((bx[k] == line->x1 && by[k] == line->y1) ?
-            0.0 : 1.0, params, nparams, maxparams);
       }
       if (exact ? relate_arc_point_side(boundary, line->x1, line->y1) >= 0 :
           point_on_arc(line->x1, line->y1, boundary))
@@ -28121,7 +28089,7 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
         de9im_add(&m->ib, 0);
       else if (lloc == 1)
         m->bb = 0;
-      double t = relate_arc_parameter(line, ix[i], iy[i]);
+      double t = arc_point_parameter(line, ix[i], iy[i]);
       relate_add_parameter(t, params, nparams, maxparams);
     }
     return;
@@ -28335,7 +28303,7 @@ relate_intervals_cover(RelateInterval *intervals, int count)
  * way it does. A piece between two cuts holds no end of @p b, so it lies in
  * @p b exactly where @p a, leaving its first point, enters @p b
  * (#relate_arc_enters); the cuts are then placed on @p a by their parameter
- * (#relate_arc_parameter), held in their order. Other arcs read the middles
+ * (#arc_point_parameter), held in their order. Other arcs read the middles
  * of the pieces in doubles
  * @param[in] a,b Arc edges
  * @param[out] out Covered intervals, expressed on @p a, at most three
@@ -28373,7 +28341,7 @@ relate_arc_overlap_ranges(const Edge *a, const Edge *b, RelateInterval *out)
       cx[2] = sx; cy[2] = sy;
     }
     for (int i = 1; i < nc; i++)
-      ct[i] = fmin(fmax(relate_arc_parameter(a, cx[i], cy[i]), ct[i - 1]),
+      ct[i] = fmin(fmax(arc_point_parameter(a, cx[i], cy[i]), ct[i - 1]),
         1.0);
     ct[nc] = 1.0;
     int count = 0;
@@ -28395,9 +28363,9 @@ relate_arc_overlap_ranges(const Edge *a, const Edge *b, RelateInterval *out)
   p[np++] = 0.0;
   p[np++] = 1.0;
   if (point_on_arc(b->x1, b->y1, a))
-    p[np++] = relate_arc_parameter(a, b->x1, b->y1);
+    p[np++] = arc_point_parameter(a, b->x1, b->y1);
   if (point_on_arc(b->x2, b->y2, a))
-    p[np++] = relate_arc_parameter(a, b->x2, b->y2);
+    p[np++] = arc_point_parameter(a, b->x2, b->y2);
   qsort(p, (size_t) np, sizeof(double), relate_parameter_cmp);
 
   int count = 0;
@@ -32052,7 +32020,7 @@ relate_stratum_iter(const LWGEOM *geom, int dim, LWGEOM **comps, int *ncomp)
 /**
  * @brief Return the parameter at which a point lies on an edge of any type
  * @details An arc, of an area or of a line, is read along its sweep
- * (#relate_arc_parameter). A straight edge is read along the coordinate it
+ * (#arc_point_parameter). A straight edge is read along the coordinate it
  * advances most along: it has no direction exactly where its ends are equal,
  * and any other, however short, gives each point along it a parameter of
  * its own
@@ -32061,7 +32029,7 @@ static double
 relate_any_edge_parameter(const Edge *e, double x, double y)
 {
   if (e->etype == EDGE_POLYARC || e->etype == EDGE_LINEARC)
-    return relate_arc_parameter(e, x, y);
+    return arc_point_parameter(e, x, y);
   double dx = e->x2 - e->x1, dy = e->y2 - e->y1;
   if (fabs(dx) >= fabs(dy))
     return (dx == 0.0) ? 0.0 : (x - e->x1) / dx;
