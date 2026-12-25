@@ -373,7 +373,7 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 | X9.2 | MEOS-API: `shape.noAnswer` states the encoding of each function, `null`, `false` or `negative`, from its C return and the guard of its wrapper, the answer of the public function itself where the wrapper tests an internal one; no binding reads the text of a guard | MERGED as MEOS-API #325 (`d91bf8c39b`) |
 | X9.3 | MobilityDuck answers NULL from `noAnswer` | MERGED as MobilityDuck #624 (`cc61be75e1`): the generator reads `shape.noAnswerTest`; `SCALAR_NULL_GUARD` is gone |
 | X9.4 | pymeos_cffi, MEOS.NET, MEOS.js and GoMEOS answer the absence of their language for `negative` and `false`, as each already does for `null` | MERGED as PyMEOS-CFFI #107 (`2a3ed94c07`), MEOS.NET #111 (`7af06e1d8d`), MEOS.js #118 (`d3bf559d29`) and GoMEOS #99 (`5aefce129f`) |
-| X9.5 | JMEOS's object layer generates the methods whose value MEOS writes through one out-parameter of a `bool` function | TAKEN by DESKTOP-B8RRPID's Periodic session, JMEOS branch `gen/outparam-object-methods`: `ObjectClassGenerator` defers every method with an out-parameter |
+| X9.5 | JMEOS's object layer generates the methods whose value MEOS writes through one out-parameter of a `bool` function | DONE by JMEOS #244 (`5d831cbeb3`): `ObjectClassGenerator` folds the one value out-parameter of a `bool` function (`resultOut`) and answers its value or `null`. On JMEOS main `a426c361` over the catalog of MobilityDB `624ab0ef9f`, the object model holds 113 such members: the 97 over public functions are emitted, the 16 over `meos_internal` functions stay outside the object layer, and none is deferred |
 
 ## Finishing the campaign
 
