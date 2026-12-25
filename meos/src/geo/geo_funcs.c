@@ -26668,48 +26668,13 @@ relate_vertex_ends_edge(double x, double y, const Edge *e)
 }
 
 /**
- * @brief Return true if a point occurs an odd number of times among the
- * endpoints of a linear geometry
- * @details This implements the endpoint parity rule used for the boundary of
- * linear geometries:
- * - odd number of occurrences -> boundary
- * - even number of occurrences -> interior
- * Closed lines consequently have an empty boundary.
- * The function works on the extracted Edge representation, so circular arcs
- * remain exact.
- * @param[in] x,y Coordinates of the point
- * @param[in] edges,nedges Edges of the linear geometry
- * @param[in] vertex True if the point is an input vertex, compared with the
- * endpoints exactly (#relate_points_equal)
- */
-static bool
-relate_point_on_linear_boundary(double x, double y, Edge **edges, int nedges,
-  bool vertex)
-{
-  int count = 0;
-  for (int i = 0; i < nedges; i++)
-  {
-    const Edge *e = edges[i];
-    if (e->etype != EDGE_LINESEG && e->etype != EDGE_LINEARC)
-      continue;
-    if (!relate_edge_nonempty(e))
-      continue;
-    if (relate_points_equal(x, y, e->x1, e->y1, vertex))
-      count++;
-    if (relate_points_equal(x, y, e->x2, e->y2, vertex))
-      count++;
-  }
-  return (count & 1) != 0;
-}
-
-/**
  * @brief The endpoints of the curves of a linear geometry, sorted by their
  * coordinates
  * @details The sort lets the endpoints a point equals be found by a binary
- * search rather than by a scan of every edge. The endpoints are those
- * #relate_point_on_linear_boundary counts: both ends of every non-empty
- * straight or circular linear edge. An endpoint with a coordinate that is not
- * a number equals no point, so it is left out
+ * search rather than by a scan of every edge. The endpoints are both ends of
+ * every non-empty straight or circular linear edge, and a point is on the
+ * Mod-2 boundary where it is an odd number of them. An endpoint with a
+ * coordinate that is not a number equals no point, so it is left out
  */
 typedef struct
 {
@@ -26787,21 +26752,18 @@ relate_linear_ends_sort(RelateLinearEnds *ends)
 }
 
 /**
- * @brief Return the first of the sorted endpoints of a linear geometry whose
- * x is not below a value, sorting them on the first question
- * @param[in] ends Endpoints
+ * @brief Return the first of points sorted by x whose x is not below a value
+ * @param[in] points,count Points, sorted by x (#relate_point2d_cmp)
  * @param[in] x Least x asked
  */
 static int
-relate_linear_ends_from(RelateLinearEnds *ends, double x)
+relate_sorted_points_from(const POINT2D *points, int count, double x)
 {
-  if (! ends->points)
-    relate_linear_ends_sort(ends);
-  int lo = 0, hi = ends->count;
+  int lo = 0, hi = count;
   while (lo < hi)
   {
     int mid = lo + (hi - lo) / 2;
-    if (ends->points[mid].x < x)
+    if (points[mid].x < x)
       lo = mid + 1;
     else
       hi = mid;
@@ -26857,18 +26819,19 @@ relate_meeting_is_vertex(const double *xy, bool vertex, double px, double py,
 }
 
 /**
- * @brief Return true if an odd number of the sorted endpoints of a linear
- * geometry pass #relate_meeting_is_vertex
- * @details The endpoints asked are those that can pass: the ones as far from
+ * @brief Return the number of points sorted by x that pass
+ * #relate_meeting_is_vertex
+ * @details The points asked are those that can pass: the ones as far from
  * the point @p xy as the comparison admits (#relate_same_coordinate_reach),
  * or, with no point, the ones over the x range given
- * @param[in] ends Sorted endpoints
+ * @param[in] points,count Points, sorted by x (#relate_point2d_cmp)
  * @param[in] xy,vertex,a,b The test (#relate_meeting_is_vertex)
  * @param[in] xmin,xmax The x range where @p xy is NULL
  */
-static bool
-relate_linear_ends_odd(RelateLinearEnds *ends, const double *xy, bool vertex,
-  const Edge *a, const Edge *b, double xmin, double xmax)
+static int
+relate_sorted_points_meeting(const POINT2D *points, int count,
+  const double *xy, bool vertex, const Edge *a, const Edge *b, double xmin,
+  double xmax)
 {
   if (xy)
   {
@@ -26876,21 +26839,37 @@ relate_linear_ends_odd(RelateLinearEnds *ends, const double *xy, bool vertex,
     xmin = xy[0] - reach;
     xmax = xy[0] + reach;
   }
-  int count = 0;
-  for (int i = relate_linear_ends_from(ends, xmin);
-       i < ends->count && ends->points[i].x <= xmax; i++)
-    if (relate_meeting_is_vertex(xy, vertex, ends->points[i].x,
-          ends->points[i].y, a, b))
-      count++;
-  return (count & 1) != 0;
+  int result = 0;
+  for (int i = relate_sorted_points_from(points, count, xmin);
+       i < count && points[i].x <= xmax; i++)
+    if (relate_meeting_is_vertex(xy, vertex, points[i].x, points[i].y, a, b))
+      result++;
+  return result;
+}
+
+/**
+ * @brief Return true if an odd number of the endpoints of a linear geometry
+ * pass #relate_meeting_is_vertex, sorting them on the first question
+ * @param[in] ends Endpoints
+ * @param[in] xy,vertex,a,b The test (#relate_meeting_is_vertex)
+ * @param[in] xmin,xmax The x range where @p xy is NULL
+ */
+static bool
+relate_linear_ends_odd(RelateLinearEnds *ends, const double *xy, bool vertex,
+  const Edge *a, const Edge *b, double xmin, double xmax)
+{
+  if (! ends->points)
+    relate_linear_ends_sort(ends);
+  return (relate_sorted_points_meeting(ends->points, ends->count, xy, vertex,
+    a, b, xmin, xmax) & 1) != 0;
 }
 
 /**
  * @brief Return true if a point is on the Mod-2 boundary of a linear geometry,
  * read from its sorted endpoints
- * @details The answer is the one #relate_point_on_linear_boundary gives: the
- * endpoints the point equals (#relate_points_equal) are counted, and those
- * endpoints lie in the run of x values that comparison admits
+ * @details The endpoints the point equals (#relate_points_equal) are
+ * counted, an odd number putting it on the boundary, and those endpoints lie
+ * in the run of x values that comparison admits
  * (#relate_same_coordinate_reach)
  * @param[in] ends Sorted endpoints
  * @param[in] x,y Coordinates of the point
@@ -26949,12 +26928,14 @@ relate_meeting_in_linear(const double *xy, const Edge *line,
  * tolerance its coordinates call for
  * @param[in] x,y Coordinates of the point
  * @param[in] edges,nedges Edges of the linear geometry
+ * @param[in] ends Their endpoints, sorted on the first question asked of
+ * them, which give the parity (#relate_linear_ends_boundary)
  * @param[in] vertex True if the point is an input vertex rather than a point
  * the engine constructs
  */
 static int
 relate_point_in_linear(double x, double y, Edge **edges, int nedges,
-  bool vertex)
+  RelateLinearEnds *ends, bool vertex)
 {
   bool found = false;
   for (int i = 0; i < nedges; i++)
@@ -26971,7 +26952,7 @@ relate_point_in_linear(double x, double y, Edge **edges, int nedges,
 
   if (! found)
     return 2;
-  if (relate_point_on_linear_boundary(x, y, edges, nedges, vertex))
+  if (relate_linear_ends_boundary(ends, x, y, vertex))
     return 1;
   return 0;
 }
@@ -27148,6 +27129,8 @@ relate_point_linear(const LWGEOM *point_geom, const LWGEOM *line_geom,
   Edge **edges = palloc(sizeof(Edge *) * (size_t) (nedges + 1));
   for (int i = 0; i < nedges; i++)
     edges[i] = (Edge *) meos_array_get_intl(arr, i);
+  RelateLinearEnds ends;
+  relate_linear_ends_init(&ends, edges, nedges);
 
   /* Each point lies in the interior of the linear geometry, on its Mod-2
    * boundary, or outside it. A point geometry has an empty boundary, so its
@@ -27155,7 +27138,7 @@ relate_point_linear(const LWGEOM *point_geom, const LWGEOM *line_geom,
   for (int i = 0; i < np; i++)
   {
     switch (relate_point_in_linear(points[i].x, points[i].y, edges, nedges,
-      true))
+      &ends, true))
     {
       case 0:
         de9im_add(&m->ii, 0);
@@ -27186,6 +27169,8 @@ relate_point_linear(const LWGEOM *point_geom, const LWGEOM *line_geom,
   }
 
   de9im_add(&m->ee, 2);
+  if (ends.points)
+    pfree(ends.points);
   pfree(bpts); pfree(points); pfree(edges); relate_return_edges(ops, arr);
   return;
 }
@@ -28642,10 +28627,14 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
   for (int i = 0; i < n2; i++)
     e2[i] = (Edge *) meos_array_get_intl(a2, i);
 
-  /* The Mod-2 boundary of each operand, empty for closed components */
+  /* The Mod-2 boundary of each operand, empty for closed components, sorted
+   * by x as the endpoints it is read from */
   int nb1, nb2;
   POINT2D *b1 = relate_linear_boundary_points(e1, n1, &nb1);
   POINT2D *b2 = relate_linear_boundary_points(e2, n2, &nb2);
+  RelateLinearEnds ends1, ends2;
+  relate_linear_ends_init(&ends1, e1, n1);
+  relate_linear_ends_init(&ends2, e2, n2);
 
   /* Interior/interior. A positive-length overlap of any edge pair is a
    * one-dimensional intersection of the two interiors. An intersection point
@@ -28685,15 +28674,11 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
       const Edge *ib = relate_input_edge(b, &bufb);
       for (int k = 0; k < np; k++)
       {
-        bool on_b1 = false, on_b2 = false;
         const double xy[2] = {points[k].x, points[k].y};
-        for (int p = 0; p < nb1 && ! on_b1; p++)
-          on_b1 = relate_meeting_is_vertex(xy, false, b1[p].x, b1[p].y, ia,
-            ib);
-        for (int p = 0; p < nb2 && ! on_b2; p++)
-          on_b2 = relate_meeting_is_vertex(xy, false, b2[p].x, b2[p].y, ia,
-            ib);
-        if (! on_b1 && ! on_b2)
+        if (relate_sorted_points_meeting(b1, nb1, xy, false, ia, ib, 0.0,
+              0.0) == 0 &&
+            relate_sorted_points_meeting(b2, nb2, xy, false, ia, ib, 0.0,
+              0.0) == 0)
           de9im_add(&m->ii, 0);
       }
     }
@@ -28703,7 +28688,7 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
    * g2, in the interior of g2, or outside g2 altogether */
   for (int p = 0; p < nb1; p++)
   {
-    int loc = relate_point_in_linear(b1[p].x, b1[p].y, e2, n2, true);
+    int loc = relate_point_in_linear(b1[p].x, b1[p].y, e2, n2, &ends2, true);
     if (loc == 1)
       de9im_add(&m->bb, 0);
     else if (loc == 0)
@@ -28715,7 +28700,7 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
   /* Boundary column of g2, symmetrically */
   for (int p = 0; p < nb2; p++)
   {
-    int loc = relate_point_in_linear(b2[p].x, b2[p].y, e1, n1, true);
+    int loc = relate_point_in_linear(b2[p].x, b2[p].y, e1, n1, &ends1, true);
     if (loc == 1)
       de9im_add(&m->bb, 0);
     else if (loc == 0)
@@ -28734,6 +28719,10 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
   /* The exterior of a bounded planar geometry is two-dimensional */
   de9im_add(&m->ee, 2);
 
+  if (ends1.points)
+    pfree(ends1.points);
+  if (ends2.points)
+    pfree(ends2.points);
   pfree(b1); pfree(b2); pfree(e1); pfree(e2);
   relate_return_edges(ops, a1); relate_return_edges(ops, a2);
   return;
@@ -28968,7 +28957,8 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
             arc_same_circle(boundary, lines[i]);
         double x, y;
         relate_edge_point(boundary, tm, &x, &y);
-        if (! cocircular || relate_point_in_linear(x, y, lines, nl, false) == 2)
+        if (! cocircular ||
+            relate_point_in_linear(x, y, lines, nl, &ends, false) == 2)
         {
           m->eb = 1;
           break;
@@ -29059,7 +29049,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
     /* Classify the two endpoints of the linear edge.
      * These belong to the boundary or interior of the complete
      * linear geometry according to the endpoint parity established
-     * by relate_point_in_linear(). */
+     * by #relate_point_in_linear. */
     for (int endpoint = 0; endpoint < 2; endpoint++)
     {
       double x = endpoint == 0 ? line->x1 : line->x2;
@@ -29090,7 +29080,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
       int lloc = (line->etype == EDGE_LINESEG && relate_edge_nonempty(line) &&
           isfinite(x) && isfinite(y)) ?
         (relate_linear_ends_boundary(&ends, x, y, true) ? 1 : 0) :
-        relate_point_in_linear(x, y, lines, nl, true);
+        relate_point_in_linear(x, y, lines, nl, &ends, true);
       if (lloc == 2)
         continue;
       if (lloc == 0)
@@ -32121,6 +32111,8 @@ relate_comp_covered(const LWGEOM *comp, const RelateComp *comps, int ncomp,
   MeosArray *arr = geom_extract_edges(comp);
   int n = (int) arr->count;
   bool result = (n > 0);
+  RelateLinearEnds lends;
+  relate_linear_ends_init(&lends, ledges, nledges);
   for (int i = 0; i < n && result; i++)
   {
     const Edge *e = (const Edge *) meos_array_get_intl(arr, i);
@@ -32128,7 +32120,7 @@ relate_comp_covered(const LWGEOM *comp, const RelateComp *comps, int ncomp,
     {
       result = relate_in_area_union(e->x1, e->y1, comps, ncomp) ||
         (nledges > 0 && relate_point_in_linear(e->x1, e->y1, ledges,
-          nledges, true) != 2);
+          nledges, &lends, true) != 2);
       continue;
     }
     /* A linear edge is covered when every portion of it left by the areal
@@ -32158,6 +32150,8 @@ relate_comp_covered(const LWGEOM *comp, const RelateComp *comps, int ncomp,
     }
     pfree(params);
   }
+  if (lends.points)
+    pfree(lends.points);
   meos_array_destroy(arr);
   return result;
 }
