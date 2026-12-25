@@ -13581,11 +13581,12 @@ walk_turn_pred(DyadicCtx *ctx, const void *arg)
  * The result is the sign of the cross product of their directions there,
  * 1 for a left turn, and @p dot the sign of their dot product, so that a
  * walk running on reads 0 and 1 and one turning back 0 and -1; 2 where it
- * is not told. The direction of an arc is its tangent in the sense it runs
- * (#tower_arc_circle), as #buffer_round_walk_offsets reads the turn of two
- * segments. The directions of two segments are differences of input
- * coordinates, so their signs are those of #cross_product_sign and
- * #point_segment_dot_sign_inputs
+ * is not told. For two segments @p dot is read only where the cross
+ * product is 0, and is 0 elsewhere. The direction of an arc is its tangent
+ * in the sense it runs (#tower_arc_circle), as #buffer_round_walk_offsets
+ * reads the turn of two segments. The directions of two segments are
+ * differences of input coordinates, so their signs are those of
+ * #cross_product_sign and #point_segment_dot_sign_inputs
  */
 int
 walk_turn_sign(const double *const in[3], int inarc,
@@ -13594,9 +13595,11 @@ walk_turn_sign(const double *const in[3], int inarc,
   assert(in); assert(out); assert(dot);
   if (inarc == 0 && outarc == 0)
   {
-    *dot = point_segment_dot_sign_inputs(in[2], in[0], out[0], out[2], 2);
-    return cross_product_sign(in[0][0], in[0][1], in[2][0], in[2][1],
+    int cross = cross_product_sign(in[0][0], in[0][1], in[2][0], in[2][1],
       out[0][0], out[0][1], out[2][0], out[2][1]);
+    *dot = (cross == 0) ?
+      point_segment_dot_sign_inputs(in[2], in[0], out[0], out[2], 2) : 0;
+    return cross;
   }
   WalkTurnArg arg = {{in[0], in[1], in[2]}, {out[0], out[1], out[2]},
     inarc, outarc, dot};
