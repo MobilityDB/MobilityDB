@@ -391,6 +391,39 @@ angle_normalize(double a)
   return r;
 }
 
+/**
+ * @brief Return the side of its chord from (sx,sy) to (ex,ey) an arc bulges
+ * to, decided exactly: 1 on the left, -1 on the right
+ * @details An arc given by three points bulges to the side its middle stands
+ * on (#cross_product_sign); half of a whole circle, to the right of its
+ * diameter turning counterclockwise and to the left turning clockwise. The
+ * second half of a whole circle is read from its own start
+ * (#arcseg_answered_arc). A point of the circle other than an end lies on
+ * the arc exactly where it stands on this side of the chord
+ * @param[in] e Arc edge, not centred
+ */
+static inline int
+arc_chord_side(const Edge *e)
+{
+  if (e->diameter)
+    return e->ccw ? -1 : 1;
+  return cross_product_sign(e->sx, e->sy, e->ex, e->ey, e->sx, e->sy, e->mx,
+    e->my);
+}
+
+/**
+ * @brief Return true where an arc turns counterclockwise, decided exactly
+ * @details An arc turns counterclockwise exactly where it bulges to the
+ * right of its chord (#arc_chord_side); a centred arc, the whole circle,
+ * carries its sense
+ * @param[in] e Arc edge
+ */
+static inline bool
+arc_turns_ccw(const Edge *e)
+{
+  return e->centred ? e->ccw : arc_chord_side(e) < 0;
+}
+
 /*****************************************************************************/
 
 extern LWGEOM *meos_oriented_envelope(const LWGEOM *geom);
