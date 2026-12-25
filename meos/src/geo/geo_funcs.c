@@ -29994,8 +29994,8 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
       {
         double ta = relate_any_edge_parameter(edge, oedge->x1, oedge->y1);
         double tb = relate_any_edge_parameter(edge, oedge->x2, oedge->y2);
-        double lo = fmax(0.0, fmin(ta, tb));
-        double hi = fmin(1.0, fmax(ta, tb));
+        double lo, hi;
+        seg_range_overlap(0.0, 1.0, ta, tb, &lo, &hi);
         if (hi > lo)
         {
           shlo[nshared] = lo;
