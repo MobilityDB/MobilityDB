@@ -13878,8 +13878,7 @@ tangent_point_round(const TangentPoint *tp, double *x, double *y)
       /* An arc nearly straight: the direction from its centre tends to the
        * normal of its chord on the side it bulges to */
       double cxs = arc->e[0] - arc->s[0], cys = arc->e[1] - arc->s[1];
-      int turn = cross_product_sign(arc->s[0], arc->s[1], arc->m[0],
-        arc->m[1], arc->s[0], arc->s[1], arc->e[0], arc->e[1]);
+      int turn = - exact_arc_chord_side(arc);
       nx = (turn > 0) ? cys : - cys;
       ny = (turn > 0) ? - cxs : cxs;
     }
@@ -14475,6 +14474,9 @@ exact_arc_bound(ExactArc *arc, double box[4])
 void
 exact_arc_from_edge(const Edge *e, ExactArc *arc)
 {
+  /* A half circle of an ExactArc turns counterclockwise
+   * (#exact_arc_chord_side) */
+  assert(! e->diameter || e->ccw);
   double box[4];
   exact_arc_edge_box(e, arc, box);
   return;
@@ -16847,12 +16849,12 @@ arc_circle_point_side(const ExactArc *arc, double dx, double dy,
   double qx = arc->cx + arc->r * dx / len, qy = arc->cy + arc->r * dy / len;
   double ux = arc->e[0] - arc->s[0], uy = arc->e[1] - arc->s[1];
   double side = ux * (qy - arc->s[1]) - uy * (qx - arc->s[0]);
-  double want = arc->half ? -1.0 :
-    ux * (arc->m[1] - arc->s[1]) - uy * (arc->m[0] - arc->s[0]);
+  /* The side the arc bulges to, decided exactly */
+  int want = exact_arc_chord_side(arc);
   double margin = hypot(ux, uy) * (err + 0x1p-40 * scale);
-  if (want == 0.0 || fabs(side) <= margin)
+  if (want == 0 || fabs(side) <= margin)
     return 0;
-  return ((want > 0.0) == (side > 0.0)) ? 1 : -1;
+  return ((want > 0) == (side > 0.0)) ? 1 : -1;
 }
 
 /**
@@ -17765,9 +17767,7 @@ bool
 point_arc_ray_parity(const double *p, const ExactArc *arc)
 {
   bool parity = point_segm_ray_parity(p, arc->s, arc->e);
-  /* A half circle runs counterclockwise on the right of its chord */
-  int side = arc->half ? -1 : cross_product_sign(arc->s[0], arc->s[1],
-    arc->e[0], arc->e[1], arc->s[0], arc->s[1], arc->m[0], arc->m[1]);
+  int side = exact_arc_chord_side(arc);
   if (point_line_side_moved(p, arc->s, arc->e) != side)
     return parity;
   ArcWithinArg arg = {p, NULL, arc, NULL, 0.0, 0.0, 0.0, false};
