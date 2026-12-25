@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: arr_box</title>
+<title>MobilityDB: arr_box_pairs</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -89,8 +89,8 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a6f40c20ea769dfb329a8c6c010cfe5ab.html#a6f40c20ea769dfb329a8c6c010cfe5ab">arr_arrange</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a8592905aa7209557b89e651ffedfbee5.html#a8592905aa7209557b89e651ffedfbee5">arr_arrange_merge</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a4bad2f5f68ef8ccd4635351a46c93c1a.html#a4bad2f5f68ef8ccd4635351a46c93c1a">arr_arrange_stretches</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__arrange_8c_ab0b5ebaa7f67cfe5b935393e82292bca.html#ab0b5ebaa7f67cfe5b935393e82292bca">arr_box</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_aa08166fca74b9f048b5dbaaeb6970687.html#aa08166fca74b9f048b5dbaaeb6970687">arr_box_pairs</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ab33a28f985f9711205e65cfab07f1426.html#ab33a28f985f9711205e65cfab07f1426">arr_box</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__arrange_8c_a29995723202a1b6edba2920a3eb31622.html#a29995723202a1b6edba2920a3eb31622">arr_box_pairs</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ac7e2c8d1fe428a151ef8958ca4a4231a.html#ac7e2c8d1fe428a151ef8958ca4a4231a">arr_box_position</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a6b073f8bf9b946efed0c3e2e05df0f87.html#a6b073f8bf9b946efed0c3e2e05df0f87">arr_boxes_meet</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ab555fdedd902d61ecb09be9c6e7c1034.html#ab555fdedd902d61ecb09be9c6e7c1034">arr_centred_right_cmp</a></td></tr>
@@ -253,9 +253,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a3f425e1c63af54651f195a901b260bd9.html#a3f425e1c63af54651f195a901b260bd9">arr_tangent_signs</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a71f5af07aa9373dd03d8f932d13f8d6a.html#a71f5af07aa9373dd03d8f932d13f8d6a">arr_tangent_turn_cmp</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_adb80d680be9b0ce7a2de75640711589b.html#adb80d680be9b0ce7a2de75640711589b">arr_tangent_x_sum</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a5d512a655753562a798e3d5ec7d603e7.html#a5d512a655753562a798e3d5ec7d603e7">ARR_TOLD_APART</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_af47ca57cf74474ff6062828ef5789901.html#af47ca57cf74474ff6062828ef5789901">ARR_TOLD_NONE</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ae0da3e1ebbe8433dcf05f20e409b61aa.html#ae0da3e1ebbe8433dcf05f20e409b61aa">ARR_TOLD_SIDES</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_afaf558c004bf8bdfd0980a5a2a41a43a.html#afaf558c004bf8bdfd0980a5a2a41a43a">arr_tower_node</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ac6ed47cafe61b825a48df2d2596feb8d.html#ac6ed47cafe61b825a48df2d2596feb8d">arr_tower_node_at</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a095a31726d3180b5102140432b84bb31.html#a095a31726d3180b5102140432b84bb31">arr_tower_position</a></td></tr>
@@ -325,26 +322,29 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="ab0b5ebaa7f67cfe5b935393e82292bca" name="ab0b5ebaa7f67cfe5b935393e82292bca"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ab0b5ebaa7f67cfe5b935393e82292bca">&#9670;&#160;</a></span>arr_box()</h2>
+<a id="a29995723202a1b6edba2920a3eb31622" name="a29995723202a1b6edba2920a3eb31622"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a29995723202a1b6edba2920a3eb31622">&#9670;&#160;</a></span>arr_box_pairs()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static void arr_box </td>
+          <td class="memname"><a class="el" href="structArrPair.html">ArrPair</a> * arr_box_pairs </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="structEdge.html">Edge</a> *&#160;</td>
-          <td class="paramname"><em>e</em>, </td>
+          <td class="paramtype">const double(*)&#160;</td>
+          <td class="paramname"><em>box</em>[4], </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>box</em>[4]&#160;</td>
+          <td class="paramtype">uint32_t&#160;</td>
+          <td class="paramname"><em>n</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t *&#160;</td>
+          <td class="paramname"><em>npairs</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -352,12 +352,17 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
+
+<p>Return the pairs of edges whose boxes meet, in the order a sweep over the left ends of the boxes meets them. </p>
+<p >The boxes an edge's box meets follow it in the sweep until the left end of one passes its right end, and none after that can. The pairs are read once for the whole arrangement: <a class="el" href="geo__arrange_8c_a38c8c6e1b5db0f415d85fb0456e96182.html#a38c8c6e1b5db0f415d85fb0456e96182" title="Replace the segments running along each other by the stretches they share, each weighted by the segme...">arr_merge_overlaps</a> reads the segments among them that run along each other, and <a class="el" href="geo__arrange_8c_a89b04716fd2684878e2f0099c688af93.html#a89b04716fd2684878e2f0099c688af93" title="Node every pair of edges whose boxes meet (arr_box_pairs)">arr_node_all</a> the meetings of all of them (<a class="el" href="geo__arrange_8c_a251ed019243c6c8bf8731aad00fd9e07.html#a251ed019243c6c8bf8731aad00fd9e07" title="Return the pairs of merged edges whose boxes meet, read off the pairs of the edges they come from.">arr_mapped_pairs</a>) </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">box</td><td>The box of every edge (<a class="el" href="geo__arrange_8c_ab33a28f985f9711205e65cfab07f1426.html#ab33a28f985f9711205e65cfab07f1426">arr_box</a>) </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">n</td><td>Number of edges </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">npairs</td><td>Number of pairs </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>

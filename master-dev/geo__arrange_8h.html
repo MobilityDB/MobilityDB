@@ -76,6 +76,7 @@ $(function() {
 <div class="header">
   <div class="summary">
 <a href="#nested-classes">Data Structures</a> &#124;
+<a href="#define-members">Macros</a> &#124;
 <a href="#enum-members">Enumerations</a> &#124;
 <a href="#func-members">Functions</a>  </div>
   <div class="headertitle"><div class="title">geo_arrange.h File Reference</div></div>
@@ -100,6 +101,18 @@ Data Structures</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structArrangePiece.html">ArrangePiece</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A piece of a ring an arrangement answers, in the direction it is walked: a segment from its start to its end, or an arc through its start, a middle and its end.  <a href="structArrangePiece.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structArrPair.html">ArrPair</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A pair of edges whose boxes meet (<a class="el" href="geo__arrange_8h_a29995723202a1b6edba2920a3eb31622.html#a29995723202a1b6edba2920a3eb31622" title="Return the pairs of edges whose boxes meet, in the order a sweep over the left ends of the boxes meet...">arr_box_pairs</a>)  <a href="structArrPair.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="define-members" name="define-members"></a>
+Macros</h2></td></tr>
+<tr class="memitem:a5d512a655753562a798e3d5ec7d603e7"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="geo__arrange_8h_a5d512a655753562a798e3d5ec7d603e7.html#a5d512a655753562a798e3d5ec7d603e7">ARR_TOLD_APART</a>&#160;&#160;&#160;1   /* Both <a class="el" href="tgeogpoint__covers__test_8c_ad82f89cfa83873e93ae81f4586717e01.html#ad82f89cfa83873e93ae81f4586717e01">ends</a> strictly on <a class="el" href="geo__sortkey__test_8c_ae7e25192176ec559e6add9db29e3a5ec.html#ae7e25192176ec559e6add9db29e3a5ec">one</a> side */</td></tr>
+<tr class="separator:a5d512a655753562a798e3d5ec7d603e7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af47ca57cf74474ff6062828ef5789901"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="geo__arrange_8h_af47ca57cf74474ff6062828ef5789901.html#af47ca57cf74474ff6062828ef5789901">ARR_TOLD_NONE</a>&#160;&#160;&#160;0   /* Not told */</td></tr>
+<tr class="separator:af47ca57cf74474ff6062828ef5789901"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae0da3e1ebbe8433dcf05f20e409b61aa"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="geo__arrange_8h_ae0da3e1ebbe8433dcf05f20e409b61aa.html#ae0da3e1ebbe8433dcf05f20e409b61aa">ARR_TOLD_SIDES</a>&#160;&#160;&#160;2   /* Not both strictly on <a class="el" href="geo__sortkey__test_8c_ae7e25192176ec559e6add9db29e3a5ec.html#ae7e25192176ec559e6add9db29e3a5ec">one</a> side */</td></tr>
+<tr class="separator:ae0da3e1ebbe8433dcf05f20e409b61aa"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="enum-members" name="enum-members"></a>
 Enumerations</h2></td></tr>
@@ -120,6 +133,11 @@ Enumerations</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:ab33a28f985f9711205e65cfab07f1426"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="geo__arrange_8h_ab33a28f985f9711205e65cfab07f1426.html#ab33a28f985f9711205e65cfab07f1426">arr_box</a> (const <a class="el" href="structEdge.html">Edge</a> *e, double <a class="el" href="geodetic__box__measure__test_8c_a50ac7e74ab265077db7aaa9926cfa65d.html#a50ac7e74ab265077db7aaa9926cfa65d">box</a>[4])</td></tr>
+<tr class="separator:ab33a28f985f9711205e65cfab07f1426"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a29995723202a1b6edba2920a3eb31622"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structArrPair.html">ArrPair</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="geo__arrange_8h_a29995723202a1b6edba2920a3eb31622.html#a29995723202a1b6edba2920a3eb31622">arr_box_pairs</a> (const double(*<a class="el" href="geodetic__box__measure__test_8c_a50ac7e74ab265077db7aaa9926cfa65d.html#a50ac7e74ab265077db7aaa9926cfa65d">box</a>)[4], uint32_t <a class="el" href="trgeo__distwalk__degen__unit_8c_a76f11d9a0a47b94f72c2d0e77fb32240.html#a76f11d9a0a47b94f72c2d0e77fb32240">n</a>, uint32_t *npairs)</td></tr>
+<tr class="memdesc:a29995723202a1b6edba2920a3eb31622"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the pairs of edges whose boxes meet, in the order a sweep over the left ends of the boxes meets them.  <a href="geo__arrange_8h_a29995723202a1b6edba2920a3eb31622.html#a29995723202a1b6edba2920a3eb31622">More...</a><br /></td></tr>
+<tr class="separator:a29995723202a1b6edba2920a3eb31622"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2337de77284b81c1926c9764739122f5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="geo__arrange_8h_a2337de77284b81c1926c9764739122f5.html#a2337de77284b81c1926c9764739122f5">arr_circle</a> (const <a class="el" href="structEdge.html">Edge</a> *arc, <a class="el" href="structIval.html">Ival</a> *cx, <a class="el" href="structIval.html">Ival</a> *cy, <a class="el" href="structIval.html">Ival</a> *r2)</td></tr>
 <tr class="memdesc:a2337de77284b81c1926c9764739122f5"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> the centre and the square of the radius of the circle of an arc, as intervals holding them.  <a href="geo__arrange_8h_a2337de77284b81c1926c9764739122f5.html#a2337de77284b81c1926c9764739122f5">More...</a><br /></td></tr>
 <tr class="separator:a2337de77284b81c1926c9764739122f5"><td class="memSeparator" colspan="2">&#160;</td></tr>
