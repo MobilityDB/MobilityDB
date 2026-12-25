@@ -53,6 +53,7 @@
 #include "temporal/temporal.h"
 #include "temporal/temporal_restrict.h"
 #include "temporal/temporal_rtree.h"
+#include "temporal/type_util.h"
 #include "geo/geo_funcs.h"
 #include "geo/tgeo_spatialrels.h"
 #include "geo/tgeo.h"
@@ -579,16 +580,6 @@ intervals_from_arcs(const POINT2D *a, const POINT2D *b, Edge **edges,
     }
   }
   return;
-}
-
-/**
- * @brief Comparison function for sorting float8 values
- */
-static int
-float8_qsort_cmp(const void *a1, const void *a2)
-{
-  double diff = *(const double *)a1 - *(const double *)a2;
-  return (diff > 0) - (diff < 0);
 }
 
 /**
@@ -1433,16 +1424,6 @@ arc_stretch_on_lines(const Edge *arc, double mx, double my, Edge **edges,
 }
 
 /**
- * @brief Order two parameters along an arc
- */
-static int
-arc_cut_cmp(const void *a, const void *b)
-{
-  double x = *(const double *) a, y = *(const double *) b;
-  return (x < y) ? -1 : ((x > y) ? 1 : 0);
-}
-
-/**
  * @brief Compute the parameter intervals of one ARC lying inside a geometry
  * @details The straight kernels solve a segment against each edge and answer
  * in the SEGMENT's parameter. An arc is walked by its angle instead, so its
@@ -1527,7 +1508,7 @@ intervals_from_arc_subject(const Edge *arc, Edge **edges, int nedges,
         meets[nmeets++] = t;
     }
   }
-  qsort(cuts, ncuts, sizeof(double), arc_cut_cmp);
+  qsort(cuts, ncuts, sizeof(double), float8_qsort_cmp);
 
   /* A stretch between two consecutive crossings lies wholly inside or wholly
    * outside, so its midpoint answers for all of it */
@@ -2231,8 +2212,10 @@ static bool
 arc_within_closure(const Edge *e, Edge **aedges, int na, bool has_area)
 {
   const int nsamp = 16;
-  double sweep = e->ccw ? angle_normalize(e->theta1 - e->theta0) :
-    - angle_normalize(e->theta0 - e->theta1);
+  /* The turn, signed by the sense the arc is traversed (#arc_span_sweep) */
+  double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
+  if (! e->ccw)
+    sweep = -sweep;
   for (int k = 1; k < nsamp; k++)
   {
     double phi = e->theta0 + sweep * ((double) k / nsamp);

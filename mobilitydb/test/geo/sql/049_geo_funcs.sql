@@ -143,6 +143,22 @@ SELECT ST_AsText(g), want FROM (VALUES
 ) t(g, want)
 WHERE isSimple(g) <> want;
 
+-- A closed member of a multi-curve has no ends, so another member ending
+-- on it, at the point where it closes as at any other, makes the two not
+-- simple, with arcs as with straight members; two open members meeting at
+-- ends of both are simple
+SELECT ST_AsText(g), want FROM (VALUES
+  (geometry 'MULTICURVE(CIRCULARSTRING(0 0,1 1,2 0,1 -1,0 0),(0 0,-1 0))', false),
+  (geometry 'MULTICURVE((-1 0,0 0),CIRCULARSTRING(0 0,1 1,2 0,1 -1,0 0))', false),
+  (geometry 'MULTICURVE(COMPOUNDCURVE(CIRCULARSTRING(0 0,1 1,2 0),(2 0,0 0)),(0 0,-1 0))', false),
+  (geometry 'MULTICURVE((0 0,-1 0),COMPOUNDCURVE(CIRCULARSTRING(0 0,1 1,2 0),(2 0,0 0)))', false),
+  (geometry 'MULTICURVE((0 0,1 1,2 0,0 0),(0 0,-1 0))', false),
+  (geometry 'MULTICURVE(CIRCULARSTRING(0 0,1 1,2 0,1 -1,0 0),(-1 0,-2 0))', true),
+  (geometry 'MULTICURVE(CIRCULARSTRING(0 0,1 1,2 0),(0 0,-1 0))', true),
+  (geometry 'MULTICURVE((0 0,-1 0),CIRCULARSTRING(0 0,1 1,2 0))', true)
+) t(g, want)
+WHERE isSimple(g) <> want;
+
 -------------------------------------------------------------------------------
 -- buffer
 -- A buffer is bounded by the offsets of the geometry and by the joins and caps
@@ -1376,6 +1392,14 @@ SELECT covers(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
 -- polygon's
 SELECT relate(geometry 'Polygon((0.5 1e-6,1.5 1e-6,1.5 1,0.5 1,0.5 1e-6))',
   geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-6,2 0),(2 0,0 0)))');
+-- The unit circle in three arcs, its first point 3e-16 above the axis, is
+-- equal to itself and to the same arcs started one arc later: the second arc
+-- runs from above the line through the centre to below it, and its end lies
+-- at the last parameter of the arc
+SELECT relate(geometry 'Curvepolygon(Circularstring(1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16))',
+  geometry 'Curvepolygon(Circularstring(1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16))'),
+  contains(geometry 'Curvepolygon(Circularstring(1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16))',
+  geometry 'Curvepolygon(Circularstring(-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385))');
 -- A rectangle across an arc whose height over its chord, 1e-9, lies far below
 -- the unit in the last place of the centre of its circle meets it, the arc as
 -- a curve polygon and as a line, and the rectangle the next double above the
