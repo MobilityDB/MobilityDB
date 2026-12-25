@@ -2099,12 +2099,20 @@ arcsegm_intersect(double ax, double ay, double rx, double ry, const Edge *e,
  * arc's span
  * @details An arc is walked by its ANGLE, so the parameter of a point is how
  * far its direction from the centre has turned from the arc's start, over how
- * far the arc turns in all. The turn is read in the arc's own sense, so a
- * clockwise arc grows its parameter clockwise
+ * far the arc turns in all (#arc_span_sweep, #arc_span_offset). The turn is
+ * read in the arc's own sense, so a clockwise arc grows its parameter
+ * clockwise. It is the inverse of #arc_parameter_point. The ends of the arc
+ * are input vertices: compared exactly, they answer 0 and 1 whatever angles
+ * the arc holds, and a closed arc, whose ends are one point, reads its start
+ * as 0
  */
 static inline double
 arc_point_parameter(const Edge *e, double x, double y)
 {
+  if (x == e->x1 && y == e->y1)
+    return 0.0;
+  if (x == e->x2 && y == e->y2)
+    return 1.0;
   double phi = atan2(y - e->cy, x - e->cx);
   double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
   if (sweep < MEOS_GEOM_TOLERANCE)
