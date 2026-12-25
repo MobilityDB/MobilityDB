@@ -424,6 +424,24 @@ arc_turns_ccw(const Edge *e)
   return e->centred ? e->ccw : arc_chord_side(e) < 0;
 }
 
+/**
+ * @brief Return the side of its chord from its start to its end an arc of
+ * doubles bulges to, decided exactly: 1 on the left, -1 on the right
+ * @details As #arc_chord_side reads it for an arc edge: an arc given by three
+ * points bulges to the side its middle stands on (#cross_product_sign), and
+ * a half circle, which runs counterclockwise, to the right of its chord
+ * @param[in] arc Arc: a half circle, or three points; 0 where these lie on
+ * one line
+ */
+static inline int
+exact_arc_chord_side(const ExactArc *arc)
+{
+  if (arc->half)
+    return -1;
+  return cross_product_sign(arc->s[0], arc->s[1], arc->e[0], arc->e[1],
+    arc->s[0], arc->s[1], arc->m[0], arc->m[1]);
+}
+
 /*****************************************************************************/
 
 extern LWGEOM *meos_oriented_envelope(const LWGEOM *geom);
