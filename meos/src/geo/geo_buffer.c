@@ -10821,6 +10821,19 @@ typedef struct
   double p[3][2];
 } BufferWalkElem;
 
+/* The sense an arc element of a walk turns in, decided exactly: 1
+ * counterclockwise, -1 clockwise; a half circle turns the way it is
+ * given, and an arc of three points the way its middle stands from its
+ * chord (#cross_product_sign), as #arc_turns_ccw reads an arc edge */
+static inline int
+buffer_walk_arc_sense(const BufferWalkElem *e)
+{
+  if (e->half)
+    return e->half;
+  return cross_product_sign(e->p[0][0], e->p[0][1], e->p[1][0], e->p[1][1],
+    e->p[0][0], e->p[0][1], e->p[2][0], e->p[2][1]);
+}
+
 /*
  * Append the elements of a line, a circular string or a compound curve to
  * the walk of a curve, a point repeating the one before it dropped: a whole
@@ -10988,9 +11001,7 @@ buffer_round_curve_offsets(const BufferWalkElem *w, uint32_t m,
       continue;
     }
     /* The right of an arc running counterclockwise lies outside it */
-    bool ccw = w[k].half ? w[k].half > 0 :
-      cross_product_sign(a[0], a[1], mid[0], mid[1], a[0], a[1], b[0],
-        b[1]) > 0;
+    bool ccw = buffer_walk_arc_sense(&w[k]) > 0;
     int side = ccw ? 1 : -1;
     /* The input arc and its circle in doubles (#exact_arc_bound), which
      * the ends of its offset read */
@@ -11179,16 +11190,14 @@ buffer_arc_strip_offsets(const BufferWalkElem *w, double radius, bool sa,
   bool sb, TangentPoint *tps, ExactArc *arcs, uint32_t *ntp,
   MeosArray *edges)
 {
-  const double *a = w->p[0], *mid = w->p[1], *b = w->p[2];
+  const double *a = w->p[0], *mid = w->p[1];
   ExactArc *ea = &arcs[*ntp / 2];
   buffer_walk_arc(w, ea);
   if (ea->err < 0.0)
     return false;
   /* The right of an arc running counterclockwise lies outside it, and
    * running on past its end is running counterclockwise */
-  bool ccw = w->half ? w->half > 0 :
-    cross_product_sign(a[0], a[1], mid[0], mid[1], a[0], a[1], b[0],
-      b[1]) > 0;
+  bool ccw = buffer_walk_arc_sense(w) > 0;
   /* R and the distance told apart by more than the bound on the circle */
   double margin = ea->err + 0x1p-50 * (ea->r + radius);
   if (radius - ea->r > margin)
@@ -11392,14 +11401,9 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
     circ[k].cy = ea.cy;
     double ex = ea.cx + ea.r, ey = ea.cy;
     const double *a = w[k].p[0], *b = w[k].p[2];
-    int within;
-    if (w[k].half)
-      /* A half circle on its diameter from a to b, counterclockwise for 1,
-       * holds the points to the right of a -> b */
-      within = - w[k].half;
-    else
-      within = cross_product_sign(a[0], a[1], b[0], b[1], a[0], a[1],
-        w[k].p[1][0], w[k].p[1][1]);
+    /* An arc turning counterclockwise holds the points to the right of
+     * a -> b (#buffer_walk_arc_sense) */
+    int within = - buffer_walk_arc_sense(&w[k]);
     double dx = b[0] - a[0], dy = b[1] - a[1];
     double crs = dx * (ey - a[1]) - dy * (ex - a[0]);
     double bound = 2.0 * ea.err * (fabs(dx) + fabs(dy)) +
@@ -11441,9 +11445,7 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
   {
     /* An arc turns counterclockwise where it runs so */
     const BufferWalkElem *e = &w[best];
-    result = e->half ? e->half :
-      cross_product_sign(e->p[0][0], e->p[0][1], e->p[1][0], e->p[1][1],
-        e->p[0][0], e->p[0][1], e->p[2][0], e->p[2][1]);
+    result = buffer_walk_arc_sense(e);
   }
   else
   {
@@ -11488,15 +11490,12 @@ buffer_curve_ring_sense(const BufferWalkElem *w, uint32_t n)
     if (! w[k].arc)
       continue;
     /* A half circle turns the way it is given, its middle no double */
-    int s = w[k].half;
-    if (! s)
+    if (! w[k].half)
     {
       POINT4D q = {w[k].p[1][0], w[k].p[1][1], 0.0, 0.0};
       ptarray_append_point(pa, &q, LW_TRUE);
-      s = cross_product_sign(w[k].p[0][0], w[k].p[0][1], w[k].p[1][0],
-        w[k].p[1][1], w[k].p[0][0], w[k].p[0][1], w[k].p[2][0],
-        w[k].p[2][1]);
     }
+    int s = buffer_walk_arc_sense(&w[k]);
     if (arcs == 0)
       arcs = s;
     else if (s != arcs)
