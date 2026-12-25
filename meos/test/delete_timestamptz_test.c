@@ -126,11 +126,11 @@ main(void)
             TIMES[j], VALUES[i], c, r1 ? r1 : "NULL", r2 ? r2 : "NULL");
           failures++;
         }
-        free(r1); free(r2); free(d1); free(d2);
+        meos_free(r1); meos_free(r2); meos_free(d1); meos_free(d2);
       }
-      free(s);
+      meos_free(s);
     }
-    free(temp);
+    meos_free(temp);
   }
 
   int nstated = (int) (sizeof(STATED) / sizeof(STATED[0]));
@@ -148,7 +148,7 @@ main(void)
         STATED[i].expected);
       failures++;
     }
-    free(r); free(d); free(temp);
+    meos_free(r); meos_free(d); meos_free(temp);
   }
 
   meos_finalize();

@@ -241,9 +241,9 @@ test_stbox_join(IndexSearchOp op, const char *opname, int count1, int count2,
 
   meos_array_destroy(result);
   for (int i = 0; i < count1; i++)
-    free(boxes1[i]);
+    meos_free(boxes1[i]);
   for (int j = 0; j < count2; j++)
-    free(boxes2[j]);
+    meos_free(boxes2[j]);
   free(boxes1); free(boxes2); free(expected); free(found);
   rtree_free(rtree1); rtree_free(rtree2);
   return;
@@ -302,7 +302,7 @@ test_degenerate(void)
     rtree_join(filled, later, INDEX_OVERLAPS, result) == 0);
 
   meos_array_destroy(result);
-  free(box); free(farbox); free(nearbox); free(laterbox);
+  meos_free(box); meos_free(farbox); meos_free(nearbox); meos_free(laterbox);
   rtree_free(empty1); rtree_free(empty2); rtree_free(filled);
   rtree_free(far); rtree_free(near); rtree_free(later);
   return;

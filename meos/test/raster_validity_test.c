@@ -215,7 +215,7 @@ int main(void)
   printf("raster_value_series(one period shared): %s, errno %d\n",
     shared_res ? "a value" : "NULL", meos_errno());
   assert(shared_res != NULL && meos_errno() == 0);
-  free(shared_res); free(late); free(early);
+  meos_free(shared_res); meos_free(late); meos_free(early);
 
   /* Two rasters of one footprint valid over one period are one tile given
    * twice: read together where they read one value, refused where they read
@@ -233,7 +233,7 @@ int main(void)
   printf("raster_value_series(one tile given twice, one value): %s, errno %d\n",
     same_res ? "a value" : "NULL", meos_errno());
   assert(same_res != NULL && meos_errno() == 0);
-  free(same_res);
+  meos_free(same_res);
   refused("raster_value_series(one tile given twice, two values)",
     raster_value_series(geom, differ, shared, 2, 1) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
@@ -252,33 +252,33 @@ int main(void)
   printf("raster_tile_value_series(one tile given twice, one value): %s, "
     "errno %d\n", rqsame_res ? "a value" : "NULL", meos_errno());
   assert(rqsame_res != NULL && meos_errno() == 0);
-  free(rqsame_res);
+  meos_free(rqsame_res);
   refused("raster_tile_value_series(one tile given twice, two values)",
     raster_tile_value_series(geom, rqdiffer, shared, 2) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
   refused("eraster_tile_value_series(one tile given twice, two values)",
     eraster_tile_value_series(geom, rqdiffer, shared, 2, vspan) == -1,
     MEOS_ERR_INVALID_ARG_VALUE);
-  free(rq1); free(r9); free(r7b); free(r7);
+  meos_free(rq1); meos_free(r9); meos_free(r7b); meos_free(r7);
 
   /* A temporal geometry point is read with no error left behind */
   Temporal *res = raster_value(geom, rast, 1, false, "nearest");
   printf("raster_value(tgeompoint): %s, errno %d\n", res ? "a value" : "NULL",
     meos_errno());
   assert(meos_errno() == 0);
-  free(res);
+  meos_free(res);
   res = raster_tile_value(geom, rq);
   printf("raster_tile_value(tgeompoint): %s, errno %d\n",
     res ? "a value" : "NULL", meos_errno());
   assert(res != NULL && meos_errno() == 0);
-  free(res);
+  meos_free(res);
   res = raster_value_series(geom, rasts, spans, 1, 1);
   printf("raster_value_series(tgeompoint): %s, errno %d\n",
     res ? "a value" : "NULL", meos_errno());
   assert(res != NULL && meos_errno() == 0);
-  free(res);
-  free(period);
-  free(tiles); free(ttiles); free(rq); free(vspan); free(rast); free(geog); free(geom);
+  meos_free(res);
+  meos_free(period);
+  meos_free(tiles); meos_free(ttiles); meos_free(rq); meos_free(vspan); meos_free(rast); meos_free(geog); meos_free(geom);
 
   /* Finalize MEOS */
   meos_finalize();

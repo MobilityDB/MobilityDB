@@ -186,7 +186,8 @@ meos_errno_reset(void)
 /*****************************************************************************/
 
 /**
- * @brief Global variable that keeps the error handler function
+ * @brief Global variable that keeps the error handler function, NULL being
+ * #default_error_handler
  */
 static error_handler_fn MEOS_ERROR_HANDLER = NULL;
 
@@ -224,16 +225,19 @@ error_handler_errno(int errlevel, int errcode, const char *errmsg)
 /**
  * @ingroup meos_setup
  * @brief Initialize error handler function
+ * @details The handler stays installed until a program installs another:
+ * #meos_initialize() keeps it, so a program installs its handler before or
+ * after #meos_initialize(), and a NULL handler is #default_error_handler
  */
 void
 meos_initialize_error_handler(error_handler_fn err_handler)
 {
   /* Publish with release semantics so a thread that acquire-loads the handler
-   * (in meos_error) sees a fully-published value. meos_initialize() installs
-   * the default handler, and a program then installs its own once, with
-   * meos_initialize_noexit_error_handler() or this function, before its
-   * threads start; each thread initializes its collation, and its time zone
-   * only when it names one, see doc/specs/meos-caches.md */
+   * (in meos_error) sees a fully-published value. A program installs its
+   * handler once, with meos_initialize_noexit_error_handler() or this
+   * function, before its threads start; each thread initializes its
+   * collation, and its time zone only when it names one, see
+   * doc/specs/meos-caches.md */
   __atomic_store_n(&MEOS_ERROR_HANDLER,
     err_handler ? err_handler : &default_error_handler, __ATOMIC_RELEASE);
   return;

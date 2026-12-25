@@ -136,8 +136,8 @@ int main(void)
     "[88@2001-01-03, 44@2001-01-05]", joined_out);
   assert(joined_out[0] == '[');
 
-  free(seq1); free(seq2); free(ss1); free(ss2);
-  free(join1); free(join2); free(joined); free(joined_out);
+  meos_free(seq1); meos_free(seq2); meos_free(ss1); meos_free(ss2);
+  meos_free(join1); meos_free(join2); meos_free(joined); meos_free(joined_out);
 
   /* Merging compatible values still succeeds after the reported conflicts */
   Temporal *ok1 = tfloat_in("{77@2001-01-01}");
@@ -164,10 +164,10 @@ int main(void)
     "{77@2001-01-01}", "{77@2001-01-01}", sameres_out);
   assert(strcmp(sameres_out, "77@2001-01-01 00:00:00+00") == 0);
 
-  free(conflict1); free(conflict2);
-  free(point1); free(point2);
-  free(ok1); free(ok2); free(merged); free(merged_out);
-  free(same1); free(same2); free(sameres); free(sameres_out);
+  meos_free(conflict1); meos_free(conflict2);
+  meos_free(point1); meos_free(point2);
+  meos_free(ok1); meos_free(ok2); meos_free(merged); meos_free(merged_out);
+  meos_free(same1); meos_free(same2); meos_free(sameres); meos_free(sameres_out);
 
   /* Finalize MEOS */
   meos_finalize();

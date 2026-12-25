@@ -255,7 +255,7 @@ int main(int argc, char **argv)
 
       GSERIALIZED *gs = geompoint_make2d(4326, rec.Longitude, rec.Latitude);
       inst = tpointinst_make(gs, rec.T);
-      free(gs);
+      meos_free(gs);
 
       if (trips[j].free_inst == 0)
       {
@@ -265,7 +265,7 @@ int main(int argc, char **argv)
         {
           fprintf(stderr, "\nMMSI: %lld, there is no more memory to expand the trip\n",
             trips[j].MMSI);
-          free(inst);
+          meos_free(inst);
           fclose(file);
           goto cleanup;
         }
@@ -277,7 +277,7 @@ int main(int argc, char **argv)
         trips[j].inst[trips[j].n_inst - 1] : NULL;
       if (last && last->t == inst->t)
       {
-        free(inst);
+        meos_free(inst);
       }
       else
       {
@@ -348,7 +348,7 @@ int main(int argc, char **argv)
 
     /* Free instants and the array after building the sequence */
     for (j = 0; j < trips[i].n_inst; j++)
-      free(trips[i].inst[j]);
+      meos_free(trips[i].inst[j]);
     free(trips[i].inst);
     trips[i].inst = NULL; trips[i].n_inst = trips[i].free_inst = 0;
 
@@ -361,8 +361,8 @@ int main(int argc, char **argv)
     char *ewkt = traj ? geo_as_ewkt(traj, 10, &size_out) : NULL;
     if (fout)
       fprintf(fout, "%lld,\"%s\"\n", trips[i].MMSI, ewkt ? ewkt : "");
-    if (ewkt) free(ewkt);
-    if (traj) free(traj);
+    if (ewkt) meos_free(ewkt);
+    if (traj) meos_free(traj);
 
     /* If drop mode and removed CSV is open, write removed points (we compare the timestamps not present in cleaned) */
     int removed_count = 0;
@@ -380,15 +380,15 @@ int main(int argc, char **argv)
         while (icln < ncln)
         {
           TInstant *icpeek = temporal_instant_n((const Temporal *) cseq, icln + 1);
-          if (icpeek->t < tr) { free(icpeek); icln++; continue; }
+          if (icpeek->t < tr) { meos_free(icpeek); icln++; continue; }
           /* icpeek->t >= tr */
           if (icpeek->t == tr)
           {
             /* kept */
-            free(icpeek); free(ir); iraw++; icln++; goto next_raw;
+            meos_free(icpeek); meos_free(ir); iraw++; icln++; goto next_raw;
           }
           /* icpeek->t > tr -> removed */
-          free(icpeek);
+          meos_free(icpeek);
           break;
         }
         {
@@ -405,9 +405,9 @@ int main(int argc, char **argv)
             if (p && q && q > p) sscanf(p+1, "%lf %lf", &lon, &lat);
           }
           fprintf(fremoved, "%lld,%s,%.10f,%.10f\n", trips[i].MMSI, ts ? ts : "", lon, lat);
-          if (ts) free(ts);
-          if (wkt) free(wkt);
-          free(ir); iraw++;
+          if (ts) meos_free(ts);
+          if (wkt) meos_free(wkt);
+          meos_free(ir); iraw++;
           removed_count++;
         }
 next_raw:
@@ -415,8 +415,8 @@ next_raw:
       }
     }
 
-    if (clean) free(clean);
-    if (seq) free(seq);
+    if (clean) meos_free(clean);
+    if (seq) meos_free(seq);
     if (to_drop)
       printf("MMSI %lld cleaned (removed=%d).\n", trips[i].MMSI, removed_count);
     else
@@ -436,7 +436,7 @@ cleanup:
     if (trips[i].inst)
     {
       for (j = 0; j < trips[i].n_inst; j++)
-        free(trips[i].inst[j]);
+        meos_free(trips[i].inst[j]);
       free(trips[i].inst);
     }
   }

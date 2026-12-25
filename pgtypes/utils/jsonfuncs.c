@@ -34,6 +34,7 @@
 
 #include <pgtypes.h>
 #include "meos_error.h"
+#include "base/meos_ensure.h"
 
 extern int GetDatabaseEncoding(void);
 
@@ -378,11 +379,8 @@ Jsonb *
 jsonb_copy(const Jsonb *jb)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return NULL;
-  }
   return pg_jsonb_copy(jb);
 }
 #endif /* MEOS */
@@ -408,11 +406,8 @@ int
 jsonb_mem_size(const Jsonb *jb)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return INT_MAX;
-  }
   return (int) VARSIZE(jb);
 }
 #endif /* MEOS */
@@ -1818,21 +1813,12 @@ text **
 json_each(const text *js, text ***values, int *count)
 {
   /* Ensure the validity of the arguments */
-  if (! js)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(js))
     return NULL;
-  }
-  if (! values)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(values))
     return NULL;
-  }
-  if (! count)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(count))
     return NULL;
-  }
   return each_worker(js, values, count, false);
 }
 #endif /* MEOS */
@@ -1855,21 +1841,12 @@ text **
 json_each_text(const text *js, text ***values, int *count)
 {
   /* Ensure the validity of the arguments */
-  if (! js)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(js))
     return NULL;
-  }
-  if (! values)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(values))
     return NULL;
-  }
-  if (! count)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(count))
     return NULL;
-  }
   return each_worker(js, values, count, true);
 }
 #endif /* MEOS */
@@ -2199,21 +2176,12 @@ text **
 jsonb_each(const Jsonb *jb, Jsonb ***values, int *count)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return NULL;
-  }
-  if (! values)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(values))
     return NULL;
-  }
-  if (! count)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(count))
     return NULL;
-  }
   return each_worker_jsonb(jb, (void ***) values, count, "jsonb_each", false);
 }
 #endif /* MEOS */
@@ -2237,21 +2205,12 @@ text **
 jsonb_each_text(const Jsonb *jb, text ***values, int *count)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return NULL;
-  }
-  if (! values)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(values))
     return NULL;
-  }
-  if (! count)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(count))
     return NULL;
-  }
   return each_worker_jsonb(jb, (void ***) values, count, "jsonb_each_text",
     true);
 }

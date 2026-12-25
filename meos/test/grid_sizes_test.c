@@ -105,7 +105,7 @@ check_tiles(const char *what, const STBox *box, double x, double y, double z,
   STBox *t1 = stbox_space_tiles(box, x, y, z, orig, true, &n1);
   STBox *t2 = stbox_space_tiles(box, x, yfull, zfull, orig, true, &n2);
   check(what, meos_errno() == 0 && same_boxes(t1, n1, t2, n2));
-  free(t1); free(t2);
+  meos_free(t1); meos_free(t2);
 }
 
 /* The boxes of a temporal point with the sizes given against the full form */
@@ -117,7 +117,7 @@ check_boxes(const char *what, const Temporal *temp, double x, double y,
   STBox *b1 = tgeo_space_boxes(temp, x, y, z, orig, true, true, &n1);
   STBox *b2 = tgeo_space_boxes(temp, x, yfull, zfull, orig, true, true, &n2);
   check(what, meos_errno() == 0 && same_boxes(b1, n1, b2, n2));
-  free(b1); free(b2);
+  meos_free(b1); meos_free(b2);
 }
 
 /* The fragments of a temporal point with the sizes given against the full
@@ -132,10 +132,10 @@ check_split(const char *what, const Temporal *temp, double x, double y,
     NULL, &n2);
   check(what, meos_errno() == 0 && same_fragments(f1, n1, f2, n2));
   for (int i = 0; f1 && i < n1; i++)
-    free(f1[i]);
+    meos_free(f1[i]);
   for (int i = 0; f2 && i < n2; i++)
-    free(f2[i]);
-  free(f1); free(f2);
+    meos_free(f2[i]);
+  meos_free(f1); meos_free(f2);
 }
 
 /* The tile of a point with the sizes given against the full form */
@@ -146,7 +146,7 @@ check_tile(const char *what, const GSERIALIZED *pt, double x, double y,
   STBox *t1 = stbox_get_space_tile(pt, x, y, z, orig);
   STBox *t2 = stbox_get_space_tile(pt, x, yfull, zfull, orig);
   check(what, meos_errno() == 0 && t1 && t2 && stbox_eq(t1, t2));
-  free(t1); free(t2);
+  meos_free(t1); meos_free(t2);
 }
 
 /* A call that must be refused with an invalid argument value */
@@ -248,32 +248,32 @@ int main(void)
   tiles = stbox_space_time_tiles(boxt, 5, 0, 0, dur, o3, torig, true, &n);
   check("stbox_space_time_tiles, xsize 5 and 6 hours",
     meos_errno() == 0 && tiles && n > 0);
-  free(tiles);
+  meos_free(tiles);
   tiles = stbox_time_tiles(boxt, dur, torig, true, &n);
   check("stbox_time_tiles, 6 hours", meos_errno() == 0 && tiles && n > 0);
-  free(tiles);
+  meos_free(tiles);
   boxes = tgeo_time_boxes(tpt2, NULL, torig, true, true, &n);
   check("tgeo_time_boxes, no duration",
     boxes == NULL && meos_errno() == MEOS_ERR_INVALID_ARG);
   boxes = tgeo_time_boxes(tpt2, dur, torig, true, true, &n);
   check("tgeo_time_boxes, 6 hours", meos_errno() == 0 && boxes && n > 0);
-  free(boxes);
+  meos_free(boxes);
   boxes = tgeo_space_time_boxes(tpt2, 5, 0, 0, dur, o3, torig, true, true,
     &n);
   check("tgeo_space_time_boxes, xsize 5 and 6 hours",
     meos_errno() == 0 && boxes && n > 0);
-  free(boxes);
+  meos_free(boxes);
   frags = tgeo_space_time_split(tpt2, 5, 0, 0, dur, o3, torig, true, true,
     NULL, NULL, &n);
   check("tgeo_space_time_split, xsize 5 and 6 hours",
     meos_errno() == 0 && frags && n > 0);
   for (int i = 0; frags && i < n; i++)
-    free(frags[i]);
-  free(frags);
-  free(boxt); free(dur);
+    meos_free(frags[i]);
+  meos_free(frags);
+  meos_free(boxt); meos_free(dur);
 
-  free(box2); free(box3); free(tpt2); free(tpt3);
-  free(pt2); free(pt3); free(o2); free(o3);
+  meos_free(box2); meos_free(box3); meos_free(tpt2); meos_free(tpt3);
+  meos_free(pt2); meos_free(pt3); meos_free(o2); meos_free(o3);
   meos_finalize();
 
   printf("%d check(s) failed\n", failures);

@@ -80,7 +80,7 @@ check(const char *what, Temporal *result, const char *expected)
     printf("FAILED: %s: %s, expected %s\n", what, out ? out : "NULL", expected);
   else
     printf("OK: %s: %s\n", what, out);
-  free(out); free(result);
+  meos_free(out); meos_free(result);
   return failed;
 }
 
@@ -101,9 +101,9 @@ main(void)
     failures += check(what, temporal_delete_tstzspan(ss, s,
       DELETES[i].connect), DELETES[i].expected);
     count++;
-    free(s);
+    meos_free(s);
   }
-  free(ss);
+  meos_free(ss);
 
   meos_finalize();
   printf("seqset_modif_free_test: %d cases, %d failed\n", count, failures);

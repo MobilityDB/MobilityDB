@@ -113,13 +113,13 @@ main(int argc, char **argv)
     if (! gs1 || ! gs2)
     {
       printf("PARSE-ERROR\n");
-      if (gs1) free(gs1);
-      if (gs2) free(gs2);
+      if (gs1) meos_free(gs1);
+      if (gs2) meos_free(gs2);
       continue;
     }
     char *matrix = geom_relate(gs1, gs2, &size_out);
     bool covered = (matrix != NULL);
-    free(gs1); free(gs2);
+    meos_free(gs1); meos_free(gs2);
 
     if (! expected)
       printf("%s\n", covered ? matrix : "UNSUPPORTED");
@@ -138,9 +138,9 @@ main(int argc, char **argv)
           second);
     }
     if (matrix)
-      free(matrix);
+      meos_free(matrix);
   }
-  free(line);
+  meos_free(line);
   meos_finalize();
   if (checked || uncovered)
   {

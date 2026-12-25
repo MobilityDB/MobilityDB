@@ -96,9 +96,9 @@ disc_cases(double s)
     Temporal *temp = tgeompoint_in(wkt);
     check(cases[i].name, s,
       nad_tgeo_geo(temp, disc, false) == s * cases[i].nad, true);
-    free(temp);
+    meos_free(temp);
   }
-  free(disc);
+  meos_free(disc);
   return;
 }
 
@@ -132,7 +132,7 @@ triangle_cases(void)
   check("triangle touches its vertex", 1, geom_touches(in, a), true);
   check("triangle does not contain its vertex", 1, geom_contains(out, a),
     false);
-  free(in); free(out); free(p); free(a);
+  meos_free(in); meos_free(out); meos_free(p); meos_free(a);
   return;
 }
 

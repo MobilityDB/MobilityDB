@@ -97,11 +97,11 @@ int main(void)
     equal ? "true" : "false");
   assert(equal);
 
-  free(expected);
-  free(result);
-  free(times);
-  free(ints);
-  free(day);
+  meos_free(expected);
+  meos_free(result);
+  meos_free(times);
+  meos_free(ints);
+  meos_free(day);
 
   /* Finalize MEOS */
   meos_finalize();

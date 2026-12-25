@@ -113,6 +113,21 @@ SELECT isSimple(geometry 'Circularstring(0 0,2 2,4 0)') =
 SELECT isSimple(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))') =
   ST_IsSimple(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
 
+-- A multi-curve of straight members is the multi-line it is: two members
+-- crossing just before ends a unit in the last place apart meet beyond their
+-- ends, and are not simple
+SELECT ST_AsText(g), want FROM (VALUES
+  (geometry 'MULTICURVE((1048576.0 1048576.0,1048577.0 1048577.0),(1048575.0000000002 1048576.0,1048577.0000000002 1048577.0))', false),
+  (geometry 'MULTICURVE((1048575.0000000002 1048576.0,1048577.0000000002 1048577.0),(1048576.0 1048576.0,1048577.0 1048577.0))', false),
+  (geometry 'MULTICURVE((1048576.0 1048576.0,1048577.0 1048577.0),(1048574.9999999998 1048576.0,1048576.9999999998 1048577.0))', true),
+  (geometry 'MULTICURVE((1048574.9999999998 1048576.0,1048576.9999999998 1048577.0),(1048576.0 1048576.0,1048577.0 1048577.0))', true),
+  (geometry 'MULTICURVE((1099511627776.0 1099511627776.0,1099511627777.0 1099511627777.0),(1099511627775.0002 1099511627776.0,1099511627777.0002 1099511627777.0))', false),
+  (geometry 'MULTICURVE((1099511627775.0002 1099511627776.0,1099511627777.0002 1099511627777.0),(1099511627776.0 1099511627776.0,1099511627777.0 1099511627777.0))', false),
+  (geometry 'MULTICURVE((1099511627776.0 1099511627776.0,1099511627777.0 1099511627777.0),(1099511627774.9998 1099511627776.0,1099511627776.9998 1099511627777.0))', true),
+  (geometry 'MULTICURVE((1099511627774.9998 1099511627776.0,1099511627776.9998 1099511627777.0),(1099511627776.0 1099511627776.0,1099511627777.0 1099511627777.0))', true)
+) t(g, want)
+WHERE isSimple(g) <> want;
+
 -------------------------------------------------------------------------------
 -- buffer
 -- A buffer is bounded by the offsets of the geometry and by the joins and caps
@@ -347,6 +362,227 @@ SELECT intersects(geometry 'Circularstring(0 2,2 4,4 2)',
     geometry 'Circularstring(0.12061475842818314 1.3159597133486627,0.047407985760133275 2.4328792278762057,0.5857864376269051 3.414213562373095)');
 SELECT intersects(geometry 'Circularstring(0 2000000,2000000 4000000,4000000 2000000)',
   geometry 'Circularstring(0 2000000.0000000002,585786.437626905 3414213.562373095,2000000.0000000002 4000000)');
+-- Each arc against an arc of decimal roundings of points of its circle, at
+-- sizes 2, 2e6, 2e-6 and 2^41: the pairs whose matrix differs from the one
+-- their meetings, placed exactly, give
+SELECT n FROM (VALUES
+  (1, geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)',
+    geometry 'Circularstring(0.0 2.0000000000000004,0.5857864376269051 3.414213562373095,2.0 4.0)', '001FF0102'),
+  (2, geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)',
+    geometry 'Circularstring(0.03038449397558396 2.3472963553338606,0.5857864376269051 3.414213562373095,1.6527036446661394 3.9696155060244163)', '0F1FF0102'),
+  (3, geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)',
+    geometry 'Circularstring(0.2679491924311226 3.0,2.0 4.0,3.7320508075688776 3.0)', '0F1FF0102'),
+  (4, geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)',
+    geometry 'Circularstring(1.0000000000000004 3.7320508075688776,3.0 3.732050807568877,4.0 2.0)', '0F1F00102'),
+  (5, geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)',
+    geometry 'Circularstring(0.12061475842818314 1.3159597133486627,0.047407985760133275 2.4328792278762057,0.5857864376269051 3.414213562373095)', '0F1FF0102'),
+  (6, geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)',
+    geometry 'Circularstring(0.0 2000000.0000000002,585786.437626905 3414213.562373095,2000000.0000000002 4000000.0)', 'FF1FF0102'),
+  (7, geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)',
+    geometry 'Circularstring(30384.49397558393 2347296.3553338605,585786.437626905 3414213.562373095,1652703.6446661395 3969615.506024416)', '0F1FF0102'),
+  (8, geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)',
+    geometry 'Circularstring(267949.19243112253 3000000.0,2000000.0000000002 4000000.0,3732050.8075688775 3000000.0)', 'FF1FF0102'),
+  (9, geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)',
+    geometry 'Circularstring(1000000.0000000005 3732050.8075688775,3000000.0 3732050.807568877,4000000.0 2000000.0)', 'FF1F00102'),
+  (10, geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)',
+    geometry 'Circularstring(120614.75842818315 1315959.7133486627,47407.98576013325 2432879.2278762055,585786.437626905 3414213.562373095)', '0F1FF0102'),
+  (11, geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)',
+    geometry 'Circularstring(0.0 2.0000000000000003e-06,5.85786437626905e-07 3.4142135623730953e-06,2e-06 4e-06)', 'F01FF0102'),
+  (12, geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)',
+    geometry 'Circularstring(3.0384493975583886e-08 2.3472963553338605e-06,5.85786437626905e-07 3.4142135623730953e-06,1.6527036446661393e-06 3.969615506024416e-06)', '0F1FF0102'),
+  (13, geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)',
+    geometry 'Circularstring(2.6794919243112256e-07 2.9999999999999997e-06,2e-06 4e-06,3.7320508075688773e-06 2.9999999999999997e-06)', '0F1FF0102'),
+  (14, geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)',
+    geometry 'Circularstring(1.0000000000000004e-06 3.7320508075688773e-06,3e-06 3.732050807568877e-06,4e-06 2e-06)', 'FF1F00102'),
+  (15, geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)',
+    geometry 'Circularstring(1.2061475842818312e-07 1.3159597133486625e-06,4.7407985760133106e-08 2.4328792278762054e-06,5.85786437626905e-07 3.4142135623730953e-06)', 'FF1FF0102'),
+  (16, geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)',
+    geometry 'Circularstring(0.0 2199023255552.0005,644078999564.2627 3753967511539.7373,2199023255552.0 4398046511104.0)', '001FF0102'),
+  (17, geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)',
+    geometry 'Circularstring(33408104430.244385 2580879636525.805,644078999564.2627 3753967511539.7373,1817166874578.1948 4364638406673.756)', '0F1FF0102'),
+  (18, geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)',
+    geometry 'Circularstring(294613252731.20825 3298534883328.0,2199023255552.0 4398046511104.0,4103433258372.792 3298534883328.0)', '0F1FF0102'),
+  (19, geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)',
+    geometry 'Circularstring(1099511627776.0005 4103433258372.792,3298534883328.0 4103433258372.7915,4398046511104.0 2199023255552.0)', '0F1F00102'),
+  (20, geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)',
+    geometry 'Circularstring(132617329373.18066 1446913006511.6265,52125631592.70557 2674979000024.585,644078999564.2627 3753967511539.7373)', '0F1FF0102')
+) AS t(n, a, b, m)
+WHERE relate(a, b) <> m;
+-- A segment from each end of an arc of decimal roundings of points of the
+-- circle of another, away from its centre, against the area that arc closes
+-- with its chord and against the arc alone: the pairs whose matrix differs
+-- from the one the end, placed exactly, gives
+SELECT n FROM (VALUES
+  (1, geometry 'Linestring(2.0 4.0,2.0 6.0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2.0,2.0 4.0,4.0 2.0),(4.0 2.0,0.0 2.0)))', 'FF1F00212',
+    geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)', 'FF10F0102'),
+  (2, geometry 'Linestring(0.03038449397558396 2.3472963553338606,-1.939231012048832 2.694592710667721)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2.0,2.0 4.0,4.0 2.0),(4.0 2.0,0.0 2.0)))', '1010F0212',
+    geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)', '0F1FF0102'),
+  (3, geometry 'Linestring(1.6527036446661394 3.9696155060244163,1.3054072893322788 5.9392310120488325)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2.0,2.0 4.0,4.0 2.0),(4.0 2.0,0.0 2.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)', 'FF1FF0102'),
+  (4, geometry 'Linestring(0.2679491924311226 3.0,-1.4641016151377548 4.0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2.0,2.0 4.0,4.0 2.0),(4.0 2.0,0.0 2.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)', 'FF1FF0102'),
+  (5, geometry 'Linestring(3.7320508075688776 3.0,5.464101615137755 4.0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2.0,2.0 4.0,4.0 2.0),(4.0 2.0,0.0 2.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)', 'FF1FF0102'),
+  (6, geometry 'Linestring(1.0000000000000004 3.7320508075688776,8.881784197001252e-16 5.464101615137755)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2.0,2.0 4.0,4.0 2.0),(4.0 2.0,0.0 2.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)', 'FF1FF0102'),
+  (7, geometry 'Linestring(0.5857864376269051 3.414213562373095,-0.8284271247461898 4.82842712474619)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2.0,2.0 4.0,4.0 2.0),(4.0 2.0,0.0 2.0)))', '1010F0212',
+    geometry 'Circularstring(0.0 2.0,2.0 4.0,4.0 2.0)', '0F1FF0102'),
+  (8, geometry 'Linestring(2000000.0000000002 4000000.0,2000000.0000000005 6000000.0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0),(4000000.0 2000000.0,0.0 2000000.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)', 'FF1FF0102'),
+  (9, geometry 'Linestring(30384.49397558393 2347296.3553338605,-1939231.0120488321 2694592.710667721)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0),(4000000.0 2000000.0,0.0 2000000.0)))', '1010F0212',
+    geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)', '0F1FF0102'),
+  (10, geometry 'Linestring(1652703.6446661395 3969615.506024416,1305407.289332279 5939231.012048832)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0),(4000000.0 2000000.0,0.0 2000000.0)))', '1010F0212',
+    geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)', '0F1FF0102'),
+  (11, geometry 'Linestring(267949.19243112253 3000000.0,-1464101.615137755 4000000.0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0),(4000000.0 2000000.0,0.0 2000000.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)', 'FF1FF0102'),
+  (12, geometry 'Linestring(3732050.8075688775 3000000.0,5464101.615137755 4000000.0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0),(4000000.0 2000000.0,0.0 2000000.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)', 'FF1FF0102'),
+  (13, geometry 'Linestring(1000000.0000000005 3732050.8075688775,9.313225746154785e-10 5464101.615137755)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0),(4000000.0 2000000.0,0.0 2000000.0)))', '1010F0212',
+    geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)', '0F1FF0102'),
+  (14, geometry 'Linestring(585786.437626905 3414213.562373095,-828427.1247461899 4828427.12474619)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0),(4000000.0 2000000.0,0.0 2000000.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2000000.0,2000000.0 4000000.0,4000000.0 2000000.0)', 'FF1FF0102'),
+  (15, geometry 'Linestring(2e-06 4e-06,2e-06 6e-06)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06),(4e-06 2e-06,0.0 2e-06)))', 'FF1F00212',
+    geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)', 'FF10F0102'),
+  (16, geometry 'Linestring(3.0384493975583886e-08 2.3472963553338605e-06,-1.939231012048832e-06 2.694592710667721e-06)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06),(4e-06 2e-06,0.0 2e-06)))', '1010F0212',
+    geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)', '0F1FF0102'),
+  (17, geometry 'Linestring(1.6527036446661393e-06 3.969615506024416e-06,1.3054072893322786e-06 5.939231012048832e-06)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06),(4e-06 2e-06,0.0 2e-06)))', '1010F0212',
+    geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)', '0F1FF0102'),
+  (18, geometry 'Linestring(2.6794919243112256e-07 2.9999999999999997e-06,-1.4641016151377548e-06 3.999999999999999e-06)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06),(4e-06 2e-06,0.0 2e-06)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)', 'FF1FF0102'),
+  (19, geometry 'Linestring(3.7320508075688773e-06 2.9999999999999997e-06,5.464101615137754e-06 3.999999999999999e-06)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06),(4e-06 2e-06,0.0 2e-06)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)', 'FF1FF0102'),
+  (20, geometry 'Linestring(1.0000000000000004e-06 3.7320508075688773e-06,8.470329472543003e-22 5.464101615137754e-06)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06),(4e-06 2e-06,0.0 2e-06)))', '1010F0212',
+    geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)', '0F1FF0102'),
+  (21, geometry 'Linestring(5.85786437626905e-07 3.4142135623730953e-06,-8.2842712474619e-07 4.828427124746191e-06)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06),(4e-06 2e-06,0.0 2e-06)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2e-06,2e-06 4e-06,4e-06 2e-06)', 'FF1FF0102'),
+  (22, geometry 'Linestring(2199023255552.0 4398046511104.0,2199023255552.0 6597069766656.0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0),(4398046511104.0 2199023255552.0,0.0 2199023255552.0)))', 'FF1F00212',
+    geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)', 'FF10F0102'),
+  (23, geometry 'Linestring(33408104430.244385 2580879636525.805,-2132207046691.5112 2962736017499.6104)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0),(4398046511104.0 2199023255552.0,0.0 2199023255552.0)))', '1010F0212',
+    geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)', '0F1FF0102'),
+  (24, geometry 'Linestring(1817166874578.1948 4364638406673.756,1435310493604.3896 6530253557795.512)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0),(4398046511104.0 2199023255552.0,0.0 2199023255552.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)', 'FF1FF0102'),
+  (25, geometry 'Linestring(294613252731.20825 3298534883328.0,-1609796750089.5835 4398046511104.0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0),(4398046511104.0 2199023255552.0,0.0 2199023255552.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)', 'FF1FF0102'),
+  (26, geometry 'Linestring(4103433258372.792 3298534883328.0,6007843261193.584 4398046511104.0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0),(4398046511104.0 2199023255552.0,0.0 2199023255552.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)', 'FF1FF0102'),
+  (27, geometry 'Linestring(1099511627776.0005 4103433258372.792,0.0009765625 6007843261193.584)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0),(4398046511104.0 2199023255552.0,0.0 2199023255552.0)))', 'FF1FF0212',
+    geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)', 'FF1FF0102'),
+  (28, geometry 'Linestring(644078999564.2627 3753967511539.7373,-910865256423.4746 5308911767527.475)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0),(4398046511104.0 2199023255552.0,0.0 2199023255552.0)))', '1010F0212',
+    geometry 'Circularstring(0.0 2199023255552.0,2199023255552.0 4398046511104.0,4398046511104.0 2199023255552.0)', '0F1FF0102')
+) AS t(n, l, a, ma, c, mc)
+WHERE relate(l, a) <> ma OR relate(l, c) <> mc;
+-- Two meetings of a long edge 5e-13 of its length apart: a segment across a
+-- sliver of an area, straight and closed by an arc, a segment against a line
+-- leaving it over a spike, both ways round, and the ring of a square a line
+-- runs along but over a gap: the pairs whose matrix differs from the exact one
+SELECT n FROM (VALUES
+  (1, geometry 'Linestring(0 0,1.0 0)',
+    geometry 'Polygon((0.5 -1.0,0.5000000000005 -1.0,0.50000000000025 1.0,0.5 -1.0))', '101FF0212'),
+  (2, geometry 'Linestring(0 0,1.0 0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(0.5 -1.0,0.50000000000025 -1.1,0.5000000000005 -1.0),(0.5000000000005 -1.0,0.50000000000025 1.0,0.5 -1.0)))', '101FF0212'),
+  (3, geometry 'Linestring(0 0,1.0 0)',
+    geometry 'Linestring(0 0,0.5 0,0.50000000000025 1.0,0.5000000000005 0,1.0 0)', '1F1F0F1F2'),
+  (4, geometry 'Linestring(0 0,0.5 0,0.50000000000025 1.0,0.5000000000005 0,1.0 0)',
+    geometry 'Linestring(0 0,1.0 0)', '1F1F0F1F2'),
+  (5, geometry 'Multilinestring((0 0,0.5 0),(0.5000000000005 0,1.0 0,1.0 1.0,0 1.0,0 0))',
+    geometry 'Polygon((0 0,1.0 0,1.0 1.0,0 1.0,0 0))', 'F1FF0F212'),
+  (6, geometry 'Linestring(0 0,1000000.0 0)',
+    geometry 'Polygon((500000.0 -1.0,500000.0000005 -1.0,500000.00000025 1.0,500000.0 -1.0))', '101FF0212'),
+  (7, geometry 'Linestring(0 0,1000000.0 0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(500000.0 -1.0,500000.00000025 -1.1,500000.0000005 -1.0),(500000.0000005 -1.0,500000.00000025 1.0,500000.0 -1.0)))', '101FF0212'),
+  (8, geometry 'Linestring(0 0,1000000.0 0)',
+    geometry 'Linestring(0 0,500000.0 0,500000.00000025 1.0,500000.0000005 0,1000000.0 0)', '1F1F0F1F2'),
+  (9, geometry 'Linestring(0 0,500000.0 0,500000.00000025 1.0,500000.0000005 0,1000000.0 0)',
+    geometry 'Linestring(0 0,1000000.0 0)', '1F1F0F1F2'),
+  (10, geometry 'Multilinestring((0 0,500000.0 0),(500000.0000005 0,1000000.0 0,1000000.0 1000000.0,0 1000000.0,0 0))',
+    geometry 'Polygon((0 0,1000000.0 0,1000000.0 1000000.0,0 1000000.0,0 0))', 'F1FF0F212'),
+  (11, geometry 'Linestring(0 0,1.152921504606847e+18 0)',
+    geometry 'Polygon((5.764607523034235e+17 -1152921504606.847,5.76460752304e+17 -1152921504606.847,5.764607523037117e+17 1152921504606.847,5.764607523034235e+17 -1152921504606.847))', '101FF0212'),
+  (12, geometry 'Linestring(0 0,1.152921504606847e+18 0)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(5.764607523034235e+17 -1152921504606.847,5.764607523037117e+17 -1268213655067.5317,5.76460752304e+17 -1152921504606.847),(5.76460752304e+17 -1152921504606.847,5.764607523037117e+17 1152921504606.847,5.764607523034235e+17 -1152921504606.847)))', '101FF0212'),
+  (13, geometry 'Linestring(0 0,1.152921504606847e+18 0)',
+    geometry 'Linestring(0 0,5.764607523034235e+17 0,5.764607523037117e+17 1152921504606.847,5.76460752304e+17 0,1.152921504606847e+18 0)', '1F1F0F1F2'),
+  (14, geometry 'Linestring(0 0,5.764607523034235e+17 0,5.764607523037117e+17 1152921504606.847,5.76460752304e+17 0,1.152921504606847e+18 0)',
+    geometry 'Linestring(0 0,1.152921504606847e+18 0)', '1F1F0F1F2'),
+  (15, geometry 'Multilinestring((0 0,5.764607523034235e+17 0),(5.76460752304e+17 0,1.152921504606847e+18 0,1.152921504606847e+18 1.152921504606847e+18,0 1.152921504606847e+18,0 0))',
+    geometry 'Polygon((0 0,1.152921504606847e+18 0,1.152921504606847e+18 1.152921504606847e+18,0 1.152921504606847e+18,0 0))', 'F1FF0F212')
+) AS t(n, a, b, m)
+WHERE relate(a, b) <> m;
+-- Two arcs of one circle sharing a stretch sqrt(250) long on a radius up to
+-- 7e13, both ways round: the pairs whose matrix differs from the exact one
+SELECT n FROM (VALUES
+  (1, geometry 'Circularstring(16492674416650 5497558138875,14293651161099 9895604649982,9895604649982 14293651161099)',
+    geometry 'Circularstring(9895604649995 14293651161090,5497558138875 16492674416650,-5497558138890 16492674416645)', '1010F0102'),
+  (2, geometry 'Circularstring(9895604649995 14293651161090,5497558138875 16492674416650,-5497558138890 16492674416645)',
+    geometry 'Circularstring(16492674416650 5497558138875,14293651161099 9895604649982,9895604649982 14293651161099)', '1010F0102'),
+  (3, geometry 'Circularstring(32985348833290 10995116277755,28587302322187 19791209299966,19791209299966 28587302322187)',
+    geometry 'Circularstring(19791209299979 28587302322178,10995116277755 32985348833290,-10995116277770 32985348833285)', '1010F0102'),
+  (4, geometry 'Circularstring(19791209299979 28587302322178,10995116277755 32985348833290,-10995116277770 32985348833285)',
+    geometry 'Circularstring(32985348833290 10995116277755,28587302322187 19791209299966,19791209299966 28587302322187)', '1010F0102'),
+  (5, geometry 'Circularstring(65970697666570 21990232555515,57174604644363 39582418599934,39582418599934 57174604644363)',
+    geometry 'Circularstring(39582418599947 57174604644354,21990232555515 65970697666570,-21990232555530 65970697666565)', '1010F0102'),
+  (6, geometry 'Circularstring(39582418599947 57174604644354,21990232555515 65970697666570,-21990232555530 65970697666565)',
+    geometry 'Circularstring(65970697666570 21990232555515,57174604644363 39582418599934,39582418599934 57174604644363)', '1010F0102')
+) AS t(n, a, b, m)
+WHERE relate(a, b) <> m;
+-- An input vertex of the circle of an arc a few units past its end, on a
+-- radius up to 7e13, against the arc and the curve polygon it closes with
+-- its chord, both ways round: the pairs whose matrix differs from the exact one
+SELECT n FROM (VALUES
+  (1, geometry 'Point(9895604649982 14293651161099)',
+    geometry 'Circularstring(16492674416650 5497558138875,14293651161099 9895604649982,9895604649995 14293651161090)', 'FF0FFF102'),
+  (2, geometry 'Circularstring(16492674416650 5497558138875,14293651161099 9895604649982,9895604649995 14293651161090)',
+    geometry 'Point(9895604649982 14293651161099)', 'FF1FF00F2'),
+  (3, geometry 'Point(9895604649982 14293651161099)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(16492674416650 5497558138875,14293651161099 9895604649982,9895604649995 14293651161090),(9895604649995 14293651161090,16492674416650 5497558138875)))', 'FF0FFF212'),
+  (4, geometry 'Curvepolygon(Compoundcurve(Circularstring(16492674416650 5497558138875,14293651161099 9895604649982,9895604649995 14293651161090),(9895604649995 14293651161090,16492674416650 5497558138875)))',
+    geometry 'Point(9895604649982 14293651161099)', 'FF2FF10F2'),
+  (5, geometry 'Point(19791209299966 28587302322187)',
+    geometry 'Circularstring(32985348833290 10995116277755,28587302322187 19791209299966,19791209299979 28587302322178)', 'FF0FFF102'),
+  (6, geometry 'Circularstring(32985348833290 10995116277755,28587302322187 19791209299966,19791209299979 28587302322178)',
+    geometry 'Point(19791209299966 28587302322187)', 'FF1FF00F2'),
+  (7, geometry 'Point(19791209299966 28587302322187)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(32985348833290 10995116277755,28587302322187 19791209299966,19791209299979 28587302322178),(19791209299979 28587302322178,32985348833290 10995116277755)))', 'FF0FFF212'),
+  (8, geometry 'Curvepolygon(Compoundcurve(Circularstring(32985348833290 10995116277755,28587302322187 19791209299966,19791209299979 28587302322178),(19791209299979 28587302322178,32985348833290 10995116277755)))',
+    geometry 'Point(19791209299966 28587302322187)', 'FF2FF10F2'),
+  (9, geometry 'Point(39582418599934 57174604644363)',
+    geometry 'Circularstring(65970697666570 21990232555515,57174604644363 39582418599934,39582418599947 57174604644354)', 'FF0FFF102'),
+  (10, geometry 'Circularstring(65970697666570 21990232555515,57174604644363 39582418599934,39582418599947 57174604644354)',
+    geometry 'Point(39582418599934 57174604644363)', 'FF1FF00F2'),
+  (11, geometry 'Point(39582418599934 57174604644363)',
+    geometry 'Curvepolygon(Compoundcurve(Circularstring(65970697666570 21990232555515,57174604644363 39582418599934,39582418599947 57174604644354),(39582418599947 57174604644354,65970697666570 21990232555515)))', 'FF0FFF212'),
+  (12, geometry 'Curvepolygon(Compoundcurve(Circularstring(65970697666570 21990232555515,57174604644363 39582418599934,39582418599947 57174604644354),(39582418599947 57174604644354,65970697666570 21990232555515)))',
+    geometry 'Point(39582418599934 57174604644363)', 'FF2FF10F2')
+) AS t(n, a, b, m)
+WHERE relate(a, b) <> m;
 -- A line of straight edges holds no stretch of a circle, however small
 SELECT relate(geometry 'Linestring(0 -1e-13,4e-13 -1e-13)',
     geometry 'Curvepolygon(Circularstring(0 0,2e-13 2e-13,4e-13 0,2e-13 -2e-13,0 0))'),
@@ -900,19 +1136,10 @@ SELECT round(area(geography 'Polygon((0 0,1 0,1 1,0 1,0 0))')::numeric),
 -- On the sphere the area is the one the great circles bound, R^2 times the sum
 -- of the angles less (n - 2) pi, 12364031798 square meters for this square
 -- and 872084782500 for the one between 40 and 50 degrees north, on the sphere
--- of radius R = (2a + b) / 3 = 6371008.7714 m. ST_Area over a geography on the
--- sphere keeps the flattening of WGS 84 while setting both of its radii to R,
--- so it answers the area on WGS 84 scaled to R: (R / a)^2 times its area on
--- the spheroid, 0.67 percent below the sphere at the equator and 0.004
--- percent at 45 degrees north
+-- of radius R = (2a + b) / 3 = 6371008.7714 m. ST_Area answers the same since
+-- PostGIS 3.6.5; before, it kept the flattening of WGS 84, so it is not compared
 SELECT round(area(geography 'Polygon((0 0,1 0,1 1,0 1,0 0))', false)::numeric),
-  round(ST_Area(geography 'Polygon((0 0,1 0,1 1,0 1,0 0))', false)::numeric);
-SELECT round(area(geography 'Polygon((0 40,10 40,10 50,0 50,0 40))', false)::numeric),
-  round(ST_Area(geography 'Polygon((0 40,10 40,10 50,0 50,0 40))', false)::numeric);
-SELECT round((ST_Area(g, false) / (ST_Area(g, true) *
-  ((2 * 6378137.0 + 6378137.0 * (1 - 1 / 298.257223563)) / 3 / 6378137.0) ^ 2))::numeric, 6)
-FROM (VALUES (geography 'Polygon((0 0,1 0,1 1,0 1,0 0))'),
-  (geography 'Polygon((0 40,10 40,10 50,0 50,0 40))')) t(g);
+  round(area(geography 'Polygon((0 40,10 40,10 50,0 50,0 40))', false)::numeric);
 SELECT round(perimeter(geography 'Polygon((0 0,1 0,1 1,0 1,0 0))')::numeric, 3),
   round(ST_Perimeter(geography 'Polygon((0 0,1 0,1 1,0 1,0 0))')::numeric, 3);
 SELECT round(perimeter(geography 'Polygon((0 0,1 0,1 1,0 1,0 0))', false)::numeric, 3),
@@ -1291,7 +1518,9 @@ FROM g;
 SELECT asEWKB(geometry 'Point(1 2)', 'xdr') = ST_AsEWKB(geometry 'Point(1 2)', 'XDR'),
   asEWKB(geography 'Point(1 2)', 'ndr') = ST_AsEWKB(geometry 'SRID=4326;Point(1 2)', 'NDR');
 SELECT asEWKB(geometry 'Point(1 2)', 'big');
-/* The GeoJSON of the same geometries but the arc, which GeoJSON cannot state */
+/* The GeoJSON of the same geometries but the arc, which GeoJSON cannot state.
+ * With a bounding box it is compared as jsonb, since PostGIS before 3.6.5 writes
+ * the numbers of the box with trailing zeros */
 WITH g(id, geom) AS (VALUES
   (1, geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))'),
   (2, geometry 'Point(2 2)'),
@@ -1304,11 +1533,14 @@ WITH g(id, geom) AS (VALUES
 SELECT
   count(*) FILTER (WHERE asGeoJSON(geom) IS DISTINCT FROM ST_AsGeoJSON(geom)) AS asgeojson,
   count(*) FILTER (WHERE asGeoJSON(geom, 4, 0) IS DISTINCT FROM ST_AsGeoJSON(geom, 4, 0)) AS asgeojson0,
-  count(*) FILTER (WHERE asGeoJSON(geom, 9, 1) IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 1)) AS asgeojson1,
+  count(*) FILTER (WHERE asGeoJSON(geom, 9, 1)::jsonb IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 1)::jsonb) AS asgeojson1,
   count(*) FILTER (WHERE asGeoJSON(geom, 9, 2) IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 2)) AS asgeojson2,
   count(*) FILTER (WHERE asGeoJSON(geom, 9, 4) IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 4)) AS asgeojson4,
-  count(*) FILTER (WHERE asGeoJSON(geom, 9, 7) IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 7)) AS asgeojson7
+  count(*) FILTER (WHERE asGeoJSON(geom, 9, 7)::jsonb IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 7)::jsonb) AS asgeojson7
 FROM g;
+
+/* The numbers of the bounding box are written as those of the coordinates */
+SELECT asGeoJSON(geometry 'Linestring Z(1 2 3,3.5 4.25 6)', 9, 1);
 
 /* The GeoJSON names the system the options ask for */
 SELECT asGeoJSON(geometry 'SRID=3857;Point(1 2)');
@@ -1327,7 +1559,7 @@ SELECT
   count(*) FILTER (WHERE asEWKT(geog) IS DISTINCT FROM ST_AsEWKT(geog)) AS asewkt,
   count(*) FILTER (WHERE asEWKB(geog) IS DISTINCT FROM ST_AsEWKB(geog::geometry)) AS asewkb,
   count(*) FILTER (WHERE asGeoJSON(geog) IS DISTINCT FROM ST_AsGeoJSON(geog)) AS asgeojson,
-  count(*) FILTER (WHERE asGeoJSON(geog, 9, 1) IS DISTINCT FROM ST_AsGeoJSON(geog, 9, 1)) AS asgeojson1
+  count(*) FILTER (WHERE asGeoJSON(geog, 9, 1)::jsonb IS DISTINCT FROM ST_AsGeoJSON(geog, 9, 1)::jsonb) AS asgeojson1
 FROM g;
 
 /* The transformation of a geometry and of a geography, byte for byte */
@@ -1349,7 +1581,8 @@ SELECT asEWKB(transform(geography 'Point(4.35 50.85)', 4269)) =
   ST_AsEWKB(ST_Transform(geometry 'SRID=4326;Point(4.35 50.85)', 4269));
 SELECT asEWKT(transform(geometry 'SRID=4326;Point(4.35 50.85)', 3857), 2);
 
-/* The densification of a geometry and of a geography, byte for byte */
+/* The densification of a geometry, byte for byte, and of a geography, up to 9
+ * decimal digits, since the last bits depend on the version of PostGIS */
 WITH g(geom, len) AS (VALUES
   (geometry 'Point(1 1)', 0.5),
   (geometry 'MultiPoint(1 1,5 5)', 0.5),
@@ -1378,8 +1611,8 @@ WITH g(geog, len) AS (VALUES
   (geography 'GeometryCollection(Point(1 1),Linestring(0 0,1 1))', 40000),
   (geography 'Linestring empty', 1000))
 SELECT count(*) AS rows,
-  count(*) FILTER (WHERE ST_AsEWKB(segmentize(geog, len)::geometry) IS DISTINCT FROM
-    ST_AsEWKB(ST_Segmentize(geog, len)::geometry)) AS segmentize
+  count(*) FILTER (WHERE ST_AsEWKT(segmentize(geog, len)::geometry, 9) IS DISTINCT FROM
+    ST_AsEWKT(ST_Segmentize(geog, len)::geometry, 9)) AS segmentize
 FROM g;
 SELECT ST_AsText(segmentize(geometry 'Linestring(0 0,3 0)', 1));
 SELECT ST_NPoints(segmentize(geometry 'SRID=4326;Polygon((-35.58 24.60,44.83 24.60,

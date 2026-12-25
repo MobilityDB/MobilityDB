@@ -112,14 +112,14 @@ setcorpus_check(const char *name)
       int c = order_sign(set_cmp(sets[i], sets[j]));
       if (sortkey_order(ka, na, kb, nb) != c)
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %ld set pairs, %ld ordered or equated otherwise than set_cmp\n",
     name, pairs, bad);
   failures += bad;
   for (int i = 0; i < nsets; i++)
-    free(sets[i]);
+    meos_free(sets[i]);
   nsets = 0;
 }
 
@@ -165,7 +165,7 @@ corpus_check(const char *name)
       int c = order_sign(span_cmp(spans[i], spans[j]));
       if (sortkey_order(ka, na, kb, nb) != c)
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %ld span pairs, %ld ordered or equated otherwise than span_cmp\n",
@@ -196,7 +196,7 @@ corpus_check(const char *name)
       int c = order_sign(spanset_cmp(sets[i], sets[j]));
       if (sortkey_order(ka, na, kb, nb) != c)
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %ld span set pairs, %ld ordered or equated otherwise than "
@@ -204,9 +204,9 @@ corpus_check(const char *name)
   failures += bad;
 
   for (int i = 0; i < nsets; i++)
-    free(sets[i]);
+    meos_free(sets[i]);
   for (int i = 0; i < nspans; i++)
-    free(spans[i]);
+    meos_free(spans[i]);
   nspans = 0;
 }
 
@@ -278,7 +278,7 @@ int main(void)
   SETCORPUS_BUILD(text *, textset_make, settexts, nst);
   setcorpus_check("textset");
   for (int i = 0; i < nst; i++)
-    free(settexts[i]);
+    meos_free(settexts[i]);
 
   /* Cells, which are ordered as signed 64-bit integers */
   const uint64_t setcells[] = {UINT64_C(0x08001fffffffffff),
@@ -360,13 +360,13 @@ int main(void)
   printf("set_sortkey(geomset, size): %s, errno %d\n", key ? "a key" : "NULL",
     meos_errno());
   assert(key != NULL && meos_errno() == 0);
-  free(key);
+  meos_free(key);
   meos_errno_reset();
   key = set_sortkey(set, &size);
   printf("set_sortkey(set, size): %s of %zu bytes, errno %d\n",
     key ? "a key" : "NULL", size, meos_errno());
   assert(key != NULL && meos_errno() == 0);
-  free(key); free(geoms); free(set);
+  meos_free(key); meos_free(geoms); meos_free(set);
 
   Span *s = intspan_make(1, 2, true, true);
   SpanSet *ss = span_to_spanset(s);
@@ -390,7 +390,7 @@ int main(void)
   printf("spanset_sortkey(span set, size): %s of %zu bytes, errno %d\n",
     key ? "a key" : "NULL", size, meos_errno());
   assert(key != NULL && meos_errno() == 0);
-  free(key); free(ss); free(s);
+  meos_free(key); meos_free(ss); meos_free(s);
 
   printf("%ld pair(s) ordered or equated otherwise than their comparison\n",
     failures);

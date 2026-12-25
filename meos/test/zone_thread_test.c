@@ -102,7 +102,7 @@ check(const char *who, const char *what, const char *expected)
   printf("%s %s, %s: %s, expected %s\n", ok ? "ok  " : "FAIL", who, what,
     out ? out : "(null)", expected);
   pthread_mutex_unlock(&lock);
-  free(out);
+  meos_free(out);
 }
 
 static void *
@@ -167,7 +167,7 @@ arith_worker(void *arg)
     "named last: %ld microseconds, expected %ld\n", ok ? "ok  " : "FAIL",
     (long) (got - start), (long) (to - from));
   pthread_mutex_unlock(&lock);
-  free(s); free(day); free(hour); free(r);
+  meos_free(s); meos_free(day); meos_free(hour); meos_free(r);
   meos_finalize();
   return NULL;
 }

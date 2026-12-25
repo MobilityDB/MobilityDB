@@ -106,18 +106,18 @@ int main(void)
   char *out = set_out(res, 0, &size_out);
   printf("tstzset_shift(1 day): %s, errno %d\n", out, meos_errno());
   assert(res && meos_errno() == 0);
-  free(out); free(res);
+  meos_free(out); meos_free(res);
   res = tstzset_scale(s, duration);
   out = set_out(res, 0, &size_out);
   printf("tstzset_scale(4 days): %s, errno %d\n", out, meos_errno());
   assert(res && meos_errno() == 0);
-  free(out); free(res);
+  meos_free(out); meos_free(res);
   res = tstzset_shift_scale(s, shift, duration);
   out = set_out(res, 0, &size_out);
   printf("tstzset_shift_scale(1 day, 4 days): %s, errno %d\n", out,
     meos_errno());
   assert(res && meos_errno() == 0);
-  free(out); free(res);
+  meos_free(out); meos_free(res);
 
   /* A null interval given to a timestamptz span is reported */
   Span *sp = tstzspan_in("[2001-01-01, 2001-01-03]");
@@ -152,18 +152,18 @@ int main(void)
   out = span_out(spres, 0, &size_out);
   printf("tstzspan_shift(1 day): %s, errno %d\n", out, meos_errno());
   assert(spres && meos_errno() == 0);
-  free(out); free(spres);
+  meos_free(out); meos_free(spres);
   spres = tstzspan_scale(sp, duration);
   out = span_out(spres, 0, &size_out);
   printf("tstzspan_scale(4 days): %s, errno %d\n", out, meos_errno());
   assert(spres && meos_errno() == 0);
-  free(out); free(spres);
+  meos_free(out); meos_free(spres);
   spres = tstzspan_shift_scale(sp, shift, duration);
   out = span_out(spres, 0, &size_out);
   printf("tstzspan_shift_scale(1 day, 4 days): %s, errno %d\n", out,
     meos_errno());
   assert(spres && meos_errno() == 0);
-  free(out); free(spres);
+  meos_free(out); meos_free(spres);
 
   /* A null interval given to a timestamptz span set is reported */
   SpanSet *ss = tstzspanset_in(
@@ -199,18 +199,18 @@ int main(void)
   out = spanset_out(ssres, 0, &size_out);
   printf("tstzspanset_shift(1 day): %s, errno %d\n", out, meos_errno());
   assert(ssres && meos_errno() == 0);
-  free(out); free(ssres);
+  meos_free(out); meos_free(ssres);
   ssres = tstzspanset_scale(ss, duration);
   out = spanset_out(ssres, 0, &size_out);
   printf("tstzspanset_scale(4 days): %s, errno %d\n", out, meos_errno());
   assert(ssres && meos_errno() == 0);
-  free(out); free(ssres);
+  meos_free(out); meos_free(ssres);
   ssres = tstzspanset_shift_scale(ss, shift, duration);
   out = spanset_out(ssres, 0, &size_out);
   printf("tstzspanset_shift_scale(1 day, 4 days): %s, errno %d\n", out,
     meos_errno());
   assert(ssres && meos_errno() == 0);
-  free(out); free(ssres);
+  meos_free(out); meos_free(ssres);
 
   /* A null interval given to a temporal box is reported */
   TBox *box = tbox_in("TBOXFLOAT XT([1, 2],[2001-01-01, 2001-01-03])");
@@ -245,18 +245,18 @@ int main(void)
   out = tbox_out(boxres, 6, &size_out);
   printf("tbox_shift_time(1 day): %s, errno %d\n", out, meos_errno());
   assert(boxres && meos_errno() == 0);
-  free(out); free(boxres);
+  meos_free(out); meos_free(boxres);
   boxres = tbox_scale_time(box, duration);
   out = tbox_out(boxres, 6, &size_out);
   printf("tbox_scale_time(4 days): %s, errno %d\n", out, meos_errno());
   assert(boxres && meos_errno() == 0);
-  free(out); free(boxres);
+  meos_free(out); meos_free(boxres);
   boxres = tbox_shift_scale_time(box, shift, duration);
   out = tbox_out(boxres, 6, &size_out);
   printf("tbox_shift_scale_time(1 day, 4 days): %s, errno %d\n", out,
     meos_errno());
   assert(boxres && meos_errno() == 0);
-  free(out); free(boxres);
+  meos_free(out); meos_free(boxres);
 
   /* A null interval given to a spatiotemporal box is reported */
   STBox *stbox = stbox_in("STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-03])");
@@ -291,21 +291,21 @@ int main(void)
   out = stbox_out(stboxres, 6, &size_out);
   printf("stbox_shift_time(1 day): %s, errno %d\n", out, meos_errno());
   assert(stboxres && meos_errno() == 0);
-  free(out); free(stboxres);
+  meos_free(out); meos_free(stboxres);
   stboxres = stbox_scale_time(stbox, duration);
   out = stbox_out(stboxres, 6, &size_out);
   printf("stbox_scale_time(4 days): %s, errno %d\n", out, meos_errno());
   assert(stboxres && meos_errno() == 0);
-  free(out); free(stboxres);
+  meos_free(out); meos_free(stboxres);
   stboxres = stbox_shift_scale_time(stbox, shift, duration);
   out = stbox_out(stboxres, 6, &size_out);
   printf("stbox_shift_scale_time(1 day, 4 days): %s, errno %d\n", out,
     meos_errno());
   assert(stboxres && meos_errno() == 0);
-  free(out); free(stboxres);
+  meos_free(out); meos_free(stboxres);
 
-  free(stbox); free(box); free(ss); free(sp); free(s); free(shift);
-  free(duration);
+  meos_free(stbox); meos_free(box); meos_free(ss); meos_free(sp); meos_free(s); meos_free(shift);
+  meos_free(duration);
 
   /* Finalize MEOS */
   meos_finalize();

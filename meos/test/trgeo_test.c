@@ -148,9 +148,9 @@ int main(void)
       }
       else
         printf("OK: trgeometry_in/trgeometry_out round-trip matches\n");
-      free(trgeo2); free(trgeo2_out);
+      meos_free(trgeo2); meos_free(trgeo2_out);
     }
-    free(trgeo1); free(trgeo1_out);
+    meos_free(trgeo1); meos_free(trgeo1_out);
   }
 
   /* The base values of a trgeometry are poses, so it is restricted to a set
@@ -193,7 +193,7 @@ int main(void)
       }
       else
         printf("OK: temporal_at_values(trgeometry, poseset): %s\n", at_out);
-      free(at); free(at_out);
+      meos_free(at); meos_free(at_out);
     }
 
     /* The complement keeps everything else, and the two together give back the
@@ -211,7 +211,7 @@ int main(void)
       char *minus_out = trgeometry_as_text(minus, 6, &size_out);
       printf("OK: temporal_minus_values(trgeometry, poseset): %s\n",
         minus_out);
-      free(minus); free(minus_out);
+      meos_free(minus); meos_free(minus_out);
     }
 
     /* A set of another base type is rejected, rather than reaching the
@@ -227,7 +227,7 @@ int main(void)
     else
       printf("OK: temporal_at_values(trgeometry, geomset) rejected, "
         "errno %d\n", meos_errno());
-    free(bad); free(geomset1);
+    meos_free(bad); meos_free(geomset1);
     meos_errno_reset();
 
     /* The singular restrictions take a base value, that is, a pose */
@@ -252,7 +252,7 @@ int main(void)
       else
         printf("OK: trgeometry_at_value(trgeometry, pose): %s\n",
           at_value_out);
-      free(at_value); free(at_value_out);
+      meos_free(at_value); meos_free(at_value_out);
     }
 
     /* The complement keeps everything else */
@@ -269,7 +269,7 @@ int main(void)
       char *minus_value_out = trgeometry_as_text(minus_value, 6, &size_out);
       printf("OK: trgeometry_minus_value(trgeometry, pose): %s\n",
         minus_value_out);
-      free(minus_value); free(minus_value_out);
+      meos_free(minus_value); meos_free(minus_value_out);
     }
 
     /* A temporal value of another type is rejected */
@@ -284,10 +284,10 @@ int main(void)
     else
       printf("OK: trgeometry_at_value(tpose, pose) rejected, errno %d\n",
         meos_errno());
-    free(bad_value); free(tpose1); free(pose1);
+    meos_free(bad_value); meos_free(tpose1); meos_free(pose1);
     meos_errno_reset();
   }
-  free(trgeo3); free(poseset1);
+  meos_free(trgeo3); meos_free(poseset1);
 
   /* The nearest approach distance answers the sentinel of its return type
    * where the temporal distance underneath it is not computed, rather than
@@ -357,8 +357,8 @@ int main(void)
       printf("OK: nad_trgeometry_geo(trgeometry, point): %g\n", nad);
     meos_errno_reset();
   }
-  free(trgeo4); free(trgeo5); free(curve); free(point3d); free(point2d);
-  free(box3d);
+  meos_free(trgeo4); meos_free(trgeo5); meos_free(curve); meos_free(point3d); meos_free(point2d);
+  meos_free(box3d);
 
   /* The constructor accepts a polyhedral surface as a reference geometry, but
    * the temporal distance needs a convex polygon without holes.  The distance
@@ -400,9 +400,9 @@ int main(void)
       else
         printf("OK: tdistance_trgeometry_geo(polyhedral surface instant, "
           "point) is reported, errno %d\n", meos_errno());
-      free(idist); free(inst);
+      meos_free(idist); meos_free(inst);
     }
-    free(psurf); free(away);
+    meos_free(psurf); meos_free(away);
     meos_errno_reset();
   }
 
@@ -448,7 +448,7 @@ int main(void)
         }
         else
           printf("OK: merging two rigid geometries keeps the body %s\n", wkt);
-        free(wkt); free(geo);
+        meos_free(wkt); meos_free(geo);
 
         /* The array form takes the same path one call along */
         Temporal *arr[2] = {m1, m2};
@@ -464,11 +464,11 @@ int main(void)
         }
         else
           printf("OK: merging an array of rigid geometries keeps the body\n");
-        free(awkt); free(ageo); free(marr);
-        free(merged);
+        meos_free(awkt); meos_free(ageo); meos_free(marr);
+        meos_free(merged);
       }
     }
-    free(m1); free(m2);
+    meos_free(m1); meos_free(m2);
     meos_errno_reset();
   }
 
@@ -503,7 +503,7 @@ int main(void)
       }
       else
         printf("OK: inserting a rigid geometry keeps the body\n");
-      free(iwkt); free(igeo); free(ins);
+      meos_free(iwkt); meos_free(igeo); meos_free(ins);
 
       meos_errno_reset();
       Temporal *upd = temporal_update(i1, i2, true);
@@ -517,7 +517,7 @@ int main(void)
       }
       else
         printf("OK: updating a rigid geometry keeps the body\n");
-      free(uwkt); free(ugeo); free(upd);
+      meos_free(uwkt); meos_free(ugeo); meos_free(upd);
 
       /* Two different bodies do not combine, and say so rather than answering
        * a value that carries neither */
@@ -528,12 +528,12 @@ int main(void)
         printf("FAILED: inserting a rigid geometry of another body answered "
           "a value\n");
         result = 1;
-        free(bad);
+        meos_free(bad);
       }
       else
         printf("OK: two rigid geometries of different bodies do not insert\n");
     }
-    free(i1); free(i2); free(i3);
+    meos_free(i1); meos_free(i2); meos_free(i3);
     meos_errno_reset();
   }
 
@@ -556,7 +556,7 @@ int main(void)
     {
       Pose *pose = pose_make_2d(xs[i], 0.0, 0.0, false, 0);
       ginsts[i] = trgeometryinst_make(gbody, pose, timestamptz_in(ts[i], -1));
-      free(pose);
+      meos_free(pose);
     }
     /* Each case: the gap interval, the gap distance, the sequences wanted */
     const Interval *maxts[3] = {gap, NULL, gap};
@@ -597,15 +597,15 @@ int main(void)
       printf("FAILED: constructing a rigid geometry with gaps from instants "
         "out of time order answered a value\n");
       result = 1;
-      free(bad);
+      meos_free(bad);
     }
     else
       printf("OK: instants out of time order construct no rigid geometry "
         "with gaps\n");
     meos_errno_reset();
     for (int i = 0; i < 5; i++)
-      free(ginsts[i]);
-    free(gap); free(gbody);
+      meos_free(ginsts[i]);
+    meos_free(gap); meos_free(gbody);
   }
 
   /* A temporal rigid geometry in 2D reads a 3D operand in 2D */
@@ -623,7 +623,7 @@ int main(void)
       printf("FAILED: a 3D operand of a temporal rigid geometry\n");
       result = 1;
     }
-    free(body); free(g2); free(g3); free(pt2); free(pt3);
+    meos_free(body); meos_free(g2); meos_free(g3); meos_free(pt2); meos_free(pt3);
   }
 
   /* Two bodies are one where every coordinate is equal: merging bodies a
@@ -657,7 +657,7 @@ int main(void)
           merged ? "answers" : "is refused");
         result = 1;
       }
-      free(a); free(b); free(m);
+      meos_free(a); meos_free(b); meos_free(m);
       meos_errno_reset();
     }
   }
@@ -696,8 +696,8 @@ int main(void)
         "exterior ring alone, or its united traversed area is not its sweep\n");
       result = 1;
     }
-    free(lin); free(step); free(small); free(hole); free(past); free(at);
-    free(area); free(area_step);
+    meos_free(lin); meos_free(step); meos_free(small); meos_free(hole); meos_free(past); meos_free(at);
+    meos_free(area); meos_free(area_step);
     meos_errno_reset();
   }
 
@@ -736,8 +736,8 @@ int main(void)
         "ground it covers\n");
       result = 1;
     }
-    free(lin); free(step); free(turn); free(mid); free(area); free(area_step);
-    free(area_turn);
+    meos_free(lin); meos_free(step); meos_free(turn); meos_free(mid); meos_free(area); meos_free(area_step);
+    meos_free(area_turn);
     meos_errno_reset();
   }
 
@@ -758,7 +758,7 @@ int main(void)
         "gap between its sequences\n");
       result = 1;
     }
-    free(set); free(in1); free(in2); free(gap); free(area);
+    meos_free(set); meos_free(in1); meos_free(in2); meos_free(gap); meos_free(area);
     meos_errno_reset();
   }
 
@@ -806,11 +806,11 @@ int main(void)
             "3D geometry %s\n", geos3[j]);
           result = 1;
         }
-        free(g2); free(g3); free(ti2); free(ti3); free(td2); free(td3);
-        free(tw2); free(tw3);
+        meos_free(g2); meos_free(g3); meos_free(ti2); meos_free(ti3); meos_free(td2); meos_free(td3);
+        meos_free(tw2); meos_free(tw3);
         meos_errno_reset();
       }
-      free(body);
+      meos_free(body);
     }
   }
 
@@ -841,7 +841,7 @@ int main(void)
         "interpolation\n");
       result = 1;
     }
-    free(tstep); free(tlin); free(region); free(at); free(at_lin); free(ss);
+    meos_free(tstep); meos_free(tlin); meos_free(region); meos_free(at); meos_free(at_lin); meos_free(ss);
     meos_errno_reset();
   }
 
@@ -867,7 +867,7 @@ int main(void)
         "a box at one instant, is not read\n");
       result = 1;
     }
-    free(flat); free(touch); free(b1); free(b2); free(at1); free(at2);
+    meos_free(flat); meos_free(touch); meos_free(b1); meos_free(b2); meos_free(at1); meos_free(at2);
   }
 
   /* A box is read on the dimensions it shares with a value with Z: a step
@@ -895,7 +895,7 @@ int main(void)
         "without Z\n");
       result = 1;
     }
-    free(step); free(lin); free(b1); free(b2); free(at1); free(at2);
+    meos_free(step); meos_free(lin); meos_free(b1); meos_free(b2); meos_free(at1); meos_free(at2);
     meos_errno_reset();
   }
 
@@ -931,9 +931,9 @@ int main(void)
             "from %s\n", written[k] ? written[k] : "NULL");
           result = 1;
         }
-        free(u); free(written[k]);
+        meos_free(u); meos_free(written[k]);
       }
-      free(t);
+      meos_free(t);
     }
     meos_errno_reset();
   }
@@ -959,7 +959,7 @@ int main(void)
     else
       printf("OK: the MF-JSON of a body that is a polyhedral surface is read "
         "back as the value\n");
-    free(tsurf); free(mfjson); free(back);
+    meos_free(tsurf); meos_free(mfjson); meos_free(back);
     meos_errno_reset();
   }
 
@@ -988,8 +988,8 @@ int main(void)
       printf("FAILED: a point inside the solid a closed surface bounds\n");
       result = 1;
     }
-    free(solid); free(faces); free(inside); free(outside); free(text);
-    free(back);
+    meos_free(solid); meos_free(faces); meos_free(inside); meos_free(outside); meos_free(text);
+    meos_free(back);
     meos_errno_reset();
   }
 

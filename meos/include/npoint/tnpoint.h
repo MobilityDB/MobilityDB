@@ -61,6 +61,12 @@
  * Npoint functions
  *****************************************************************************/
 
+/* Input functions */
+
+extern TInstant *tnpointinst_in(const char *str);
+extern TSequence *tnpointseq_in(const char *str, interpType interp);
+extern TSequenceSet *tnpointseqset_in(const char *str);
+
 /* Validity functions */
 
 pg_nodiscard extern bool ensure_route_exists(int64 rid);

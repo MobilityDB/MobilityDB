@@ -74,7 +74,7 @@ check(const char *what, void *value)
       value ? "a value" : "NULL", errors, err);
     failures++;
   }
-  free(value);
+  meos_free(value);
   errors = 0;
   meos_errno_reset();
 }
@@ -82,9 +82,10 @@ check(const char *what, void *value)
 int
 main(void)
 {
+  /* Installed before meos_initialize, which keeps it */
+  meos_initialize_error_handler(host_handler);
   meos_initialize();
   meos_initialize_timezone("UTC");
-  meos_initialize_error_handler(host_handler);
 
   check("tbool_in", tbool_in("xyz@2001-01-01"));
   check("tint_in", tint_in("xyz@2001-01-01"));

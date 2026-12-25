@@ -73,7 +73,7 @@ refused(const char *what, void *result)
   }
   errors = 0;
   meos_errno_reset();
-  free(result);
+  meos_free(result);
 }
 
 /* The same function must accept a valid input */
@@ -87,7 +87,7 @@ accepted(const char *what, void *result)
   }
   errors = 0;
   meos_errno_reset();
-  free(result);
+  meos_free(result);
 }
 
 int
@@ -144,7 +144,7 @@ main(void)
     refused(nangeos[i], geom_in(nangeos[i], -1));
     GSERIALIZED *geo = geom_in(geos[i], -1);
     accepted(geos[i], geo_to_stbox(geo));
-    free(geo);
+    meos_free(geo);
   }
 
   /* An infinite number or coordinate has no position either, and is refused

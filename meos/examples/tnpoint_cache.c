@@ -87,7 +87,7 @@ int main(void)
     int gid = random() % 1000;
     Npoint *np = npoint_make(gid, 1);
     instants[i] = tnpointinst_make(np, t);
-    free(np);
+    meos_free(np);
   }
 
   /* Print information about the instants */
@@ -96,9 +96,9 @@ int main(void)
     MAX_NUM_INSTS, str);
 
   /* Free memory */
-  free(str);
+  meos_free(str);
   for (i = 0; i < MAX_NUM_INSTS; i++)
-    free(instants[i]);
+    meos_free(instants[i]);
 
   /* Calculate the elapsed time */
   tm = clock() - tm;

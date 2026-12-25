@@ -116,14 +116,14 @@ test_stbox_knn(void)
       random_double(-1000, 1000));
     boxes[i] = geo_to_stbox(gs);
     rtree_insert(rtree, boxes[i], i);
-    free(gs);
+    meos_free(gs);
   }
 
   /* Build the query box from another random point */
   GSERIALIZED *qgs = geompoint_make2d(0, random_double(-1000, 1000),
     random_double(-1000, 1000));
   STBox *query = geo_to_stbox(qgs);
-  free(qgs);
+  meos_free(qgs);
 
   /* Brute-force oracle: the distance from the query to every inserted box */
   double *brute = malloc(NUM_BOXES * sizeof(double));
@@ -201,8 +201,8 @@ test_stbox_knn(void)
 
   /* Cleanup */
   for (int i = 0; i < NUM_BOXES; i++)
-    free(boxes[i]);
-  free(boxes); free(query); free(brute); free(sorted);
+    meos_free(boxes[i]);
+  free(boxes); meos_free(query); free(brute); free(sorted);
   free(seen); free(cur_dist); free(cur_id);
   rtree_free(rtree);
 }
@@ -287,8 +287,8 @@ test_tbox_knn(void)
 
   /* Cleanup */
   for (int i = 0; i < NUM_BOXES; i++)
-    free(boxes[i]);
-  free(boxes); free(val); free(query);
+    meos_free(boxes[i]);
+  free(boxes); free(val); meos_free(query);
   free(brute); free(sorted); free(seen); free(cur_dist); free(cur_id);
   rtree_free(rtree);
 }
@@ -339,7 +339,7 @@ test_refused(void)
   rtree_nn_cursor_close(cursor);
   meos_errno_reset();
 
-  free(box); free(other);
+  meos_free(box); meos_free(other);
   rtree_free(rtree);
   return;
 }

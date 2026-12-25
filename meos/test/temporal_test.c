@@ -268,7 +268,7 @@ int main(void)
   /* char *tbox_as_hexwkb(const TBox *box, uint8 variant, size_t *size); */
   char_result = tbox_as_hexwkb(tbox1, 1, &size);
   printf("tbox_as_hexwkb(%s, 1, %ld): %s\n", tbox1_out, size, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* uint8_t *tbox_as_wkb(const TBox *box, uint8_t variant,
     size_t *size_out); */
@@ -276,13 +276,13 @@ int main(void)
   printf("tbox_as_wkb(%s, 1, %ld): ", tbox1_out, size);
   fwrite(binchar_result, size, 1, stdout);
   printf("\n");
-  free(binchar_result);
+  meos_free(binchar_result);
 
   /* TBox *tbox_from_hexwkb(const char *hexwkb); */
   tbox_result = tbox_from_hexwkb(tbox1_hexwkb);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_from_hexwkb(%s, %ld): %s\n", tbox1_hexwkb, size_hexwkb, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_from_wkb(const uint8 *wkb, size_t size); */
   tbox_result = tbox_from_wkb(tbox1_wkb, tbox_size_wkb);
@@ -290,18 +290,18 @@ int main(void)
   printf("temporal_from_wkb(");
   fwrite(tbox1_wkb, tbox_size_wkb, 1, stdout);
   printf(", %zu): %s\n", size, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_in(const char *str); */
   tbox_result = tbox_in(tbox1_in);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_in(%s): %s\n", tbox1_in, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* char *tbox_out(const TBox *box, int maxdd, size_t *size_out); */
   char_result = tbox_out(tbox1, 6, &size_out);
   printf("tbox_out(%s, 6): %s\n", tbox1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /*****************************************************************************
    * Constructor functions for box types
@@ -311,49 +311,49 @@ int main(void)
   tbox_result = float_timestamptz_to_tbox(float8_in1, tstz1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("float_timestamptz_to_tbox(%lf, %s): %s\n", float8_in1, tstz1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *float_tstzspan_to_tbox(double d, const Span *s); */
   tbox_result = float_tstzspan_to_tbox(float8_in1, tstzspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("float_tstzspan_to_tbox(%lf, %s): %s\n", float8_in1, tstzspan1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *int_timestamptz_to_tbox(int32 i, TimestampTz t); */
   tbox_result = int_timestamptz_to_tbox(int32_in1, tstz1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_timestamptz_to_tbox(%d, %s): %s\n", int32_in1, tstz1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *int_tstzspan_to_tbox(int32 i, const Span *s); */
   tbox_result = int_tstzspan_to_tbox(int32_in1, tstzspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_tstzspan_to_tbox(%d, %s): %s\n", int32_in1, tstzspan1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *numspan_tstzspan_to_tbox(const Span *span, const Span *s); */
   tbox_result = numspan_tstzspan_to_tbox(fspan1, tstzspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("numspan_tstzspan_to_tbox(%s, %s): %s\n", fspan1_out, tstzspan1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *numspan_timestamptz_to_tbox(const Span *span, TimestampTz t); */
   tbox_result = numspan_timestamptz_to_tbox(fspan1, tstz1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("numspan_timestamptz_to_tbox(%s, %s): %s\n", fspan1_out, tstz1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_copy(const TBox *box); */
   tbox_result = tbox_copy(tbox1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_copy(%s): %s\n", tbox1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_make(const Span *s, const Span *p); */
   tbox_result = tbox_make(fspan1, tstzspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_make(%s, %s): %s\n", fspan1_out, tstzspan1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /*****************************************************************************
    * Conversion functions for box types
@@ -363,55 +363,55 @@ int main(void)
   tbox_result = float_to_tbox(float8_in1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("float_to_tbox(%lf): %s\n", float8_in1, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *int_to_tbox(int32 i); */
   tbox_result = int_to_tbox(int32_in1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("int_to_tbox(%d): %s\n", int32_in1, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *set_to_tbox(const Set *s); */
   tbox_result = set_to_tbox(fset1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("set_to_tbox(%s): %s\n", fset1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *span_to_tbox(const Span *s); */
   tbox_result = span_to_tbox(fspan1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("span_to_tbox(%s): %s\n", fspan1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *spanset_to_tbox(const SpanSet *ss); */
   tbox_result = spanset_to_tbox(fspanset1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("spanset_to_tbox(%s): %s\n", fspanset1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* Span *tbox_to_intspan(const TBox *box); */
   ispan_result = tbox_to_intspan(tbox1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("tbox_to_intspan(%s): %s\n", tbox1_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Span *tbox_to_floatspan(const TBox *box); */
   fspan_result = tbox_to_floatspan(tbox1);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("tbox_to_floatspan(%s): %s\n", tbox1_out, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* Span *tbox_to_tstzspan(const TBox *box); */
   tstzspan_result = tbox_to_tstzspan(tbox1);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tbox_to_tstzspan(%s): %s\n", tbox1_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /* TBox *timestamptz_to_tbox(TimestampTz t); */
   tbox_result = timestamptz_to_tbox(tstz1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("timestamptz_to_tbox(%s): %s\n", tstz1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /*****************************************************************************
    * Accessor functions for box types
@@ -433,7 +433,7 @@ int main(void)
   bool_result = tbox_tmax(tbox1, &tstz_result);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tbox_tmax(%s, %s): %c\n", tbox1_out, char_result, bool_result ? 't' : 'n');
-  free(char_result);
+  meos_free(char_result);
 
   /* bool tbox_tmax_inc(const TBox *box, bool *result); */
   bool_result = tbox_tmax_inc(tbox1, &bool1_result);
@@ -443,7 +443,7 @@ int main(void)
   bool_result = tbox_tmin(tbox1, &tstz_result);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tbox_tmin(%s, %s): %c\n", tbox1_out, char_result, bool_result ? 't' : 'n');
-  free(char_result);
+  meos_free(char_result);
 
   /* bool tbox_tmin_inc(const TBox *box, bool *result); */
   bool_result = tbox_tmin_inc(tbox1, &bool1_result);
@@ -489,43 +489,43 @@ int main(void)
   tbox_result = tfloatbox_expand(tbox1, float8_in1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tfloatbox_expand(%s, %lf): %s\n", tbox1_out, float8_in1, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tintbox_expand(const TBox *box, int i); */
   tbox_result = tintbox_expand(tintbox1, int32_in1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tintbox_expand(%s, %d): %s\n", tintbox1_out, int32_in1, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_expand_time(const TBox *box, const Interval *interv); */
   tbox_result = tbox_expand_time(tbox1, interv1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_expand_time(%s, %s): %s\n", tbox1_out, interv1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_round(const TBox *box, int maxdd); */
   tbox_result = tbox_round(tbox1, 6);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_round(%s, 6): %s\n", tbox1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tfloatbox_shift_scale_value(const TBox *box, double shift, double width); */
   tbox_result = tfloatbox_shift_scale_value(tbox1, float8_in1, float8_in2);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tfloatbox_shift_scale_value(%s, %lf, %lf): %s\n", tbox1_out, float8_in1, float8_in2, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tintbox_shift_scale_value(const TBox *box, int shift, int width); */
   tbox_result = tintbox_shift_scale_value(tintbox1, int32_in1, int32_in2);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tintbox_shift_scale_value(%s, %d, %d): %s\n", tintbox1_out, int32_in1, int32_in2, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *tbox_shift_scale_time(const TBox *box, const Interval *shift, const Interval *duration); */
   tbox_result = tbox_shift_scale_time(tbox1, interv1, interv2);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tbox_shift_scale_time(%s, %s, %s): %s\n", tbox1_out, interv1_out, interv2_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /*****************************************************************************
    * Set functions for box types
@@ -535,13 +535,13 @@ int main(void)
   tbox_result = union_tbox_tbox(tbox1, tbox2, true);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("union_tbox_tbox(%s, %s, true): %s\n", tbox1_out, tbox2_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /* TBox *intersection_tbox_tbox(const TBox *box1, const TBox *box2); */
   tbox_result = intersection_tbox_tbox(tbox1, tbox2);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("intersection_tbox_tbox(%s, %s): %s\n", tbox1_out, tbox2_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /*****************************************************************************
    * Bounding box functions for box types
@@ -646,29 +646,29 @@ int main(void)
   tbool_result = tbool_from_mfjson(mfjson);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tbool_from_mfjson(%s): %s\n", tbool1_in, char_result);
-  free(mfjson); free(tbool_result); free(char_result);
+  meos_free(mfjson); meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tbool_in(const char *str); */
   tbool_result = tbool_in(tbool1_in);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tbool_in(%s): %s\n", tbool1_in, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* char *temporal_out(const Temporal *temp, 0, size_t *size_out); */
   char_result = temporal_out(tbool1, 0, &size_out);
   printf("temporal_out(%s): %s\n", tbool1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* char *temporal_as_hexwkb(const Temporal *temp, uint8_t variant,
     size_t *size_out); */
   char_result = temporal_as_hexwkb(tfloat1, 1, &size);
   printf("temporal_as_hexwkb(%s, 1, &size): %s\n", tfloat1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* char *temporal_as_mfjson(const Temporal *temp, bool with_bbox, int flags, int maxdd, const char *srs, size_t *size_out); */
   char_result = temporal_as_mfjson(tfloat1, 1, 1, 1, "", &size_out);
   printf("temporal_as_mfjson(%s, 1, 1, 1, \"\"): %s\n", tfloat1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* uint8_t *temporal_as_wkb(const Temporal *temp, uint8_t variant,
     size_t *size_out); */
@@ -676,13 +676,13 @@ int main(void)
   printf("tbox_as_wkb(%s, 1, %ld): ", tfloat1_out, size);
   fwrite(binchar_result, size, 1, stdout);
   printf("\n");
-  free(binchar_result);
+  meos_free(binchar_result);
 
   /* Temporal *temporal_from_hexwkb(const char *hexwkb); */
   tfloat_result = temporal_from_hexwkb(tfloat1_hexwkb);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_from_hexwkb(%s): %s\n", tfloat1_hexwkb, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_from_wkb(const uint8 *wkb, size_t size); */
   tfloat_result = temporal_from_wkb(tfloat1_wkb, tfloat_size_wkb);
@@ -690,58 +690,58 @@ int main(void)
   printf("temporal_from_wkb(");
   fwrite(tfloat1_wkb, tfloat_size_wkb, 1, stdout);
   printf(", %zu): %s\n", size, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_from_mfjson(const char *str); */
   tfloat_result = tfloat_from_mfjson(tfloat1_mfjson);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_from_mfjson(%s): %s\n", tfloat1_mfjson, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_in(const char *str); */
   tfloat_result = tfloat_in(tfloat1_in);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_in(%s): %s\n", tfloat1_in, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* char *temporal_out(const Temporal *temp, int maxdd, size_t *size_out); */
   char_result = temporal_out(tfloat1, 6, &size_out);
   printf("temporal_out(%s, 6): %s\n", tfloat1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Temporal *tint_from_mfjson(const char *str); */
   tint_result = tint_from_mfjson(tint1_mfjson);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_from_mfjson(%s): %s\n", tfloat1_mfjson, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *tint_in(const char *str); */
   tint_result = tint_in(tint1_in);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_in(%s): %s\n", tint1_in, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* char *temporal_out(const Temporal *temp, 0, size_t *size_out); */
   char_result = temporal_out(tint1, 0, &size_out);
   printf("temporal_out(%s): %s\n", tint1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Temporal *ttext_from_mfjson(const char *str); */
   ttext_result = ttext_from_mfjson(ttext1_mfjson);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("ttext_from_mfjson(%s): %s\n", ttext1_mfjson, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* Temporal *ttext_in(const char *str); */
   ttext_result = ttext_in(ttext1_in);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("ttext_in(%s): %s\n", ttext1_in, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* char *temporal_out(const Temporal *temp, 0, size_t *size_out); */
   char_result = temporal_out(ttext1, 0, &size_out);
   printf("temporal_out(%s): %s\n", ttext1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /*****************************************************************************
    * Constructor functions for temporal types
@@ -752,97 +752,97 @@ int main(void)
   tbool_result = tbool_from_base_temp(bool1, tbool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tbool_from_base_temp(%s, %s): %s\n", bool1_out, tbool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* TInstant *tboolinst_make(bool b, TimestampTz t); */
   tbool_result = (Temporal *) tboolinst_make(bool1, tstz1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tboolinst_make(%s, %s): %s\n", bool1_out, tstz1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* TSequence *tboolseq_from_base_tstzset(bool b, const Set *s); */
   tbool_result = (Temporal *) tboolseq_from_base_tstzset(bool1, tstzset1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tboolseq_from_base_tstzset(%s, %s): %s\n", bool1_out, tstz1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* TSequence *tboolseq_from_base_tstzspan(bool b, const Span *s); */
   tbool_result = (Temporal *) tboolseq_from_base_tstzspan(bool1, tstzspan1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tboolseq_from_base_tstzspan(%s, %s): %s\n", bool1_out, tstzspan1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* TSequenceSet *tboolseqset_from_base_tstzspanset(bool b, const SpanSet *ss); */
   tbool_result = (Temporal *) tboolseqset_from_base_tstzspanset(bool1, tstzspanset1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tboolseqset_from_base_tstzspanset(%s, %s): %s\n", bool1_out, tstzspanset1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *temporal_copy(const Temporal *temp); */
   tfloat_result = temporal_copy(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_copy(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_from_base_temp(double d, const Temporal *temp); */
   tfloat_result = tfloat_from_base_temp(float8_in1, tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_from_base_temp(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TInstant *tfloatinst_make(double d, TimestampTz t); */
   tfloat_result = (Temporal *) tfloatinst_make(float8_in1, tstz1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloatinst_make(%lf, %s): %s\n", float8_in1, tstz1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TSequence *tfloatseq_from_base_tstzset(double d, const Set *s); */
   tfloat_result = (Temporal *) tfloatseq_from_base_tstzset(float8_in1, tstzset1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloatseq_from_base_tstzset(%lf, %s): %s\n", float8_in1, tstz1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TSequence *tfloatseq_from_base_tstzspan(double d, const Span *s, interpType interp); */
   tfloat_result = (Temporal *) tfloatseq_from_base_tstzspan(float8_in1, tstzspan1, LINEAR);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloatseq_from_base_tstzspan(%lf, %s, LINEAR): %s\n", float8_in1, tstzspan1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TSequenceSet *tfloatseqset_from_base_tstzspanset(double d, const SpanSet *ss, interpType interp); */
   tfloat_result = (Temporal *) tfloatseqset_from_base_tstzspanset(float8_in1, tstzspanset1, LINEAR);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloatseqset_from_base_tstzspanset(%lf, %s, LINEAR): %s\n", float8_in1, tstzspanset1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tint_from_base_temp(int32 i, const Temporal *temp); */
   tint_result = tint_from_base_temp(int32_in1, tint1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_from_base_temp(%d, %s): %s\n", int32_in1, tint1_out, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* TInstant *tintinst_make(int i, TimestampTz t); */
   tint_result = (Temporal *) tintinst_make(int32_in1, tstz1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tintinst_make(%d, %s): %s\n", int32_in1, tstz1_out, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* TSequence *tintseq_from_base_tstzset(int i, const Set *s); */
   tint_result = (Temporal *) tintseq_from_base_tstzset(int32_in1, tstzset1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tintinst_make(%d, %s): %s\n", int32_in1, tstzset1_out, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* TSequence *tintseq_from_base_tstzspan(int i, const Span *s); */
   tint_result = (Temporal *) tintseq_from_base_tstzspan(int32_in1, tstzspan1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tintseq_from_base_tstzspan(%d, %s): %s\n", int32_in1, tstzspan1_out, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* TSequenceSet *tintseqset_from_base_tstzspanset(int i, const SpanSet *ss); */
   tint_result = (Temporal *) tintseqset_from_base_tstzspanset(int32_in1, tstzspanset1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tintseqset_from_base_tstzspanset(%d, %s): %s\n", int32_in1, tstzspanset1_out, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* TSequence *tsequence_make(TInstant **instants, int count, bool lower_inc, bool upper_inc, interpType interp, bool normalize); */
   tfloatinstarray[0] = tfloatinst1;
@@ -850,7 +850,7 @@ int main(void)
   tfloat_result = (Temporal *) tsequence_make(tfloatinstarray, 1, true, true, LINEAR, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tsequence_make({%s, %s}, 1, true, true, LINEAR, true): %s\n", tfloatseq1_out, tfloatseq2_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TSequenceSet *tsequenceset_make(TSequence **sequences, int count, bool normalize); */
   tfloatseqarray[0] = tfloatseq1;
@@ -858,7 +858,7 @@ int main(void)
   tfloat_result = (Temporal *) tsequenceset_make(tfloatseqarray, 2, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tsequenceset_make({%s, %s}, 2, true): %s\n", tfloatseq1_out, tfloatseq2_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TSequenceSet *tsequenceset_make_gaps(TInstant **instants, int count, interpType interp, const Interval *maxt, double maxdist); */
   tfloatinstarray[0] = tfloatinst1;
@@ -866,37 +866,37 @@ int main(void)
   tfloat_result =  (Temporal *) tsequenceset_make_gaps(tfloatinstarray, 2, LINEAR, interv1, float8_in2);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tsequenceset_make_gaps({%s, %s}, 2, LINEAR, %s, %lf): %s\n", tfloatinst1_out, tfloatinst2_out, interv1_out, float8_in2, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *ttext_from_base_temp(const text *txt, const Temporal *temp); */
   ttext_result = ttext_from_base_temp(text1, ttext1);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("ttext_from_base_temp(%s, %s): %s\n", text1_out, ttext1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* TInstant *ttextinst_make(const text *txt, TimestampTz t); */
   ttext_result = (Temporal *) ttextinst_make(text1, tstz1);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("ttextinst_make(%s, %s): %s\n", text1_out, tstz1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* TSequence *ttextseq_from_base_tstzset(const text *txt, const Set *s); */
   ttext_result = (Temporal *) ttextseq_from_base_tstzset(text1, tstzset1);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("ttextinst_make(%s, %s): %s\n", text1_out, tstz1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* TSequence *ttextseq_from_base_tstzspan(const text *txt, const Span *s); */
   ttext_result = (Temporal *) ttextseq_from_base_tstzspan(text1, tstzspan1);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("ttextseq_from_base_tstzspan(%s, %s): %s\n", text1_out, tstzspan1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* TSequenceSet *ttextseqset_from_base_tstzspanset(const text *txt, const SpanSet *ss); */
   ttext_result = (Temporal *) ttextseqset_from_base_tstzspanset(text1, tstzspanset1);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("ttextseqset_from_base_tstzspanset(%s, %s): %s\n", text1_out, tstzspanset1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /*****************************************************************************
    * Conversion functions for temporal types
@@ -907,38 +907,38 @@ int main(void)
   tint_result = tbool_to_tint(tbool1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tbool_to_tint(%s): %s\n", tbool1_out, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Span *temporal_to_tstzspan(const Temporal *temp); */
   tstzspan_result = temporal_to_tstzspan(tfloat1);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("temporal_to_tstzspan(%s): %s\n", tfloat1_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /* Temporal *tfloat_to_tint(const Temporal *temp); */
   Temporal *tfloat_step = tfloat_in("interp=Step;[1@2001-01-01, 2@2001-01-02]");
   tint_result = tfloat_to_tint(tfloat_step);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tfloat_to_tint(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_step); free(tint_result); free(char_result);
+  meos_free(tfloat_step); meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *tint_to_tfloat(const Temporal *temp); */
   tfloat_result = tint_to_tfloat(tint1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tint_to_tfloat(%s): %s\n", tint1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Span *tnumber_to_span(const Temporal *temp); */
   fspan_result = tnumber_to_span(tfloat1);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("tnumber_to_span(%s): %s\n", tfloat1_out, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* TBox *tnumber_to_tbox (const Temporal *temp); */
   tbox_result = tnumber_to_tbox (tfloat1);
   char_result = tbox_out(tbox_result, 6, &size_out);
   printf("tnumber_to_tbox(%s): %s\n", tfloat1_out, char_result);
-  free(tbox_result); free(char_result);
+  meos_free(tbox_result); meos_free(char_result);
 
   /*****************************************************************************
    * Accessor functions for temporal types
@@ -972,31 +972,31 @@ int main(void)
     else
       printf("}\n");
   }
-  free(boolarray_result);
+  meos_free(boolarray_result);
 
   /* Interval *temporal_duration(const Temporal *temp, bool boundspan); */
   interv_result = temporal_duration(tfloat1, true);
   char_result = interval_out(interv_result, &size_out);
   printf("tnumber_to_span(%s, true): %s\n", tfloat1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* TInstant *temporal_end_instant(const Temporal *temp); */
   tfloat_result = (Temporal *) temporal_end_instant(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_end_instant(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TSequence *temporal_end_sequence(const Temporal *temp); */
   tfloat_result = (Temporal *) temporal_end_sequence(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_end_sequence(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TimestampTz temporal_end_timestamptz(const Temporal *temp); */
   tstz_result = temporal_end_timestamptz(tfloat1);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("temporal_end_timestamptz(%s): %s\n", tfloat1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* uint32 temporal_hash(const Temporal *temp); */
   uint32_result = temporal_hash(tfloat1);
@@ -1006,7 +1006,7 @@ int main(void)
   tfloat_result = (Temporal *) temporal_instant_n(tfloat1, 1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_instant_n(%s, 1): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TInstant **temporal_instants(const Temporal *temp, int *count); */
   tfloatarray_result = (Temporal **) temporal_instants(tfloat1, &count);
@@ -1019,10 +1019,10 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(tfloatarray_result[i]);
-    free(char_result);
+    meos_free(tfloatarray_result[i]);
+    meos_free(char_result);
   }
-  free(tfloatarray_result);
+  meos_free(tfloatarray_result);
 
   /* const char *temporal_interp(const Temporal *temp); */
   char_result = strdup(temporal_interp(tfloat1));
@@ -1037,13 +1037,13 @@ int main(void)
   tfloat_result = (Temporal *) temporal_max_instant(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_max_instant(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TInstant *temporal_min_instant(const Temporal *temp); */
   tfloat_result = (Temporal *) temporal_min_instant(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_min_instant(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* int temporal_num_instants(const Temporal *temp); */
   int32_result = temporal_num_instants(tfloat1);
@@ -1068,16 +1068,16 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(tfloatarray_result[i]);
-    free(char_result);
+    meos_free(tfloatarray_result[i]);
+    meos_free(char_result);
   }
-  free(tfloatarray_result);
+  meos_free(tfloatarray_result);
 
   /* TSequence *temporal_sequence_n(const Temporal *temp, int i); */
   tfloat_result = (Temporal *) temporal_sequence_n(tfloat1, 1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_sequence_n(%s, 1): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TSequence **temporal_sequences(const Temporal *temp, int *count); */
   tfloatarray_result = (Temporal **) temporal_sequences(tfloat1, &count);
@@ -1090,34 +1090,34 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(tfloatarray_result[i]);
-    free(char_result);
+    meos_free(tfloatarray_result[i]);
+    meos_free(char_result);
   }
-  free(tfloatarray_result);
+  meos_free(tfloatarray_result);
 
   /* TInstant *temporal_start_instant(const Temporal *temp); */
   tfloat_result = (Temporal *) temporal_start_instant(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_start_instant(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TSequence *temporal_start_sequence(const Temporal *temp); */
   tfloat_result = (Temporal *) temporal_start_sequence(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_start_sequence(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TimestampTz temporal_start_timestamptz(const Temporal *temp); */
   tstz_result = temporal_start_timestamptz(tfloat1);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("temporal_start_timestamptz(%s): %s\n", tfloat1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* TSequenceSet *temporal_stops(const Temporal *temp, double maxdist, const Interval *minduration); */
   tfloat_result = (Temporal *) temporal_stops(tfloat1, float8_in1, interv1);
   char_result = tfloat_result ? temporal_out(tfloat_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("temporal_stops(%s, %lf, %s): %s\n", tfloat1_out, float8_in1, interv1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* const char *temporal_subtype(const Temporal *temp); */
   char_result = strdup(temporal_subtype(tfloat1));
@@ -1128,7 +1128,7 @@ int main(void)
   tstzspanset_result = temporal_time(tfloat1);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("temporal_time(%s): %s\n", tfloat1_out, char_result);
-  free(tstzspanset_result); free(char_result);
+  meos_free(tstzspanset_result); meos_free(char_result);
 
   /* TimestampTz *temporal_timestamps(const Temporal *temp, int *count); */
   tstzarray_result = temporal_timestamps(tfloat1, &count);
@@ -1141,15 +1141,15 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tstzarray_result);
+  meos_free(tstzarray_result);
 
   /* bool temporal_timestamptz_n(const Temporal *temp, int n, TimestampTz *result); */
   bool_result = temporal_timestamptz_n(tfloat1, 1, &tstz_result);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("temporal_timestamptz_n(%s, 1, %s): %c\n", tfloat1_out, char_result, bool_result ? 't' : 'n');
-  free(char_result);
+  meos_free(char_result);
 
   /* bool temporal_upper_inc(const Temporal *temp); */
   bool_result = temporal_upper_inc(tfloat1);
@@ -1190,7 +1190,7 @@ int main(void)
     else
       printf("}\n");
   }
-  free(float8array_result);
+  meos_free(float8array_result);
 
   /* int32 tint_end_value(const Temporal *temp); */
   int32_result = tint_end_value(tint1);
@@ -1227,7 +1227,7 @@ int main(void)
     else
       printf("}\n");
   }
-  free(int32array_result);
+  meos_free(int32array_result);
 
   /* double tnumber_avg_value(const Temporal *temp); */
   float8_result = tnumber_avg_value(tfloat1);
@@ -1245,43 +1245,43 @@ int main(void)
   fspanset_result = tnumber_valuespans(tfloat1);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("tnumber_valuespans(%s): %s\n", tfloat1_out, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* text *ttext_end_value(const Temporal *temp); */
   text_result = ttext_end_value(ttext1);
   char_result = text_out(text_result, &size_out);
   printf("ttext_end_value(%s): %s\n", ttext1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *ttext_max_value(const Temporal *temp); */
   text_result = ttext_max_value(ttext1);
   char_result = text_out(text_result, &size_out);
   printf("ttext_max_value(%s): %s\n", ttext1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *ttext_min_value(const Temporal *temp); */
   text_result = ttext_min_value(ttext1);
   char_result = text_out(text_result, &size_out);
   printf("ttext_min_value(%s): %s\n", ttext1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *ttext_start_value(const Temporal *temp); */
   text_result = ttext_start_value(ttext1);
   char_result = text_out(text_result, &size_out);
   printf("ttext_start_value(%s): %s\n", ttext1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* bool ttext_value_at_timestamptz(const Temporal *temp, TimestampTz t, bool strict, text **value); */
   bool_result = ttext_value_at_timestamptz(ttext1, tstz1, true, &text_result);
   char_result = text_out(text_result, &size_out);
   printf("ttext_value_at_timestamptz(%s, %s, true, %s): %c\n", ttext1_out, tstz1_out, char_result, bool_result ? 't' : 'n');
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* bool ttext_value_n(const Temporal *temp, int n, text **result); */
   bool_result = ttext_value_n(ttext1, 1, &text_result);
   char_result = text_out(text_result, &size_out);
   printf("ttext_value_n(%s, 1, %s): %c\n", ttext1_out, char_result, bool_result ? 't' : 'n');
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text **ttext_values(const Temporal *temp, int *count); */
   textarray_result = ttext_values(ttext1, &count);
@@ -1294,10 +1294,10 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(textarray_result[i]);
-    free(char_result);
+    meos_free(textarray_result[i]);
+    meos_free(char_result);
   }
-  free(textarray_result);
+  meos_free(textarray_result);
 
   /*****************************************************************************
    * Transformation functions for temporal types
@@ -1321,118 +1321,118 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(tfloatarray_result[i]);
-    free(char_result);
+    meos_free(tfloatarray_result[i]);
+    meos_free(char_result);
   }
-  free(tfloatarray_result);
+  meos_free(tfloatarray_result);
 
   /* Temporal *temporal_round(const Temporal *temp, int maxdd); */
   tfloat_result = temporal_round(tfloat1, 6);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_round(%s, 6): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_scale_time(const Temporal *temp, const Interval *duration); */
   tfloat_result = temporal_scale_time(tfloat1, interv1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_scale_time(%s, %s): %s\n", tfloat1_out, interv1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_set_interp(const Temporal *temp, interpType interp); */
   tfloat_result = temporal_set_interp(tfloat1, LINEAR);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_set_interp(%s, LINEAR): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_shift_scale_time(const Temporal *temp, const Interval *shift, const Interval *duration); */
   tfloat_result = temporal_shift_scale_time(tfloat1, interv1, interv2);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_shift_scale_time(%s, %s, %s): %s\n", tfloat1_out, interv1_out, interv2_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_shift_time(const Temporal *temp, const Interval *shift); */
   tfloat_result = temporal_shift_time(tfloat1, interv1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_shift_time(%s, %s): %s\n", tfloat1_out, interv1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* TInstant *temporal_as_tinstant(const Temporal *temp); */
   tfloatinst_result = temporal_as_tinstant((Temporal *) tfloatinst1);
   char_result = temporal_out((Temporal *) tfloatinst_result, 6, &size_out);
   printf("temporal_as_tinstant(%s): %s\n", tfloat1_out, char_result);
-  free(tfloatinst_result); free(char_result);
+  meos_free(tfloatinst_result); meos_free(char_result);
 
   /* TSequence *temporal_as_tsequence(const Temporal *temp, interpType interp); */
   tfloatseq_result = temporal_as_tsequence((Temporal *) tfloatinst1, LINEAR);
   char_result = temporal_out((Temporal *) tfloatseq_result, 6, &size_out);
   printf("temporal_as_tsequence(%s, LINEAR): %s\n", tfloat1_out, char_result);
-  free(tfloatseq_result); free(char_result);
+  meos_free(tfloatseq_result); meos_free(char_result);
 
   /* TSequenceSet *temporal_as_tsequenceset(const Temporal *temp, interpType interp); */
   tfloatseqset_result = temporal_as_tsequenceset(tfloat1, LINEAR);
   char_result = temporal_out((Temporal *) tfloatseqset_result, 6, &size_out);
   printf("temporal_as_tsequenceset(%s, LINEAR): %s\n", tfloat1_out, char_result);
-  free(tfloatseqset_result); free(char_result);
+  meos_free(tfloatseqset_result); meos_free(char_result);
 
   /* Temporal *tfloat_ceil(const Temporal *temp); */
   tfloat_result = tfloat_ceil(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_ceil(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_degrees(const Temporal *temp, bool normalize); */
   tfloat_result = tfloat_degrees(tfloat1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_degrees(%s, true): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_floor(const Temporal *temp); */
   tfloat_result = tfloat_floor(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_floor(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_radians(const Temporal *temp); */
   tfloat_result = tfloat_radians(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_radians(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_scale_value(const Temporal *temp, double width); */
   tfloat_result = tfloat_scale_value(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_scale_value(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_shift_scale_value(const Temporal *temp, double shift, double width); */
   tfloat_result = tfloat_shift_scale_value(tfloat1, float8_in1, float8_in2);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_shift_scale_value(%s, %lf, %lf): %s\n", tfloat1_out, float8_in1, float8_in2, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_shift_value(const Temporal *temp, double shift); */
   tfloat_result = tfloat_shift_value(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_shift_value(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tint_scale_value(const Temporal *temp, int32 width); */
   tint_result = tint_scale_value(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_scale_value(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *tint_shift_scale_value(const Temporal *temp, int32 shift, int32 width); */
   tint_result = tint_shift_scale_value(tint1, int32_in1, int32_in2);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_shift_scale_value(%s, %d, %d): %s\n", tint1_out, int32_in1, int32_in2, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *tint_shift_value(const Temporal *temp, int32 shift); */
   tint_result = tint_shift_value(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_shift_value(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /*****************************************************************************
    * Modification functions for temporal types
@@ -1447,7 +1447,7 @@ int main(void)
   tfloat_result = temporal_append_tinstant(tfloat_start, tfloat_inst, LINEAR, float8_in1, interv1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_append_tinstant(%s, %s): %s\n", tfloat1_out, tfloatinst1_out, char_result);
-  free(tfloat_inst); free(tfloat_result); free(char_result);
+  meos_free(tfloat_inst); meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_append_tsequence(Temporal *temp, const TSequence *seq, bool expand); */
   tfloat_start = tfloat_in("[1@20001-01-01, 3@20001-01-03]");
@@ -1455,49 +1455,49 @@ int main(void)
   tfloat_result = temporal_append_tsequence(tfloat_start, tfloat_seq, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_append_tsequence(%s, %s): %s\n", tfloat1_out, tfloatseq1_out, char_result);
-  free(tfloat_start); free(tfloat_seq); free(tfloat_result); free(char_result);
+  meos_free(tfloat_start); meos_free(tfloat_seq); meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_delete_timestamptz(const Temporal *temp, TimestampTz t, bool connect); */
   tfloat_start = tfloat_in("[1@20001-01-01, 3@20001-01-03]");
   tfloat_result = temporal_delete_timestamptz(tfloat_start, tstz1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_delete_timestamptz(%s, %s, true): %s\n", tfloat1_out, tstz1_out, char_result);
-  free(tfloat_start); free(tfloat_result); free(char_result);
+  meos_free(tfloat_start); meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_delete_tstzset(const Temporal *temp, const Set *s, bool connect); */
   tfloat_start = tfloat_in("[1@20001-01-01, 3@20001-01-03]");
   tfloat_result = temporal_delete_tstzset(tfloat_start, tstzset1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_delete_tstzset(%s, %s): %s\n", tfloat1_out, tstzset1_out, char_result);
-  free(tfloat_start); free(tfloat_result); free(char_result);
+  meos_free(tfloat_start); meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_delete_tstzspan(const Temporal *temp, const Span *s, bool connect); */
   tfloat_start = tfloat_in("[1@20001-01-01, 3@20001-01-03]");
   tfloat_result = temporal_delete_tstzspan(tfloat_start, tstzspan1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_delete_tstzspan(%s, %s, true): %s\n", tfloat1_out, tstzspan1_out, char_result);
-  free(tfloat_start); free(tfloat_result); free(char_result);
+  meos_free(tfloat_start); meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_delete_tstzspanset(const Temporal *temp, const SpanSet *ss, bool connect); */
   tfloat_start = tfloat_in("[1@20001-01-01, 3@20001-01-03]");
   tfloat_result = temporal_delete_tstzspanset(tfloat_start, tstzspanset1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_delete_tstzspanset(%s, %s, true): %s\n", tfloat1_out, tstzspanset1_out, char_result);
-  free(tfloat_start); free(tfloat_result); free(char_result);
+  meos_free(tfloat_start); meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_insert(const Temporal *temp1, const Temporal *temp2, bool connect); */
   tfloat_start = tfloat_in("[1@20001-01-01, 3@20001-01-03]");
   tfloat_result = temporal_insert(tfloat_start, tfloat2, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_insert(%s, %s, true): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tfloat_start); free(tfloat_result); free(char_result);
+  meos_free(tfloat_start); meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_merge(const Temporal *temp1, const Temporal *temp2); */
   Temporal *tfloat_merge =  tfloat_in("7@2001-01-07");
   tfloat_result = temporal_merge(tfloat1, tfloat_merge);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_merge(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tfloat_merge); free(tfloat_result); free(char_result);
+  meos_free(tfloat_merge); meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_merge_array(Temporal **temparr, int count); */
   tfloatarray[0] = (Temporal *) tfloatseq1;
@@ -1505,14 +1505,14 @@ int main(void)
   tfloat_result = temporal_merge_array(tfloatarray, 2);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_merge_array({%s, %s}, 2): %s\n", tfloatinst1_out, tfloatinst2_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_update(const Temporal *temp1, const Temporal *temp2, bool connect); */
   tfloat_start = tfloat_in("[1@20001-01-01, 3@20001-01-03]");
   tfloat_result = temporal_update(tfloat_start, tfloat2, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_update(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tfloat_start); free(tfloat_result); free(char_result);
+  meos_free(tfloat_start); meos_free(tfloat_result); meos_free(char_result);
 
   /*****************************************************************************
    * Restriction functions for temporal types
@@ -1523,179 +1523,179 @@ int main(void)
   tbool_result = tbool_at_value(tbool1, bool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tbool_at_value(%s, %s): %s\n", tbool1_out, bool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tbool_minus_value(const Temporal *temp, bool b); */
   tbool_result = tbool_minus_value(tbool1, bool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tbool_minus_value(%s, %s): %s\n", tbool1_out, bool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *temporal_at_max(const Temporal *temp); */
   tfloat_result = temporal_at_max(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_at_max(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_at_min(const Temporal *temp); */
   tfloat_result = temporal_at_min(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_at_min(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_at_timestamptz(const Temporal *temp, TimestampTz t); */
   tfloat_result = temporal_at_timestamptz(tfloat1, tstz1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_at_timestamptz(%s, %s): %s\n", tfloat1_out, tstz1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_at_tstzset(const Temporal *temp, const Set *s); */
   tfloat_result = temporal_at_tstzset(tfloat1, tstzset1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_at_tstzset(%s, %s): %s\n", tfloat1_out, tstzset1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_at_tstzspan(const Temporal *temp, const Span *s); */
   tfloat_result = temporal_at_tstzspan(tfloat1, tstzspan1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_at_tstzspan(%s, %s): %s\n", tfloat1_out, tstzspan1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_at_tstzspanset(const Temporal *temp, const SpanSet *ss); */
   tfloat_result = temporal_at_tstzspanset(tfloat1, tstzspanset1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_at_tstzspanset(%s, %s): %s\n", tfloat1_out, tstzspanset1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_at_values(const Temporal *temp, const Set *set); */
   tfloat_result = temporal_at_values(tfloat1, fset1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_at_values(%s, %s): %s\n", tfloat1_out, fset1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_minus_max(const Temporal *temp); */
   tfloat_result = temporal_minus_max(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_minus_max(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_minus_min(const Temporal *temp); */
   tfloat_result = temporal_minus_min(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_minus_min(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_minus_timestamptz(const Temporal *temp, TimestampTz t); */
   tfloat_result = temporal_minus_timestamptz(tfloat1, tstz1);
   char_result = tfloat_result ? temporal_out(tfloat_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("temporal_minus_timestamptz(%s, %s): %s\n", tfloat1_out, tstz1_out, char_result);
   if (tfloat_result)
-    free(tfloat_result);
-  free(char_result);
+    meos_free(tfloat_result);
+  meos_free(char_result);
 
   /* Temporal *temporal_minus_tstzset(const Temporal *temp, const Set *s); */
   tfloat_result = temporal_minus_tstzset(tfloat1, tstzset1);
   char_result = tfloat_result ? temporal_out(tfloat_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("temporal_minus_tstzset(%s, %s): %s\n", tfloat1_out, tstzset1_out, char_result);
   if (tfloat_result)
-    free(tfloat_result);
-  free(char_result);
+    meos_free(tfloat_result);
+  meos_free(char_result);
 
   /* Temporal *temporal_minus_tstzspan(const Temporal *temp, const Span *s); */
   tfloat_result = temporal_minus_tstzspan(tfloat1, tstzspan1);
   char_result = tfloat_result ? temporal_out(tfloat_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("temporal_minus_tstzspan(%s, %s): %s\n", tfloat1_out, tstzspan1_out, char_result);
   if (tfloat_result)
-    free(tfloat_result);
-  free(char_result);
+    meos_free(tfloat_result);
+  meos_free(char_result);
 
   /* Temporal *temporal_minus_tstzspanset(const Temporal *temp, const SpanSet *ss); */
   tfloat_result = temporal_minus_tstzspanset(tfloat1, tstzspanset1);
   char_result = tfloat_result ? temporal_out(tfloat_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("temporal_minus_tstzspanset(%s, %s): %s\n", tfloat1_out, tstzspanset1_out, char_result);
   if (tfloat_result)
-    free(tfloat_result);
-  free(char_result);
+    meos_free(tfloat_result);
+  meos_free(char_result);
 
   /* Temporal *temporal_minus_values(const Temporal *temp, const Set *set); */
   tfloat_result = temporal_minus_values(tfloat1, fset1);
   char_result = tfloat_result ? temporal_out(tfloat_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("temporal_minus_values(%s, %s): %s\n", tfloat1_out, fset1_out, char_result);
   if (tfloat_result)
-    free(tfloat_result);
-  free(char_result);
+    meos_free(tfloat_result);
+  meos_free(char_result);
 
   /* Temporal *tfloat_at_value(const Temporal *temp, double d); */
   tfloat_result = tfloat_at_value(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_at_value(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_minus_value(const Temporal *temp, double d); */
   tfloat_result = tfloat_minus_value(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_minus_value(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tint_at_value(const Temporal *temp, int32 i); */
   tint_result = tint_at_value(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_at_value(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *tint_minus_value(const Temporal *temp, int32 i); */
   tint_result = tint_minus_value(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tint_minus_value(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *tnumber_at_span(const Temporal *temp, const Span *span); */
   tfloat_result = tnumber_at_span(tfloat1, fspan1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tnumber_at_span(%s, %s): %s\n", tfloat1_out, fspan1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tnumber_at_spanset(const Temporal *temp, const SpanSet *ss); */
   tfloat_result = tnumber_at_spanset(tfloat1, fspanset1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tnumber_at_spanset(%s, %s): %s\n", tfloat1_out, fspanset1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tnumber_at_tbox(const Temporal *temp, const TBox *box); */
   tfloat_result = tnumber_at_tbox(tfloat1, tbox1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tnumber_at_tbox(%s, %s): %s\n", tfloat1_out, tbox1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tnumber_minus_span(const Temporal *temp, const Span *span); */
   tfloat_result = tnumber_minus_span(tfloat1, fspan1);
   char_result = tfloat_result ? temporal_out(tfloat_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("tnumber_minus_span(%s, %s): %s\n", tfloat1_out, fspan1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tnumber_minus_spanset(const Temporal *temp, const SpanSet *ss); */
   tfloat_result = tnumber_minus_spanset(tfloat1, fspanset1);
   char_result = tfloat_result ? temporal_out(tfloat_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("tnumber_minus_spanset(%s, %s): %s\n", tfloat1_out, fspanset1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tnumber_minus_tbox(const Temporal *temp, const TBox *box); */
   tfloat_result = tnumber_minus_tbox(tfloat1, tbox1);
   char_result = tfloat_result ? temporal_out(tfloat_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("tnumber_minus_tbox(%s, %s): %s\n", tfloat1_out, tbox1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *ttext_at_value(const Temporal *temp, text *txt); */
   ttext_result = ttext_at_value(ttext1, text1);
   char_result = ttext_result ? temporal_out(ttext_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("ttext_at_value(%s, %s): %s\n", ttext1_out, text1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* Temporal *ttext_minus_value(const Temporal *temp, text *txt); */
   ttext_result = ttext_minus_value(ttext1, text1);
   char_result = ttext_result ? temporal_out(ttext_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("ttext_minus_value(%s, %s): %s\n", ttext1_out, text1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /*****************************************************************************
    * Comparison functions for temporal types
@@ -2208,349 +2208,349 @@ int main(void)
   tbool_result = teq_bool_tbool(bool1, tbool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_bool_tbool(%s, %s): %s\n", bool1_out, tbool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *teq_float_tfloat(double d, const Temporal *temp); */
   tbool_result = teq_float_tfloat(float8_in1, tfloat1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *teq_bigint_tbigint(int64 i, const Temporal *temp); */
   tbool_result = teq_bigint_tbigint(int64_in1, tbigint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *teq_int_tint(int32 i, const Temporal *temp); */
   tbool_result = teq_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *teq_tbool_bool(const Temporal *temp, bool b); */
   tbool_result = teq_tbool_bool(tbool1, bool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_tbool_bool(%s, %s): %s\n", tbool1_out, bool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *teq_temporal_temporal(const Temporal *temp1, const Temporal *temp2); */
   tbool_result = teq_temporal_temporal(tfloat1, tfloat2);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_temporal_temporal(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *teq_text_ttext(const text *txt, const Temporal *temp); */
   tbool_result = teq_text_ttext(text1, ttext1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_text_ttext(%s, %s): %s\n", text1_out, ttext1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *teq_tfloat_float(const Temporal *temp, double d); */
   tbool_result = teq_tfloat_float(tfloat1, float8_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *teq_tbigint_bigint(const Temporal *temp, int64 i); */
   tbool_result = teq_tbigint_bigint(tbigint1, int64_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *teq_tint_int(const Temporal *temp, int32 i); */
   tbool_result = teq_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *teq_ttext_text(const Temporal *temp, const text *txt); */
   tbool_result = teq_ttext_text(ttext1, text1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("teq_ttext_text(%s, %s): %s\n", ttext1_out, text1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tge_float_tfloat(double d, const Temporal *temp); */
   tbool_result = tge_float_tfloat(float8_in1, tfloat1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tge_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tge_bigint_tbigint(int64 i, const Temporal *temp); */
   tbool_result = tge_bigint_tbigint(int64_in1, tbigint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tge_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tge_int_tint(int32 i, const Temporal *temp); */
   tbool_result = tge_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tge_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tge_temporal_temporal(const Temporal *temp1, const Temporal *temp2); */
   tbool_result = tge_temporal_temporal(tfloat1, tfloat2);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tge_temporal_temporal(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tge_text_ttext(const text *txt, const Temporal *temp); */
   tbool_result = tge_text_ttext(text1, ttext1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tge_text_ttext(%s, %s): %s\n", text1_out, ttext1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tge_tfloat_float(const Temporal *temp, double d); */
   tbool_result = tge_tfloat_float(tfloat1, float8_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tge_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tge_tbigint_bigint(const Temporal *temp, int64 i); */
   tbool_result = tge_tbigint_bigint(tbigint1, int64_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tge_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tge_tint_int(const Temporal *temp, int32 i); */
   tbool_result = tge_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tge_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tge_ttext_text(const Temporal *temp, const text *txt); */
   tbool_result = tge_ttext_text(ttext1, text1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tge_ttext_text(%s, %s): %s\n", ttext1_out, text1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tgt_float_tfloat(double d, const Temporal *temp); */
   tbool_result = tgt_float_tfloat(float8_in1, tfloat1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tgt_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tgt_bigint_tbigint(int64 i, const Temporal *temp); */
   tbool_result = tgt_bigint_tbigint(int64_in1, tbigint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tgt_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tgt_int_tint(int32 i, const Temporal *temp); */
   tbool_result = tgt_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tgt_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tgt_temporal_temporal(const Temporal *temp1, const Temporal *temp2); */
   tbool_result = tgt_temporal_temporal(tfloat1, tfloat2);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tgt_temporal_temporal(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tgt_text_ttext(const text *txt, const Temporal *temp); */
   tbool_result = tgt_text_ttext(text1, ttext1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tgt_text_ttext(%s, %s): %s\n", text1_out, ttext1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tgt_tfloat_float(const Temporal *temp, double d); */
   tbool_result = tgt_tfloat_float(tfloat1, float8_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tgt_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tgt_tbigint_bigint(const Temporal *temp, int64 i); */
   tbool_result = tgt_tbigint_bigint(tbigint1, int64_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tgt_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tgt_tint_int(const Temporal *temp, int32 i); */
   tbool_result = tgt_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tgt_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tgt_ttext_text(const Temporal *temp, const text *txt); */
   tbool_result = tgt_ttext_text(ttext1, text1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tgt_ttext_text(%s, %s): %s\n", ttext1_out, text1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tle_float_tfloat(double d, const Temporal *temp); */
   tbool_result = tle_float_tfloat(float8_in1, tfloat1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tle_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tle_bigint_tbigint(int64 i, const Temporal *temp); */
   tbool_result = tle_bigint_tbigint(int64_in1, tbigint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tle_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tle_int_tint(int32 i, const Temporal *temp); */
   tbool_result = tle_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tle_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tle_temporal_temporal(const Temporal *temp1, const Temporal *temp2); */
   tbool_result = tle_temporal_temporal(tfloat1, tfloat2);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tle_temporal_temporal(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tle_text_ttext(const text *txt, const Temporal *temp); */
   tbool_result = tle_text_ttext(text1, ttext1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tle_text_ttext(%s, %s): %s\n", text1_out, ttext1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tle_tfloat_float(const Temporal *temp, double d); */
   tbool_result = tle_tfloat_float(tfloat1, float8_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tle_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tle_tbigint_bigint(const Temporal *temp, int64 i); */
   tbool_result = tle_tbigint_bigint(tbigint1, int64_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tle_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tle_tint_int(const Temporal *temp, int32 i); */
   tbool_result = tle_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tle_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tle_ttext_text(const Temporal *temp, const text *txt); */
   tbool_result = tle_ttext_text(ttext1, text1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tle_ttext_text(%s, %s): %s\n", ttext1_out, text1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tlt_float_tfloat(double d, const Temporal *temp); */
   tbool_result = tlt_float_tfloat(float8_in1, tfloat1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tlt_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tlt_bigint_tbigint(int64 i, const Temporal *temp); */
   tbool_result = tlt_bigint_tbigint(int64_in1, tbigint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tlt_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tlt_int_tint(int32 i, const Temporal *temp); */
   tbool_result = tlt_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tlt_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tlt_temporal_temporal(const Temporal *temp1, const Temporal *temp2); */
   tbool_result = tlt_temporal_temporal(tfloat1, tfloat2);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tlt_temporal_temporal(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tlt_text_ttext(const text *txt, const Temporal *temp); */
   tbool_result = tlt_text_ttext(text1, ttext1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tlt_text_ttext(%s, %s): %s\n", text1_out, ttext1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tlt_tfloat_float(const Temporal *temp, double d); */
   tbool_result = tlt_tfloat_float(tfloat1, float8_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tlt_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tlt_tbigint_bigint(const Temporal *temp, int64 i); */
   tbool_result = tlt_tbigint_bigint(tbigint1, int64_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tlt_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tlt_tint_int(const Temporal *temp, int32 i); */
   tbool_result = tlt_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tlt_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tlt_ttext_text(const Temporal *temp, const text *txt); */
   tbool_result = tlt_ttext_text(ttext1, text1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tlt_ttext_text(%s, %s): %s\n", ttext1_out, text1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_bool_tbool(bool b, const Temporal *temp); */
   tbool_result = tne_bool_tbool(bool1, tbool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_bool_tbool(%s, %s): %s\n", bool1_out, tbool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_float_tfloat(double d, const Temporal *temp); */
   tbool_result = tne_float_tfloat(float8_in1, tfloat1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_bigint_tbigint(int64 i, const Temporal *temp); */
   tbool_result = tne_bigint_tbigint(int64_in1, tbigint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_bigint_tbigint(%lld, %s): %s\n", (long long) int64_in1, tbigint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_int_tint(int32 i, const Temporal *temp); */
   tbool_result = tne_int_tint(int32_in1, tint1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_tbool_bool(const Temporal *temp, bool b); */
   tbool_result = tne_tbool_bool(tbool1, bool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_tbool_bool(%s, %s): %s\n", tbool1_out, bool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_temporal_temporal(const Temporal *temp1, const Temporal *temp2); */
   tbool_result = tne_temporal_temporal(tfloat1, tfloat2);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_temporal_temporal(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_text_ttext(const text *txt, const Temporal *temp); */
   tbool_result = tne_text_ttext(text1, ttext1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_text_ttext(%s, %s): %s\n", text1_out, ttext1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_tfloat_float(const Temporal *temp, double d); */
   tbool_result = tne_tfloat_float(tfloat1, float8_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_tbigint_bigint(const Temporal *temp, int64 i); */
   tbool_result = tne_tbigint_bigint(tbigint1, int64_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_tint_int(const Temporal *temp, int32 i); */
   tbool_result = tne_tint_int(tint1, int32_in1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tne_ttext_text(const Temporal *temp, const text *txt); */
   tbool_result = tne_ttext_text(ttext1, text1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tne_ttext_text(%s, %s): %s\n", ttext1_out, text1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /*****************************************************************************
    * Bounding box functions for temporal types
@@ -2570,9 +2570,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tstzspanarray_result);
+  meos_free(tstzspanarray_result);
 
   /* Span *temporal_split_each_n_spans(const Temporal *temp, int elem_count, int *count); */
   tstzspanarray_result = temporal_split_each_n_spans(tfloat1, int32_in1, &count);
@@ -2585,9 +2585,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tstzspanarray_result);
+  meos_free(tstzspanarray_result);
 
   /* Span *temporal_split_n_spans(const Temporal *temp, int span_count, int *count); */
   tstzspanarray_result = temporal_split_n_spans(tfloat1, int32_in1, &count);
@@ -2600,9 +2600,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tstzspanarray_result);
+  meos_free(tstzspanarray_result);
 
   /* TBox *tnumber_split_each_n_tboxes(const Temporal *temp, int elem_count, int *count); */
   tboxarray_result = tnumber_split_each_n_tboxes(tfloat1, int32_in1, &count);
@@ -2615,9 +2615,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* TBox *tnumber_split_n_tboxes(const Temporal *temp, int box_count, int *count); */
   tboxarray_result = tnumber_split_n_tboxes(tfloat1, int32_in1, &count);
@@ -2630,9 +2630,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* TBox *tnumber_tboxes(const Temporal *temp, int *count); */
   tboxarray_result = tnumber_tboxes(tfloat1, &count);
@@ -2645,9 +2645,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* Topological functions for temporal types */
 
@@ -3070,49 +3070,49 @@ int main(void)
   tbool_result = tand_bool_tbool(bool1, tbool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tand_bool_tbool(%s, %s): %s\n", bool1_out, tbool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tand_tbool_bool(const Temporal *temp, bool b); */
   tbool_result = tand_tbool_bool(tbool1, bool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tand_tbool_bool(%s, %s): %s\n", tbool1_out, bool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tand_tbool_tbool(const Temporal *temp1, const Temporal *temp2); */
   tbool_result = tand_tbool_tbool(tbool1, tbool2);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tand_tbool_tbool(%s, %s): %s\n", tbool1_out, tbool2_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* SpanSet *tbool_when_true(const Temporal *temp); */
   tstzspanset_result = tbool_when_true(tbool1);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("tbool_when_true(%s): %s\n", tbool1_out, char_result);
-  free(tstzspanset_result); free(char_result);
+  meos_free(tstzspanset_result); meos_free(char_result);
 
   /* Temporal *tnot_tbool(const Temporal *temp); */
   tbool_result = tnot_tbool(tbool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tnot_tbool(%s): %s\n", tbool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tor_bool_tbool(bool b, const Temporal *temp); */
   tbool_result = tor_bool_tbool(bool1, tbool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tor_bool_tbool(%s, %s): %s\n", bool1_out, tbool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tor_tbool_bool(const Temporal *temp, bool b); */
   tbool_result = tor_tbool_bool(tbool1, bool1);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tor_tbool_bool(%s, %s): %s\n",  tbool1_out, bool1_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Temporal *tor_tbool_tbool(const Temporal *temp1, const Temporal *temp2); */
   tbool_result = tor_tbool_tbool(tbool1, tbool2);
   char_result = temporal_out(tbool_result, 0, &size_out);
   printf("tor_tbool_tbool(%s, %s): %s\n", tbool1_out, tbool2_out, char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /*****************************************************************************
    * Mathematical functions for temporal types
@@ -3123,163 +3123,163 @@ int main(void)
   tfloat_result = add_float_tfloat(float8_in1, tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("add_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *add_int_tint(int32 i, const Temporal *tnumber); */
   tint_result = add_int_tint(int32_in1, tint1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("add_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *add_tfloat_float(const Temporal *tnumber, double d); */
   tfloat_result = add_tfloat_float(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("add_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *add_tint_int(const Temporal *tnumber, int32 i); */
   tint_result = add_tint_int(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("add_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *add_tnumber_tnumber(const Temporal *tnumber1, const Temporal *tnumber2); */
   tfloat_result = add_tnumber_tnumber(tfloat1, tfloat2);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("add_tnumber_tnumber(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *div_float_tfloat(double d, const Temporal *tnumber); */
   tfloat_result = div_float_tfloat(float8_in1, tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("div_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *div_int_tint(int32 i, const Temporal *tnumber); */
   tint_result = div_int_tint(int32_in1, tint1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("div_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *div_tfloat_float(const Temporal *tnumber, double d); */
   tfloat_result = div_tfloat_float(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("div_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *div_tint_int(const Temporal *tnumber, int32 i); */
   tint_result = div_tint_int(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("div_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *div_tnumber_tnumber(const Temporal *tnumber1, const Temporal *tnumber2); */
   tfloat_result = div_tnumber_tnumber(tfloat1, tfloat2);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("div_tnumber_tnumber(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *mul_float_tfloat(double d, const Temporal *tnumber); */
   tfloat_result = mul_float_tfloat(float8_in1, tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("mul_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *mul_int_tint(int32 i, const Temporal *tnumber); */
   tint_result = mul_int_tint(int32_in1, tint1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("mul_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *mul_tfloat_float(const Temporal *tnumber, double d); */
   tfloat_result = mul_tfloat_float(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("mul_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *mul_tint_int(const Temporal *tnumber, int32 i); */
   tint_result = mul_tint_int(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("mul_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *mul_tnumber_tnumber(const Temporal *tnumber1, const Temporal *tnumber2); */
   tfloat_result = mul_tnumber_tnumber(tfloat1, tfloat2);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("mul_tnumber_tnumber(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *sub_float_tfloat(double d, const Temporal *tnumber); */
   tfloat_result = sub_float_tfloat(float8_in1, tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("sub_float_tfloat(%lf, %s): %s\n", float8_in1, tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *sub_int_tint(int32 i, const Temporal *tnumber); */
   tint_result = sub_int_tint(int32_in1, tint1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("sub_int_tint(%d, %s): %s\n", int32_in1, tint1_out, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *sub_tfloat_float(const Temporal *tnumber, double d); */
   tfloat_result = sub_tfloat_float(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("sub_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *sub_tint_int(const Temporal *tnumber, int32 i); */
   tint_result = sub_tint_int(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("sub_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *sub_tnumber_tnumber(const Temporal *tnumber1, const Temporal *tnumber2); */
   tfloat_result = sub_tnumber_tnumber(tfloat1, tfloat2);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("sub_tnumber_tnumber(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_derivative(const Temporal *temp); */
   tfloat_result = temporal_derivative(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_derivative(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_exp(const Temporal *temp); */
   tfloat_result = tfloat_exp(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_exp(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_ln(const Temporal *temp); */
   tfloat_result = tfloat_ln(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_ln(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tfloat_log10(const Temporal *temp); */
   tfloat_result = tfloat_log10(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tfloat_log10(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tnumber_abs(const Temporal *temp); */
   tfloat_result = tnumber_abs(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tnumber_abs(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tnumber_angular_difference(const Temporal *temp); */
   tfloat_result = tnumber_angular_difference(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tnumber_angular_difference(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tnumber_delta_value(const Temporal *temp); */
   tfloat_result = tnumber_delta_value(tfloat1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tnumber_delta_value(%s): %s\n", tfloat1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /*****************************************************************************
    * Text functions for temporal types
@@ -3290,37 +3290,37 @@ int main(void)
   ttext_result = textcat_text_ttext(text1, ttext1);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("textcat_text_ttext(%s, %s): %s\n", text1_out, ttext1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* Temporal *textcat_ttext_text(const Temporal *temp, const text *txt); */
   ttext_result = textcat_ttext_text(ttext1, text1);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("textcat_ttext_text(%s, %s): %s\n", ttext1_out, text1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* Temporal *textcat_ttext_ttext(const Temporal *temp1, const Temporal *temp2); */
   ttext_result = textcat_ttext_ttext(ttext1, ttext2);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("textcat_ttext_ttext(%s, %s): %s\n", ttext1_out, ttext2_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* Temporal *ttext_initcap(const Temporal *temp); */
   ttext_result = ttext_initcap(ttext1);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("ttext_initcap(%s): %s\n", ttext1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* Temporal *ttext_upper(const Temporal *temp); */
   ttext_result = ttext_upper(ttext1);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("ttext_upper(%s): %s\n", ttext1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* Temporal *ttext_lower(const Temporal *temp); */
   ttext_result = ttext_lower(ttext1);
   char_result = temporal_out(ttext_result, 0, &size_out);
   printf("ttext_lower(%s): %s\n", ttext1_out, char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /*****************************************************************************
    * Distance functions for temporal types
@@ -3331,49 +3331,49 @@ int main(void)
   tfloat_result = tdistance_tfloat_float(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tdistance_tfloat_float(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *tdistance_tint_int(const Temporal *temp, int i); */
   tint_result = tdistance_tint_int(tint1, int32_in1);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("tdistance_tint_int(%s, %d): %s\n", tint1_out, int32_in1, char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* Temporal *tdistance_tbigint_bigint(const Temporal *temp, int64 i); */
   tbigint_result = tdistance_tbigint_bigint(tbigint1, int64_in1);
   char_result = temporal_out(tbigint_result, 0, &size_out);
   printf("tdistance_tbigint_bigint(%s, %lld): %s\n", tbigint1_out, (long long) int64_in1, char_result);
-  free(tbigint_result); free(char_result);
+  meos_free(tbigint_result); meos_free(char_result);
 
   /* Temporal *tdistance_tnumber_tnumber(const Temporal *temp1, const Temporal *temp2); */
   tfloat_result = tdistance_tnumber_tnumber(tfloat1, tfloat2);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("tdistance_tnumber_tnumber(%s, %s): %s\n", tfloat1_out, tfloat2_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Interval *distance_tstzspan_temporal(const Span *s, const Temporal *temp); */
   interv_result = distance_tstzspan_temporal(tstzspan1, tfloat1);
   char_result = interval_out(interv_result, &size_out);
   printf("distance_tstzspan_temporal(%s, %s): %s\n", tstzspan1_out, tfloat1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *distance_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp); */
   interv_result = distance_tstzspanset_temporal(tstzspanset1, tfloat1);
   char_result = interval_out(interv_result, &size_out);
   printf("distance_tstzspanset_temporal(%s, %s): %s\n", tstzspanset1_out, tfloat1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *distance_tstzspan_tbox(const Span *s, const TBox *box); */
   interv_result = distance_tstzspan_tbox(tstzspan1, tbox1);
   char_result = interval_out(interv_result, &size_out);
   printf("distance_tstzspan_tbox(%s, %s): %s\n", tstzspan1_out, tbox1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *distance_tstzspanset_tbox(const SpanSet *ss, const TBox *box); */
   interv_result = distance_tstzspanset_tbox(tstzspanset1, tbox1);
   char_result = interval_out(interv_result, &size_out);
   printf("distance_tstzspanset_tbox(%s, %s): %s\n", tstzspanset1_out, tbox1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* double nad_tbox_tbox(const TBox *box1, const TBox *box2); */
   float8_result = nad_tbox_tbox(tbox1, tbox2);
@@ -3420,7 +3420,7 @@ int main(void)
   printf("%s\n", tbool2_out);
   printf("tbool_tand result\n");
   printf("%s\n", char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* SkipList *tbool_tor_transfn(SkipList *state, const Temporal *temp); */
   sklist = tbool_tor_transfn(NULL, tbool1);
@@ -3432,7 +3432,7 @@ int main(void)
   printf("%s\n", tbool2_out);
   printf("tbool_tand result\n");
   printf("%s\n", char_result);
-  free(tbool_result); free(char_result);
+  meos_free(tbool_result); meos_free(char_result);
 
   /* Span *temporal_extent_transfn(Span *s, const Temporal *temp); */
   Span *result_agg = temporal_extent_transfn(NULL, tbool1);
@@ -3443,7 +3443,7 @@ int main(void)
   printf("%s\n", tbool2_out);
   printf("temporal_extent result\n");
   printf("%s\n", char_result);
-  free(result_agg); free(char_result);
+  meos_free(result_agg); meos_free(char_result);
 
   /* Temporal *temporal_app_tinst_transfn(Temporal *state, const TInstant *inst, interpType interp, double maxdist, const Interval *maxt); */
   tfloat_result = temporal_app_tinst_transfn(NULL, tfloatinst1, LINEAR, -1.0, NULL);
@@ -3454,7 +3454,7 @@ int main(void)
   printf("%s\n", tfloatinst2_out);
   printf("temporal_app_tinst result\n");
   printf("%s\n", char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_app_tseq_transfn(Temporal *state, const TSequence *seq); */
   tfloat_result = temporal_app_tseq_transfn(NULL, tfloatseq1);
@@ -3465,7 +3465,7 @@ int main(void)
   printf("%s\n", tfloatseq2_out);
   printf("temporal_app_tseq result\n");
   printf("%s\n", char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_append_finalfn(const Temporal *state); */
   Temporal *app_state = temporal_app_tinst_transfn(NULL, tfloatinst1, LINEAR, -1.0, NULL);
@@ -3474,7 +3474,7 @@ int main(void)
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_append_finalfn result\n");
   printf("%s\n", char_result);
-  free(app_state); free(tfloat_result); free(char_result);
+  meos_free(app_state); meos_free(tfloat_result); meos_free(char_result);
 
   /* SkipList *temporal_tcount_transfn(SkipList *state, const Temporal *temp); */
   sklist = temporal_tcount_transfn(NULL, tfloat1);
@@ -3486,7 +3486,7 @@ int main(void)
   printf("%s\n", tfloat2_out);
   printf("temporal_tcount result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *temporal_to_taggstate(const Temporal *temp); */
   /* Each value aggregated apart, the partial results carried as temporal
@@ -3498,12 +3498,12 @@ int main(void)
   sklist = temporal_tcount_combinefn(sklist1, sklist2);
   /* The combine function answers one of its two states, and the final
    * function releases the other one */
-  free(temporal_tagg_finalfn(sklist == sklist1 ? sklist2 : sklist1));
+  meos_free(temporal_tagg_finalfn(sklist == sklist1 ? sklist2 : sklist1));
   tint_result = temporal_tagg_finalfn(sklist);
   char_result = temporal_out(tint_result, 0, &size_out);
   printf("temporal_tcount combined from two partial results\n");
   printf("%s\n", char_result);
-  free(tint_part1); free(tint_part2); free(tint_result); free(char_result);
+  meos_free(tint_part1); meos_free(tint_part2); meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *temporal_tmin_combinefn(SkipList *state1, SkipList *state2); */
   /* SkipList *temporal_tmax_combinefn(SkipList *state1, SkipList *state2); */
@@ -3524,7 +3524,7 @@ int main(void)
     sklist1 = temporal_to_taggstate(part1);
     sklist2 = temporal_to_taggstate(part2);
     sklist = combines[i](sklist1, sklist2);
-    free(temporal_tagg_finalfn(sklist == sklist1 ? sklist2 : sklist1));
+    meos_free(temporal_tagg_finalfn(sklist == sklist1 ? sklist2 : sklist1));
     tfloat_result = temporal_tagg_finalfn(sklist);
     Temporal *both = temporal_tagg_finalfn(transfns[i](transfns[i](NULL,
       tfloat1), tfloat2));
@@ -3532,8 +3532,8 @@ int main(void)
     printf("%s of two partial results\n", combnames[i]);
     printf("%s\n", char_result);
     assert(temporal_eq(tfloat_result, both));
-    free(part1); free(part2); free(both); free(tfloat_result);
-    free(char_result);
+    meos_free(part1); meos_free(part2); meos_free(both); meos_free(tfloat_result);
+    meos_free(char_result);
   }
   /* The window sum shares the combine of the sum */
   Temporal *wpart1 = temporal_tagg_finalfn(tfloat_wsum_transfn(NULL,
@@ -3543,7 +3543,7 @@ int main(void)
   sklist1 = temporal_to_taggstate(wpart1);
   sklist2 = temporal_to_taggstate(wpart2);
   sklist = tnumber_tsum_combinefn(sklist1, sklist2);
-  free(temporal_tagg_finalfn(sklist == sklist1 ? sklist2 : sklist1));
+  meos_free(temporal_tagg_finalfn(sklist == sklist1 ? sklist2 : sklist1));
   tfloat_result = temporal_tagg_finalfn(sklist);
   Temporal *wboth = temporal_tagg_finalfn(tfloat_wsum_transfn(
     tfloat_wsum_transfn(NULL, (Temporal *) tfloatinst1, interv3),
@@ -3552,8 +3552,8 @@ int main(void)
   printf("tnumber_tsum_combinefn of two partial window sums\n");
   printf("%s\n", char_result);
   assert(temporal_eq(tfloat_result, wboth));
-  free(wpart1); free(wpart2); free(wboth); free(tfloat_result);
-  free(char_result);
+  meos_free(wpart1); meos_free(wpart2); meos_free(wboth); meos_free(tfloat_result);
+  meos_free(char_result);
 
   /* SkipList *tfloat_tmax_transfn(SkipList *state, const Temporal *temp); */
   sklist = tfloat_tmax_transfn(NULL, tfloat1);
@@ -3565,7 +3565,7 @@ int main(void)
   printf("%s\n", tfloat2_out);
   printf("tfloat_tmax result\n");
   printf("%s\n", char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* SkipList *tfloat_tmin_transfn(SkipList *state, const Temporal *temp); */
   sklist = tfloat_tmin_transfn(NULL, tfloat1);
@@ -3577,7 +3577,7 @@ int main(void)
   printf("%s\n", tfloat2_out);
   printf("tfloat_tmin result\n");
   printf("%s\n", char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* SkipList *tfloat_tsum_transfn(SkipList *state, const Temporal *temp); */
   sklist = tfloat_tsum_transfn(NULL, tfloat1);
@@ -3589,7 +3589,7 @@ int main(void)
   printf("%s\n", tfloat2_out);
   printf("tfloat_tsum result\n");
   printf("%s\n", char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* SkipList *tfloat_wmax_transfn(SkipList *state, const Temporal *temp, const Interval *interv); */
   sklist = tfloat_wmax_transfn(NULL, tfloat1, interv3);
@@ -3601,7 +3601,7 @@ int main(void)
   printf("%s\n", tfloat2_out);
   printf("tfloat_wmax result\n");
   printf("%s\n", char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* SkipList *tfloat_wmin_transfn(SkipList *state, const Temporal *temp, const Interval *interv); */
   sklist = tfloat_wmin_transfn(NULL, tfloat1, interv3);
@@ -3613,7 +3613,7 @@ int main(void)
   printf("%s\n", tfloat2_out);
   printf("tfloat_wmin result\n");
   printf("%s\n", char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* SkipList *tfloat_wsum_transfn(SkipList *state, const Temporal *temp, const Interval *interv); */
   sklist = tfloat_wsum_transfn(NULL, (Temporal *) tfloatinst1, interv3);
@@ -3625,7 +3625,7 @@ int main(void)
   printf("%s\n", tfloatinst2_out);
   printf("tfloat_wsum result\n");
   printf("%s\n", char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* SkipList *timestamptz_tcount_transfn(SkipList *state, TimestampTz t); */
   sklist = timestamptz_tcount_transfn(NULL, tstz1);
@@ -3637,7 +3637,7 @@ int main(void)
   printf("%s\n", tstz2_out);
   printf("timestamptz_tcount result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *tint_tmax_transfn(SkipList *state, const Temporal *temp); */
   sklist = tint_tmax_transfn(NULL, tint1);
@@ -3649,7 +3649,7 @@ int main(void)
   printf("%s\n", tint2_out);
   printf("tint_tmax result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *tint_tmin_transfn(SkipList *state, const Temporal *temp); */
   sklist = tint_tmin_transfn(NULL, tint1);
@@ -3661,7 +3661,7 @@ int main(void)
   printf("%s\n", tint2_out);
   printf("tint_tmin result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *tint_tsum_transfn(SkipList *state, const Temporal *temp); */
   sklist = tint_tsum_transfn(NULL, tint1);
@@ -3673,7 +3673,7 @@ int main(void)
   printf("%s\n", tint2_out);
   printf("tint_tsum result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *tint_wmax_transfn(SkipList *state, const Temporal *temp, const Interval *interv); */
   SkipList *tint_wmax_transfn(SkipList *state, const Temporal *temp, const Interval *interv);
@@ -3686,7 +3686,7 @@ int main(void)
   printf("%s\n", tint2_out);
   printf("tint_wmax result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *tint_wmin_transfn(SkipList *state, const Temporal *temp, const Interval *interv); */
   SkipList *tint_wmin_transfn(SkipList *state, const Temporal *temp, const Interval *interv);
@@ -3699,7 +3699,7 @@ int main(void)
   printf("%s\n", tint2_out);
   printf("tint_wmin result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *tint_wsum_transfn(SkipList *state, const Temporal *temp, const Interval *interv); */
   SkipList *tint_wsum_transfn(SkipList *state, const Temporal *temp, const Interval *interv);
@@ -3712,7 +3712,7 @@ int main(void)
   printf("%s\n", tint2_out);
   printf("tint_wsum result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *temporal_wcount_transfn(SkipList *state, const Temporal *temp, const Interval *interv); */
   sklist = temporal_wcount_transfn(NULL, tint1, interv3);
@@ -3724,7 +3724,7 @@ int main(void)
   printf("%s\n", tint2_out);
   printf("temporal_wcount result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* TBox *tnumber_extent_transfn(TBox *box, const Temporal *temp); */
   TBox *tbox_agg = tnumber_extent_transfn(NULL, tfloat1);
@@ -3735,7 +3735,7 @@ int main(void)
   printf("%s\n", tfloat2_out);
   printf("tnumber_extent result\n");
   printf("%s\n", char_result);
-  free(tbox_agg); free(char_result);
+  meos_free(tbox_agg); meos_free(char_result);
 
   /* TBox *tbox_extent_transfn(TBox *state, const TBox *box); */
   tbox_agg = tbox_extent_transfn(NULL, tbox1);
@@ -3746,7 +3746,7 @@ int main(void)
   printf("%s\n", tbox2_out);
   printf("tbox_extent result\n");
   printf("%s\n", char_result);
-  free(tbox_agg); free(char_result);
+  meos_free(tbox_agg); meos_free(char_result);
 
   /* SkipList *tnumber_tavg_transfn(SkipList *state, const Temporal *temp); */
   sklist = tnumber_tavg_transfn(NULL, tfloat1);
@@ -3758,7 +3758,7 @@ int main(void)
   printf("%s\n", tfloat2_out);
   printf("tnumber_tavg result\n");
   printf("%s\n", char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* uint8 *taggstate_serialize(SkipList *state, size_t *size_out); */
   /* SkipList *taggstate_deserialize(const uint8 *bytes, size_t size); */
@@ -3767,16 +3767,16 @@ int main(void)
    * temporal values of the internal type tdouble2 */
   SkipList *sklist_avg = tnumber_tavg_transfn(NULL, tfloat1);
   binchar_result = taggstate_serialize(sklist_avg, &size);
-  free(temporal_tagg_finalfn(sklist_avg));
+  meos_free(temporal_tagg_finalfn(sklist_avg));
   sklist_avg = taggstate_deserialize(binchar_result, size);
-  free(binchar_result);
+  meos_free(binchar_result);
   SkipList *sklist_avg2 = tnumber_tavg_transfn(NULL, tfloat2);
   sklist = tnumber_tavg_combinefn(sklist_avg, sklist_avg2);
-  free(temporal_tagg_finalfn(sklist == sklist_avg ? sklist_avg2 : sklist_avg));
+  meos_free(temporal_tagg_finalfn(sklist == sklist_avg ? sklist_avg2 : sklist_avg));
   Temporal *tfloat_result2 = tnumber_tavg_finalfn(sklist);
   printf("tnumber_tavg combined from a state read back from its bytes: %c\n",
     temporal_eq(tfloat_result, tfloat_result2) ? 't' : 'n');
-  free(tfloat_result); free(tfloat_result2);
+  meos_free(tfloat_result); meos_free(tfloat_result2);
 
   /* SkipList *tnumber_wavg_transfn(SkipList *state, const Temporal *temp, const Interval *interv); */
   sklist = tnumber_wavg_transfn(NULL, tfloat1, interv3);
@@ -3788,7 +3788,7 @@ int main(void)
   printf("%s\n", tfloat2_out);
   printf("tnumber_wavg result\n");
   printf("%s\n", char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* SkipList *tstzset_tcount_transfn(SkipList *state, const Set *s); */
   sklist = tstzset_tcount_transfn(NULL, tstzset1);
@@ -3800,7 +3800,7 @@ int main(void)
   printf("%s\n", tstzspan2_out);
   printf("tstzset_tcount result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *tstzspan_tcount_transfn(SkipList *state, const Span *s); */
   sklist = tstzspan_tcount_transfn(NULL, tstzspan1);
@@ -3812,7 +3812,7 @@ int main(void)
   printf("%s\n", tstzspan2_out);
   printf("tstzspan_tcount result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *tstzspanset_tcount_transfn(SkipList *state, const SpanSet *ss); */
   sklist = tstzspanset_tcount_transfn(NULL, tstzspanset1);
@@ -3824,7 +3824,7 @@ int main(void)
   printf("%s\n", tstzspanset2_out);
   printf("tstzspanset_tcount result\n");
   printf("%s\n", char_result);
-  free(tint_result); free(char_result);
+  meos_free(tint_result); meos_free(char_result);
 
   /* SkipList *ttext_tmax_transfn(SkipList *state, const Temporal *temp); */
   sklist = ttext_tmax_transfn(NULL, ttext1);
@@ -3836,7 +3836,7 @@ int main(void)
   printf("%s\n", ttext2_out);
   printf("ttext_tmax result\n");
   printf("%s\n", char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /* SkipList *ttext_tmin_transfn(SkipList *state, const Temporal *temp); */
   sklist = ttext_tmin_transfn(NULL, ttext1);
@@ -3848,7 +3848,7 @@ int main(void)
   printf("%s\n", ttext2_out);
   printf("ttext_tmin result\n");
   printf("%s\n", char_result);
-  free(ttext_result); free(char_result);
+  meos_free(ttext_result); meos_free(char_result);
 
   /*****************************************************************************
    * Analytics functions for temporal types
@@ -3861,25 +3861,25 @@ int main(void)
   tfloat_result = temporal_douglas_peucker_simplify(tfloat1, float8_in1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_douglas_peucker_simplify(%s, %lf, true): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_max_dist_simplify(const Temporal *temp, double dist, bool synchronized); */
   tfloat_result = temporal_max_dist_simplify(tfloat1, float8_in1, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_max_dist_simplify(%s, %lf, true): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_min_dist_simplify(const Temporal *temp, double dist); */
   tfloat_result = temporal_min_dist_simplify(tfloat1, float8_in1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_min_dist_simplify(%s, %lf): %s\n", tfloat1_out, float8_in1, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_min_time_delta_simplify(const Temporal *temp, const Interval *mint); */
   tfloat_result = temporal_min_time_delta_simplify(tfloat1, interv1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_min_time_delta_simplify(%s, %s): %s\n", tfloat1_out, interv1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /*****************************************************************************/
   /* Reduction functions for temporal types */
@@ -3889,13 +3889,13 @@ int main(void)
   tfloat_result = temporal_tprecision(tfloat1, interv1, tstz1);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_tprecision(%s, %s, %s): %s\n", tfloat1_out, interv1_out, tstz1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_tsample(const Temporal *temp, const Interval *duration, TimestampTz origin, interpType interp); */
   tfloat_result = temporal_tsample(tfloat1, interv1, tstz1, LINEAR);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_tsample(%s, %s, %s, LINEAR): %s\n", tfloat1_out, interv1_out, tstz1_out, char_result);
-  free(tfloat_result); free(char_result);
+  meos_free(tfloat_result); meos_free(char_result);
 
   /*****************************************************************************/
   /* Similarity functions for temporal types */
@@ -3916,7 +3916,7 @@ int main(void)
     else
       printf("}\n");
   }
-  free(matches);
+  meos_free(matches);
 
   /* double temporal_frechet_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid); */
   float8_result = temporal_frechet_distance(tfloat1, tfloat2, true);
@@ -3933,7 +3933,7 @@ int main(void)
     else
       printf("}\n");
   }
-  free(matches);
+  meos_free(matches);
 
   /* double temporal_hausdorff_distance(const Temporal *temp1, const Temporal *temp2, bool spheroid); */
   float8_result = temporal_hausdorff_distance(tfloat1, tfloat2, true);
@@ -3957,9 +3957,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tstzspanarray_result);
+  meos_free(tstzspanarray_result);
 
   /* Temporal **temporal_time_split(const Temporal *temp,
     const Interval *duration, TimestampTz torigin, true,
@@ -3977,12 +3977,12 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(tfloatarray_result[i]);
-    free(char_result);
-    free(char1_result);
+    meos_free(tfloatarray_result[i]);
+    meos_free(char_result);
+    meos_free(char1_result);
   }
-  free(tfloatarray_result);
-  free(tstzarray_result);
+  meos_free(tfloatarray_result);
+  meos_free(tstzarray_result);
 
   /* TBox *tbigint_time_boxes(const Temporal *temp, const Interval *duration,
     TimestampTz torigin, true, int *count); */
@@ -3997,9 +3997,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* Span *tbigint_value_bins(const Temporal *temp, int64 vsize, int64 vorigin,
     true, int *count); */
@@ -4015,9 +4015,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(ispanarray_result);
+  meos_free(ispanarray_result);
 
   /* TBox *tbigint_value_boxes(const Temporal *temp, int64 vsize,
     int64 vorigin, true, int *count); */
@@ -4033,9 +4033,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* Temporal **tbigint_value_split(const Temporal *temp, int64 vsize,
     int64 vorigin, true, int64 **bins, int *count); */
@@ -4050,11 +4050,11 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(tbigintarray_result[i]);
-    free(char_result);
+    meos_free(tbigintarray_result[i]);
+    meos_free(char_result);
   }
-  free(int64array_result);
-  free(tbigintarray_result);
+  meos_free(int64array_result);
+  meos_free(tbigintarray_result);
 
   /* TBox *tbigint_value_time_boxes(const Temporal *temp, int64 vsize,
     const Interval *duration, int64 vorigin, TimestampTz torigin, true,
@@ -4072,9 +4072,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* Temporal **tbigint_value_time_split(const Temporal *temp, int64 vsize,
     const Interval *duration, int64 vorigin, TimestampTz torigin, true,
@@ -4091,13 +4091,13 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(tbigintarray_result[i]);
-    free(char1_result);
-    free(char_result);
+    meos_free(tbigintarray_result[i]);
+    meos_free(char1_result);
+    meos_free(char_result);
   }
-  free(int64array_result);
-  free(tstzarray_result);
-  free(tbigintarray_result);
+  meos_free(int64array_result);
+  meos_free(tstzarray_result);
+  meos_free(tbigintarray_result);
 
   /* TBox *tbigintbox_time_tiles(const TBox *box, const Interval *duration,
     TimestampTz torigin, true, int *count); */
@@ -4113,9 +4113,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* TBox *tbigintbox_value_tiles(const TBox *box, int64 vsize, int64 vorigin,
     true, int *count); */
@@ -4131,9 +4131,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* TBox *tbigintbox_value_time_tiles(const TBox *box, int64 vsize,
     const Interval *duration, int64 vorigin, TimestampTz torigin, true,
@@ -4151,9 +4151,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* TBox *tfloat_time_boxes(const Temporal *temp, const Interval *duration,
     TimestampTz torigin, true, int *count); */
@@ -4168,9 +4168,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* Span *tfloat_value_bins(const Temporal *temp, double vsize,
     double vorigin, true, int *count); */
@@ -4186,9 +4186,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(fspanarray_result);
+  meos_free(fspanarray_result);
 
   /* TBox *tfloat_value_boxes(const Temporal *temp, double vsize,
     double vorigin, true, int *count); */
@@ -4203,9 +4203,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* Temporal **tfloat_value_split(const Temporal *temp, double size,
     double origin, true, double **bins, int *count); */
@@ -4221,12 +4221,12 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(tfloatarray_result[i]);
-    free(char_result);
-    free(char1_result);
+    meos_free(tfloatarray_result[i]);
+    meos_free(char_result);
+    meos_free(char1_result);
   }
-  free(tfloatarray_result);
-  free(float8array_result);
+  meos_free(tfloatarray_result);
+  meos_free(float8array_result);
 
   /* TBox *tfloat_value_time_boxes(const Temporal *temp, double vsize,
     const Interval *duration, double vorigin, TimestampTz torigin, true,
@@ -4243,9 +4243,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* Temporal **tfloat_value_time_split(const Temporal *temp, double vsize,
     const Interval *duration, double vorigin, TimestampTz torigin, true,
@@ -4263,14 +4263,14 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(tfloatarray_result[i]);
-    free(char_result);
-    free(char1_result);
-    free(char2_result);
+    meos_free(tfloatarray_result[i]);
+    meos_free(char_result);
+    meos_free(char1_result);
+    meos_free(char2_result);
   }
-  free(tfloatarray_result);
-  free(float8array_result);
-  free(tstzarray_result);
+  meos_free(tfloatarray_result);
+  meos_free(float8array_result);
+  meos_free(tstzarray_result);
 
   /* TBox *tfloatbox_time_tiles(const TBox *box, const Interval *duration,
     TimestampTz torigin, true, int *count); */
@@ -4285,9 +4285,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* TBox *tfloatbox_value_tiles(const TBox *box, double vsize, double vorigin,
     true, int *count); */
@@ -4303,9 +4303,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* TBox *tfloatbox_value_time_tiles(const TBox *box, double vsize,
     const Interval *duration, double vorigin, TimestampTz torigin, true,
@@ -4322,9 +4322,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* TBox *tint_time_boxes(const Temporal *temp, const Interval *duration,
     TimestampTz torigin, true, int *count); */
@@ -4339,9 +4339,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* Span *tint_value_bins(const Temporal *temp, int vsize, int vorigin, true,
     int *count); */
@@ -4357,9 +4357,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(ispanarray_result);
+  meos_free(ispanarray_result);
 
 
   /* TBox *tint_value_boxes(const Temporal *temp, int vsize, int vorigin, true,
@@ -4376,9 +4376,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* Temporal **tint_value_split(const Temporal *temp, int vsize, int vorigin,
     true, int **bins, int *count); */
@@ -4394,11 +4394,11 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(tintarray_result[i]);
-    free(char_result);
+    meos_free(tintarray_result[i]);
+    meos_free(char_result);
   }
-  free(int32array_result);
-  free(tintarray_result);
+  meos_free(int32array_result);
+  meos_free(tintarray_result);
 
   /* TBox *tint_value_time_boxes(const Temporal *temp, int vsize,
     const Interval *duration, int vorigin, TimestampTz torigin, true,
@@ -4415,9 +4415,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* Temporal **tint_value_time_split(const Temporal *temp, int size,
     const Interval *duration, int vorigin, TimestampTz torigin, true,
@@ -4434,13 +4434,13 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(tintarray_result[i]);
-    free(char1_result);
-    free(char_result);
+    meos_free(tintarray_result[i]);
+    meos_free(char1_result);
+    meos_free(char_result);
   }
-  free(int32array_result);
-  free(tstzarray_result);
-  free(tintarray_result);
+  meos_free(int32array_result);
+  meos_free(tstzarray_result);
+  meos_free(tintarray_result);
 
   /* TBox *tintbox_time_tiles(const TBox *box, const Interval *duration,
     TimestampTz torigin, true, int *count); */
@@ -4455,9 +4455,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* TBox *tintbox_value_tiles(const TBox *box, int xsize, int xorigin, true,
     int *count); */
@@ -4473,9 +4473,9 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   /* TBox *tintbox_value_time_tiles(const TBox *box, int xsize,
     const Interval *duration, int xorigin, TimestampTz torigin, true,
@@ -4492,48 +4492,48 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tboxarray_result);
+  meos_free(tboxarray_result);
 
   printf("****************************************************************\n");
 
   /* Clean up */
-  free(bool1_out);
-  free(text1); free(text1_out);
-  free(text_null);
-  free(tstz1_out); free(tstz2_out);
-  free(interv1); free(interv1_out);
-  free(interv2); free(interv2_out);
-  free(interv3); free(interv3_out);
-  free(fset1); free(fset1_out);
-  free(fspan1); free(fspan1_out);
-  free(fspanset1); free(fspanset1_out);
-  free(tstzset1); free(tstzset1_out);
-  free(tstzset2); free(tstzset2_out);
-  free(tstzspan1); free(tstzspan1_out);
-  free(tstzspan2); free(tstzspan2_out);
-  free(tstzspanset1); free(tstzspanset1_out);
-  free(tstzspanset2); free(tstzspanset2_out);
-  free(tbox1); free(tbox1_out); free(tbox1_hexwkb); free(tbox1_wkb);
-  free(tbox2); free(tbox2_out);
-  free(tintbox1); free(tintbox1_out);
-  free(tbigintbox1); free(tbigintbox1_out);
-  free(tintbox2); free(tintbox2_out);
-  free(tbool1); free(tbool1_out);
-  free(tbool2); free(tbool2_out);
-  free(tbigint1); free(tbigint1_out);
-  free(tint1); free(tint1_out); free(tint1_mfjson);
-  free(tint2); free(tint2_out);
-  free(tfloat1); free(tfloat1_out);
-    free(tfloat1_hexwkb); free(tfloat1_wkb); free(tfloat1_mfjson);
-  free(tfloatinst1); free(tfloatinst1_out);
-  free(tfloatseq1); free(tfloatseq1_out);
-  free(tfloat2); free(tfloat2_out);
-  free(tfloatinst2); free(tfloatinst2_out);
-  free(tfloatseq2); free(tfloatseq2_out);
-  free(ttext1); free(ttext1_out); free(ttext1_mfjson);
-  free(ttext2); free(ttext2_out);
+  meos_free(bool1_out);
+  meos_free(text1); meos_free(text1_out);
+  meos_free(text_null);
+  meos_free(tstz1_out); meos_free(tstz2_out);
+  meos_free(interv1); meos_free(interv1_out);
+  meos_free(interv2); meos_free(interv2_out);
+  meos_free(interv3); meos_free(interv3_out);
+  meos_free(fset1); meos_free(fset1_out);
+  meos_free(fspan1); meos_free(fspan1_out);
+  meos_free(fspanset1); meos_free(fspanset1_out);
+  meos_free(tstzset1); meos_free(tstzset1_out);
+  meos_free(tstzset2); meos_free(tstzset2_out);
+  meos_free(tstzspan1); meos_free(tstzspan1_out);
+  meos_free(tstzspan2); meos_free(tstzspan2_out);
+  meos_free(tstzspanset1); meos_free(tstzspanset1_out);
+  meos_free(tstzspanset2); meos_free(tstzspanset2_out);
+  meos_free(tbox1); meos_free(tbox1_out); meos_free(tbox1_hexwkb); meos_free(tbox1_wkb);
+  meos_free(tbox2); meos_free(tbox2_out);
+  meos_free(tintbox1); meos_free(tintbox1_out);
+  meos_free(tbigintbox1); meos_free(tbigintbox1_out);
+  meos_free(tintbox2); meos_free(tintbox2_out);
+  meos_free(tbool1); meos_free(tbool1_out);
+  meos_free(tbool2); meos_free(tbool2_out);
+  meos_free(tbigint1); meos_free(tbigint1_out);
+  meos_free(tint1); meos_free(tint1_out); meos_free(tint1_mfjson);
+  meos_free(tint2); meos_free(tint2_out);
+  meos_free(tfloat1); meos_free(tfloat1_out);
+    meos_free(tfloat1_hexwkb); meos_free(tfloat1_wkb); meos_free(tfloat1_mfjson);
+  meos_free(tfloatinst1); meos_free(tfloatinst1_out);
+  meos_free(tfloatseq1); meos_free(tfloatseq1_out);
+  meos_free(tfloat2); meos_free(tfloat2_out);
+  meos_free(tfloatinst2); meos_free(tfloatinst2_out);
+  meos_free(tfloatseq2); meos_free(tfloatseq2_out);
+  meos_free(ttext1); meos_free(ttext1_out); meos_free(ttext1_mfjson);
+  meos_free(ttext2); meos_free(ttext2_out);
 
   /* Finalize MEOS */
   meos_finalize();

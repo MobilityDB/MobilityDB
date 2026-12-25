@@ -206,7 +206,7 @@ main(void)
     check_int("ever_eq", i, ever_eq_temporal_temporal(a, b), CASES[i].ever);
     check_int("always_eq", i, always_eq_temporal_temporal(a, b),
       CASES[i].always);
-    free(a); free(b); free(eq); free(ne); free(notne); free(s); free(s2);
+    meos_free(a); meos_free(b); meos_free(eq); meos_free(ne); meos_free(notne); meos_free(s); meos_free(s2);
   }
 
   n = (int) (sizeof(GEO_CASES) / sizeof(GEO_CASES[0]));
@@ -241,8 +241,8 @@ main(void)
       GEO_CASES[i].ever);
     check_int("always_eq of geometry", i, always_eq_trgeometry_geo(a, g),
       GEO_CASES[i].always);
-    free(a); free(g); free(eq); free(eq2); free(ne); free(notne);
-    free(s); free(s1); free(s2);
+    meos_free(a); meos_free(g); meos_free(eq); meos_free(eq2); meos_free(ne); meos_free(notne);
+    meos_free(s); meos_free(s1); meos_free(s2);
   }
 
   /* Bodies whose vertices are one point fix no rigid motion: refused */
@@ -255,7 +255,7 @@ main(void)
     printf("FAILED: a body of one point is not refused\n");
     failures++;
   }
-  free(a); free(eq);
+  meos_free(a); meos_free(eq);
 
   printf("%d checks, %d failures\n", checks, failures);
   meos_finalize();

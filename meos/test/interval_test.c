@@ -84,13 +84,13 @@ int main(void)
   interv_result = add_interval_interval(interv_in1, interv_in2);
   char_result = interval_out(interv_result, &size_out);
   printf("add_interval_interval(%s, %s): %s\n", interv_out1, interv_out2, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *div_interval_float8(const Interval *interv, double factor); */
   interv_result = div_interval_float8(interv_in1, 5);
   char_result = interval_out(interv_result, &size_out);
   printf("div_interval_float8(%s, 5): %s\n", interv_out1, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* int32_t interval_cmp(const Interval *interv1, const Interval *interv2); */
   int32_result = interval_cmp(interv_in1, interv_in2);
@@ -100,7 +100,7 @@ int main(void)
   interv_result = interval_copy(interv_in1);
   char_result = interval_out(interv_result, &size_out);
   printf("interval_copy(%s): %s\n", interv_out1, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* bool interval_eq(const Interval *interv1, const Interval *interv2); */
   bool_result = interval_eq(interv_in1, interv_in2);
@@ -111,7 +111,7 @@ int main(void)
   numeric_result = interval_extract(interv_in1, units);
   char_result = numeric_out(numeric_result, &size_out);
   printf("interval_extract(%s, \"seconds\"): %s\n", interv_out1, char_result);
-  free(units); free(numeric_result); free(char_result);
+  meos_free(units); meos_free(numeric_result); meos_free(char_result);
 
   /* bool interval_ge(const Interval *interv1, const Interval *interv2); */
   bool_result = interval_ge(interv_in1, interv_in2);
@@ -133,7 +133,7 @@ int main(void)
   interv_result = interval_in("3 hours", -1);
   char_result = interval_out(interv_result, &size_out);
   printf("interval_in(\"3 hours\", -1): %s\n", char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* bool interval_is_finite(const Interval *interv); */
   bool_result = interval_is_finite(interv_in1);
@@ -143,25 +143,25 @@ int main(void)
   interv_result = interval_justify_days(interv_in1);
   char_result = interval_out(interv_result, &size_out);
   printf("interval_justify_days(%s): %s\n", interv_out1, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *interval_justify_hours(const Interval *interv); */
   interv_result = interval_justify_hours(interv_in1);
   char_result = interval_out(interv_result, &size_out);
   printf("interval_justify_hours(%s): %s\n", interv_out1, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *interval_justify_interval(const Interval *interv); */
   interv_result = interval_justify_interval(interv_in1);
   char_result = interval_out(interv_result, &size_out);
   printf("interval_justify_interval(%s): %s\n", interv_out1, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *interval_larger(const Interval *interv1, const Interval *interv2); */
   interv_result = interval_larger(interv_in1, interv_in2);
   char_result = interval_out(interv_result, &size_out);
   printf("interval_larger(%s): %s\n", interv_out1, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* bool interval_le(const Interval *interv1, const Interval *interv2); */
   bool_result = interval_le(interv_in1, interv_in2);
@@ -175,7 +175,7 @@ int main(void)
   interv_result = interval_make(2025, 3, 1, 4, 8, 0, 0);
   char_result = interval_out(interv_result, &size_out);
   printf("interval_make(2025, 3, 1, 4, 8, 0, 0): %s\n", char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* bool interval_ne(const Interval *interv1, const Interval *interv2); */
   bool_result = interval_ne(interv_in1, interv_in2);
@@ -185,62 +185,62 @@ int main(void)
   interv_result = interval_negate(interv_in1);
   char_result = interval_out(interv_result, &size_out);
   printf("interval_negate(%s): %s\n", interv_out1, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* char *interval_out(const Interval *interv, size_t *size_out); */
   char_result = interval_out(interv_in1, &size_out);
   printf("interval_out(%s): %s\n", interv_out1, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* double interval_part(const Interval *interv, const text *units); */
   units = text_in("seconds");
   float8_result = interval_part(interv_in1, units);
   printf("interval_part(%s, \"seconds\"): %lf\n", interv_out1, float8_result);
-  free(units);
+  meos_free(units);
 
   /* Interval *interval_scale(const Interval *interv, int32_t typmod); */
   /* The value below sets the precision to (0) */
   Interval *interv = interval_in("1 hour 1 minute 1.123456789 seconds", 2147418112);
   char_result = interval_out(interv, &size_out);
   printf("interval_scale(\"1 hour 1 minute 1.123456789 seconds\", 2147418112): %s\n", char_result);
-  free(interv); free(char_result);
+  meos_free(interv); meos_free(char_result);
 
   /* Interval *interval_smaller(const Interval *interv1, const Interval *interv2); */
   interv_result = interval_smaller(interv_in1, interv_in2);
   char_result = interval_out(interv_result, &size_out);
   printf("interval_smaller(%s, %s): %s\n", interv_out1, interv_out2, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *interval_trunc(const Interval *interv, const text *units); */
   units = text_in("seconds");
   interv_result = interval_trunc(interv_in1, units);
   char_result = interval_out(interv_result, &size_out);
   printf("interval_trunc(%s, \"seconds\"): %s\n", interv_out1, char_result);
-  free(units); free(interv_result); free(char_result);
+  meos_free(units); meos_free(interv_result); meos_free(char_result);
 
   /* Interval *minus_interval_interval(const Interval *interv1, const Interval *interv2); */
   interv_result = minus_interval_interval(interv_in1, interv_in2);
   char_result = interval_out(interv_result, &size_out);
   printf("minus_interval_interval(%s, %s): %s\n", interv_out1, interv_out2, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *mul_float8_interval(double factor, const Interval *interv); */
   interv_result = mul_float8_interval(8, interv_in1);
   char_result = interval_out(interv_result, &size_out);
   printf("mul_float8_interval(8, %s): %s\n", interv_out1, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *mul_interval_float8(const Interval *interv, double factor); */
   interv_result = mul_interval_float8(interv_in1, 8);
   char_result = interval_out(interv_result, &size_out);
   printf("mul_interval_float8(%s, 8): %s\n", interv_out1, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   printf("****************************************************************\n");
 
   /* Clean up */
-  free(interv_in1); free(interv_in2);
-  free(interv_out1); free(interv_out2);
+  meos_free(interv_in1); meos_free(interv_in2);
+  meos_free(interv_out1); meos_free(interv_out2);
   
   /* Finalize MEOS */
   meos_finalize();

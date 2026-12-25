@@ -105,12 +105,12 @@ main(void)
             steps[i], templates[j], periods[k], est, exact);
           failures++;
         }
-        free(found); free(s);
+        meos_free(found); meos_free(s);
         errors = 0;
       }
-      free(temp);
+      meos_free(temp);
     }
-    free(origins);
+    meos_free(origins);
   }
 
   Span *day = tstzspan_in("[2026-06-10 00:00:00+00, 2026-06-11 00:00:00+00]");
@@ -147,7 +147,7 @@ main(void)
     failures++;
   }
   errors = 0;
-  free(day);
+  meos_free(day);
 
   printf("%d of %d case(s) failed\n", failures, cases);
   meos_finalize();

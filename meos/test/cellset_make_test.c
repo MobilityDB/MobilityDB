@@ -64,7 +64,7 @@
     char *s2 = set_out(read, 0, &size); \
     printf(#fn ": %s, errno %d\n", s1 ? s1 : "NULL", meos_errno()); \
     assert(s1 && s2 && strcmp(s1, s2) == 0 && meos_errno() == 0); \
-    free(s1); free(s2); free(made); free(read); \
+    meos_free(s1); meos_free(s2); meos_free(made); meos_free(read); \
   } while (0)
 
 /* The null array and the empty one are refused, each with its own error, and

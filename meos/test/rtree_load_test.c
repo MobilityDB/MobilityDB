@@ -128,7 +128,7 @@ main(void)
       "STBOX XT(((%d,%d),(%d,%d)),[2001-01-01,2001-01-02])", x, y, x + 1, y + 1);
     STBox *box = stbox_in(buf);
     memcpy(&boxes[i], box, sizeof(STBox));
-    free(box);
+    meos_free(box);
     ids[i] = (int64) i + ID_BASE;
   }
 
@@ -156,7 +156,7 @@ main(void)
     total_hits += ngrown;
     free(g);
     free(p);
-    free(query);
+    meos_free(query);
   }
   if (mismatches)
   {
@@ -268,7 +268,7 @@ main(void)
     failures++;
   }
   free(m);
-  free(whole);
+  meos_free(whole);
 
   rtree_free(grown);
   rtree_free(packed);

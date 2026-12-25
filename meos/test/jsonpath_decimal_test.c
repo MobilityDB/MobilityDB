@@ -75,7 +75,7 @@ check(const char *json, const char *path, const char *expected)
     failures++;
   }
   meos_errno_reset();
-  free(text); free(res); free(vars); free(jp); free(jb);
+  meos_free(text); meos_free(res); meos_free(vars); meos_free(jp); meos_free(jb);
 }
 
 int main(void)

@@ -78,10 +78,10 @@ check_at(const char *what, const char *value, const char *box,
   {
     Temporal *exp = tgeogpoint_in(expected);
     ok = at && exp && temporal_eq(at, exp);
-    free(exp);
+    meos_free(exp);
   }
   check(what, ok);
-  free(temp); free(b); free(at);
+  meos_free(temp); meos_free(b); meos_free(at);
 }
 
 /* Main program */
@@ -110,7 +110,7 @@ int main(void)
   STBox *box = stbox_in(below);
   check("the trip does not ever overlap the box",
     ever_overlaps_tgeo_stbox(temp, box) == 0);
-  free(box);
+  meos_free(box);
   /* The same box reaching the height of that end holds it */
   box = stbox_in("SRID=4326;GEODSTBOX Z((-6.731185506897736,"
     "48.58588557262055,801.2817106761466),(8.891908066965673,"
@@ -120,7 +120,7 @@ int main(void)
   Temporal *at = tgeo_at_stbox(temp, box, true);
   check("the restriction holds the end the box reaches",
     at && temporal_num_instants(at) >= 1);
-  free(at); free(box); free(temp);
+  meos_free(at); meos_free(box); meos_free(temp);
 
   /* A segment holding one position, which climbs from 100 to 300 */
   const char *climb = "SRID=4326;[POINT Z(5 50 100)@2001-06-01 10:00:00+00, "

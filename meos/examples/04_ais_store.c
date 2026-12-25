@@ -250,7 +250,7 @@ main(int argc, char **argv)
     len += snprintf(insert_buffer + len, MAX_LEN_SQL - 1 - len,
       "(%ld, 'SRID=4326;Point(%lf %lf)@%s+00', '%lf@%s+00'),",
       rec.MMSI, rec.Longitude, rec.Latitude, t_out, rec.SOG, t_out);
-    free(t_out);
+    meos_free(t_out);
 
     if ((num_records - 1) % NUM_BULK_INSERT == NUM_BULK_INSERT - 1)
     {

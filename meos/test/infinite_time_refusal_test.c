@@ -126,7 +126,7 @@ check(const char *what, case_fn fn)
 static int
 result(void *v)
 {
-  free(v);
+  meos_free(v);
   return v ? 4 : 0;
 }
 
@@ -202,9 +202,9 @@ static int stbox_text(void) { return result(stbox_in("STBOX T([-infinity, 2001-0
     __typeof__(setup) v = (setup); \
     size_t size; \
     char *hex = writer; \
-    free(v); \
+    meos_free(v); \
     int r = patch_hex(hex, date, positive) ? result(reader(hex)) : 3; \
-    free(hex); \
+    meos_free(hex); \
     return r; \
   } \
   static int name##_wkb_pinf(void) { return name##_wkb(true); } \
@@ -232,12 +232,12 @@ tfloat_mfjson(const char *token)
   Temporal *t = tfloat_in("[1@2001-01-01 00:00:00+00, 2@2001-01-02 00:00:00+00]");
   size_t size;
   char *doc = temporal_as_mfjson(t, 0, 0, 15, NULL, &size);
-  free(t);
+  meos_free(t);
   const char *instant = "2001-01-02T00:00:00+00";
   char *p = doc ? strstr(doc, instant) : NULL;
   if (! p)
   {
-    free(doc);
+    meos_free(doc);
     return 3;
   }
   size_t n = strlen(token), m = strlen(instant);
@@ -245,7 +245,7 @@ tfloat_mfjson(const char *token)
   memcpy(patched, doc, (size_t) (p - doc));
   strcpy(patched + (p - doc), token);
   strcat(patched, p + m);
-  free(doc);
+  meos_free(doc);
   int r = result(tfloat_from_mfjson(patched));
   free(patched);
   return r;
@@ -274,7 +274,7 @@ numspan_tstz_to_tbox(void)
 {
   Span *s = intspan_in("[1, 2]");
   int r = result(numspan_timestamptz_to_tbox(s, ninf()));
-  free(s);
+  meos_free(s);
   return r;
 }
 static int
@@ -282,7 +282,7 @@ geo_tstz_to_stbox(void)
 {
   GSERIALIZED *gs = geom_in("Point(1 1)", -1);
   int r = result(geo_timestamptz_to_stbox(gs, pinf()));
-  free(gs);
+  meos_free(gs);
   return r;
 }
 
@@ -291,7 +291,7 @@ union_set_inf(void)
 {
   Set *s = tstzset_in("{2001-01-01}");
   int r = result(union_set_timestamptz(s, pinf()));
-  free(s);
+  meos_free(s);
   return r;
 }
 static int
@@ -299,7 +299,7 @@ minus_span_inf(void)
 {
   Span *s = tstzspan_in("[2001-01-01, 2001-01-02]");
   int r = result(minus_timestamptz_span(pinf(), s));
-  free(s);
+  meos_free(s);
   return r;
 }
 
@@ -307,7 +307,7 @@ minus_span_inf(void)
 static int
 answered(void *v)
 {
-  free(v);
+  meos_free(v);
   return v ? 5 : 1;
 }
 static int finite_tstzspan(void) { return answered(tstzspan_in("[2001-01-01, 2001-01-02]")); }
@@ -320,7 +320,7 @@ predicate_inf(void)
 {
   Span *s = tstzspan_in("[2001-01-01, 2001-01-02]");
   bool c = contains_span_timestamptz(s, pinf());
-  free(s);
+  meos_free(s);
   return c ? 1 : 5;
 }
 
@@ -338,7 +338,7 @@ malformed_message(void)
 {
   meos_initialize_error_handler(last_message_handler);
   void *v = tfloat_in("1@garbage");
-  free(v);
+  meos_free(v);
   if (v)
     return 4;
   return strstr(last_message, "garbage") ? 0 : 1;

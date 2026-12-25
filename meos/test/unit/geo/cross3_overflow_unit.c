@@ -82,7 +82,7 @@ face_segment_case(int e)
   GSERIALIZED *g1 = geom_in(face, -1), *g2 = geom_in(seg, -1);
   check(geom_dwithin3d(g1, g2, 0.0), "the segment crossing the face", e);
   check(geom_dwithin3d(g2, g1, 0.0), "the face crossed by the segment", e);
-  free(g1); free(g2);
+  meos_free(g1); meos_free(g2);
   return;
 }
 

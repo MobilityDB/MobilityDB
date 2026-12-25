@@ -146,8 +146,8 @@ main(void)
     b ? "true" : "false", meos_errno());
   assert(b && meos_errno() == 0);
 
-  free(geom); free(geog); free(geog2); free(low); free(high);
-  free(low2d); free(high2d);
+  meos_free(geom); meos_free(geog); meos_free(geog2); meos_free(low); meos_free(high);
+  meos_free(low2d); meos_free(high2d);
 
   /* Finalize MEOS */
   meos_finalize();

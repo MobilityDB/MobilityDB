@@ -172,7 +172,7 @@ input_add(void **v, int *n, const char *str, void *(*in)(const char *),
   if (value && *n < MAXV)
     v[(*n)++] = value;
   else
-    free(value);
+    meos_free(value);
   return value;
 }
 
@@ -209,7 +209,7 @@ set_check(const char *name, Set **sets, int n)
         mixed++;
       else if (sortkey_order(ka, na, kb, nb) != order_sign(c))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %ld set pairs, %ld without a key, %ld of different SRIDs, "
@@ -240,7 +240,7 @@ temporal_check(const char *name, Temporal **temps, int n)
         mixed++;
       else if (sortkey_order(ka, na, kb, nb) != order_sign(c))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %ld temporal pairs, %ld without a key, %ld of different "
@@ -340,7 +340,7 @@ main(void)
   }
   set_check("poseset", sets, nsets);
   for (int i = 0; i < nsets; i++)
-    free(sets[i]);
+    meos_free(sets[i]);
   nsets = 0;
   for (int i = 0; i < nchains && nsets < MAXV - 1; i += 2)
   {
@@ -357,7 +357,7 @@ main(void)
   }
   set_check("posechainset", sets, nsets);
   for (int i = 0; i < nsets; i++)
-    free(sets[i]);
+    meos_free(sets[i]);
 
   /* Temporal poses and pose chains of one and of two instants */
   Temporal *temps[MAXV];
@@ -376,11 +376,11 @@ main(void)
     if (t)
       temps[ntemps++] = t;
     meos_errno_reset();
-    free(v1); free(v2);
+    meos_free(v1); meos_free(v2);
   }
   temporal_check("tpose", temps, ntemps);
   for (int i = 0; i < ntemps; i++)
-    free(temps[i]);
+    meos_free(temps[i]);
   ntemps = 0;
   for (int i = 0; i < nchains && ntemps < MAXV - 1; i += 3)
   {
@@ -397,11 +397,11 @@ main(void)
     if (t)
       temps[ntemps++] = t;
     meos_errno_reset();
-    free(v1); free(v2);
+    meos_free(v1); meos_free(v2);
   }
   temporal_check("tposechain", temps, ntemps);
   for (int i = 0; i < ntemps; i++)
-    free(temps[i]);
+    meos_free(temps[i]);
 
   /* Temporal rigid geometries with the same poses and two reference
    * geometries: temporal_cmp and temporal_eq both read the reference
@@ -430,11 +430,11 @@ main(void)
       uint8_t *k = temporal_sortkey(r[0], &nk);
       if (k)
         rkeyed++;
-      free(k);
+      meos_free(k);
       rpairs++;
     }
     meos_errno_reset();
-    free(r[0]); free(r[1]);
+    meos_free(r[0]); meos_free(r[1]);
   }
   printf("trgeometry: %ld pairs of two reference geometries, %ld whose "
     "comparison answers 0 otherwise than their equality, %ld with a sort "
@@ -442,9 +442,9 @@ main(void)
   failures += rinconsistent + (rpairs - rkeyed);
 
   for (int i = 0; i < nposes; i++)
-    free(poses[i]);
+    meos_free(poses[i]);
   for (int i = 0; i < nchains; i++)
-    free(chains[i]);
+    meos_free(chains[i]);
   printf("%ld check(s) failed\n", failures);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;

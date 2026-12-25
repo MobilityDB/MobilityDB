@@ -826,6 +826,8 @@ SELECT tjsonb '[{"a": 1}@2001-01-01, {"b": 1}@2001-01-02]' @? 'strict $.b';
 
 -- The Tz functions read the time zone when a statement runs, not when it is
 -- planned: 20:00 is before midnight UTC in UTC and after it in Los Angeles
+-- The timestamp of the value states its zone, since PostgreSQL reads it again if
+-- another session makes it plan the statement again
 SET timezone = 'UTC';
 PREPARE path_tz AS SELECT
   tjsonbPathExistsTz(v, p) AS path_exists,
@@ -833,7 +835,7 @@ PREPARE path_tz AS SELECT
   tjsonbPathQueryArrayTz(v, p) AS query_array,
   tjsonbPathQueryFirstTz(v, p) AS query_first
 FROM (SELECT tjsonb(jsonb '{"d": "2015-08-01T20:00:00"}',
-    timestamptz '2001-01-01') AS v,
+    timestamptz '2001-01-01 00:00:00+00') AS v,
   jsonpath '$.d.datetime() ? (@ < "2015-08-02T00:00:00+00".datetime())' AS p,
   jsonpath '$.d.datetime() < "2015-08-02T00:00:00+00".datetime()' AS m) t;
 EXECUTE path_tz;

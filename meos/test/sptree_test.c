@@ -222,8 +222,8 @@ test_intspan(SPTreeKind kind, const char *kindname)
   compare_span_queries(sptree, spans);
 
   for (int i = 0; i < NUM_BOXES; i++)
-    free(spans[i]);
-  free(spans); free(query); free(ov); free(co); free(cb);
+    meos_free(spans[i]);
+  free(spans); meos_free(query); free(ov); free(co); free(cb);
   sptree_free(sptree);
 }
 
@@ -262,8 +262,8 @@ test_floatspan(SPTreeKind kind, const char *kindname)
   compare_span_queries(sptree, spans);
 
   for (int i = 0; i < NUM_BOXES; i++)
-    free(spans[i]);
-  free(spans); free(query); free(ov); free(co); free(cb);
+    meos_free(spans[i]);
+  free(spans); meos_free(query); free(ov); free(co); free(cb);
   sptree_free(sptree);
 }
 
@@ -280,7 +280,7 @@ random_tbox(int vspan, int tspan)
   Span *t = tstzspan_make(tlo, tlo + (TimestampTz) random_int(1, tspan) *
     1000000, true, false);
   TBox *box = tbox_make(v, t);
-  free(v); free(t);
+  meos_free(v); meos_free(t);
   return box;
 }
 
@@ -312,8 +312,8 @@ test_tbox(SPTreeKind kind, const char *kindname)
   compare("  contained by", sptree, INDEX_CONTAINED_BY, query, cb);
 
   for (int i = 0; i < NUM_BOXES; i++)
-    free(boxes[i]);
-  free(boxes); free(query); free(ov); free(co); free(cb);
+    meos_free(boxes[i]);
+  free(boxes); meos_free(query); free(ov); free(co); free(cb);
   sptree_free(sptree);
 }
 
@@ -335,7 +335,7 @@ test_tbox_period(SPTreeKind kind, const char *kindname)
     Span *t = tstzspan_make(tlo, tlo + (TimestampTz) random_int(1, 50) *
       1000000, true, false);
     boxes[i] = span_to_tbox(t);
-    free(t);
+    meos_free(t);
     sptree_insert(sptree, boxes[i], i);
   }
   TimestampTz qlo = (TimestampTz) random_int(0, 100000) * 1000000;
@@ -343,7 +343,7 @@ test_tbox_period(SPTreeKind kind, const char *kindname)
   Span *t = tstzspan_make(qlo, qlo + (TimestampTz) 400 * 1000000, true,
     false);
   TBox *query = tbox_make(v, t);
-  free(v); free(t);
+  meos_free(v); meos_free(t);
 
   bool *ov = calloc(NUM_BOXES, sizeof(bool));
   bool *co = calloc(NUM_BOXES, sizeof(bool));
@@ -365,8 +365,8 @@ test_tbox_period(SPTreeKind kind, const char *kindname)
   compare("  contained by", sptree, INDEX_CONTAINED_BY, query, cb);
 
   for (int i = 0; i < NUM_BOXES; i++)
-    free(boxes[i]);
-  free(boxes); free(query); free(ov); free(co); free(cb);
+    meos_free(boxes[i]);
+  free(boxes); meos_free(query); free(ov); free(co); free(cb);
   sptree_free(sptree);
 }
 
@@ -385,7 +385,7 @@ random_stbox(int sspan, int tspan)
   STBox *box = stbox_make(true, false, false, 0, xlo,
     xlo + random_int(1, sspan) / 10.0, ylo, ylo + random_int(1, sspan) / 10.0,
     0, 0, t);
-  free(t);
+  meos_free(t);
   return box;
 }
 
@@ -417,8 +417,8 @@ test_stbox(SPTreeKind kind, const char *kindname)
   compare("  contained by", sptree, INDEX_CONTAINED_BY, query, cb);
 
   for (int i = 0; i < NUM_BOXES; i++)
-    free(boxes[i]);
-  free(boxes); free(query); free(ov); free(co); free(cb);
+    meos_free(boxes[i]);
+  free(boxes); meos_free(query); free(ov); free(co); free(cb);
   sptree_free(sptree);
 }
 
@@ -458,7 +458,7 @@ random_tpcbox(int sspan, int tspan)
   TPCBox *box = tpcbox_make(true, false, false, 1, xlo,
     xlo + random_int(1, sspan) / 10.0, ylo, ylo + random_int(1, sspan) / 10.0,
     0, 0, t);
-  free(t);
+  meos_free(t);
   return box;
 }
 
@@ -490,8 +490,8 @@ test_tpcbox(SPTreeKind kind, const char *kindname)
   compare("  contained by", sptree, INDEX_CONTAINED_BY, query, cb);
 
   for (int i = 0; i < NUM_BOXES; i++)
-    free(boxes[i]);
-  free(boxes); free(query); free(ov); free(co); free(cb);
+    meos_free(boxes[i]);
+  free(boxes); meos_free(query); free(ov); free(co); free(cb);
   sptree_free(sptree);
 }
 
@@ -595,11 +595,11 @@ test_mest(SPTreeKind kind, const char *kindname)
       for (int b = 0; b < qn && ! overlap; b++)
         if (overlaps_tbox_tbox(&tboxes[a], &qboxes[b]))
           overlap = true;
-    free(tboxes);
+    meos_free(tboxes);
     if (overlap && ! in_mest[i])
       missed++;
   }
-  free(qboxes);
+  meos_free(qboxes);
   check("(i) no false negatives vs exact per-segment oracle", missed == 0);
 
   /* (ii) Dedup: each surviving id appears exactly once */
@@ -629,9 +629,9 @@ test_mest(SPTreeKind kind, const char *kindname)
   meos_array_destroy(single_ids);
   meos_array_destroy(mest_ids);
   meos_array_destroy(deg_ids);
-  free(query);
+  meos_free(query);
   for (int i = 0; i < NUM_TRIPS; i++)
-    free(trips[i]);
+    meos_free(trips[i]);
   free(trips);
   sptree_free(single);
   sptree_free(mest);
@@ -733,11 +733,11 @@ test_stbox_mest(SPTreeKind kind, const char *kindname)
       for (int b = 0; b < qn && ! overlap; b++)
         if (overlaps_stbox_stbox(&tboxes[a], &qboxes[b]))
           overlap = true;
-    free(tboxes);
+    meos_free(tboxes);
     if (overlap && ! in_mest[i])
       missed++;
   }
-  free(qboxes);
+  meos_free(qboxes);
   check("(i) no false negatives vs exact per-segment oracle", missed == 0);
 
   bool dedup_ok = true;
@@ -763,9 +763,9 @@ test_stbox_mest(SPTreeKind kind, const char *kindname)
   meos_array_destroy(single_ids);
   meos_array_destroy(mest_ids);
   meos_array_destroy(deg_ids);
-  free(query);
+  meos_free(query);
   for (int i = 0; i < NUM_TRIPS; i++)
-    free(trips[i]);
+    meos_free(trips[i]);
   free(trips);
   sptree_free(single);
   sptree_free(mest);
@@ -897,7 +897,7 @@ test_nn_floatspan(SPTreeKind kind, const char *kindname)
     hi[i] = lo[i] + random_int(1, 200) / 10.0;
     Span *s = floatspan_make(lo[i], hi[i], true, false);
     sptree_insert(sptree, s, i);
-    free(s);
+    meos_free(s);
   }
   double qlo = random_int(-10000, 10000) / 10.0;
   double qhi = qlo + 30.0;
@@ -927,7 +927,7 @@ test_nn_floatspan(SPTreeKind kind, const char *kindname)
   check("   nearest is a minimum-gap box",
     n > 0 && fabs(brute[ci[0]] - minbrute) <= EPS);
 
-  free(lo); free(hi); free(query); free(brute);
+  free(lo); free(hi); meos_free(query); free(brute);
   free(seen); free(cd); free(ci);
   sptree_free(sptree);
 }
@@ -948,13 +948,13 @@ test_nn_tbox(SPTreeKind kind, const char *kindname)
     Span *s = floatspan_make(v[i], vh[i], true, false);
     TBox *box = tbox_make(s, tspan);
     sptree_insert(sptree, box, i);
-    free(s); free(box);
+    meos_free(s); meos_free(box);
   }
   double qlo = random_int(-10000, 10000) / 10.0;
   double qhi = qlo + 30.0;
   Span *qs = floatspan_make(qlo, qhi, true, false);
   TBox *query = tbox_make(qs, tspan);
-  free(qs);
+  meos_free(qs);
 
   double *brute = malloc(NUM_BOXES * sizeof(double));
   for (int i = 0; i < NUM_BOXES; i++)
@@ -972,7 +972,7 @@ test_nn_tbox(SPTreeKind kind, const char *kindname)
   check_structural("  ", sptree, query, ci, cd, seen, n);
   check_metric("  ", ci, cd, n, brute);
 
-  free(v); free(vh); free(tspan); free(query); free(brute);
+  free(v); free(vh); meos_free(tspan); meos_free(query); free(brute);
   free(seen); free(cd); free(ci);
   sptree_free(sptree);
 }
@@ -1001,8 +1001,8 @@ test_nn_stbox(SPTreeKind kind, const char *kindname)
   check_structural("  ", sptree, query, ci, cd, seen, n);
 
   for (int i = 0; i < NUM_BOXES; i++)
-    free(boxes[i]);
-  free(boxes); free(query); free(seen); free(cd); free(ci);
+    meos_free(boxes[i]);
+  free(boxes); meos_free(query); free(seen); free(cd); free(ci);
   sptree_free(sptree);
 }
 
@@ -1098,7 +1098,7 @@ test_nn_refused(void)
   sptree_nn_cursor_close(cursor);
   meos_errno_reset();
 
-  free(box); free(other);
+  meos_free(box); meos_free(other);
   sptree_free(sptree);
   return;
 }
@@ -1160,8 +1160,8 @@ test_selective_intspan(SPTreeKind kind, const char *kindname)
   snprintf(label, sizeof(label), "Integer span %s selective", kindname);
   selective(label, sptree, query, truth, n);
   for (int i = 0; i < SEL_BOXES; i++)
-    free(boxes[i]);
-  free(query);
+    meos_free(boxes[i]);
+  meos_free(query);
   sptree_free(sptree);
 }
 
@@ -1177,13 +1177,13 @@ test_selective_tbox(SPTreeKind kind, const char *kindname)
     Span *t = tstzspan_make(0, 86400000000, true, false);
     Span *v = floatspan_make(i, i + 2, true, false);
     boxes[i] = tbox_make(v, t);
-    free(t); free(v);
+    meos_free(t); meos_free(v);
     sptree_insert(sptree, boxes[i], i);
   }
   Span *qt = tstzspan_make(0, 2 * 86400000000, true, false);
   Span *qv = floatspan_make(10, 40, true, false);
   TBox *query = tbox_make(qv, qt);
-  free(qt); free(qv);
+  meos_free(qt); meos_free(qv);
   bool truth[SEL_BOXES];
   int n = 0;
   for (int i = 0; i < SEL_BOXES; i++)
@@ -1193,8 +1193,8 @@ test_selective_tbox(SPTreeKind kind, const char *kindname)
   snprintf(label, sizeof(label), "Temporal box %s selective", kindname);
   selective(label, sptree, query, truth, n);
   for (int i = 0; i < SEL_BOXES; i++)
-    free(boxes[i]);
-  free(query);
+    meos_free(boxes[i]);
+  meos_free(query);
   sptree_free(sptree);
 }
 
@@ -1210,7 +1210,7 @@ test_selective_stbox(SPTreeKind kind, const char *kindname)
     sptree_insert(sptree, boxes[i], i);
   }
   STBox *query = stbox_make(true, false, false, 0, 10, 40, 10, 40, 0, 0, t);
-  free(t);
+  meos_free(t);
   bool truth[SEL_BOXES];
   int n = 0;
   for (int i = 0; i < SEL_BOXES; i++)
@@ -1220,8 +1220,8 @@ test_selective_stbox(SPTreeKind kind, const char *kindname)
   snprintf(label, sizeof(label), "Spatiotemporal box %s selective", kindname);
   selective(label, sptree, query, truth, n);
   for (int i = 0; i < SEL_BOXES; i++)
-    free(boxes[i]);
-  free(query);
+    meos_free(boxes[i]);
+  meos_free(query);
   sptree_free(sptree);
 }
 
@@ -1278,7 +1278,7 @@ test_reported_size(SPTreeKind kind, const char *kindname)
     "%s the slots are charged to the node holding them", kindname);
   check(name, size1 > size0 && (size2 - size1) > (size1 - size0));
 
-  free(query); free(a); free(b);
+  meos_free(query); meos_free(a); meos_free(b);
   meos_array_destroy(result);
   sptree_free(none); sptree_free(one); sptree_free(two);
   return;
@@ -1450,7 +1450,7 @@ grid_box(GridType type, bool hasz, bool flat)
     {
       Span *v = floatspan_make(xlo, xlo + xlen, true, true);
       result = tbox_make(v, t);
-      free(v);
+      meos_free(v);
       break;
     }
     case G_STBOX:
@@ -1462,7 +1462,7 @@ grid_box(GridType type, bool hasz, bool flat)
         ylo + ylen, 0, 0, t);
       break;
   }
-  free(t);
+  meos_free(t);
   return result;
 }
 
@@ -1531,7 +1531,7 @@ test_grid(GridType type, bool hasz, const char *typename, const GridOp *ops,
   free(in_index);
   meos_array_destroy(result);
   for (int i = 0; i < GRID_BOXES; i++)
-    free(boxes[i]);
+    meos_free(boxes[i]);
   free(boxes);
   sptree_free(sptree);
 }
@@ -1569,7 +1569,7 @@ bound_box(GridType type, int axis, int lo, int hi, bool linc, bool uinc)
       Span *v = (axis == 1) ? floatspan_make(lo, hi, linc, uinc) :
         floatspan_make(0, 1000, true, true);
       result = tbox_make(v, t);
-      free(v);
+      meos_free(v);
       break;
     }
     case G_STBOX:
@@ -1579,7 +1579,7 @@ bound_box(GridType type, int axis, int lo, int hi, bool linc, bool uinc)
       result = tpcbox_make(true, false, false, 1, 0, 1000, 0, 1000, 0, 0, t);
       break;
   }
-  free(t);
+  meos_free(t);
   return result;
 }
 
@@ -1634,7 +1634,7 @@ test_shared_bound(GridType type, int axis, const char *label,
           extra[o]++;
       }
     }
-    free(queries[0]); free(queries[1]);
+    meos_free(queries[0]); meos_free(queries[1]);
   }
   printf("Instants sharing an excluded bound, %s %s:\n", label, kindname);
   static const char *names[2] = {"before", "after"};
@@ -1651,7 +1651,7 @@ test_shared_bound(GridType type, int axis, const char *label,
   }
   meos_array_destroy(result);
   for (int i = 0; i < BOUND_BOXES; i++)
-    free(boxes[i]);
+    meos_free(boxes[i]);
   sptree_free(sptree);
 }
 

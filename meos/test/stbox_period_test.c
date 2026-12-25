@@ -165,9 +165,9 @@ int main(void)
 
   for (int i = 0; i < NUM_PERIODS; i++)
   {
-    free(periods[i]); free(tboxes[i]); free(xtboxes[i]);
+    meos_free(periods[i]); meos_free(tboxes[i]); meos_free(xtboxes[i]);
   }
-  free(point);
+  meos_free(point);
   meos_array_destroy(result);
   for (int x = 0; x < 2; x++)
   {

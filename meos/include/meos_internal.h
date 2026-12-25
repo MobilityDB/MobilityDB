@@ -45,6 +45,7 @@
 /* PostgreSQL */
 /* MEOS */
 #include <meos.h>
+#include "base/meos_alloc_internal.h"
 #include "base/meos_array_internal.h"
 #include "temporal/meos_catalog.h" /* For MeosType */
 

@@ -261,11 +261,9 @@ point_in_polygon_impl(double x, double y, Edge **edges, int nedges,
     if (e->etype == EDGE_POLYARC)
     {
       /* Boundary check, which reads the point itself rather than the ray.
-       * An input vertex lies on the circle of the arc exactly where its
-       * coordinates say so (#point_on_arc_circle) */
-      if (vertex ? (point_on_arc_circle(e, x, y) &&
-            arc_contains_angle(e, atan2(y - e->cy, x - e->cx))) :
-          point_on_arc(x, y, e))
+       * An input vertex lies on the arc exactly where its coordinates say so
+       * (#point_on_arc_vertex) */
+      if (vertex ? point_on_arc_vertex(x, y, e) : point_on_arc(x, y, e))
       {
         result = 1;
         goto done;
