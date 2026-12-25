@@ -27,7 +27,12 @@
 > derivation through the same `target_path` the emit loop calls, so the files the
 > subtypes track writes count as governed and may not sit on the exception list; a
 > `reference: true` subtype is excluded, matching emit mode, which skips it — that
-> file stays hand-owned under `--validate`. Then `--classes` (the manifest's
+> file stays hand-owned under `--validate`. The GiST and SP-GiST files a box
+> type's `opclasses` partners name in `files:` count as governed the same way,
+> since emit mode splices each partner's operator classes into them (`043`/`044`
+> of the temporal types, `073`/`074` of the temporal geos, `466`/`467` of
+> `tjsonb`), the support functions beside those classes staying hand-written.
+> Then `--classes` (the manifest's
 > `classes:` block matches the live catalog
 > class predicates — **18** classes, the temporal ones plus the value-domain `set`,
 > `span`, `spanset` and their catalog sub-predicates), and `--gaps` (per behaviour
