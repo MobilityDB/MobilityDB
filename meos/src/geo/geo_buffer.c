@@ -9294,14 +9294,16 @@ buffer_ring_offset_edges(const POINTARRAY *ring, double radius,
   }
   /* The turn at every vertex, and the crossing of the two offsets meeting
    * there where the ring turns towards the buffered side */
-  int *turns = palloc(sizeof(int) * n);
+  int *turns = palloc(sizeof(int) * n), *dots = palloc(sizeof(int) * n);
   bool *trim = palloc(sizeof(bool) * n);
   POINT2D *xp = palloc(sizeof(POINT2D) * n);
   for (uint32_t i = 0; i < n; i++)
   {
     uint32_t prev = (i + n - 1) % n, next = (i + 1) % n;
-    turns[i] = cross_product_sign(p[prev].x, p[prev].y, p[i].x, p[i].y,
-      p[i].x, p[i].y, p[next].x, p[next].y);
+    const double w0[2] = {p[prev].x, p[prev].y}, w1[2] = {p[i].x, p[i].y},
+      w2[2] = {p[next].x, p[next].y};
+    const double *const in[3] = {w0, w1, w1}, *const out[3] = {w1, w1, w2};
+    turns[i] = walk_turn_sign(in, 0, out, 0, &dots[i]);
     trim[i] = false;
     if (turns[i] < 0)
     {
@@ -9333,12 +9335,8 @@ buffer_ring_offset_edges(const POINTARRAY *ring, double radius,
     else if (turn == 0)
     {
       /* Collinear segments run on, or turn back where their directions
-       * differ in the sign of a coordinate, each an exact difference */
-      bool back = (v->x - p[prev].x > 0.0) != (p[next].x - v->x > 0.0) ||
-        (v->y - p[prev].y > 0.0) != (p[next].y - v->y > 0.0) ||
-        (v->x - p[prev].x < 0.0) != (p[next].x - v->x < 0.0) ||
-        (v->y - p[prev].y < 0.0) != (p[next].y - v->y < 0.0);
-      if (back)
+       * point apart (#walk_turn_sign) */
+      if (dots[i] < 0)
       {
         POINT2D mid = {v->x + radius * ux[prev], v->y + radius * uy[prev]};
         edges_add_arc(edges, e, &mid, st);
@@ -9368,7 +9366,7 @@ buffer_ring_offset_edges(const POINTARRAY *ring, double radius,
       edges_add_segment(edges, from, to);
   }
   pfree(p); pfree(os); pfree(oe); pfree(ux); pfree(uy);
-  pfree(turns); pfree(trim); pfree(xp);
+  pfree(turns); pfree(dots); pfree(trim); pfree(xp);
   return true;
 }
 
@@ -10482,16 +10480,16 @@ buffer_round_walk_offsets(const POINT2D *v, uint32_t m, double radius,
   {
     edges_add_tangent_segment(edges, &ts[k], &te[k]);
     uint32_t l = (k + 1) % m;
-    const POINT2D *a = &v[k], *b = &v[l], *c = &v[(l + 1) % m];
-    int turn = cross_product_sign(a->x, a->y, b->x, b->y, b->x, b->y, c->x,
-      c->y);
-    /* Two edges along one line run on, or turn back, as the signs of the
-     * coordinates of their directions tell */
-    if (turn == 0 && (b->x > a->x) == (c->x > b->x) &&
-        (b->x < a->x) == (c->x < b->x) && (b->y > a->y) == (c->y > b->y) &&
-        (b->y < a->y) == (c->y < b->y))
+    const POINT2D *c = &v[(l + 1) % m];
+    const double pa[2] = {v[k].x, v[k].y}, pb[2] = {v[l].x, v[l].y},
+      pc[2] = {c->x, c->y};
+    const double *const in[3] = {pa, pb, pb}, *const out[3] = {pb, pb, pc};
+    /* Two edges along one line run on where their directions agree, the dot
+     * product of the turn positive (#walk_turn_sign) */
+    int dot, turn = walk_turn_sign(in, 0, out, 0, &dot);
+    if (turn == 0 && dot > 0)
       continue;
-    edges_add_tangent_arc(edges, b->x, b->y, radius, turn >= 0, &te[k],
+    edges_add_tangent_arc(edges, v[l].x, v[l].y, radius, turn >= 0, &te[k],
       &ts[l]);
   }
   return;
