@@ -7017,7 +7017,9 @@ def manifest_files(mf: dict) -> set:
 
     A box type's `boxbox` stanza names the SQL file of its box-by-box region in
     `sqlfile`, which emit mode writes.
-    Its `opclasses` stanza names the file of each of its index operator classes.
+    Its `opclasses` stanza names the file of each of its index operator classes,
+    and the `files` of each of its partners name the GiST and SP-GiST files emit
+    mode splices that partner's operator classes into.
     """
     out = set()
     for value in mf.values():
@@ -7031,6 +7033,9 @@ def manifest_files(mf: dict) -> set:
             if isinstance(entry, dict):
                 out.update(cls["file"] for cls in
                            (entry.get("opclasses") or {}).get("classes") or [])
+                for part in (entry.get("opclasses") or {}).get("partners") or []:
+                    out.update(path for path in (part.get("files") or {}).values()
+                               if path)
             for stanza in tempsql_stanzas(entry) if isinstance(entry, dict) else []:
                 out.update(stanza[key] for key in ("file", "posfile") if stanza.get(key))
     positions = mf.get("positions") or {}
