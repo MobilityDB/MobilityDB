@@ -251,7 +251,7 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 | JM7 | A method of the object model that takes a list keeps the texts it builds, or the objects of the list, alive in a `finally` block until the call returns, so `Raster.asTIFF` with a creation option reads live texts inside `raster_as_tiff` | MERGED as JMEOS #264 (`8fc93144e6`) |
 | SF1 | The 238 to 248 signatures whose SQL arity differs from their C parameters, read one by one against the catalog: a catalog statement or a shape of `codegen_jvm.py` | open |
 | SF2 | The 3 aggregates whose state has no serialize function | open |
-| SP1 | MobilitySpark runs `codegen_jvm.py` with `--gaps`, as JMEOS's CI does | open |
+| SP1 | MobilitySpark runs `codegen_jvm.py` with `--gaps`, as JMEOS's CI does | MERGED as MobilitySpark #108 (`07d3833f4c`): the pom passes `--gaps tools/sql-surface-gaps.txt`, the ledger CI copies from JMEOS, so a function the SQL surface drops unlisted fails the build |
 | FL1 | The benchmark module of MobilityFlink calls the generated `flink-sql` surface: the 1943 lines of hand UDFs and types and the 1387 duplicated lines leave | open |
 | KA1 | MobilityKafka's second, hand-written `MeosOpsRuntime` leaves for the generated one; `GENERATION.md` names the hand classes there are | MERGED as MobilityKafka #45 (`6cfd5f466`, `GENERATION.md` names the hand classes) and #46 (`362a1c754`: the wirings operators and the demo topology read `MEOS_AVAILABLE` from the generated `org.mobilitydb.meos.MeosOpsRuntime`, the hand-written class of that name removed) |
 
@@ -281,10 +281,10 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 |---|---|---|
 | CF1 | The refresh pull requests of PyMEOS-CFFI run their checks (#70 waited for approval) | done: PyMEOS-CFFI #71 merged (`0cca5a9`): with `MEOS_AUTOBUMP_TOKEN` empty, the refresh warns and dispatches `pr_build.yml` and `ruff.yml` on the pull request's branch, which need no approval; #70 merged (`c7a0ec9`), `master` at MEOS `4fd2d9e6f4` |
 | CF2 | `json_object` and the point cloud types bound as opaque handles: 39 functions | open |
-| CF3 | `enums.py` and `errors.py` generated from the catalog's enums and error codes; the template functions and the modifiers each read against a catalog statement | open |
+| CF3 | `enums.py` and `errors.py` generated from the catalog's enums and error codes; the template functions and the modifiers each read against a catalog statement | MERGED as PyMEOS-CFFI #114 (`aa8a67e867`): `builder/build_pymeos_functions.py` writes `enums.py`, `errors.py` and `version.py` from the catalog, after #95 (`239440c713`, `cstring_to_text` and `text_to_cstring` from the catalog) and #108 (`d1d682acd1`, the parameter a function answers through); `builder/templates/functions.py` keeps only the MEOS error handler and the ownership helpers, which no catalog field states |
 | CF4 | `build_header.py` loses `get_installed_headers` (B6 of [the bindings](BINDINGS.md)), and the dead `MACRO_ALIASED_FUNCTIONS` and `GEOSContextHandle_t` filters | open |
 | PY1 | The object layer of PyMEOS generated from the catalog's object model, family by family, each against the tests: 139 hand classes | MERGED family by family, the last as PyMEOS #161 (`6d5b3c1f65`, the temporal classes) after #138, #140, #145, #149 and #154; the binding census reads 0 hand lines on PyMEOS master `f589ab71`, the 1.3.0 names kept in `_released.py` for one release |
-| PY2 | A scheduled refresh of PyMEOS from MobilityDB master | open |
+| PY2 | A scheduled refresh of PyMEOS from MobilityDB master | MERGED as PyMEOS #131 (`d829fc925b`): `meos-surface-refresh.yml` runs MEOS-API's refresh-binding action daily (cron `53 6 * * *`) and on demand |
 | AP1 | MobilityAPI-Python is not maintained: its README points to MobilityAPI, the Go server, which serves every endpoint it does and the binary responses, the NDJSON and Parquet export and the DuckDB and Spark backends it lacks; the repository stays readable as it is, and no row of this plan includes it | the owner's ruling, 2026-12-01; the README note, MobilityAPI-Python #24 |
 
 ## Part V — Go: GoMEOS, MobilityAPI
