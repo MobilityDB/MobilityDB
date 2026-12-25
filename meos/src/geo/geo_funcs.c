@@ -27349,9 +27349,7 @@ relate_edge_point(const Edge *e, double t, double *x, double *y)
     return;
   }
   /* Circular arc */
-  double sweep = e->ccw ?
-    angle_normalize(e->theta1 - e->theta0) :
-    angle_normalize(e->theta0 - e->theta1);
+  double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
   double theta = e->ccw ?
     e->theta0 + t * sweep :
     e->theta0 - t * sweep;
@@ -30196,9 +30194,7 @@ relate_area_edge_interior_point(const Edge *e, const RelateEdges *self,
     else
     {
       /* Tangent to a circular arc at its midpoint */
-      double sweep = e->ccw ?
-        angle_normalize(e->theta1 - e->theta0) :
-        angle_normalize(e->theta0 - e->theta1);
+      double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
       size = e->radius * sweep;
       double theta = e->ccw ?
         e->theta0 + 0.5 * sweep :
@@ -30908,9 +30904,7 @@ relate_edge_tangent(const Edge *e, double t, double *tx, double *ty)
   }
   /* The tangent of an arc is perpendicular to its radius, pointing the way
    * the arc is traversed */
-  double sweep = e->ccw ?
-    angle_normalize(e->theta1 - e->theta0) :
-    angle_normalize(e->theta0 - e->theta1);
+  double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
   double theta = e->ccw ? e->theta0 + t * sweep : e->theta0 - t * sweep;
   *tx = e->ccw ? -sin(theta) : sin(theta);
   *ty = e->ccw ? cos(theta) : -cos(theta);
@@ -35416,17 +35410,6 @@ typedef struct
 #define LIFT_ARC     3
 
 /**
- * @brief Return the angle swept from one angle to another in a direction
- * @param[in] theta0,theta1 Angles of the ends of the sweep
- * @param[in] ccw True where the sweep runs counterclockwise
- */
-static double
-arc_angle_swept(double theta0, double theta1, bool ccw)
-{
-  return angle_normalize(ccw ? theta1 - theta0 : theta0 - theta1);
-}
-
-/**
  * @brief Return the ordinates an arc determines at a point of it
  * @details A geometry carrying a Z or an M is a planar figure together with a
  * LIFT: the ordinates are given at the vertices and read between them along
@@ -35518,12 +35501,12 @@ arc_ordinates_at(const POINT4D *p0, const POINT4D *p1, const POINT4D *p2,
      * is the direction the three of them turn in */
     bool ccw = (turn > 0);
     double t0 = atan2(a.y - centre.y, a.x - centre.x);
-    double total = arc_angle_swept(t0,
+    double total = arc_span_sweep(t0,
       atan2(c.y - centre.y, c.x - centre.x), ccw);
-    double mid = arc_angle_swept(t0,
-      atan2(b.y - centre.y, b.x - centre.x), ccw);
-    double here = arc_angle_swept(t0, atan2(py - centre.y, px - centre.x),
-      ccw);
+    double mid = arc_span_offset(t0, ccw,
+      atan2(b.y - centre.y, b.x - centre.x));
+    double here = arc_span_offset(t0, ccw,
+      atan2(py - centre.y, px - centre.x));
     /* A full circle sweeps from a point back to itself, which reads as no
      * sweep at all: its two halves are what the middle control point
      * separates */
