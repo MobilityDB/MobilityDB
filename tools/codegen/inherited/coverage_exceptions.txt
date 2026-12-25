@@ -5,7 +5,7 @@
 # land unnoticed. The list is a ratchet: it may only shrink. Bring a file
 # under the manifest, then delete its line here.
 #
-# 53 of 230 files remain.
+# 52 of 230 files remain.
 
 mobilitydb/sql/cbuffer/205_tcbuffer_spatialfuncs.in.sql
 mobilitydb/sql/cbuffer/217_tcbuffer_analytics.in.sql
@@ -34,7 +34,6 @@ mobilitydb/sql/json/451_jsonbset_jsonfuncs.in.sql
 mobilitydb/sql/json/453_jsonb_jsonfuncs.in.sql
 mobilitydb/sql/json/454_tjsonb_jsonfuncs.in.sql
 mobilitydb/sql/json/456_tjsonb_op.in.sql
-mobilitydb/sql/json/458_tjsonb_compops.in.sql
 mobilitydb/sql/json/466_tjsonb_gist.in.sql
 mobilitydb/sql/json/467_tjsonb_spgist.in.sql
 mobilitydb/sql/npoint/306_tnpoint_spatialfuncs.in.sql
