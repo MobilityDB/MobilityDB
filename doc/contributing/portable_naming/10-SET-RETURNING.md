@@ -164,15 +164,15 @@ is `record` (`jsonbEach` is `JsonbEach`, `valueCount` is `ValueCount`, `geoPoseF
 `OUT` columns or `RETURNS TABLE` are those of PostgreSQL's `jsonb_each` and PostGIS's
 `ST_ValueCount`, `ST_ValuePercent` and `ST_PixelAsPoints`, and keep their definitions.
 
-Over the catalog of MobilityDB `4d15eca87f`, 72 public MEOS functions answer rows. Their object
+Over the catalog of MobilityDB `b4b85824c2`, 73 public MEOS functions answer rows. Their object
 members answer them as follows:
 
 | Binding | `unnest` of a temporal integer | Gap |
 |---|---|---|
 | PyMEOS `f589ab7` | `tuple[list[SpanSet], list[int]]` | two parallel lists |
-| MEOS.NET `6c81d32` | `(SpanSet?[], int[])` | two parallel arrays |
+| MEOS.NET #131 | `List<IntTsTzSpanSet>` | none: 66 records |
 | MEOS.js `68e998e1` | `[SpanSet[], bigint[]]` | two parallel arrays |
-| JMEOS `2e636b66` | `List<SpanSet>` | the values are not answered; `unnest` of 10 types and `each` deferred |
+| JMEOS `dc843059` | `List<IntTsTzSpanSet>` | none: 67 records |
 | GoMEOS `aba16fd` | `TintUnnest(temp, values, count unsafe.Pointer)` | no object member |
 | meos-rs | none on main | the object layer is draft #32 |
 
