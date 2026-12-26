@@ -173,7 +173,7 @@ members answer them as follows:
 | MEOS.NET #131 | `List<IntTsTzSpanSet>` | none: 66 records |
 | MEOS.js #147 | `IntTsTzSpanSet[]` | none: 66 records |
 | JMEOS `dc843059` | `List<IntTsTzSpanSet>` | none: 67 records |
-| GoMEOS `aba16fd` | `TintUnnest(temp, values, count unsafe.Pointer)` | no object member |
+| GoMEOS #120 | `[]IntTsTzSpanSet` | none: 67 records |
 | meos-rs | none on main | the object layer is draft #32 |
 
 ## The gaps, by the repository that owns them
