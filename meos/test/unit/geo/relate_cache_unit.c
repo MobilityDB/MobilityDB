@@ -182,14 +182,14 @@ main(void)
   GSERIALIZED *geoms[COUNT];
 
   /* One question about each geometry in turn, twice: the second one keeps it.
-   * The edges of the 100 geometries take over 30 MB */
+   * The edges of the 100 geometries take over 14 MB */
   for (int i = 0; i < COUNT; i++)
     geoms[i] = comb(SMALL, 20 * i, false);
   size_t before = used;
   for (int round = 0; round < 2; round++)
     for (int i = 0; i < COUNT; i++)
       ask_inside(geoms[i], 20 * i);
-  check(used - before > 25 * MB, "MB kept for 100 geometries",
+  check(used - before > 12 * MB, "MB kept for 100 geometries",
     (double) (used - before) / MB);
   meos_finalize_relate();
   for (int i = 0; i < COUNT; i++)
