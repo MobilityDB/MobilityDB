@@ -637,7 +637,7 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
 - `fix/float8-round-exact` rewrites `41c1dc91fc` (the owner, 2026-12-18: "rewrite"); its state is #3287's.
 - `fix/tpose-meeting-exact` rewrites `194c2a47f6` (the owner, 2026-12-18: "rewrite"); its state is #3287's.
 - `fix/tpose-meeting-exact` rewrites `b8be143a79` (the owner, 2026-12-18: "rewrite"); its state is #3287's.
-- `meos/typed-index-boxes` rewrites `72d44dc739` and rewrites `e926fd6e68` (the owner, 2026-12-26: "go"): the generic insert, load, search and scan opening of the in-memory trees move to `meos_internal.h` and the space-partitioning example calls the typed entry points; its state is #3928's.
+- `meos/typed-index-boxes`, MobilityDB #4317, rewrites `72d44dc739` and rewrites `e926fd6e68` (the owner, 2026-12-26: "go"): the generic insert, load, search and scan opening of the in-memory trees move to `meos_internal.h` and the space-partitioning example calls the typed entry points; its state is #3928's.
 - **Open pull requests** on 2026-10-30: MobilityDB #2861 (these notes), #3287 (the exactness
   plan), #3259 (a step of that plan) and #3200 (the box of a temporal point cloud instant, by its
   author); #785, #777 and #677 touch none of these names or functions; MEOS-API has none.
