@@ -93,6 +93,9 @@ compare(const PCSCHEMA *a, const PCSCHEMA *b)
     if (! x || ! y)
       continue;
     check(strcmp(x->name, y->name) == 0, "dimension name");
+    check(x->description && y->description ?
+      strcmp(x->description, y->description) == 0 :
+      x->description == y->description, "dimension description");
     check(x->position == y->position, "dimension position");
     check(x->size == y->size, "dimension size");
     check(x->byteoffset == y->byteoffset, "dimension byteoffset");
@@ -182,6 +185,29 @@ main(void)
       pc_schema_free(reparsed);
     }
   }
+  /* So does the document of a schema whose dimensions state a description,
+   * and whose texts hold the characters XML gives a meaning */
+  PCDimensionSpec texts[3] = {
+    { "X", "X coordinate", 1, "int32_t", 0.01, 0, true },
+    { "Y", "Y < X & Y > 0, \"signed\"", 2, "int32_t", 0.01, 0, true },
+    { "R&D <1>", NULL, 3, "int32_t", 1, 0, true }
+  };
+  check(meos_pc_schema_register_dims(2, 4326, "none", texts, 3),
+    "a schema stating descriptions is registered");
+  PCSCHEMA *described = meos_pc_schema(2);
+  const char *document = meos_pc_schema_xml(2);
+  PCSCHEMA *reread = document ? pc_schema_from_xml(document) : NULL;
+  check(described && reread, "the document stating descriptions parses");
+  if (described && reread)
+  {
+    printf("The document stating descriptions read back by the library:\n");
+    compare(described, reread);
+    check(reread->dims[1]->description &&
+      strcmp(reread->dims[1]->description, texts[1].description) == 0,
+      "the description stated is the one read back");
+  }
+  if (reread)
+    pc_schema_free(reread);
   /* The X, Y and Z dimensions are resolved from the names */
   check(stated->xdim && strcmp(stated->xdim->name, "X") == 0, "xdim");
   check(stated->ydim && strcmp(stated->ydim->name, "Y") == 0, "ydim");
