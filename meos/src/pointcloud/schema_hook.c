@@ -1083,6 +1083,8 @@ meos_pc_schema_lookup(uint32_t pcid)
  * error. A hook that answers @p NULL has looked the pcid up and not found it,
  * which the caller reads as the miss it is; no hook at all means the pcid
  * could not be looked up at all, and a caller needing the schema is stuck.
+ * @param[in] pcid Identifier the schema is registered under
+ * @return The schema, which the cache of the schemas keeps @borrowed
  */
 PCSCHEMA *
 meos_pc_schema(uint32 pcid)
