@@ -243,6 +243,8 @@ dist_geom_collect(const LWGEOM *lw, MeosArray *edges, MeosArray *faces,
         meos_array_add_intl(edges, e);
         meos_array_add_intl(faces, &f);
       }
+      /* The records of the fields a plain segment does not hold move with
+       * the edges, which @p edges owns from here */
       meos_array_destroy(part);
       return;
     }
@@ -295,7 +297,7 @@ dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g)
   int n = (int) edges->count;
   if (n == 0)
   {
-    meos_array_destroy(edges);
+    edge_array_destroy(edges);
     if (faces)
       meos_array_destroy(faces);
     return false;
@@ -325,7 +327,8 @@ dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g)
   }
   if (faces)
     meos_array_destroy(faces);
-  *g = (DistGeom) { .segs = segs, .n = n, .has_poly = has_poly,
+  *g = (DistGeom) { .one = EDGE_SEGMENT_INIT, .segs = segs, .n = n,
+    .has_poly = has_poly,
     .xmin = gxmin, .ymin = gymin, .xmax = gxmax, .ymax = gymax,
     .edges = edges, .face = face, .nfaces = nfaces, .state = state,
     .touched = touched };
@@ -976,15 +979,15 @@ static void
 dist_arc_init(const Edge *e, DistArc *a)
 {
   a->chord = false;
-  if (e->diameter)
+  if (e->ext->diameter)
   {
     /* The centre of the circle on a diameter is the middle of the diameter */
-    a->wx = (e->sx - e->ex) / 2.0;
-    a->wy = (e->sy - e->ey) / 2.0;
+    a->wx = (e->ext->sx - e->ext->ex) / 2.0;
+    a->wy = (e->ext->sy - e->ext->ey) / 2.0;
     a->radius = hypot(a->wx, a->wy);
     return;
   }
-  POINT2D a1 = {e->sx, e->sy}, a2 = {e->mx, e->my}, a3 = {e->ex, e->ey};
+  POINT2D a1 = {e->ext->sx, e->ext->sy}, a2 = {e->ext->mx, e->ext->my}, a3 = {e->ext->ex, e->ext->ey};
   LW_ARC_FRAME f;
   if (lw_arc_frame(&a1, &a2, &a3, &f) && f.sina != 0.0)
   {
@@ -999,9 +1002,9 @@ dist_arc_init(const Edge *e, DistArc *a)
     a->chord = true;
     return;
   }
-  a->wx = e->sx - e->cx;
-  a->wy = e->sy - e->cy;
-  a->radius = e->radius;
+  a->wx = e->ext->sx - e->ext->cx;
+  a->wy = e->ext->sy - e->ext->cy;
+  a->radius = e->ext->radius;
   return;
 }
 
@@ -1016,7 +1019,7 @@ dist_arc_init(const Edge *e, DistArc *a)
 static inline double
 dist_arc_power(double px, double py, const Edge *e, const DistArc *a)
 {
-  double xx = px - e->sx, xy = py - e->sy;
+  double xx = px - e->ext->sx, xy = py - e->ext->sy;
   return xx * xx + xy * xy + 2.0 * (xx * a->wx + xy * a->wy);
 }
 
@@ -1050,8 +1053,8 @@ static inline bool
 dist_arc_on_span(double px, double py, const Edge *e, const DistArc *a)
 {
   if (! a->chord)
-    return arc_contains_angle(e, atan2(py - e->cy, px - e->cx));
-  double qn = (px - e->sx) * a->nx + (py - e->sy) * a->ny;
+    return arc_contains_angle(e, atan2(py - e->ext->cy, px - e->ext->cx));
+  double qn = (px - e->ext->sx) * a->nx + (py - e->ext->sy) * a->ny;
   return qn >= - dist_arc_delta(px, py, e, a) * a->cosa;
 }
 
@@ -1068,7 +1071,7 @@ dist_arc_power_coefs(double cx1, double cy1, double dcx, double dcy,
 {
   DistArc a;
   dist_arc_init(e, &a);
-  double xx = cx1 - e->sx, xy = cy1 - e->sy;
+  double xx = cx1 - e->ext->sx, xy = cy1 - e->ext->sy;
   *c = xx * xx + xy * xy + 2.0 * (xx * a.wx + xy * a.wy);
   *b = 2.0 * (dcx * (xx + a.wx) + dcy * (xy + a.wy));
   return;
@@ -1106,7 +1109,7 @@ dist_segm_arc_dt(double cx1, double cy1, double cx2, double cy2, double r1,
 {
   const double dcx = cx2 - cx1, dcy = cy2 - cy1;
   const double dr = r2 - r1;
-  const double px = e->cx, py = e->cy;
+  const double px = e->ext->cx, py = e->ext->cy;
   const double A = dcx * dcx + dcy * dcy;
   double B, C;
   dist_point_quad_coefs(cx1, cy1, dcx, dcy, px, py, &B, &C);
@@ -1229,7 +1232,7 @@ static void
 dist_geom_closest_on_arc(double px, double py, const Edge *e,
   double *qx, double *qy)
 {
-  double vx = px - e->cx, vy = py - e->cy;
+  double vx = px - e->ext->cx, vy = py - e->ext->cy;
   double vl = hypot(vx, vy);
   DistArc arc;
   dist_arc_init(e, &arc);
@@ -1967,7 +1970,7 @@ dist_shortline_improve(void *wv, const DistUnit *u, const Edge *e, double m,
    * #dist_shortline_exact constructs its line once the search ends */
   w->rest = cx1 == cx2 && cy1 == cy2 && r1 == r2 &&
     (e->etype == EDGE_POINT || e->etype == EDGE_LINESEG ||
-     e->etype == EDGE_POLYSEG) && ! e->from && ! e->to;
+     e->etype == EDGE_POLYSEG) && ! e->ext->from && ! e->ext->to;
   if (w->rest)
   {
     w->cx = cx1; w->cy = cy1; w->r = r1;
@@ -3452,7 +3455,8 @@ dist_geom_build(const GSERIALIZED *gs, DistGeom *g)
     g->face = sorted_face;
   }
   g->nbk = nbk;
-  /* The kernels read the edges in the order of the buckets */
+  /* The kernels read the edges in the order of the buckets, which own the
+   * records of the fields a plain segment does not hold from here */
   meos_array_destroy(g->edges);
   g->edges = NULL;
   g->segs = sorted;
@@ -3468,9 +3472,12 @@ dist_geom_free(DistGeom *g)
   /* A point holds its edge and its bucket in place */
   if (g->bks && g->bks != &g->onebk) pfree((void *) g->bks);
   if (g->edges)
-    meos_array_destroy(g->edges);
+    edge_array_destroy(g->edges);
   else if (g->segs && g->segs != &g->one)
+  {
+    edges_ext_free((Edge *) g->segs, (size_t) g->n);
     pfree((void *) g->segs);
+  }
   if (g->face) pfree(g->face);
   if (g->state) pfree(g->state);
   if (g->touched) pfree(g->touched);
