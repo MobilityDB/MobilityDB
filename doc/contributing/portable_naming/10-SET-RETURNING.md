@@ -152,6 +152,30 @@ The same surfaces carry `insert`, `update` and `merge` under their PostgreSQL na
 
 The flink-sql registrar registers `contains`, `lower` and `round` the same way.
 
+## The rows in the bindings
+
+DECIDED BY THE OWNER 2026-12-26, one rule for all the bindings: a member whose catalog signature states `columns` answers a list with one element per row, in
+every binding, as MobilityDB, DuckDB, Spark and Flink answer it. Each element is a record whose
+fields are the catalog's `columns`, in their order and under their names in the idiom of the
+language. The record takes the name of the signature's `ret` when `ret` names a type
+(`int_tstzspanset` is `IntTsTzSpanSet`, `warp` is `Warp`) and the function's SQL name when `ret`
+is `record` (`jsonbEach` is `JsonbEach`, `valueCount` is `ValueCount`, `geoPoseFrames` is
+`GeoPoseFrames`). MobilityDB declares no type for a binding's sake: the rows it declares with
+`OUT` columns or `RETURNS TABLE` are those of PostgreSQL's `jsonb_each` and PostGIS's
+`ST_ValueCount`, `ST_ValuePercent` and `ST_PixelAsPoints`, and keep their definitions.
+
+Over the catalog of MobilityDB `4d15eca87f`, 72 public MEOS functions answer rows. Their object
+members answer them as follows:
+
+| Binding | `unnest` of a temporal integer | Gap |
+|---|---|---|
+| PyMEOS `f589ab7` | `tuple[list[SpanSet], list[int]]` | two parallel lists |
+| MEOS.NET `6c81d32` | `(SpanSet?[], int[])` | two parallel arrays |
+| MEOS.js `68e998e1` | `[SpanSet[], bigint[]]` | two parallel arrays |
+| JMEOS `2e636b66` | `List<SpanSet>` | the values are not answered; `unnest` of 10 types and `each` deferred |
+| GoMEOS `aba16fd` | `TintUnnest(temp, values, count unsafe.Pointer)` | no object member |
+| meos-rs | none on main | the object layer is draft #32 |
+
 ## The gaps, by the repository that owns them
 
 ### MobilityDB
