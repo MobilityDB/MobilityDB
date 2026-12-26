@@ -43,9 +43,11 @@ function keeps lets it leak. So:
 - a tagged argument is a pointer;
 - an argument the body returns (`return state;`) is documented @param[in,out], since the
   result is then the argument, which a binding must not release beside it;
-- an argument the body stores in a value it makes (`cursor->rtree = rtree;`) ends its
-  @param entry with @borrowed, and an argument tagged @borrowed is so stored: the result
-  reads it until it is released, so a binding holds the argument as long as the result.
+- an argument the body stores in a value it makes (`cursor->rtree = rtree;`), directly or
+  by handing it to an argument another function tags @borrowed, as
+  rtree_nn_cursor_open_stbox hands its tree to rtree_nn_cursor_open, ends its @param
+  entry with @borrowed, and an argument tagged @borrowed is so stored: the result reads
+  it until it is released, so a binding holds the argument as long as the result.
 """
 
 from __future__ import annotations
@@ -132,14 +134,30 @@ def borrowed(d: dict) -> set[str]:
     return {n for n, (_, text) in d["entries"].items() if BORROWED.search(text)}
 
 
-def stored(d: dict) -> set[str]:
+def stored(d: dict, storing: dict[str, list[bool]]) -> set[str]:
     """The pointer arguments the body stores in a value it makes, a member assigned the
-    argument itself (`cursor->rtree = rtree;`): that value reads the argument until it
-    is released."""
-    return {name for ctype, name in d["params"]
-            if "*" in ctype and
-            re.search(r"->\s*\w+\s*=\s*(?:\([^()]*\)\s*)?" + re.escape(name) + r"\s*;",
-                      d["body"])}
+    argument itself (`cursor->rtree = rtree;`), or handed to an argument another function
+    tags @borrowed, whose result reads it in turn: that value reads the argument until it
+    is released. A helper storing an argument in a state that ends with the call states no
+    such tag, so only the tagged hand-over counts."""
+    out = set()
+    for ctype, name in d["params"]:
+        if "*" not in ctype:
+            continue
+        if re.search(r"->\s*\w+\s*=\s*(?:\([^()]*\)\s*)?" + re.escape(name) + r"\s*;",
+                     d["body"]):
+            out.add(name)
+            continue
+        for c in CALL.finditer(d["body"]):
+            callee = storing.get(c.group(1))
+            if not callee:
+                continue
+            args = call_args(d["body"], c.end() - 1)
+            if any(bare(a) == name and k < len(callee) and callee[k]
+                   for k, a in enumerate(args)):
+                out.add(name)
+                break
+    return out
 
 
 def returned(d: dict) -> set[str]:
@@ -175,6 +193,13 @@ def collect(root: Path) -> list[str]:
             if row != old:
                 freeing[d["name"]] = row
                 changed = True
+    # For a hand-over, which positions of each function its documentation lends to the
+    # value it makes, tagged @borrowed
+    storing: dict[str, list[bool]] = {}
+    for d in defs:
+        b = borrowed(d)
+        if b:
+            storing[d["name"]] = [n in b for _, n in d["params"]]
     findings = []
     for d in defs:
         if not d["public"]:
@@ -192,7 +217,7 @@ def collect(root: Path) -> list[str]:
         for n in sorted(returned(d) - inout):
             findings.append(f"{rel}:{d['line']}: {d['name']}() returns {n}, whose @param "
                             f"entry is not [in,out]")
-        b, s = borrowed(d), stored(d)
+        b, s = borrowed(d), stored(d, storing)
         for n in sorted(s - b):
             findings.append(f"{rel}:{d['line']}: {d['name']}() stores {n} in a value it "
                             f"makes, whose @param entry does not end with @borrowed")
