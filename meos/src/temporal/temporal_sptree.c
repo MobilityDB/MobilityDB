@@ -56,6 +56,7 @@
   #include "pointcloud/tpc_boxops.h"
 #endif
 #include "temporal/temporal.h"
+#include "temporal/span.h"
 #include "temporal/span_index.h"
 #include "temporal/tbox.h"
 #include "temporal/tbox_index.h"
@@ -530,8 +531,10 @@ sptree_create(MeosType bboxtype, SPTreeKind kind)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory space-partitioning index for integer spans
- * @details Pair with @ref sptree_insert / @ref sptree_insert_temporal to
- * populate, @ref sptree_search / @ref sptree_search_temporal to query.
+ * @details Pair with @ref sptree_insert_stbox and the inserts of the other box
+ * types, or @ref sptree_insert_temporal, to populate, and with
+ * @ref sptree_search_stbox and the searches of the other box types, or
+ * @ref sptree_search_temporal, to query.
  * @param[in] kind Quad-tree or k-d tree
  * @return SPTree initialized
  * @errval NULL
@@ -548,8 +551,10 @@ sptree_create_intspan(SPTreeKind kind)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory space-partitioning index for big integer spans
- * @details Pair with @ref sptree_insert / @ref sptree_insert_temporal to
- * populate, @ref sptree_search / @ref sptree_search_temporal to query.
+ * @details Pair with @ref sptree_insert_stbox and the inserts of the other box
+ * types, or @ref sptree_insert_temporal, to populate, and with
+ * @ref sptree_search_stbox and the searches of the other box types, or
+ * @ref sptree_search_temporal, to query.
  * @param[in] kind Quad-tree or k-d tree
  * @return SPTree initialized
  * @errval NULL
@@ -566,8 +571,10 @@ sptree_create_bigintspan(SPTreeKind kind)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory space-partitioning index for float spans
- * @details Pair with @ref sptree_insert / @ref sptree_insert_temporal to
- * populate, @ref sptree_search / @ref sptree_search_temporal to query.
+ * @details Pair with @ref sptree_insert_stbox and the inserts of the other box
+ * types, or @ref sptree_insert_temporal, to populate, and with
+ * @ref sptree_search_stbox and the searches of the other box types, or
+ * @ref sptree_search_temporal, to query.
  * @param[in] kind Quad-tree or k-d tree
  * @return SPTree initialized
  * @errval NULL
@@ -584,8 +591,10 @@ sptree_create_floatspan(SPTreeKind kind)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory space-partitioning index for date spans
- * @details Pair with @ref sptree_insert / @ref sptree_insert_temporal to
- * populate, @ref sptree_search / @ref sptree_search_temporal to query.
+ * @details Pair with @ref sptree_insert_stbox and the inserts of the other box
+ * types, or @ref sptree_insert_temporal, to populate, and with
+ * @ref sptree_search_stbox and the searches of the other box types, or
+ * @ref sptree_search_temporal, to query.
  * @param[in] kind Quad-tree or k-d tree
  * @return SPTree initialized
  * @errval NULL
@@ -602,8 +611,10 @@ sptree_create_datespan(SPTreeKind kind)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory space-partitioning index for timestamptz spans
- * @details Pair with @ref sptree_insert / @ref sptree_insert_temporal to
- * populate, @ref sptree_search / @ref sptree_search_temporal to query.
+ * @details Pair with @ref sptree_insert_stbox and the inserts of the other box
+ * types, or @ref sptree_insert_temporal, to populate, and with
+ * @ref sptree_search_stbox and the searches of the other box types, or
+ * @ref sptree_search_temporal, to query.
  * @param[in] kind Quad-tree or k-d tree
  * @return SPTree initialized
  * @errval NULL
@@ -620,8 +631,10 @@ sptree_create_tstzspan(SPTreeKind kind)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory space-partitioning index for temporal boxes
- * @details Pair with @ref sptree_insert / @ref sptree_insert_temporal to
- * populate, @ref sptree_search / @ref sptree_search_temporal to query.
+ * @details Pair with @ref sptree_insert_stbox and the inserts of the other box
+ * types, or @ref sptree_insert_temporal, to populate, and with
+ * @ref sptree_search_stbox and the searches of the other box types, or
+ * @ref sptree_search_temporal, to query.
  * @param[in] kind Quad-tree or k-d tree
  * @return SPTree initialized
  * @errval NULL
@@ -638,8 +651,10 @@ sptree_create_tbox(SPTreeKind kind)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory space-partitioning index for spatiotemporal boxes
- * @details Pair with @ref sptree_insert / @ref sptree_insert_temporal to
- * populate, @ref sptree_search / @ref sptree_search_temporal to query.
+ * @details Pair with @ref sptree_insert_stbox and the inserts of the other box
+ * types, or @ref sptree_insert_temporal, to populate, and with
+ * @ref sptree_search_stbox and the searches of the other box types, or
+ * @ref sptree_search_temporal, to query.
  * @param[in] kind Quad-tree or k-d tree
  * @return SPTree initialized
  * @errval NULL
@@ -659,8 +674,10 @@ sptree_create_stbox(SPTreeKind kind)
  * @brief Create an in-memory space-partitioning index for point cloud boxes
  * @details The boxes are projected to spatiotemporal boxes on entry, so the
  * tree reuses the spatiotemporal box partitioning unchanged. Pair with
- * @ref sptree_insert / @ref sptree_insert_temporal to populate,
- * @ref sptree_search / @ref sptree_search_temporal to query.
+ * @ref sptree_insert_stbox and the inserts of the other box types, or
+ * @ref sptree_insert_temporal, to populate, and with @ref sptree_search_stbox
+ * and the searches of the other box types, or @ref sptree_search_temporal, to
+ * query.
  * @param[in] kind Quad-tree or k-d tree
  * @return SPTree initialized
  * @errval NULL
@@ -811,7 +828,7 @@ ensure_sptree_op_box(const SPTree *sptree, IndexSearchOp op,
 }
 
 /**
- * @ingroup meos_temporal_box_index
+ * @ingroup meos_internal_box_index
  * @brief Insert a bounding box into an in-memory space-partitioning index
  * @details The box is stored at the first empty child slot reached while
  * descending from the root by quadrant. Equal boxes chain through the first
@@ -1069,7 +1086,7 @@ static void sptree_part_load(SPTree *sptree, const void *boxes,
   const int64 *ids, int count);
 
 /**
- * @ingroup meos_temporal_box_index
+ * @ingroup meos_internal_box_index
  * @brief Build an in-memory space-partitioning index from all of its entries
  * at once
  * @details Top-down median partitioning. The result answers the same queries
@@ -1624,7 +1641,7 @@ sptree_part_search(const SPTree *sptree, IndexSearchOp op, const void *query,
 }
 
 /**
- * @ingroup meos_temporal_box_index
+ * @ingroup meos_internal_box_index
  * @brief Search an in-memory space-partitioning index with a bounding box,
  * collecting matching ids into a MeosArray
  * @details The result array is reset before the search.
@@ -2318,7 +2335,7 @@ spnn_heap_pop(SPNNCursor *cursor)
 }
 
 /**
- * @ingroup meos_temporal_box_index
+ * @ingroup meos_internal_box_index
  * @brief Open a nearest-neighbour cursor that yields the ids stored in an
  * SPTree in order of increasing distance to a query bounding box
  * @details The cursor performs an incremental best-first traversal: repeated
@@ -2465,6 +2482,375 @@ sptree_nn_cursor_close(SPNNCursor *cursor)
   pfree(cursor);
   return;
 }
+
+/*****************************************************************************
+ * Typed entry points
+ *****************************************************************************/
+
+/* GENERATED-INDEXTYPED-BEGIN sptree — tools/codegen/inherited/generate.py from templates/indextree_typed.c.tmpl; DO NOT EDIT BY HAND;
+ * edit the template + manifest.d/indextrees.yaml and re-run. */
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Insert a span into a space-partitioning index
+ * @details The box is copied into the index, which answers @p id for it in
+ * its searches
+ * @param[in] sptree Space-partitioning index of spans
+ * @param[in] bbox Box to insert
+ * @param[in] id Identifier of the box
+ * @return True on success
+ * @errval false
+ */
+bool
+sptree_insert_span(SPTree *sptree, const Span *bbox, int64 id)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(bbox, sptree->bboxtype))
+    return false;
+  return sptree_insert(sptree, (void *) bbox, id);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Build a space-partitioning index from all of its spans at once
+ * @details The index ends up holding exactly the boxes given, as
+ * #sptree_load states
+ * @param[in] sptree Space-partitioning index of spans
+ * @param[in] boxes Array of @p count boxes
+ * @param[in] ids Identifier of each box
+ * @param[in] count Number of boxes
+ * @return True on success
+ * @errval false
+ */
+bool
+sptree_load_span(SPTree *sptree, const Span *boxes, const int64 *ids,
+  int count)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, false); VALIDATE_NOT_NULL(boxes, false);
+  VALIDATE_NOT_NULL(ids, false);
+  if (! ensure_index_spans_type(sptree->bboxtype, boxes, count))
+    return false;
+  return sptree_load(sptree, boxes, ids, count);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Search a space-partitioning index with a span, collecting the identifiers of the
+ * matching boxes into a MeosArray
+ * @details The result array is reset before the search, so one array serves
+ * several searches, as #sptree_search states
+ * @param[in] sptree Space-partitioning index of spans
+ * @param[in] op Search operation
+ * @param[in] query Query box
+ * @param[out] result Array collecting the matching identifiers, made by
+ * #index_result_create
+ * @return Number of matching identifiers
+ * @errval -1
+ */
+int
+sptree_search_span(const SPTree *sptree, IndexSearchOp op,
+  const Span *query, MeosArray *result)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, -1); VALIDATE_NOT_NULL(query, -1);
+  if (! ensure_span_isof_type(query, sptree->bboxtype))
+    return -1;
+  return sptree_search(sptree, op, query, result);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Open a nearest-neighbour scan of a space-partitioning index from a span
+ * @details The scan answers the boxes of the index by increasing distance to
+ * the query, as #sptree_nn_cursor_open states
+ * @param[in] sptree Space-partitioning index of spans
+ * @param[in] query Query box
+ * @return Cursor of the scan
+ * @errval NULL
+ */
+SPNNCursor *
+sptree_nn_cursor_open_span(const SPTree *sptree, const Span *query)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, NULL); VALIDATE_NOT_NULL(query, NULL);
+  if (! ensure_span_isof_type(query, sptree->bboxtype))
+    return NULL;
+  return sptree_nn_cursor_open(sptree, query);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Insert a temporal box into a space-partitioning index
+ * @details The box is copied into the index, which answers @p id for it in
+ * its searches
+ * @param[in] sptree Space-partitioning index of temporal boxes
+ * @param[in] bbox Box to insert
+ * @param[in] id Identifier of the box
+ * @return True on success
+ * @errval false
+ */
+bool
+sptree_insert_tbox(SPTree *sptree, const TBox *bbox, int64 id)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_TBOX))
+    return false;
+  return sptree_insert(sptree, (void *) bbox, id);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Build a space-partitioning index from all of its temporal boxes at once
+ * @details The index ends up holding exactly the boxes given, as
+ * #sptree_load states
+ * @param[in] sptree Space-partitioning index of temporal boxes
+ * @param[in] boxes Array of @p count boxes
+ * @param[in] ids Identifier of each box
+ * @param[in] count Number of boxes
+ * @return True on success
+ * @errval false
+ */
+bool
+sptree_load_tbox(SPTree *sptree, const TBox *boxes, const int64 *ids,
+  int count)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, false); VALIDATE_NOT_NULL(boxes, false);
+  VALIDATE_NOT_NULL(ids, false);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_TBOX))
+    return false;
+  return sptree_load(sptree, boxes, ids, count);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Search a space-partitioning index with a temporal box, collecting the identifiers of the
+ * matching boxes into a MeosArray
+ * @details The result array is reset before the search, so one array serves
+ * several searches, as #sptree_search states
+ * @param[in] sptree Space-partitioning index of temporal boxes
+ * @param[in] op Search operation
+ * @param[in] query Query box
+ * @param[out] result Array collecting the matching identifiers, made by
+ * #index_result_create
+ * @return Number of matching identifiers
+ * @errval -1
+ */
+int
+sptree_search_tbox(const SPTree *sptree, IndexSearchOp op,
+  const TBox *query, MeosArray *result)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, -1); VALIDATE_NOT_NULL(query, -1);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_TBOX))
+    return -1;
+  return sptree_search(sptree, op, query, result);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Open a nearest-neighbour scan of a space-partitioning index from a temporal box
+ * @details The scan answers the boxes of the index by increasing distance to
+ * the query, as #sptree_nn_cursor_open states
+ * @param[in] sptree Space-partitioning index of temporal boxes
+ * @param[in] query Query box
+ * @return Cursor of the scan
+ * @errval NULL
+ */
+SPNNCursor *
+sptree_nn_cursor_open_tbox(const SPTree *sptree, const TBox *query)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, NULL); VALIDATE_NOT_NULL(query, NULL);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_TBOX))
+    return NULL;
+  return sptree_nn_cursor_open(sptree, query);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Insert a spatiotemporal box into a space-partitioning index
+ * @details The box is copied into the index, which answers @p id for it in
+ * its searches
+ * @param[in] sptree Space-partitioning index of spatiotemporal boxes
+ * @param[in] bbox Box to insert
+ * @param[in] id Identifier of the box
+ * @return True on success
+ * @errval false
+ */
+bool
+sptree_insert_stbox(SPTree *sptree, const STBox *bbox, int64 id)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_STBOX))
+    return false;
+  return sptree_insert(sptree, (void *) bbox, id);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Build a space-partitioning index from all of its spatiotemporal boxes at once
+ * @details The index ends up holding exactly the boxes given, as
+ * #sptree_load states
+ * @param[in] sptree Space-partitioning index of spatiotemporal boxes
+ * @param[in] boxes Array of @p count boxes
+ * @param[in] ids Identifier of each box
+ * @param[in] count Number of boxes
+ * @return True on success
+ * @errval false
+ */
+bool
+sptree_load_stbox(SPTree *sptree, const STBox *boxes, const int64 *ids,
+  int count)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, false); VALIDATE_NOT_NULL(boxes, false);
+  VALIDATE_NOT_NULL(ids, false);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_STBOX))
+    return false;
+  return sptree_load(sptree, boxes, ids, count);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Search a space-partitioning index with a spatiotemporal box, collecting the identifiers of the
+ * matching boxes into a MeosArray
+ * @details The result array is reset before the search, so one array serves
+ * several searches, as #sptree_search states
+ * @param[in] sptree Space-partitioning index of spatiotemporal boxes
+ * @param[in] op Search operation
+ * @param[in] query Query box
+ * @param[out] result Array collecting the matching identifiers, made by
+ * #index_result_create
+ * @return Number of matching identifiers
+ * @errval -1
+ */
+int
+sptree_search_stbox(const SPTree *sptree, IndexSearchOp op,
+  const STBox *query, MeosArray *result)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, -1); VALIDATE_NOT_NULL(query, -1);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_STBOX))
+    return -1;
+  return sptree_search(sptree, op, query, result);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Open a nearest-neighbour scan of a space-partitioning index from a spatiotemporal box
+ * @details The scan answers the boxes of the index by increasing distance to
+ * the query, as #sptree_nn_cursor_open states
+ * @param[in] sptree Space-partitioning index of spatiotemporal boxes
+ * @param[in] query Query box
+ * @return Cursor of the scan
+ * @errval NULL
+ */
+SPNNCursor *
+sptree_nn_cursor_open_stbox(const SPTree *sptree, const STBox *query)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, NULL); VALIDATE_NOT_NULL(query, NULL);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_STBOX))
+    return NULL;
+  return sptree_nn_cursor_open(sptree, query);
+}
+
+#if POINTCLOUD
+/**
+ * @ingroup meos_pointcloud_box
+ * @brief Insert a point cloud box into a space-partitioning index
+ * @details The box is copied into the index, which answers @p id for it in
+ * its searches
+ * @param[in] sptree Space-partitioning index of point cloud boxes
+ * @param[in] bbox Box to insert
+ * @param[in] id Identifier of the box
+ * @return True on success
+ * @errval false
+ */
+bool
+sptree_insert_tpcbox(SPTree *sptree, const TPCBox *bbox, int64 id)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_TPCBOX))
+    return false;
+  return sptree_insert(sptree, (void *) bbox, id);
+}
+
+/**
+ * @ingroup meos_pointcloud_box
+ * @brief Build a space-partitioning index from all of its point cloud boxes at once
+ * @details The index ends up holding exactly the boxes given, as
+ * #sptree_load states
+ * @param[in] sptree Space-partitioning index of point cloud boxes
+ * @param[in] boxes Array of @p count boxes
+ * @param[in] ids Identifier of each box
+ * @param[in] count Number of boxes
+ * @return True on success
+ * @errval false
+ */
+bool
+sptree_load_tpcbox(SPTree *sptree, const TPCBox *boxes, const int64 *ids,
+  int count)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, false); VALIDATE_NOT_NULL(boxes, false);
+  VALIDATE_NOT_NULL(ids, false);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_TPCBOX))
+    return false;
+  return sptree_load(sptree, boxes, ids, count);
+}
+
+/**
+ * @ingroup meos_pointcloud_box
+ * @brief Search a space-partitioning index with a point cloud box, collecting the identifiers of the
+ * matching boxes into a MeosArray
+ * @details The result array is reset before the search, so one array serves
+ * several searches, as #sptree_search states
+ * @param[in] sptree Space-partitioning index of point cloud boxes
+ * @param[in] op Search operation
+ * @param[in] query Query box
+ * @param[out] result Array collecting the matching identifiers, made by
+ * #index_result_create
+ * @return Number of matching identifiers
+ * @errval -1
+ */
+int
+sptree_search_tpcbox(const SPTree *sptree, IndexSearchOp op,
+  const TPCBox *query, MeosArray *result)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, -1); VALIDATE_NOT_NULL(query, -1);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_TPCBOX))
+    return -1;
+  return sptree_search(sptree, op, query, result);
+}
+
+/**
+ * @ingroup meos_pointcloud_box
+ * @brief Open a nearest-neighbour scan of a space-partitioning index from a point cloud box
+ * @details The scan answers the boxes of the index by increasing distance to
+ * the query, as #sptree_nn_cursor_open states
+ * @param[in] sptree Space-partitioning index of point cloud boxes
+ * @param[in] query Query box
+ * @return Cursor of the scan
+ * @errval NULL
+ */
+SPNNCursor *
+sptree_nn_cursor_open_tpcbox(const SPTree *sptree, const TPCBox *query)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(sptree, NULL); VALIDATE_NOT_NULL(query, NULL);
+  if (! ensure_same_index_bboxtype(sptree->bboxtype, T_TPCBOX))
+    return NULL;
+  return sptree_nn_cursor_open(sptree, query);
+}
+#endif /* POINTCLOUD */
+/* GENERATED-INDEXTYPED-END sptree */
 
 /*****************************************************************************/
 

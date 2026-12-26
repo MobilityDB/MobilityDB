@@ -214,12 +214,15 @@ ensure_bbox_temporal_compatible(MeosType bboxtype, const Temporal *temp)
 }
 
 /**
- * @brief Return true if two indexes hold the same bounding box type, report an
- * error otherwise
+ * @brief Return true if an index holds boxes of a bounding box type, report
+ * an error otherwise
  * @details Shared by the in-memory RTree and SPTree indexes: a join reads the
  * entries of one index against the entries of the other, so the two hold boxes
- * of one type
- * @param[in] bboxtype1,bboxtype2 Bounding box types of the two indexes
+ * of one type, and a typed entry point gives an index a box of one C type,
+ * which the index stores, or compares with the boxes it stores, only when the
+ * index holds boxes of that type
+ * @param[in] bboxtype1 Bounding box type of an index
+ * @param[in] bboxtype2 Bounding box type of the other index or of the box
  */
 bool
 ensure_same_index_bboxtype(MeosType bboxtype1, MeosType bboxtype2)
@@ -227,9 +230,28 @@ ensure_same_index_bboxtype(MeosType bboxtype1, MeosType bboxtype2)
   if (bboxtype1 == bboxtype2)
     return true;
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
-    "Join of indexes on mixed bounding box types: %s and %s",
+    "Index on mixed bounding box types: %s and %s",
     meostype_name(bboxtype1), meostype_name(bboxtype2));
   return false;
+}
+
+/**
+ * @brief Return true if every span of an array is of the span type of an
+ * index, report an error otherwise
+ * @details The array counterpart of #ensure_span_isof_type, for the spans an
+ * index of spans loads at once
+ * @param[in] bboxtype Bounding box type of the index
+ * @param[in] spans Spans
+ * @param[in] count Number of spans
+ */
+bool
+ensure_index_spans_type(MeosType bboxtype, const Span *spans, int count)
+{
+  assert(spans || count <= 0);
+  for (int i = 0; i < count; i++)
+    if (! ensure_span_isof_type(&spans[i], bboxtype))
+      return false;
+  return true;
 }
 
 /**

@@ -72,6 +72,7 @@
 #include <limits.h>
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal.h>
 
 /* Number of boxes held by each of the two indexes. The counts differ, so the
  * entries of a pair sit at unrelated depths */

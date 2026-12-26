@@ -50,6 +50,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <meos.h>
+#include <meos_internal.h>
 
 /* Number of spans inserted into the index */
 #define NUM_SPANS 2048
