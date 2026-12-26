@@ -110,6 +110,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__schema__cache_gaf759578b535e5600601baacd19308602.html#gaf759578b535e5600601baacd19308602">meos_pc_schema_xml</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="schema__hook_8c_a37e393fa47bfafc88e3e6fb58623220c.html#a37e393fa47bfafc88e3e6fb58623220c">meos_pcinfo_handler</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__schema__cache_ga02620b806841f77bfbafeb5f92fe4122.html#ga02620b806841f77bfbafeb5f92fe4122">meos_set_pointcloud_schemas_xml</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="schema__hook_8c_a69c05ea78167a7896b2cd186c47b260c.html#a69c05ea78167a7896b2cd186c47b260c">pc_schema_append_text</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="schema__hook_8c_adf32ecc82db689b08a7c8fa6de00e751.html#adf32ecc82db689b08a7c8fa6de00e751">pc_schema_as_xml</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="schema__hook_8c_a1631569d7805a5f0a8c1d73375af3727.html#a1631569d7805a5f0a8c1d73375af3727">pcschema_destroy_cache</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="schema__hook_8c_a6a96041ab324f2df3b1585465be19375.html#a6a96041ab324f2df3b1585465be19375">pcschema_record</a></td></tr>
@@ -165,7 +166,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return the pgPointCloud document describing a schema. </p>
-<p >The element set is the one <code>pc_schema_from_xml</code> reads and the layout is the one the library's own documents carry: a <code>pc:dimension</code> per dimension holding its position, size, name, interpretation, scale, offset and active flag, and a <code>pc:metadata</code> naming the compression. <code>pc_interpretation_string</code> and <code>pc_compression_number</code> are the library's, so the spelling of an interpretation and of a compression is the library's too. </p><dl class="section note"><dt>Note</dt><dd>The document is what the library parses, so the only proof that it is right is the library reading it back: the test registers a schema as rows and compares the schema this document parses to the schema the rows build. </dd></dl>
+<p >The element set is the one <code>pc_schema_from_xml</code> reads and the layout is the one the library's own documents carry: a <code>pc:dimension</code> per dimension holding its position, size, description when it states one, name, interpretation, scale, offset and active flag, and a <code>pc:metadata</code> naming the compression. <code>pc_interpretation_string</code> and <code>pc_compression_number</code> are the library's, so the spelling of an interpretation and of a compression is the library's too. </p><dl class="section note"><dt>Note</dt><dd>The document is what the library parses, so the only proof that it is right is the library reading it back: the test registers a schema as rows and compares the schema this document parses to the schema the rows build. </dd></dl>
 
 </div>
 </div>
