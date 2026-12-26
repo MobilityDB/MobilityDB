@@ -61,6 +61,7 @@
 #include <string.h>
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal.h>
 
 /* Number of boxes inserted into each of the two indexes. Both counts exceed
  * the node capacity, so the two trees have inner nodes and descend together */

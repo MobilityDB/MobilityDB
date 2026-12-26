@@ -969,6 +969,8 @@ extern int temporal_bbox_cmp(const void *box1, const void *box2,
 extern bool ensure_bbox_temporal_compatible(MeosType bboxtype,
   const Temporal *temp);
 extern bool ensure_same_index_bboxtype(MeosType bboxtype1, MeosType bboxtype2);
+extern bool ensure_index_spans_type(MeosType bboxtype, const Span *spans,
+  int count);
 extern bool ensure_index_join_op(IndexSearchOp op);
 extern bool bbox_same_structure(MeosType bboxtype, const void *box1,
   const void *box2);
@@ -988,6 +990,14 @@ extern RTree *rtree_create(MeosType bboxtype);
 extern SPTree *sptree_create(MeosType bboxtype, SPTreeKind kind);
 extern int rtree_search_intl(const RTree *rtree, IndexSearchOp op, const void *query, MeosArray *result);
 extern int sptree_search_intl(const SPTree *sptree, IndexSearchOp op, const void *query, MeosArray *result);
+extern bool rtree_insert(RTree *rtree, void *bbox, int64 id);
+extern bool rtree_load(RTree *rtree, const void *boxes, const int64 *ids, int count);
+extern int rtree_search(const RTree *rtree, IndexSearchOp op, const void *query, MeosArray *result);
+extern RTreeNNCursor *rtree_nn_cursor_open(const RTree *rtree, const void *query);
+extern bool sptree_insert(SPTree *sptree, void *bbox, int64 id);
+extern bool sptree_load(SPTree *sptree, const void *boxes, const int64 *ids, int count);
+extern int sptree_search(const SPTree *sptree, IndexSearchOp op, const void *query, MeosArray *result);
+extern SPNNCursor *sptree_nn_cursor_open(const SPTree *sptree, const void *query);
 extern void *bbox_temporal_split_boxes(MeosType bboxtype, size_t boxsize,
   const Temporal *temp, int maxboxes, int *count);
 
