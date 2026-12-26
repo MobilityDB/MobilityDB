@@ -164,7 +164,7 @@ $(function() {
 <p>Open a nearest-neighbour scan of a space-partitioning index from a span. </p>
 <p >The scan answers the boxes of the index by increasing distance to the query, as <a class="el" href="group__meos__internal__box__index_gac0b74b016f58b09a0b05e88267c0b7ff.html#gac0b74b016f58b09a0b05e88267c0b7ff" title="Open a nearest-neighbour cursor that yields the ids stored in an SPTree in order of increasing distan...">sptree_nn_cursor_open</a> states </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">sptree</td><td>Space-partitioning index of spans </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">sptree</td><td>Space-partitioning index of spans, which the cursor reads until it is closed (borrowed: its owner releases it, the borrower never does) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">query</td><td>Query box </td></tr>
   </table>
   </dd>
