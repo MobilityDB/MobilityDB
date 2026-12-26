@@ -288,6 +288,15 @@ into CI (`check-codegen.yml`, `--validate`/`--check`). It has **two output modes
   `temporal_rtree.c` and `templates/sptree_create.c.tmpl` the 8
   `sptree_create_<box>(SPTreeKind)` of `temporal_sptree.c`, over the five span
   types, `tbox`, `stbox` and `tpcbox`, the last under `POINTCLOUD`.
+  The typed entry points of each tree -- `<tree>_insert_<box>`,
+  `<tree>_load_<box>`, `<tree>_search_<box>` and
+  `<tree>_nn_cursor_open_<box>` -- render from
+  `templates/indextree_typed.c.tmpl`, one set per C type of box of `ctypes`
+  (`span`, `tbox`, `stbox` and `tpcbox`, the last under `POINTCLOUD`), into
+  the region between the tree's `GENERATED-INDEXTYPED-BEGIN/END` markers. Each
+  refuses a box of a type other than the one its tree holds, a span by the span
+  type it carries, and delegates to the generic entry point of the tree, which
+  takes the box untyped and is internal.
   The GiST support functions of a box type -- consistent, union, penalty,
   picksplit, same, distance and sort support -- take their bodies from the
   `boxgist:` axis (`manifest.d/boxgist.yaml`): each box renders
@@ -456,7 +465,7 @@ no subtype currently routes `aggfuncs` through the `subtypes:` track. Live templ
 | posops | `posops.sql.tmpl` | **GENERATED** |
 | spatialrels | `spatialrels.c.tmpl` + `spatialrels.sql.tmpl` | **GENERATED** (ever/always) |
 | boxops (C) | `boxops.c.tmpl` | **GENERATED** (box-type axis) |
-| indextrees (C) | `rtree_create.c.tmpl` + `sptree_create.c.tmpl` | **GENERATED** (the constructors of the in-memory trees, one per box type) |
+| indextrees (C) | `rtree_create.c.tmpl` + `sptree_create.c.tmpl` + `indextree_typed.c.tmpl` | **GENERATED** (the constructors of the in-memory trees, one per box type, and their typed insert, load, search and nearest-neighbour scan, one set per C type of box) |
 | boxgist (C) | `boxgist.c.tmpl` | **GENERATED** (the GiST support functions of `tbox`, `stbox` and `tpcbox`, one set per box type) |
 | boxspgist (C) | `boxspgist.c.tmpl` | **GENERATED** (the SP-GiST support functions of `tbox` and `stbox`, one set per box type; `tpcbox` is indexed by those of `stbox`) |
 | boxsplit (C) | `boxsplit.c.tmpl` | **GENERATED** (the box splitters of `temporal`, `tnumber`, `tgeo`, `trgeometry` and `tpointcloud` and their merge twins, one set per row) |

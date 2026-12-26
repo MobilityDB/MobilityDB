@@ -81,6 +81,7 @@
 #include <string.h>
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal.h>
 
 /* Entries the trees are built from, enough to span several tree levels */
 #define NUM_BOXES 2048

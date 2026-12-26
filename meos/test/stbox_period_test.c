@@ -50,6 +50,7 @@
 #include <stdlib.h>
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal.h>
 
 /* Number of periods: three pairs of instants, four inclusivity combinations */
 #define NUM_PERIODS 12

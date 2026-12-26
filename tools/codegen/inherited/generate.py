@@ -7138,6 +7138,65 @@ def splice_indextree(filetext: str, tree: dict, rendered: str) -> str:
     return filetext[:b] + rendered + filetext[e:]
 
 
+# The typed entry points of a tree -- insert, load, search and the opening of a
+# nearest-neighbour scan, one set per C type of box -- are generated into a
+# region of their own in the tree's `file`, as #render_indextree writes its
+# constructors. A span carries its span type, which an entry point tests with
+# #ensure_span_isof_type; a box of another C type is of one type, which it tests
+# with #ensure_same_index_bboxtype.
+def _indextyped_markers(tree: str, tmpl: str):
+    """BEGIN/END markers of a tree's typed entry points, as
+    #_indextrees_markers names those of its constructors"""
+    begin = (f"/* GENERATED-INDEXTYPED-BEGIN {tree} — tools/codegen/inherited/"
+             f"generate.py from templates/{tmpl}; DO NOT EDIT BY HAND;\n"
+             " * edit the template + manifest.d/indextrees.yaml and re-run. */\n")
+    return begin, f"/* GENERATED-INDEXTYPED-END {tree} */\n"
+
+
+def render_indextree_typed(tree: dict, ctypes: list) -> str:
+    """The typed entry points of a tree, one set per C type of box"""
+    tmpl = read_template(tree["typed_template"]).rstrip("\n")
+    name = tree["tree"]
+    out = []
+    for ct in ctypes:
+        boxtype = ct["boxtype"]
+        if boxtype.startswith("T_"):
+            check = f"ensure_same_index_bboxtype({name}->bboxtype, {boxtype})"
+            check_box, check_query, load_check = check, check, check
+        else:
+            check_box = f"ensure_span_isof_type(bbox, {name}->bboxtype)"
+            check_query = f"ensure_span_isof_type(query, {name}->bboxtype)"
+            load_check = (f"ensure_index_spans_type({name}->bboxtype, "
+                          "boxes, count)")
+        text = (tmpl.replace("{INGROUP}", ct["ingroup"])
+                    .replace("{A_NOUN}", ct["a_noun"])
+                    .replace("{NOUNS}", ct["nouns"])
+                    .replace("{A_TREE}", tree["a_noun"])
+                    .replace("{THE_TREE}", tree["noun"][0].upper()
+                             + tree["noun"][1:])
+                    .replace("{CHECK_BOX}", check_box)
+                    .replace("{CHECK_QUERY}", check_query)
+                    .replace("{LOAD_CHECK}", load_check)
+                    .replace("{TREETYPE}", tree["treetype"])
+                    .replace("{CURSOR}", tree["cursor"])
+                    .replace("{CTYPE}", ct["ctype"])
+                    .replace("{CBOX}", ct["cbox"])
+                    .replace("{TREE}", name))
+        if ct.get("guard"):
+            text = f"#if {ct['guard']}\n{text}\n#endif /* {ct['guard']} */"
+        out.append(text)
+    return "\n\n".join(out) + "\n"
+
+
+def splice_indextree_typed(filetext: str, tree: dict, rendered: str) -> str:
+    """Replace the text strictly between the tree's typed markers with
+    `rendered`, as #splice_indextree does for its constructors"""
+    begin, end = _indextyped_markers(tree["tree"], tree["typed_template"])
+    b = filetext.index(begin) + len(begin)
+    e = filetext.index(end)
+    return filetext[:b] + rendered + filetext[e:]
+
+
 # --- C GiST support functions (box-type axis) -------------------------------
 # The GiST support functions of a box type, one set per entry of `boxes` in
 # manifest.d/boxgist.yaml, are generated into the region between the box's
@@ -8665,6 +8724,9 @@ def main() -> int:
         p.write_text(splice_indextree(p.read_text(), tree,
                                       render_indextree(tree, trees["boxes"])))
         print(f"spliced indextrees {tree['tree']} -> {tree['file']}")
+        p.write_text(splice_indextree_typed(
+            p.read_text(), tree, render_indextree_typed(tree, trees["ctypes"])))
+        print(f"spliced indextyped {tree['tree']} -> {tree['file']}")
     gist = mf.get("boxgist") or {}
     for box in gist.get("boxes", []):
         p = ROOT / box["file"]
