@@ -109,8 +109,11 @@ empties it. Every such call is made by `meos_finalize`.
 
 A program using MEOS from several threads therefore installs its allocator,
 if it has one, then calls `meos_initialize` once for the process, then, on each thread before its first MEOS call,
-`meos_initialize_collation`, and `meos_initialize_timezone` where the thread
-names a zone of its own, and on each thread before it ends, `meos_finalize`.
+`meos_initialize_timezone` where the thread names a zone of its own, and on
+each thread before it ends, `meos_finalize`. A thread needs no other call
+before its first: the first call of a thread comparing or hashing a text
+builds the collation of the thread (`meos_pg_newlocale_from_collation`), and
+the first reading the time zone takes the zone of the program (rule 5).
 
 ## 4. The caches
 
