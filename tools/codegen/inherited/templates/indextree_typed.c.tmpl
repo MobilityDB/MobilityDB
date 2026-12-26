@@ -27,7 +27,7 @@ bool
  * @param[in] {TREE} {THE_TREE} of {NOUNS}
  * @param[in] boxes Array of @p count boxes
  * @param[in] ids Identifier of each box
- * @param[in] count Number of boxes
+ * @param[in] count Number of elements in the arrays
  * @return True on success
  * @errval false
  */
@@ -73,7 +73,8 @@ int
  * @brief Open a nearest-neighbour scan of {A_TREE} from {A_NOUN}
  * @details The scan answers the boxes of the index by increasing distance to
  * the query, as #{TREE}_nn_cursor_open states
- * @param[in] {TREE} {THE_TREE} of {NOUNS}
+ * @param[in] {TREE} {THE_TREE} of {NOUNS}, which
+ * the cursor reads until it is closed @borrowed
  * @param[in] query Query box
  * @return Cursor of the scan
  * @errval NULL
