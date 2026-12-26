@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: verify_search</title>
+<title>MobilityDB: search_stbox_wrapper</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -92,18 +92,21 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="sptree__example_8c_a50fc0050b1412cd8e5dca990094c3e66.html#a50fc0050b1412cd8e5dca990094c3e66">overlaps_stbox_wrapper</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="sptree__example_8c_a1c5adb3b361c5b39d7cfb482a438097d.html#a1c5adb3b361c5b39d7cfb482a438097d">overlaps_tbox_wrapper</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="sptree__example_8c_a636d972bd6309b69b957293ee08e0615.html#a636d972bd6309b69b957293ee08e0615">random_int</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="sptree__example_8c_a5ac18a8929416457d45666fb71a0ed1d.html#a5ac18a8929416457d45666fb71a0ed1d">search_span_wrapper</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="sptree__example_8c_ad8fd9ef3e5b119328c3cc55d2f59dde3.html#ad8fd9ef3e5b119328c3cc55d2f59dde3">search_stbox_wrapper</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="sptree__example_8c_a59755cecdd44bc7b3613f6e7d36c812d.html#a59755cecdd44bc7b3613f6e7d36c812d">search_tbox_wrapper</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="sptree__example_8c_ac6e710ff6f0cb904b435639f825d08e7.html#ac6e710ff6f0cb904b435639f825d08e7">test_floatspan</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="sptree__example_8c_ad7ce80e4e45f70801d37ddb61fc2e8d4.html#ad7ce80e4e45f70801d37ddb61fc2e8d4">test_stbox</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="sptree__example_8c_a4abf8a0778658ddc8164ec304d52d03d.html#a4abf8a0778658ddc8164ec304d52d03d">test_tbox</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="sptree__example_8c_a43510e786f6e9b537b6f5f2612704195.html#a43510e786f6e9b537b6f5f2612704195">test_temporal</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="sptree__example_8c_a41c269f3a49aa53e29a0018329999efb.html#a41c269f3a49aa53e29a0018329999efb">test_tstzspan</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="sptree__example_8c_a2fdc1a09f9e56082d32a0c9b72ea927e.html#a2fdc1a09f9e56082d32a0c9b72ea927e">verify_search</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="sptree__example_8c_ad0fdf00cf1c3028234319bb2a1a7987e.html#ad0fdf00cf1c3028234319bb2a1a7987e">verify_search</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a2fdc1a09f9e56082d32a0c9b72ea927e" name="a2fdc1a09f9e56082d32a0c9b72ea927e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a2fdc1a09f9e56082d32a0c9b72ea927e">&#9670;&#160;</a></span>verify_search()</h2>
+<a id="ad8fd9ef3e5b119328c3cc55d2f59dde3" name="ad8fd9ef3e5b119328c3cc55d2f59dde3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad8fd9ef3e5b119328c3cc55d2f59dde3">&#9670;&#160;</a></span>search_stbox_wrapper()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -112,14 +115,8 @@ $(function() {
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static void verify_search </td>
+          <td class="memname">static int search_stbox_wrapper </td>
           <td>(</td>
-          <td class="paramtype">const char *&#160;</td>
-          <td class="paramname"><em>name</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
           <td class="paramtype">const <a class="el" href="structSPTree.html">SPTree</a> *&#160;</td>
           <td class="paramname"><em>sptree</em>, </td>
         </tr>
@@ -138,26 +135,8 @@ $(function() {
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const char *&#160;</td>
-          <td class="paramname"><em>boxes</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">size_t&#160;</td>
-          <td class="paramname"><em>bboxsize</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
           <td class="paramtype"><a class="el" href="structMeosArray.html">MeosArray</a> *&#160;</td>
-          <td class="paramname"><em>ids</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool(*)(const void *, const void *)&#160;</td>
-          <td class="paramname"><em>predicate</em>&#160;</td>
+          <td class="paramname"><em>ids</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -171,21 +150,6 @@ $(function() {
   </tr>
 </table>
 </div><div class="memdoc">
-
-<p>Generic test harness: compare space-partitioning tree search results against a brute-force scan using the given predicate. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">name</td><td>Label for the test (e.g., "FLOATSPAN overlaps") </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">sptree</td><td>The space-partitioning tree to search </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">op</td><td>The search operation (overlaps, contains, contained by) </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">query</td><td>The query bounding box </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">boxes</td><td>Array of stored bounding boxes </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">bboxsize</td><td>Size of each bounding box in bytes </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">ids</td><td>Reusable <a class="el" href="structMeosArray.html" title="Structure of an expandable array.">MeosArray</a> for collecting results </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">predicate</td><td>Brute-force predicate matching the search operation </td></tr>
-  </table>
-  </dd>
-</dl>
 
 </div>
 </div>
