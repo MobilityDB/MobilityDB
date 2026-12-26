@@ -2640,7 +2640,7 @@ rtree_insert_span(RTree *rtree, const Span *bbox, int64 id)
  * @param[in] rtree R-tree index of spans
  * @param[in] boxes Array of @p count boxes
  * @param[in] ids Identifier of each box
- * @param[in] count Number of boxes
+ * @param[in] count Number of elements in the arrays
  * @return True on success
  * @errval false
  */
@@ -2686,7 +2686,8 @@ rtree_search_span(const RTree *rtree, IndexSearchOp op,
  * @brief Open a nearest-neighbour scan of an R-tree index from a span
  * @details The scan answers the boxes of the index by increasing distance to
  * the query, as #rtree_nn_cursor_open states
- * @param[in] rtree R-tree index of spans
+ * @param[in] rtree R-tree index of spans, which
+ * the cursor reads until it is closed @borrowed
  * @param[in] query Query box
  * @return Cursor of the scan
  * @errval NULL
@@ -2730,7 +2731,7 @@ rtree_insert_tbox(RTree *rtree, const TBox *bbox, int64 id)
  * @param[in] rtree R-tree index of temporal boxes
  * @param[in] boxes Array of @p count boxes
  * @param[in] ids Identifier of each box
- * @param[in] count Number of boxes
+ * @param[in] count Number of elements in the arrays
  * @return True on success
  * @errval false
  */
@@ -2776,7 +2777,8 @@ rtree_search_tbox(const RTree *rtree, IndexSearchOp op,
  * @brief Open a nearest-neighbour scan of an R-tree index from a temporal box
  * @details The scan answers the boxes of the index by increasing distance to
  * the query, as #rtree_nn_cursor_open states
- * @param[in] rtree R-tree index of temporal boxes
+ * @param[in] rtree R-tree index of temporal boxes, which
+ * the cursor reads until it is closed @borrowed
  * @param[in] query Query box
  * @return Cursor of the scan
  * @errval NULL
@@ -2820,7 +2822,7 @@ rtree_insert_stbox(RTree *rtree, const STBox *bbox, int64 id)
  * @param[in] rtree R-tree index of spatiotemporal boxes
  * @param[in] boxes Array of @p count boxes
  * @param[in] ids Identifier of each box
- * @param[in] count Number of boxes
+ * @param[in] count Number of elements in the arrays
  * @return True on success
  * @errval false
  */
@@ -2866,7 +2868,8 @@ rtree_search_stbox(const RTree *rtree, IndexSearchOp op,
  * @brief Open a nearest-neighbour scan of an R-tree index from a spatiotemporal box
  * @details The scan answers the boxes of the index by increasing distance to
  * the query, as #rtree_nn_cursor_open states
- * @param[in] rtree R-tree index of spatiotemporal boxes
+ * @param[in] rtree R-tree index of spatiotemporal boxes, which
+ * the cursor reads until it is closed @borrowed
  * @param[in] query Query box
  * @return Cursor of the scan
  * @errval NULL
@@ -2911,7 +2914,7 @@ rtree_insert_tpcbox(RTree *rtree, const TPCBox *bbox, int64 id)
  * @param[in] rtree R-tree index of point cloud boxes
  * @param[in] boxes Array of @p count boxes
  * @param[in] ids Identifier of each box
- * @param[in] count Number of boxes
+ * @param[in] count Number of elements in the arrays
  * @return True on success
  * @errval false
  */
@@ -2957,7 +2960,8 @@ rtree_search_tpcbox(const RTree *rtree, IndexSearchOp op,
  * @brief Open a nearest-neighbour scan of an R-tree index from a point cloud box
  * @details The scan answers the boxes of the index by increasing distance to
  * the query, as #rtree_nn_cursor_open states
- * @param[in] rtree R-tree index of point cloud boxes
+ * @param[in] rtree R-tree index of point cloud boxes, which
+ * the cursor reads until it is closed @borrowed
  * @param[in] query Query box
  * @return Cursor of the scan
  * @errval NULL

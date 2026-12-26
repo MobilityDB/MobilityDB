@@ -2518,7 +2518,7 @@ sptree_insert_span(SPTree *sptree, const Span *bbox, int64 id)
  * @param[in] sptree Space-partitioning index of spans
  * @param[in] boxes Array of @p count boxes
  * @param[in] ids Identifier of each box
- * @param[in] count Number of boxes
+ * @param[in] count Number of elements in the arrays
  * @return True on success
  * @errval false
  */
@@ -2564,7 +2564,8 @@ sptree_search_span(const SPTree *sptree, IndexSearchOp op,
  * @brief Open a nearest-neighbour scan of a space-partitioning index from a span
  * @details The scan answers the boxes of the index by increasing distance to
  * the query, as #sptree_nn_cursor_open states
- * @param[in] sptree Space-partitioning index of spans
+ * @param[in] sptree Space-partitioning index of spans, which
+ * the cursor reads until it is closed @borrowed
  * @param[in] query Query box
  * @return Cursor of the scan
  * @errval NULL
@@ -2608,7 +2609,7 @@ sptree_insert_tbox(SPTree *sptree, const TBox *bbox, int64 id)
  * @param[in] sptree Space-partitioning index of temporal boxes
  * @param[in] boxes Array of @p count boxes
  * @param[in] ids Identifier of each box
- * @param[in] count Number of boxes
+ * @param[in] count Number of elements in the arrays
  * @return True on success
  * @errval false
  */
@@ -2654,7 +2655,8 @@ sptree_search_tbox(const SPTree *sptree, IndexSearchOp op,
  * @brief Open a nearest-neighbour scan of a space-partitioning index from a temporal box
  * @details The scan answers the boxes of the index by increasing distance to
  * the query, as #sptree_nn_cursor_open states
- * @param[in] sptree Space-partitioning index of temporal boxes
+ * @param[in] sptree Space-partitioning index of temporal boxes, which
+ * the cursor reads until it is closed @borrowed
  * @param[in] query Query box
  * @return Cursor of the scan
  * @errval NULL
@@ -2698,7 +2700,7 @@ sptree_insert_stbox(SPTree *sptree, const STBox *bbox, int64 id)
  * @param[in] sptree Space-partitioning index of spatiotemporal boxes
  * @param[in] boxes Array of @p count boxes
  * @param[in] ids Identifier of each box
- * @param[in] count Number of boxes
+ * @param[in] count Number of elements in the arrays
  * @return True on success
  * @errval false
  */
@@ -2744,7 +2746,8 @@ sptree_search_stbox(const SPTree *sptree, IndexSearchOp op,
  * @brief Open a nearest-neighbour scan of a space-partitioning index from a spatiotemporal box
  * @details The scan answers the boxes of the index by increasing distance to
  * the query, as #sptree_nn_cursor_open states
- * @param[in] sptree Space-partitioning index of spatiotemporal boxes
+ * @param[in] sptree Space-partitioning index of spatiotemporal boxes, which
+ * the cursor reads until it is closed @borrowed
  * @param[in] query Query box
  * @return Cursor of the scan
  * @errval NULL
@@ -2789,7 +2792,7 @@ sptree_insert_tpcbox(SPTree *sptree, const TPCBox *bbox, int64 id)
  * @param[in] sptree Space-partitioning index of point cloud boxes
  * @param[in] boxes Array of @p count boxes
  * @param[in] ids Identifier of each box
- * @param[in] count Number of boxes
+ * @param[in] count Number of elements in the arrays
  * @return True on success
  * @errval false
  */
@@ -2835,7 +2838,8 @@ sptree_search_tpcbox(const SPTree *sptree, IndexSearchOp op,
  * @brief Open a nearest-neighbour scan of a space-partitioning index from a point cloud box
  * @details The scan answers the boxes of the index by increasing distance to
  * the query, as #sptree_nn_cursor_open states
- * @param[in] sptree Space-partitioning index of point cloud boxes
+ * @param[in] sptree Space-partitioning index of point cloud boxes, which
+ * the cursor reads until it is closed @borrowed
  * @param[in] query Query box
  * @return Cursor of the scan
  * @errval NULL
