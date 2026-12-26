@@ -68,7 +68,7 @@ not is a gap of its parity ledger: MobilityNebula has neither `asMVTGeom` nor `s
 
 ## The ways to animate a trip, measured
 
-MOVE-bench, the benchmark of a ULB master's thesis (2026), measured six ways of animating
+The benchmark of MOVE, a ULB master's thesis (2026), measured six ways of animating
 MobilityDB trajectories in QGIS, median milliseconds per frame on the STIB buses (17k) and the AIS
 ships (6k), for PyMEOS 1.2 and the MOVE its `move_plugin/` carries:
 
