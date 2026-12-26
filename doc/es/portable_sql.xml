@@ -728,6 +728,16 @@ SELECT mobilitydbVersion();
 
 		<para><varname>temporalFooter(map)</varname> toma un mapa del nombre de cada columna temporal al nombre de su tipo de MobilityDB y responde el JSON que el pie de un archivo Parquet contiene según la especificación TemporalParquet 2.0.0, de modo que un archivo que DuckDB escribe nombra el tipo de cada una de sus columnas temporales. <varname>pointCloudSchemaRegister(pcid, srid, compression, dimensions)</varname> registra el esquema que un pcid nombra, su SRID, su compresión y la lista de sus dimensiones, de modo que un valor de nube de puntos de ese pcid responde sobre sus coordenadas; responde <literal>true</literal> una vez registrado, y registrar un pcid de nuevo reemplaza el esquema que nombraba. <varname>mobilityduckOpenSSLVersion(text)</varname> responde el texto que recibe dentro de una frase que nombra la versión de OpenSSL que MobilityDuck enlaza.</para>
 
+		<sect2 xml:id="portable_sql_duckdb_srid">
+			<title>El SRID de una columna</title>
+
+			<para>Un valor de DuckDB no lleva sistema de referencia de coordenadas: DuckDB lo declara en el tipo, como en <literal>GEOMETRY('EPSG:4326')</literal>. Un tipo espacial de MobilityDuck toma por ello el SRID de sus valores como modificador de su tipo, escrito como sistema de referencia o como su código EPSG: <literal>TGEOMPOINT('EPSG:25832')</literal>, <literal>TGEOMPOINT(25832)</literal>, <literal>TGEOMPOINT('OGC:CRS84')</literal>. Todo tipo cuyos valores llevan un SRID en MobilityDB lo toma: los puntos, geometrías y geografías temporales, los conjuntos espaciales, <type>stbox</type>, y los tipos de red, de pose, de búfer circular, de celda, de nube de puntos y de geometría rígida. Un tipo sin modificador contiene valores de cualquier SRID, como una columna de MobilityDB.</para>
+
+			<para>Una función que responde una geometría a partir de un argumento de tal tipo responde un <type>GEOMETRY</type> del mismo sistema de referencia, de modo que <literal>trajectory(trip)</literal> sobre una columna de tipo <literal>TGEOMPOINT('EPSG:25832')</literal> es un <literal>GEOMETRY('EPSG:25832')</literal>, cuyo sistema de referencia leen las funciones espaciales de DuckDB. Dos argumentos cuyos tipos declaran SRID distintos lanzan el error que lanza toda mezcla de SRID, antes de que la consulta se ejecute. Una conversión a un tipo con modificador lanza un error ante un valor de otro SRID, y <literal>TRY_CAST</literal> responde <literal>NULL</literal>. DuckDB considera un tipo sin modificador igual al mismo tipo con cualquier modificador, por lo que un valor calculado almacenado en una columna de un tipo con modificador no se comprueba al almacenarse; una geometría respondida a partir de él lanza el error.</para>
+
+			<para><varname>ST_AsGeoJSON</varname> de DuckDB no escribe el miembro <literal>crs</literal>, según RFC 7946; <varname>asGeoJSON</varname> escribe el miembro de una geometría cuyo tipo declara un sistema de referencia, como MobilityDB lo escribe para una geometría con SRID. La frontera se especifica en <ulink url="https://github.com/MobilityDB/MobilityDuck/blob/main/doc/srid-boundary.md"><filename>doc/srid-boundary.md</filename> de MobilityDuck</ulink>.</para>
+		</sect2>
+
 		<sect2 xml:id="portable_sql_host_rasters_duckdb">
 			<title>DuckDB y su extensión de rásteres</title>
 

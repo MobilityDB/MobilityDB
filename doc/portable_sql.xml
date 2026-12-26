@@ -728,6 +728,16 @@ SELECT mobilitydbVersion();
 
 		<para><varname>temporalFooter(map)</varname> takes a map from the name of each temporal column to the name of its MobilityDB type and answers the JSON the footer of a Parquet file holds under the TemporalParquet 2.0.0 specification, so that a file DuckDB writes names the type of each of its temporal columns. <varname>pointCloudSchemaRegister(pcid, srid, compression, dimensions)</varname> registers the schema a pcid names, its SRID, its compression and the list of its dimensions, so that a point cloud value of that pcid answers about its coordinates; it answers <literal>true</literal> once registered, and registering a pcid again replaces the schema it named. <varname>mobilityduckOpenSSLVersion(text)</varname> answers the text it is given within a sentence naming the version of OpenSSL MobilityDuck links.</para>
 
+		<sect2 xml:id="portable_sql_duckdb_srid">
+			<title>The SRID of a Column</title>
+
+			<para>A DuckDB value carries no coordinate reference system: DuckDB states it on the type, as in <literal>GEOMETRY('EPSG:4326')</literal>. A spatial type of MobilityDuck therefore takes the SRID of its values as the modifier of its type, written as a reference system or as its EPSG code: <literal>TGEOMPOINT('EPSG:25832')</literal>, <literal>TGEOMPOINT(25832)</literal>, <literal>TGEOMPOINT('OGC:CRS84')</literal>. Every type whose values carry an SRID in MobilityDB takes one: the temporal points, geometries and geographies, the spatial sets, <type>stbox</type>, and the network, pose, circular buffer, cell, point cloud and rigid geometry types. A type without a modifier holds values of any SRID, as a column of MobilityDB does.</para>
+
+			<para>A function answering a geometry from an argument of such a type answers a <type>GEOMETRY</type> of the same reference system, so that <literal>trajectory(trip)</literal> over a column of type <literal>TGEOMPOINT('EPSG:25832')</literal> is a <literal>GEOMETRY('EPSG:25832')</literal>, whose reference system DuckDB's spatial functions read. Two arguments whose types state different SRIDs raise the error any mix of SRIDs raises, before the query runs. A cast into a type with a modifier raises on a value of another SRID, and <literal>TRY_CAST</literal> answers <literal>NULL</literal>. DuckDB holds a type without a modifier equal to the same type with any modifier, so a computed value stored into a column of a type with a modifier is not checked when it is stored; a geometry answered from it raises.</para>
+
+			<para>DuckDB's <varname>ST_AsGeoJSON</varname> writes no <literal>crs</literal> member, after RFC 7946; <varname>asGeoJSON</varname> writes the member of a geometry whose type states a reference system, as MobilityDB writes it for a geometry with an SRID. The boundary is specified in <ulink url="https://github.com/MobilityDB/MobilityDuck/blob/main/doc/srid-boundary.md">MobilityDuck's <filename>doc/srid-boundary.md</filename></ulink>.</para>
+		</sect2>
+
 		<sect2 xml:id="portable_sql_host_rasters_duckdb">
 			<title>DuckDB and Its Raster Extension</title>
 
