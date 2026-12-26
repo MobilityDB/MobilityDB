@@ -4016,6 +4016,9 @@ arr_node_circle_left(const Arr *a, uint32_t v, const Edge *e)
   return (s == 2) ? 2 : (s == 0);
 }
 
+static bool arr_node_circle_right(const Arr *a, uint32_t v,
+  const Edge *e);
+
 /**
  * @brief Count a crossing of a piece by the ray from a point along the
  * positive x axis
@@ -4122,6 +4125,11 @@ arr_piece_ray(const Arr *a, const ArrPiece *p, Ival px, double py, int *w,
   if (sh != 1)
     return false;
   Ival hx = ival_sqrt(h2);
+  /* Whether the ray runs along y = cy, through the two points of a centred
+   * arc furthest along -x and along x */
+  bool level = e->ext->centred && (e->ext->offset ?
+    arr_vertex_circle_side(e, e->ext->cx, py, false, 0) == 0 :
+    py == e->ext->cy);
   for (int side = -1; side <= 1; side += 2)
   {
     Ival qx = ival_add(a->ccx[j], side < 0 ? ival_neg(hx) : hx);
@@ -4134,8 +4142,7 @@ arr_piece_ray(const Arr *a, const ArrPiece *p, Ival px, double py, int *w,
     /* The start of a centred arc, (cx - r, cy) exactly, met by a ray along
      * y = cy: a point of the circle like any other, which no edge but this
      * one passes through, read on the piece leaving it */
-    bool start = e->ext->centred && side < 0 && (e->ext->offset ?
-      arr_vertex_circle_side(e, e->ext->cx, py, false, 0) == 0 : py == e->ext->cy);
+    bool start = level && side < 0;
     if (start && a->nodes[p->from].origin != arr_edge_ref(a, j))
     {
       /* A piece ending there where the circle does not start, as the round
@@ -4150,8 +4157,21 @@ arr_piece_ray(const Arr *a, const ArrPiece *p, Ival px, double py, int *w,
       if (! at)
         continue;
     }
+    /* The point of a centred arc furthest along x, (cx + r, cy), met by a ray
+     * along y = cy at an end of the piece, is read by the half-open rule too:
+     * crossed on the piece lying above the ray, which starts there on a
+     * counterclockwise circle and ends there on a clockwise one, and on no
+     * other */
+    bool last = false;
+    if (level && side > 0)
+    {
+      last = arr_node_circle_right(a, a->ccw[j] ? p->from : p->to, e);
+      if (! last && arr_node_circle_right(a, a->ccw[j] ? p->to : p->from, e))
+        continue;
+    }
+    bool end = start || last;
     Ival pos = arr_arc_position(e, a->ccx[j], a->ccy[j], qx, ival(py));
-    if (! start && onarc == 1 &&
+    if (! end && onarc == 1 &&
         (pos.hi < p->pfrom.lo || pos.lo > p->pto.hi))
       continue;
     int right = ival_sign(ival_sub(qx, px));
@@ -4161,7 +4181,7 @@ arr_piece_ray(const Arr *a, const ArrPiece *p, Ival px, double py, int *w,
       continue;
     if (onarc == 2)
       return false;
-    if (! start && ! (pos.lo > p->pfrom.hi && pos.hi < p->pto.lo))
+    if (! end && ! (pos.lo > p->pfrom.hi && pos.hi < p->pto.lo))
       return false;
     /* Upward on the right of a counterclockwise circle */
     bool up = (side > 0) == a->ccw[j];
