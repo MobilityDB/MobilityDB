@@ -169,7 +169,7 @@ members answer them as follows:
 
 | Binding | `unnest` of a temporal integer | Gap |
 |---|---|---|
-| PyMEOS `f589ab7` | `tuple[list[SpanSet], list[int]]` | two parallel lists |
+| PyMEOS #195 | `list[IntTsTzSpanSet]` | none: 63 records |
 | MEOS.NET #131 | `List<IntTsTzSpanSet>` | none: 66 records |
 | MEOS.js `68e998e1` | `[SpanSet[], bigint[]]` | two parallel arrays |
 | JMEOS `dc843059` | `List<IntTsTzSpanSet>` | none: 67 records |
