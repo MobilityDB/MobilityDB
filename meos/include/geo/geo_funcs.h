@@ -391,6 +391,39 @@ angle_normalize(double a)
   return r;
 }
 
+/**
+ * @brief Return the side of its chord from (sx,sy) to (ex,ey) an arc bulges
+ * to, decided exactly: 1 on the left, -1 on the right
+ * @details An arc given by three points bulges to the side its middle stands
+ * on (#cross_product_sign); half of a whole circle, to the right of its
+ * diameter turning counterclockwise and to the left turning clockwise. The
+ * second half of a whole circle is read from its own start
+ * (#arcseg_answered_arc). A point of the circle other than an end lies on
+ * the arc exactly where it stands on this side of the chord
+ * @param[in] e Arc edge, not centred
+ */
+static inline int
+arc_chord_side(const Edge *e)
+{
+  if (e->diameter)
+    return e->ccw ? -1 : 1;
+  return cross_product_sign(e->sx, e->sy, e->ex, e->ey, e->sx, e->sy, e->mx,
+    e->my);
+}
+
+/**
+ * @brief Return true where an arc turns counterclockwise, decided exactly
+ * @details An arc turns counterclockwise exactly where it bulges to the
+ * right of its chord (#arc_chord_side); a centred arc, the whole circle,
+ * carries its sense
+ * @param[in] e Arc edge
+ */
+static inline bool
+arc_turns_ccw(const Edge *e)
+{
+  return e->centred ? e->ccw : arc_chord_side(e) < 0;
+}
+
 /*****************************************************************************/
 
 extern LWGEOM *meos_oriented_envelope(const LWGEOM *geom);
@@ -2099,12 +2132,20 @@ arcsegm_intersect(double ax, double ay, double rx, double ry, const Edge *e,
  * arc's span
  * @details An arc is walked by its ANGLE, so the parameter of a point is how
  * far its direction from the centre has turned from the arc's start, over how
- * far the arc turns in all. The turn is read in the arc's own sense, so a
- * clockwise arc grows its parameter clockwise
+ * far the arc turns in all (#arc_span_sweep, #arc_span_offset). The turn is
+ * read in the arc's own sense, so a clockwise arc grows its parameter
+ * clockwise. It is the inverse of #arc_parameter_point. The ends of the arc
+ * are input vertices: compared exactly, they answer 0 and 1 whatever angles
+ * the arc holds, and a closed arc, whose ends are one point, reads its start
+ * as 0
  */
 static inline double
 arc_point_parameter(const Edge *e, double x, double y)
 {
+  if (x == e->x1 && y == e->y1)
+    return 0.0;
+  if (x == e->x2 && y == e->y2)
+    return 1.0;
   double phi = atan2(y - e->cy, x - e->cx);
   double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
   if (sweep < MEOS_GEOM_TOLERANCE)

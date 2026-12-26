@@ -226,10 +226,7 @@ buffer_make_arc(int32_t srid, double cx, double cy, double radius,
 {
   double sweep, middle_angle;
   POINTARRAY *points;
-  if (ccw)
-    sweep = angle_normalize(end_angle - start_angle);
-  else
-    sweep = angle_normalize(start_angle - end_angle);
+  sweep = arc_span_sweep(start_angle, end_angle, ccw);
   if (sweep <= MEOS_GEOM_TOLERANCE)
     return NULL;
 
@@ -337,9 +334,7 @@ buffer_add_arc(LWCOMPOUND *curve, int32_t srid, double cx, double cy,
   const POINT2D *start, const POINT2D *end)
 {
   assert(curve);
-  double sweep = ccw ? 
-    angle_normalize(end_angle - start_angle) :
-    angle_normalize(start_angle - end_angle);
+  double sweep = arc_span_sweep(start_angle, end_angle, ccw);
   if (sweep <= MEOS_GEOM_TOLERANCE)
     return;
 
@@ -945,8 +940,7 @@ buffer_areal_representative_point(const LWGEOM *geom, double *x, double *y)
   }
   else if (edge->etype == EDGE_POLYARC || edge->etype == EDGE_LINEARC)
   {
-    double sweep = edge->ccw ? angle_normalize(edge->theta1 - edge->theta0) :
-      angle_normalize(edge->theta0 - edge->theta1);
+    double sweep = arc_span_sweep(edge->theta0, edge->theta1, edge->ccw);
     double theta = edge->ccw ? edge->theta0 + sweep * 0.5 :
       edge->theta0 - sweep * 0.5;
     *x = edge->cx + edge->radius * cos(theta);
@@ -1626,11 +1620,8 @@ buffer_boundary_representative_point(const LWGEOM *geom, double *x, double *y)
 
     if (edge->etype == EDGE_POLYARC)
     {
-      double sweep;
-      if (edge->ccw)
-        sweep = angle_normalize(edge->theta1 - edge->theta0);
-      else
-        sweep = angle_normalize(edge->theta0 - edge->theta1);
+      double sweep = arc_span_sweep(edge->theta0, edge->theta1,
+        edge->ccw);
       if (sweep <= MEOS_GEOM_TOLERANCE)
         continue;
       double theta;
@@ -1693,11 +1684,7 @@ buffer_edge_normals(const Edge *edge, double *nx, double *ny)
   if (edge->etype == EDGE_POLYARC)
   {
     /* Use the radial direction at the middle of the arc */
-    double sweep;
-    if (edge->ccw)
-      sweep = angle_normalize(edge->theta1 - edge->theta0);
-    else
-      sweep = angle_normalize(edge->theta0 - edge->theta1);
+    double sweep = arc_span_sweep(edge->theta0, edge->theta1, edge->ccw);
     if (sweep <= MEOS_GEOM_TOLERANCE)
       return false;
     double theta;
@@ -2410,9 +2397,7 @@ buffer_arcs_equal(const Edge *a, const Edge *b)
   /* Equal endpoints alone are not enough for circles because there are two
    * possible arcs between two points. Check the midpoint of A  and verify
    * that it lies on B. */
-  double sweep = a->ccw ?
-    angle_normalize(a->theta1 - a->theta0) :
-    angle_normalize(a->theta0 - a->theta1);
+  double sweep = arc_span_sweep(a->theta0, a->theta1, a->ccw);
   double mid = a->ccw ?
     a->theta0 + sweep * 0.5 :
     a->theta0 - sweep * 0.5;
@@ -3031,20 +3016,16 @@ buffer_pieces_add_unique(MeosArray *pieces, Edge *piece)
 
 /**
  * @brief Return the directed angular parameter of a point on an arc
- * @details The returned value is an angular distance from the start of the 
- * arc, measured in the direction of travel.
- * - For a CCW arc: parameter = angle - theta1
- * - For a CW arc:  parameter = theta1 - angle
- * The result is normalized to [0, 2*pi).
+ * @details The returned value is the angle the point stands from the start of
+ * the arc, theta0, turned in the sense the arc is traversed and normalized to
+ * [0, 2*pi) (#arc_span_offset)
  */
 static double
 buffer_arc_parameter(const Edge *piece, POINT2D *point)
 {
   assert(piece); assert(point); assert(piece->etype == EDGE_POLYARC);
   double theta = atan2(point->y - piece->cy, point->x - piece->cx);
-  if (piece->ccw)
-    return angle_normalize(theta - piece->theta0);
-  return angle_normalize(piece->theta0 - theta);
+  return arc_span_offset(piece->theta0, piece->ccw, theta);
 }
 
 /**
@@ -3054,9 +3035,7 @@ static double
 buffer_arc_sweep(const Edge *piece)
 {
   assert(piece); assert(piece->etype == EDGE_POLYARC);
-  if (piece->ccw)
-    return angle_normalize(piece->theta1 - piece->theta0);
-  return angle_normalize(piece->theta0 - piece->theta1);
+  return arc_span_sweep(piece->theta0, piece->theta1, piece->ccw);
 }
 
 /**
@@ -4598,9 +4577,8 @@ buffer_ring_find_interior_point_edges(const MeosArray *arr, double *x,
     /* Circular arcs */
     else if (edge->etype == EDGE_POLYARC || edge->etype == EDGE_LINEARC)
     {
-      double sweep = edge->ccw ?
-        angle_normalize(edge->theta1 - edge->theta0) :
-        angle_normalize(edge->theta0 - edge->theta1);
+      double sweep = arc_span_sweep(edge->theta0, edge->theta1,
+        edge->ccw);
       if (sweep <= 0.0 || edge->radius <= 0.0)
         continue;
       double theta = edge->ccw ?
@@ -5023,8 +5001,9 @@ buffer_arc_signed_area(const Edge *piece, double x0, double y0)
   /* Directed angular sweep.
    * Unlike #buffer_arc_sweep(), the sign is retained because it
    * determines the orientation of the complete ring. */
-  double delta = piece->ccw ?
-    angle_normalize(theta2 - theta1) : -angle_normalize(theta1 - theta2);
+  double delta = arc_span_sweep(theta1, theta2, piece->ccw);
+  if (! piece->ccw)
+    delta = -delta;
   /* Integral of x dy - y dx for
    *   x = cx + r cos(theta)
    *   y = cy + r sin(theta)

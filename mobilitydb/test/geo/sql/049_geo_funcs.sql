@@ -113,6 +113,52 @@ SELECT isSimple(geometry 'Circularstring(0 0,2 2,4 0)') =
 SELECT isSimple(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))') =
   ST_IsSimple(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
 
+-- A multi-curve of straight members is the multi-line it is: two members
+-- crossing just before ends a unit in the last place apart meet beyond their
+-- ends, and are not simple
+SELECT ST_AsText(g), want FROM (VALUES
+  (geometry 'MULTICURVE((1048576.0 1048576.0,1048577.0 1048577.0),(1048575.0000000002 1048576.0,1048577.0000000002 1048577.0))', false),
+  (geometry 'MULTICURVE((1048575.0000000002 1048576.0,1048577.0000000002 1048577.0),(1048576.0 1048576.0,1048577.0 1048577.0))', false),
+  (geometry 'MULTICURVE((1048576.0 1048576.0,1048577.0 1048577.0),(1048574.9999999998 1048576.0,1048576.9999999998 1048577.0))', true),
+  (geometry 'MULTICURVE((1048574.9999999998 1048576.0,1048576.9999999998 1048577.0),(1048576.0 1048576.0,1048577.0 1048577.0))', true),
+  (geometry 'MULTICURVE((1099511627776.0 1099511627776.0,1099511627777.0 1099511627777.0),(1099511627775.0002 1099511627776.0,1099511627777.0002 1099511627777.0))', false),
+  (geometry 'MULTICURVE((1099511627775.0002 1099511627776.0,1099511627777.0002 1099511627777.0),(1099511627776.0 1099511627776.0,1099511627777.0 1099511627777.0))', false),
+  (geometry 'MULTICURVE((1099511627776.0 1099511627776.0,1099511627777.0 1099511627777.0),(1099511627774.9998 1099511627776.0,1099511627776.9998 1099511627777.0))', true),
+  (geometry 'MULTICURVE((1099511627774.9998 1099511627776.0,1099511627776.9998 1099511627777.0),(1099511627776.0 1099511627776.0,1099511627777.0 1099511627777.0))', true)
+) t(g, want)
+WHERE isSimple(g) <> want;
+
+-- A curve whose edges meet a second time a few units in the last place from
+-- a vertex they share is not simple: a segment leaving the end of an arc and
+-- crossing it again
+SELECT ST_AsText(g), want FROM (VALUES
+  (geometry 'COMPOUNDCURVE(CIRCULARSTRING(1048576.0 1048576.0,1048577.0 1048577.0,1048578.0 1048576.0),(1048578.0 1048576.0,1048577.9999999998 1048580.0))', false),
+  (geometry 'COMPOUNDCURVE((1048577.9999999998 1048580.0,1048578.0 1048576.0),CIRCULARSTRING(1048578.0 1048576.0,1048577.0 1048577.0,1048576.0 1048576.0))', false),
+  (geometry 'COMPOUNDCURVE(CIRCULARSTRING(1048576.0 1048576.0,1048577.0 1048577.0,1048578.0 1048576.0),(1048578.0 1048576.0,1048578.0000000002 1048580.0))', true),
+  (geometry 'COMPOUNDCURVE((1048578.0000000002 1048580.0,1048578.0 1048576.0),CIRCULARSTRING(1048578.0 1048576.0,1048577.0 1048577.0,1048576.0 1048576.0))', true),
+  (geometry 'COMPOUNDCURVE(CIRCULARSTRING(1099511627776.0 1099511627776.0,1099511627777.0 1099511627777.0,1099511627778.0 1099511627776.0),(1099511627778.0 1099511627776.0,1099511627777.9998 1099511627780.0))', false),
+  (geometry 'COMPOUNDCURVE((1099511627777.9998 1099511627780.0,1099511627778.0 1099511627776.0),CIRCULARSTRING(1099511627778.0 1099511627776.0,1099511627777.0 1099511627777.0,1099511627776.0 1099511627776.0))', false),
+  (geometry 'COMPOUNDCURVE(CIRCULARSTRING(1099511627776.0 1099511627776.0,1099511627777.0 1099511627777.0,1099511627778.0 1099511627776.0),(1099511627778.0 1099511627776.0,1099511627778.0002 1099511627780.0))', true),
+  (geometry 'COMPOUNDCURVE((1099511627778.0002 1099511627780.0,1099511627778.0 1099511627776.0),CIRCULARSTRING(1099511627778.0 1099511627776.0,1099511627777.0 1099511627777.0,1099511627776.0 1099511627776.0))', true)
+) t(g, want)
+WHERE isSimple(g) <> want;
+
+-- A closed member of a multi-curve has no ends, so another member ending
+-- on it, at the point where it closes as at any other, makes the two not
+-- simple, with arcs as with straight members; two open members meeting at
+-- ends of both are simple
+SELECT ST_AsText(g), want FROM (VALUES
+  (geometry 'MULTICURVE(CIRCULARSTRING(0 0,1 1,2 0,1 -1,0 0),(0 0,-1 0))', false),
+  (geometry 'MULTICURVE((-1 0,0 0),CIRCULARSTRING(0 0,1 1,2 0,1 -1,0 0))', false),
+  (geometry 'MULTICURVE(COMPOUNDCURVE(CIRCULARSTRING(0 0,1 1,2 0),(2 0,0 0)),(0 0,-1 0))', false),
+  (geometry 'MULTICURVE((0 0,-1 0),COMPOUNDCURVE(CIRCULARSTRING(0 0,1 1,2 0),(2 0,0 0)))', false),
+  (geometry 'MULTICURVE((0 0,1 1,2 0,0 0),(0 0,-1 0))', false),
+  (geometry 'MULTICURVE(CIRCULARSTRING(0 0,1 1,2 0,1 -1,0 0),(-1 0,-2 0))', true),
+  (geometry 'MULTICURVE(CIRCULARSTRING(0 0,1 1,2 0),(0 0,-1 0))', true),
+  (geometry 'MULTICURVE((0 0,-1 0),CIRCULARSTRING(0 0,1 1,2 0))', true)
+) t(g, want)
+WHERE isSimple(g) <> want;
+
 -------------------------------------------------------------------------------
 -- buffer
 -- A buffer is bounded by the offsets of the geometry and by the joins and caps
@@ -1346,6 +1392,14 @@ SELECT covers(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
 -- polygon's
 SELECT relate(geometry 'Polygon((0.5 1e-6,1.5 1e-6,1.5 1,0.5 1,0.5 1e-6))',
   geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-6,2 0),(2 0,0 0)))');
+-- The unit circle in three arcs, its first point 3e-16 above the axis, is
+-- equal to itself and to the same arcs started one arc later: the second arc
+-- runs from above the line through the centre to below it, and its end lies
+-- at the last parameter of the arc
+SELECT relate(geometry 'Curvepolygon(Circularstring(1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16))',
+  geometry 'Curvepolygon(Circularstring(1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16))'),
+  contains(geometry 'Curvepolygon(Circularstring(1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16))',
+  geometry 'Curvepolygon(Circularstring(-0.5000000000000002 0.8660254037844385,-1 -3.216245299353273e-16,-0.5000000000000004 -0.8660254037844384,0.5000000000000001 -0.8660254037844386,1 3e-16,0.4999999999999999 0.8660254037844387,-0.5000000000000002 0.8660254037844385))');
 -- A rectangle across an arc whose height over its chord, 1e-9, lies far below
 -- the unit in the last place of the centre of its circle meets it, the arc as
 -- a curve polygon and as a line, and the rectangle the next double above the

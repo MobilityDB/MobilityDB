@@ -203,18 +203,6 @@ arr_circles_cmp(const Edge *p, const Edge *q, bool radius)
   return (u > v) - (u < v);
 }
 
-/**
- * @brief Return true where an arc turns counterclockwise, decided exactly
- */
-static bool
-arr_arc_ccw(const Edge *arc)
-{
-  if (arc->diameter || arc->centred)
-    return arc->ccw;
-  return cross_product_sign(arc->sx, arc->sy, arc->mx, arc->my, arc->sx,
-    arc->sy, arc->ex, arc->ey) > 0;
-}
-
 /* A pseudo-angle of quadrant k, k + n / d with n / d in [0, 1], kept there
  * where the quotient of intervals holding zero leaves it unbounded */
 static inline Ival
@@ -255,7 +243,7 @@ arr_arc_position(const Edge *arc, Ival cx, Ival cy, Ival px, Ival py)
     u = ival_dot(sx, sy, qx, qy);
     v = ival_cross(sx, sy, qx, qy);
   }
-  if (! arr_arc_ccw(arc))
+  if (! arc_turns_ccw(arc))
     v = ival_neg(v);
   /* Where the signs of u and v place the direction in one quadrant, its
    * pseudo-angle k + n / d grows with n and falls with the other term of
@@ -643,7 +631,7 @@ arr_circle_start_side_exact(const Edge *e, Ival t, const ArrMeet *m)
   mp.p = m->p; mp.q = m->q;
   int sy = meet_point_circle_side(&mp, e, false, 0);
   /* After the start a counterclockwise circle turns below its centre */
-  if (sy == 2 || sy == 0 || (sy > 0) != arr_arc_ccw(e))
+  if (sy == 2 || sy == 0 || (sy > 0) != arc_turns_ccw(e))
     return t;
   return ival_out(4.0 - 4.0 * Max(t.hi, DBL_MIN), 4.0);
 }
@@ -1548,20 +1536,6 @@ arr_meet_stretches(Arr *a, uint32_t i, uint32_t j)
   return ARR_ANSWERED;
 }
 
-/* The side of the line of its chord, from its start to its end, an arc
- * stands on: 1 to the left, -1 to the right, 0 for a centred arc, the whole
- * circle, which has no chord */
-static inline int
-arr_arc_side(const Arr *a, uint32_t j)
-{
-  const Edge *arc = &a->e[j];
-  if (arc->centred)
-    return 0;
-  return arc->diameter ? (a->ccw[j] ? -1 : 1) :
-    cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey, arc->sx, arc->sy,
-      arc->mx, arc->my);
-}
-
 /**
  * @brief Node a segment and an arc where they meet
  */
@@ -1582,15 +1556,15 @@ arr_meet_segment_arc(Arr *a, uint32_t i, uint32_t j)
   if (shared && s1 != s2)
   {
     /* The arc is the part of its circle on one side of the line of its
-     * chord, its ends on that line (#arr_arc_side). A segment sharing one
+     * chord, its ends on that line (#arc_chord_side). A segment sharing one
      * end with it has that end on the line and every other point strictly
      * on the side of its other end: where that end lies strictly on the
      * other side, the segment meets the arc at the shared end alone, which
      * both already end at, decided exactly. Offset segments leave the round
      * joins of a buffer this way, along their tangents */
-    int want = arr_arc_side(a, j);
+    int want = arc_chord_side(arc);
     double qx = s1 ? s->x2 : s->x1, qy = s1 ? s->y2 : s->y1;
-    if (want != 0 && cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey,
+    if (cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey,
           arc->sx, arc->sy, qx, qy) == - want)
       return ARR_ANSWERED;
   }
@@ -1620,8 +1594,9 @@ arr_meet_segment_arc(Arr *a, uint32_t i, uint32_t j)
     }
     /* The arc is the part of its circle on one side of the line of its
      * chord, its ends on that line: a segment with both ends strictly on
-     * the other side meets none of it, decided exactly */
-    int want = arr_arc_side(a, j);
+     * the other side meets none of it, decided exactly; a centred arc, the
+     * whole circle, has no chord (#arc_chord_side) */
+    int want = arc->centred ? 0 : arc_chord_side(arc);
     if (want != 0 && cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey,
           arc->sx, arc->sy, s->x1, s->y1) == - want &&
         cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey, arc->sx,
@@ -1751,7 +1726,7 @@ arr_on_arc(const Arr *a, uint32_t j, Ival px, Ival py)
     ival_sub(py, ival(arc->sy))));
   if (side == 2)
     return 2;
-  return side == arr_arc_side(a, j) ? 1 : 0;
+  return side == arc_chord_side(arc) ? 1 : 0;
 }
 
 /* A crossing of two arcs interior to both, at a point the intervals hold */
@@ -1957,12 +1932,7 @@ arr_meet_arcs(Arr *a, uint32_t i, uint32_t j)
       return ARR_MEETING;
     if (s1 == 0)
       return ARR_ANSWERED;
-    int wantp = p->diameter ? (a->ccw[i] ? -1 : 1) :
-      cross_product_sign(p->sx, p->sy, p->ex, p->ey, p->sx, p->sy, p->mx,
-        p->my);
-    int wantq = q->diameter ? (a->ccw[j] ? -1 : 1) :
-      cross_product_sign(q->sx, q->sy, q->ex, q->ey, q->sx, q->sy, q->mx,
-        q->my);
+    int wantp = arc_chord_side(p), wantq = arc_chord_side(q);
     if (- s1 * sp != wantp || - s1 * sq != wantq)
       return ARR_ANSWERED;
     /* Q = J - 2 (d x (J - C1)) / |d|^2 rot(d), rot(d) = (-dy, dx) */
@@ -2522,13 +2492,6 @@ arr_segment_circle_off(const Arr *a, uint32_t s, uint32_t c)
   return true;
 }
 
-/* What the merge pass told of a pair of segments between tangent points by
- * the orientations of the ends of the second against the line of the first
- * (#arr_merge_stretches), which #arr_stretches_apart reads in their place */
-#define ARR_TOLD_NONE   0   /* Not told */
-#define ARR_TOLD_APART  1   /* Both ends strictly on one side */
-#define ARR_TOLD_SIDES  2   /* Not both strictly on one side */
-
 /**
  * @brief Return whether two stretches on whole circles or segments between
  * tangent points cannot meet, as the intervals holding the ends of their
@@ -3021,7 +2984,7 @@ arr_meet_curved(Arr *a, uint32_t i, uint32_t j, uint8_t told)
 
 /* The box of an edge, widened for an arc by the rounding of the box its
  * extremes are read from: a box that only admits candidates */
-static void
+void
 arr_box(const Edge *e, double box[4])
 {
   if (! arr_is_arc(e))
@@ -3067,13 +3030,6 @@ arr_sweep_cmp(const ArrSweep *p, const ArrSweep *q)
 #define ST_DEFINE
 #include "port/sort_template.h"
 
-/* A pair of edges whose boxes meet */
-typedef struct
-{
-  uint32_t i, j;
-  uint8_t told;   /* #ARR_TOLD_NONE, #ARR_TOLD_APART or #ARR_TOLD_SIDES */
-} ArrPair;
-
 /**
  * @brief Return the pairs of edges whose boxes meet, in the order a sweep
  * over the left ends of the boxes meets them
@@ -3086,11 +3042,9 @@ typedef struct
  * @param[in] n Number of edges
  * @param[out] npairs Number of pairs
  */
-static ArrPair *
+ArrPair *
 arr_box_pairs(const double (*box)[4], uint32_t n, uint32_t *npairs)
 {
-
-
   ArrSweep *sw = palloc(sizeof(ArrSweep) * Max(n, 1u));
   for (uint32_t i = 0; i < n; i++)
   {
@@ -7770,7 +7724,7 @@ arr_arrange_merge(const MeosArray *edges, MeosArray ***rings,
     if (arr_is_arc(&a.e[i]))
     {
       arr_circle(&a.e[i], &a.ccx[i], &a.ccy[i], &a.cr2[i]);
-      a.ccw[i] = arr_arc_ccw(&a.e[i]);
+      a.ccw[i] = arc_turns_ccw(&a.e[i]);
     }
   /* The vertices */
   a.capnodes = 2 * n + 16;
@@ -8533,7 +8487,7 @@ arr_stretch_circles(Arr *a)
     if (arr_is_arc(&a->e[i]))
     {
       arr_circle(&a->e[i], &a->ccx[i], &a->ccy[i], &a->cr2[i]);
-      a->ccw[i] = arr_arc_ccw(&a->e[i]);
+      a->ccw[i] = arc_turns_ccw(&a->e[i]);
     }
   return;
 }
