@@ -1012,6 +1012,8 @@ infrastructure, and the commits of the one MobilityDB pull request that delivers
 lifting kernel's equality and the dimension of the base relationships first. Its `@altsqlfn`
 names (`geoX`, `cbufferX`) reach Flink and Spark with the tags of R9 and A1.
 
+An Edge of the native geometry operations keeps its ends, its turn and its kind, and holds the circle, the offset and the cut of an arc in an EdgeExt record of its own, a segment sharing one read-only record of zeros (row AM21 of #3287, recorded at the owner's request from MobilityDB #4292, which names every reader of Edge as its scope): branch `clean/edge-split` (`845708168a`) rewrites 6f61514a2d, rewrites cff0d387cb, rewrites de9bf39a43 and rewrites e37f4d941c, the 41 lines of theirs that read or write an arc field of an Edge, each of which reads it through the record.
+
 ## Part VI — MobilityDuck generated from the catalog
 
 MobilityDuck generated from the catalog, its measurements and its rows D2 to D9.17 and G61 to G79,
