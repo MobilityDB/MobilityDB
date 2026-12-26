@@ -146,7 +146,7 @@ $(function() {
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>For fixed-size arrays, a pointer to the element in the internal buffer. For varlength arrays, the stored pointer </dd>
+<dl class="section return"><dt>Returns</dt><dd>For fixed-size arrays, a pointer to the element in the internal buffer. For varlength arrays, the stored pointer (borrowed: its owner releases it, the borrower never does) </dd>
 <dd>
 On error return NULL </dd></dl>
 

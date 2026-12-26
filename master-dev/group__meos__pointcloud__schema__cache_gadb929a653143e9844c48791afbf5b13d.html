@@ -114,7 +114,13 @@ $(function() {
 
 <p>Resolve a parsed PCSCHEMA by pcid, with hook fallback. </p>
 <p >Resolve a parsed PCSCHEMA by pcid.</p>
-<p >The absence of any facility that could resolve one is stated as an error. A hook that answers <code>NULL</code> has looked the pcid up and not found it, which the caller reads as the miss it is; no hook at all means the pcid could not be looked up at all, and a caller needing the schema is stuck. </p>
+<p >The absence of any facility that could resolve one is stated as an error. A hook that answers <code>NULL</code> has looked the pcid up and not found it, which the caller reads as the miss it is; no hook at all means the pcid could not be looked up at all, and a caller needing the schema is stuck. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">pcid</td><td>Identifier the schema is registered under </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The schema, which the cache of the schemas keeps (borrowed: its owner releases it, the borrower never does) </dd></dl>
 
 </div>
 </div>
