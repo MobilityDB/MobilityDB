@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v0.7.0 |
+| Version | v0.8.0 |
 | Scope | The values a binding of MEOS holds, the functions it calls on them, and the casts that connect them to the types of its host language |
 | Reference | `meos/include/meos.h` (`timestamptz_to_unix_us`, `timestamptz_to_unix_ms`, `timestamp_to_unix_us`, `date_to_unix_days`, `interval_to_parts` and their inverses), `pgtypes/pg_time.h` (`time_to_parts`, `timetz_to_parts` and their inverses), `meos/src/temporal/span.c`, `meos/test/unix_epoch_test.c`; the MEOS-API catalog (`typeEncodings`, `bindingScope`) |
 
@@ -354,7 +354,66 @@ boxes. The catalog states it on their classes of `typeEncodings`,
 `bindingScope: host` on the six time types, which a binding casts to the time
 types of its host.
 
-## 7. Versioning and stability
+## 7. The layer a binding writes beside the catalog
+
+A binding's generator projects the catalog. What no MEOS function states, a
+binding writes in a thin layer beside the generated code, and that layer
+follows the same rules in every binding.
+
+1. **Every error of MEOS reaches the caller in the idiom of its language.**
+   A call MEOS refuses, a reader of text, WKB or MF-JSON given input it cannot
+   read included, reports the error of MEOS and its message as section 5.9
+   states for a cast: Rust answers the `Err` of the error type section 12.3 of
+   the [naming specification](meos-naming.md) names, Go the `error` of
+   `(value, error)`, and the other languages raise it. No call ends the
+   process and no method panics in place of an error. An operator of a
+   language that cannot answer an error (Rust's `a - b`) panics, beside the
+   checked method that answers the error, as section 12.2 of the naming
+   specification states.
+2. **The binding initializes MEOS.** A program calls no function of MEOS to
+   use a binding. The binding installs its error handler and calls
+   `meos_initialize` once for the process before its first call into MEOS.
+   A thread needs no call of its own: MEOS builds the collation and takes
+   the time zone of a thread on its first call that reads them, as section 3
+   of the [caches specification](meos-caches.md) states. A program that
+   calls `meos_initialize` itself keeps the handler of the binding, since
+   `meos_initialize` keeps the handler a program installs.
+3. **A value read from its text is the value written.** The reading of a
+   value from a string the language offers (Rust's `FromStr`, a constructor
+   from a string in the other languages) reads it through the `<type>_in`
+   of its type, so the text section 4 states reads back as the value.
+4. **A value moves between threads.** A MEOS value is memory the allocator
+   served, tied to no thread, so a binding lets it move to another thread
+   (Rust's `Send`). MEOS states no guarantee for two threads calling it on
+   one value at once, so no binding declares a value shared between threads
+   (Rust's `Sync`).
+5. **The object layer answers no pointer.** No method takes or answers a
+   pointer the caller frees or reads. A property of a class that a pointer
+   would carry is a member of the class: whether a spatial class is
+   geodetic is Rust's associated constant `GEODETIC`.
+6. **Every method calls MEOS.** A method of the object layer calls the MEOS
+   function it projects. No method answers a not-implemented error of the
+   binding's own, panics in its place, or computes in the binding; an
+   operation MEOS does not state for a type is no method of its class.
+7. **A method takes its operand of any subtype.** A method whose MEOS
+   function takes a temporal value takes an instant, a sequence or a
+   sequence set of the type alike, and Rust takes it by reference
+   (`&impl Temporal`), never by value nor through a conversion the caller
+   writes.
+8. **A class is present where MEOS builds its family.** The classes of a
+   family MEOS builds optionally (H3, QUADBIN, S2CELL) are present when the
+   MEOS the binding is built against carries the family, and the
+   documentation of the binding names, for each such family, the build
+   option of MEOS that carries it.
+9. **The documentation of a method states its prefix.** The documentation of
+   a method whose SQL name carries the letter `e`, `a` or `t` of section 6.3
+   of the naming specification states in one line what the letter answers:
+   `e` whether the comparison ever holds, `a` whether it always holds, `t`
+   the comparison at each instant, as a temporal Boolean. The documentation
+   of the binding has a table giving, for each such method, its chapter 18
+   SQL name, its readable name and its C name.
+
+## 8. Versioning and stability
 
 | Version | Content |
 |---|---|
@@ -364,22 +423,24 @@ types of its host.
 | v0.4.0 | The host types of .NET and JavaScript, the integers of 64 bits of a host whose number holds 2^53 |
 | v0.5.0 | The infinities of a host, refused where they enter a value; the error of a cast under any handler |
 | v0.6.0 | A value built from a host time by a constructor over the cast, never through the host's text of the time |
+| v0.7.0 | A host timestamp counting milliseconds cast through `timestamptz_to_unix_ms` and `unix_ms_to_timestamptz` |
+| v0.8.0 | The layer a binding writes beside the catalog: errors, initialization, text read back, values moved between threads, no pointer, every method calling MEOS, operands of any subtype, optional families, the documentation of a prefix |
 
 A minor version adds what MEOS and the catalog newly guarantee; a major
 version changes a rule a binding follows.
 
-## 8. Out of scope
+## 9. Out of scope
 
 Future: the casts between a geometry and the geometry types of a host's
 libraries.
 
-## 9. References
+## 10. References
 
 - `doc/specs/meos-finite-values.md`: the numbers a MEOS value holds, which a
   cast to a host number keeps.
 - `doc/specs/meos-wkb-0.9.md`: the binary form a binding reads and writes.
 
-## 10. References to the implementation
+## 11. References to the implementation
 
 The source of truth is the C of MEOS (`meos/src/temporal/span.c` for the
 casts of the time types) and the MEOS-API catalog it is parsed into, whose
