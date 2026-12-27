@@ -418,9 +418,10 @@ Tspatial_typmod_out(PG_FUNCTION_ARGS)
   uint8_t geometry_type = (uint8_t) TYPMOD_GET_TYPE(typmod);
   int32 hasz = TYPMOD_GET_Z(typmod);
 
-  /* No temporal subtype or geometry type? Then no typmod at all.
+  /* No temporal subtype, geometry type, or SRID? Then no typmod at all.
     Return empty string. */
-  if (typmod < 0 || (tempsubtype == ANYTEMPSUBTYPE && !geometry_type))
+  if (typmod < 0 ||
+      (tempsubtype == ANYTEMPSUBTYPE && ! geometry_type && ! srid))
   {
     *str = '\0';
     PG_RETURN_CSTRING(str);
@@ -440,9 +441,13 @@ Tspatial_typmod_out(PG_FUNCTION_ARGS)
     /* Has Z?  */
     if (hasz)
       len += snprintf(str + len, MAX_TYPMOD_LEN - len - 1, "Z");
-    /* Has SRID?  */
-    if (srid)
-      len += snprintf(str + len, MAX_TYPMOD_LEN - len - 1, ",%d", srid);
+  }
+  /* Has SRID?  */
+  if (srid)
+  {
+    if (tempsubtype != ANYTEMPSUBTYPE || geometry_type)
+      len += snprintf(str + len, MAX_TYPMOD_LEN - len - 1, ",");
+    len += snprintf(str + len, MAX_TYPMOD_LEN - len - 1, "%d", srid);
   }
   /* Closing bracket.  */
   snprintf(str + len, MAX_TYPMOD_LEN - len - 1, ")");
