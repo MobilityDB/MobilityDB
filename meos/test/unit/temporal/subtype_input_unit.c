@@ -100,7 +100,7 @@ check(const char *func, const char *str, void *value, tempSubtype expected)
 #define ERR ANYTEMPSUBTYPE
 
 /* Test the three functions of a type on a text */
-#define TEXT(type, interp, str, inst, seq, seqset) \
+#define SUBTYPES(type, interp, str, inst, seq, seqset) \
   do { \
     check(#type "inst_in", str, type##inst_in(str), inst); \
     check(#type "seq_in", str, type##seq_in(str, interp), seq); \
@@ -111,20 +111,20 @@ check(const char *func, const char *str, void *value, tempSubtype expected)
  * text of a value, and on a malformed text */
 #define TYPE(type, interp, value) \
   do { \
-    TEXT(type, interp, value "@2001-01-01", TINSTANT, ERR, ERR); \
-    TEXT(type, interp, "[" value "@2001-01-01, " value "@2001-01-02]", \
+    SUBTYPES(type, interp, value "@2001-01-01", TINSTANT, ERR, ERR); \
+    SUBTYPES(type, interp, "[" value "@2001-01-01, " value "@2001-01-02]", \
       ERR, TSEQUENCE, ERR); \
-    TEXT(type, interp, "{[" value "@2001-01-01, " value "@2001-01-02], [" \
+    SUBTYPES(type, interp, "{[" value "@2001-01-01, " value "@2001-01-02], [" \
       value "@2001-01-04]}", ERR, ERR, TSEQUENCESET); \
     MALFORMED(type, interp); \
   } while (0)
 
 #define MALFORMED(type, interp) \
-  TEXT(type, interp, "malformed", ERR, ERR, ERR)
+  SUBTYPES(type, interp, "malformed", ERR, ERR, ERR)
 
 /* Test the three functions of a type on a null text */
 #define NULLTEXT(type, interp) \
-  TEXT(type, interp, NULL, ERR, ERR, ERR)
+  SUBTYPES(type, interp, NULL, ERR, ERR, ERR)
 
 /* Main program */
 int main(void)
@@ -162,11 +162,11 @@ int main(void)
 #if JSON
   TYPE(tjsonb, STEP, "\"{\\\"a\\\":1}\"");
   /* Without quotes, only tjsonbinst_in reads a JSON object or array */
-  TEXT(tjsonb, STEP, "{\"a\": 1}@2001-01-01", TINSTANT, ERR, ERR);
-  TEXT(tjsonb, STEP, "[1, 2]@2001-01-01", TINSTANT, ERR, ERR);
-  TEXT(tjsonb, STEP, "[{\"a\": 1}@2001-01-01, {\"a\": 2}@2001-01-02]",
+  SUBTYPES(tjsonb, STEP, "{\"a\": 1}@2001-01-01", TINSTANT, ERR, ERR);
+  SUBTYPES(tjsonb, STEP, "[1, 2]@2001-01-01", TINSTANT, ERR, ERR);
+  SUBTYPES(tjsonb, STEP, "[{\"a\": 1}@2001-01-01, {\"a\": 2}@2001-01-02]",
     ERR, TSEQUENCE, ERR);
-  TEXT(tjsonb, STEP, "{[{\"a\": 1}@2001-01-01], [{\"a\": 2}@2001-01-02]}",
+  SUBTYPES(tjsonb, STEP, "{[{\"a\": 1}@2001-01-01], [{\"a\": 2}@2001-01-02]}",
     ERR, ERR, TSEQUENCESET);
   NULLTEXT(tjsonb, STEP);
 #endif
