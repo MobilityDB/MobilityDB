@@ -940,7 +940,7 @@ tpointseq_clip_edges(const TSequence *seq, Edge **edges, int nedges,
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
     const POINT2D *b = tpointinst_point2d(inst2);
-    bool upper_inc = (i < seq->count - 1) ? false : seq->period.upper_inc;
+    bool upper_inc = (i < seq->count - 1) ? true : seq->period.upper_inc;
 
     /* Filter the edges to process by a R-tree, if any */
     if (use_index)
@@ -1028,6 +1028,7 @@ next_segment:
       pfree(intervarr);
     inst1 = inst2;
     a = b;
+    lower_inc = true;
   }
   return;
 }
@@ -2627,6 +2628,7 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
     }
     inst1 = inst2;
     a = b;
+    lower_inc = true;
   }
   pfree(exact_lo);
   pfree(exact_hi);
