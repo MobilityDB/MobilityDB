@@ -596,3 +596,27 @@ SELECT tIntersects(tgeompoint '(Point(1 1)@2001-01-01, Point(5 1)@2001-01-05]', 
 SELECT tDwithin(tgeompoint '[Point(5 1)@2001-01-01, Point(1 1)@2001-01-05)', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', 1);
 
 -------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- A temporal point that crosses a line or passes a point meets it at the
+-- microsecond nearest to the instant, a tie at the even one, and lies on a
+-- line or in a polygon at the whole microseconds it does
+-------------------------------------------------------------------------------
+
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(3.3 -1,3.3 1)');
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.5 -1,2.5 1)');
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(3.5 -1,3.5 1)');
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(0.25 -1,0.25 1)');
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'MultiPoint(1.25 0,7.75 0)');
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.5 0,5.5 0)');
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.25 0,2.75 0)');
+SELECT tDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.5 0,5.5 0)', 0);
+SELECT tDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Point(3.5 0)', 0);
+SELECT whenTrue(tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.5 0,5.5 0)')) = getTime(atGeometry(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.5 0,5.5 0)'));
+-- A collection answers as its parts: the corner of the triangle touched
+-- between two microseconds is met at none, the line crossed is met at the
+-- nearest one
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Polygon((2.25 0,3 1,2 1,2.25 0))');
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'GeometryCollection(Polygon((2.25 0,3 1,2 1,2.25 0)),Linestring(7.75 -1,7.75 1))');
+
+-------------------------------------------------------------------------------

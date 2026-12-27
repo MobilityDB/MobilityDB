@@ -1383,7 +1383,8 @@ tcbufferseg_contacts_ctx(const Cbuffer *cb1, const Cbuffer *cb2,
   double c0[2], c1[2];
   int ncand = tcbufferseg_edges_ctx(cb1, cb2, 0.0, ctx, c0, c1);
   return motion_edges_contacts(c0, c1, cb1->radius, cb2->radius, &ctx->me,
-    (const Edge *const *) ctx->cand, ncand, D, lower, first, out);
+    (const Edge *const *) ctx->cand, ncand, D, lower, first, false,
+    out);
 }
 
 /*****************************************************************************
