@@ -1112,10 +1112,10 @@ ea_tpoint_contains_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 /**
  * @brief Return 1 if a polygonal geography ever/always covers, contains or
  * touches a temporal geography point, 0 if not, and -1 on error
- * @details The periods of the relationship, decided exactly on the degrees
- * and dated as the restriction of the point to the geography dates its
- * crossings (#tgeogpoint_geog_periods): it holds ever where they hold an
- * instant, and always where they hold every instant of the point
+ * @details The periods of the relationship over continuous time, decided
+ * exactly on the degrees (#tgeogpoint_geog_periods): it holds ever where they
+ * hold an instant, whether or not a whole microsecond does, and always where
+ * they hold every instant of the point
  * @param[in] temp Temporal geography point
  * @param[in] gs Geography, not empty
  * @param[in] ever True for the ever semantics, false for the always semantics
