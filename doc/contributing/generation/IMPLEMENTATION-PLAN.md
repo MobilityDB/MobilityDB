@@ -208,6 +208,7 @@ and the wrapper); 31 system test files hold about 80 queries.
 | N5 | `tools/codegen/coverage-ledger.txt` classifies every public function, SQL signature, composition and aggregate by `codegen_nebula_sql.py`, generated or left out by the reason it states, so a new MEOS function is never dropped unseen | MERGED as MobilityNebula #318 (`6ebcbcbb`): `codegen_nebula_sql.py` is the one generator and writes the ledger, 9026 entries generated and 2019 left out by a stated reason on `main` `951ca689`; `build_descriptor.py` and `codegen_nebula.py` are gone |
 | N6 | One generated test per signature, from O1 of the portable naming plan | after O1 |
 | N7 | The 13 signatures left for smaller reasons (an earlier signature with the same argument types, a name NebulaStream's own function takes, array arguments, `numeric`, an `integer[]` result, raster bands) and the 3 aggregate overloads (`date`, a `bool` result), each read on its own | open |
+| N8 | A call that leaves out its trailing arguments that have a SQL default over a timestamp, an interval, a date or a geometry answers in NebulaStream, as in PostgreSQL: 116 shorter calls, the default read by the MEOS function that reads its type | Open pull request, a draft on #336: MobilityNebula #337 |
 
 ## Part III — the JVM chain: JMEOS, MobilitySpark, MobilityFlink, MobilityKafka
 
