@@ -545,6 +545,38 @@ SELECT tDwithin(tgeogpoint '[Point(-1 -0.0001)@2001-01-01, Point(1 -0.0001)@2001
 SELECT tDwithin(tgeogpoint '[Point(0.5 2.5)@2001-01-01, Point(2.5 2.5)@2001-01-02]', geography 'Polygon((0 0,3 0,3 3,2 3,2 1,1 1,1 3,0 3,0 0))', 50000);
 SELECT tDwithin(tgeogpoint '[Point(-1 59.7)@2001-01-01, Point(4 59.8)@2001-01-02]', geography 'Polygon((0 60,3 60,3 63,2 63,2 61,1 61,1 63,0 63,0 60))', 22834, true);
 SELECT tDwithin(tgeogpoint '[Point(-1 59.7)@2001-01-01, Point(4 59.8)@2001-01-02]', geography 'Polygon((0 60,3 60,3 63,2 63,2 61,1 61,1 63,0 63,0 60))', 22834, false);
+-- A point that crosses a line or passes a point meets it at the microsecond
+-- nearest to the instant, a tie at the even one, and lies on a line or in a
+-- polygon at the whole microseconds it does
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(3.3 -1,3.3 1)');
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(2.5 -1,2.5 1)');
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(3.5 -1,3.5 1)');
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(0.25 -1,0.25 1)');
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'MultiPoint(1.25 0,7.75 0)');
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(2.5 0,5.5 0)');
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(2.25 0,2.75 0)');
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))');
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.25 -1,2.75 -1,2.75 1,2.25 1,2.25 -1))');
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(3.5 -1,3.5 1)', 0, false);
+-- Halfway along a parallel, between two opposite latitudes and over a pole, and
+-- next to the edge of a polygon
+SELECT tIntersects(tgeogpoint '[Point(0 10)@2001-01-01, Point(10 10)@2001-01-01 00:00:00.000007]', geography 'Linestring(5 0,5 20)');
+SELECT tIntersects(tgeogpoint '[Point(0 10)@2001-01-01, Point(10 -10)@2001-01-01 00:00:00.000005]', geography 'MultiPoint(5 0,5 1)');
+SELECT tIntersects(tgeogpoint '[Point(0 80)@2001-01-01, Point(180 80)@2001-01-01 00:00:00.00001]', geography 'Linestring(90 80,0 90)');
+SELECT tIntersects(tgeogpoint '[Point(-175 0)@2001-01-01, Point(-75 0)@2001-01-01 00:00:00.000007]', geography 'Polygon((-117.85714285714286 -1,-116.85714285714286 -1,-116.85714285714286 1,-117.85714285714286 1,-117.85714285714286 -1))');
+-- A segment whose half microseconds no double holds
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2201-01-01]', geography 'Polygon((5 -1,20 -1,20 1,5 1,5 -1))');
+-- Along a meridian, over an edge on the equator at a microsecond
+SELECT tIntersects(tgeogpoint '[Point(0 7)@2001-01-01, Point(0 -18)@2001-01-01 00:01:40]', geography 'Polygon((-1 0,1 0,1 1,-1 1,-1 0))');
+-- Along the equator, over an edge at a microsecond whose longitude is no double
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(1.0000000000000002 0)@2001-01-01 00:00:00.000004]', geography 'Polygon((1.5 1,3.3306690738754696e-16 -1,-1 1,1.5 1))', 1);
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(1.0000000000000002 0)@2001-01-01 00:00:00.000004]', geography 'Polygon((1.5 1,3.3306690738754696e-16 -1,-1 1,1.5 1))');
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-01 00:00:00.000006]', geography 'Polygon((0 -1,1 1,-1 1,0 -1))');
+-- Along a quarter of the equator, a line and a polygon with a border on a meridian
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(90 0)@2001-01-02]', geography 'Linestring(45 -10,45 10)', 1000);
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(90 0)@2001-01-02]', geography 'Polygon((45 -10,60 -10,60 10,45 10,45 -10))', 100000);
+-- Over more than a century
+SELECT tIntersects(tgeogpoint '[Point(0 1)@1900-01-01, Point(10 1)@2001-01-01]', geography 'Linestring(5 0,5 2)');
 
 -------------------------------------------------------------------------------
 -- tDwithin of a temporal point with linear interpolation and a geometry, both

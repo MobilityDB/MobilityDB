@@ -2041,7 +2041,7 @@ wide_interval_sincos_deg(DyadicWideArena *ar, double deg, int L, int K,
 }
 
 /**
- * @brief Enclose the quotient of two positive integers below 2^53 at the
+ * @brief Enclose the quotient of two positive integers below 2^62 at the
  * scale 2^-K (#fix_div_shift)
  */
 static WideInterval
@@ -2215,7 +2215,7 @@ geog_motion_dwithin_at(DyadicWideArena *ar, int L, int K,
  * @param[in] b0,b1 Ends of the second segment
  * @param[in] dist Distance, positive, below pi times @p radius
  * @param[in] radius Radius of the sphere
- * @param[in] D Duration of the segment in microseconds, below 2^52
+ * @param[in] D Duration of the segment in microseconds, below 2^62
  * @param[in] n Microsecond from the start of the segment
  */
 int
@@ -2289,7 +2289,7 @@ geodetic_sign_at(DyadicWideArena *ar, const POINT2D *a, const POINT2D *b,
 }
 
 static bool geodetic_triple_is_zero(const POINT2D *a, const POINT2D *b,
-  const POINT2D *c);
+  const POINT2D *c, const POINT2D *d);
 
 /* The positions and the question #geodetic_sign_raised reads */
 typedef struct
@@ -2305,7 +2305,7 @@ geodetic_sign_at_k(DyadicWideArena *ar, int L, int K, const void *arg)
   const GeodeticSignArgs *x = arg;
   int result = geodetic_sign_at(ar, x->a, x->b, x->c, x->form, L, K);
   if (result == 2 && x->zero && K == ANGLE_FIRST_BITS &&
-      geodetic_triple_is_zero(x->a, x->b, x->c))
+      geodetic_triple_is_zero(x->a, x->b, x->c, NULL))
     result = 0;
   return result;
 }
@@ -2337,21 +2337,20 @@ geodetic_sign_raised(const POINT2D *a, const POINT2D *b, const POINT2D *c,
 static const int PHI30[9] = { 1, 1, 0, -1, -1, -1, 0, 1, 1 };
 
 /* A class of the terms of the sum: the degrees of its first term modulo 12,
- * an integer @p m and a fraction @p frac, and the coefficient of each power of
- * the turn of 12 degrees */
+ * and the coefficient of each power of the turn of 12 degrees */
 typedef struct
 {
-  int m;
-  DyadicWide *frac;
+  const DyadicWide *rest;
   int64 coef[ZERO_ORDER];
 } ZeroClass;
 
 /**
  * @brief Return true where det[A, B, C] of the unit vectors of three
- * positions in degrees is exactly 0
+ * positions in degrees is proved to be 0, or det[A, B, C + D] of four
  * @details A coordinate of a unit vector is a product of cosines and sines of
  * degrees, cos t = (e^{it} + e^{-it}) / 2 and sin t = cos(t - 90), so the
- * determinant is 1/64 of a sum of 192 terms c e^{i alpha}, c an integer and
+ * determinant is 1/64 of a sum of 192 terms c e^{i alpha}, 384 for the sum
+ * of two determinants, c an integer and
  * alpha a sum of the degrees, each taken once, less or plus, and of quarter
  * turns. Every alpha is a rational number of degrees, so every e^{i alpha} is
  * a root of unity. By the theorem of H. B. Mann on linear relations between
@@ -2363,10 +2362,19 @@ typedef struct
  * of minimal ones, the sum vanishes exactly where the terms of each class of
  * their degrees modulo 12 sum to 0, that is where the polynomial of the class
  * in the turn of 12 degrees is a multiple of Phi_30, the minimal polynomial
- * of that turn
+ * of that turn. The degrees are read over a common denominator @p q. The sum
+ * of the classes is 0 where each is, whatever @p q; where @p q has another
+ * prime factor than 2, 3 and 5 the sum may be 0 with one of them not 0, and
+ * the answer is false
+ * @param[in] ar Arena holding the degrees
+ * @param[in] deg Latitude and longitude of each position times @p q, each
+ * below 600 q in magnitude
+ * @param[in] npts Number of positions, 3 or 4
+ * @param[in] q Denominator, below 2^62
  */
 static bool
-geodetic_triple_is_zero(const POINT2D *a, const POINT2D *b, const POINT2D *c)
+geodetic_degrees_zero(DyadicWideArena *ar, DyadicWide *(*deg)[2], int npts,
+  int64 q)
 {
   /* The monomials of each coordinate, (lat, lon, quarter turns), and the
    * integer coefficient of each, 1/4 being the unit */
@@ -2379,20 +2387,15 @@ geodetic_triple_is_zero(const POINT2D *a, const POINT2D *b, const POINT2D *c)
     { 0, 2, 1 }, { 2, 1, 0 }, { 1, 0, 2 } };
   static const int SPERM[6] = { 1, 1, 1, -1, -1, -1 };
 
-  DyadicWideArena arena, *ar = &arena;
-  dyadic_wide_arena_init(ar);
-  /* The degrees modulo 360, exactly (fmod is exact) */
-  const POINT2D *pts[3] = { a, b, c };
-  DyadicWide *deg[3][2];
-  for (int i = 0; i < 3; i++)
-  {
-    deg[i][0] = dyadic_wide_of_double(ar, fmod(pts[i]->y, 360.0));
-    deg[i][1] = dyadic_wide_of_double(ar, fmod(pts[i]->x, 360.0));
-  }
-  ZeroClass *cls = palloc(192 * sizeof(ZeroClass));
+  const DyadicWide *wq = dyadic_wide_of_int64(ar, q),
+    *turn = dyadic_wide_mul(ar, wq, dyadic_wide_of_int64(ar, 12));
+  ZeroClass *cls = palloc(192 * (npts - 2) * sizeof(ZeroClass));
   int ncls = 0;
-  for (int s = 0; s < 6; s++)
+  /* The six products of each determinant, the second one reading the fourth
+   * position in the place of the third */
+  for (int u = 0; u < 6 * (npts - 2); u++)
   {
+    int s = u % 6, last = 2 + u / 6;
     const int *p = PERM[s];
     for (int i = 0; i < NMONO[p[0]]; i++)
       for (int j = 0; j < NMONO[p[1]]; j++)
@@ -2401,31 +2404,32 @@ geodetic_triple_is_zero(const POINT2D *a, const POINT2D *b, const POINT2D *c)
           const int *mono[3] = { MONO[p[0]][i], MONO[p[1]][j],
             MONO[p[2]][k] };
           int coef = SPERM[s] * CMONO[p[0]] * CMONO[p[1]] * CMONO[p[2]];
-          /* alpha, raised by 3600 degrees to be positive: each of the six
-           * degrees is below 360 in magnitude and the quarter turns below 3 */
+          /* alpha, raised by 3960 degrees to be positive: the six degrees
+           * are below 600 in magnitude and the quarter turns below 3 */
           int quarters = mono[0][2] + mono[1][2] + mono[2][2];
-          const DyadicWide *alpha = dyadic_wide_of_int64(ar,
-            3600 + 90 * quarters);
-          for (int q = 0; q < 3; q++)
+          const DyadicWide *alpha = dyadic_wide_mul(ar, wq,
+            dyadic_wide_of_int64(ar, 3960 + 90 * quarters));
+          for (int l = 0; l < 3; l++)
             for (int t = 0; t < 2; t++)
-              if (mono[q][t])
-                alpha = dyadic_wide_add_signed(ar, alpha, 1, deg[q][t],
-                  mono[q][t]);
-          uint64 whole;
-          dyadic_wide_to_fixed(alpha, 0, false, &whole, 1);
-          int64 whole_deg = whole;
-          DyadicWide *frac = dyadic_wide_sub(ar, alpha,
-            dyadic_wide_of_int64(ar, whole_deg));
-          int m = whole_deg % 12;
-          int J = (whole_deg / 12) % ZERO_ORDER;
+              if (mono[l][t])
+                alpha = dyadic_wide_add_signed(ar, alpha, 1,
+                  deg[l == 2 ? last : l][t], mono[l][t]);
+          /* The number of turns of 12 degrees in alpha, estimated in doubles
+           * and set right on the rest */
+          int64 turns = floor(dyadic_wide_approx(alpha) / (12.0 * q));
+          const DyadicWide *rest = dyadic_wide_sub(ar, alpha,
+            dyadic_wide_mul(ar, turn, dyadic_wide_of_int64(ar, turns)));
+          for (; rest->sign < 0; turns--)
+            rest = dyadic_wide_add(ar, rest, turn);
+          for (; dyadic_wide_cmp(rest, turn) >= 0; turns++)
+            rest = dyadic_wide_sub(ar, rest, turn);
+          int J = turns % ZERO_ORDER;
           int n = 0;
-          while (n < ncls && (cls[n].m != m ||
-              dyadic_wide_cmp(cls[n].frac, frac) != 0))
+          while (n < ncls && dyadic_wide_cmp(cls[n].rest, rest) != 0)
             n++;
           if (n == ncls)
           {
-            cls[n].m = m;
-            cls[n].frac = frac;
+            cls[n].rest = rest;
             memset(cls[n].coef, 0, sizeof(cls[n].coef));
             ncls++;
           }
@@ -2436,22 +2440,56 @@ geodetic_triple_is_zero(const POINT2D *a, const POINT2D *b, const POINT2D *c)
   for (int n = 0; n < ncls && zero; n++)
   {
     /* The remainder of the polynomial of the class modulo Phi_30; each step
-     * at most doubles the greatest coefficient, below 2^9 at the start */
+     * at most doubles the greatest coefficient, below 2^10 at the start */
     int64 *r = cls[n].coef;
-    for (int d = ZERO_ORDER - 1; d >= 8; d--)
+    for (int m = ZERO_ORDER - 1; m >= 8; m--)
     {
-      int64 lead = r[d];
+      int64 lead = r[m];
       if (! lead)
         continue;
       for (int k = 0; k <= 8; k++)
-        r[d - 8 + k] -= lead * PHI30[k];
+        r[m - 8 + k] -= lead * PHI30[k];
     }
-    for (int d = 0; d < 8 && zero; d++)
-      zero = (r[d] == 0);
+    for (int m = 0; m < 8 && zero; m++)
+      zero = (r[m] == 0);
   }
   pfree(cls);
-  dyadic_wide_arena_free(ar);
   return zero;
+}
+
+/* Set the latitude and the longitude of a position times @p q, exactly, the
+ * degrees modulo 360 (fmod is exact) */
+static void
+geodetic_degrees_set(DyadicWideArena *ar, const POINT2D *p, int64 q,
+  DyadicWide **deg)
+{
+  const DyadicWide *wq = dyadic_wide_of_int64(ar, q);
+  deg[0] = dyadic_wide_mul(ar, dyadic_wide_of_double(ar, fmod(p->y, 360.0)),
+    wq);
+  deg[1] = dyadic_wide_mul(ar, dyadic_wide_of_double(ar, fmod(p->x, 360.0)),
+    wq);
+  return;
+}
+
+/**
+ * @brief Return true where det[A, B, C] of the unit vectors of three
+ * positions in degrees is exactly 0, or det[A, B, C + D] where a fourth one
+ * @p d is given (#geodetic_degrees_zero)
+ */
+static bool
+geodetic_triple_is_zero(const POINT2D *a, const POINT2D *b, const POINT2D *c,
+  const POINT2D *d)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const POINT2D *pts[4] = { a, b, c, d };
+  DyadicWide *deg[4][2];
+  int npts = d ? 4 : 3;
+  for (int i = 0; i < npts; i++)
+    geodetic_degrees_set(ar, pts[i], 1, deg[i]);
+  bool result = geodetic_degrees_zero(ar, deg, npts, 1);
+  dyadic_wide_arena_free(ar);
+  return result;
 }
 
 /**
@@ -2468,6 +2506,49 @@ geodetic_side(const POINT2D *a, const POINT2D *b, const POINT2D *c,
 {
   int result = geodetic_side_filter(va, vb, vc);
   return (result != 2) ? result : geodetic_sign_raised(a, b, c, false, true);
+}
+
+/**
+ * @brief Return true where the middle of the great circle segment between two
+ * positions lies on the great circle through @p a and @p b, exactly
+ * @details The middle is C + D up to its length, for the unit vectors C and D
+ * of the two (#geodetic_triple_is_zero)
+ * @pre The positions @p c and @p d are not antipodal
+ */
+bool
+geodetic_middle_on_circle(const POINT2D *a, const POINT2D *b,
+  const POINT2D *c, const POINT2D *d)
+{
+  return geodetic_triple_is_zero(a, b, c, d);
+}
+
+/**
+ * @brief Return true where the great circle through @p a and @p b is proved
+ * to pass through a position one of whose degrees moves linearly in time, at
+ * the microsecond @p n of a segment of @p D microseconds
+ * (#geodetic_degrees_zero)
+ * @param[in] a,b Positions, longitude and latitude in degrees
+ * @param[in] c Position at the start of the segment
+ * @param[in] lat True where the latitude moves, on past a pole on the
+ * meridian of the start, false where the longitude does
+ * @param[in] d Three doubles whose sum is what it moves by, at most 180
+ * @param[in] n,D Microsecond and duration, below 2^62
+ */
+bool
+geodetic_motion_on_circle(const POINT2D *a, const POINT2D *b,
+  const POINT2D *c, bool lat, const double *d, int64 n, int64 D)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *deg[3][2];
+  geodetic_degrees_set(ar, a, D, deg[0]);
+  geodetic_degrees_set(ar, b, D, deg[1]);
+  geodetic_degrees_set(ar, c, D, deg[2]);
+  deg[2][lat ? 0 : 1] = wide_linear_value(ar,
+    fmod(lat ? c->y : c->x, 360.0), d, n, D);
+  bool result = geodetic_degrees_zero(ar, deg, 3, D);
+  dyadic_wide_arena_free(ar);
+  return result;
 }
 
 /**
@@ -3356,6 +3437,37 @@ spheroid_search_start(double start, double sb1, double cb1, double sb2,
   return fmin(fmax(x0, 0.0), M_PI - 1e-9);
 }
 
+/**
+ * @brief Return the start of the search of the azimuth of the canonical
+ * inverse problem on the precise tiers as its offset pi / 2 - alpha1, with in
+ * @p step the distance to the second azimuth the secant reads
+ * @details Next to the equator the longitude reached varies with alpha1 on the
+ * scale of |beta1|, which a double next to pi / 2 does not resolve, and the
+ * azimuth between two positions close to each other follows from differences
+ * that doubles cancel: the offset is read there from the sphere of the reduced
+ * latitudes, with a small relative error, from @p diff, the sine of
+ * beta2 - beta1 the tier computes. The step is taken on the scale of the offset
+ * and of beta1
+ */
+static double
+spheroid_start_offset(double start, double sb1, double cb1, double sb2,
+  double cb2, double lam, double diff, double *step)
+{
+  double off = M_PI_2 - spheroid_search_start(start, sb1, cb1, sb2, cb2, lam);
+  double half = sin(0.5 * lam), across = cb2 * sin(lam),
+    along = diff + 2.0 * sb1 * cb2 * half * half;
+  if (hypot(off, sb1) < 1e-3 || hypot(along, across) < 1e-3)
+    off = Max(atan2(along, across), - (M_PI_2 - 1e-9));
+  *step = 1e-12 * fmin(1.0, hypot(off, sb1));
+  return off;
+}
+
+/* The greatest number of steps of the search on the precise tiers */
+#define SPHEROID_SEARCH_STEPS 32
+
+/* pi / 2 less its double M_PI_2, rounded */
+#define PI_2_LOW (0.5 * DDB_PI_LO)
+
 /* True where the four ends of two geography point segments lie on the
  * equator exactly */
 static inline bool
@@ -3462,13 +3574,19 @@ wide_interval_mid(DyadicWideArena *ar, WideInterval a)
 /**
  * @brief Enclose atan2(y, x) over the box of two intervals, y of any sign, at
  * the scale 2^-K: the angle of #wide_interval_atan2 for y >= 0, its opposite
- * for y <= 0; where y takes both signs, x > 0 and the angle, increasing with
- * y, lies between those of the two ends of y
+ * for y <= 0, and 0 for y = 0 where x > 0, as at a position on the equator;
+ * where y takes both signs, x > 0 and the angle, increasing with y, lies
+ * between those of the two ends of y
  */
 static bool
 wide_interval_atan2_signed(DyadicWideArena *ar, WideInterval y,
   WideInterval x, int L, int K, WideInterval *r)
 {
+  if (wide_sign(y.lo) == 0 && wide_sign(y.hi) == 0 && wide_sign(x.lo) > 0)
+  {
+    *r = wide_interval_of_int64(ar, 0);
+    return true;
+  }
   if (wide_sign(y.lo) >= 0)
     return wide_interval_atan2(ar, y, x, L, K, r);
   if (wide_sign(y.hi) <= 0)
@@ -3558,40 +3676,24 @@ typedef struct
 } SpheroidWideInverse;
 
 /**
- * @brief Return true where the canonical inverse problem is evaluated at an
- * exact azimuth, set: lambda12(alpha1) less the target in @p F and, where
- * @p s12 is not NULL, the length of the geodesic in @p s12
- * @details The twin of #spheroid_inverse_eval and #spheroid_integrals on the
- * intervals of exact values, the tails of the series bounded as there
+ * @brief Return true where the differences I1(sigma2) - I1(sigma1) and
+ * I3(sigma2) - I3(sigma1) of the integrals of the distance and of the
+ * longitude are enclosed, set in @p r1 and @p r3
+ * @details The twin of #spheroid_integrals on the intervals of exact values,
+ * the tails of the series bounded as there
+ * @param[in] w Ellipsoid and series
+ * @param[in] k2 Square of the parameter k of the geodesic
+ * @param[in] sig1,sig2 Arcs of the two ends on the auxiliary sphere
+ * @param[in] ss1,cs1,ss2,cs2 Their sines and cosines
+ * @param[out] r1,r3 The differences
  */
 static bool
-spheroid_wide_eval(const SpheroidWide *w, const SpheroidWideInverse *iv,
-  const DyadicWide *alpha, WideInterval *F, WideInterval *s12)
+spheroid_wide_integrals(const SpheroidWide *w, WideInterval k2,
+  WideInterval sig1, WideInterval sig2, WideInterval ss1, WideInterval cs1,
+  WideInterval ss2, WideInterval cs2, WideInterval *r1, WideInterval *r3)
 {
   DyadicWideArena *ar = w->ar;
   int L = w->L, K = w->K;
-  WideInterval sa1, ca1, ss1, cs1, ss2, cs2, sig1, sig2, om1, om2, r;
-  if (! wide_interval_sincos_rad(ar, wide_interval_point(
-      dyadic_wide_signed(ar, alpha, 1)), L, K, &sa1, &ca1))
-    return false;
-  WideInterval sa0 = wide_interval_mul(ar, sa1, iv->cb1);
-  WideInterval t = wide_interval_mul(ar, sa1, iv->sb1);
-  WideInterval ca0sq = wide_interval_dot2(ar, ca1, t, ca1, t);
-  WideInterval x1 = wide_interval_mul(ar, ca1, iv->cb1);
-  WideInterval rad = wide_interval_dot2(ar, x1,
-    wide_interval_sub(ar, iv->sb1, iv->sb2), x1,
-    wide_interval_add(ar, iv->sb1, iv->sb2));
-  if (wide_sign(rad.lo) < 0 || ! wide_interval_sqrt(ar, rad, L, K, &r) ||
-      ! wide_interval_atan2_signed(ar, iv->sb1, x1, L, K, &sig1) ||
-      ! wide_interval_atan2_signed(ar, iv->sb2, r, L, K, &sig2) ||
-      ! wide_interval_sincos_rad(ar, sig1, L, K, &ss1, &cs1) ||
-      ! wide_interval_sincos_rad(ar, sig2, L, K, &ss2, &cs2) ||
-      ! wide_interval_atan2_signed(ar, wide_interval_mul(ar, sa0, ss1), cs1,
-        L, K, &om1) ||
-      ! wide_interval_atan2_signed(ar, wide_interval_mul(ar, sa0, ss2), cs2,
-        L, K, &om2))
-    return false;
-  WideInterval k2 = wide_interval_mul(ar, w->ep2, ca0sq);
   /* The series of #spheroid_integrals */
   WideInterval q1 = wide_interval_mul(ar, ss1, ss1);
   WideInterval q2 = wide_interval_mul(ar, ss2, ss2);
@@ -3639,6 +3741,50 @@ spheroid_wide_eval(const SpheroidWide *w, const SpheroidWideInverse *iv,
     dyadic_wide_of_double(ar, t3) };
   d1 = wide_interval_add(ar, d1, e1);
   d3 = wide_interval_add(ar, d3, e3);
+  *r1 = d1;
+  *r3 = d3;
+  return true;
+}
+
+/**
+ * @brief Return true where the canonical inverse problem is evaluated at an
+ * exact azimuth, set: lambda12(alpha1) less the target in @p F and, where
+ * @p s12 is not NULL, the length of the geodesic in @p s12
+ * @details The twin of #spheroid_inverse_eval and #spheroid_integrals on the
+ * intervals of exact values, the tails of the series bounded as there
+ */
+static bool
+spheroid_wide_eval(const SpheroidWide *w, const SpheroidWideInverse *iv,
+  const DyadicWide *alpha, WideInterval *F, WideInterval *s12)
+{
+  DyadicWideArena *ar = w->ar;
+  int L = w->L, K = w->K;
+  WideInterval sa1, ca1, ss1, cs1, ss2, cs2, sig1, sig2, om1, om2, r;
+  if (! wide_interval_sincos_rad(ar, wide_interval_point(
+      dyadic_wide_signed(ar, alpha, 1)), L, K, &sa1, &ca1))
+    return false;
+  WideInterval sa0 = wide_interval_mul(ar, sa1, iv->cb1);
+  WideInterval t = wide_interval_mul(ar, sa1, iv->sb1);
+  WideInterval ca0sq = wide_interval_dot2(ar, ca1, t, ca1, t);
+  WideInterval x1 = wide_interval_mul(ar, ca1, iv->cb1);
+  WideInterval rad = wide_interval_dot2(ar, x1,
+    wide_interval_sub(ar, iv->sb1, iv->sb2), x1,
+    wide_interval_add(ar, iv->sb1, iv->sb2));
+  if (wide_sign(rad.lo) < 0 || ! wide_interval_sqrt(ar, rad, L, K, &r) ||
+      ! wide_interval_atan2_signed(ar, iv->sb1, x1, L, K, &sig1) ||
+      ! wide_interval_atan2_signed(ar, iv->sb2, r, L, K, &sig2) ||
+      ! wide_interval_sincos_rad(ar, sig1, L, K, &ss1, &cs1) ||
+      ! wide_interval_sincos_rad(ar, sig2, L, K, &ss2, &cs2) ||
+      ! wide_interval_atan2_signed(ar, wide_interval_mul(ar, sa0, ss1), cs1,
+        L, K, &om1) ||
+      ! wide_interval_atan2_signed(ar, wide_interval_mul(ar, sa0, ss2), cs2,
+        L, K, &om2))
+    return false;
+  WideInterval k2 = wide_interval_mul(ar, w->ep2, ca0sq);
+  WideInterval d1, d3;
+  if (! spheroid_wide_integrals(w, k2, sig1, sig2, ss1, cs1, ss2, cs2, &d1,
+      &d3))
+    return false;
   *F = wide_interval_sub(ar, wide_interval_sub(ar, wide_interval_sub(ar,
     om2, om1), wide_interval_mul(ar, w->f, wide_interval_mul(ar, sa0, d3))),
     iv->lam12);
@@ -3678,21 +3824,28 @@ wide_interval_within_side(WideInterval s, const DyadicWide *d)
 /**
  * @brief Return true where the geodesic distance of the canonical inverse
  * problem is enclosed, set in @p s
- * @details The twin of #spheroid_inverse_solve without the bracket: the
- * secant from the azimuth @p start, each step taken on exact values from the
- * middles of the computed ones, the distance enclosed at the azimuth of
- * least |F| read. The search stops where that enclosure lies clear of
+ * @details The twin of #spheroid_inverse_solve: the secant from the azimuth
+ * pi / 2 - @p off and the one @p step past it (#spheroid_start_offset), each
+ * step taken on exact values from the middles of the computed ones, the
+ * distance enclosed at the azimuth of least |F| read. As F increases with the
+ * azimuth, a step that leaves the azimuths between which F changes sign goes
+ * to their middle. The search stops where that enclosure lies clear of
  * @p d, which decides the question, or where F holds 0, past which the steps
  * follow the rounding of F
  */
 static bool
 spheroid_wide_distance(const SpheroidWide *w, const SpheroidWideInverse *iv,
-  double start, const DyadicWide *d, WideInterval *s)
+  double off, double step, const DyadicWide *d, WideInterval *s)
 {
   DyadicWideArena *ar = w->ar;
   int L = w->L, K = w->K;
-  const DyadicWide *x0 = dyadic_wide_of_double(ar, start);
-  const DyadicWide *x1 = dyadic_wide_of_double(ar, start + 1e-12);
+  const DyadicWide *x0 = dyadic_wide_sub(ar, dyadic_wide_add(ar,
+    dyadic_wide_of_double(ar, M_PI_2), dyadic_wide_of_double(ar, PI_2_LOW)),
+    dyadic_wide_of_double(ar, off));
+  const DyadicWide *x1 = dyadic_wide_add(ar, x0,
+    dyadic_wide_of_double(ar, step));
+  /* Azimuths at which F is certainly negative and certainly positive */
+  const DyadicWide *lo = NULL, *hi = NULL;
   WideInterval F0, F1, S0, S1;
   if (! spheroid_wide_eval(w, iv, x0, &F0, &S0) ||
       ! spheroid_wide_eval(w, iv, x1, &F1, &S1))
@@ -3709,11 +3862,20 @@ spheroid_wide_distance(const SpheroidWide *w, const SpheroidWideInverse *iv,
       s12 = S0;
     }
   }
-  for (int it = 0; it < 16; it++)
+  if (wide_interval_sign(F0) == -1)
+    lo = x0;
+  else if (wide_interval_sign(F0) == 1)
+    hi = x0;
+  for (int it = 0; it < SPHEROID_SEARCH_STEPS; it++)
   {
     spheroid_wide_enclose(w, iv, F, s12, s);
+    if (wide_interval_sign(F1) == -1 && (! lo || dyadic_wide_cmp(x1, lo) > 0))
+      lo = x1;
+    else if (wide_interval_sign(F1) == 1 &&
+        (! hi || dyadic_wide_cmp(x1, hi) < 0))
+      hi = x1;
     if (wide_interval_sign(F1) == 2 ||
-        wide_interval_within_side(*s, d) != 2)
+        (d && wide_interval_within_side(*s, d) != 2))
       break;
     const DyadicWide *m0 = wide_interval_mid(ar, F0);
     DyadicWide *m1 = wide_interval_mid(ar, F1);
@@ -3725,6 +3887,11 @@ spheroid_wide_distance(const SpheroidWide *w, const SpheroidWideInverse *iv,
           wide_interval_point(m1), dx), dF, L, K, &q))
       break;
     const DyadicWide *nx = dyadic_wide_sub(ar, x1, wide_interval_mid(ar, q));
+    if (lo && hi && (dyadic_wide_cmp(nx, lo) <= 0 ||
+        dyadic_wide_cmp(nx, hi) >= 0))
+    {
+      nx = dyadic_wide_mid(ar, lo, hi);
+    }
     if (dyadic_wide_cmp(nx, x1) == 0)
       break;
     x0 = x1; F0 = F1;
@@ -3745,11 +3912,13 @@ spheroid_wide_distance(const SpheroidWide *w, const SpheroidWideInverse *iv,
 
 /**
  * @brief Return true where an end of a geodesic is set on intervals from its
- * scaled position, as #spheroid_end sets one on bounded doubles
+ * scaled position, as #spheroid_end sets one on bounded doubles, with in
+ * @p pole whether it is not told from a pole
  */
 static bool
 spheroid_wide_end(const SpheroidWide *w, const WideInterval *N,
-  WideInterval sc, WideInterval *P, WideInterval *sb, WideInterval *cb)
+  WideInterval sc, WideInterval *P, WideInterval *sb, WideInterval *cb,
+  bool *pole)
 {
   DyadicWideArena *ar = w->ar;
   int L = w->L, K = w->K;
@@ -3758,15 +3927,16 @@ spheroid_wide_end(const SpheroidWide *w, const WideInterval *N,
       return false;
   WideInterval rho, W;
   WideInterval one = wide_interval_of_int64(ar, 1);
+  *pole = false;
   if (! wide_interval_sqrt(ar, wide_interval_dot2(ar, P[0], P[1], P[0], P[1]),
         L, K, &rho) ||
       ! wide_interval_sqrt(ar, wide_interval_sub(ar, one, wide_interval_mul(ar,
         w->e2, wide_interval_mul(ar, P[2], P[2]))), L, K, &W) ||
-      wide_sign(rho.lo) <= 0 ||
       ! wide_interval_div(ar, wide_interval_mul(ar, w->omf, P[2]), W, L, K,
         sb) ||
       ! wide_interval_div(ar, rho, W, L, K, cb))
     return false;
+  *pole = wide_sign(rho.lo) <= 0;
   return true;
 }
 
@@ -3804,46 +3974,155 @@ spheroid_wide_lam(DyadicWideArena *ar, const WideInterval *P0,
   return true;
 }
 
+/**
+ * @brief Return true where the geodesic distance of two positions of which one
+ * at least is not told from a pole is enclosed, set in @p s
+ * @details A pole is joined to every position by a meridian, whose length is
+ * b |I1(beta2) - I1(beta1)| for k^2 = e'^2, beta = +-pi / 2 at the pole. A
+ * position at the sine rho from the axis is within pi / 2 Rhi rho of the
+ * pole, Rhi = a^2 / b, by which the length is widened: rho vanishes with the
+ * precision at a pole
+ */
+static bool
+spheroid_wide_polar(const SpheroidWide *w, WideInterval P[2][3],
+  const WideInterval *sb, const WideInterval *cb, const bool *pole,
+  WideInterval *s)
+{
+  DyadicWideArena *ar = w->ar;
+  int L = w->L, K = w->K;
+  WideInterval be[2], sn[2], cs[2], d1, d3, Rhi;
+  WideInterval off = wide_interval_of_int64(ar, 0);
+  if (! wide_interval_div(ar, wide_interval_mul(ar, w->a, w->a), w->b, L, K,
+        &Rhi))
+    return false;
+  for (int k = 0; k < 2; k++)
+  {
+    if (! pole[k])
+    {
+      if (! wide_interval_atan2_signed(ar, sb[k], cb[k], L, K, &be[k]) ||
+          ! wide_interval_sincos_rad(ar, be[k], L, K, &sn[k], &cs[k]))
+        return false;
+      continue;
+    }
+    int side = wide_interval_sign(P[k][2]);
+    if (side == 2)
+      return false;
+    /* pi / 2 at the scale 2^-K is pi at the scale 2^-(K - 1) */
+    be[k] = wide_interval_pi(ar, L, K - 1, K);
+    if (side < 0)
+      be[k] = wide_interval_neg(ar, be[k]);
+    sn[k] = wide_interval_of_int64(ar, side);
+    cs[k] = wide_interval_of_int64(ar, 0);
+    /* rho <= |x| + |y|, and pi / 2 < 2 */
+    for (int i = 0; i < 2; i++)
+      off = wide_interval_add(ar, off, wide_interval_point(
+        wide_interval_absmax(ar, P[k][i])));
+  }
+  if (! spheroid_wide_integrals(w, w->ep2, be[0], be[1], sn[0], cs[0], sn[1],
+        cs[1], &d1, &d3))
+    return false;
+  d1 = wide_interval_mul(ar, w->b, d1);
+  off = wide_interval_mul(ar, wide_interval_mul(ar, wide_interval_of_int64(ar,
+    2), Rhi), off);
+  int side = wide_interval_sign(d1);
+  if (side == 2)
+  {
+    s->lo = dyadic_wide_of_int64(ar, 0);
+    s->hi = dyadic_wide_add(ar, wide_interval_absmax(ar, d1), off.hi);
+    return true;
+  }
+  if (side < 0)
+    d1 = wide_interval_neg(ar, d1);
+  s->lo = dyadic_wide_sub(ar, d1.lo, off.hi);
+  s->hi = dyadic_wide_add(ar, d1.hi, off.hi);
+  return true;
+}
+
+/* The width of an enclosed distance, relative to it, below which it is given as
+ * the distance (#geog_spheroid_distance_at) */
+#define SPHEROID_DISTANCE_WIDTH 0x1p-70
+/* The bits its precision is raised to */
+#define SPHEROID_DISTANCE_BITS 1024
+
 /* The problem #geog_spheroid_dwithin_at_wide decides at each precision */
 typedef struct
 {
   const POINT2D *ends[2][2];  /**< Ends of the two segments */
-  uint64 un, uD;              /**< Microsecond and duration */
-  double dist, a, b, start;   /**< Distance, semi-axes, start of the azimuth */
+  uint64 un[2], uD[2];        /**< Microsecond and duration of each */
+  double dist, slack, a, b, start;   /**< Distance, what is added to it,
+                                          semi-axes, start of the azimuth */
   bool equator;               /**< True where every end is on the equator */
+  DDBound *result;            /**< The distance where it is asked for and not
+                                   its side, else NULL */
 } SpheroidWideArgs;
 
-/* The decision of #geog_spheroid_dwithin_at_wide at the scale 2^-K */
+/* An enclosed distance as a bounded pair of doubles, 2 where its width is not
+ * below #SPHEROID_DISTANCE_WIDTH of it */
+static int
+spheroid_wide_result(WideInterval s, DDBound *r)
+{
+  if (! ddb_of_wide_range(s.lo, s.hi, r))
+    return 2;
+  return (r->e <= SPHEROID_DISTANCE_WIDTH * fabs(r->hi)) ? 1 : 2;
+}
+
+/* The decision of #geog_spheroid_dwithin_at_wide, or the distance of
+ * #geog_spheroid_distance_at, at the scale 2^-K */
 static int
 spheroid_wide_at(DyadicWideArena *ar, int L, int K, const void *arg)
 {
   const SpheroidWideArgs *x = arg;
   int result = 2;
   SpheroidWide w;
+  const DyadicWide *lim = dyadic_wide_add(ar,
+    dyadic_wide_of_double(ar, x->dist), dyadic_wide_of_double(ar, x->slack));
   WideInterval N[2][3], sc[2], P[2][3], sb[2], cb[2], s, lam;
+  bool pole[2] = { false, false };
   bool ok = spheroid_wide_set(&w, ar, x->a, x->b, L, K);
   for (int k = 0; k < 2 && ok; k++)
-    ok = wide_interval_geogsegm(ar, x->ends[k][0], x->ends[k][1], x->un, x->uD, L, K,
-        N[k], &sc[k]) &&
-      spheroid_wide_end(&w, N[k], sc[k], P[k], &sb[k], &cb[k]);
-  /* The canonical form of #spheroid_distance_bounded */
+    ok = wide_interval_geogsegm(ar, x->ends[k][0], x->ends[k][1], x->un[k],
+        x->uD[k], L, K, N[k], &sc[k]) &&
+      spheroid_wide_end(&w, N[k], sc[k], P[k], &sb[k], &cb[k], &pole[k]);
+  /* The canonical form of #spheroid_distance_bounded, the latitudes compared
+   * past the doubles, which do not tell those of positions close together */
   int i0 = 0, i1 = 1;
-  if (ok && fabs(dyadic_wide_approx(wide_interval_mid(ar, sb[0]))) <
-      fabs(dyadic_wide_approx(wide_interval_mid(ar, sb[1]))))
+  if (ok && dyadic_wide_cmp(wide_interval_absmax(ar, sb[0]),
+      wide_interval_absmax(ar, sb[1])) < 0)
   {
     i0 = 1;
     i1 = 0;
   }
-  ok = ok && spheroid_wide_lam(ar, P[i0], P[i1], L, K, &lam);
-  if (ok && x->equator)
+  bool polar = pole[0] || pole[1];
+  ok = ok && (polar || spheroid_wide_lam(ar, P[i0], P[i1], L, K, &lam));
+  if (ok && polar)
+    ok = spheroid_wide_polar(&w, P, sb, cb, pole, &s);
+  else if (ok && (x->equator || (wide_sign(sb[i0].lo) <= 0 &&
+      wide_sign(sb[i0].hi) >= 0)))
   {
-    /* The equator joins them up to a longitude difference of (1 - f) pi,
-     * where s = a lambda12 */
-    WideInterval lim = wide_interval_mul(ar, w.omf,
+    /* The equator joins two of its positions up to a longitude difference of
+     * (1 - f) pi, where s = a lambda12. A position not told from it is within
+     * pi / 2 Rhi |z| of the one of its longitude, Rhi = a^2 / b, by which the
+     * length is widened: z vanishes with the precision on the equator */
+    WideInterval half = wide_interval_mul(ar, w.omf,
       wide_interval_pi(ar, L, K, K));
-    ok = dyadic_wide_cmp(lam.hi, lim.lo) < 0;
+    ok = dyadic_wide_cmp(lam.hi, half.lo) < 0;
     if (ok)
       s = wide_interval_mul(ar, w.a, lam);
+    WideInterval Rhi;
+    if (ok && ! x->equator)
+    {
+      ok = wide_interval_div(ar, wide_interval_mul(ar, w.a, w.a), w.b, L, K,
+        &Rhi);
+      if (ok)
+      {
+        WideInterval off = wide_interval_mul(ar, wide_interval_mul(ar,
+          wide_interval_of_int64(ar, 2), Rhi), wide_interval_add(ar,
+          wide_interval_point(wide_interval_absmax(ar, P[0][2])),
+          wide_interval_point(wide_interval_absmax(ar, P[1][2]))));
+        s.lo = dyadic_wide_sub(ar, s.lo, off.hi);
+        s.hi = dyadic_wide_add(ar, s.hi, off.hi);
+      }
+    }
   }
   else if (ok)
   {
@@ -3858,20 +4137,24 @@ spheroid_wide_at(DyadicWideArena *ar, int L, int K, const void *arg)
     {
       /* The start of #spheroid_inverse_solve, or the azimuth on the
        * sphere of the reduced latitudes */
-      double x0 = spheroid_search_start(x->start,
+      double step, off = spheroid_start_offset(x->start,
         dyadic_wide_approx(wide_interval_mid(ar, iv.sb1)),
         dyadic_wide_approx(wide_interval_mid(ar, iv.cb1)),
         dyadic_wide_approx(wide_interval_mid(ar, iv.sb2)),
         dyadic_wide_approx(wide_interval_mid(ar, iv.cb2)),
-        dyadic_wide_approx(wide_interval_mid(ar, lam)));
-      ok = spheroid_wide_distance(&w, &iv, x0,
-        dyadic_wide_of_double(ar, x->dist), &s);
+        dyadic_wide_approx(wide_interval_mid(ar, lam)),
+        dyadic_wide_approx(wide_interval_mid(ar, wide_interval_sub(ar,
+          wide_interval_mul(ar, iv.cb1, iv.sb2),
+          wide_interval_mul(ar, iv.sb1, iv.cb2)))), &step);
+      ok = spheroid_wide_distance(&w, &iv, off, step,
+        x->result ? NULL : lim, &s);
     }
   }
+  if (ok && x->result)
+    return spheroid_wide_result(s, x->result);
   if (ok)
   {
-    int side = wide_interval_within_side(s,
-      dyadic_wide_of_double(ar, x->dist));
+    int side = wide_interval_within_side(s, lim);
     if (side != 2)
       result = side;
   }
@@ -3891,8 +4174,12 @@ spheroid_wide_at(DyadicWideArena *ar, int L, int K, const void *arg)
  * @param[in] b0,b1 Ends of the second segment
  * @param[in] dist Distance in metres, positive
  * @param[in] a,b Semi-axes of the ellipsoid
- * @param[in] D Duration of the segment in microseconds, below 2^52
+ * @param[in] D Duration of the segment in microseconds, below 2^62
  * @param[in] n Microsecond from the start of the segment
+ * @param[in] D1,n1 Those of the second segment, read at the fraction n1 / D1,
+ * D1 below 2^62: @p D and @p n for two segments of one motion, the fraction
+ * of the point read of an edge
+ * @param[in] slack What is added to the distance, exactly
  * @param[in] start Estimate in [0, pi] of the azimuth of the canonical
  * problem, which only starts its search; outside it, as -1, the search
  * starts from the azimuth on the sphere of the reduced latitudes
@@ -3900,11 +4187,12 @@ spheroid_wide_at(DyadicWideArena *ar, int L, int K, const void *arg)
 int
 geog_spheroid_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double a, double b,
-  int64 D, int64 n, double start)
+  int64 D, int64 n, int64 D1, int64 n1, double slack, double start)
 {
   assert(D > 0); assert(0 <= n && n <= D); assert(dist > 0.0);
-  SpheroidWideArgs x = { { { a0, a1 }, { b0, b1 } }, (uint64) n, (uint64) D,
-    dist, a, b, start, geog_ends_on_equator(a0, a1, b0, b1) };
+  SpheroidWideArgs x = { { { a0, a1 }, { b0, b1 } },
+    { (uint64) n, (uint64) n1 }, { (uint64) D, (uint64) D1 }, dist, slack, a, b,
+    start, geog_ends_on_equator(a0, a1, b0, b1), NULL };
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   /* The bounded doubles leave a microsecond open within about 3e-7 m of the
@@ -3925,6 +4213,10 @@ geog_spheroid_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
  * lies far below the bound of a pair of doubles */
 #define SPHEROID_DD_SERIES 20
 
+/** Sine from the axis below which the middle tier reads a position as a pole,
+ * the distance widened by at most 2 Rhi times it, below 1e-17 m */
+#define SPHEROID_DD_POLE 1e-25
+
 /* The ellipsoid and the series of the middle tier, as #SpheroidWide holds
  * them on intervals */
 typedef struct
@@ -3941,11 +4233,33 @@ typedef struct
 } SpheroidDDInverse;
 
 /* The radians of atan2(y, x) of two bounded pairs, false where the signs it
- * reads are not certain (#ddb_atan2_degrees_bound) */
+ * reads are not certain (#ddb_atan2_degrees_bound); where the bound of y holds
+ * 0 and x > 0, as at a position on the equator, it is at most |y| / x, and
+ * where the bound of x holds 0, as for two positions a quarter turn apart, it
+ * is within |x| / |y| of pi / 2, with the sign of y */
 static bool
 spheroid_dd_atan2(DDBound y, DDBound x, DDBound *r)
 {
   DDBound deg, pi = ddb_pi();
+  if (ddb_sign(y) == 0 && ddb_sign(x) > 0)
+  {
+    double least = ddb_low(x);
+    if (! (least > 0.0))
+      return false;
+    *r = ddb_of_double(0.0);
+    r->e = ddb_mag_up(y) / least * DDB_UP * DDB_UP + DBL_MIN;
+    return true;
+  }
+  if (ddb_sign(x) == 0 && ddb_sign(y) != 0)
+  {
+    double least = ddb_low(ddb_abs(y));
+    if (! (least > 0.0))
+      return false;
+    *r = ddb_mul(ddb_of_double(0.5 * ddb_sign(y)), pi);
+    r->e = (r->e + ddb_mag_up(x) / least * DDB_UP * DDB_UP + DBL_MIN) *
+      DDB_UP;
+    return true;
+  }
   if (! ddb_atan2_degrees_bound(y, x, &deg))
     return false;
   *r = ddb_mul(deg, ddb_div_int(pi, 180));
@@ -4164,14 +4478,19 @@ spheroid_dd_enclose(const SpheroidDD *w, const SpheroidDDInverse *iv,
 
 /**
  * @brief Return true where the geodesic distance of the canonical inverse
- * problem is enclosed, set in @p s, as #spheroid_wide_distance encloses it
+ * problem is enclosed, set in @p s, as #spheroid_wide_distance encloses it,
+ * the search going on to the end where @p d is NULL
  */
 static bool
 spheroid_dd_distance(const SpheroidDD *w, const SpheroidDDInverse *iv,
-  double start, DDBound d, DDBound *s)
+  double off, double step, const DDBound *d, DDBound *s)
 {
-  DDBound x0 = ddb_of_double(start), x1 = ddb_of_double(start +
-    1e-12), F0, F1, S0, S1;
+  DDBound x0 = ddb_mid(ddb_sub(ddb_add(ddb_of_double(M_PI_2),
+    ddb_of_double(PI_2_LOW)), ddb_of_double(off)));
+  DDBound x1 = ddb_mid(ddb_add(x0, ddb_of_double(step))), F0, F1, S0, S1;
+  /* The azimuths between which F changes sign (#spheroid_wide_distance) */
+  DDBound lo = x0, hi = x0;
+  bool haslo = false, hashi = false;
   if (! spheroid_dd_eval(w, iv, x0, &F0, &S0) ||
       ! spheroid_dd_eval(w, iv, x1, &F1, &S1))
     return false;
@@ -4184,10 +4503,24 @@ spheroid_dd_distance(const SpheroidDD *w, const SpheroidDDInverse *iv,
     F = F0;
     s12 = S0;
   }
-  for (int it = 0; it < 16; it++)
+  if (ddb_sign(F0) < 0)
+    haslo = true;
+  else if (ddb_sign(F0) > 0)
+    hashi = true;
+  for (int it = 0; it < SPHEROID_SEARCH_STEPS; it++)
   {
     *s = spheroid_dd_enclose(w, iv, F, s12);
-    if (ddb_sign(F1) == 0 || ddb_within_side(*s, d) != 2)
+    if (ddb_sign(F1) < 0 && (! haslo || ddb_sign(ddb_sub(x1, lo)) > 0))
+    {
+      lo = x1;
+      haslo = true;
+    }
+    else if (ddb_sign(F1) > 0 && (! hashi || ddb_sign(ddb_sub(x1, hi)) < 0))
+    {
+      hi = x1;
+      hashi = true;
+    }
+    if (ddb_sign(F1) == 0 || (d && ddb_within_side(*s, *d) != 2))
       break;
     DDBound dF = ddb_sub(ddb_mid(F1), ddb_mid(F0));
     DDBound dx = ddb_sub(x1, x0), q;
@@ -4197,6 +4530,9 @@ spheroid_dd_distance(const SpheroidDD *w, const SpheroidDDInverse *iv,
         ddb_div(num, dF, &q)))
       break;
     DDBound nx = ddb_mid(ddb_sub(x1, ddb_mid(q)));
+    if (haslo && hashi && (ddb_sign(ddb_sub(nx, lo)) <= 0 ||
+        ddb_sign(ddb_sub(nx, hi)) >= 0))
+      nx = ddb_mid(ddb_mul(ddb_of_double(0.5), ddb_add(lo, hi)));
     if (nx.hi == x1.hi && nx.lo == x1.lo)
       break;
     x0 = x1;
@@ -4216,6 +4552,148 @@ spheroid_dd_distance(const SpheroidDD *w, const SpheroidDDInverse *iv,
 }
 
 /**
+ * @brief Return true where the geodesic distance of two geography point
+ * segments, each at its own fraction, is enclosed on bounded pairs of doubles,
+ * set in @p r (#geog_spheroid_dwithin_at_dd); where @p d is not NULL, only as
+ * closely as tells it from @p d
+ */
+static bool
+spheroid_dd_distance_at(const POINT2D *a0, const POINT2D *a1,
+  const POINT2D *b0, const POINT2D *b1, double a, double b, int64 D, int64 n,
+  int64 D1, int64 n1, double start, const DDBound *d, DDBound *r)
+{
+  const bool equator = geog_ends_on_equator(a0, a1, b0, b1);
+  const bool meridian = (a0->x == a1->x && a1->x == b0->x &&
+    b0->x == b1->x);
+  const POINT2D *ends[2][2] = { { a0, a1 }, { b0, b1 } };
+  SpheroidDD w;
+  bool pole[2];
+  DDBound N[2][3], sc[2], P[2][3], sb[2], cb[2], lam, s;
+  if (! spheroid_dd_set(&w, a, b))
+    return false;
+  for (int k = 0; k < 2; k++)
+    if (! spheroid_dd_geogsegm(ends[k][0], ends[k][1], k ? n1 : n, k ? D1 : D,
+          N[k], &sc[k]) ||
+        ! spheroid_dd_position(N[k], sc[k], P[k]))
+      return false;
+    else
+    {
+      pole[k] = ddb_mag_up(P[k][0]) + ddb_mag_up(P[k][1]) < SPHEROID_DD_POLE &&
+        ddb_sign(P[k][2]) != 0;
+      if (! pole[k] &&
+          ! spheroid_dd_end(&w, N[k], sc[k], P[k], &sb[k], &cb[k]))
+        return false;
+    }
+  /* Two positions on one meridian are joined by it, alpha0 = 0 and
+   * sigma = beta, so that s = b |I1(beta2) - I1(beta1)| with k^2 = e'^2, as a
+   * pole is to every position (#spheroid_wide_polar) */
+  if (meridian || pole[0] || pole[1])
+  {
+    DDBound be[2], sn[2], cs[2], d1, d3;
+    double off = 0.0;
+    for (int k = 0; k < 2; k++)
+      if (pole[k])
+      {
+        int side = ddb_sign(P[k][2]);
+        be[k] = ddb_mul(ddb_of_double(0.5 * side), ddb_pi());
+        sn[k] = ddb_of_double(side);
+        cs[k] = ddb_of_double(0.0);
+        off += ddb_mag_up(P[k][0]) + ddb_mag_up(P[k][1]);
+      }
+      else if (! spheroid_dd_atan2(sb[k], cb[k], &be[k]) ||
+          ! ddb_sincos(be[k], &sn[k], &cs[k]))
+        return false;
+    if (! spheroid_dd_integrals(&w, w.ep2, be[0], be[1], sn[0], cs[0],
+        sn[1], cs[1], &d1, &d3))
+      return false;
+    s = ddb_abs(ddb_mul(w.b, d1));
+    s.e = (s.e + 2.0 * (a * a / b) * off) * DDB_UP * DDB_UP;
+    *r = s;
+    return true;
+  }
+  /* The canonical form of #spheroid_distance_bounded, as #spheroid_wide_at
+   * reads it */
+  int i0 = 0, i1 = 1;
+  if (ddb_sub(ddb_abs(sb[0]), ddb_abs(sb[1])).hi < 0.0)
+  {
+    i0 = 1;
+    i1 = 0;
+  }
+  /* The angle of the horizontal parts, as #spheroid_wide_lam reads it */
+  const DDBound zero = ddb_of_double(0.0);
+  DDBound h0[3] = { P[i0][0], P[i0][1], zero }, h1[3] = { P[i1][0], P[i1][1],
+    zero }, X[3];
+  ddb_cross3(h0, h1, X);
+  DDBound cr = X[2], dt = ddb_dot3(h0, h1);
+  if (ddb_sign(cr) == 0 || ! spheroid_dd_atan2(ddb_abs(cr), dt, &lam))
+    return false;
+  /* Two positions on the equator are joined by it up to a longitude
+   * difference of (1 - f) pi, where s = a lambda12, widened where they are
+   * only not told from it (#spheroid_wide_at) */
+  if (equator || ddb_sign(sb[i0]) == 0)
+  {
+    DDBound pi = ddb_pi();
+    DDBound lim = ddb_mul(w.omf, pi);
+    if (ddb_within_side(ddb_abs(lam), lim) != 1)
+      return false;
+    s = ddb_mul(w.a, lam);
+    if (! equator)
+      s.e = (s.e + 2.0 * (a * a / b) * (ddb_mag_up(P[0][2]) +
+        ddb_mag_up(P[1][2]))) * DDB_UP * DDB_UP;
+    *r = s;
+    return true;
+  }
+  SpheroidDDInverse iv = { sb[i0], cb[i0], sb[i1], cb[i1], lam };
+  if (ddb_sign(iv.sb1) > 0)
+  {
+    iv.sb1 = ddb_neg(iv.sb1);
+    iv.sb2 = ddb_neg(iv.sb2);
+  }
+  if (ddb_sign(iv.sb1) >= 0)
+    return false;
+  /* The start of #spheroid_inverse_solve, or the azimuth on the sphere of
+   * the reduced latitudes */
+  double step, off = spheroid_start_offset(start, iv.sb1.hi, iv.cb1.hi,
+    iv.sb2.hi, iv.cb2.hi, lam.hi, ddb_sub(ddb_mul(iv.cb1, iv.sb2),
+    ddb_mul(iv.sb1, iv.cb2)).hi, &step);
+  if (! spheroid_dd_distance(&w, &iv, off, step, d, &s))
+    return false;
+  *r = s;
+  return true;
+}
+
+/**
+ * @brief Return true where the geodesic distance of two geography point
+ * segments, each at its own fraction, is enclosed, set in @p s, within
+ * #SPHEROID_DISTANCE_WIDTH of it where @p wide is true
+ * @details It is read on bounded pairs of doubles as
+ * #geog_spheroid_dwithin_at_dd reads it. A short geodesic that turns next to
+ * its end leaves half their digits, in a square root: where @p wide is true it
+ * is then read as #geog_spheroid_dwithin_at_wide reads it
+ */
+bool
+geog_spheroid_distance_at(const POINT2D *a0, const POINT2D *a1,
+  const POINT2D *b0, const POINT2D *b1, double a, double b, int64 D, int64 n,
+  int64 D1, int64 n1, bool wide, DDBound *s)
+{
+  assert(D > 0); assert(0 <= n && n <= D);
+  assert(D1 > 0); assert(0 <= n1 && n1 <= D1);
+  bool found = spheroid_dd_distance_at(a0, a1, b0, b1, a, b, D, n, D1, n1,
+    -1.0, NULL, s);
+  if (! wide || (found && s->e <= SPHEROID_DISTANCE_WIDTH * fabs(s->hi)))
+    return found;
+  SpheroidWideArgs x = { { { a0, a1 }, { b0, b1 } },
+    { (uint64) n, (uint64) n1 }, { (uint64) D, (uint64) D1 }, 0.0, 0.0, a, b,
+    -1.0, geog_ends_on_equator(a0, a1, b0, b1), s };
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  int result = wide_sign_raised_from(ar, spheroid_wide_at, &x,
+    ANGLE_FIRST_BITS, SPHEROID_DISTANCE_BITS, 2);
+  dyadic_wide_arena_free(ar);
+  return result == 1;
+}
+
+/**
  * @brief Return 1 or 0 where two geography point segments are within a
  * distance on the spheroid at the microsecond @p n of a segment of @p D
  * microseconds, or not, 2 where bounded pairs of doubles do not decide it
@@ -4232,8 +4710,12 @@ spheroid_dd_distance(const SpheroidDD *w, const SpheroidDDInverse *iv,
  * @param[in] b0,b1 Ends of the second segment
  * @param[in] dist Distance in metres, positive
  * @param[in] a,b Semi-axes of the ellipsoid
- * @param[in] D Duration of the segment in microseconds, below 2^52
+ * @param[in] D Duration of the segment in microseconds, below 2^62
  * @param[in] n Microsecond from the start of the segment
+ * @param[in] D1,n1 Those of the second segment, read at the fraction n1 / D1,
+ * D1 below 2^62: @p D and @p n for two segments of one motion, the fraction
+ * of the point read of an edge
+ * @param[in] slack What is added to the distance, exactly
  * @param[in] start Estimate in [0, pi] of the azimuth of the canonical
  * problem, which only starts its search; outside it, as -1, the search
  * starts from the azimuth on the sphere of the reduced latitudes
@@ -4241,74 +4723,12 @@ spheroid_dd_distance(const SpheroidDD *w, const SpheroidDDInverse *iv,
 int
 geog_spheroid_dwithin_at_dd(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double a, double b,
-  int64 D, int64 n, double start)
+  int64 D, int64 n, int64 D1, int64 n1, double slack, double start)
 {
   assert(D > 0); assert(0 <= n && n <= D); assert(dist > 0.0);
-  const bool equator = geog_ends_on_equator(a0, a1, b0, b1);
-  const bool meridian = (a0->x == a1->x && a1->x == b0->x &&
-    b0->x == b1->x);
-  const POINT2D *ends[2][2] = { { a0, a1 }, { b0, b1 } };
-  SpheroidDD w;
-  DDBound N[2][3], sc[2], P[2][3], sb[2], cb[2], lam, s;
-  if (! spheroid_dd_set(&w, a, b))
-    return 2;
-  for (int k = 0; k < 2; k++)
-    if (! spheroid_dd_geogsegm(ends[k][0], ends[k][1], n, D, N[k], &sc[k]) ||
-        ! spheroid_dd_end(&w, N[k], sc[k], P[k], &sb[k], &cb[k]))
-      return 2;
-  DDBound d = ddb_of_double(dist);
-  /* Two positions on one meridian are joined by it, alpha0 = 0 and
-   * sigma = beta, so that s = b |I1(beta2) - I1(beta1)| with k^2 = e'^2 */
-  if (meridian)
-  {
-    DDBound be[2], sn[2], cs[2], d1, d3;
-    for (int k = 0; k < 2; k++)
-      if (! spheroid_dd_atan2(sb[k], cb[k], &be[k]) ||
-          ! ddb_sincos(be[k], &sn[k], &cs[k]))
-        return 2;
-    if (! spheroid_dd_integrals(&w, w.ep2, be[0], be[1], sn[0], cs[0],
-        sn[1], cs[1], &d1, &d3))
-      return 2;
-    return ddb_within_side(ddb_abs(ddb_mul(w.b, d1)), d);
-  }
-  /* The canonical form of #spheroid_distance_bounded */
-  int i0 = 0, i1 = 1;
-  if (fabs(sb[0].hi) < fabs(sb[1].hi))
-  {
-    i0 = 1;
-    i1 = 0;
-  }
-  /* The angle of the horizontal parts, as #spheroid_wide_lam reads it */
-  const DDBound zero = ddb_of_double(0.0);
-  DDBound h0[3] = { P[i0][0], P[i0][1], zero }, h1[3] = { P[i1][0], P[i1][1],
-    zero }, X[3];
-  ddb_cross3(h0, h1, X);
-  DDBound cr = X[2], dt = ddb_dot3(h0, h1);
-  if (ddb_sign(cr) == 0 || ! spheroid_dd_atan2(ddb_abs(cr), dt, &lam))
-    return 2;
-  /* Two positions on the equator are joined by it up to a longitude
-   * difference of (1 - f) pi, where s = a lambda12 */
-  if (equator)
-  {
-    DDBound pi = ddb_pi();
-    DDBound lim = ddb_mul(w.omf, pi);
-    if (ddb_within_side(ddb_abs(lam), lim) != 1)
-      return 2;
-    return ddb_within_side(ddb_mul(w.a, lam), d);
-  }
-  SpheroidDDInverse iv = { sb[i0], cb[i0], sb[i1], cb[i1], lam };
-  if (ddb_sign(iv.sb1) > 0)
-  {
-    iv.sb1 = ddb_neg(iv.sb1);
-    iv.sb2 = ddb_neg(iv.sb2);
-  }
-  if (ddb_sign(iv.sb1) >= 0)
-    return 2;
-  /* The start of #spheroid_inverse_solve, or the azimuth on the sphere of
-   * the reduced latitudes */
-  double x0 = spheroid_search_start(start, iv.sb1.hi, iv.cb1.hi, iv.sb2.hi,
-    iv.cb2.hi, lam.hi);
-  if (! spheroid_dd_distance(&w, &iv, x0, d, &s))
+  DDBound d = ddb_add(ddb_of_double(dist), ddb_of_double(slack)), s;
+  if (! spheroid_dd_distance_at(a0, a1, b0, b1, a, b, D, n, D1, n1, start, &d,
+        &s))
     return 2;
   return ddb_within_side(s, d);
 }
@@ -4328,7 +4748,7 @@ geog_spheroid_dwithin_at_dd(const POINT2D *a0, const POINT2D *a1,
  * @param[in] b0,b1 Ends of the second segment
  * @param[in] dist Distance in metres, positive
  * @param[in] radius Radius of the sphere
- * @param[in] D Duration of the segment in microseconds, below 2^52
+ * @param[in] D Duration of the segment in microseconds, below 2^62
  * @param[in] n Microsecond from the start of the segment
  */
 int
@@ -4353,6 +4773,142 @@ geog_sphere_dwithin_at_dd(const POINT2D *a0, const POINT2D *a1,
     diff[i] = ddb_sub(U[0][i], U[1][i]);
   return ddb_within_side(ddb_dot3(diff, diff),
     ddb_scale(ddb_mul(sn, sn), 4.0));
+}
+
+/**
+ * @brief Return 1 or 0 where a sign of a geography point segment against an
+ * edge of a geography on the sphere holds at the microsecond @p n of a
+ * segment of @p D microseconds, or not, 2 where bounded pairs of doubles do
+ * not decide it
+ * @details The middle tier of #geog_motion_segm_dwithin_crossings_exact, on
+ * the positions of #geog_sphere_dwithin_at_dd. With N / s the position, A and
+ * B the unit vectors of the ends of the edge and X = A x B, the position lies
+ * within dist / radius of the great circle of the edge where a quarter turn
+ * is reached or (N . X)^2 is at most sin^2(dist / radius) s^2 |X|^2
+ * (#GEOG_EDGE_STRIP), and on the side of the edge of its start where
+ * N . (X x A) is positive (#GEOG_EDGE_START) and of its end where
+ * N . (B x X) is (#GEOG_EDGE_END); it lies on the left of the edge where
+ * N . X is (#GEOG_EDGE_LEFT)
+ * @param[in] p0,p1 Ends of the segment, longitude and latitude
+ * @param[in] a,b Ends of the edge, neither one position nor antipodal
+ * @param[in] dist Distance, positive, below pi times @p radius
+ * @param[in] radius Radius of the sphere
+ * @param[in] D Duration of the segment in microseconds, below 2^62
+ * @param[in] n Microsecond from the start of the segment
+ * @param[in] which Sign read
+ */
+int
+geog_segm_edge_sign_at_dd(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, double dist, double radius, int64 D,
+  int64 n, GeogEdgeSign which)
+{
+  assert(D > 0); assert(0 <= n && n <= D); assert(dist > 0.0);
+  DDBound N[3], sc, A[3], B[3], X[3], half, sn, cs;
+  if (! spheroid_dd_geogsegm(p0, p1, n, D, N, &sc) ||
+      ! spheroid_dd_unit(a, A) || ! spheroid_dd_unit(b, B))
+    return 2;
+  ddb_cross3(A, B, X);
+  if (which != GEOG_EDGE_STRIP)
+  {
+    DDBound M[3];
+    if (which == GEOG_EDGE_START)
+      ddb_cross3(X, A, M);
+    else if (which == GEOG_EDGE_END)
+      ddb_cross3(B, X, M);
+    int sign = ddb_sign(ddb_dot3(N, which == GEOG_EDGE_LEFT ? X : M));
+    return (sign > 0) ? 1 : ((sign < 0) ? 0 : 2);
+  }
+  if (! ddb_div(ddb_of_double(dist), ddb_of_double(2.0 * radius), &half) ||
+      ! ddb_sincos(half, &sn, &cs))
+    return 2;
+  /* cos(dist / radius) = cos^2 - sin^2 of its half */
+  int quarter = ddb_sign(ddb_sub(ddb_mul(cs, cs), ddb_mul(sn, sn)));
+  if (quarter <= 0)
+    return (quarter < 0) ? 1 : 2;
+  DDBound t = ddb_dot3(N, X);
+  DDBound lim = ddb_mul(ddb_mul(ddb_of_double(2.0), ddb_mul(sn, cs)), sc);
+  return ddb_within_side(ddb_mul(t, t),
+    ddb_mul(ddb_mul(lim, lim), ddb_dot3(X, X)));
+}
+
+/* The segment, the edge, the distance, the time and the sign
+ * #geog_segm_edge_sign_at_wide reads at each precision */
+typedef struct
+{
+  const POINT2D *p0, *p1, *a, *b;
+  double dist, radius;
+  int64 D, n;
+  GeogEdgeSign which;
+} GeogEdgeSignArgs;
+
+/* The sign of #geog_segm_edge_sign_at_wide at the scale 2^-K: 1 or 0, 2
+ * where it is undecided */
+static int
+geog_segm_edge_sign_at(DyadicWideArena *ar, int L, int K, const void *arg)
+{
+  const GeogEdgeSignArgs *x = arg;
+  WideInterval N[3], sc, A[3], B[3], X[3], sn, cs;
+  if (! wide_interval_geogsegm(ar, x->p0, x->p1, (uint64) x->n,
+      (uint64) x->D, L, K, N, &sc))
+    return 2;
+  wide_interval_unit(ar, x->a, L, K, A);
+  wide_interval_unit(ar, x->b, L, K, B);
+  wide_interval_cross3(ar, A, B, X);
+  int sign;
+  if (x->which != GEOG_EDGE_STRIP)
+  {
+    WideInterval M[3];
+    if (x->which == GEOG_EDGE_START)
+      wide_interval_cross3(ar, X, A, M);
+    else if (x->which == GEOG_EDGE_END)
+      wide_interval_cross3(ar, B, X, M);
+    sign = wide_interval_sign(wide_interval_dot3(ar, N,
+      x->which == GEOG_EDGE_LEFT ? X : M));
+    return (sign == 2) ? 2 : (sign > 0);
+  }
+  if (! wide_interval_sincos(ar, wide_interval_half_angle(ar, x->dist,
+      x->radius, L, K), L, K, &sn, &cs))
+    return 2;
+  sign = wide_interval_sign(wide_interval_sub(ar,
+    wide_interval_mul(ar, cs, cs), wide_interval_mul(ar, sn, sn)));
+  if (sign != 1)
+    return (sign == 2) ? 2 : 1;
+  WideInterval t = wide_interval_dot3(ar, N, X);
+  WideInterval lim = wide_interval_mul(ar, wide_interval_mul(ar, sn, cs), sc);
+  lim = wide_interval_add(ar, lim, lim);
+  sign = wide_interval_sign(wide_interval_sub(ar, wide_interval_mul(ar,
+    wide_interval_mul(ar, lim, lim), wide_interval_dot3(ar, X, X)),
+    wide_interval_mul(ar, t, t)));
+  return (sign == 2) ? 2 : (sign > 0);
+}
+
+/**
+ * @brief Return 1 or 0 where a sign of a geography point segment against an
+ * edge of a geography on the sphere holds at the microsecond @p n of a
+ * segment of @p D microseconds, or not, 2 where the precision does not decide
+ * it
+ * @details The precise tier of #geog_motion_segm_dwithin_crossings_exact: the
+ * signs of #geog_segm_edge_sign_at_dd on intervals of exact values, at a
+ * precision raised until the interval lies clear of 0, as
+ * #geog_motion_dwithin_at_wide raises it. The sine of a distance over the
+ * radius, a rational angle other than 0, is transcendental and the position
+ * algebraic, so that #GEOG_EDGE_STRIP is never at 0
+ * @param[in] p0,p1,a,b,dist,radius,D,n,which As for
+ * #geog_segm_edge_sign_at_dd
+ */
+int
+geog_segm_edge_sign_at_wide(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, double dist, double radius, int64 D,
+  int64 n, GeogEdgeSign which)
+{
+  assert(D > 0); assert(0 <= n && n <= D); assert(dist > 0.0);
+  GeogEdgeSignArgs x = { p0, p1, a, b, dist, radius, D, n, which };
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  int result = wide_sign_raised(ar, geog_segm_edge_sign_at, &x,
+    ANGLE_LAST_BITS, 2);
+  dyadic_wide_arena_free(ar);
+  return result;
 }
 
 /*****************************************************************************

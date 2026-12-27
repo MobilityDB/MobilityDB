@@ -7769,8 +7769,10 @@ static int point_motion_arc_dwithin_periods(const double *c0,
   const double *c1, double r0, double r1, const Edge *e, double d, int64 D,
   int64 *per);
 
-/* Order the periods by their start */
-static int
+/**
+ * @brief Order the periods by their start
+ */
+int
 period_cmp(const void *a, const void *b)
 {
   const int64 *x = (const int64 *) a, *y = (const int64 *) b;
@@ -7891,6 +7893,102 @@ motion_edge_out_of_box(const Edge *e, const double *box)
     e->ymin > box[3];
 }
 
+/* The motion and the area the gaps between two periods are read against
+ * (#motion_gap_inside) */
+typedef struct
+{
+  const double *c0, *c1;  /**< Centre of the disc at the start and the end */
+  int64 D;                /**< Duration of the segment in microseconds */
+  const MotionEdges *me;  /**< Edges of the geometry */
+} MotionGap;
+
+/* Whether a gap lies in the area, read at its first microsecond, where the
+ * centre lies on no edge (#PeriodGapFn) */
+static int
+motion_gap_inside(const void *ctx, int64 n0, int64 n1)
+{
+  const MotionGap *g = (const MotionGap *) ctx;
+  (void) n1;
+  return motion_point_inside_segms(g->c0, g->c1, g->D, n0, NULL, g->me);
+}
+
+/**
+ * @brief Return the number of periods during which a moving point is within a
+ * distance of a geometry, from the periods @p per during which it is within
+ * the distance of its edges, the merge of every within form, planar and
+ * geodetic
+ * @details Periods no whole microsecond separates are merged, which holds
+ * the same microseconds. Every other gap, before the first period, between
+ * two, after the last, or the whole segment where there is none, holds no
+ * crossing of an edge, so that it is wholly inside or wholly outside the area
+ * of the geometry: inside, it is within too. A period holding no whole
+ * microsecond, `n1 = n2 + 1`, only splits a gap between the microseconds n2
+ * and n1, and gives no period of its own
+ * @param[in,out] per Pairs of microseconds, sorted by this function
+ * @param[in] np Number of periods
+ * @param[in] D Duration of the segment in microseconds
+ * @param[in] inside,ctx Whether a gap lies in the area and what it reads,
+ * NULL for a geometry with no area
+ * @param[out] lo,hi Bounds of the periods, room for @p np + 1 each
+ * @return The number of periods, -1 where a gap is not decided
+ */
+int
+within_periods_merge(int64 *per, int np, int64 D, PeriodGapFn inside,
+  const void *ctx, int64 *lo, int64 *hi)
+{
+  if (np == 0)
+  {
+    int in = inside ? inside(ctx, 0, D) : 0;
+    if (in <= 0)
+      return in;
+    lo[0] = 0;
+    hi[0] = D;
+    return 1;
+  }
+  if (np > 1)
+    qsort(per, np, 2 * sizeof(int64), period_cmp);
+  int count = 0;
+  int64 cur_lo = per[0], cur_hi = per[1];
+  /* The gap before the first period */
+  if (cur_lo > 0 && inside)
+  {
+    int in = inside(ctx, 0, cur_lo - 1);
+    if (in < 0)
+      return -1;
+    if (in)
+      cur_lo = 0;
+  }
+  /* The gap between two periods, and the one after the last */
+  for (int i = 1; i <= np; i++)
+  {
+    int64 nlo = (i < np) ? per[2 * i] : D + 1,
+      nhi = (i < np) ? per[2 * i + 1] : D;
+    int in = (nlo <= cur_hi + 1);
+    if (! in && inside)
+      in = inside(ctx, cur_hi + 1, nlo - 1);
+    if (in < 0)
+      return -1;
+    if (in)
+    {
+      cur_hi = Max(cur_hi, nhi);
+      continue;
+    }
+    if (cur_lo <= cur_hi)
+    {
+      lo[count] = cur_lo;
+      hi[count++] = cur_hi;
+    }
+    cur_lo = nlo;
+    cur_hi = nhi;
+  }
+  if (cur_lo <= cur_hi)
+  {
+    lo[count] = cur_lo;
+    hi[count++] = cur_hi;
+  }
+  return count;
+}
+
 /**
  * @brief Return the number of periods during which a disc moving linearly
  * over a segment is within a distance of a geometry, decided exactly
@@ -7964,53 +8062,9 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
       np++;
     }
   }
-  if (np == 0)
-  {
-    pfree(per);
-    if (region && motion_point_inside_segms(c0, c1, D, 0, NULL, me))
-    {
-      lo[0] = 0;
-      hi[0] = D;
-      return 1;
-    }
-    return 0;
-  }
-  if (np > 1)
-    qsort(per, np, 2 * sizeof(int64), period_cmp);
-  int count = 0;
-  int64 cur_lo = per[0], cur_hi = per[1];
-  /* The microsecond 0 lies in the gap before the first period */
-  if (cur_lo > 0 && region &&
-      motion_point_inside_segms(c0, c1, D, 0, NULL, me))
-    cur_lo = 0;
-  for (int i = 1; i < np; i++)
-  {
-    int64 nlo = per[2 * i], nhi = per[2 * i + 1];
-    /* The microsecond after the current period lies in the gap, if any */
-    if (nlo <= cur_hi + 1 || (region &&
-        motion_point_inside_segms(c0, c1, D, cur_hi + 1, NULL, me)))
-    {
-      cur_hi = Max(cur_hi, nhi);
-      continue;
-    }
-    if (cur_lo <= cur_hi)
-    {
-      lo[count] = cur_lo;
-      hi[count] = cur_hi;
-      count++;
-    }
-    cur_lo = nlo;
-    cur_hi = nhi;
-  }
-  if (cur_hi < D && region &&
-      motion_point_inside_segms(c0, c1, D, cur_hi + 1, NULL, me))
-    cur_hi = D;
-  if (cur_lo <= cur_hi)
-  {
-    lo[count] = cur_lo;
-    hi[count] = cur_hi;
-    count++;
-  }
+  MotionGap gap = { c0, c1, D, me };
+  int count = within_periods_merge(per, np, D,
+    region ? &motion_gap_inside : NULL, &gap, lo, hi);
   pfree(per);
   return count;
 }
