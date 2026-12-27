@@ -9171,7 +9171,7 @@ geo_part_bounds_area(const LWGEOM *part)
       if (edge->etype != EDGE_POLYSEG && edge->etype != EDGE_POLYARC)
         result = false;
     }
-    meos_array_destroy(edges);
+    edge_array_destroy(edges);
   }
   return result;
 }

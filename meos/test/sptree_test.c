@@ -60,6 +60,7 @@
 #include <meos.h>
 #include <meos_geo.h>
 #include <meos_pointcloud.h>
+#include <meos_internal.h>
 
 /* Number of boxes inserted into every index */
 #define NUM_BOXES 2048

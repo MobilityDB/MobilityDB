@@ -70,6 +70,7 @@
 #include <string.h>
 #include <meos.h>
 #include <meos_geo.h>
+#include <meos_internal.h>
 
 #define NUM_BOXES 1024
 #define NUM_QUERIES 40

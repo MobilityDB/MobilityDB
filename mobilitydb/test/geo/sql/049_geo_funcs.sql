@@ -253,6 +253,16 @@ SELECT contains(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0),
 -- A circular string keeps its arcs, and so does the buffer of one
 SELECT ST_AsText(round(buffer(geometry 'Circularstring(0 0,2 2,4 0)', 1), 6));
 SELECT ST_AsText(round(buffer(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))', 1), 6));
+-- The buffer of a full circle by less than its radius is the band between two
+-- circles, of area 4 pi R r at every scale and in every direction of the
+-- diameter that gives it, the one along x included, where the ends of both
+-- circles stand at one height
+SELECT round((area(buffer(geometry 'Circularstring(1 0,5 0,1 0)', 1)))::numeric, 6) AS along_x,
+  round((area(buffer(geometry 'Circularstring(5 0,1 0,5 0)', 1)))::numeric, 6) AS backwards,
+  round((area(buffer(geometry 'Circularstring(1 0,1 4,1 0)', 1)))::numeric, 6) AS along_y;
+SELECT round((area(buffer(geometry 'Circularstring(1e-15 0,5e-15 0,1e-15 0)', 1e-15)) * 1e30)::numeric, 6) AS along_x,
+  round((area(buffer(geometry 'Circularstring(5e-15 0,1e-15 0,5e-15 0)', 1e-15)) * 1e30)::numeric, 6) AS backwards,
+  round((area(buffer(geometry 'Circularstring(1e-15 0,1e-15 4e-15,1e-15 0)', 1e-15)) * 1e30)::numeric, 6) AS along_y;
 -- A disc with a circular hole the distance covers whole: the point in the
 -- hole lies within the distance of the hole's circle
 SELECT contains(buffer(geometry 'Curvepolygon(Circularstring(5.813848 2.813777,

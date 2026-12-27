@@ -408,11 +408,8 @@ extern void rtree_free(RTree *rtree);
 extern int rtree_num_entries(const RTree *rtree);
 extern int64 rtree_mem_size(const RTree *rtree);
 extern int rtree_height(const RTree *rtree);
-extern bool rtree_insert(RTree *rtree, void *bbox, int64 id);
-extern bool rtree_load(RTree *rtree, const void *boxes, const int64 *ids, int count);
 extern bool rtree_insert_temporal(RTree *rtree, const Temporal *temp, int64 id);
 extern bool rtree_insert_temporal_split(RTree *rtree, const Temporal *temp, int64 id, int maxboxes);
-extern int rtree_search(const RTree *rtree, IndexSearchOp op, const void *query, MeosArray *result);
 extern int rtree_join(const RTree *rtree1, const RTree *rtree2, IndexSearchOp op, MeosArray *result);
 extern int rtree_search_temporal(const RTree *rtree, IndexSearchOp op, const Temporal *temp, MeosArray *result);
 extern int rtree_search_temporal_dedup(const RTree *rtree, IndexSearchOp op, const Temporal *temp, int maxboxes, MeosArray *result);
@@ -422,9 +419,21 @@ extern int rtree_search_temporal_dedup(const RTree *rtree, IndexSearchOp op, con
  */
 typedef struct RTreeNNCursor RTreeNNCursor;
 
-extern RTreeNNCursor *rtree_nn_cursor_open(const RTree *rtree, const void *query);
 extern bool rtree_nn_cursor_next(RTreeNNCursor *cursor, int64 *id_out, double *dist_out);
 extern void rtree_nn_cursor_close(RTreeNNCursor *cursor);
+
+extern bool rtree_insert_span(RTree *rtree, const Span *bbox, int64 id);
+extern bool rtree_load_span(RTree *rtree, const Span *boxes, const int64 *ids, int count);
+extern int rtree_search_span(const RTree *rtree, IndexSearchOp op, const Span *query, MeosArray *result);
+extern RTreeNNCursor *rtree_nn_cursor_open_span(const RTree *rtree, const Span *query);
+extern bool rtree_insert_tbox(RTree *rtree, const TBox *bbox, int64 id);
+extern bool rtree_load_tbox(RTree *rtree, const TBox *boxes, const int64 *ids, int count);
+extern int rtree_search_tbox(const RTree *rtree, IndexSearchOp op, const TBox *query, MeosArray *result);
+extern RTreeNNCursor *rtree_nn_cursor_open_tbox(const RTree *rtree, const TBox *query);
+extern bool rtree_insert_stbox(RTree *rtree, const STBox *bbox, int64 id);
+extern bool rtree_load_stbox(RTree *rtree, const STBox *boxes, const int64 *ids, int count);
+extern int rtree_search_stbox(const RTree *rtree, IndexSearchOp op, const STBox *query, MeosArray *result);
+extern RTreeNNCursor *rtree_nn_cursor_open_stbox(const RTree *rtree, const STBox *query);
 
 /**
  * @brief Enumeration that defines the kind of an in-memory space-partitioning
@@ -457,11 +466,8 @@ extern void sptree_free(SPTree *sptree);
 extern int sptree_num_entries(const SPTree *sptree);
 extern int64 sptree_mem_size(const SPTree *sptree);
 extern int sptree_height(const SPTree *sptree);
-extern bool sptree_insert(SPTree *sptree, void *bbox, int64 id);
-extern bool sptree_load(SPTree *sptree, const void *boxes, const int64 *ids, int count);
 extern bool sptree_insert_temporal(SPTree *sptree, const Temporal *temp, int64 id);
 extern bool sptree_insert_temporal_split(SPTree *sptree, const Temporal *temp, int64 id, int maxboxes);
-extern int sptree_search(const SPTree *sptree, IndexSearchOp op, const void *query, MeosArray *result);
 extern int sptree_join(const SPTree *sptree1, const SPTree *sptree2, IndexSearchOp op, MeosArray *result);
 extern int sptree_search_temporal(const SPTree *sptree, IndexSearchOp op, const Temporal *temp, MeosArray *result);
 extern int sptree_search_temporal_dedup(const SPTree *sptree, IndexSearchOp op, const Temporal *temp, int maxboxes, MeosArray *result);
@@ -471,9 +477,21 @@ extern int sptree_search_temporal_dedup(const SPTree *sptree, IndexSearchOp op, 
  */
 typedef struct SPNNCursor SPNNCursor;
 
-extern SPNNCursor *sptree_nn_cursor_open(const SPTree *sptree, const void *query);
 extern bool sptree_nn_cursor_next(SPNNCursor *cursor, int64 *id_out, double *dist_out);
 extern void sptree_nn_cursor_close(SPNNCursor *cursor);
+
+extern bool sptree_insert_span(SPTree *sptree, const Span *bbox, int64 id);
+extern bool sptree_load_span(SPTree *sptree, const Span *boxes, const int64 *ids, int count);
+extern int sptree_search_span(const SPTree *sptree, IndexSearchOp op, const Span *query, MeosArray *result);
+extern SPNNCursor *sptree_nn_cursor_open_span(const SPTree *sptree, const Span *query);
+extern bool sptree_insert_tbox(SPTree *sptree, const TBox *bbox, int64 id);
+extern bool sptree_load_tbox(SPTree *sptree, const TBox *boxes, const int64 *ids, int count);
+extern int sptree_search_tbox(const SPTree *sptree, IndexSearchOp op, const TBox *query, MeosArray *result);
+extern SPNNCursor *sptree_nn_cursor_open_tbox(const SPTree *sptree, const TBox *query);
+extern bool sptree_insert_stbox(SPTree *sptree, const STBox *bbox, int64 id);
+extern bool sptree_load_stbox(SPTree *sptree, const STBox *boxes, const int64 *ids, int count);
+extern int sptree_search_stbox(const SPTree *sptree, IndexSearchOp op, const STBox *query, MeosArray *result);
+extern SPNNCursor *sptree_nn_cursor_open_stbox(const SPTree *sptree, const STBox *query);
 
 /*****************************************************************************
  * Initialization of the MEOS library

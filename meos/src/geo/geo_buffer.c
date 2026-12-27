@@ -97,6 +97,22 @@ typedef struct
 } BufferSelected;
 
 /**
+ * @brief Add a selected piece to an array of them, the record of the fields
+ * of its edge a plain segment does not hold copied with it (#edge_ext_own),
+ * as #edge_array_add adds an edge to an edge array
+ */
+static void
+buffer_selected_add(MeosArray *selected, const BufferSelected *piece)
+{
+  assert(selected->elem_size == sizeof(BufferSelected));
+  meos_array_add_intl(selected, (void *) piece);
+  BufferSelected *slot = (BufferSelected *) meos_array_get_intl(selected,
+    (int) selected->count - 1);
+  edge_ext_own(&slot->e);
+  return;
+}
+
+/**
  * @brief Add a point to a local parameterized node array
  */
 typedef struct
@@ -754,7 +770,7 @@ buffer_geometries_intersect(const LWGEOM *geom1, const LWGEOM *geom2)
     }
   }
   /* Clean up and return */
-  pfree(e1); pfree(e2); meos_array_destroy(a1); meos_array_destroy(a2);
+  pfree(e1); pfree(e2); edge_array_destroy(a1); edge_array_destroy(a2);
   return result;
 }
 
@@ -908,7 +924,7 @@ buffer_boundaries_intersect(const LWGEOM *geom1, const LWGEOM *geom2)
     }
   }
   pfree(sweep);
-  meos_array_destroy(a1); meos_array_destroy(a2);
+  edge_array_destroy(a1); edge_array_destroy(a2);
   return result;
 }
 
@@ -929,7 +945,7 @@ buffer_areal_representative_point(const LWGEOM *geom, double *x, double *y)
   MeosArray *arr = geom_extract_edges(geom);
   if (arr->count == 0)
   {
-    meos_array_destroy(arr);
+    edge_array_destroy(arr);
     return false;
   }
   const Edge *edge = (const Edge *) meos_array_get_intl(arr, 0);
@@ -940,18 +956,18 @@ buffer_areal_representative_point(const LWGEOM *geom, double *x, double *y)
   }
   else if (edge->etype == EDGE_POLYARC || edge->etype == EDGE_LINEARC)
   {
-    double sweep = arc_span_sweep(edge->theta0, edge->theta1, edge->ccw);
-    double theta = edge->ccw ? edge->theta0 + sweep * 0.5 :
-      edge->theta0 - sweep * 0.5;
-    *x = edge->cx + edge->radius * cos(theta);
-    *y = edge->cy + edge->radius * sin(theta);
+    double sweep = arc_span_sweep(edge->ext->theta0, edge->ext->theta1, edge->ext->ccw);
+    double theta = edge->ext->ccw ? edge->ext->theta0 + sweep * 0.5 :
+      edge->ext->theta0 - sweep * 0.5;
+    *x = edge->ext->cx + edge->ext->radius * cos(theta);
+    *y = edge->ext->cy + edge->ext->radius * sin(theta);
   }
   else
   {
-    meos_array_destroy(arr);
+    edge_array_destroy(arr);
     return false;
   }
-  meos_array_destroy(arr);
+  edge_array_destroy(arr);
   return true;
 }
 
@@ -984,7 +1000,7 @@ buffer_areal_contains_point(const LWGEOM *geom, double x, double y)
   for (int i = 0; i < nedges; i++)
     edges[i] = (Edge *) meos_array_get_intl(arr, i);
   bool result = buffer_edges_contain_point(edges, nedges, x, y);
-  pfree(edges); meos_array_destroy(arr);
+  pfree(edges); edge_array_destroy(arr);
   return result;
 }
 
@@ -1558,7 +1574,7 @@ buffer_boundary_self_intersects(const LWGEOM *geom)
   if (! edges)
     return false;
   bool result = buffer_edges_self_intersect(edges);
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
   return result;
 }
 
@@ -1614,29 +1630,29 @@ buffer_boundary_representative_point(const LWGEOM *geom, double *x, double *y)
     {
       *x = (edge->x1 + edge->x2) * 0.5;
       *y = (edge->y1 + edge->y2) * 0.5;
-      meos_array_destroy(edges);
+      edge_array_destroy(edges);
       return true;
     }
 
     if (edge->etype == EDGE_POLYARC)
     {
-      double sweep = arc_span_sweep(edge->theta0, edge->theta1,
-        edge->ccw);
+      double sweep = arc_span_sweep(edge->ext->theta0, edge->ext->theta1,
+        edge->ext->ccw);
       if (sweep <= MEOS_GEOM_TOLERANCE)
         continue;
       double theta;
-      if (edge->ccw)
-        theta = edge->theta0 + sweep * 0.5;
+      if (edge->ext->ccw)
+        theta = edge->ext->theta0 + sweep * 0.5;
       else
-        theta = edge->theta0 - sweep * 0.5;
-      *x = edge->cx + edge->radius * cos(theta);
-      *y = edge->cy + edge->radius * sin(theta);
-      meos_array_destroy(edges);
+        theta = edge->ext->theta0 - sweep * 0.5;
+      *x = edge->ext->cx + edge->ext->radius * cos(theta);
+      *y = edge->ext->cy + edge->ext->radius * sin(theta);
+      edge_array_destroy(edges);
       return true;
     }
   }
 
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
   return false;
 }
 
@@ -1684,14 +1700,14 @@ buffer_edge_normals(const Edge *edge, double *nx, double *ny)
   if (edge->etype == EDGE_POLYARC)
   {
     /* Use the radial direction at the middle of the arc */
-    double sweep = arc_span_sweep(edge->theta0, edge->theta1, edge->ccw);
+    double sweep = arc_span_sweep(edge->ext->theta0, edge->ext->theta1, edge->ext->ccw);
     if (sweep <= MEOS_GEOM_TOLERANCE)
       return false;
     double theta;
-    if (edge->ccw)
-      theta = edge->theta0 + sweep * 0.5;
+    if (edge->ext->ccw)
+      theta = edge->ext->theta0 + sweep * 0.5;
     else
-      theta = edge->theta0 - sweep * 0.5;
+      theta = edge->ext->theta0 - sweep * 0.5;
     double rx = cos(theta);
     double ry = sin(theta);
     /* Radial direction is normal to the circular arc */
@@ -1838,7 +1854,7 @@ buffer_locator_free(BufferLocator *loc)
     loc->edges = NULL;
   }
   if (loc->arr && ! loc->borrowed)
-    meos_array_destroy(loc->arr);
+    edge_array_destroy(loc->arr);
   loc->arr = NULL;
 }
 
@@ -1941,16 +1957,16 @@ buffer_is_contained(const LWGEOM *inner, const LWGEOM *outer)
   }
   if (! representative)
   {
-    meos_array_destroy(edges);
+    edge_array_destroy(edges);
     return false;
   }
   double nx, ny;
   if (! buffer_edge_normals(representative, &nx, &ny))
   {
-    meos_array_destroy(edges);
+    edge_array_destroy(edges);
     return false;
   }
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
 
   /* Move slightly to either side of the boundary. We test both sides because
    * we do not want to depend on the orientation of the curve ring. */
@@ -2024,9 +2040,9 @@ buffer_component_extent(const LWGEOM *geom, BufferExtent *ext)
     ext->ymax = fmax(ext->ymax, e->ymax);
     ext->tol = fmax(ext->tol, e->tol);
     if (e->etype == EDGE_POLYARC || e->etype == EDGE_LINEARC)
-      arcs = fmax(arcs, fabs(e->cx) + fabs(e->cy) + e->radius);
+      arcs = fmax(arcs, fabs(e->ext->cx) + fabs(e->ext->cy) + e->ext->radius);
   }
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
   double coords = fmax(fmax(fabs(ext->xmin), fabs(ext->xmax)),
     fmax(fabs(ext->ymin), fabs(ext->ymax)));
   ext->slack = buffer_containment_epsilon(geom) +
@@ -2256,33 +2272,33 @@ buffer_collect_arc_arc_intersections(const Edge *e1, const Edge *e2,
   MeosArray *points)
 {
   assert(e1); assert(e2); assert(points);
-  double dx = e2->cx - e1->cx;
-  double dy = e2->cy - e1->cy;
+  double dx = e2->ext->cx - e1->ext->cx;
+  double dy = e2->ext->cy - e1->ext->cy;
   double d = hypot(dx, dy);
   /* Concentric circles.
    * Coincident arcs are not split here. Their common endpoints are
    * already existing boundary nodes and will be handled separately. */
   if (d < MEOS_GEOM_TOLERANCE)
   {
-    double r1 = e1->radius;
-    double r2 = e2->radius;
+    double r1 = e1->ext->radius;
+    double r2 = e2->ext->radius;
     if (fabs(r1 - r2) > MEOS_GEOM_TOLERANCE)
       return;
 
     /* Same supporting circle. Add common endpoints. */
-    const double angles1[2] = {e1->theta0, e1->theta1};
-    const double angles2[2] = {e2->theta0, e2->theta1};
+    const double angles1[2] = {e1->ext->theta0, e1->ext->theta1};
+    const double angles2[2] = {e2->ext->theta0, e2->ext->theta1};
     for (int i = 0; i < 2; i++)
     {
-      double x = e1->cx + r1 * cos(angles1[i]);
-      double y = e1->cy + r1 * sin(angles1[i]);
+      double x = e1->ext->cx + r1 * cos(angles1[i]);
+      double y = e1->ext->cy + r1 * sin(angles1[i]);
       if (point_on_arc(x, y, e2))
         buffer_add_intersection_point(points, x, y);
     }
     for (int i = 0; i < 2; i++)
     {
-      double x = e2->cx + r2 * cos(angles2[i]);
-      double y = e2->cy + r2 * sin(angles2[i]);
+      double x = e2->ext->cx + r2 * cos(angles2[i]);
+      double y = e2->ext->cy + r2 * sin(angles2[i]);
       if (point_on_arc(x, y, e1))
         buffer_add_intersection_point(points, x, y);
     }
@@ -2312,8 +2328,8 @@ static bool
 buffer_point_on_arc(const Edge *arc, double x, double y)
 {
   assert(arc); assert(arc->etype == EDGE_POLYARC);
-  return arc_span_contains(arc->theta0, arc->theta1, arc->ccw,
-    atan2(y - arc->cy, x - arc->cx));
+  return arc_span_contains(arc->ext->theta0, arc->ext->theta1, arc->ext->ccw,
+    atan2(y - arc->ext->cy, x - arc->ext->cx));
 }
 
 /*****************************************************************************
@@ -2367,9 +2383,9 @@ buffer_arcs_same_circle(const Edge *a, const Edge *b)
   if (a->etype != EDGE_POLYARC || b->etype != EDGE_POLYARC)
     return false;
   return
-    buffer_values_equal(a->cx, b->cx) &&
-    buffer_values_equal(a->cy, b->cy) &&
-    buffer_values_equal(a->radius, b->radius);
+    buffer_values_equal(a->ext->cx, b->ext->cx) &&
+    buffer_values_equal(a->ext->cy, b->ext->cy) &&
+    buffer_values_equal(a->ext->radius, b->ext->radius);
 }
 
 /**
@@ -2397,11 +2413,11 @@ buffer_arcs_equal(const Edge *a, const Edge *b)
   /* Equal endpoints alone are not enough for circles because there are two
    * possible arcs between two points. Check the midpoint of A  and verify
    * that it lies on B. */
-  double sweep = arc_span_sweep(a->theta0, a->theta1, a->ccw);
-  double mid = a->ccw ?
-    a->theta0 + sweep * 0.5 :
-    a->theta0 - sweep * 0.5;
-  return arc_span_contains(b->theta0, b->theta1, b->ccw, mid);
+  double sweep = arc_span_sweep(a->ext->theta0, a->ext->theta1, a->ext->ccw);
+  double mid = a->ext->ccw ?
+    a->ext->theta0 + sweep * 0.5 :
+    a->ext->theta0 - sweep * 0.5;
+  return arc_span_contains(b->ext->theta0, b->ext->theta1, b->ext->ccw, mid);
 }
 
 /**
@@ -2966,8 +2982,8 @@ buffer_node_index_cand(const Edge *piece, BufferNodeIndex *ix,
   double xmin, ymin, xmax, ymax;
   if (piece->etype == EDGE_POLYARC)
   {
-    xmin = piece->cx - piece->radius; xmax = piece->cx + piece->radius;
-    ymin = piece->cy - piece->radius; ymax = piece->cy + piece->radius;
+    xmin = piece->ext->cx - piece->ext->radius; xmax = piece->ext->cx + piece->ext->radius;
+    ymin = piece->ext->cy - piece->ext->radius; ymax = piece->ext->cy + piece->ext->radius;
   }
   else
   {
@@ -2989,7 +3005,7 @@ buffer_node_index_cand(const Edge *piece, BufferNodeIndex *ix,
      * arc it subtends. The extent is grown by both */
     Edge arc = *piece;
     arc_set_bbox(&arc);
-    double margin = 2.0 * pad + (piece->radius + pad) *
+    double margin = 2.0 * pad + (piece->ext->radius + pad) *
       (MEOS_GEOM_TOLERANCE + 64.0 * DBL_EPSILON);
     return buffer_node_index_box(ix, arc.xmin - margin, arc.ymin - margin,
       arc.xmax + margin, arc.ymax + margin, ncand);
@@ -3011,7 +3027,7 @@ buffer_pieces_add_unique(MeosArray *pieces, Edge *piece)
 {
   assert(pieces); assert(piece);
   if (! buffer_piece_array_contains(pieces, piece))
-    meos_array_add_intl(pieces, piece);
+    edge_array_add(pieces, piece);
 }
 
 /**
@@ -3024,8 +3040,8 @@ static double
 buffer_arc_parameter(const Edge *piece, POINT2D *point)
 {
   assert(piece); assert(point); assert(piece->etype == EDGE_POLYARC);
-  double theta = atan2(point->y - piece->cy, point->x - piece->cx);
-  return arc_span_offset(piece->theta0, piece->ccw, theta);
+  double theta = atan2(point->y - piece->ext->cy, point->x - piece->ext->cx);
+  return arc_span_offset(piece->ext->theta0, piece->ext->ccw, theta);
 }
 
 /**
@@ -3035,7 +3051,7 @@ static double
 buffer_arc_sweep(const Edge *piece)
 {
   assert(piece); assert(piece->etype == EDGE_POLYARC);
-  return arc_span_sweep(piece->theta0, piece->theta1, piece->ccw);
+  return arc_span_sweep(piece->ext->theta0, piece->ext->theta1, piece->ext->ccw);
 }
 
 /**
@@ -3060,14 +3076,14 @@ buffer_piece_contains_point(const Edge *piece, POINT2D *point)
 
   if (piece->etype == EDGE_POLYARC)
   {
-    double dx = point->x - piece->cx;
-    double dy = point->y - piece->cy;
+    double dx = point->x - piece->ext->cx;
+    double dy = point->y - piece->ext->cy;
     double distance = hypot(dx, dy);
     /* The radial distance is read from the coordinates of the point and of
      * the centre, so it carries their rounding and not the arc's radius */
-    if (fabs(distance - piece->radius) >
-        fmax(coordinate_tolerance(point->x, piece->cx),
-          coordinate_tolerance(point->y, piece->cy)))
+    if (fabs(distance - piece->ext->radius) >
+        fmax(coordinate_tolerance(point->x, piece->ext->cx),
+          coordinate_tolerance(point->y, piece->ext->cy)))
       return false;
     /* Then check that its angle lies within the finite arc */
     return buffer_point_on_arc(piece, point->x, point->y);
@@ -3175,12 +3191,13 @@ buffer_split_segment(const Edge *piece, const MeosArray *intersections,
       continue;
     Edge split;
     memset(&split, 0, sizeof(Edge));
+    split.ext = EDGE_NO_EXT;
     split.etype = EDGE_POLYSEG;
     split.x1 = p1.x;
     split.y1 = p1.y;
     split.x2 = p2.x;
     split.y2 = p2.y;
-    meos_array_add_intl(result, &split);
+    edge_array_add(result, &split);
   }
   pfree(points);
 }
@@ -3224,15 +3241,15 @@ buffer_split_arc(const Edge *piece, const MeosArray *intersections,
   for (uint32_t i = 0; i + 1 < count; i++)
   {
     double theta_start, theta_end;
-    if (piece->ccw)
+    if (piece->ext->ccw)
     {
-      theta_start = piece->theta0 + points[i].parameter;
-      theta_end = piece->theta0 + points[i + 1].parameter;
+      theta_start = piece->ext->theta0 + points[i].parameter;
+      theta_end = piece->ext->theta0 + points[i + 1].parameter;
     }
     else
     {
-      theta_start = piece->theta0 - points[i].parameter;
-      theta_end = piece->theta0 - points[i + 1].parameter;
+      theta_start = piece->ext->theta0 - points[i].parameter;
+      theta_end = piece->ext->theta0 - points[i + 1].parameter;
     }
     double sub_sweep = points[i + 1].parameter - points[i].parameter;
     if (sub_sweep <= MEOS_GEOM_TOLERANCE)
@@ -3243,20 +3260,22 @@ buffer_split_arc(const Edge *piece, const MeosArray *intersections,
      * the exact node shared with another boundary piece. */
     POINT2D p1 = points[i].point;
     POINT2D p2 = points[i + 1].point;
+    EdgeExt splitext;
     Edge split;
     memset(&split, 0, sizeof(Edge));
+    edge_ext_attach(&split, &splitext);
     split.etype = EDGE_POLYARC;
     split.x1 = p1.x;
     split.y1 = p1.y;
     split.x2 = p2.x;
     split.y2 = p2.y;
-    split.cx = piece->cx;
-    split.cy = piece->cy;
-    split.radius = piece->radius;
-    split.theta0 = theta_start;
-    split.theta1 = theta_end;
-    split.ccw = piece->ccw;
-    meos_array_add_intl(result, &split);
+    split.ext->cx = piece->ext->cx;
+    split.ext->cy = piece->ext->cy;
+    split.ext->radius = piece->ext->radius;
+    split.ext->theta0 = theta_start;
+    split.ext->theta1 = theta_end;
+    split.ext->ccw = piece->ext->ccw;
+    edge_array_add(result, &split);
   }
   pfree(points);
 }
@@ -3272,23 +3291,25 @@ buffer_split_arc(const Edge *piece, const MeosArray *intersections,
  * curve, and the union of two buffers has holes and several surfaces.
  */
 static void
-buffer_piece_from_edge(const Edge *edge, Edge *piece)
+buffer_piece_from_edge(const Edge *edge, Edge *piece, EdgeExt *ext)
 {
-  assert(edge); assert(piece);
+  assert(edge); assert(piece); assert(ext);
   memset(piece, 0, sizeof(Edge));
+  piece->ext = EDGE_NO_EXT;
   piece->x1 = edge->x1;
   piece->y1 = edge->y1;
   piece->x2 = edge->x2;
   piece->y2 = edge->y2;
   if (edge->etype == EDGE_POLYARC || edge->etype == EDGE_LINEARC)
   {
+    edge_ext_attach(piece, ext);
     piece->etype = EDGE_POLYARC;
-    piece->cx = edge->cx;
-    piece->cy = edge->cy;
-    piece->radius = edge->radius;
-    piece->theta0 = edge->theta0;
-    piece->theta1 = edge->theta1;
-    piece->ccw = edge->ccw;
+    piece->ext->cx = edge->ext->cx;
+    piece->ext->cy = edge->ext->cy;
+    piece->ext->radius = edge->ext->radius;
+    piece->ext->theta0 = edge->ext->theta0;
+    piece->ext->theta1 = edge->ext->theta1;
+    piece->ext->ccw = edge->ext->ccw;
   }
   else
     piece->etype = EDGE_POLYSEG;
@@ -3310,8 +3331,9 @@ buffer_pieces_from_edges(const MeosArray *edges, MeosArray *pieces)
     if (! edge || ! buffer_is_boundary_edge(edge))
       continue;
     Edge piece;
-    buffer_piece_from_edge(edge, &piece);
-    meos_array_add_intl(pieces, &piece);
+    EdgeExt pieceext;
+    buffer_piece_from_edge(edge, &piece, &pieceext);
+    edge_array_add(pieces, &piece);
   }
   return meos_array_count_intl(pieces) > 0;
 }
@@ -3326,7 +3348,7 @@ buffer_pieces_from_geometry(const LWGEOM *geom, MeosArray *pieces)
   assert(geom); assert(pieces);
   MeosArray *edges = geom_extract_edges(geom);
   bool result = buffer_pieces_from_edges(edges, pieces);
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
   return result;
 }
 
@@ -3388,12 +3410,12 @@ buffer_piece_midpoint(const Edge *piece, POINT2D *point)
     if (sweep <= MEOS_GEOM_TOLERANCE)
       return false;
     double theta;
-    if (piece->ccw)
-      theta = piece->theta0 + sweep * 0.5;
+    if (piece->ext->ccw)
+      theta = piece->ext->theta0 + sweep * 0.5;
     else
-      theta = piece->theta0 - sweep * 0.5;
-    point->x = piece->cx + piece->radius * cos(theta);
-    point->y = piece->cy + piece->radius * sin(theta);
+      theta = piece->ext->theta0 - sweep * 0.5;
+    point->x = piece->ext->cx + piece->ext->radius * cos(theta);
+    point->y = piece->ext->cy + piece->ext->radius * sin(theta);
     return true;
   }
   return false;
@@ -3513,12 +3535,12 @@ buffer_piece_side_points(const Edge *piece, double epsilon,
     if (sweep <= MEOS_GEOM_TOLERANCE)
       return false;
     double theta;
-    if (piece->ccw)
-      theta = piece->theta0 + sweep * 0.5;
+    if (piece->ext->ccw)
+      theta = piece->ext->theta0 + sweep * 0.5;
     else
-      theta = piece->theta0 - sweep * 0.5;
+      theta = piece->ext->theta0 - sweep * 0.5;
     /* Tangent to a circle */
-    if (piece->ccw)
+    if (piece->ext->ccw)
     {
       tx = -sin(theta);
       ty =  cos(theta);
@@ -3565,7 +3587,7 @@ buffer_piece_interior_side(const Edge *piece, BufferLocator *geom)
   /* Start with a small displacement relative to the piece itself */
   double scale = 1.0;
   if (piece->etype == EDGE_POLYARC)
-    scale = piece->radius;
+    scale = piece->ext->radius;
   else
     scale = hypot(piece->x2 - piece->x1, piece->y2 - piece->y1);
   if (scale <= MEOS_GEOM_TOLERANCE)
@@ -3682,7 +3704,7 @@ buffer_resolve_coincident_piece(Edge *piece, BufferLocator *owner,
   bool owner_left = (side == 0);
   kept.answer_left = (side == 0 || side == 1) ?
     (same_side || owner_first ? owner_left : ! owner_left) : false;
-  meos_array_add_intl(result, &kept);
+  buffer_selected_add(result, &kept);
   return true;
 }
 
@@ -3771,7 +3793,7 @@ buffer_collect_boundary_intersections(const LWGEOM *geom1, const LWGEOM *geom2,
   bool result = buffer_pairs_collect(a1, a2, pairs, npairs, intersections);
   if (pairs)
     pfree(pairs);
-  meos_array_destroy(a1); meos_array_destroy(a2);
+  edge_array_destroy(a1); edge_array_destroy(a2);
   return result;
 }
 
@@ -3871,7 +3893,7 @@ buffer_add_selected_piece(MeosArray *result, const Edge *piece,
   }
   else
     kept.answer_left = buffer_piece_answer_left(&kept.e, own, inverted);
-  meos_array_add_intl(result, &kept);
+  buffer_selected_add(result, &kept);
 }
 
 /**
@@ -4003,7 +4025,7 @@ buffer_select_overlay_boundary(const MeosArray *pieces_a, BufferLocator *loc_b,
       buffer_pieces_add_unique(bnd_a, piece);
       if (! buffer_resolve_coincident_piece(piece, loc_a, loc_b, true, oper,
             result))
-        meos_array_add_intl(boundary, piece);
+        edge_array_add(boundary, piece);
     }
   }
   /* Pieces belonging to B */
@@ -4031,13 +4053,13 @@ buffer_select_overlay_boundary(const MeosArray *pieces_a, BufferLocator *loc_b,
       }
       if (! buffer_resolve_coincident_piece(piece, loc_b, loc_a, false, oper,
             result))
-        meos_array_add_intl(boundary, piece);
+        edge_array_add(boundary, piece);
     }
   }
   pfree(locations);
   if (chained)
     buffer_node_index_free(&ix);
-  meos_array_destroy(bnd_a);
+  edge_array_destroy(bnd_a);
 }
 
 /*****************************************************************************
@@ -4107,10 +4129,10 @@ buffer_piece_reverse(Edge *piece)
   piece->y2 = tmp;
   if (piece->etype == EDGE_POLYARC)
   {
-    tmp = piece->theta0;
-    piece->theta0 = piece->theta1;
-    piece->theta1 = tmp;
-    piece->ccw = ! piece->ccw;
+    tmp = piece->ext->theta0;
+    piece->ext->theta0 = piece->ext->theta1;
+    piece->ext->theta1 = tmp;
+    piece->ext->ccw = ! piece->ext->ccw;
   }
 }
 
@@ -4129,8 +4151,8 @@ buffer_append_piece_to_curve(LWCOMPOUND *curve, int32_t srid,
   if (piece->etype == EDGE_POLYSEG)
     buffer_add_segment(curve, srid, p1, p2);
   else if (piece->etype == EDGE_POLYARC)
-    buffer_add_arc(curve, srid, piece->cx, piece->cy, piece->radius,
-      piece->theta0, piece->theta1, piece->ccw, &p1, &p2);
+    buffer_add_arc(curve, srid, piece->ext->cx, piece->ext->cy, piece->ext->radius,
+      piece->ext->theta0, piece->ext->theta1, piece->ext->ccw, &p1, &p2);
 }
 
 /**
@@ -4167,9 +4189,9 @@ buffer_piece_end_direction(const Edge *piece, bool at_start,
     double sweep = buffer_arc_sweep(piece);
     if (sweep <= MEOS_GEOM_TOLERANCE)
       return false;
-    double theta = at_start ? piece->theta0 :
-      (piece->ccw ? piece->theta0 + sweep : piece->theta0 - sweep);
-    if (piece->ccw)
+    double theta = at_start ? piece->ext->theta0 :
+      (piece->ext->ccw ? piece->ext->theta0 + sweep : piece->ext->theta0 - sweep);
+    if (piece->ext->ccw)
     {
       tx = -sin(theta);
       ty =  cos(theta);
@@ -4333,7 +4355,7 @@ buffer_chain_ring_with_pieces(const MeosArray *pieces, BufferNodeIndex *ix,
    * imposing one leaves every start vertex where it was */
   bool want_left = oriented.answer_left;
   buffer_append_piece_to_curve(curve, srid, &oriented.e);
-  meos_array_add_intl(ordered, &oriented);
+  buffer_selected_add(ordered, &oriented);
   used[start_index] = true;
   POINT2D start = buffer_piece_start(&oriented.e);
   POINT2D current = buffer_piece_end(&oriented.e);
@@ -4361,11 +4383,16 @@ buffer_chain_ring_with_pieces(const MeosArray *pieces, BufferNodeIndex *ix,
       return NULL;
     }
     oriented = *next;
-    /* Reverse only the local copy. The input pieces must remain unchanged. */
+    /* Reverse only the local copy, which reverses its own copy of the
+     * record of its fields. The input pieces must remain unchanged. */
+    EdgeExt orientedext;
     if (reverse)
+    {
+      edge_ext_copy_into(&oriented.e, &orientedext);
       buffer_piece_reverse(&oriented.e);
+    }
     buffer_append_piece_to_curve(curve, srid, &oriented.e);
-    meos_array_add_intl(ordered, &oriented);
+    buffer_selected_add(ordered, &oriented);
     used[(uint32_t) index] = true;
     current = buffer_piece_end(&oriented.e);
     if (! buffer_piece_end_direction(&oriented.e, false, &from_dx, &from_dy))
@@ -4416,7 +4443,7 @@ buffer_rings_add_loops(LWCOMPOUND *ring, MeosArray *ordered, int32_t srid,
       /* The pieces from the one starting on node k close a loop */
       MeosArray *loop = meos_array_create(sizeof(BufferSelected));
       for (uint32 m = k; m < depth; m++)
-        meos_array_add_intl(loop,
+        buffer_selected_add(loop,
           meos_array_get_intl(ordered, stack[m]));
       loops[nloops++] = loop;
       depth = k;
@@ -4428,7 +4455,7 @@ buffer_rings_add_loops(LWCOMPOUND *ring, MeosArray *ordered, int32_t srid,
   /* A ring returning to no node but its start is the one loop chained */
   if (nloops == 1 && depth == 0)
   {
-    meos_array_destroy(loops[0]);
+    edge_array_destroy(loops[0]);
     BufferRingInfo info;
     memset(&info, 0, sizeof(BufferRingInfo));
     info.ring = ring;
@@ -4440,7 +4467,7 @@ buffer_rings_add_loops(LWCOMPOUND *ring, MeosArray *ordered, int32_t srid,
   else
   {
     lwgeom_free(lwcompound_as_lwgeom(ring));
-    meos_array_destroy(ordered);
+    edge_array_destroy(ordered);
     for (uint32_t l = 0; l < nloops; l++)
     {
       LWCOMPOUND *curve = lwcompound_construct_empty(srid, 0, 0);
@@ -4503,7 +4530,7 @@ buffer_chain_ring_infos(const MeosArray *pieces, int32_t srid,
       start_index, srid, ordered);
     if (! ring)
     {
-      meos_array_destroy(ordered); pfree(used); buffer_node_index_free(&ix);
+      edge_array_destroy(ordered); pfree(used); buffer_node_index_free(&ix);
       return false;
     }
     /* Count the pieces consumed by this ring */
@@ -4516,7 +4543,7 @@ buffer_chain_ring_infos(const MeosArray *pieces, int32_t srid,
     if (new_used_count == used_count)
     {
       lwgeom_free(lwcompound_as_lwgeom(ring));
-      meos_array_destroy(ordered); pfree(used); buffer_node_index_free(&ix);
+      edge_array_destroy(ordered); pfree(used); buffer_node_index_free(&ix);
       return false;
     }
     used_count = new_used_count;
@@ -4577,18 +4604,18 @@ buffer_ring_find_interior_point_edges(const MeosArray *arr, double *x,
     /* Circular arcs */
     else if (edge->etype == EDGE_POLYARC || edge->etype == EDGE_LINEARC)
     {
-      double sweep = arc_span_sweep(edge->theta0, edge->theta1,
-        edge->ccw);
-      if (sweep <= 0.0 || edge->radius <= 0.0)
+      double sweep = arc_span_sweep(edge->ext->theta0, edge->ext->theta1,
+        edge->ext->ccw);
+      if (sweep <= 0.0 || edge->ext->radius <= 0.0)
         continue;
-      double theta = edge->ccw ?
-        edge->theta0 + sweep * 0.5 : edge->theta0 - sweep * 0.5;
-      mx = edge->cx + edge->radius * cos(theta);
-      my = edge->cy + edge->radius * sin(theta);
+      double theta = edge->ext->ccw ?
+        edge->ext->theta0 + sweep * 0.5 : edge->ext->theta0 - sweep * 0.5;
+      mx = edge->ext->cx + edge->ext->radius * cos(theta);
+      my = edge->ext->cy + edge->ext->radius * sin(theta);
       /* The radial direction, which is the normal of the arc there */
-      nx = (mx - edge->cx) / edge->radius;
-      ny = (my - edge->cy) / edge->radius;
-      scale = edge->radius;
+      nx = (mx - edge->ext->cx) / edge->ext->radius;
+      ny = (my - edge->ext->cy) / edge->ext->radius;
+      scale = edge->ext->radius;
     }
     else
       continue;
@@ -4669,7 +4696,7 @@ buffer_ring_find_interior_point(LWCOMPOUND *ring, int32_t srid,
   assert(ring); assert(x); assert(y);
   MeosArray *arr = buffer_ring_edges(ring, srid);
   bool result = buffer_ring_find_interior_point_edges(arr, x, y);
-  meos_array_destroy(arr);
+  edge_array_destroy(arr);
   return result;
 }
 
@@ -4720,7 +4747,7 @@ buffer_ring_info_release(BufferRingInfo *info)
   }
   if (info->pieces)
   {
-    meos_array_destroy(info->pieces);
+    edge_array_destroy(info->pieces);
     info->pieces = NULL;
   }
   return;
@@ -4773,7 +4800,7 @@ buffer_ring_edges_free(MeosArray **edges, uint32_t count)
   assert(edges);
   for (uint32_t i = 0; i < count; i++)
     if (edges[i])
-      meos_array_destroy(edges[i]);
+      edge_array_destroy(edges[i]);
   pfree(edges);
   return;
 }
@@ -4831,7 +4858,7 @@ buffer_classify_rings(MeosArray *rings, int32_t srid,
     if (! buffer_ring_find_interior_point_edges(edges[kept], &info[kept].x,
         &info[kept].y))
     {
-      meos_array_destroy(edges[kept]);
+      edge_array_destroy(edges[kept]);
       edges[kept] = NULL;
       continue;
     }
@@ -4996,13 +5023,13 @@ static double
 buffer_arc_signed_area(const Edge *piece, double x0, double y0)
 {
   assert(piece); assert(piece->etype == EDGE_POLYARC);
-  double theta1 = piece->theta0;
-  double theta2 = piece->theta1;
+  double theta1 = piece->ext->theta0;
+  double theta2 = piece->ext->theta1;
   /* Directed angular sweep.
    * Unlike #buffer_arc_sweep(), the sign is retained because it
    * determines the orientation of the complete ring. */
-  double delta = arc_span_sweep(theta1, theta2, piece->ccw);
-  if (! piece->ccw)
+  double delta = arc_span_sweep(theta1, theta2, piece->ext->ccw);
+  if (! piece->ext->ccw)
     delta = -delta;
   /* Integral of x dy - y dx for
    *   x = cx + r cos(theta)
@@ -5011,10 +5038,10 @@ buffer_arc_signed_area(const Edge *piece, double x0, double y0)
    *   r*cx*sin(theta)
    * - r*cy*cos(theta)
    * + r^2*theta */
-  double cx = piece->cx - x0, cy = piece->cy - y0;
-  double contribution = piece->radius * cx * (sin(theta2) - sin(theta1)) +
-    piece->radius * cy * (cos(theta1) - cos(theta2)) +
-    piece->radius * piece->radius * delta;
+  double cx = piece->ext->cx - x0, cy = piece->ext->cy - y0;
+  double contribution = piece->ext->radius * cx * (sin(theta2) - sin(theta1)) +
+    piece->ext->radius * cy * (cos(theta1) - cos(theta2)) +
+    piece->ext->radius * piece->ext->radius * delta;
   return 0.5 * contribution;
 }
 
@@ -5070,12 +5097,14 @@ buffer_reverse_ring_pieces(const MeosArray *pieces)
       (const Edge *) meos_array_get_intl(pieces, i - 1);
     if (! source)
     {
-      meos_array_destroy(reversed);
+      edge_array_destroy(reversed);
       return NULL;
     }
     Edge piece = *source;
+    EdgeExt pieceext;
+    edge_ext_copy_into(&piece, &pieceext);
     buffer_piece_reverse(&piece);
-    meos_array_add_intl(reversed, &piece);
+    edge_array_add(reversed, &piece);
   }
   return reversed;
 }
@@ -5217,11 +5246,11 @@ buffer_normalize_ring_orientation(BufferRingInfo *info, int32_t srid)
   LWCOMPOUND *ring = buffer_build_ring_from_pieces(reversed, srid);
   if (! ring)
   {
-    meos_array_destroy(reversed);
+    edge_array_destroy(reversed);
     return false;
   }
   lwgeom_free(lwcompound_as_lwgeom(info->ring));
-  meos_array_destroy(info->pieces);
+  edge_array_destroy(info->pieces);
   info->ring = ring;
   info->pieces = reversed;
   /* Reversing a closed ring does not change its interior or its
@@ -5971,7 +6000,7 @@ buffer_areal_overlay(const LWGEOM *geom1, const LWGEOM *geom2, ClipOper oper,
   {
     if (pairs)
       pfree(pairs);
-    meos_array_destroy(edges_a); meos_array_destroy(edges_b);
+    edge_array_destroy(edges_a); edge_array_destroy(edges_b);
     return NULL;
   }
 
@@ -5988,7 +6017,7 @@ buffer_areal_overlay(const LWGEOM *geom1, const LWGEOM *geom2, ClipOper oper,
   if (! collected || (crossing && meos_array_count_intl(intersections) == 0))
   {
     meos_array_destroy(intersections);
-    meos_array_destroy(edges_a); meos_array_destroy(edges_b);
+    edge_array_destroy(edges_a); edge_array_destroy(edges_b);
     return NULL;
   }
 
@@ -5998,9 +6027,9 @@ buffer_areal_overlay(const LWGEOM *geom1, const LWGEOM *geom2, ClipOper oper,
   if (! buffer_pieces_from_edges(edges_a, raw_a) ||
       ! buffer_pieces_from_edges(edges_b, raw_b))
   {
-    meos_array_destroy(raw_a); meos_array_destroy(raw_b);
+    edge_array_destroy(raw_a); edge_array_destroy(raw_b);
     meos_array_destroy(intersections);
-    meos_array_destroy(edges_a); meos_array_destroy(edges_b);
+    edge_array_destroy(edges_a); edge_array_destroy(edges_b);
     return NULL;
   }
 
@@ -6077,11 +6106,11 @@ buffer_areal_overlay(const LWGEOM *geom1, const LWGEOM *geom2, ClipOper oper,
       meos_array_count_intl(split_a) + meos_array_count_intl(split_b))
   {
     *touching = true;
-    meos_array_destroy(selected); meos_array_destroy(boundary);
-    meos_array_destroy(shared);
-    meos_array_destroy(split_a); meos_array_destroy(split_b);
-    meos_array_destroy(raw_a); meos_array_destroy(raw_b);
-    meos_array_destroy(edges_a); meos_array_destroy(edges_b);
+    edge_array_destroy(selected); edge_array_destroy(boundary);
+    edge_array_destroy(shared);
+    edge_array_destroy(split_a); edge_array_destroy(split_b);
+    edge_array_destroy(raw_a); edge_array_destroy(raw_b);
+    edge_array_destroy(edges_a); edge_array_destroy(edges_b);
     meos_array_destroy(intersections);
     return NULL;
   }
@@ -6089,11 +6118,11 @@ buffer_areal_overlay(const LWGEOM *geom1, const LWGEOM *geom2, ClipOper oper,
   /* We reject unresolved coincident pieces here */
   if (meos_array_count_intl(boundary) > 0)
   {
-    meos_array_destroy(selected); meos_array_destroy(boundary);
-    meos_array_destroy(shared);
-    meos_array_destroy(split_a); meos_array_destroy(split_b);
-    meos_array_destroy(raw_a); meos_array_destroy(raw_b);
-    meos_array_destroy(edges_a); meos_array_destroy(edges_b);
+    edge_array_destroy(selected); edge_array_destroy(boundary);
+    edge_array_destroy(shared);
+    edge_array_destroy(split_a); edge_array_destroy(split_b);
+    edge_array_destroy(raw_a); edge_array_destroy(raw_b);
+    edge_array_destroy(edges_a); edge_array_destroy(edges_b);
     meos_array_destroy(intersections);
     return NULL;
   }
@@ -6140,11 +6169,11 @@ buffer_areal_overlay(const LWGEOM *geom1, const LWGEOM *geom2, ClipOper oper,
        * in common is left as it is: what each reports there is a curve of its
        * own, so neither the pieces nor the nodes state what the two meet at */
     }
-    meos_array_destroy(selected); meos_array_destroy(boundary);
-    meos_array_destroy(shared);
-    meos_array_destroy(split_a); meos_array_destroy(split_b);
-    meos_array_destroy(raw_a); meos_array_destroy(raw_b);
-    meos_array_destroy(edges_a); meos_array_destroy(edges_b);
+    edge_array_destroy(selected); edge_array_destroy(boundary);
+    edge_array_destroy(shared);
+    edge_array_destroy(split_a); edge_array_destroy(split_b);
+    edge_array_destroy(raw_a); edge_array_destroy(raw_b);
+    edge_array_destroy(edges_a); edge_array_destroy(edges_b);
     meos_array_destroy(intersections);
     return meeting;
   }
@@ -6161,11 +6190,11 @@ buffer_areal_overlay(const LWGEOM *geom1, const LWGEOM *geom2, ClipOper oper,
     lwpoly_as_lwgeom(lwpoly_construct_empty(srid, 0, 0)) :
     buffer_make_surfaces_from_pieces(selected, srid);
   /* Clean up and return */
-  meos_array_destroy(selected); meos_array_destroy(boundary);
-  meos_array_destroy(shared);
-  meos_array_destroy(split_a); meos_array_destroy(split_b);
-  meos_array_destroy(raw_a); meos_array_destroy(raw_b);
-  meos_array_destroy(edges_a); meos_array_destroy(edges_b);
+  edge_array_destroy(selected); edge_array_destroy(boundary);
+  edge_array_destroy(shared);
+  edge_array_destroy(split_a); edge_array_destroy(split_b);
+  edge_array_destroy(raw_a); edge_array_destroy(raw_b);
+  edge_array_destroy(edges_a); edge_array_destroy(edges_b);
   meos_array_destroy(intersections);
   return result;
 }
@@ -6388,10 +6417,11 @@ buffer_ring(const POINTARRAY *source, double radius, bool outward_left,
  */
 static bool
 buffer_offset_edge(const Edge *edge, double radius, bool left,
-  Edge *piece)
+  Edge *piece, EdgeExt *ext)
 {
-  assert(edge); assert(piece);
+  assert(edge); assert(piece); assert(ext);
   memset(piece, 0, sizeof(Edge));
+  piece->ext = EDGE_NO_EXT;
   if (edge->etype == EDGE_POLYSEG || edge->etype == EDGE_LINESEG)
   {
     double length = hypot(edge->x2 - edge->x1, edge->y2 - edge->y1);
@@ -6413,8 +6443,8 @@ buffer_offset_edge(const Edge *edge, double radius, bool left,
   }
   if (edge->etype == EDGE_POLYARC || edge->etype == EDGE_LINEARC)
   {
-    bool inward = edge->ccw ? left : ! left;
-    double r = inward ? edge->radius - radius : edge->radius + radius;
+    bool inward = edge->ext->ccw ? left : ! left;
+    double r = inward ? edge->ext->radius - radius : edge->ext->radius + radius;
     /* Offsetting into an arc by more than it turns on carries the offset past
      * the centre, where it comes out on the far side at the distance it
      * overshot by and points the other way. That curve is nearer the arc than
@@ -6436,22 +6466,23 @@ buffer_offset_edge(const Edge *edge, double radius, bool left,
          * bounds nothing. Refusing it loses a buffer that exists on both sides of
          * this radius */
         piece->etype = EDGE_POLYSEG;
-        piece->x1 = piece->x2 = edge->cx;
-        piece->y1 = piece->y2 = edge->cy;
+        piece->x1 = piece->x2 = edge->ext->cx;
+        piece->y1 = piece->y2 = edge->ext->cy;
         return true;
       }
     }
     piece->etype = EDGE_POLYARC;
-    piece->cx = edge->cx;
-    piece->cy = edge->cy;
-    piece->radius = r;
-    piece->theta0 = edge->theta0 + half;
-    piece->theta1 = edge->theta1 + half;
-    piece->ccw = edge->ccw;
-    piece->x1 = edge->cx + r * cos(piece->theta0);
-    piece->y1 = edge->cy + r * sin(piece->theta0);
-    piece->x2 = edge->cx + r * cos(piece->theta1);
-    piece->y2 = edge->cy + r * sin(piece->theta1);
+    edge_ext_attach(piece, ext);
+    piece->ext->cx = edge->ext->cx;
+    piece->ext->cy = edge->ext->cy;
+    piece->ext->radius = r;
+    piece->ext->theta0 = edge->ext->theta0 + half;
+    piece->ext->theta1 = edge->ext->theta1 + half;
+    piece->ext->ccw = edge->ext->ccw;
+    piece->x1 = edge->ext->cx + r * cos(piece->ext->theta0);
+    piece->y1 = edge->ext->cy + r * sin(piece->ext->theta0);
+    piece->x2 = edge->ext->cx + r * cos(piece->ext->theta1);
+    piece->y2 = edge->ext->cy + r * sin(piece->ext->theta1);
     return true;
   }
   return false;
@@ -6479,10 +6510,10 @@ buffer_edge_tangent(const Edge *edge, bool at_start, double *dx, double *dy)
   assert(edge); assert(dx); assert(dy);
   if (edge->etype == EDGE_POLYARC || edge->etype == EDGE_LINEARC)
   {
-    double theta = at_start ? edge->theta0 : edge->theta1;
+    double theta = at_start ? edge->ext->theta0 : edge->ext->theta1;
     double s = sin(theta), c = cos(theta);
-    *dx = edge->ccw ? -s : s;
-    *dy = edge->ccw ? c : -c;
+    *dx = edge->ext->ccw ? -s : s;
+    *dy = edge->ext->ccw ? c : -c;
     return;
   }
   double ex = edge->x2 - edge->x1, ey = edge->y2 - edge->y1;
@@ -6524,7 +6555,7 @@ buffer_piece_set_end(Edge *piece, double x, double y)
   piece->x2 = x;
   piece->y2 = y;
   if (piece->etype == EDGE_POLYARC)
-    piece->theta1 = atan2(y - piece->cy, x - piece->cx);
+    piece->ext->theta1 = atan2(y - piece->ext->cy, x - piece->ext->cx);
 }
 
 /**
@@ -6537,7 +6568,7 @@ buffer_piece_set_start(Edge *piece, double x, double y)
   piece->x1 = x;
   piece->y1 = y;
   if (piece->etype == EDGE_POLYARC)
-    piece->theta0 = atan2(y - piece->cy, x - piece->cx);
+    piece->ext->theta0 = atan2(y - piece->ext->cy, x - piece->ext->cx);
 }
 
 /**
@@ -6597,12 +6628,12 @@ buffer_pieces_meet(const Edge *a, const Edge *b, double vx,
     dx /= length;
     dy /= length;
     /* The projection of the centre on the line, and the half chord there */
-    double t = (arc->cx - line->x1) * dx + (arc->cy - line->y1) * dy;
+    double t = (arc->ext->cx - line->x1) * dx + (arc->ext->cy - line->y1) * dy;
     double px = line->x1 + t * dx, py = line->y1 + t * dy;
-    double gap = hypot(arc->cx - px, arc->cy - py);
-    if (gap > arc->radius + MEOS_GEOM_TOLERANCE)
+    double gap = hypot(arc->ext->cx - px, arc->ext->cy - py);
+    if (gap > arc->ext->radius + MEOS_GEOM_TOLERANCE)
       return false;
-    double half = arc->radius * arc->radius - gap * gap;
+    double half = arc->ext->radius * arc->ext->radius - gap * gap;
     half = half > 0.0 ? sqrt(half) : 0.0;
     buffer_keep_closest(px + half * dx, py + half * dy, vx, vy, x, y, &best,
       &found);
@@ -6612,18 +6643,18 @@ buffer_pieces_meet(const Edge *a, const Edge *b, double vx,
   }
 
   /* Two circular supports meet on their radical line */
-  double dx = b->cx - a->cx, dy = b->cy - a->cy;
+  double dx = b->ext->cx - a->ext->cx, dy = b->ext->cy - a->ext->cy;
   double distance = hypot(dx, dy);
   if (distance <= MEOS_GEOM_TOLERANCE ||
-      distance > a->radius + b->radius + MEOS_GEOM_TOLERANCE ||
-      distance < fabs(a->radius - b->radius) - MEOS_GEOM_TOLERANCE)
+      distance > a->ext->radius + b->ext->radius + MEOS_GEOM_TOLERANCE ||
+      distance < fabs(a->ext->radius - b->ext->radius) - MEOS_GEOM_TOLERANCE)
     return false;
-  double along = (distance * distance + a->radius * a->radius -
-    b->radius * b->radius) / (2 * distance);
-  double half = a->radius * a->radius - along * along;
+  double along = (distance * distance + a->ext->radius * a->ext->radius -
+    b->ext->radius * b->ext->radius) / (2 * distance);
+  double half = a->ext->radius * a->ext->radius - along * along;
   half = half > 0.0 ? sqrt(half) : 0.0;
   double ux = dx / distance, uy = dy / distance;
-  double mx = a->cx + along * ux, my = a->cy + along * uy;
+  double mx = a->ext->cx + along * ux, my = a->ext->cy + along * uy;
   buffer_keep_closest(mx - half * uy, my + half * ux, vx, vy, x, y, &best,
     &found);
   buffer_keep_closest(mx + half * uy, my - half * ux, vx, vy, x, y, &best,
@@ -6643,8 +6674,8 @@ buffer_piece_holds(const Edge *piece, double x, double y)
 {
   assert(piece);
   if (piece->etype == EDGE_POLYARC)
-    return arc_span_contains(piece->theta0, piece->theta1, piece->ccw,
-      atan2(y - piece->cy, x - piece->cx));
+    return arc_span_contains(piece->ext->theta0, piece->ext->theta1, piece->ext->ccw,
+      atan2(y - piece->ext->cy, x - piece->ext->cx));
   double dx = piece->x2 - piece->x1, dy = piece->y2 - piece->y1;
   double length2 = dx * dx + dy * dy;
   if (length2 <= MEOS_GEOM_TOLERANCE)
@@ -6684,13 +6715,15 @@ buffer_offset_edges(const MeosArray *edges, double radius, bool left,
   if (count == 0)
     return false;
   Edge *pieces = palloc(sizeof(Edge) * count);
+  EdgeExt *piecesext = palloc(sizeof(EdgeExt) * count);
   bool *join = palloc0(sizeof(bool) * count);
   for (uint32_t i = 0; i < count; i++)
   {
     const Edge *edge = (const Edge *) meos_array_get_intl(edges, i);
-    if (! edge || ! buffer_offset_edge(edge, radius, left, &pieces[i]))
+    if (! edge || ! buffer_offset_edge(edge, radius, left, &pieces[i],
+          &piecesext[i]))
     {
-      pfree(pieces); pfree(join);
+      pfree(pieces); pfree(piecesext); pfree(join);
       return false;
     }
   }
@@ -6759,7 +6792,7 @@ buffer_offset_edges(const MeosArray *edges, double radius, bool left,
     last->x = pieces[count - 1].x2;
     last->y = pieces[count - 1].y2;
   }
-  pfree(pieces); pfree(join);
+  pfree(pieces); pfree(piecesext); pfree(join);
   return true;
 }
 
@@ -6778,10 +6811,10 @@ buffer_edge_reverse(Edge *edge)
   edge->y2 = tmp;
   if (edge->etype == EDGE_POLYARC || edge->etype == EDGE_LINEARC)
   {
-    tmp = edge->theta0;
-    edge->theta0 = edge->theta1;
-    edge->theta1 = tmp;
-    edge->ccw = ! edge->ccw;
+    tmp = edge->ext->theta0;
+    edge->ext->theta0 = edge->ext->theta1;
+    edge->ext->theta1 = tmp;
+    edge->ext->ccw = ! edge->ext->ccw;
   }
   else
   {
@@ -6805,9 +6838,12 @@ buffer_edges_reversed(const MeosArray *edges)
     const Edge *edge = (const Edge *) meos_array_get_intl(edges, i - 1);
     if (! edge)
       continue;
+    /* The copy reverses its own copy of the record of its fields */
     Edge reversed = *edge;
+    EdgeExt reversedext;
+    edge_ext_copy_into(&reversed, &reversedext);
     buffer_edge_reverse(&reversed);
-    meos_array_add_intl(result, &reversed);
+    edge_array_add(result, &reversed);
   }
   return result;
 }
@@ -6829,13 +6865,14 @@ buffer_ring_edges_outward_left(const MeosArray *edges)
     if (! edge)
       continue;
     Edge piece;
-    buffer_piece_from_edge(edge, &piece);
-    meos_array_add_intl(pieces, &piece);
+    EdgeExt pieceext;
+    buffer_piece_from_edge(edge, &piece, &pieceext);
+    edge_array_add(pieces, &piece);
   }
   /* A ring traversed clockwise, whose area is negative, has its exterior on
    * its left */
   double area = buffer_ring_signed_area(pieces);
-  meos_array_destroy(pieces);
+  edge_array_destroy(pieces);
   return area < 0.0;
 }
 
@@ -6883,8 +6920,8 @@ buffer_point_edge_distance(double x, double y, const Edge *e)
   {
     /* The nearest point of an arc is the one its span holds in the direction
      * of the point, and an end of it otherwise */
-    if (arc_contains_angle(e, atan2(y - e->cy, x - e->cx)))
-      result = Min(result, fabs(hypot(x - e->cx, y - e->cy) - e->radius));
+    if (arc_contains_angle(e, atan2(y - e->ext->cy, x - e->ext->cx)))
+      result = Min(result, fabs(hypot(x - e->ext->cx, y - e->ext->cy) - e->ext->radius));
     return result;
   }
   double dx = e->x2 - e->x1, dy = e->y2 - e->y1;
@@ -6945,7 +6982,7 @@ buffer_edges_index(const MeosArray *edges)
     double pad = e->tol + 16.0 * DBL_EPSILON * (fabs(e->xmin) +
       fabs(e->xmax) + fabs(e->ymin) + fabs(e->ymax));
     if (e->etype == EDGE_POLYARC || e->etype == EDGE_LINEARC)
-      pad += 16.0 * DBL_EPSILON * e->radius;
+      pad += 16.0 * DBL_EPSILON * e->ext->radius;
     stbox_set(true, false, false, 0, e->xmin - pad, e->xmax + pad,
       e->ymin - pad, e->ymax + pad, 0, 0, NULL, &boxes[count]);
     ids[count++] = i;
@@ -7039,8 +7076,9 @@ buffer_ring_rebuild_at_nodes(const MeosArray *arr, const MeosArray *edges,
     if (! buffer_is_boundary_edge(&all[i]))
       continue;
     Edge piece;
-    buffer_piece_from_edge(&all[i], &piece);
-    meos_array_add_intl(pieces, &piece);
+    EdgeExt pieceext;
+    buffer_piece_from_edge(&all[i], &piece, &pieceext);
+    edge_array_add(pieces, &piece);
   }
   /* Only the pairs whose boxes may meet are read, in the order a walk over
    * every pair meets them: a node found twice keeps the first copy found, so
@@ -7122,7 +7160,7 @@ buffer_ring_rebuild_at_nodes(const MeosArray *arr, const MeosArray *edges,
       BufferSelected kept;
       kept.e = *piece;
       kept.answer_left = false;
-      meos_array_add_intl(keep, &kept);
+      buffer_selected_add(keep, &kept);
     }
   }
   meos_array_destroy(found);
@@ -7130,8 +7168,8 @@ buffer_ring_rebuild_at_nodes(const MeosArray *arr, const MeosArray *edges,
 
   LWGEOM *result = (meos_array_count_intl(keep) > 0) ?
     buffer_make_surfaces_from_pieces(keep, srid) : NULL;
-  meos_array_destroy(keep); meos_array_destroy(split);
-  meos_array_destroy(pieces); meos_array_destroy(nodes);
+  edge_array_destroy(keep); edge_array_destroy(split);
+  edge_array_destroy(pieces); meos_array_destroy(nodes);
   return result;
 }
 
@@ -7160,7 +7198,7 @@ buffer_ring_resolve(LWGEOM *raw, const LWGEOM *input, double radius,
     return raw;
   if (! buffer_edges_self_intersect(arr))
   {
-    meos_array_destroy(arr);
+    edge_array_destroy(arr);
     return raw;
   }
   /* The region the ring of offsets winds around, read off its arrangement */
@@ -7182,7 +7220,7 @@ buffer_ring_resolve(LWGEOM *raw, const LWGEOM *input, double radius,
     arrange_rings_free(rings, nrings);
     if (ok)
     {
-      meos_array_destroy(arr);
+      edge_array_destroy(arr);
       lwgeom_free(raw);
       return lwcurvepoly_as_lwgeom(poly);
     }
@@ -7192,8 +7230,8 @@ buffer_ring_resolve(LWGEOM *raw, const LWGEOM *input, double radius,
   LWGEOM *result = edges ?
     buffer_ring_rebuild_at_nodes(arr, edges, radius, srid) : NULL;
   if (edges)
-    meos_array_destroy(edges);
-  meos_array_destroy(arr);
+    edge_array_destroy(edges);
+  edge_array_destroy(arr);
   lwgeom_free(raw);
   return result;
 }
@@ -7302,7 +7340,7 @@ meos_buffer_curve(const LWGEOM *geom, double radius, JoinStyle join_style,
   if (! edges || edges->count == 0)
   {
     if (edges)
-      meos_array_destroy(edges);
+      edge_array_destroy(edges);
     return NULL;
   }
   const Edge *first = (const Edge *) meos_array_get_intl(edges, 0);
@@ -7324,7 +7362,7 @@ meos_buffer_curve(const LWGEOM *geom, double radius, JoinStyle join_style,
     /* A closed curve contracts into itself the same way a closed line does */
     if (has_hole && buffer_ring_inverted(inner, edges, radius, srid))
       has_hole = false;
-    meos_array_destroy(edges);
+    edge_array_destroy(edges);
     if (! ok)
     {
       lwgeom_free(lwcompound_as_lwgeom(outer));
@@ -7355,9 +7393,9 @@ meos_buffer_curve(const LWGEOM *geom, double radius, JoinStyle join_style,
       srid, ring, &left_first, &left_last) &&
     buffer_offset_edges(backwards, radius, true, join_style, mitre_limit,
       false, srid, back_curve, &right_first, &right_last);
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
   if (backwards)
-    meos_array_destroy(backwards);
+    edge_array_destroy(backwards);
   if (! ok)
   {
     lwgeom_free(lwcompound_as_lwgeom(ring));
@@ -7429,7 +7467,7 @@ meos_buffer_curvepoly(const LWCURVEPOLY *curvepoly, double radius,
     if (! edges || edges->count == 0)
     {
       if (edges)
-        meos_array_destroy(edges);
+        edge_array_destroy(edges);
       lwgeom_free(lwcurvepoly_as_lwgeom(result));
       return NULL;
     }
@@ -7442,7 +7480,7 @@ meos_buffer_curvepoly(const LWCURVEPOLY *curvepoly, double radius,
     LWCOMPOUND *ring = lwcompound_construct_empty(srid, 0, 0);
     bool ok = buffer_offset_edges(edges, radius, left, join_style, mitre_limit,
       true, srid, ring, NULL, NULL);
-    meos_array_destroy(edges);
+    edge_array_destroy(edges);
     if (! ok)
     {
       lwgeom_free(lwcompound_as_lwgeom(ring));
@@ -7636,7 +7674,7 @@ buffer_union_arrangement(LWGEOM **surfaces, uint32_t count, int32_t srid)
       buffer_split_pieces(raw, intersections, split[i]);
       npieces += (int) meos_array_count_intl(split[i]);
     }
-    meos_array_destroy(raw);
+    edge_array_destroy(raw);
   }
 
   /* Each surface's edges are read once for the whole selection, which locates
@@ -7686,13 +7724,13 @@ buffer_union_arrangement(LWGEOM **surfaces, uint32_t count, int32_t srid)
   pfree(locs);
   for (uint32_t i = 0; i < count; i++)
     if (split[i])
-      meos_array_destroy(split[i]);
+      edge_array_destroy(split[i]);
   pfree(split);
   meos_array_destroy(intersections);
 
   LWGEOM *result = (ok && meos_array_count_intl(selected) > 0) ?
     buffer_make_surfaces_from_pieces(selected, srid) : NULL;
-  meos_array_destroy(selected);
+  edge_array_destroy(selected);
   return result;
 }
 
@@ -7838,7 +7876,7 @@ buffer_union_segment_surfaces(const LWCOLLECTION *coll, int32_t srid)
   if (edges->count > 0 && arrange_union_surfaces(edges, soff, nsurf, &rings,
         &nrings, &owner) == ARR_ANSWERED)
     result = buffer_surfaces_from_rings(rings, nrings, owner, srid);
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
   pfree(soff);
   return result;
 }
@@ -8104,7 +8142,8 @@ meos_disc_sweep_union(const POINT2D *centres, const double *radii,
   {
     if (first[i] == i && radii[i] > 0.0)
     {
-      edges_add_circle(edges, centres[i].x, centres[i].y, radii[i], true);
+      edges_add_circle(edges, centres[i].x, centres[i].y, radii[i], true,
+        NULL);
       soff[++nsurf] = edges->count;
     }
     if (i + 1 == count || ! hull[i])
@@ -8143,12 +8182,12 @@ meos_disc_sweep_union(const POINT2D *centres, const double *radii,
      * zero both tangents touch its circle at its centre, the hull is the
      * triangle of that point and the other circle's tangent points, and the
      * chord across it is no segment */
-    edges_add_tangent_segment(edges, t1b, t2b);
+    edges_add_tangent_segment(edges, t1b, t2b, NULL);
     if (r2 > 0.0)
-      edges_add_tangent_segment(edges, t2b, t2a);
-    edges_add_tangent_segment(edges, t2a, t1a);
+      edges_add_tangent_segment(edges, t2b, t2a, NULL);
+    edges_add_tangent_segment(edges, t2a, t1a, NULL);
     if (r1 > 0.0)
-      edges_add_tangent_segment(edges, t1a, t1b);
+      edges_add_tangent_segment(edges, t1a, t1b, NULL);
     soff[++nsurf] = edges->count;
   }
   /* A centre no move sweeps along is a point */
@@ -8192,8 +8231,8 @@ meos_disc_sweep_union(const POINT2D *centres, const double *radii,
     lwgeom_free(region);
   if (lout)
     meos_array_destroy(lout);
-  meos_array_destroy(edges);
-  meos_array_destroy(lines);
+  edge_array_destroy(edges);
+  edge_array_destroy(lines);
   pfree(soff); pfree(tps); pfree(pts); pfree(pkeep);
   return result;
 }
@@ -8776,7 +8815,7 @@ meos_buffer_line_offset(const LWLINE *line, double radius,
         inverted = true;
       }
       if (ledges)
-        meos_array_destroy(ledges);
+        edge_array_destroy(ledges);
     }
     if (inner)
       buffer_curvepoly_add_ring(result, inner);
@@ -9224,7 +9263,7 @@ buffer_ring_encloses_no_area(const LWCOMPOUND *ring, int32_t srid)
   LWGEOM *geom = lwcurvepoly_as_lwgeom(probe);
   bool result = ! buffer_pieces_from_geometry(geom, pieces) ||
     fabs(buffer_ring_signed_area(pieces)) <= MEOS_GEOM_TOLERANCE;
-  meos_array_destroy(pieces);
+  edge_array_destroy(pieces);
   lwgeom_free(geom);
   return result;
 }
@@ -9747,7 +9786,7 @@ cert_neighbours_meet(const ArrangePiece *p, const ArrangePiece *q, double wx,
       }
       else
       {
-        if (a->cx == b->cx && a->cy == b->cy)
+        if (a->ext->cx == b->ext->cx && a->ext->cy == b->ext->cy)
         {
           res = -1;
           break;
@@ -9766,8 +9805,8 @@ cert_neighbours_meet(const ArrangePiece *p, const ArrangePiece *q, double wx,
           res = 1;
       }
     }
-  meos_array_destroy(ep);
-  meos_array_destroy(eq);
+  edge_array_destroy(ep);
+  edge_array_destroy(eq);
   return res;
 }
 
@@ -10457,13 +10496,16 @@ buffer_rings_serialize(MeosArray **rings, uint32_t nrings, int32_t *owner,
  * point repeating the one before it
  * @param[in] radius Distance, positive
  * @param[in,out] tps The tangent points, two per edge appended at @p ntp
+ * @param[out] exts Records of the edges, in the places of @p tps
  * @param[in,out] ntp Number of tangent points
  * @param[in,out] edges Edges, appended to
  */
 static void
 buffer_round_walk_offsets(const POINT2D *v, uint32_t m, double radius,
-  TangentPoint *tps, uint32_t *ntp, MeosArray *edges)
+  TangentPoint *tps, EdgeExt *exts, uint32_t *ntp, MeosArray *edges)
 {
+  /* The segment and the arc of each edge take two records */
+  EdgeExt *xs = &exts[*ntp];
   /* The points where the offset of each edge touches the circles about its
    * start and its end */
   TangentPoint *ts = &tps[*ntp], *te = &tps[*ntp + m];
@@ -10478,7 +10520,7 @@ buffer_round_walk_offsets(const POINT2D *v, uint32_t m, double radius,
   *ntp += 2 * m;
   for (uint32_t k = 0; k < m; k++)
   {
-    edges_add_tangent_segment(edges, &ts[k], &te[k]);
+    edges_add_tangent_segment(edges, &ts[k], &te[k], &xs[2 * k]);
     uint32_t l = (k + 1) % m;
     const POINT2D *c = &v[(l + 1) % m];
     const double pa[2] = {v[k].x, v[k].y}, pb[2] = {v[l].x, v[l].y},
@@ -10490,7 +10532,7 @@ buffer_round_walk_offsets(const POINT2D *v, uint32_t m, double radius,
     if (turn == 0 && dot > 0)
       continue;
     edges_add_tangent_arc(edges, v[l].x, v[l].y, radius, turn >= 0, &te[k],
-      &ts[l]);
+      &ts[l], &xs[2 * k + 1]);
   }
   return;
 }
@@ -10515,12 +10557,13 @@ buffer_round_walk_offsets(const POINT2D *v, uint32_t m, double radius,
  * @param[in] ccw True for a ring turning counterclockwise
  * @param[in] radius Distance, positive
  * @param[in,out] tps The tangent points, two per edge appended at @p ntp
+ * @param[out] exts Records of the edges, in the places of @p tps
  * @param[in,out] ntp Number of tangent points
  * @param[in,out] edges Edges, appended to
  */
 static void
 buffer_round_ring_offsets(const POINTARRAY *pa, bool ccw, double radius,
-  TangentPoint *tps, uint32_t *ntp, MeosArray *edges)
+  TangentPoint *tps, EdgeExt *exts, uint32_t *ntp, MeosArray *edges)
 {
   bool reverse = (ring_area_sign(pa) > 0) != ccw;
   uint32_t n = pa->npoints;
@@ -10534,7 +10577,7 @@ buffer_round_ring_offsets(const POINTARRAY *pa, bool ccw, double radius,
   }
   while (m > 1 && v[m - 1].x == v[0].x && v[m - 1].y == v[0].y)
     m--;
-  buffer_round_walk_offsets(v, m, radius, tps, ntp, edges);
+  buffer_round_walk_offsets(v, m, radius, tps, exts, ntp, edges);
   pfree(v);
   return;
 }
@@ -10577,7 +10620,7 @@ buffer_strip_offsets(const POINT2D *a, const POINT2D *b, double radius,
     sa ? -1 : 0, NULL};
   *ntp += 4;
   for (int k = 0; k < 4; k++)
-    edges_add_tangent_segment(edges, &t[k], &t[(k + 1) % 4]);
+    edges_add_tangent_segment(edges, &t[k], &t[(k + 1) % 4], NULL);
   return;
 }
 
@@ -10612,6 +10655,7 @@ buffer_strip_offsets(const POINT2D *a, const POINT2D *b, double radius,
  * @param[in] cap Cap at the two ends
  * @param[in,out] tps The tangent points, at most four per point of the line
  * appended at @p ntp
+ * @param[out] exts Records of the edges, in the places of @p tps
  * @param[in,out] ntp Number of tangent points
  * @param[in,out] edges Edges, appended to
  * @return False where the line has fewer than two distinct points, nothing
@@ -10619,7 +10663,8 @@ buffer_strip_offsets(const POINT2D *a, const POINT2D *b, double radius,
  */
 static bool
 buffer_round_line_offsets(const POINTARRAY *pa, double radius,
-  EndCapStyle cap, TangentPoint *tps, uint32_t *ntp, MeosArray *edges)
+  EndCapStyle cap, TangentPoint *tps, EdgeExt *exts, uint32_t *ntp,
+  MeosArray *edges)
 {
   uint32_t n = pa->npoints;
   POINT2D *v = palloc(sizeof(POINT2D) * Max(2 * n, 1u));
@@ -10650,8 +10695,10 @@ buffer_round_line_offsets(const POINTARRAY *pa, double radius,
       /* The circle about the middle point, two half turns between the points
        * where the offsets of the first strip touch it, as every edge of the
        * arrangement ends at such points */
-      edges_add_tangent_arc(edges, v[1].x, v[1].y, radius, true, &t[1], &t[2]);
-      edges_add_tangent_arc(edges, v[1].x, v[1].y, radius, true, &t[2], &t[1]);
+      edges_add_tangent_arc(edges, v[1].x, v[1].y, radius, true, &t[1], &t[2],
+        NULL);
+      edges_add_tangent_arc(edges, v[1].x, v[1].y, radius, true, &t[2], &t[1],
+        NULL);
     }
     else if (m > 3)
     {
@@ -10661,7 +10708,8 @@ buffer_round_line_offsets(const POINTARRAY *pa, double radius,
       uint32_t n2 = m - 2;
       for (uint32_t k = 1; k + 1 < n2; k++)
         u[2 * n2 - 2 - k] = u[k];
-      buffer_round_walk_offsets(u, 2 * n2 - 2, radius, tps, ntp, edges);
+      buffer_round_walk_offsets(u, 2 * n2 - 2, radius, tps, exts, ntp,
+        edges);
     }
     pfree(v);
     return true;
@@ -10669,7 +10717,7 @@ buffer_round_line_offsets(const POINTARRAY *pa, double radius,
   /* The way back, from the point before the end to the one after the start */
   for (uint32_t k = 1; k + 1 < m; k++)
     v[2 * m - 2 - k] = v[k];
-  buffer_round_walk_offsets(v, 2 * m - 2, radius, tps, ntp, edges);
+  buffer_round_walk_offsets(v, 2 * m - 2, radius, tps, exts, ntp, edges);
   pfree(v);
   return true;
 }
@@ -10694,9 +10742,9 @@ buffer_offsets_keep_their_side(const MeosArray *edges)
   const Edge *e = (const Edge *) edges->elems;
   for (uint32_t k = 0; k < edges->count; k++)
   {
-    if (e[k].etype != EDGE_POLYSEG || ! e[k].from)
+    if (e[k].etype != EDGE_POLYSEG || ! e[k].ext->from)
       continue;
-    const TangentPoint *f = e[k].from, *t = e[k].to;
+    const TangentPoint *f = e[k].ext->from, *t = e[k].ext->to;
     if (cross_product_sign(f->c1x, f->c1y, f->c2x, f->c2y, f->c1x, f->c1y,
           e[k].x1, e[k].y1) != f->side ||
         cross_product_sign(t->c1x, t->c1y, t->c2x, t->c2y, t->c1x, t->c1y,
@@ -10751,6 +10799,7 @@ buffer_round_line_rings(const LWGEOM *geom, double radius, EndCapStyle cap,
   }
   /* Two tangent points for every edge of the walk out and back */
   TangentPoint *tps = palloc(sizeof(TangentPoint) * 4 * Max(total, 1u));
+  EdgeExt *exts = palloc(sizeof(EdgeExt) * 4 * Max(total, 1u));
   /* An offset segment and at most one arc for every edge of the walk */
   MeosArray *edges = meos_array_create(sizeof(Edge));
   edge_array_reserve(edges, 4 * (size_t) total);
@@ -10758,7 +10807,7 @@ buffer_round_line_rings(const LWGEOM *geom, double radius, EndCapStyle cap,
   bool found = true;
   for (uint32_t i = 0; i < nparts && found; i++)
     found = buffer_round_line_offsets(((const LWLINE *) parts[i])->points,
-      radius, cap, tps, &ntp, edges);
+      radius, cap, tps, exts, &ntp, edges);
   /* The rounding certificate of the rings as written, its margin read off
    * the largest coordinate they can be written at, the line's plus the
    * distance */
@@ -10788,8 +10837,8 @@ buffer_round_line_rings(const LWGEOM *geom, double radius, EndCapStyle cap,
   }
   if (cert.places)
     pfree(cert.places);
-  meos_array_destroy(edges);
-  pfree(tps);
+  edge_array_destroy(edges);
+  pfree(tps); pfree(exts);
   return found;
 }
 
@@ -10995,7 +11044,7 @@ buffer_round_curve_offsets(const BufferWalkElem *w, uint32_t m,
         0, NULL};
       te[k] = (TangentPoint) {a[0], a[1], radius, b[0], b[1], radius, -1, 1,
         0, NULL};
-      edges_add_tangent_segment(edges, &ts[k], &te[k]);
+      edges_add_tangent_segment(edges, &ts[k], &te[k], NULL);
       continue;
     }
     /* The right of an arc running counterclockwise lies outside it */
@@ -11026,7 +11075,7 @@ buffer_round_curve_offsets(const BufferWalkElem *w, uint32_t m,
     if (turn == 0 && dot > 0)
       continue;
     edges_add_tangent_arc(edges, w[k].p[2][0], w[k].p[2][1], radius,
-      turn >= 0, &te[k], &ts[l]);
+      turn >= 0, &te[k], &ts[l], NULL);
   }
   return true;
 }
@@ -11108,19 +11157,19 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
   if (diameter)
   {
     edges_add_offset_arc(edges, true, po, qo);
-    edges_add_tangent_segment(edges, qo, pi);
+    edges_add_tangent_segment(edges, qo, pi, NULL);
     edges_add_offset_arc(edges, true, pi, qi);
-    edges_add_tangent_segment(edges, qi, po);
+    edges_add_tangent_segment(edges, qi, po, NULL);
   }
   else
   {
     /* The sector of the sweep, and the one of the opposite sweep */
-    edges_add_tangent_segment(edges, c, po);
+    edges_add_tangent_segment(edges, c, po, NULL);
     edges_add_offset_arc(edges, true, po, qo);
-    edges_add_tangent_segment(edges, qo, c);
-    edges_add_tangent_segment(edges, c, pi);
+    edges_add_tangent_segment(edges, qo, c, NULL);
+    edges_add_tangent_segment(edges, c, pi, NULL);
     edges_add_offset_arc(edges, true, pi, qi);
-    edges_add_tangent_segment(edges, qi, c);
+    edges_add_tangent_segment(edges, qi, c, NULL);
   }
   for (int8_t k = 0; k < 2; k++)
   {
@@ -11144,9 +11193,9 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
     for (int i = 0; i < 4; i++)
     {
       if (along > 0)
-        edges_add_tangent_segment(edges, r[i], r[(i + 1) % 4]);
+        edges_add_tangent_segment(edges, r[i], r[(i + 1) % 4], NULL);
       else
-        edges_add_tangent_segment(edges, r[(i + 1) % 4], r[i]);
+        edges_add_tangent_segment(edges, r[(i + 1) % 4], r[i], NULL);
     }
   }
   *ntp += n;
@@ -11237,10 +11286,10 @@ buffer_arc_strip_offsets(const BufferWalkElem *w, double radius, bool sa,
   *ntp += n;
   edges_add_offset_arc(edges, ccw, &t[0], &t[1]);
   for (uint32_t k = 1; k < left; k++)
-    edges_add_tangent_segment(edges, &t[k], &t[k + 1]);
+    edges_add_tangent_segment(edges, &t[k], &t[k + 1], NULL);
   edges_add_offset_arc(edges, ! ccw, &t[left], &t[left + 1]);
   for (uint32_t k = left + 1; k < n; k++)
-    edges_add_tangent_segment(edges, &t[k], &t[(k + 1) % n]);
+    edges_add_tangent_segment(edges, &t[k], &t[(k + 1) % n], NULL);
   return true;
 }
 
@@ -11301,9 +11350,9 @@ buffer_capped_curve_offsets(const BufferWalkElem *w, uint32_t n,
      * of the first strip there, as every edge of the arrangement ends at
      * such points */
     edges_add_tangent_arc(edges, w[0].p[2][0], w[0].p[2][1], radius, true,
-      &t[1], &t[2]);
+      &t[1], &t[2], NULL);
     edges_add_tangent_arc(edges, w[0].p[2][0], w[0].p[2][1], radius, true,
-      &t[2], &t[1]);
+      &t[2], &t[1], NULL);
   }
   else if (n > 2)
   {
@@ -11318,18 +11367,19 @@ buffer_capped_curve_offsets(const BufferWalkElem *w, uint32_t n,
 /* The circle of an input arc of the walk of a curve as the tower holds it:
  * the offset of the arc by a distance of 0 (#tower_circle_of) */
 static void
-buffer_arc_circle_edge(const BufferWalkElem *w, Edge *e)
+buffer_arc_circle_edge(const BufferWalkElem *w, Edge *e, EdgeExt *ext)
 {
   memset(e, 0, sizeof(Edge));
+  edge_ext_attach(e, ext);
   e->etype = EDGE_POLYARC;
-  e->centred = true;
-  e->offset = true;
-  e->side = 1;
-  e->radius = 0.0;
-  e->sx = w->p[0][0]; e->sy = w->p[0][1];
-  e->mx = w->p[1][0]; e->my = w->p[1][1];
-  e->ex = w->p[2][0]; e->ey = w->p[2][1];
-  e->diameter = w->half != 0;
+  e->ext->centred = true;
+  e->ext->offset = true;
+  e->ext->side = 1;
+  e->ext->radius = 0.0;
+  e->ext->sx = w->p[0][0]; e->ext->sy = w->p[0][1];
+  e->ext->mx = w->p[1][0]; e->ext->my = w->p[1][1];
+  e->ext->ex = w->p[2][0]; e->ext->ey = w->p[2][1];
+  e->ext->diameter = w->half != 0;
   return;
 }
 
@@ -11354,6 +11404,7 @@ static int
 buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
 {
   Edge *circ = palloc(sizeof(Edge) * n);
+  EdgeExt *circext = palloc(sizeof(EdgeExt) * n);
   int best = -1;            /* Element whose start vertex or E is best */
   bool barc = false;        /* The best is the E of an arc */
   bool tied = false;
@@ -11389,14 +11440,14 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
     if (! w[k].arc)
       continue;
     /* The point E of the circle of arc k, where the arc holds it */
-    buffer_arc_circle_edge(&w[k], &circ[k]);
+    buffer_arc_circle_edge(&w[k], &circ[k], &circext[k]);
     ExactArc ea;
     buffer_walk_arc(&w[k], &ea);
     if (ea.err < 0.0)
       goto done;
     /* The centre in doubles, the origin the exact tests measure from */
-    circ[k].cx = ea.cx;
-    circ[k].cy = ea.cy;
+    circ[k].ext->cx = ea.cx;
+    circ[k].ext->cy = ea.cy;
     double ex = ea.cx + ea.r, ey = ea.cy;
     const double *a = w[k].p[0], *b = w[k].p[2];
     /* An arc turning counterclockwise holds the points to the right of
@@ -11458,6 +11509,7 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
   }
 done:
   pfree(circ);
+  pfree(circext);
   return result;
 }
 
@@ -11658,8 +11710,8 @@ buffer_point_circles(POINT2D *pts, uint32_t n, double radius,
       NULL};
     t[1] = (TangentPoint) {p->x, p->y, radius, p->x, qy, radius, -1, 0, 0,
       NULL};
-    edges_add_tangent_arc(edges, p->x, p->y, radius, true, &t[0], &t[1]);
-    edges_add_tangent_arc(edges, p->x, p->y, radius, true, &t[1], &t[0]);
+    edges_add_tangent_arc(edges, p->x, p->y, radius, true, &t[0], &t[1], NULL);
+    edges_add_tangent_arc(edges, p->x, p->y, radius, true, &t[1], &t[0], NULL);
   }
   return;
 }
@@ -11689,6 +11741,7 @@ buffer_polygon_offsets(const LWPOLY *poly, double radius, BufferKeep *keep,
     total += poly->rings[r]->npoints;
   TangentPoint *tps = buffer_keep(keep, sizeof(TangentPoint) * 2 *
     Max(total, 1u));
+  EdgeExt *exts = buffer_keep(keep, sizeof(EdgeExt) * 2 * Max(total, 1u));
   uint32_t ntp = 0;
   POINT2D *pts = palloc(sizeof(POINT2D) * Max(total, 1u));
   for (uint32_t r = 0; r < poly->nrings; r++)
@@ -11710,7 +11763,7 @@ buffer_polygon_offsets(const LWPOLY *poly, double radius, BufferKeep *keep,
       if (mec_radius_cmp(pts, (int) pa->npoints, radius) <= 0)
         continue;
     }
-    buffer_round_ring_offsets(pa, r == 0, radius, tps, &ntp, edges);
+    buffer_round_ring_offsets(pa, r == 0, radius, tps, exts, &ntp, edges);
   }
   pfree(pts);
   return true;
@@ -11901,7 +11954,7 @@ buffer_round_member_rings(const LWGEOM *geom, double radius, EndCapStyle cap,
         pfree(*owner);
     }
   }
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
   meos_array_destroy(pts);
   buffer_keep_free(&keep);
   return found;
@@ -11955,7 +12008,7 @@ buffer_poly_arranged(const LWPOLY *poly, double radius, int32_t srid)
   MeosArray *edges = meos_array_create(sizeof(Edge));
   LWGEOM *result = buffer_poly_offset_edges(poly, radius, edges) ?
     buffer_surfaces_from_edges(edges, srid) : NULL;
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
   return result;
 }
 
@@ -11981,7 +12034,7 @@ buffer_mpoly_arranged(const LWMPOLY *mpoly, double radius, int32_t srid)
   }
   LWGEOM *result = (ok && edges->count > 0) ?
     buffer_surfaces_from_edges(edges, srid) : NULL;
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
   return result;
 }
 
@@ -12039,6 +12092,7 @@ buffer_round_erosion(const LWGEOM *geom, double radius, int32_t srid)
     }
   }
   TangentPoint *tps = palloc(sizeof(TangentPoint) * 2 * Max(total, 1u));
+  EdgeExt *exts = palloc(sizeof(EdgeExt) * 2 * Max(total, 1u));
   /* An offset segment and at most one arc for every point */
   MeosArray *edges = meos_array_create(sizeof(Edge));
   edge_array_reserve(edges, 2 * (size_t) total);
@@ -12055,8 +12109,8 @@ buffer_round_erosion(const LWGEOM *geom, double radius, int32_t srid)
     if (mec_radius_cmp(pts, (int) ext->npoints, radius) <= 0)
       continue;
     for (uint32_t r = 0; r < poly->nrings; r++)
-      buffer_round_ring_offsets(poly->rings[r], r != 0, radius, tps, &ntp,
-        edges);
+      buffer_round_ring_offsets(poly->rings[r], r != 0, radius, tps, exts,
+        &ntp, edges);
   }
   pfree(pts);
   LWGEOM *result = NULL;
@@ -12081,8 +12135,8 @@ buffer_round_erosion(const LWGEOM *geom, double radius, int32_t srid)
         result = buffer_surfaces_from_rings(rings, nrings, owner, srid);
     }
   }
-  meos_array_destroy(edges);
-  pfree(tps);
+  edge_array_destroy(edges);
+  pfree(tps); pfree(exts);
   return result;
 }
 
@@ -12194,7 +12248,7 @@ meos_buffer_poly(const LWPOLY *poly, double radius, JoinStyle join_style,
     /* The line borrows the points of the ring, which the polygon owns */
     lwfree(ext);
     if (ext_edges)
-      meos_array_destroy(ext_edges);
+      edge_array_destroy(ext_edges);
     if (inverted)
     {
       lwgeom_free(lwcompound_as_lwgeom(exterior));
@@ -12232,7 +12286,7 @@ meos_buffer_poly(const LWPOLY *poly, double radius, JoinStyle join_style,
     if (! hole)
     {
       if (edges)
-        meos_array_destroy(edges);
+        edge_array_destroy(edges);
       lwgeom_free(lwcurvepoly_as_lwgeom(result));
       return NULL;
     }
@@ -12252,7 +12306,7 @@ meos_buffer_poly(const LWPOLY *poly, double radius, JoinStyle join_style,
     buffer_curvepoly_add_ring(result, hole);
   }
   if (edges)
-    meos_array_destroy(edges);
+    edge_array_destroy(edges);
 
   /* A ring contracted past the width of the polygon crosses itself, and it
    * takes the boundary overlay to say which surfaces the crossing leaves */

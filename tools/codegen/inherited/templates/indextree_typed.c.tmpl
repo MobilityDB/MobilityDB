@@ -1,0 +1,90 @@
+/**
+ * @ingroup {INGROUP}
+ * @brief Insert {A_NOUN} into {A_TREE}
+ * @details The box is copied into the index, which answers @p id for it in
+ * its searches
+ * @param[in] {TREE} {THE_TREE} of {NOUNS}
+ * @param[in] bbox Box to insert
+ * @param[in] id Identifier of the box
+ * @return True on success
+ * @errval false
+ */
+bool
+{TREE}_insert_{CBOX}({TREETYPE} *{TREE}, const {CTYPE} *bbox, int64 id)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL({TREE}, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! {CHECK_BOX})
+    return false;
+  return {TREE}_insert({TREE}, (void *) bbox, id);
+}
+
+/**
+ * @ingroup {INGROUP}
+ * @brief Build {A_TREE} from all of its {NOUNS} at once
+ * @details The index ends up holding exactly the boxes given, as
+ * #{TREE}_load states
+ * @param[in] {TREE} {THE_TREE} of {NOUNS}
+ * @param[in] boxes Array of @p count boxes
+ * @param[in] ids Identifier of each box
+ * @param[in] count Number of elements in the arrays
+ * @return True on success
+ * @errval false
+ */
+bool
+{TREE}_load_{CBOX}({TREETYPE} *{TREE}, const {CTYPE} *boxes, const int64 *ids,
+  int count)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL({TREE}, false); VALIDATE_NOT_NULL(boxes, false);
+  VALIDATE_NOT_NULL(ids, false);
+  if (! {LOAD_CHECK})
+    return false;
+  return {TREE}_load({TREE}, boxes, ids, count);
+}
+
+/**
+ * @ingroup {INGROUP}
+ * @brief Search {A_TREE} with {A_NOUN}, collecting the identifiers of the
+ * matching boxes into a MeosArray
+ * @details The result array is reset before the search, so one array serves
+ * several searches, as #{TREE}_search states
+ * @param[in] {TREE} {THE_TREE} of {NOUNS}
+ * @param[in] op Search operation
+ * @param[in] query Query box
+ * @param[out] result Array collecting the matching identifiers, made by
+ * #index_result_create
+ * @return Number of matching identifiers
+ * @errval -1
+ */
+int
+{TREE}_search_{CBOX}(const {TREETYPE} *{TREE}, IndexSearchOp op,
+  const {CTYPE} *query, MeosArray *result)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL({TREE}, -1); VALIDATE_NOT_NULL(query, -1);
+  if (! {CHECK_QUERY})
+    return -1;
+  return {TREE}_search({TREE}, op, query, result);
+}
+
+/**
+ * @ingroup {INGROUP}
+ * @brief Open a nearest-neighbour scan of {A_TREE} from {A_NOUN}
+ * @details The scan answers the boxes of the index by increasing distance to
+ * the query, as #{TREE}_nn_cursor_open states
+ * @param[in] {TREE} {THE_TREE} of {NOUNS}, which
+ * the cursor reads until it is closed @borrowed
+ * @param[in] query Query box
+ * @return Cursor of the scan
+ * @errval NULL
+ */
+{CURSOR} *
+{TREE}_nn_cursor_open_{CBOX}(const {TREETYPE} *{TREE}, const {CTYPE} *query)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL({TREE}, NULL); VALIDATE_NOT_NULL(query, NULL);
+  if (! {CHECK_QUERY})
+    return NULL;
+  return {TREE}_nn_cursor_open({TREE}, query);
+}

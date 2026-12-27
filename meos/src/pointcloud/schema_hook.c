@@ -685,11 +685,27 @@ meos_pc_schema_register_embedded(uint32_t pcid, PCSCHEMA *schema,
 }
 
 /**
+ * @brief Append an element of a dimension holding a text, its special
+ * characters written as the entities the parser reads back
+ */
+static void
+pc_schema_append_text(stringbuffer_t *sb, const char *element,
+  const char *text)
+{
+  xmlChar *encoded = xmlEncodeSpecialChars(NULL, (const xmlChar *) text);
+  stringbuffer_aprintf(sb, "    <pc:%s>%s</pc:%s>\n", element,
+    (const char *) encoded, element);
+  xmlFree(encoded);
+  return;
+}
+
+/**
  * @brief Return the pgPointCloud document describing a schema
  * @details The element set is the one @c pc_schema_from_xml reads and the
  *   layout is the one the library's own documents carry: a @c pc:dimension
- *   per dimension holding its position, size, name, interpretation, scale,
- *   offset and active flag, and a @c pc:metadata naming the compression.
+ *   per dimension holding its position, size, description when it states one,
+ *   name, interpretation, scale, offset and active flag, and a
+ *   @c pc:metadata naming the compression.
  *   @c pc_interpretation_string and @c pc_compression_number are the
  *   library's, so the spelling of an interpretation and of a compression is
  *   the library's too.
@@ -722,7 +738,9 @@ pc_schema_as_xml(const PCSCHEMA *schema)
     stringbuffer_aprintf(sb, "    <pc:position>%u</pc:position>\n",
       d->position + 1);
     stringbuffer_aprintf(sb, "    <pc:size>%u</pc:size>\n", d->size);
-    stringbuffer_aprintf(sb, "    <pc:name>%s</pc:name>\n", d->name);
+    if (d->description)
+      pc_schema_append_text(sb, "description", d->description);
+    pc_schema_append_text(sb, "name", d->name);
     stringbuffer_aprintf(sb,
       "    <pc:interpretation>%s</pc:interpretation>\n",
       pc_interpretation_string(d->interpretation));
@@ -1083,6 +1101,8 @@ meos_pc_schema_lookup(uint32_t pcid)
  * error. A hook that answers @p NULL has looked the pcid up and not found it,
  * which the caller reads as the miss it is; no hook at all means the pcid
  * could not be looked up at all, and a caller needing the schema is stuck.
+ * @param[in] pcid Identifier the schema is registered under
+ * @return The schema, which the cache of the schemas keeps @borrowed
  */
 PCSCHEMA *
 meos_pc_schema(uint32 pcid)
