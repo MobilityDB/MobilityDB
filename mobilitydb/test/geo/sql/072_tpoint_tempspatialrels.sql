@@ -579,3 +579,20 @@ SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]'
 -- An instant between two microseconds is dated at the first of them
 SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01 00:00:00, Point(0 0 3)@2001-01-01 00:00:00.000002]', geometry 'Linestring(0 -1 1,0 1 1)');
 
+-------------------------------------------------------------------------------
+-- Only the bounds of a sequence are excluded, never the instants between them
+-------------------------------------------------------------------------------
+
+-- The point touches the polygon, or the distance to it, at the second instant
+SELECT tIntersects(tgeompoint '(Point(-3 1)@2001-01-01, Point(0 1)@2001-01-02, Point(-3 1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+SELECT tDisjoint(tgeompoint '(Point(-3 1)@2001-01-01, Point(0 1)@2001-01-02, Point(-3 1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+SELECT tDwithin(tgeompoint '(Point(-3 1)@2001-01-01, Point(-1 1)@2001-01-02, Point(-3 1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', 1);
+-- The point reaches a line, or a point, at the second instant
+SELECT tIntersects(tgeompoint '(Point(-3 1)@2001-01-01, Point(0 1)@2001-01-02, Point(-3 1)@2001-01-03)', geometry 'Linestring(0 0,0 2)');
+SELECT tIntersects(tgeompoint '(Point(-3 1)@2001-01-01, Point(0 1)@2001-01-02, Point(3 1)@2001-01-03)', geometry 'Point(0 1)');
+SELECT atGeometry(tgeompoint '(Point(-3 1)@2001-01-01, Point(0 1)@2001-01-02, Point(-3 1)@2001-01-03)', geometry 'Linestring(0 0,0 2)');
+-- The point is in the polygon up to an excluded bound
+SELECT tIntersects(tgeompoint '(Point(1 1)@2001-01-01, Point(5 1)@2001-01-05]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+SELECT tDwithin(tgeompoint '[Point(5 1)@2001-01-01, Point(1 1)@2001-01-05)', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', 1);
+
+-------------------------------------------------------------------------------

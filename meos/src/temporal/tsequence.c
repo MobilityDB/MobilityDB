@@ -3183,6 +3183,32 @@ tsequence_timestamps_iter(const TSequence *seq, TimestampTz *times)
 }
 
 /**
+ * @brief Return true if a temporal sequence with step interpolation keeps the
+ * value of its n-th instant over a period, which is written in @p s
+ * @details The value holds from the instant to the next one excluded, and the
+ * value of the last instant holds at the instant alone, where the sequence
+ * includes it. Only the ends of the sequence may be excluded, as its bounds
+ * state. The timestamps alone are those of #tsequence_timestamps_iter
+ * @param[in] seq Temporal sequence
+ * @param[in] n Index of the instant
+ * @param[out] s Period
+ */
+bool
+tsequence_step_inst_period(const TSequence *seq, int n, Span *s)
+{
+  assert(seq); assert(s); assert(n >= 0 && n < seq->count);
+  bool last = (n == seq->count - 1);
+  bool lower_inc = (n > 0) || seq->period.lower_inc;
+  bool upper_inc = last && seq->period.upper_inc;
+  if (last && ! (lower_inc && upper_inc))
+    return false;
+  span_set(TimestampTzGetDatum(TSEQUENCE_INST_N(seq, n)->t),
+    TimestampTzGetDatum(TSEQUENCE_INST_N(seq, last ? n : n + 1)->t),
+    lower_inc, upper_inc, T_TIMESTAMPTZ, T_TSTZSPAN, s);
+  return true;
+}
+
+/**
  * @ingroup meos_internal_temporal_accessor
  * @brief Return the array of timestamps of a temporal sequence
  * @param[in] seq Temporal sequence
