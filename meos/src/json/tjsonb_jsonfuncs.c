@@ -146,7 +146,7 @@ datum_jsonb_concat(Datum l, Datum r)
 Datum
 datum_jsonb_contained(Datum l, Datum r)
 {
-  return BoolGetDatum(pg_jsonb_contained(DatumGetJsonbP(l),
+  return BoolGetDatum(contained_jsonb_jsonb(DatumGetJsonbP(l),
     DatumGetJsonbP(r)));
 }
 
@@ -156,7 +156,8 @@ datum_jsonb_contained(Datum l, Datum r)
 Datum
 datum_jsonb_contains(Datum l, Datum r)
 {
-  return BoolGetDatum(pg_jsonb_contains(DatumGetJsonbP(l), DatumGetJsonbP(r)));
+  return BoolGetDatum(contains_jsonb_jsonb(DatumGetJsonbP(l),
+    DatumGetJsonbP(r)));
 }
 
 /*****************************************************************************/
