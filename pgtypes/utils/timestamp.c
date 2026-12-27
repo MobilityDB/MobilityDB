@@ -1801,6 +1801,8 @@ GetEpochTime(struct pg_tm *tm)
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
       "could not convert epoch to timestamp: %m");
+    /* The callers read the structure after the error */
+    *tm = (struct pg_tm) {.tm_mday = 1, .tm_mon = 1, .tm_year = 1970};
     return;
   }
 
