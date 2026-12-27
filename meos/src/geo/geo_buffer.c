@@ -226,10 +226,7 @@ buffer_make_arc(int32_t srid, double cx, double cy, double radius,
 {
   double sweep, middle_angle;
   POINTARRAY *points;
-  if (ccw)
-    sweep = angle_normalize(end_angle - start_angle);
-  else
-    sweep = angle_normalize(start_angle - end_angle);
+  sweep = arc_span_sweep(start_angle, end_angle, ccw);
   if (sweep <= MEOS_GEOM_TOLERANCE)
     return NULL;
 
@@ -337,9 +334,7 @@ buffer_add_arc(LWCOMPOUND *curve, int32_t srid, double cx, double cy,
   const POINT2D *start, const POINT2D *end)
 {
   assert(curve);
-  double sweep = ccw ? 
-    angle_normalize(end_angle - start_angle) :
-    angle_normalize(start_angle - end_angle);
+  double sweep = arc_span_sweep(start_angle, end_angle, ccw);
   if (sweep <= MEOS_GEOM_TOLERANCE)
     return;
 
@@ -945,8 +940,7 @@ buffer_areal_representative_point(const LWGEOM *geom, double *x, double *y)
   }
   else if (edge->etype == EDGE_POLYARC || edge->etype == EDGE_LINEARC)
   {
-    double sweep = edge->ccw ? angle_normalize(edge->theta1 - edge->theta0) :
-      angle_normalize(edge->theta0 - edge->theta1);
+    double sweep = arc_span_sweep(edge->theta0, edge->theta1, edge->ccw);
     double theta = edge->ccw ? edge->theta0 + sweep * 0.5 :
       edge->theta0 - sweep * 0.5;
     *x = edge->cx + edge->radius * cos(theta);
@@ -1626,11 +1620,8 @@ buffer_boundary_representative_point(const LWGEOM *geom, double *x, double *y)
 
     if (edge->etype == EDGE_POLYARC)
     {
-      double sweep;
-      if (edge->ccw)
-        sweep = angle_normalize(edge->theta1 - edge->theta0);
-      else
-        sweep = angle_normalize(edge->theta0 - edge->theta1);
+      double sweep = arc_span_sweep(edge->theta0, edge->theta1,
+        edge->ccw);
       if (sweep <= MEOS_GEOM_TOLERANCE)
         continue;
       double theta;
@@ -1693,11 +1684,7 @@ buffer_edge_normals(const Edge *edge, double *nx, double *ny)
   if (edge->etype == EDGE_POLYARC)
   {
     /* Use the radial direction at the middle of the arc */
-    double sweep;
-    if (edge->ccw)
-      sweep = angle_normalize(edge->theta1 - edge->theta0);
-    else
-      sweep = angle_normalize(edge->theta0 - edge->theta1);
+    double sweep = arc_span_sweep(edge->theta0, edge->theta1, edge->ccw);
     if (sweep <= MEOS_GEOM_TOLERANCE)
       return false;
     double theta;
@@ -2410,9 +2397,7 @@ buffer_arcs_equal(const Edge *a, const Edge *b)
   /* Equal endpoints alone are not enough for circles because there are two
    * possible arcs between two points. Check the midpoint of A  and verify
    * that it lies on B. */
-  double sweep = a->ccw ?
-    angle_normalize(a->theta1 - a->theta0) :
-    angle_normalize(a->theta0 - a->theta1);
+  double sweep = arc_span_sweep(a->theta0, a->theta1, a->ccw);
   double mid = a->ccw ?
     a->theta0 + sweep * 0.5 :
     a->theta0 - sweep * 0.5;
@@ -3031,20 +3016,16 @@ buffer_pieces_add_unique(MeosArray *pieces, Edge *piece)
 
 /**
  * @brief Return the directed angular parameter of a point on an arc
- * @details The returned value is an angular distance from the start of the 
- * arc, measured in the direction of travel.
- * - For a CCW arc: parameter = angle - theta1
- * - For a CW arc:  parameter = theta1 - angle
- * The result is normalized to [0, 2*pi).
+ * @details The returned value is the angle the point stands from the start of
+ * the arc, theta0, turned in the sense the arc is traversed and normalized to
+ * [0, 2*pi) (#arc_span_offset)
  */
 static double
 buffer_arc_parameter(const Edge *piece, POINT2D *point)
 {
   assert(piece); assert(point); assert(piece->etype == EDGE_POLYARC);
   double theta = atan2(point->y - piece->cy, point->x - piece->cx);
-  if (piece->ccw)
-    return angle_normalize(theta - piece->theta0);
-  return angle_normalize(piece->theta0 - theta);
+  return arc_span_offset(piece->theta0, piece->ccw, theta);
 }
 
 /**
@@ -3054,9 +3035,7 @@ static double
 buffer_arc_sweep(const Edge *piece)
 {
   assert(piece); assert(piece->etype == EDGE_POLYARC);
-  if (piece->ccw)
-    return angle_normalize(piece->theta1 - piece->theta0);
-  return angle_normalize(piece->theta0 - piece->theta1);
+  return arc_span_sweep(piece->theta0, piece->theta1, piece->ccw);
 }
 
 /**
@@ -4598,9 +4577,8 @@ buffer_ring_find_interior_point_edges(const MeosArray *arr, double *x,
     /* Circular arcs */
     else if (edge->etype == EDGE_POLYARC || edge->etype == EDGE_LINEARC)
     {
-      double sweep = edge->ccw ?
-        angle_normalize(edge->theta1 - edge->theta0) :
-        angle_normalize(edge->theta0 - edge->theta1);
+      double sweep = arc_span_sweep(edge->theta0, edge->theta1,
+        edge->ccw);
       if (sweep <= 0.0 || edge->radius <= 0.0)
         continue;
       double theta = edge->ccw ?
@@ -5023,8 +5001,9 @@ buffer_arc_signed_area(const Edge *piece, double x0, double y0)
   /* Directed angular sweep.
    * Unlike #buffer_arc_sweep(), the sign is retained because it
    * determines the orientation of the complete ring. */
-  double delta = piece->ccw ?
-    angle_normalize(theta2 - theta1) : -angle_normalize(theta1 - theta2);
+  double delta = arc_span_sweep(theta1, theta2, piece->ccw);
+  if (! piece->ccw)
+    delta = -delta;
   /* Integral of x dy - y dx for
    *   x = cx + r cos(theta)
    *   y = cy + r sin(theta)
@@ -9315,14 +9294,16 @@ buffer_ring_offset_edges(const POINTARRAY *ring, double radius,
   }
   /* The turn at every vertex, and the crossing of the two offsets meeting
    * there where the ring turns towards the buffered side */
-  int *turns = palloc(sizeof(int) * n);
+  int *turns = palloc(sizeof(int) * n), *dots = palloc(sizeof(int) * n);
   bool *trim = palloc(sizeof(bool) * n);
   POINT2D *xp = palloc(sizeof(POINT2D) * n);
   for (uint32_t i = 0; i < n; i++)
   {
     uint32_t prev = (i + n - 1) % n, next = (i + 1) % n;
-    turns[i] = cross_product_sign(p[prev].x, p[prev].y, p[i].x, p[i].y,
-      p[i].x, p[i].y, p[next].x, p[next].y);
+    const double w0[2] = {p[prev].x, p[prev].y}, w1[2] = {p[i].x, p[i].y},
+      w2[2] = {p[next].x, p[next].y};
+    const double *const in[3] = {w0, w1, w1}, *const out[3] = {w1, w1, w2};
+    turns[i] = walk_turn_sign(in, 0, out, 0, &dots[i]);
     trim[i] = false;
     if (turns[i] < 0)
     {
@@ -9354,12 +9335,8 @@ buffer_ring_offset_edges(const POINTARRAY *ring, double radius,
     else if (turn == 0)
     {
       /* Collinear segments run on, or turn back where their directions
-       * differ in the sign of a coordinate, each an exact difference */
-      bool back = (v->x - p[prev].x > 0.0) != (p[next].x - v->x > 0.0) ||
-        (v->y - p[prev].y > 0.0) != (p[next].y - v->y > 0.0) ||
-        (v->x - p[prev].x < 0.0) != (p[next].x - v->x < 0.0) ||
-        (v->y - p[prev].y < 0.0) != (p[next].y - v->y < 0.0);
-      if (back)
+       * point apart (#walk_turn_sign) */
+      if (dots[i] < 0)
       {
         POINT2D mid = {v->x + radius * ux[prev], v->y + radius * uy[prev]};
         edges_add_arc(edges, e, &mid, st);
@@ -9389,7 +9366,7 @@ buffer_ring_offset_edges(const POINTARRAY *ring, double radius,
       edges_add_segment(edges, from, to);
   }
   pfree(p); pfree(os); pfree(oe); pfree(ux); pfree(uy);
-  pfree(turns); pfree(trim); pfree(xp);
+  pfree(turns); pfree(dots); pfree(trim); pfree(xp);
   return true;
 }
 
@@ -10503,16 +10480,16 @@ buffer_round_walk_offsets(const POINT2D *v, uint32_t m, double radius,
   {
     edges_add_tangent_segment(edges, &ts[k], &te[k]);
     uint32_t l = (k + 1) % m;
-    const POINT2D *a = &v[k], *b = &v[l], *c = &v[(l + 1) % m];
-    int turn = cross_product_sign(a->x, a->y, b->x, b->y, b->x, b->y, c->x,
-      c->y);
-    /* Two edges along one line run on, or turn back, as the signs of the
-     * coordinates of their directions tell */
-    if (turn == 0 && (b->x > a->x) == (c->x > b->x) &&
-        (b->x < a->x) == (c->x < b->x) && (b->y > a->y) == (c->y > b->y) &&
-        (b->y < a->y) == (c->y < b->y))
+    const POINT2D *c = &v[(l + 1) % m];
+    const double pa[2] = {v[k].x, v[k].y}, pb[2] = {v[l].x, v[l].y},
+      pc[2] = {c->x, c->y};
+    const double *const in[3] = {pa, pb, pb}, *const out[3] = {pb, pb, pc};
+    /* Two edges along one line run on where their directions agree, the dot
+     * product of the turn positive (#walk_turn_sign) */
+    int dot, turn = walk_turn_sign(in, 0, out, 0, &dot);
+    if (turn == 0 && dot > 0)
       continue;
-    edges_add_tangent_arc(edges, b->x, b->y, radius, turn >= 0, &te[k],
+    edges_add_tangent_arc(edges, v[l].x, v[l].y, radius, turn >= 0, &te[k],
       &ts[l]);
   }
   return;
@@ -10842,6 +10819,19 @@ typedef struct
   double p[3][2];
 } BufferWalkElem;
 
+/* The sense an arc element of a walk turns in, decided exactly: 1
+ * counterclockwise, -1 clockwise; a half circle turns the way it is
+ * given, and an arc of three points the way its middle stands from its
+ * chord (#cross_product_sign), as #arc_turns_ccw reads an arc edge */
+static inline int
+buffer_walk_arc_sense(const BufferWalkElem *e)
+{
+  if (e->half)
+    return e->half;
+  return cross_product_sign(e->p[0][0], e->p[0][1], e->p[1][0], e->p[1][1],
+    e->p[0][0], e->p[0][1], e->p[2][0], e->p[2][1]);
+}
+
 /*
  * Append the elements of a line, a circular string or a compound curve to
  * the walk of a curve, a point repeating the one before it dropped: a whole
@@ -11009,9 +10999,7 @@ buffer_round_curve_offsets(const BufferWalkElem *w, uint32_t m,
       continue;
     }
     /* The right of an arc running counterclockwise lies outside it */
-    bool ccw = w[k].half ? w[k].half > 0 :
-      cross_product_sign(a[0], a[1], mid[0], mid[1], a[0], a[1], b[0],
-        b[1]) > 0;
+    bool ccw = buffer_walk_arc_sense(&w[k]) > 0;
     int side = ccw ? 1 : -1;
     /* The input arc and its circle in doubles (#exact_arc_bound), which
      * the ends of its offset read */
@@ -11200,16 +11188,14 @@ buffer_arc_strip_offsets(const BufferWalkElem *w, double radius, bool sa,
   bool sb, TangentPoint *tps, ExactArc *arcs, uint32_t *ntp,
   MeosArray *edges)
 {
-  const double *a = w->p[0], *mid = w->p[1], *b = w->p[2];
+  const double *a = w->p[0], *mid = w->p[1];
   ExactArc *ea = &arcs[*ntp / 2];
   buffer_walk_arc(w, ea);
   if (ea->err < 0.0)
     return false;
   /* The right of an arc running counterclockwise lies outside it, and
    * running on past its end is running counterclockwise */
-  bool ccw = w->half ? w->half > 0 :
-    cross_product_sign(a[0], a[1], mid[0], mid[1], a[0], a[1], b[0],
-      b[1]) > 0;
+  bool ccw = buffer_walk_arc_sense(w) > 0;
   /* R and the distance told apart by more than the bound on the circle */
   double margin = ea->err + 0x1p-50 * (ea->r + radius);
   if (radius - ea->r > margin)
@@ -11413,14 +11399,9 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
     circ[k].cy = ea.cy;
     double ex = ea.cx + ea.r, ey = ea.cy;
     const double *a = w[k].p[0], *b = w[k].p[2];
-    int within;
-    if (w[k].half)
-      /* A half circle on its diameter from a to b, counterclockwise for 1,
-       * holds the points to the right of a -> b */
-      within = - w[k].half;
-    else
-      within = cross_product_sign(a[0], a[1], b[0], b[1], a[0], a[1],
-        w[k].p[1][0], w[k].p[1][1]);
+    /* An arc turning counterclockwise holds the points to the right of
+     * a -> b (#buffer_walk_arc_sense) */
+    int within = - buffer_walk_arc_sense(&w[k]);
     double dx = b[0] - a[0], dy = b[1] - a[1];
     double crs = dx * (ey - a[1]) - dy * (ex - a[0]);
     double bound = 2.0 * ea.err * (fabs(dx) + fabs(dy)) +
@@ -11462,9 +11443,7 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
   {
     /* An arc turns counterclockwise where it runs so */
     const BufferWalkElem *e = &w[best];
-    result = e->half ? e->half :
-      cross_product_sign(e->p[0][0], e->p[0][1], e->p[1][0], e->p[1][1],
-        e->p[0][0], e->p[0][1], e->p[2][0], e->p[2][1]);
+    result = buffer_walk_arc_sense(e);
   }
   else
   {
@@ -11509,15 +11488,12 @@ buffer_curve_ring_sense(const BufferWalkElem *w, uint32_t n)
     if (! w[k].arc)
       continue;
     /* A half circle turns the way it is given, its middle no double */
-    int s = w[k].half;
-    if (! s)
+    if (! w[k].half)
     {
       POINT4D q = {w[k].p[1][0], w[k].p[1][1], 0.0, 0.0};
       ptarray_append_point(pa, &q, LW_TRUE);
-      s = cross_product_sign(w[k].p[0][0], w[k].p[0][1], w[k].p[1][0],
-        w[k].p[1][1], w[k].p[0][0], w[k].p[0][1], w[k].p[2][0],
-        w[k].p[2][1]);
     }
+    int s = buffer_walk_arc_sense(&w[k]);
     if (arcs == 0)
       arcs = s;
     else if (s != arcs)

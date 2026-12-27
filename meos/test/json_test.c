@@ -99,7 +99,7 @@ int main(void)
   text *array = text_in("[\"a\", \"b\", \"c\"]");
   int32_result = json_array_length(array);
   printf("json_array_length(%s): %d\n", js1_out, int32_result);
-  free(array);
+  meos_free(array);
 
   /* Jsonb **json_array_elements(const text *txt, int *count); */
   int count;
@@ -114,10 +114,10 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
-    free(textarray_result[i]);
+    meos_free(char_result);
+    meos_free(textarray_result[i]);
   }
-  free(txtarray); free(textarray_result);
+  meos_free(txtarray); meos_free(textarray_result);
 
   /* text **json_array_elements_text(const text *txt, int *count); */
   txtarray = json_in("[\"a\", \"b\", \"c\"]");
@@ -131,10 +131,10 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(textarray_result[i]);
-    free(char_result);
+    meos_free(textarray_result[i]);
+    meos_free(char_result);
   }
-  free(txtarray); free(textarray_result);
+  meos_free(txtarray); meos_free(textarray_result);
 
   /* text **json_each(const text *js, text ***values, int *count); */
   text **values;
@@ -144,18 +144,18 @@ int main(void)
   {
     char_result = text_out(textarray_result[i], &size_out);
     printf("%s:", char_result);
-    free(char_result);
+    meos_free(char_result);
     char_result = json_out(values[i], &size_out);
     printf("%s", char_result);
-    free(char_result);
+    meos_free(char_result);
     if (i < count - 1)
       printf(", ");
     else
       printf("}\n");
-    free(values[i]);
-    free(textarray_result[i]);
+    meos_free(values[i]);
+    meos_free(textarray_result[i]);
   }
-  free(textarray_result); free(values);
+  meos_free(textarray_result); meos_free(values);
   
   /* text **json_each_text(const text *js, text ***values, int *count); */
   textarray_result = json_each_text(js1, &values, &count);
@@ -164,18 +164,18 @@ int main(void)
   {
     char_result = text_out(textarray_result[i], &size_out);
     printf("%s:", char_result);
-    free(char_result);
+    meos_free(char_result);
     char_result = text_out(values[i], &size_out);
     printf("%s", char_result);
-    free(char_result);
+    meos_free(char_result);
     if (i < count - 1)
       printf(", ");
     else
       printf("}\n");
-    free(textarray_result[i]);
-    free(values[i]);
+    meos_free(textarray_result[i]);
+    meos_free(values[i]);
   }
-  free(textarray_result); free(values);
+  meos_free(textarray_result); meos_free(values);
 
   /* The values array is allocated by the function, as long as the number of
    * fields of the object, and json_each answers each value as JSON while
@@ -190,12 +190,12 @@ int main(void)
     printf("FAILED: json_each\n");
     exit(1);
   }
-  free(first);
+  meos_free(first);
   for (int i = 0; i < count; i++)
   {
-    free(keys5[i]); free(values5[i]);
+    meos_free(keys5[i]); meos_free(values5[i]);
   }
-  free(keys5); free(values5);
+  meos_free(keys5); meos_free(values5);
   keys5 = json_each_text(js5, &values5, &count);
   first = text_out(values5[0], &size_out);
   printf("json_each_text over 5 fields: %d fields, first value %s\n", count,
@@ -205,18 +205,18 @@ int main(void)
     printf("FAILED: json_each_text\n");
     exit(1);
   }
-  free(first);
+  meos_free(first);
   for (int i = 0; i < count; i++)
   {
-    free(keys5[i]); free(values5[i]);
+    meos_free(keys5[i]); meos_free(values5[i]);
   }
-  free(keys5); free(values5); free(js5);
+  meos_free(keys5); meos_free(values5); meos_free(js5);
 
   /* text *json_in(const char *str); */
   text_result = json_in("{\"a\":1, \"b\":[1,2]}");
   char_result = text_out(text_result, &size_out);
   printf("json_in('{\"a\":1, \"b\":[1,2]}'): %s\n", char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *json_make(text **keys_vals, int count); */
   text *keys_vals[4];
@@ -227,9 +227,9 @@ int main(void)
   text_result = json_make((text **) keys_vals, 4);
   char_result = text_out(text_result, &size_out);
   printf("json_make({\"a\",\"1\",\"b\",\"X\"}, 4): %s\n", char_result);
-  free(keys_vals[0]); free(keys_vals[1]);
-  free(keys_vals[2]); free(keys_vals[3]);
-  free(text_result); free(char_result);
+  meos_free(keys_vals[0]); meos_free(keys_vals[1]);
+  meos_free(keys_vals[2]); meos_free(keys_vals[3]);
+  meos_free(text_result); meos_free(char_result);
 
   /* text **json_object_keys(const text *js, int *count); */
   textarray_result = json_object_keys(js1, &count);
@@ -242,10 +242,10 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(textarray_result[i]);
-    free(char_result);
+    meos_free(textarray_result[i]);
+    meos_free(char_result);
   }
-  free(textarray_result);
+  meos_free(textarray_result);
 
   /* text *json_make_two_arg(text **keys, text **values, int count); */
   text *keys[2];
@@ -257,26 +257,26 @@ int main(void)
   text_result = json_make_two_arg((text **) keys, (text **) vals, 2);
   char_result = text_out(text_result, &size_out);
   printf("json_make_two_arg({\"a\",\"b\"}, {\"1\",\"X\"}, 2): %s\n", char_result);
-  free(keys[0]); free(keys[1]);
-  free(vals[0]); free(vals[1]);
-  free(text_result); free(char_result);
+  meos_free(keys[0]); meos_free(keys[1]);
+  meos_free(vals[0]); meos_free(vals[1]);
+  meos_free(text_result); meos_free(char_result);
 
   /* char *json_out(const text *js, size_t *size_out); */
   char_result = json_out(js1, &size_out);
   printf("json_out(%s): %s\n", js1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* text *json_strip_nulls(const text *js, bool strip_in_arrays); */
   text_result = json_strip_nulls(js1, true);
   char_result = text_out(text_result, &size_out);
   printf("json_strip_nulls(%s, true): %s\n", js1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *json_typeof(const text *js); */
   text_result = json_typeof(js1);
   char_result = text_out(text_result, &size_out);
   printf("json_typeof(%s): %s\n", js1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* An object and an array holding more members than the parser first
    * allocates room for are read and written back whole */
@@ -284,7 +284,7 @@ int main(void)
     "{\"a\":1, \"b\":2, \"c\":3, \"d\":4, \"e\":5, \"f\":[1,2,3,4,5,6]}");
   char_result = jsonb_out(jbwide, &size_out);
   printf("jsonb_in of 6 pairs and 6 elements: %s\n", char_result);
-  free(jbwide); free(char_result);
+  meos_free(jbwide); meos_free(char_result);
 
   /* Jsonb **jsonb_array_elements(const Jsonb *jb, int *count); */
   Jsonb *jbarray = jsonb_in("[\"a\", \"b\", \"c\"]");
@@ -298,11 +298,11 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
-    free(jbarray_result[i]);
+    meos_free(char_result);
+    meos_free(jbarray_result[i]);
   }
-  free(jbarray);
-  free(jbarray_result);
+  meos_free(jbarray);
+  meos_free(jbarray_result);
 
   /* text **jsonb_array_elements_text(const Jsonb *jb, int *count); */
   jbarray = jsonb_in("[\"a\", \"b\", \"c\"]");
@@ -316,11 +316,11 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
-    free(textarray_result[i]);
+    meos_free(char_result);
+    meos_free(textarray_result[i]);
   }
-  free(jbarray);
-  free(textarray_result);
+  meos_free(jbarray);
+  meos_free(textarray_result);
 
   /* int jsonb_cmp(const Jsonb *jb1, const Jsonb *jb2); */
   int32_result = jsonb_cmp(jb1, jb2);
@@ -330,7 +330,7 @@ int main(void)
   jsonb_result = jsonb_concat(jb1, jb2);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_concat(%s, %s): %s\n", jb1_out, jb2_out, char_result);
-  free(jsonb_result); free(char_result);
+  meos_free(jsonb_result); meos_free(char_result);
 
   /* bool jsonb_contained(const Jsonb *jb1, const Jsonb *jb2); */
   bool_result = jsonb_contained(jb1, jb2);
@@ -344,14 +344,14 @@ int main(void)
   jsonb_result = jsonb_copy(jb1);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_copy(%s): %s\n", jb1_out, char_result);
-  free(jsonb_result); free(char_result);
+  meos_free(jsonb_result); meos_free(char_result);
 
   /* Jsonb *jsonb_delete(const Jsonb *jb, const text *key); */
   text *key = text_in("a");
   jsonb_result = jsonb_delete(jb1, key);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_delete(%s, \"a\"): %s\n", jb1_out, char_result);
-  free(key); free(jsonb_result); free(char_result);
+  meos_free(key); meos_free(jsonb_result); meos_free(char_result);
 
   /* Jsonb *jsonb_delete_array(const Jsonb *jb, text **keys_elems, int keys_len); */
   text *keys_elems[2];
@@ -360,22 +360,22 @@ int main(void)
   jsonb_result = jsonb_delete_array(jb1, (text **) keys_elems, 2);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_delete_array(%s, {\"a\",\"b\"}, 2): %s\n", jb1_out, char_result);
-  free(keys_elems[0]); free(keys_elems[1]);
-  free(jsonb_result); free(char_result);
+  meos_free(keys_elems[0]); meos_free(keys_elems[1]);
+  meos_free(jsonb_result); meos_free(char_result);
 
   /* Jsonb *jsonb_delete_index(const Jsonb *in, int idx); */
   jbarray = jsonb_in("[\"a\", \"b\", \"c\"]");
   jsonb_result = jsonb_delete_index(jbarray, 1);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_delete_index(%s, 1): %s\n", jb1_out, char_result);
-  free(jbarray); free(jsonb_result); free(char_result);
+  meos_free(jbarray); meos_free(jsonb_result); meos_free(char_result);
 
   /* Jsonb *jsonb_delete_path(const Jsonb *jb, text **path_elems, int path_len); */
   text *path = text_in("a");
   jsonb_result = jsonb_delete_path(jb1, &path, 1);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_delete_path(%s, \"a\"): %s\n", jb1_out, char_result);
-  free(path); free(jsonb_result); free(char_result);
+  meos_free(path); meos_free(jsonb_result); meos_free(char_result);
 
   /* text **jsonb_each(const Jsonb *jb, Jsonb ***values, int *count); */
   Jsonb **jsonbarr;
@@ -385,18 +385,18 @@ int main(void)
   {
     char_result = text_out(textarray_result[i], &size_out);
     printf("%s:", char_result);
-    free(char_result);
+    meos_free(char_result);
     char_result = jsonb_out(jsonbarr[i], &size_out);
     printf("%s", char_result);
     if (i < count - 1)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
-    free(jsonbarr[i]);
-    free(textarray_result[i]);
+    meos_free(char_result);
+    meos_free(jsonbarr[i]);
+    meos_free(textarray_result[i]);
   }
-  free(textarray_result); free(jsonbarr);
+  meos_free(textarray_result); meos_free(jsonbarr);
   
   /* text **jsonb_each_text(const Jsonb *jb, text ***values, int *count); */
   textarray_result = jsonb_each_text(jb1, &values, &count);
@@ -405,18 +405,18 @@ int main(void)
   {
     char_result = text_out(textarray_result[i], &size_out);
     printf("%s:", char_result);
-    free(char_result);
+    meos_free(char_result);
     char_result = text_out(values[i], &size_out);
     printf("%s", char_result);
     if (i < count - 1)
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
-    free(textarray_result[i]);
-    free(values[i]);
+    meos_free(char_result);
+    meos_free(textarray_result[i]);
+    meos_free(values[i]);
   }
-  free(textarray_result); free(values);
+  meos_free(textarray_result); meos_free(values);
   
   /* The values array is allocated by the function, as long as the number of
    * fields of the object */
@@ -430,12 +430,12 @@ int main(void)
     printf("FAILED: jsonb_each\n");
     exit(1);
   }
-  free(jlast);
+  meos_free(jlast);
   for (int i = 0; i < count; i++)
   {
-    free(jkeys5[i]); free(jvalues5[i]);
+    meos_free(jkeys5[i]); meos_free(jvalues5[i]);
   }
-  free(jkeys5); free(jvalues5); free(jb5);
+  meos_free(jkeys5); meos_free(jvalues5); meos_free(jb5);
 
   /* bool jsonb_eq(const Jsonb *jb1, const Jsonb *jb2); */
   bool_result = jsonb_eq(jb1, jb2);
@@ -445,7 +445,7 @@ int main(void)
   key = text_in("a");
   bool_result = jsonb_exists(jb1, key);
   printf("jsonb_exists(%s, \"a\"): %c\n", jb1_out, bool_result ? 't' : 'f');
-  free(key);
+  meos_free(key);
 
   /* Jsonb *jsonb_extract_path(const Jsonb *jb, text **path_elems, int path_len); */
   text *path_elems[2];
@@ -454,8 +454,8 @@ int main(void)
   jsonb_result = jsonb_extract_path(jb1, (text **) path_elems, 2);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_extract_path(%s, {\"b\",1}, 2): %s\n", jb1_out, char_result);
-  free(path_elems[0]); free(path_elems[1]);
-  free(jsonb_result); free(char_result);
+  meos_free(path_elems[0]); meos_free(path_elems[1]);
+  meos_free(jsonb_result); meos_free(char_result);
   
   /* text *jsonb_extract_path_text(const Jsonb *jb, text **path_elems, int path_len); */
   path_elems[0] = text_in("b");
@@ -463,14 +463,14 @@ int main(void)
   text_result = jsonb_extract_path_text(jb1, (text **) path_elems, 2);
   char_result = text_out(text_result, &size_out);
   printf("jsonb_extract_path_text(%s, {\"b\",1}, 2): %s\n", jb1_out, char_result);
-  free(path_elems[0]); free(path_elems[1]);
-  free(text_result); free(char_result);
+  meos_free(path_elems[0]); meos_free(path_elems[1]);
+  meos_free(text_result); meos_free(char_result);
 
   /* Jsonb *jsonb_from_text(text *txt, bool unique_keys); */
   jsonb_result = jsonb_from_text(js1, true);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_from_text(%s, true): %s\n", js1_out, char_result);
-  free(jsonb_result); free(char_result);
+  meos_free(jsonb_result); meos_free(char_result);
 
   /* uint32 jsonb_hash(const Jsonb *jb); */
   uint32_result = jsonb_hash(jb1);
@@ -484,7 +484,7 @@ int main(void)
   jsonb_result = jsonb_in("{}");
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_in(\"{}\"): %s\n", char_result);
-  free(jsonb_result); free(char_result);
+  meos_free(jsonb_result); meos_free(char_result);
 
   /* bool jsonb_ge(const Jsonb *jb1, const Jsonb *jb2); */
   bool_result = jsonb_ge(jb1, jb2);
@@ -501,8 +501,8 @@ int main(void)
   jsonb_result = jsonb_insert(jb1, (text **) path_elems, 2, newjb, true);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_insert(%s, {\"b\",1}, 2, \"X\", true): %s\n", jb1_out, char_result);
-  free(path_elems[0]); free(path_elems[1]);
-  free(newjb); free(jsonb_result); free(char_result);
+  meos_free(path_elems[0]); meos_free(path_elems[1]);
+  meos_free(newjb); meos_free(jsonb_result); meos_free(char_result);
 
   /* bool jsonb_ne(const Jsonb *jb1, const Jsonb *jb2); */
   bool_result = jsonb_ne(jb1, jb2);
@@ -524,23 +524,23 @@ int main(void)
   jsonb_result = jsonb_make((text **) keys_vals, 4);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_make({\"a\",\"1\",\"b\",\"X\"}, 4): %s\n", char_result);
-  free(keys_vals[0]); free(keys_vals[1]);
-  free(keys_vals[2]); free(keys_vals[3]);
-  free(jsonb_result); free(char_result);
+  meos_free(keys_vals[0]); meos_free(keys_vals[1]);
+  meos_free(keys_vals[2]); meos_free(keys_vals[3]);
+  meos_free(jsonb_result); meos_free(char_result);
 
   /* Jsonb *jsonb_object_field(const Jsonb *jb, const text *key); */
   key = text_in("a");
   jsonb_result = jsonb_object_field(jb1, key);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_object_field(%s, \"a\"): %s\n", jb1_out, char_result);
-  free(key); free(jsonb_result); free(char_result);
+  meos_free(key); meos_free(jsonb_result); meos_free(char_result);
 
   /* text *jsonb_object_field_text(const Jsonb *jb, const text *key); */
   key = text_in("a");
   text_result = jsonb_object_field_text(jb1, key);
   char_result = text_out(text_result, &size_out);
   printf("jsonb_object_field_text(%s, \"a\"): %s\n", jb1_out, char_result);
-  free(key); free(text_result); free(char_result);
+  meos_free(key); meos_free(text_result); meos_free(char_result);
 
   /* text **jsonb_object_keys(const Jsonb *jb, int *count); */
   textarray_result = jsonb_object_keys(jb1, &count);
@@ -553,10 +553,10 @@ int main(void)
       printf(", ");
     else
       printf("}\n");
-    free(textarray_result[i]);
-    free(char_result);
+    meos_free(textarray_result[i]);
+    meos_free(char_result);
   }
-  free(textarray_result);
+  meos_free(textarray_result);
 
   /* Jsonb *jsonb_make_two_arg(text **keys, text **values, int count); */
   keys[0] = text_in("a");
@@ -566,21 +566,21 @@ int main(void)
   jsonb_result = jsonb_make_two_arg((text **) keys, (text **) vals, 2);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_make_two_arg({\"a\",\"b\"}, {\"1\",\"X\"}, 2): %s\n", char_result);
-  free(keys[0]); free(keys[1]);
-  free(vals[0]); free(vals[1]);
-  free(jsonb_result); free(char_result);
+  meos_free(keys[0]); meos_free(keys[1]);
+  meos_free(vals[0]); meos_free(vals[1]);
+  meos_free(jsonb_result); meos_free(char_result);
 
   /* char *jsonb_out(Jsonb *jb, size_t *size_out); */
   newjb = jsonb_in("{}");
   char_result = jsonb_out(newjb, &size_out);
   printf("jsonb_out(\"{}\"): %s\n",  char_result);
-  free(newjb); free(char_result);
+  meos_free(newjb); meos_free(char_result);
   
   /* text *jsonb_pretty(const Jsonb *jb); */
   text_result = jsonb_pretty(jb1);
   char_result = text_out(text_result, &size_out);
   printf("jsonb_pretty(%s): %s\n", jb1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* Jsonb *jsonb_set(const Jsonb *jb, text **path_elems, int path_len, const Jsonb *newjb, bool create); */
   path_elems[0] = text_in("b");
@@ -589,8 +589,8 @@ int main(void)
   jsonb_result = jsonb_set(jb1, (text **) path_elems, 2, newjb, true);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_set(%s, {\"b\",2}, 2): %s\n", jb1_out, char_result);
-  free(path_elems[0]); free(path_elems[1]);
-  free(newjb); free(jsonb_result); free(char_result);
+  meos_free(path_elems[0]); meos_free(path_elems[1]);
+  meos_free(newjb); meos_free(jsonb_result); meos_free(char_result);
 
   /* Jsonb *jsonb_set_lax(const Jsonb *jb, text **path_elems, int path_len, const Jsonb *newjb, bool create, const text *handle_null); */
   path_elems[0] = text_in("b");
@@ -599,37 +599,37 @@ int main(void)
   jsonb_result = jsonb_set_lax(jb1, (text **) path_elems, 2, NULL, true, handle_null);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("jsonb_set_lax(%s, {\"b\",1}, 2, NULL, true, \"use_json_null\"): %s\n", jb1_out, char_result);
-  free(path_elems[0]); free(path_elems[1]);
-  free(handle_null); free(jsonb_result); free(char_result);
+  meos_free(path_elems[0]); meos_free(path_elems[1]);
+  meos_free(handle_null); meos_free(jsonb_result); meos_free(char_result);
   
   /* Jsonb *jsonb_strip_nulls(const Jsonb *jb, bool strip_in_arrays); */
   jsonb_result = jsonb_strip_nulls(jb1, true);
   char_result = jsonb_out(jsonb_result, &size_out);
   printf("json_strip_nulls(%s, true): %s\n", js1_out, char_result);
-  free(jsonb_result); free(char_result);
+  meos_free(jsonb_result); meos_free(char_result);
 
   /* text *jsonb_to_text(const Jsonb *jb); */
   text_result = jsonb_to_text(jb1);
   char_result = text_out(text_result, &size_out);
   printf("jsonb_to_text(%s): %s\n", jb1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* JsonPath *jsonpath_in(const char *str); */
   jsonpath_result = jsonpath_in(jp1_in);
   char_result = jsonpath_out(jsonpath_result, &size_out);
   printf("jsonpath_in(\"%s\"): %s\n", jp1_in, char_result);
-  free(jsonpath_result); free(char_result);
+  meos_free(jsonpath_result); meos_free(char_result);
   
   printf("****************************************************************\n");
 
   /* Clean up */
-  free(js1); free(js2);
-  free(jb1); free(jb2);
-  free(js1_out); free(js2_out);
-  free(jb1_out); free(jb2_out);
+  meos_free(js1); meos_free(js2);
+  meos_free(jb1); meos_free(jb2);
+  meos_free(js1_out); meos_free(js2_out);
+  meos_free(jb1_out); meos_free(jb2_out);
   
-  free(jp1); free(jp1_out);
-  free(jp2); free(jp2_out);
+  meos_free(jp1); meos_free(jp1_out);
+  meos_free(jp2); meos_free(jp2_out);
   
   /* Finalize MEOS */
   meos_finalize();

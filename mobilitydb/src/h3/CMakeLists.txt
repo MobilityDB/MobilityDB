@@ -51,3 +51,4 @@ add_library(pg_h3 OBJECT
   # Temporal_start_value / Temporal_value_n / … symbols, so no
   # standalone C wrapper file is needed for the accessors either.
   )
+target_link_libraries(pg_h3 PRIVATE mobilitydb_headers)

@@ -140,16 +140,16 @@ int main(void)
   nerrors = 0;
   v = raster_value(inst, rast, 1, true, "nearest");
   failures += ! raised("raster core, value at an instant", v == NULL);
-  free(v);
+  meos_free(v);
   v = raster_value(trip, rast, 1, true, "nearest");
   failures += ! raised("raster core, value along a trip", v == NULL);
-  free(v);
+  meos_free(v);
   v = raster_at_value(trip, rast, 1, span);
   failures += ! raised("raster core, at a value span", v == NULL);
-  free(v);
+  meos_free(v);
   v = raster_minus_value(trip, rast, 1, span);
   failures += ! raised("raster core, minus a value span", v == NULL);
-  free(v);
+  meos_free(v);
   failures += ! raised("raster core, ever",
     eraster_value(trip, rast, 1, span) == -1);
   failures += ! raised("raster core, always",
@@ -165,23 +165,23 @@ int main(void)
   nerrors = 0;
   v = raster_value_gdal(inst, VRT_PATH, 1);
   failures += ! raised("GDAL, value at an instant", v == NULL);
-  free(v);
+  meos_free(v);
   v = raster_value_gdal(trip, VRT_PATH, 1);
   failures += ! raised("GDAL, value along a trip", v == NULL);
-  free(v);
+  meos_free(v);
   v = raster_at_value_gdal(trip, VRT_PATH, 1, span);
   failures += ! raised("GDAL, at a value span", v == NULL);
-  free(v);
+  meos_free(v);
   v = raster_minus_value_gdal(trip, VRT_PATH, 1, span);
   failures += ! raised("GDAL, minus a value span", v == NULL);
-  free(v);
+  meos_free(v);
   failures += ! raised("GDAL, ever",
     eraster_value_gdal(trip, VRT_PATH, 1, span) == -1);
   failures += ! raised("GDAL, always",
     araster_value_gdal(trip, VRT_PATH, 1, span) == -1);
   remove(VRT_PATH);
 
-  free(rast); free(span); free(trip); free(inst);
+  meos_free(rast); meos_free(span); meos_free(trip); meos_free(inst);
   if (failures > 0)
   {
     printf("FAILED: %d reads of a band whose pixels cannot be read answer "

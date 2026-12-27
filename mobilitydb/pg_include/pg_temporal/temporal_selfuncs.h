@@ -47,8 +47,6 @@
 #include "temporal/meos_catalog.h"
 #include "temporal/temporal.h"
 
-#define BTREE_AM_OID   403
-
 /**
  * Default temporal selectivity factor
  */
@@ -59,8 +57,6 @@
  * Internal selectivity functions for Temporal types.
  *****************************************************************************/
 
-extern Selectivity scalarineqsel(PlannerInfo *root, Oid operid, bool isgt,
-  bool iseq, VariableStatData *vardata, Datum constval, Oid consttypid);
 extern Selectivity temporal_sel_tstzspan(VariableStatData *vardata, Span *s,
   MeosOper oper);
 

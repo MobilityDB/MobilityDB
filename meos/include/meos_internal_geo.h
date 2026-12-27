@@ -282,6 +282,7 @@ extern bool stbox_contained(const STBox *box1, const STBox *box2);
 extern bool stbox_overlaps(const STBox *box1, const STBox *box2);
 extern bool stbox_same(const STBox *box1, const STBox *box2);
 extern bool stbox_adjacent(const STBox *box1, const STBox *box2);
+extern bool stbox_contiguous(const STBox *box1, const STBox *box2);
 extern bool stbox_left(const STBox *box1, const STBox *box2);
 extern bool stbox_right(const STBox *box1, const STBox *box2);
 extern bool stbox_overleft(const STBox *box1, const STBox *box2);

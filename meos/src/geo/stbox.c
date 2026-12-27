@@ -2479,6 +2479,33 @@ adjacent_stbox_stbox(const STBox *box1, const STBox *box2)
   return stbox_adjacent(box1, box2);
 }
 
+/**
+ * @ingroup meos_internal_geo_box_topo
+ * @brief Return true if the union of two spatiotemporal boxes is contiguous
+ * @param[in] box1,box2 Spatiotemporal boxes
+ * @note The boxes must overlap in space, where their bounds are always
+ * inclusive, and in time overlap or meet at an instant that at least one of them
+ * includes. The second case is not the one of #stbox_adjacent, which does not
+ * read the inclusive flags, as #tbox_contiguous states
+ */
+bool
+stbox_contiguous(const STBox *box1, const STBox *box2)
+{
+  assert(box1); assert(box2);
+  assert(ensure_valid_stbox_stbox(box1, box2));
+  assert(ensure_common_dimension(box1->flags, box2->flags));
+  bool hasx, hasz, hast, geodetic;
+  stbox_stbox_flags(box1, box2, &hasx, &hasz, &hast, &geodetic);
+  if (hasx && (box1->xmax < box2->xmin || box1->xmin > box2->xmax ||
+    box1->ymax < box2->ymin || box1->ymin > box2->ymax))
+    return false;
+  if (hasz && (box1->zmax < box2->zmin || box1->zmin > box2->zmax))
+    return false;
+  if (hast && ! span_contiguous(&box1->period, &box2->period))
+    return false;
+  return true;
+}
+
 
 /*****************************************************************************
  * Position operators
@@ -2534,6 +2561,7 @@ stbox_left(const STBox *box1, const STBox *box2)
   assert(ensure_valid_stbox_stbox(box1, box2));
   assert(ensure_has_X(T_STBOX, box1->flags));
   assert(ensure_has_X(T_STBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return (box1->xmax < box2->xmin);
 }
 
@@ -2541,6 +2569,9 @@ stbox_left(const STBox *box1, const STBox *box2)
  * @ingroup meos_geo_box_pos
  * @brief Return true if the first spatiotemporal box is to the left of the
  * second one
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @param[in] box1,box2 Spatiotemporal boxes
  * @csqlfn #Left_stbox_stbox()
  */
@@ -2550,7 +2581,8 @@ left_stbox_stbox(const STBox *box1, const STBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_has_X(T_STBOX, box1->flags) ||
-      ! ensure_has_X(T_STBOX, box2->flags))
+      ! ensure_has_X(T_STBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return stbox_left(box1, box2);
 }
@@ -2569,6 +2601,7 @@ stbox_overleft(const STBox *box1, const STBox *box2)
   assert(ensure_valid_stbox_stbox(box1, box2));
   assert(ensure_has_X(T_STBOX, box1->flags));
   assert(ensure_has_X(T_STBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return (box1->xmax <= box2->xmax);
 }
 
@@ -2576,6 +2609,9 @@ stbox_overleft(const STBox *box1, const STBox *box2)
  * @ingroup meos_geo_box_pos
  * @brief Return true if the first spatiotemporal box does not extend to the
  * right of the second one
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @param[in] box1,box2 Spatiotemporal boxes
  * @csqlfn #Overleft_stbox_stbox()
  */
@@ -2585,7 +2621,8 @@ overleft_stbox_stbox(const STBox *box1, const STBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_has_X(T_STBOX, box1->flags) ||
-      ! ensure_has_X(T_STBOX, box2->flags))
+      ! ensure_has_X(T_STBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return stbox_overleft(box1, box2);
 }
@@ -2604,6 +2641,7 @@ stbox_right(const STBox *box1, const STBox *box2)
   assert(ensure_valid_stbox_stbox(box1, box2));
   assert(ensure_has_X(T_STBOX, box1->flags));
   assert(ensure_has_X(T_STBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return (box1->xmin > box2->xmax);
 }
 
@@ -2611,6 +2649,9 @@ stbox_right(const STBox *box1, const STBox *box2)
  * @ingroup meos_geo_box_pos
  * @brief Return true if the first spatiotemporal box is to the right of the
  * second one
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @param[in] box1,box2 Spatiotemporal boxes
  * @csqlfn #Right_stbox_stbox()
  */
@@ -2620,7 +2661,8 @@ right_stbox_stbox(const STBox *box1, const STBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_has_X(T_STBOX, box1->flags) ||
-      ! ensure_has_X(T_STBOX, box2->flags))
+      ! ensure_has_X(T_STBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return stbox_right(box1, box2);
 }
@@ -2639,6 +2681,7 @@ stbox_overright(const STBox *box1, const STBox *box2)
   assert(ensure_valid_stbox_stbox(box1, box2));
   assert(ensure_has_X(T_STBOX, box1->flags));
   assert(ensure_has_X(T_STBOX, box2->flags));
+  assert(! MEOS_FLAGS_GET_GEODETIC(box1->flags));
   return (box1->xmin >= box2->xmin);
 }
 
@@ -2646,6 +2689,9 @@ stbox_overright(const STBox *box1, const STBox *box2)
  * @ingroup meos_geo_box_pos
  * @brief Return true if the first spatiotemporal box does not extend to the
  * left of the second one
+ * @details Longitudes wrap at the antimeridian, so no box of geodetic
+ * coordinates lies to the left or the right of another: the function raises
+ * an error on a geodetic box
  * @param[in] box1,box2 Spatiotemporal boxes
  * @csqlfn #Overright_stbox_stbox()
  */
@@ -2655,7 +2701,8 @@ overright_stbox_stbox(const STBox *box1, const STBox *box2)
   /* Ensure the validity of the arguments */
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_has_X(T_STBOX, box1->flags) ||
-      ! ensure_has_X(T_STBOX, box2->flags))
+      ! ensure_has_X(T_STBOX, box2->flags) ||
+      ! ensure_not_geodetic(box1->flags))
     return false;
   return stbox_overright(box1, box2);
 }
@@ -3762,7 +3809,7 @@ overbefore_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss)
  * @ingroup meos_geo_box_set
  * @brief Return the union of the spatiotemporal boxes
  * @param[in] box1,box2 Spatiotemporal boxes
- * @param[in] strict True when the boxes must overlap
+ * @param[in] strict True when the union must be contiguous
  * @csqlfn #Union_stbox_stbox()
  */
 STBox *
@@ -3772,9 +3819,8 @@ union_stbox_stbox(const STBox *box1, const STBox *box2, bool strict)
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_same_dimensionality(box1->flags, box2->flags))
     return NULL;
-  /* If the strict parameter is true, we need to ensure that the boxes
-   * intersect, otherwise their union cannot be represented by a box */
-  if (strict && ! overlaps_stbox_stbox(box1, box2))
+  /* A union that is not contiguous cannot be represented by a box */
+  if (strict && ! stbox_contiguous(box1, box2))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "Result of box union would not be contiguous");

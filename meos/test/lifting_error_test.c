@@ -72,7 +72,7 @@ liftcheck_report(const char *what, void *result, bool expect_error)
       "an answer and no error");
     failures++;
   }
-  free(result);
+  meos_free(result);
   meos_errno_reset();
 }
 
@@ -141,7 +141,7 @@ int main(void)
       intsum ? "answer" : "no answer", code);
     if (intsum || code != MEOS_ERR_VALUE_OUT_OF_RANGE)
       failures++;
-    free(intseq); free(intsum);
+    meos_free(intseq); meos_free(intsum);
     meos_errno_reset();
   }
   Temporal *intsmall = tint_in("[1@2001-01-01, 5@2001-01-02]");
@@ -156,12 +156,12 @@ int main(void)
     exppending ? "answer" : "no answer", pending);
   if (! exppending || pending != MEOS_ERR_INVALID_ARG)
     failures++;
-  free(exppending);
+  meos_free(exppending);
   meos_errno_reset();
 
-  free(expbig); free(expsmall); free(floatbig); free(floatsmall);
-  free(scalar); free(arrays); free(root); free(novars); free(mixed);
-  free(booleans); free(intsmall);
+  meos_free(expbig); meos_free(expsmall); meos_free(floatbig); meos_free(floatsmall);
+  meos_free(scalar); meos_free(arrays); meos_free(root); meos_free(novars); meos_free(mixed);
+  meos_free(booleans); meos_free(intsmall);
 
   printf("%d unexpected answers\n", failures);
   meos_finalize();

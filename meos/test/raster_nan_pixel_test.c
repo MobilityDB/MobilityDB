@@ -82,7 +82,7 @@ read_pixel(const Temporal *traj, Quadbin tile, double pixel, double nodata,
   Temporal *res = raster_tile_value(traj, rq);
   printf("%s: %s, errno %d\n", what, res ? "a value" : "no value",
     meos_errno());
-  free(rq);
+  meos_free(rq);
   return res;
 }
 
@@ -108,7 +108,7 @@ int main(void)
   Temporal *res = read_pixel(traj, tiles[0], 7.5, 0.0, false,
     "pixel 7.5, no nodata");
   assert(res != NULL && meos_errno() == 0);
-  free(res);
+  meos_free(res);
 
   /* A NaN pixel of a band whose nodata value is NaN answers no value */
   res = read_pixel(traj, tiles[0], NAN, NAN, true, "pixel NaN, nodata NaN");
@@ -118,7 +118,7 @@ int main(void)
   res = read_pixel(traj, tiles[0], NAN, 0.0, false, "pixel NaN, no nodata");
   assert(res == NULL && meos_errno() == 0);
 
-  free(tiles); free(ttiles); free(traj);
+  meos_free(tiles); meos_free(ttiles); meos_free(traj);
 
   /* Finalize MEOS */
   meos_finalize();

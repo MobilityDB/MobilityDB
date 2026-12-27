@@ -125,7 +125,7 @@ int main(void)
   meos_array_destroy(result);
   rtree_free(rtree);
   sptree_free(sptree);
-  free(tpt); free(tpt3857);
+  meos_free(tpt); meos_free(tpt3857);
   printf("Index temporal validity test: all tests passed\n");
   meos_finalize();
   return EXIT_SUCCESS;

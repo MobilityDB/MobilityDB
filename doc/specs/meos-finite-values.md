@@ -14,7 +14,7 @@
 |---|---|
 | Version | v1.4.0 |
 | Scope | The numbers, timestamps and dates a MEOS or MobilityDB value holds, the answer to an operation whose result exceeds them, and the class of the error it raises |
-| Reference | `meos/include/temporal/temporal.h` (`ensure_finite`, `ensure_finite_result`, `ensure_finite_timestamptz`, `ensure_finite_date`), `meos/src/geo/geo_funcs.c` (`ensure_finite_geo`), `mobilitydb/src/temporal/meos_handlers.c` (`meos_errcode_sqlstate`) |
+| Reference | `meos/include/base/meos_ensure.h` (`ensure_finite`, `ensure_finite_result`), `meos/include/temporal/temporal.h` (`ensure_finite_timestamptz`, `ensure_finite_date`), `meos/src/geo/geo_funcs.c` (`ensure_finite_geo`), `mobilitydb/src/temporal/meos_handlers.c` (`meos_errcode_sqlstate`) |
 | Reference, point clouds | `meos/src/pointcloud/pcpoint.c` (`ensure_finite_pcpoint`, `meos_pc_point_ensure_finite`), `meos/src/pointcloud/pcpatch.c` (`ensure_finite_pcpatch`) |
 
 ## 1. Scope and intent
@@ -483,9 +483,10 @@ the binding through its error handler.
 ## 11. References to the implementation
 
 The tests of a number are `ensure_finite` and `ensure_finite_result`
-(`meos/include/temporal/temporal.h`), the tests of a timestamp and a date are
-`ensure_finite_timestamptz` and `ensure_finite_date` (the same header), the
-test of a geometry is `ensure_finite_geo` (`meos/src/geo/geo_funcs.c`), and
+(`meos/include/base/meos_ensure.h`), the tests of a timestamp and a date are
+`ensure_finite_timestamptz` and `ensure_finite_date`
+(`meos/include/temporal/temporal.h`), the test of a geometry is
+`ensure_finite_geo` (`meos/src/geo/geo_funcs.c`), and
 `tools/scripts/check_nan_guards.py` lists any public function that does not
 test each of its double arguments. `meos/test/nan_input_test.c` and
 `meos/test/nan_refusal_test.c` exercise each input class of a number, and

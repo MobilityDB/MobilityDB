@@ -77,6 +77,7 @@ extern bool tpcbox_contained(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_overlaps(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_same(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_adjacent(const TPCBox *box1, const TPCBox *box2);
+extern bool tpcbox_contiguous(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_left(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_right(const TPCBox *box1, const TPCBox *box2);
 extern bool tpcbox_overleft(const TPCBox *box1, const TPCBox *box2);

@@ -517,8 +517,7 @@ floatsegm_crossing(double start1, double end1, double start2, double end2,
 /**
  * @brief Return the exact sign of the gap between two float segments at a
  * timestamptz
- * @details The two-segment twin of #tfloatsegm_side, as
- * #tnumbersegm_intersection is the twin of #tfloatsegm_intersection_value
+ * @details The two-segment twin of #tfloatsegm_side
  * @param[in] start1,end1 Values defining the first segment
  * @param[in] start2,end2 Values defining the second segment
  * @param[in] lower,upper Timestamps defining the segments
@@ -562,9 +561,8 @@ tfloatsegm_side(double start, double end, double value, TimestampTz lower,
  * @brief Return true if two float segments cross strictly inside their
  * period, dated in the output argument by the microsecond nearest to the
  * crossing
- * @details The two-segment twin of #tfloatsegm_crossing, as
- * #tnumbersegm_intersection is the twin of #tfloatsegm_intersection_value.
- * Segments equal at a bound or parallel do not cross inside
+ * @details The two-segment twin of #tfloatsegm_crossing. Segments equal at a
+ * bound or parallel do not cross inside
  * @param[in] start1,end1 Values defining the first segment
  * @param[in] start2,end2 Values defining the second segment
  * @param[in] lower,upper Timestamps defining the segments
@@ -591,9 +589,7 @@ tnumbersegm_crossing(double start1, double end1, double start2, double end2,
  * bound values, a comparison of the doubles. The microsecond `m` dating it is
  * the one whose window `(m - 1/2, m + 1/2]` holds the exact crossing,
  * confirmed by the exact signs of #tfloatsegm_side at the two ends of the
- * window, a tie going to the even timestamp `lower + m`.
- * #tfloatsegm_intersection_value locates the same crossing from a rounded
- * fraction and truncates it
+ * window, a tie going to the even timestamp `lower + m`
  * @param[in] start,end Values defining the segment
  * @param[in] value Value to locate
  * @param[in] lower,upper Timestamps defining the segment
@@ -3631,26 +3627,6 @@ intersection_tdiscseq_tcontseq(const TSequence *seq1, const TSequence *seq2,
  * avg and centroid aggregates, since these computations are based on sum and
  * thus they do not need to add intermediate points.
  *****************************************************************************/
-
-/**
- * @brief Return 1 if the segment of a temporal float crosses a float strictly
- * inside its period, dated in the output argument by the microsecond nearest
- * to the crossing, return 0 otherwise
- * @details The crossing and its instant are decided exactly by
- * #tfloatsegm_crossing, so the instant is strictly between the bounds
- * @param[in] start,end Values defining the segment
- * @param[in] value Value to locate
- * @param[in] lower,upper Timestamps defining the segment
- * @param[out] t Resulting timestamp
- */
-int
-tfloatsegm_intersection_value(Datum start, Datum end, Datum value,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t)
-{
-  assert(lower < upper); assert(t);
-  return tfloatsegm_crossing(DatumGetFloat8(start), DatumGetFloat8(end),
-    DatumGetFloat8(value), lower, upper, t) ? 1 : 0;
-}
 
 /**
  * @brief Return 1 or 2 if a temporal segment intersects a base value during

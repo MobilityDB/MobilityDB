@@ -43,7 +43,6 @@
 /* PostgreSQL */
 #include "postgres.h"
 #include <utils/float.h>
-#include <utils/memutils.h>  /* TopMemoryContext */
 #include <common/hashfn.h>
 #include <common/int128.h>
 #include <pgtypes.h>
@@ -6531,25 +6530,49 @@ segm_line_terms(DyadicWideArena *ar, const double *c0, const double *c1,
  * where `k(f)^2 - l2 L(f)^2 = A f^2 + 2 B f + C` is not positive, with
  * `u = b - a`, `l2 = |u|^2`, `k(f) = u x (c(f) - a)` and `L(f)` the radius
  * plus the distance, and its foot lies on the segment where the projection
- * `(c(f) - a) . u = s0 + s1 f` lies in `[0, l2]`, each held exactly in @p ar
+ * `(c(f) - a) . u = s0 + s1 f` lies in `[0, l2]`, each held exactly in @p ar.
+ * In 3D, `k(f)` is a vector and its squared length is read without its
+ * coordinates, `|k|^2 = l2 |c(f) - a|^2 - ((c(f) - a) . u)^2`
  * @param[in] ar Arena of the values set
  * @param[in] c0,c1 Centre of the disc at the start and at the end
  * @param[in] r0,r1 Radius of the disc at the start and at the end
  * @param[in] a,b Ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] d Distance
  * @param[out] A,B,C Coefficients of the quadratic
  * @param[out] s0,s1,l2 Coefficients of the projection and its upper bound
  */
 static void
 segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
-  double r0, double r1, const double *a, const double *b, double d,
+  double r0, double r1, const double *a, const double *b, int ndims, double d,
   DyadicWide **A, DyadicWide **B, DyadicWide **C, const DyadicWide **s0,
   const DyadicWide **s1, const DyadicWide **l2)
 {
   /* k0 = u x w0, k1 = u x dc, s0 = w0 . u, s1 = dc . u, l2 = u . u */
-  const DyadicWide *k0, *k1, *L0, *dL, *sq;
+  const DyadicWide *L0, *dL, *sq;
   DyadicWide *l2L;
-  segm_line_terms(ar, c0, c1, a, b, &k0, &k1, s0, s1, l2);
+  /* A = k1 . k1, B = k0 . k1, C = k0 . k0 */
+  if (ndims == 2)
+  {
+    const DyadicWide *k0, *k1;
+    segm_line_terms(ar, c0, c1, a, b, &k0, &k1, s0, s1, l2);
+    *A = dyadic_wide_mul(ar, k1, k1);
+    *B = dyadic_wide_mul(ar, k0, k1);
+    *C = dyadic_wide_mul(ar, k0, k0);
+  }
+  else
+  {
+    DyadicWide *u[3], *w0[3], *dc[3];
+    point_segment_wide_dot(ar, c0, a, b, 3, NULL, u, w0, s0, l2);
+    wide_diff(ar, c1, c0, dc, 3);
+    *s1 = wide_dot(ar, dc, u, 3);
+    *A = dyadic_wide_sub(ar, dyadic_wide_mul(ar, *l2, wide_dot(ar, dc, dc, 3)),
+      dyadic_wide_mul(ar, *s1, *s1));
+    *B = dyadic_wide_sub(ar, dyadic_wide_mul(ar, *l2, wide_dot(ar, w0, dc, 3)),
+      dyadic_wide_mul(ar, *s0, *s1));
+    *C = dyadic_wide_sub(ar, dyadic_wide_mul(ar, *l2, wide_dot(ar, w0, w0, 3)),
+      dyadic_wide_mul(ar, *s0, *s0));
+  }
   /* L0 = r0 + d, dL = r1 - r0 */
   L0 = dyadic_wide_zero(ar);
   L0 = dyadic_wide_add_double(ar, L0, r0, 1);
@@ -6558,17 +6581,14 @@ segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
   dL = dyadic_wide_add_double(ar, dL, r1, 1);
   dL = dyadic_wide_add_double(ar, dL, r0, -1);
   /* A = k1^2 - l2 dL^2, B = k0 k1 - l2 L0 dL, C = k0^2 - l2 L0^2 */
-  *A = dyadic_wide_mul(ar, k1, k1);
   sq = dyadic_wide_mul(ar, dL, dL);
   l2L = dyadic_wide_mul(ar, *l2, sq);
   l2L->sign = - l2L->sign;
   *A = dyadic_wide_add(ar, *A, l2L);
-  *B = dyadic_wide_mul(ar, k0, k1);
   sq = dyadic_wide_mul(ar, L0, dL);
   l2L = dyadic_wide_mul(ar, *l2, sq);
   l2L->sign = - l2L->sign;
   *B = dyadic_wide_add(ar, *B, l2L);
-  *C = dyadic_wide_mul(ar, k0, k0);
   sq = dyadic_wide_mul(ar, L0, L0);
   l2L = dyadic_wide_mul(ar, *l2, sq);
   l2L->sign = - l2L->sign;
@@ -6584,7 +6604,7 @@ segm_line_coeffs(DyadicWideArena *ar, const double *c0, const double *c1,
 static pg_noinline int
 segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   const double *c1, double r0, double r1, const double *a, const double *b,
-  double d, int64 D, int64 *n1, int64 *n2)
+  int ndims, double d, int64 D, int64 *n1, int64 *n2)
 {
   SegmWithinGrid s;
   s.ar = ar;
@@ -6592,17 +6612,18 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   int64 lo[3], hi[3];
   int k[3];
   /* The ends */
-  point_motion_dwithin_coeffs(c0, c1, a, a, 2, r0, r1, 0.0, 0.0, d, 0.0, ar,
-    &A, &B, &C, NULL, NULL);
+  point_motion_dwithin_coeffs(c0, c1, a, a, ndims, r0, r1, 0.0, 0.0, d, 0.0,
+    ar, &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &s.qa, A, B, C, D);
   k[0] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[0], &hi[0]);
-  point_motion_dwithin_coeffs(c0, c1, b, b, 2, r0, r1, 0.0, 0.0, d, 0.0, ar,
-    &A, &B, &C, NULL, NULL);
+  point_motion_dwithin_coeffs(c0, c1, b, b, ndims, r0, r1, 0.0, 0.0, d, 0.0,
+    ar, &A, &B, &C, NULL, NULL);
   dwithin_grid_set(ar, &s.qb, A, B, C, D);
   k[1] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[1], &hi[1]);
   /* The line and the projection (#segm_line_coeffs) */
   const DyadicWide *s0, *l2, *wD;
-  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, d, &A, &B, &C, &s0, &s.s1, &l2);
+  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, ndims, d, &A, &B, &C, &s0, &s.s1,
+    &l2);
   dwithin_grid_set(ar, &s.qp, A, B, C, D);
   k[2] = dwithin_quadratic_segment(ar, A, B, C, D, &lo[2], &hi[2]);
   /* The projection, held times D where read */
@@ -6687,15 +6708,20 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
  * the margin covers */
 static bool
 motion_segm_beyond(const double *c0, const double *c1, const double *a,
-  const double *b, double reach)
+  const double *b, int ndims, double reach)
 {
-  const double pu[2] = {c1[0] - c0[0], c1[1] - c0[1]};
-  const double ev[2] = {b[0] - a[0], b[1] - a[1]};
+  double pu[3] = {0}, ev[3] = {0}, pu2 = 0.0, ev2 = 0.0;
+  for (int i = 0; i < ndims; i++)
+  {
+    pu[i] = c1[i] - c0[i];
+    ev[i] = b[i] - a[i];
+    pu2 += pu[i] * pu[i];
+    ev2 += ev[i] * ev[i];
+  }
   double lo2, hi2;
   double reach2 = geom_distance_bound_sqr(reach);
-  return isfinite(reach2) && segment_distance_range(c0, pu,
-    pu[0] * pu[0] + pu[1] * pu[1], a, ev, ev[0] * ev[0] + ev[1] * ev[1], 2,
-    0.0, &lo2, &hi2) && lo2 > reach2;
+  return isfinite(reach2) && segment_distance_range(c0, pu, pu2, a, ev, ev2,
+    ndims, 0.0, &lo2, &hi2) && lo2 > reach2;
 }
 
 /**
@@ -6712,10 +6738,11 @@ motion_segm_beyond(const double *c0, const double *c1, const double *a,
  * bound of the interval is dated from it, by a search on the exact sign
  * (#grid_sign_within), as #point_motion_dwithin_period_exact dates its own:
  * a period holding no whole microsecond is answered 1 with the empty range
- * `n1 = n2 + 1`
+ * `n1 = n2 + 1`. In 3D, the disc is a ball
  * @param[in] c0,c1 Centre of the disc at the start and at the end
  * @param[in] r0,r1 Radius of the disc at the start and at the end
  * @param[in] a,b Ends of the segment
+ * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] d Distance
  * @param[in] D Duration of the segment in microseconds
  * @param[out] n1,n2 Bounds of the period in microseconds from the start
@@ -6723,22 +6750,162 @@ motion_segm_beyond(const double *c0, const double *c1, const double *a,
  */
 int
 point_motion_segm_dwithin_period_exact(const double *c0, const double *c1,
-  double r0, double r1, const double *a, const double *b, double d, int64 D,
-  int64 *n1, int64 *n2)
+  double r0, double r1, const double *a, const double *b, int ndims, double d,
+  int64 D, int64 *n1, int64 *n2)
 {
-  assert(D > 0);
+  assert(D > 0); assert(ndims == 2 || ndims == 3);
   assert(r0 >= 0.0 && r1 >= 0.0 && d >= 0.0);
-  if (point_eq(a, b, 2))
-    return point_motion_dwithin_period_exact(c0, c1, a, a, 2, r0, r1, 0.0,
+  if (point_eq(a, b, ndims))
+    return point_motion_dwithin_period_exact(c0, c1, a, a, ndims, r0, r1, 0.0,
       0.0, d, D, n1, n2);
-  if (motion_segm_beyond(c0, c1, a, b, Max(r0, r1) + d))
+  if (motion_segm_beyond(c0, c1, a, b, ndims, Max(r0, r1) + d))
     return 0;
   DyadicWideArena arena;
   dyadic_wide_arena_init(&arena);
-  int result = segm_dwithin_period_wide(&arena, c0, c1, r0, r1, a, b, d, D,
-    n1, n2);
+  int result = segm_dwithin_period_wide(&arena, c0, c1, r0, r1, a, b, ndims, d,
+    D, n1, n2);
   dyadic_wide_arena_free(&arena);
   return result;
+}
+
+/* The normal of a plane in 3D, exactly: the vector @p nrm where it is not
+ * NULL, and the cross product of b - a and c - a otherwise */
+static void
+plane_normal_wide(DyadicWideArena *ar, const double *a, const double *b,
+  const double *c, const double *nrm, DyadicWide **n)
+{
+  if (nrm)
+  {
+    wide_vec_of_double(ar, nrm, n, 3);
+    return;
+  }
+  DyadicWide *u[3], *v[3];
+  wide_diff(ar, b, a, u, 3);
+  wide_diff(ar, c, a, v, 3);
+  for (int k = 0; k < 3; k++)
+  {
+    int i = (k + 1) % 3, j = (k + 2) % 3;
+    n[k] = dyadic_wide_sub(ar, dyadic_wide_mul(ar, u[i], v[j]),
+      dyadic_wide_mul(ar, u[j], v[i]));
+  }
+  return;
+}
+
+/**
+ * @brief Return 2, 1 or 0 where a point moving linearly in 3D over a segment
+ * of @p D microseconds is within a distance of a plane during a period of it,
+ * at a single instant of it, or never
+ * @details With `n` the normal of the plane, the point at the fraction f of
+ * the segment is at the distance `|h(f)| / |n|` of it, `h(f) = n . (c(f) - a)`,
+ * so it is within where `h(f)^2 - |n|^2 d^2` is not positive. This is a
+ * quadratic of the form #dwithin_quadratic_segment reads, and the period is
+ * dated as #point_motion_dwithin_period_exact dates it
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] a Point of the plane
+ * @param[in] b,c Two other points of the plane that span it with @p a, not
+ * read where @p nrm is not NULL
+ * @param[in] nrm Normal of the plane @nullable
+ * @param[in] d Distance
+ * @param[in] D Duration of the segment in microseconds
+ * @param[out] n1,n2 Bounds of the period in microseconds from the start
+ * @pre The distance is finite and not negative and `D > 0`
+ */
+int
+point_motion_plane_dwithin_period_exact(const double *c0, const double *c1,
+  const double *a, const double *b, const double *c, const double *nrm,
+  double d, int64 D, int64 *n1, int64 *n2)
+{
+  assert(D > 0); assert(d >= 0.0);
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *n[3], *w0[3], *dc[3];
+  plane_normal_wide(ar, a, b, c, nrm, n);
+  wide_diff(ar, c0, a, w0, 3);
+  wide_diff(ar, c1, c0, dc, 3);
+  /* h(f) = h0 + f h1 */
+  const DyadicWide *h0 = wide_dot(ar, n, w0, 3), *h1 = wide_dot(ar, n, dc, 3);
+  const DyadicWide *wd = dyadic_wide_of_double(ar, d);
+  const DyadicWide *nd2 = dyadic_wide_mul(ar, wide_dot(ar, n, n, 3),
+    dyadic_wide_mul(ar, wd, wd));
+  int result = dwithin_quadratic_segment(ar, dyadic_wide_mul(ar, h1, h1),
+    dyadic_wide_mul(ar, h0, h1),
+    dyadic_wide_sub(ar, dyadic_wide_mul(ar, h0, h0), nd2), D, n1, n2);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Return true if the foot of a point moving linearly in 3D on the plane
+ * of a face lies inside the face at the microsecond @p m of its segment of
+ * @p D microseconds, decided exactly
+ * @details The point is `P / D` with `P = D c0 + m (c1 - c0)`, a rational
+ * point, so every sign is read on `D u - P` for a vertex `u`. The edges are
+ * counted as #geom_face_inside counts them, against the plane that holds the
+ * normal `n` through the point and the axis @p axis: the side of `u` is the
+ * sign of `det(n, e, u - p)`, and that of an edge `uv` which crosses it the
+ * sign of `det(n, u - p, v - p)`. A foot on the boundary may be read either way
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] D,m Duration of the segment and microsecond read
+ * @param[in] a,b,c,nrm Plane of the face, as
+ * #point_motion_plane_dwithin_period_exact reads it
+ * @param[in] axis An axis the normal is not parallel to
+ * @param[in] rings,nrings Rings of the face, holes included
+ */
+bool
+point_motion_face_inside(const double *c0, const double *c1, int64 D, int64 m,
+  const double *a, const double *b, const double *c, const double *nrm,
+  int axis, POINTARRAY *const *rings, uint32_t nrings)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *wD = dyadic_wide_of_int64(ar, D),
+    *wm = dyadic_wide_of_int64(ar, m);
+  DyadicWide *n[3], *dc[3], *P[3];
+  plane_normal_wide(ar, a, b, c, nrm, n);
+  wide_diff(ar, c1, c0, dc, 3);
+  for (int k = 0; k < 3; k++)
+    P[k] = dyadic_wide_add(ar,
+      dyadic_wide_mul(ar, dyadic_wide_of_double(ar, c0[k]), wD),
+      dyadic_wide_mul(ar, dc[k], wm));
+  int i1 = (axis + 1) % 3, i2 = (axis + 2) % 3, count = 0;
+  for (uint32_t r = 0; r < nrings; r++)
+  {
+    const POINTARRAY *pa = rings[r];
+    const double *u = NULL;
+    int su = 0;
+    for (uint32_t i = 0; i < pa->npoints; i++)
+    {
+      const double *v = (const double *) getPoint2d_cp(pa, i);
+      DyadicWideMark mark = dyadic_wide_arena_mark(ar);
+      DyadicWide *V[3];
+      for (int k = 0; k < 3; k++)
+        V[k] = dyadic_wide_sub(ar,
+          dyadic_wide_mul(ar, dyadic_wide_of_double(ar, v[k]), wD), P[k]);
+      /* det(n, e, V), with e the unit vector of the axis */
+      int sv = dyadic_wide_cmp(dyadic_wide_mul(ar, n[i2], V[i1]),
+        dyadic_wide_mul(ar, n[i1], V[i2]));
+      bool up = (u && su <= 0 && sv > 0), down = (u && sv <= 0 && su > 0);
+      if (up || down)
+      {
+        DyadicWide *U[3], *x[3];
+        for (int k = 0; k < 3; k++)
+          U[k] = dyadic_wide_sub(ar,
+            dyadic_wide_mul(ar, dyadic_wide_of_double(ar, u[k]), wD), P[k]);
+        for (int k = 0; k < 3; k++)
+          x[k] = dyadic_wide_sub(ar,
+            dyadic_wide_mul(ar, U[(k + 1) % 3], V[(k + 2) % 3]),
+            dyadic_wide_mul(ar, U[(k + 2) % 3], V[(k + 1) % 3]));
+        const DyadicWide *o = wide_dot(ar, n, x, 3);
+        if ((up && o->sign > 0) || (down && o->sign < 0))
+          count++;
+      }
+      dyadic_wide_arena_release(ar, mark);
+      u = v;
+      su = sv;
+    }
+  }
+  dyadic_wide_arena_free(ar);
+  return (count & 1) != 0;
 }
 
 /* Whether the ray to the right of the centre `P / D` crosses the segment
@@ -7161,7 +7328,7 @@ motion_edges_dwithin_periods(const double *c0, const double *c1, double r0,
     }
     const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
     int64 n1, n2;
-    if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, b, d, D,
+    if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, b, 2, d, D,
         &n1, &n2) > 0)
     {
       per[2 * np] = n1;
@@ -8488,7 +8655,7 @@ point_arc_offset_sign(const double *p, const Edge *e, double r)
     if (sa < 0 || sb < 0)
       return -1;
     /* The side of the line A B the half lies on, and the one @p p lies on */
-    int side = e->ccw ? -1 : 1;
+    int side = arc_chord_side(e);
     if (cross_product_sign(a[0], a[1], b[0], b[1], a[0], a[1], p[0],
         p[1]) == side)
     {
@@ -9611,35 +9778,6 @@ segment_interior_certify(const double *est, double *result)
   return false;
 }
 
-/**
- * @brief Return 1 where the nearest points of the lines of two segments in 3D
- * certainly lie inside both, setting in @p lo and @p hi bounds of their
- * distance, -1 where they certainly do not, and 0 where the evaluation in
- * doubles of #segment_interior_signs cannot tell
- * @details A walk over pairs of segments reads it to bound a pair: inside,
- * the distance is that of the lines; outside, an end of one of the segments
- * is nearest
- * @param[in] a,b The two ends of the first segment, three coordinates each
- * @param[in] c,d The two ends of the second segment, three coordinates each
- * @param[out] lo,hi Bounds of the distance where the function returns 1
- */
-int
-segment_interior_range(const double *a, const double *b, const double *c,
-  const double *d, double *lo, double *hi)
-{
-  int q[4];
-  double est[4];
-  segment_interior_signs(a, b, c, d, q, est);
-  if (q[0] < 0 || q[1] > 0 || q[2] < 0 || q[3] > 0)
-    return -1;
-  if (! SEGMENT_INSIDE(1, q[0], q[1], q[2], q[3]) ||
-      ! segment_interior_bounds(est, lo, hi))
-    return 0;
-  if (*lo < 0.0)
-    *lo = 0.0;
-  return 1;
-}
-
 /* The value `|e . n| / sqrt(n . n)` that #nearest_double_exact searches */
 typedef struct
 {
@@ -10624,13 +10762,25 @@ centred_circle_side(const Edge *e, double qx, double qy)
   return point_within_distance_sign(e->cx, e->cy, qx, qy, e->radius);
 }
 
+/**
+ * @brief Return true where an arc defined by input points carries a point
+ * among them, which lies exactly on its circle
+ */
+static bool
+arc_carries_input_point(const Edge *e, double x, double y)
+{
+  if (e->centred)
+    return false;
+  return (e->sx == x && e->sy == y) || (e->ex == x && e->ey == y) ||
+    (! e->diameter && e->mx == x && e->my == y);
+}
+
 bool
 point_on_arc_circle(const Edge *e, double qx, double qy)
 {
   if (e->centred)
     return centred_circle_side(e, qx, qy) == 0;
-  if ((qx == e->sx && qy == e->sy) || (qx == e->ex && qy == e->ey) ||
-      (! e->diameter && qx == e->mx && qy == e->my))
+  if (arc_carries_input_point(e, qx, qy))
     return true;
   if (e->diameter)
     /* (q - s) . (q - e), written as the cross product of q - s with the
@@ -10658,10 +10808,8 @@ arc_circle_side(const Edge *e, double qx, double qy)
     return - centred_circle_side(e, qx, qy);
   if (e->diameter)
     return - cross_product_sign(e->sx, e->sy, qx, qy, qy, e->ex, e->ey, qx);
-  int turn = cross_product_sign(e->sx, e->sy, e->mx, e->my, e->sx, e->sy,
-    e->ex, e->ey);
-  return turn * incircle_sign(e->sx, e->sy, e->mx, e->my, e->ex, e->ey,
-    qx, qy);
+  return - arc_chord_side(e) * incircle_sign(e->sx, e->sy, e->mx, e->my,
+    e->ex, e->ey, qx, qy);
 }
 
 /**
@@ -10745,10 +10893,10 @@ arc_same_circle(const Edge *a, const Edge *b)
 /*
  * The polynomials of a segment meeting an arc, in one arithmetic: the
  * quadratic qa t^2 + qb t + qc, the side h1 t + h0 of the chord S -> E that
- * P(t) stands on, and for an arc of three points the side its middle stands
- * on. The vectors are taken from A, so every factor is a difference of input
+ * P(t) stands on; the side of the chord the arc bulges to is #arc_chord_side.
+ * The vectors are taken from A, so every factor is a difference of input
  * coordinates. A centred arc is its whole circle, so every root of its
- * quadratic stands on it: h1 is zero and h0 has the arc's side.
+ * quadratic stands on it: h1 is zero and h0 is positive.
  */
 #define ARCSEG_POLYNOMIALS(T, DIFF, ADD, SUB, MUL, SCALE, ZERO)               \
 {                                                                            \
@@ -10758,7 +10906,7 @@ arc_same_circle(const Edge *a, const Edge *b)
   {                                                                          \
     /* |A + t R - C|^2 - r^2 = t^2 rr - 2 t R.(C - A) + |C - A|^2 - r^2,     \
      * every point of the whole circle on the arc: no chord, h1 = 0 and the  \
-     * side h0 and the arc's side both positive */                           \
+     * side h0 positive */                                                   \
     T kx = DIFF(arc->cx, ax), ky = DIFF(arc->cy, ay);                        \
     T kr = DIFF(arc->radius, 0.0);                                           \
     *qa = rr;                                                                \
@@ -10766,7 +10914,6 @@ arc_same_circle(const Edge *a, const Edge *b)
     *qc = SUB(ADD(MUL(kx, kx), MUL(ky, ky)), MUL(kr, kr));                   \
     *h1 = ZERO;                                                              \
     *h0 = rr;                                                                \
-    *side = rr;                                                              \
   }                                                                          \
   else                                                                       \
   {                                                                          \
@@ -10783,7 +10930,6 @@ arc_same_circle(const Edge *a, const Edge *b)
       *qa = rr;                                                              \
       *qb = SCALE(ADD(MUL(rx, px), MUL(ry, py)), -1.0);                      \
       *qc = ADD(MUL(sx, ex), MUL(sy, ey));                                   \
-      *side = rr;                                                            \
     }                                                                        \
     else                                                                     \
     {                                                                        \
@@ -10807,7 +10953,6 @@ arc_same_circle(const Edge *a, const Edge *b)
         *qb = ADD(*qb, tb);                                                  \
         *qc = ADD(*qc, tc);                                                  \
       }                                                                      \
-      *side = SUB(MUL(cx, SUB(my, sy)), MUL(cy, SUB(mx, sx)));               \
     }                                                                        \
   }                                                                          \
 }
@@ -10815,7 +10960,7 @@ arc_same_circle(const Edge *a, const Edge *b)
 static void
 arcseg_polynomials_filter(double ax, double ay, double bx, double by,
   const Edge *arc, ArcsegFilter *qa, ArcsegFilter *qb, ArcsegFilter *qc,
-  ArcsegFilter *h1, ArcsegFilter *h0, ArcsegFilter *side)
+  ArcsegFilter *h1, ArcsegFilter *h0)
 {
   const ArcsegFilter zero = {0.0, 0.0};
   ARCSEG_POLYNOMIALS(ArcsegFilter, arcseg_f_diff, arcseg_f_add, arcseg_f_sub,
@@ -10845,7 +10990,7 @@ arcseg_d_scale(DDBound a, double k)
 static void
 arcseg_polynomials_ddb(double ax, double ay, double bx, double by,
   const Edge *arc, DDBound *qa, DDBound *qb, DDBound *qc, DDBound *h1,
-  DDBound *h0, DDBound *side)
+  DDBound *h0)
 {
   const DDBound zero = {0.0, 0.0, 0.0};
   ARCSEG_POLYNOMIALS(DDBound, arcseg_d_diff, ddb_add, ddb_sub, ddb_mul,
@@ -10855,7 +11000,7 @@ arcseg_polynomials_ddb(double ax, double ay, double bx, double by,
 static void
 arcseg_polynomials_exact(ArcsegArena *arena, double ax, double ay, double bx,
   double by, const Edge *arc, ArcsegExact *qa, ArcsegExact *qb,
-  ArcsegExact *qc, ArcsegExact *h1, ArcsegExact *h0, ArcsegExact *side)
+  ArcsegExact *qc, ArcsegExact *h1, ArcsegExact *h0)
 {
 #define XDIFF(a, b) arcseg_x_diff(arena, a, b)
 #define XADD(a, b) arcseg_x_add(arena, a, b)
@@ -10904,7 +11049,7 @@ typedef struct
     MUL(SUB(DIFF(arc->ey, ay), DIFF(arc->sy, ay)), DIFF(by, ay)));           \
   sg->qa = SIGN(qa);                                                         \
   sg->disc = SIGN(disc);                                                     \
-  sg->side = arc->diameter ? (arc->ccw ? -1 : 1) : SIGN(side);               \
+  sg->side = arc->centred ? 1 : arc_chord_side(arc);                         \
   sg->u0 = SIGN(u0);                                                         \
   sg->u1 = SIGN(u1);                                                         \
   sg->uh = SIGN(uh);                                                         \
@@ -10921,9 +11066,8 @@ static bool
 arcseg_signs_filter(double ax, double ay, double bx, double by,
   const Edge *arc, ArcsegSigns *sg, double roots[2])
 {
-  ArcsegFilter qa, qb, qc, h1, h0, side;
-  arcseg_polynomials_filter(ax, ay, bx, by, arc, &qa, &qb, &qc, &h1, &h0,
-    &side);
+  ArcsegFilter qa, qb, qc, h1, h0;
+  arcseg_polynomials_filter(ax, ay, bx, by, arc, &qa, &qb, &qc, &h1, &h0);
   ARCSEG_SIGNS(ArcsegFilter, arcseg_f_sign, arcseg_f_add, arcseg_f_sub,
     arcseg_f_mul, arcseg_f_scale, arcseg_f_diff)
   /* The two roots in the stable form of the quadratic formula, the one of
@@ -10945,9 +11089,9 @@ static bool
 arcseg_signs_exact_ctx(ArcsegArena *arena, double ax, double ay, double bx,
   double by, const Edge *arc, ArcsegSigns *sg)
 {
-  ArcsegExact qa, qb, qc, h1, h0, side;
+  ArcsegExact qa, qb, qc, h1, h0;
   arcseg_polynomials_exact(arena, ax, ay, bx, by, arc, &qa, &qb, &qc, &h1,
-    &h0, &side);
+    &h0);
 #define XDIFF(a, b) arcseg_x_diff(arena, a, b)
 #define XADD(a, b) arcseg_x_add(arena, a, b)
 #define XSUB(a, b) arcseg_x_sub(arena, a, b)
@@ -11131,7 +11275,7 @@ static void edge_circle_origin(const Edge *e, double *ox, double *oy);
   *sab = SIGN(ADD(qa, qb));                                                  \
   *s2ab = SIGN(ADD(SCALE(qa, 2.0), qb));                                     \
   *sh1 = SIGN(h1);                                                           \
-  *sside = arc->diameter ? (arc->ccw ? -1 : 1) : SIGN(side);                 \
+  *sside = arc_chord_side(arc);                                              \
 }
 
 /* #arcseg_shared_signs in the arithmetic of @p arena */
@@ -11140,13 +11284,12 @@ arcseg_shared_signs_ctx(ArcsegArena *arena, double ax, double ay, double bx,
   double by, const Edge *arc, bool exact, int *sqa, int *sqb, int *sab,
   int *s2ab, int *sh1, int *sside)
 {
-  ArcsegFilter qa, qb, qc, h1, h0, side;
-  arcseg_polynomials_filter(ax, ay, bx, by, arc, &qa, &qb, &qc, &h1, &h0,
-    &side);
+  ArcsegFilter qa, qb, qc, h1, h0;
+  arcseg_polynomials_filter(ax, ay, bx, by, arc, &qa, &qb, &qc, &h1, &h0);
   ARCSEG_SHARED_SIGNS(ArcsegFilter, arcseg_f_sign, arcseg_f_add,
     arcseg_f_sub, arcseg_f_mul, arcseg_f_scale)
   if (! exact || (*sqa != 2 && *sqb != 2 && *sab != 2 && *s2ab != 2 &&
-      *sh1 != 2 && *sside != 2))
+      *sh1 != 2))
     return true;
   /* The quadratic is k (|P(t) - C|^2 - r^2) with k of the sign of the
    * side of the arc's middle, 1 for a half circle on a diameter, so with
@@ -11161,19 +11304,7 @@ arcseg_shared_signs_ctx(ArcsegArena *arena, double ax, double ay, double bx,
   ArcsegExact cy = arcseg_x_diff(arena, arc->ey, arc->sy);
   *sh1 = arcseg_x_sign_checked(arena, arcseg_x_sub(arena,
     arcseg_x_mul(arena, cx, ry), arcseg_x_mul(arena, cy, rx)));
-  int k;
-  if (arc->diameter)
-  {
-    *sside = arc->ccw ? -1 : 1;
-    k = 1;
-  }
-  else
-  {
-    *sside = arcseg_x_sign_checked(arena, arcseg_x_sub(arena,
-      arcseg_x_mul(arena, cx, arcseg_x_diff(arena, arc->my, arc->sy)),
-      arcseg_x_mul(arena, cy, arcseg_x_diff(arena, arc->mx, arc->sx))));
-    k = *sside;
-  }
+  int k = arc->diameter ? 1 : *sside;
   ArcsegExact mx, my, nx, ny, d;
   arcarc_centre_exact(arena, arc, &mx, &my, &nx, &ny, &d, NULL);
   int sd = arcseg_x_sign_checked(arena, d);
@@ -11237,17 +11368,21 @@ arcseg_meet_shared(double ax, double ay, double bx, double by,
   bool ashared = a_start || a_end, bshared = b_start || b_end;
   if (! ashared && ! bshared)
     return -1;
-  /* The two signs the shortcut below reads, the side h1 of the chord the
-   * segment runs to and the side of the arc's middle, are those of cross
-   * products of input points: asked first, at the cost of an orientation */
+  /* An arc of three points on one line has no side to bulge to */
+  int cside = arc_chord_side(arc);
+  if (cside == 0)
+    return -2;
+  /* A segment leaving the arc's end where the arc runs on, as an offset
+   * segment leaves its join arc: a second root strictly within the segment
+   * stands on the side h1 of the chord with A shared, -h1 with B shared.
+   * Where that side is not the arc's, the shared end is the only meeting.
+   * Both signs are those of cross products of input points, decided
+   * exactly at the cost of an orientation */
   if (! (ashared && bshared))
   {
     int ch1 = cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey, ax, ay,
       bx, by);
-    int cside = arc->diameter ? (arc->ccw ? -1 : 1) :
-      cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey, arc->sx,
-        arc->sy, arc->mx, arc->my);
-    if (cside != 0 && ch1 != 0 && (ashared ? ch1 : - ch1) != cside)
+    if (ch1 != 0 && (ashared ? ch1 : - ch1) != cside)
     {
       out[0].kind = (a_start || b_start) ? ARCSEG_AT_ARC_START :
         ARCSEG_AT_ARC_END;
@@ -11260,29 +11395,11 @@ arcseg_meet_shared(double ax, double ay, double bx, double by,
   int sqa, sqb, sab, s2ab, sh1, sside;
   arcseg_shared_signs(ax, ay, bx, by, arc, false, &sqa, &sqb, &sab, &s2ab,
     &sh1, &sside);
-  if (sside == 0)
+  if ((sqa == 2 || sqb == 2 || sab == 2 || s2ab == 2 || sh1 == 2) &&
+      ! arcseg_shared_signs(ax, ay, bx, by, arc, true, &sqa, &sqb, &sab,
+        &s2ab, &sh1, &sside))
     return -2;
-  /* A segment leaving the arc's end where the arc runs on, as an offset
-   * segment leaves its join arc: a second root strictly within the segment
-   * stands on the side h1 of the chord with A shared, -h1 with B shared,
-   * and one at the shared end is double. Where that side is not the arc's,
-   * the shared end is the only meeting, whatever the sign the filter
-   * cannot tell, which is that of a value within rounding of zero */
-  if (! (ashared && bshared) && sh1 != 2 && sh1 != 0 && sside != 2 &&
-      (ashared ? sh1 : - sh1) != sside)
-  {
-    out[0].kind = (a_start || b_start) ? ARCSEG_AT_ARC_START :
-      ARCSEG_AT_ARC_END;
-    out[0].t = ashared ? 0.0 : 1.0;
-    out[0].sigma = 0;
-    out[0].smaller = false;
-    return 1;
-  }
-  if ((sqa == 2 || sqb == 2 || sab == 2 || s2ab == 2 || sh1 == 2 ||
-      sside == 2) && ! arcseg_shared_signs(ax, ay, bx, by, arc, true, &sqa,
-      &sqb, &sab, &s2ab, &sh1, &sside))
-    return -2;
-  if (sqa == 0 || sside == 0)
+  if (sqa == 0)
     return -2;
   /* Each meeting is classified as #arcsegm_meet_exact classifies a root; the
    * smaller root has the derivative of sign -qa */
@@ -11342,9 +11459,9 @@ arcseg_meet_shared(double ax, double ay, double bx, double by,
   }
   if (other)
   {
-    ArcsegFilter fqa, fqb, fqc, fh1, fh0, fside;
+    ArcsegFilter fqa, fqb, fqc, fh1, fh0;
     arcseg_polynomials_filter(ax, ay, bx, by, arc, &fqa, &fqb, &fqc, &fh1,
-      &fh0, &fside);
+      &fh0);
     double t = ashared ? - fqb.v / fqa.v : - (fqa.v + fqb.v) / fqa.v;
     /* Its position is rounded once, and a rounding that leaves the segment
      * stands at its end */
@@ -11443,9 +11560,9 @@ arcseg_root_nearest(double ax, double ay, double bx, double by,
   if (isfinite(guess) && guess >= 0.0)
   {
     ArcsegRootDdb rd;
-    DDBound h1, h0, side;
+    DDBound h1, h0;
     arcseg_polynomials_ddb(ax, ay, bx, by, arc, &rd.qa, &rd.qb, &rd.qc, &h1,
-      &h0, &side);
+      &h0);
     rd.sigma = sigma;
     /* One Newton step on two doubles brings the guess within a few doubles
      * of the root, which the search then places */
@@ -11462,9 +11579,9 @@ arcseg_root_nearest(double ax, double ay, double bx, double by,
   }
   ArcsegArena arena;
   arcseg_arena_init(&arena, true);
-  ArcsegExact qa, qb, qc, h1, h0, side;
+  ArcsegExact qa, qb, qc, h1, h0;
   arcseg_polynomials_exact(&arena, ax, ay, bx, by, arc, &qa, &qb, &qc, &h1,
-    &h0, &side);
+    &h0);
   bool ok = ! arena.unsafe;
   if (ok)
   {
@@ -11979,17 +12096,70 @@ arcarc_crossing_terms(const Edge *p, const Edge *q,
   double terms[ARCARC_NTERMS][2])
 {
   assert(p); assert(q); assert(terms);
-  ArcsegArena arena_, *arena = &arena_;
-  arcseg_arena_init(arena, false);
-  ArcarcCircles c;
-  arcarc_circles_exact(arena, p, q, &c);
-  const ArcsegExact *x[ARCARC_NTERMS] = {&c.m1x, &c.m1y, &c.n1x, &c.n1y,
-    &c.d1, &c.l, &c.dx, &c.dy, &c.qq, &c.g, &c.h};
-  bool ok = ! arena->unsafe;
-  for (int k = 0; k < ARCARC_NTERMS && ok; k++)
-    ok = arcseg_x_bounds(*x[k], terms[k]);
-  arcseg_arena_free(arena);
+  /* In expansions keeping their three largest components, where the
+   * interval of each term stays within a few units in the last place of it
+   * (#coord_few_ulps), as the arrangement asks of a placed point; in whole
+   * expansions where it does not, a term cancelling more of the terms it is
+   * formed from, or where those leave their range */
+  bool ok = false;
+  for (int pass = 0; pass < 2 && ! ok; pass++)
+  {
+    ArcsegArena arena_, *arena = &arena_;
+    if (pass == 0)
+      arcseg_arena_init_keep(arena, 3);
+    else
+      arcseg_arena_init(arena, false);
+    ArcarcCircles c;
+    arcarc_circles_exact(arena, p, q, &c);
+    const ArcsegExact *x[ARCARC_NTERMS] = {&c.m1x, &c.m1y, &c.n1x, &c.n1y,
+      &c.d1, &c.l, &c.dx, &c.dy, &c.qq, &c.g, &c.h};
+    ok = ! arena->unsafe;
+    for (int k = 0; k < ARCARC_NTERMS && ok; k++)
+      ok = arcseg_x_bounds(*x[k], terms[k]) && (pass == 1 ||
+        coord_few_ulps(0.5 * terms[k][0] + 0.5 * terms[k][1],
+          0.5 * (terms[k][1] - terms[k][0])));
+    arcseg_arena_free(arena);
+  }
   return ok;
+}
+
+/**
+ * @brief Return in intervals the two points where the circles of two arcs
+ * cross, read from the terms of #arcarc_crossing_terms
+ * @details P = M1 + N1 / D1 + (G d' + sigma sqrt(H) rot(d')) / (2 Q L), for
+ * sigma = -1 in the first place and 1 in the second, as #arcarc_meet_exact
+ * orders them; it holds however near the two centres lie
+ * @param[in] p,q Arcs of two distinct circles whose circles cross
+ * @param[out] px,py The intervals of the two points
+ * @return False where #arcarc_crossing_terms cannot read the terms
+ */
+bool
+arcarc_crossings_ival(const Edge *p, const Edge *q, Ival px[2], Ival py[2])
+{
+  assert(p); assert(q); assert(px); assert(py);
+  double t[ARCARC_NTERMS][2];
+  if (! arcarc_crossing_terms(p, q, t))
+    return false;
+  Ival v[ARCARC_NTERMS];
+  for (int k = 0; k < ARCARC_NTERMS; k++)
+  {
+    v[k].lo = t[k][0];
+    v[k].hi = t[k][1];
+  }
+  Ival c1x = ival_add(v[ARCARC_M1X], ival_div(v[ARCARC_N1X], v[ARCARC_D1]));
+  Ival c1y = ival_add(v[ARCARC_M1Y], ival_div(v[ARCARC_N1Y], v[ARCARC_D1]));
+  Ival ex = v[ARCARC_DX], ey = v[ARCARC_DY], eg = v[ARCARC_G];
+  Ival eh = ival_sqrt(v[ARCARC_H]);
+  Ival eden = ival_mul(ival(2.0), ival_mul(v[ARCARC_QQ], v[ARCARC_L]));
+  for (int r = 0; r < 2; r++)
+  {
+    Ival sigma = ival(r ? 1.0 : -1.0);
+    px[r] = ival_add(c1x, ival_div(ival_sub(ival_mul(eg, ex),
+      ival_mul(sigma, ival_mul(eh, ey))), eden));
+    py[r] = ival_add(c1y, ival_div(ival_add(ival_mul(eg, ey),
+      ival_mul(sigma, ival_mul(eh, ex))), eden));
+  }
+  return true;
 }
 
 /* #arcarc_meet_exact in the arithmetic of @p arena */
@@ -12033,12 +12203,15 @@ arcarc_meet_exact_ctx(ArcsegArena *arena, const Edge *p, const Edge *q,
       arcseg_x_mul(arena, cy, dy));
     int su = arcseg_x_sign_checked(arena, u);
     int sw = arcseg_x_sign_checked(arena, w);
-    int sq = arcseg_x_sign_checked(arena, arcseg_x_sub(arena,
-      arcseg_x_mul(arena, u, u),
-      arcseg_x_mul(arena, arcseg_x_mul(arena, w, w), h)));
-    int want = e->diameter ? (e->ccw ? -1 : 1) :
-      cross_product_sign(e->sx, e->sy, e->ex, e->ey, e->sx, e->sy, e->mx,
-        e->my);
+    /* An end of the arc that defines the other circle is a meeting on the
+     * chord, where U'' + sigma W'' sqrt(H) is 0, so U''^2 - W''^2 H is 0,
+     * which no filter tells */
+    int sq = (arc_carries_input_point(arcs[1 - k], e->sx, e->sy) ||
+        arc_carries_input_point(arcs[1 - k], e->ex, e->ey)) ? 0 :
+      arcseg_x_sign_checked(arena, arcseg_x_sub(arena,
+        arcseg_x_mul(arena, u, u),
+        arcseg_x_mul(arena, arcseg_x_mul(arena, w, w), h)));
+    int want = arc_chord_side(e);
     for (int r = 0; r < 2; r++)
     {
       int sigma = (r == 0) ? -1 : 1;
@@ -13408,15 +13581,26 @@ walk_turn_pred(DyadicCtx *ctx, const void *arg)
  * The result is the sign of the cross product of their directions there,
  * 1 for a left turn, and @p dot the sign of their dot product, so that a
  * walk running on reads 0 and 1 and one turning back 0 and -1; 2 where it
- * is not told. The direction of an arc is its tangent in the sense it runs
- * (#tower_arc_circle), as #buffer_round_walk_offsets reads the turn of two
- * segments
+ * is not told. For two segments @p dot is read only where the cross
+ * product is 0, and is 0 elsewhere. The direction of an arc is its tangent
+ * in the sense it runs (#tower_arc_circle), as #buffer_round_walk_offsets
+ * reads the turn of two segments. The directions of two segments are
+ * differences of input coordinates, so their signs are those of
+ * #cross_product_sign and #point_segment_dot_sign_inputs
  */
 int
 walk_turn_sign(const double *const in[3], int inarc,
   const double *const out[3], int outarc, int *dot)
 {
   assert(in); assert(out); assert(dot);
+  if (inarc == 0 && outarc == 0)
+  {
+    int cross = cross_product_sign(in[0][0], in[0][1], in[2][0], in[2][1],
+      out[0][0], out[0][1], out[2][0], out[2][1]);
+    *dot = (cross == 0) ?
+      point_segment_dot_sign_inputs(in[2], in[0], out[0], out[2], 2) : 0;
+    return cross;
+  }
   WalkTurnArg arg = {{in[0], in[1], in[2]}, {out[0], out[1], out[2]},
     inarc, outarc, dot};
   return dyadic_pred_run(walk_turn_pred, &arg);
@@ -13697,8 +13881,7 @@ tangent_point_round(const TangentPoint *tp, double *x, double *y)
       /* An arc nearly straight: the direction from its centre tends to the
        * normal of its chord on the side it bulges to */
       double cxs = arc->e[0] - arc->s[0], cys = arc->e[1] - arc->s[1];
-      int turn = cross_product_sign(arc->s[0], arc->s[1], arc->m[0],
-        arc->m[1], arc->s[0], arc->s[1], arc->e[0], arc->e[1]);
+      int turn = - exact_arc_chord_side(arc);
       nx = (turn > 0) ? cys : - cys;
       ny = (turn > 0) ? - cxs : cxs;
     }
@@ -14294,8 +14477,36 @@ exact_arc_bound(ExactArc *arc, double box[4])
 void
 exact_arc_from_edge(const Edge *e, ExactArc *arc)
 {
+  /* A half circle of an ExactArc turns counterclockwise
+   * (#exact_arc_chord_side) */
+  assert(! e->diameter || e->ccw);
   double box[4];
   exact_arc_edge_box(e, arc, box);
+  return;
+}
+
+/**
+ * @brief Set the circle of an arc edge of three points or of a half circle,
+ * and how far it may lie from the exact one, from the centre and radius the
+ * edge carries
+ * @details #emit_arc_edge writes each of them within a few units in its
+ * last place of the exact one (#arc_circle_nearest, #coord_few_ulps), so the
+ * circle lies within the sum of those bounds, as #exact_arc_bound sums the
+ * bounds of the circle it reads. Only the circle of @p arc is set, which is
+ * what #arcarc_circle_gap reads
+ * @param[in] e Arc edge, neither centred nor an offset
+ * @param[out] arc Arc
+ */
+static void
+exact_arc_edge_circle(const Edge *e, ExactArc *arc)
+{
+  assert(! e->centred); assert(! e->offset);
+  arc->cx = e->cx; arc->cy = e->cy; arc->r = e->radius;
+  arc->err = -1.0;
+  if (fabs(e->cx) <= ARC_FILTER_MAX && fabs(e->cy) <= ARC_FILTER_MAX &&
+      e->radius >= ARC_FILTER_MIN && e->radius <= ARC_FILTER_MAX)
+    arc->err = (8.0 * DBL_EPSILON * (fabs(e->cx) + fabs(e->cy) + e->radius) +
+      3.0 * DBL_MIN) * (1.0 + 0x1p-50);
   return;
 }
 
@@ -15387,10 +15598,10 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
   int np = 0;
   int64 n1, n2;
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, a, d, D, &n1,
+  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, a, a, 2, d, D, &n1,
       &n2) > 0)
     arc_periods_add(per, &np, n1, n2);
-  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, b, b, d, D, &n1,
+  if (point_motion_segm_dwithin_period_exact(c0, c1, r0, r1, b, b, 2, d, D, &n1,
       &n2) > 0)
     arc_periods_add(per, &np, n1, n2);
 
@@ -15871,7 +16082,8 @@ segm_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
   n += point_contact_spans(ctx, c0, c1, r0, r1, b, f0, f1, &out[n]);
   DyadicWide *A, *B, *C;
   const DyadicWide *s0, *s1, *l2;
-  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, 0.0, &A, &B, &C, &s0, &s1, &l2);
+  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, 2, 0.0, &A, &B, &C, &s0, &s1,
+    &l2);
   /* The fractions at which the projection s0 + s1 f lies in [0, l2] */
   WideRoot jl = *f0, jh = *f1;
   if (s1->sign == 0)
@@ -16120,7 +16332,7 @@ motion_edges_meet_spans(DyadicCtx *ctx, const double *c0, const double *c1,
     }
     /* A segment the path of the centre stays farther from than the larger
      * radius is never met (#motion_segm_beyond) */
-    if (motion_segm_beyond(c0, c1, a, b, Max(r0, r1)))
+    if (motion_segm_beyond(c0, c1, a, b, 2, Max(r0, r1)))
       continue;
     ms->nsp += segm_contact_spans(ctx, c0, c1, r0, r1, a, b, f0, f1,
       &ms->sp[ms->nsp]);
@@ -16422,7 +16634,7 @@ always_within_cover(const double *c0, const double *c1, const MotionEdges *me,
     if (motion_segm_within_ends(q0, d - err, q1, d - err, e))
       return 1;
     const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-    if (apart && ! motion_segm_beyond(q0, q1, a, b, err))
+    if (apart && ! motion_segm_beyond(q0, q1, a, b, 2, err))
       apart = false;
   }
   if (! arcs && apart && region &&
@@ -16441,7 +16653,7 @@ always_within_cover(const double *c0, const double *c1, const MotionEdges *me,
     if (motion_edge_out_of_box(e, sbox))
       continue;
     const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-    beyond = motion_segm_beyond(qm, qm, a, b, d + em);
+    beyond = motion_segm_beyond(qm, qm, a, b, 2, d + em);
   }
   if (beyond && ! (region && motion_point_inside_segms(c0, c1, D, m, NULL, me)))
     return 0;
@@ -16640,12 +16852,12 @@ arc_circle_point_side(const ExactArc *arc, double dx, double dy,
   double qx = arc->cx + arc->r * dx / len, qy = arc->cy + arc->r * dy / len;
   double ux = arc->e[0] - arc->s[0], uy = arc->e[1] - arc->s[1];
   double side = ux * (qy - arc->s[1]) - uy * (qx - arc->s[0]);
-  double want = arc->half ? -1.0 :
-    ux * (arc->m[1] - arc->s[1]) - uy * (arc->m[0] - arc->s[0]);
+  /* The side the arc bulges to, decided exactly */
+  int want = exact_arc_chord_side(arc);
   double margin = hypot(ux, uy) * (err + 0x1p-40 * scale);
-  if (want == 0.0 || fabs(side) <= margin)
+  if (want == 0 || fabs(side) <= margin)
     return 0;
-  return ((want > 0.0) == (side > 0.0)) ? 1 : -1;
+  return ((want > 0) == (side > 0.0)) ? 1 : -1;
 }
 
 /**
@@ -17558,9 +17770,7 @@ bool
 point_arc_ray_parity(const double *p, const ExactArc *arc)
 {
   bool parity = point_segm_ray_parity(p, arc->s, arc->e);
-  /* A half circle runs counterclockwise on the right of its chord */
-  int side = arc->half ? -1 : cross_product_sign(arc->s[0], arc->s[1],
-    arc->e[0], arc->e[1], arc->s[0], arc->s[1], arc->m[0], arc->m[1]);
+  int side = exact_arc_chord_side(arc);
   if (point_line_side_moved(p, arc->s, arc->e) != side)
     return parity;
   ArcWithinArg arg = {p, NULL, arc, NULL, 0.0, 0.0, 0.0, false};
@@ -19390,9 +19600,9 @@ meet_point_exact(ArcsegArena *arena, const MeetPoint *m, double ox,
     case MEET_SEGARC:
     {
       const Edge *p = m->p;
-      ArcsegExact qa, qb, qc, h1, h0, side;
+      ArcsegExact qa, qb, qc, h1, h0;
       arcseg_polynomials_exact(arena, p->x1, p->y1, p->x2, p->y2, m->q, &qa,
-        &qb, &qc, &h1, &h0, &side);
+        &qb, &qc, &h1, &h0);
       ArcsegExact rx = arcseg_x_diff(arena, p->x2, p->x1);
       ArcsegExact ry = arcseg_x_diff(arena, p->y2, p->y1);
       r->w = arcseg_x_scale(arena, qa, 2.0);
@@ -19731,6 +19941,22 @@ enum
 } MEOS_SEG_INTER_TYPE;
 
 /**
+ * @brief Set the range two closed intervals share, each given by its two
+ * ends in either order; it is empty where @p lo exceeds @p hi
+ * @param[in] a1,a2 Ends of the first interval
+ * @param[in] b1,b2 Ends of the second interval
+ * @param[out] lo,hi The shared range
+ */
+static inline void
+seg_range_overlap(double a1, double a2, double b1, double b2, double *lo,
+  double *hi)
+{
+  *lo = Max(Min(a1, a2), Min(b1, b2));
+  *hi = Min(Max(a1, a2), Max(b1, b2));
+  return;
+}
+
+/**
  * @brief Find the *unique* intersection point @p p between two closed
  * collinear segments @p ab and @p cd
  * @details Return @p p and a @p MEOS_SEG_INTER_TYPE value.
@@ -19744,10 +19970,9 @@ parseg2d_intersection(const POINT2D *a, const POINT2D *b, const POINT2D *c,
   const POINT2D *d, POINT2D *p)
 {
   /* Compute the intersection of the bounding boxes */
-  double xmin = Max(Min(a->x, b->x), Min(c->x, d->x));
-  double xmax = Min(Max(a->x, b->x), Max(c->x, d->x));
-  double ymin = Max(Min(a->y, b->y), Min(c->y, d->y));
-  double ymax = Min(Max(a->y, b->y), Max(c->y, d->y));
+  double xmin, xmax, ymin, ymax;
+  seg_range_overlap(a->x, b->x, c->x, d->x, &xmin, &xmax);
+  seg_range_overlap(a->y, b->y, c->y, d->y, &ymin, &ymax);
   /* If the intersection of the bounding boxes is not a point */
   if (xmin < xmax || ymin < ymax )
     return MEOS_SEG_OVERLAP;
@@ -19901,6 +20126,39 @@ gbox_merge_point2d(const POINT2D *p, GBOX *gbox)
 }
 
 /**
+ * @brief Return true if the segment from @p a to @p s and the segment from
+ * @p s to @p c meet at a point other than @p s
+ * @details Two segments following one another share @p s, and meet elsewhere
+ * only where the walk turns back at @p s (#walk_turn_sign): their directions
+ * parallel and opposite. The point @p s lies on both lines, so their
+ * intersection asks the sign of a zero, which the turn does not
+ * @pre @p a and @p c differ from @p s
+ */
+static bool
+seg2d_consecutive_meet(const POINT2D *a, const POINT2D *s, const POINT2D *c)
+{
+  const double pa[2] = {a->x, a->y}, ps[2] = {s->x, s->y},
+    pc[2] = {c->x, c->y};
+  const double *in[3] = {pa, pa, ps}, *out[3] = {ps, ps, pc};
+  int dot;
+  return walk_turn_sign(in, 0, out, 0, &dot) == 0 && dot < 0;
+}
+
+/**
+ * @brief Set a box of the sweep of #arr_box_pairs to the box of the segment
+ * from @p a to @p b
+ */
+static void
+seg2d_sweep_box(const POINT2D *a, const POINT2D *b, double box[4])
+{
+  GBOX gbox;
+  gbox_init_point2d(a, &gbox);
+  gbox_merge_point2d(b, &gbox);
+  box[0] = gbox.xmin; box[1] = gbox.xmax;
+  box[2] = gbox.ymin; box[3] = gbox.ymax;
+}
+
+/**
  * @brief Return the positions at which a sequence of points must be cut into
  * polylines that neither cross themselves nor repeat a point
  * @details The polyline joining the points is cut wherever two of its segments
@@ -19961,15 +20219,14 @@ pointarr_find_splits(const POINT2D **points, int npoints, int *count)
     gbox_merge_point2d(points[j], &box);
     while (j < end)
     {
-      /* Candidate for intersection */
+      /* Candidate for intersection: two consecutive segments necessarily
+       * touch each other in their common point */
       POINT2D p = { 0 }; /* make compiler quiet */
-      int intertype = seg2d_intersection(points[i], points[i + 1],
-        points[j], points[j + 1], &p);
-      if (intertype > 0 &&
-        /* Exclude the case when two consecutive segments that
-         * necessarily touch each other in their common point */
-        (intertype != MEOS_SEG_TOUCH_END || j != i + 1 ||
-         p.x != points[j]->x || p.y != points[j]->y))
+      bool meet = (j == i + 1) ?
+        seg2d_consecutive_meet(points[i], points[j], points[j + 1]) :
+        seg2d_intersection(points[i], points[i + 1], points[j], points[j + 1],
+          &p) > 0;
+      if (meet)
       {
         /* Set the new end */
         end = j;
@@ -20067,15 +20324,6 @@ point2d_cmp(const POINT2D *pa, const POINT2D *pb)
 #define ST_DECLARE
 #define ST_DEFINE
 #include "port/sort_template.h"
-
-/**
- * @brief Cross product of AB and AC
- */
-static inline double
-cross_product(const POINT2D *a, const POINT2D *b, const POINT2D *c)
-{
-  return (b->x - a->x) * (c->y - a->y) - (b->y - a->y) * (c->x - a->x);
-}
 
 /**
  * @brief Add a point to an array
@@ -20495,16 +20743,6 @@ hull_add_direction(double phi, double *dirs, int *ndirs)
 }
 
 /**
- * @brief Comparator of two directions
- */
-static int
-hull_direction_cmp(const void *a, const void *b)
-{
-  double x = *(const double *) a, y = *(const double *) b;
-  return (x < y) ? -1 : ((x > y) ? 1 : 0);
-}
-
-/**
  * @brief Return the directions in which the feature supporting the hull can
  * change
  * @details One feature gives way to another where the two reach equally far,
@@ -20549,7 +20787,7 @@ hull_directions(const HullFeature *feats, int nfeats, double **result)
   }
   if (ndirs == 0)
     hull_add_direction(0.0, dirs, &ndirs);
-  qsort(dirs, ndirs, sizeof(double), hull_direction_cmp);
+  qsort(dirs, ndirs, sizeof(double), float8_qsort_cmp);
   /* Remove the directions that repeat the one before them */
   int nuniq = 0;
   for (int i = 0; i < ndirs; i++)
@@ -21089,19 +21327,6 @@ hull_dir_tower(DyadicCtx *ctx, const HullDir *d, double ox, double oy,
 }
 
 /**
- * @brief Return true where an arc defined by input points carries a point
- * among them, which lies exactly on its circle
- */
-static bool
-hull_arc_carries(const Edge *e, double x, double y)
-{
-  if (e->centred)
-    return false;
-  return (e->sx == x && e->sy == y) || (e->ex == x && e->ey == y) ||
-    (! e->diameter && e->mx == x && e->my == y);
-}
-
-/**
  * @brief Return true where the features X and F are two arcs carrying one
  * input point, and set it
  * @details The point is the end of X or of F where the direction stands
@@ -21115,15 +21340,15 @@ hull_shared_point(const HullAt *x, const HullAt *f, const HullDir *d,
   if (! a || ! b || a->centred || b->centred)
     return false;
   if (d->kind == HULL_DIR_END && (d->a.arc == a || d->a.arc == b) &&
-      hull_arc_carries(a, d->a.x, d->a.y) &&
-      hull_arc_carries(b, d->a.x, d->a.y))
+      arc_carries_input_point(a, d->a.x, d->a.y) &&
+      arc_carries_input_point(b, d->a.x, d->a.y))
   {
     *px = d->a.x; *py = d->a.y;
     return true;
   }
   double pts[3][2] = {{a->sx, a->sy}, {a->ex, a->ey}, {a->mx, a->my}};
   for (int k = 0; k < (a->diameter ? 2 : 3); k++)
-    if (hull_arc_carries(b, pts[k][0], pts[k][1]))
+    if (arc_carries_input_point(b, pts[k][0], pts[k][1]))
     {
       *px = pts[k][0]; *py = pts[k][1];
       return true;
@@ -21191,7 +21416,7 @@ hull_reach_sign(DyadicCtx *ctx, const HullAt *x, const HullAt *f,
     const HullAt *q = x->arc ? f : x, *arc = x->arc ? x : f;
     const HullAt *pe = (d->a.x == q->x && d->a.y == q->y) ? &d->b :
       ((d->b.x == q->x && d->b.y == q->y) ? &d->a : NULL);
-    if (pe && hull_arc_carries(arc->arc, pe->x, pe->y))
+    if (pe && arc_carries_input_point(arc->arc, pe->x, pe->y))
     {
       HullExact ca;
       hull_exact(ctx, arc, pe->x, pe->y, &ca);
@@ -21218,9 +21443,9 @@ hull_reach_sign(DyadicCtx *ctx, const HullAt *x, const HullAt *f,
     const HullAt *ends[2] = {&d->a, &d->b}, *pxe = NULL, *pfe = NULL;
     for (int k = 0; k < 2; k++)
     {
-      if (! pxe && hull_arc_carries(x->arc, ends[k]->x, ends[k]->y))
+      if (! pxe && arc_carries_input_point(x->arc, ends[k]->x, ends[k]->y))
         pxe = ends[k];
-      if (! pfe && hull_arc_carries(f->arc, ends[k]->x, ends[k]->y))
+      if (! pfe && arc_carries_input_point(f->arc, ends[k]->x, ends[k]->y))
         pfe = ends[k];
     }
     if (pxe && pfe)
@@ -22016,9 +22241,7 @@ hull_walk(const POINT2D *hull, uint32_t nhull, const Edge **arcs, int narcs,
   for (int j = 0; j < narcs; j++)
   {
     const Edge *e = arcs[j];
-    bool ccw = (e->centred || e->diameter) ? e->ccw :
-      cross_product_sign(e->sx, e->sy, e->mx, e->my, e->sx, e->sy, e->ex,
-        e->ey) > 0;
+    bool ccw = arc_turns_ccw(e);
     first[j].arc = last[j].arc = e;
     first[j].x = ccw ? e->x1 : e->x2; first[j].y = ccw ? e->y1 : e->y2;
     last[j].x = ccw ? e->x2 : e->x1; last[j].y = ccw ? e->y2 : e->y1;
@@ -22535,7 +22758,7 @@ mrr_arc(const LWGEOM *geom, const MeosArray *edges)
   for (int i = 0; i < ndirs; i++)
     cand[ncand++] = fmod(dirs[i], M_PI_2);
   pfree(dirs);
-  qsort(cand, ncand, sizeof(double), hull_direction_cmp);
+  qsort(cand, ncand, sizeof(double), float8_qsort_cmp);
 
   double best_area = DBL_MAX, best_phi = 0.0;
   for (int i = 0; i < ncand; i++)
@@ -22937,91 +23160,117 @@ pointarr_is_closed(const POINT2D **points, int npoints)
 }
 
 /**
- * @brief Return true if the polyline joining a sequence of points meets itself
- * nowhere it is not allowed to
- * @details Two segments that follow one another meet at the point they share,
- * and the first and the last segment of a closed polyline meet at the point
- * that closes it. Meeting anywhere else, meeting at more than a point, or an
- * end of one segment falling inside another, is the geometry crossing or
- * touching itself.
- * @param[in] points Array of points, holding no point that repeats the one
- * before it
- * @param[in] npoints Number of elements in the array of points
+ * @brief Return true if two segments of one polyline meet only where they are
+ * allowed to
+ * @details Two segments that follow one another meet at the point they share
+ * (#seg2d_consecutive_meet), and the first and the last segment of a closed
+ * polyline meet at the point that closes it. Meeting anywhere else, meeting
+ * at more than a point, or an end of one segment falling inside another, is
+ * the polyline crossing or touching itself.
+ * @param[in] points Points of the polyline
+ * @param[in] nsegs Number of its segments
+ * @param[in] closed True if the polyline closes on itself
+ * @param[in] i,j Positions of the two segments, @p i before @p j
  */
 static bool
-pointarr_is_simple(const POINT2D **points, int npoints)
+pointarr_segs_apart(const POINT2D **points, int nsegs, bool closed, int i,
+  int j)
 {
-  assert(points);
-  /* A single point and a single segment cannot meet themselves */
-  if (npoints < 3)
+  if (j == i + 1 && ! (closed && nsegs == 2))
+    return ! seg2d_consecutive_meet(points[i], points[j], points[j + 1]);
+  POINT2D p = { 0 }; /* make compiler quiet */
+  int intertype = seg2d_intersection(points[i], points[i + 1], points[j],
+    points[j + 1], &p);
+  if (intertype == MEOS_SEG_NO_INTERSECTION)
     return true;
-  const bool closed = pointarr_is_closed(points, npoints);
-  const int nsegs = npoints - 1;
-  for (int i = 0; i < nsegs; i++)
-  {
-    for (int j = i + 1; j < nsegs; j++)
-    {
-      POINT2D p = { 0 }; /* make compiler quiet */
-      int intertype = seg2d_intersection(points[i], points[i + 1],
-        points[j], points[j + 1], &p);
-      if (intertype == MEOS_SEG_NO_INTERSECTION)
-        continue;
-      /* Two segments that follow one another meet at the point they share */
-      if (intertype == MEOS_SEG_TOUCH_END && j == i + 1 &&
-          p.x == points[j]->x && p.y == points[j]->y)
-        continue;
-      /* The two ends of a closed polyline meet at the point that closes it */
-      if (intertype == MEOS_SEG_TOUCH_END && closed && i == 0 &&
-          j == nsegs - 1 && p.x == points[0]->x && p.y == points[0]->y)
-        continue;
-      return false;
-    }
-  }
-  return true;
+  return intertype == MEOS_SEG_TOUCH_END && closed && i == 0 &&
+    j == nsegs - 1 && p.x == points[0]->x && p.y == points[0]->y;
 }
 
 /**
- * @brief Return true if two polylines meet only at a point that ends both of
- * them
- * @details A closed polyline has no end, so a closed one meeting another
- * polyline anywhere is the pair touching itself.
- * @param[in] points1,points2 Arrays of points
- * @param[in] npoints1,npoints2 Number of elements in the arrays of points
+ * @brief Return true if a segment of one polyline and a segment of another
+ * meet only at a point ending both polylines
+ * @details Meeting along a stretch, or at a point inside either segment, is
+ * not the two ends meeting, and a closed polyline has no ends. The point ends
+ * both polylines, not only the two segments carrying it.
+ * @param[in] points1,points2 Points of the two polylines
+ * @param[in] npoints1,npoints2 Numbers of their points
+ * @param[in] closed1,closed2 True where a polyline closes on itself
+ * @param[in] i,j Positions of the two segments
  */
 static bool
-pointarrs_meet_at_ends(const POINT2D **points1, int npoints1,
-  const POINT2D **points2, int npoints2)
+pointarrs_segs_meet_at_ends(const POINT2D **points1, int npoints1,
+  bool closed1, int i, const POINT2D **points2, int npoints2, bool closed2,
+  int j)
 {
-  assert(points1); assert(points2);
-  if (npoints1 < 2 || npoints2 < 2)
+  POINT2D p = { 0 }; /* make compiler quiet */
+  int intertype = seg2d_intersection(points1[i], points1[i + 1], points2[j],
+    points2[j + 1], &p);
+  if (intertype == MEOS_SEG_NO_INTERSECTION)
     return true;
-  const bool closed1 = pointarr_is_closed(points1, npoints1);
-  const bool closed2 = pointarr_is_closed(points2, npoints2);
-  for (int i = 0; i < npoints1 - 1; i++)
+  return intertype == MEOS_SEG_TOUCH_END && ! closed1 && ! closed2 &&
+    ((p.x == points1[0]->x && p.y == points1[0]->y) ||
+     (p.x == points1[npoints1 - 1]->x && p.y == points1[npoints1 - 1]->y)) &&
+    ((p.x == points2[0]->x && p.y == points2[0]->y) ||
+     (p.x == points2[npoints2 - 1]->x && p.y == points2[npoints2 - 1]->y));
+}
+
+/**
+ * @brief Return true if polylines are each simple and meet one another only
+ * at points ending both
+ * @details A polyline is simple when two of its segments meet only where
+ * they are allowed to (#pointarr_segs_apart), and two polylines meet only at
+ * their ends (#pointarrs_segs_meet_at_ends). Two segments meet only where
+ * their boxes do, so only the pairs whose boxes meet are asked, the segments
+ * of every polyline in one sweep (#arr_box_pairs).
+ * @param[in] points Arrays of points, each holding no point that repeats the
+ * one before it
+ * @param[in] npoints Numbers of points of the arrays
+ * @param[in] n Number of arrays
+ */
+static bool
+pointarrs_are_simple(const POINT2D ***points, const int *npoints, int n)
+{
+  assert(points); assert(npoints);
+  /* The segments of the polylines one after the other: those of polyline m
+   * start at first[m] */
+  int *first = palloc(sizeof(int) * (n + 1));
+  bool *closed = palloc(sizeof(bool) * Max(n, 1));
+  first[0] = 0;
+  for (int m = 0; m < n; m++)
   {
-    for (int j = 0; j < npoints2 - 1; j++)
-    {
-      POINT2D p = { 0 }; /* make compiler quiet */
-      int intertype = seg2d_intersection(points1[i], points1[i + 1],
-        points2[j], points2[j + 1], &p);
-      if (intertype == MEOS_SEG_NO_INTERSECTION)
-        continue;
-      /* Meeting along a stretch, or at a point inside either segment, is not
-       * the two ends meeting */
-      if (intertype != MEOS_SEG_TOUCH_END || closed1 || closed2)
-        return false;
-      /* The point ends both polylines, not only the two segments carrying it */
-      if (! ((p.x == points1[0]->x && p.y == points1[0]->y) ||
-             (p.x == points1[npoints1 - 1]->x &&
-              p.y == points1[npoints1 - 1]->y)))
-        return false;
-      if (! ((p.x == points2[0]->x && p.y == points2[0]->y) ||
-             (p.x == points2[npoints2 - 1]->x &&
-              p.y == points2[npoints2 - 1]->y)))
-        return false;
-    }
+    first[m + 1] = first[m] + Max(npoints[m] - 1, 0);
+    closed[m] = npoints[m] > 1 && pointarr_is_closed(points[m], npoints[m]);
   }
-  return true;
+  const int nsegs = first[n];
+  double (*box)[4] = palloc(sizeof(double[4]) * Max(nsegs, 1));
+  int *owner = palloc(sizeof(int) * Max(nsegs, 1));
+  for (int m = 0; m < n; m++)
+    for (int s = first[m]; s < first[m + 1]; s++)
+    {
+      seg2d_sweep_box(points[m][s - first[m]], points[m][s - first[m] + 1],
+        box[s]);
+      owner[s] = m;
+    }
+  uint32_t npairs;
+  ArrPair *pairs = arr_box_pairs((const double (*)[4]) box, (uint32_t) nsegs,
+    &npairs);
+  bool result = true;
+  for (uint32_t k = 0; k < npairs && result; k++)
+  {
+    int s1 = (int) Min(pairs[k].i, pairs[k].j);
+    int s2 = (int) Max(pairs[k].i, pairs[k].j);
+    int m1 = owner[s1], m2 = owner[s2];
+    if (m1 == m2)
+      result = pointarr_segs_apart(points[m1], first[m1 + 1] - first[m1],
+        closed[m1], s1 - first[m1], s2 - first[m1]);
+    else
+      result = pointarrs_segs_meet_at_ends(points[m1], npoints[m1],
+        closed[m1], s1 - first[m1], points[m2], npoints[m2], closed[m2],
+        s2 - first[m2]);
+  }
+  pfree(pairs); pfree(owner); pfree(box); pfree(closed); pfree(first);
+  return result;
 }
 
 /**
@@ -23035,7 +23284,7 @@ ptarray_is_simple(const POINTARRAY *pa)
     return true;
   const POINT2D **points = palloc(sizeof(POINT2D *) * pa->npoints);
   int npoints = pointarr_collect(pa, points);
-  bool result = pointarr_is_simple(points, npoints);
+  bool result = pointarrs_are_simple(&points, &npoints, 1);
   pfree(points);
   return result;
 }
@@ -23076,28 +23325,15 @@ lwmline_is_simple(const LWMLINE *mline)
   assert(mline);
   const POINT2D ***points = palloc0(sizeof(POINT2D **) * mline->ngeoms);
   int *npoints = palloc0(sizeof(int) * mline->ngeoms);
-  bool result = true;
-  for (uint32_t i = 0; i < mline->ngeoms && result; i++)
+  for (uint32_t i = 0; i < mline->ngeoms; i++)
   {
     const LWLINE *line = mline->geoms[i];
     if (! line || ! line->points || line->points->npoints == 0)
       continue;
     points[i] = palloc(sizeof(POINT2D *) * line->points->npoints);
     npoints[i] = pointarr_collect(line->points, points[i]);
-    result = pointarr_is_simple(points[i], npoints[i]);
   }
-  for (uint32_t i = 0; i < mline->ngeoms && result; i++)
-  {
-    if (! points[i])
-      continue;
-    for (uint32_t j = i + 1; j < mline->ngeoms && result; j++)
-    {
-      if (! points[j])
-        continue;
-      result = pointarrs_meet_at_ends(points[i], npoints[i], points[j],
-        npoints[j]);
-    }
-  }
+  bool result = pointarrs_are_simple(points, npoints, (int) mline->ngeoms);
   for (uint32_t i = 0; i < mline->ngeoms; i++)
     if (points[i])
       pfree(points[i]);
@@ -23121,7 +23357,48 @@ lwpoly_is_simple(const LWPOLY *poly)
 static bool relate_edges_meet(const Edge *a, const Edge *b);
 static int relate_any_edge_intersection(const Edge *a, const Edge *b,
   double ix[2], double iy[2]);
-static bool relate_same_point(double x1, double y1, double x2, double y2);
+static inline bool relate_points_equal(double x1, double y1, double x2,
+  double y2, bool vertex);
+static inline bool relate_vertex_ends_edge(double x, double y, const Edge *e);
+
+/**
+ * @brief Return true if two edges meet only at the vertices given, each an
+ * end of both
+ * @details A vertex that ends both edges is a meeting of the two, so they meet
+ * nowhere else exactly where they meet at no more points than those vertices
+ * number. The number of meetings is decided on the input coordinates
+ * (#relate_any_edge_intersection), whatever the rounding of the points it
+ * places, which a meeting a hair from a vertex shares. Two edges meeting at
+ * no isolated point while sharing a vertex run along one another, and two
+ * sharing none meet nowhere at all (#relate_edges_meet)
+ * @param[in] a,b Edges
+ * @param[in] nshared Number of distinct vertices ending both edges
+ */
+static bool
+meos_edges_meet_only_at_shared(const Edge *a, const Edge *b, int nshared)
+{
+  if (nshared == 0)
+    return ! relate_edges_meet(a, b);
+  double ix[2], iy[2];
+  int n = relate_any_edge_intersection(a, b, ix, iy);
+  return n > 0 && n <= nshared;
+}
+
+/**
+ * @brief Return true if the edges of a curve close on themselves
+ * @details The first edge starts and the last edge ends at input vertices,
+ * the first and the last point of the curve, so the curve is closed exactly
+ * where they are one point (#relate_points_equal), as #pointarr_is_closed
+ * reads a polyline
+ * @param[in] edges Edges of the curve, in its order
+ * @param[in] nedges Number of edges, at least one
+ */
+static inline bool
+meos_curve_edges_closed(Edge **edges, int nedges)
+{
+  return relate_points_equal(edges[0]->x1, edges[0]->y1,
+    edges[nedges - 1]->x2, edges[nedges - 1]->y2, true);
+}
 
 /**
  * @brief Return true if the edges one curve draws meet only where consecutive
@@ -23130,60 +23407,40 @@ static bool relate_same_point(double x1, double y1, double x2, double y2);
  * ends of a closed one excepted. Consecutive edges share a vertex by
  * construction, so for them the question is whether they meet ANYWHERE ELSE:
  * a second isolated point, or a span they run along together. Every other
- * pair meets nowhere at all. #relate_edges_meet reads the intersection type
- * rather than a count, so two arcs of one circle sharing a span answer here,
- * which is what a segment intersection cannot see
+ * pair meets nowhere at all (#meos_edges_meet_only_at_shared). Two edges
+ * meet only where
+ * their boxes do, so only the pairs whose boxes meet are asked
+ * (#arr_box_pairs over the boxes of #arr_box, which hold an arc's rounded
+ * extremes)
  */
 static bool
 meos_curve_edges_simple(Edge **edges, int nedges)
 {
-  /* The two ends are input vertices, so the curve is closed exactly when they
-   * are the same point */
-  bool closed = nedges > 1 &&
-    edges[0]->x1 == edges[nedges - 1]->x2 &&
-    edges[0]->y1 == edges[nedges - 1]->y2;
+  if (nedges < 2)
+    return true;
+  /* Closed as #pointarr_is_closed reads a polyline (#meos_curve_edges_closed) */
+  bool closed = meos_curve_edges_closed(edges, nedges);
+  double (*box)[4] = palloc(sizeof(double[4]) * nedges);
   for (int i = 0; i < nedges; i++)
-    for (int j = i + 1; j < nedges; j++)
+    arr_box(edges[i], box[i]);
+  uint32_t npairs;
+  ArrPair *pairs = arr_box_pairs((const double (*)[4]) box, (uint32_t) nedges,
+    &npairs);
+  bool result = true;
+  for (uint32_t pk = 0; pk < npairs && result; pk++)
     {
+      int i = (int) Min(pairs[pk].i, pairs[pk].j);
+      int j = (int) Max(pairs[pk].i, pairs[pk].j);
       /* The vertices the two legitimately share. Consecutive edges share the
        * one between them, and the two ends of a closed curve share where it
        * closes -- a closed curve of two edges is BOTH, and shares two */
-      double sx[2], sy[2];
-      int nshared = 0;
-      if (j == i + 1)
-      {
-        sx[nshared] = edges[i]->x2; sy[nshared++] = edges[i]->y2;
-      }
+      int nshared = (j == i + 1) ? 1 : 0;
       if (closed && i == 0 && j == nedges - 1)
-      {
-        sx[nshared] = edges[0]->x1; sy[nshared++] = edges[0]->y1;
-      }
-      if (nshared == 0)
-      {
-        if (relate_edges_meet(edges[i], edges[j]))
-          return false;
-        continue;
-      }
-      double ix[2], iy[2];
-      int n = relate_any_edge_intersection(edges[i], edges[j], ix, iy);
-      if (n == 0)
-      {
-        /* Running along one another leaves no isolated point to read, so a
-         * meeting the points do not account for is a span they share */
-        if (relate_edges_meet(edges[i], edges[j]))
-          return false;
-        continue;
-      }
-      for (int k = 0; k < n; k++)
-      {
-        bool shared = false;
-        for (int m = 0; m < nshared && ! shared; m++)
-          shared = relate_same_point(ix[k], iy[k], sx[m], sy[m]);
-        if (! shared)
-          return false;
-      }
+        nshared++;
+      result = meos_edges_meet_only_at_shared(edges[i], edges[j], nshared);
     }
-  return true;
+  pfree(pairs); pfree(box);
+  return result;
 }
 
 /**
@@ -23191,9 +23448,11 @@ meos_curve_edges_simple(Edge **edges, int nedges)
  * end them both
  * @details A multi-curve is simple when each member is and the members meet
  * only on their boundaries, which is the rule #lwmline_is_simple applies to
- * straight members through #pointarrs_meet_at_ends. Two members running along
- * one another share a span rather than a point, and report no isolated point
- * to read, so that case is asked of #relate_edges_meet
+ * straight members through #pointarrs_are_simple: two edges of the two
+ * members meet only at the input vertices that end both members and both
+ * edges (#meos_edges_meet_only_at_shared), and a closed member has no ends,
+ * so a member meeting it anywhere makes the two not simple. Only the pairs
+ * whose boxes meet are asked (#arr_box_pairs over the boxes of #arr_box)
  */
 static bool
 meos_curves_meet_at_ends(Edge **ea, int na, Edge **eb, int nb)
@@ -23204,28 +23463,50 @@ meos_curves_meet_at_ends(Edge **ea, int na, Edge **eb, int nb)
   double ax1 = ea[na - 1]->x2, ay1 = ea[na - 1]->y2;
   double bx0 = eb[0]->x1, by0 = eb[0]->y1;
   double bx1 = eb[nb - 1]->x2, by1 = eb[nb - 1]->y2;
-  for (int i = 0; i < na; i++)
-    for (int j = 0; j < nb; j++)
+  /* The ends of the first member that end the second as well, each once; a
+   * closed member has no ends (#pointarrs_segs_meet_at_ends) */
+  double sx[2], sy[2];
+  int ncommon = 0;
+  bool closed = meos_curve_edges_closed(ea, na) ||
+    meos_curve_edges_closed(eb, nb);
+  for (int k = 0; k < 2 && ! closed; k++)
+  {
+    double x = k ? ax1 : ax0, y = k ? ay1 : ay0;
+    if ((relate_points_equal(x, y, bx0, by0, true) ||
+         relate_points_equal(x, y, bx1, by1, true)) &&
+        (ncommon == 0 || ! relate_points_equal(x, y, sx[0], sy[0], true)))
     {
-      double ix[2], iy[2];
-      int n = relate_any_edge_intersection(ea[i], eb[j], ix, iy);
-      if (n == 0)
-      {
-        if (relate_edges_meet(ea[i], eb[j]))
-          return false;
-        continue;
-      }
-      for (int k = 0; k < n; k++)
-      {
-        bool ends_a = relate_same_point(ix[k], iy[k], ax0, ay0) ||
-          relate_same_point(ix[k], iy[k], ax1, ay1);
-        bool ends_b = relate_same_point(ix[k], iy[k], bx0, by0) ||
-          relate_same_point(ix[k], iy[k], bx1, by1);
-        if (! ends_a || ! ends_b)
-          return false;
-      }
+      sx[ncommon] = x; sy[ncommon++] = y;
     }
-  return true;
+  }
+  /* The edges of both members in one sweep, those of the first before those
+   * of the second; a pair within one member is not asked */
+  double (*box)[4] = palloc(sizeof(double[4]) * (na + nb));
+  for (int i = 0; i < na; i++)
+    arr_box(ea[i], box[i]);
+  for (int j = 0; j < nb; j++)
+    arr_box(eb[j], box[na + j]);
+  uint32_t npairs;
+  ArrPair *pairs = arr_box_pairs((const double (*)[4]) box,
+    (uint32_t) (na + nb), &npairs);
+  bool result = true;
+  for (uint32_t pk = 0; pk < npairs && result; pk++)
+    {
+      int i = (int) Min(pairs[pk].i, pairs[pk].j);
+      int j = (int) Max(pairs[pk].i, pairs[pk].j) - na;
+      if (i >= na || j < 0)
+        continue;
+      /* A common end lies on an edge of a simple member where it ends that
+       * edge */
+      int nshared = 0;
+      for (int k = 0; k < ncommon; k++)
+        if (relate_vertex_ends_edge(sx[k], sy[k], ea[i]) &&
+            relate_vertex_ends_edge(sx[k], sy[k], eb[j]))
+          nshared++;
+      result = meos_edges_meet_only_at_shared(ea[i], eb[j], nshared);
+    }
+  pfree(pairs); pfree(box);
+  return result;
 }
 
 /**
@@ -23389,6 +23670,16 @@ meos_is_simple(const LWGEOM *geom, bool *result)
     {
       /* Every member answers for itself, as the straight multi-geometries do */
       const LWCOLLECTION *mcoll = (const LWCOLLECTION *) geom;
+      /* A multi-curve of straight members is a multi-line, asked on its
+       * points without reading its edges */
+      bool straight = geom->type == MULTICURVETYPE;
+      for (uint32_t i = 0; i < mcoll->ngeoms && straight; i++)
+        straight = ! mcoll->geoms[i] || mcoll->geoms[i]->type == LINETYPE;
+      if (straight)
+      {
+        *result = lwmline_is_simple((const LWMLINE *) geom);
+        return true;
+      }
       for (uint32_t i = 0; i < mcoll->ngeoms; i++)
       {
         bool component;
@@ -23403,7 +23694,7 @@ meos_is_simple(const LWGEOM *geom, bool *result)
         }
       }
       /* A multi-curve asks one thing more, which its straight twin asks
-       * through #pointarrs_meet_at_ends: the members meet only on their
+       * through #pointarrs_are_simple: the members meet only on their
        * boundaries. A multi-surface asks nothing more, exactly as a
        * multi-polygon of straight rings does not */
       if (geom->type == MULTICURVETYPE)
@@ -25126,30 +25417,15 @@ circle_type(const GSERIALIZED *gs)
   return result;
 }
 
-/**
- * @brief Ensure that the geometry/geography is a circle
- */
-bool
-ensure_circle_type(const GSERIALIZED *gs)
-{
-  if (! circle_type(gs))
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "Only circle polygons accepted");
-    return false;
-  }
-  return true;
-}
-
 /*****************************************************************************
  * Point classification
  *****************************************************************************/
 
 /**
  * @brief Scan the boundary edges of an array for one that carries a point
- * @details An input vertex lies on a boundary segment or on the circle of a
- * boundary arc exactly where its coordinates say so (#point_on_segment_exact,
- * #point_on_arc_circle); a constructed point is read within the rounding its
+ * @details An input vertex lies on a boundary segment or a boundary arc
+ * exactly where its coordinates say so (#point_on_segment_exact,
+ * #point_on_arc_vertex); a constructed point is read within the rounding its
  * edge carries
  * @param[in] x,y Coordinates of the point
  * @param[in] edges,nedges Edge array
@@ -25172,10 +25448,7 @@ relate_point_on_boundary_scan(double x, double y, Edge **edges, int nedges,
           return true;
         break;
       case EDGE_POLYARC:
-        if (vertex ?
-            (point_on_arc_circle(e, x, y) &&
-              arc_contains_angle(e, atan2(y - e->cy, x - e->cx))) :
-            point_on_arc(x, y, e))
+        if (vertex ? point_on_arc_vertex(x, y, e) : point_on_arc(x, y, e))
           return true;
         break;
       case EDGE_POINT:
@@ -25345,6 +25618,19 @@ edge_index_make(Edge **edges, int nedges)
   edge_index_axis(edges, nedges, false, &index->byx, &index->xlo,
     &index->nbyx, &index->widest, &index->wide, &index->nwide);
   return index;
+}
+
+/**
+ * @brief Return the size in bytes of an index over the boxes of an edge array
+ */
+size_t
+edge_index_size(const EdgeIndex *index)
+{
+  assert(index);
+  /* Each edge stands once along each axis, with the side of its box unless it
+   * is kept apart */
+  return sizeof(EdgeIndex) + 2 * (size_t) index->nedges * sizeof(uint32_t) +
+    ((size_t) index->nbyy + (size_t) index->nbyx) * sizeof(double);
 }
 
 /**
@@ -25649,24 +25935,6 @@ typedef struct
 #define DE9IM_ALL 0x1FF
 
 /**
- * @brief Return the cells of the matrix of the reversed pair that answer the
- * cells named for the pair
- * @details Row @p r column @p c of the matrix is row @p c column @p r of the
- * matrix of the reversed pair, which is its transpose
- * @param[in] want Cells, as the #DE9IM_II bits
- */
-static inline int
-de9im_transpose_cells(int want)
-{
-  int result = 0;
-  for (int r = 0; r < 3; r++)
-    for (int c = 0; c < 3; c++)
-      if (want & (1 << (3 * r + c)))
-        result |= 1 << (3 * c + r);
-  return result;
-}
-
-/**
  * @brief The question a caller asks of a DE-9IM matrix: one or more patterns,
  * any of which matching answers it
  * @details A relationship reads a handful of the nine cells, and the patterns
@@ -25833,12 +26101,8 @@ static MeosArray *relate_extract_edges(const LWGEOM *geom);
 static bool relate_reads_union(const LWGEOM *geom);
 static MeosArray *relate_union_edges(const LWGEOM *geom, MeosArray *all);
 static bool relate_area_boundary_edge(const Edge *e);
-static void relate_area_edge_point(const Edge *e, double t, double *x,
-  double *y);
-static double relate_area_edge_parameter(const Edge *e, double x, double y);
-static void relate_area_add_parameter(double t, double *params, int *nparams,
+static void relate_add_parameter(double t, double *params, int *nparams,
   int maxparams);
-static int relate_area_parameter_cmp(const void *a, const void *b);
 static int relate_segarc_points(const Edge *seg, const Edge *arc,
   double ix[2], double iy[2]);
 static bool relate_arc_ends_defined(const Edge *e);
@@ -25847,6 +26111,8 @@ static int relate_area_edge_intersection(const Edge *a, const Edge *b,
   double ix[2], double iy[2], bool *overlap);
 static bool relate_point_on_edge(double x, double y, const Edge *e,
   bool vertex);
+static void relate_input_segment(double x1, double y1, double x2, double y2,
+  Edge *out);
 
 /**
  * @brief One operand of a relationship, together with the edges it draws
@@ -25898,15 +26164,10 @@ relate_operand_own(const RelateOperand *op)
     /* The edges of an operand a context lends live as long as the context,
      * so they are read into the memory that keeps the context, never into
      * the caller's, as #relate_edges_init_kept reads the index */
-#if ! MEOS
-    MemoryContext oldctx = op->index ?
-      MemoryContextSwitchTo(TopMemoryContext) : NULL;
-#endif
+    MeosMemory *previous = op->index ?
+      meos_memory_switch(relate_ctx_memory()) : NULL;
     *op->ownkept = geom_extract_edges(op->geom);
-#if ! MEOS
-    if (op->index)
-      MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
   }
   return *op->ownkept;
 }
@@ -25919,16 +26180,11 @@ relate_operand_arr(const RelateOperand *op)
     MeosArray *own = relate_operand_own(op);
     /* The union of an operand a context lends lives as long as the context,
      * as its own edges do (#relate_operand_own) */
-#if ! MEOS
-    MemoryContext oldctx = op->index ?
-      MemoryContextSwitchTo(TopMemoryContext) : NULL;
-#endif
+    MeosMemory *previous = op->index ?
+      meos_memory_switch(relate_ctx_memory()) : NULL;
     *op->kept = relate_reads_union(op->geom) ?
       relate_union_edges(op->geom, own) : own;
-#if ! MEOS
-    if (op->index)
-      MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
   }
   return *op->kept;
 }
@@ -26278,6 +26534,21 @@ relate_dimension(const LWGEOM *geom)
  *****************************************************************************/
 
 /**
+ * @brief Return how far from a coordinate another one can stand and still
+ * compare equal to it, as #relate_points_equal compares
+ * @details An input vertex equals only itself; a constructed coordinate
+ * equals no other farther than twice its rounding, the first bound
+ * #relate_same_coordinate refuses past
+ * @param[in] c Coordinate
+ * @param[in] vertex True if the coordinate is one of an input vertex
+ */
+static inline double
+relate_same_coordinate_reach(double c, bool vertex)
+{
+  return vertex ? 0.0 : 2.0 * coordinate_rounding(c, c);
+}
+
+/**
  * @brief Return true if two coordinates of constructed points differ by at
  * most #coordinate_rounding
  * @details That rounding grows with the larger magnitude, which is at most the
@@ -26291,10 +26562,10 @@ static inline bool
 relate_same_coordinate(double c1, double c2)
 {
   double d = fabs(c1 - c2);
-  double r1 = coordinate_rounding(c1, c1);
-  if (d > 2.0 * r1)
+  double reach = relate_same_coordinate_reach(c1, false);
+  if (d > reach)
     return false;
-  if (d <= r1)
+  if (d <= 0.5 * reach)
     return true;
   return d <= coordinate_rounding(c1, c2);
 }
@@ -26342,58 +26613,25 @@ relate_points_equal(double x1, double y1, double x2, double y2, bool vertex)
 }
 
 /**
- * @brief Return true if a point is an endpoint of an edge
+ * @brief Return true if an input vertex ends an edge
+ * @details The ends of an edge are input vertices, so an input vertex is one
+ * of them exactly where it is one point with either (#relate_points_equal)
  */
 static inline bool
-relate_point_is_edge_endpoint(double x, double y, const Edge *e)
+relate_vertex_ends_edge(double x, double y, const Edge *e)
 {
-  return relate_same_point(x, y, e->x1, e->y1) ||
-         relate_same_point(x, y, e->x2, e->y2);
-}
-
-/**
- * @brief Return true if a point occurs an odd number of times among the
- * endpoints of a linear geometry
- * @details This implements the endpoint parity rule used for the boundary of
- * linear geometries:
- * - odd number of occurrences -> boundary
- * - even number of occurrences -> interior
- * Closed lines consequently have an empty boundary.
- * The function works on the extracted Edge representation, so circular arcs
- * remain exact.
- * @param[in] x,y Coordinates of the point
- * @param[in] edges,nedges Edges of the linear geometry
- * @param[in] vertex True if the point is an input vertex, compared with the
- * endpoints exactly (#relate_points_equal)
- */
-static bool
-relate_point_on_linear_boundary(double x, double y, Edge **edges, int nedges,
-  bool vertex)
-{
-  int count = 0;
-  for (int i = 0; i < nedges; i++)
-  {
-    const Edge *e = edges[i];
-    if (e->etype != EDGE_LINESEG && e->etype != EDGE_LINEARC)
-      continue;
-    if (!relate_edge_nonempty(e))
-      continue;
-    if (relate_points_equal(x, y, e->x1, e->y1, vertex))
-      count++;
-    if (relate_points_equal(x, y, e->x2, e->y2, vertex))
-      count++;
-  }
-  return (count & 1) != 0;
+  return relate_points_equal(x, y, e->x1, e->y1, true) ||
+    relate_points_equal(x, y, e->x2, e->y2, true);
 }
 
 /**
  * @brief The endpoints of the curves of a linear geometry, sorted by their
  * coordinates
  * @details The sort lets the endpoints a point equals be found by a binary
- * search rather than by a scan of every edge. The endpoints are those
- * #relate_point_on_linear_boundary counts: both ends of every non-empty
- * straight or circular linear edge. An endpoint with a coordinate that is not
- * a number equals no point, so it is left out
+ * search rather than by a scan of every edge. The endpoints are both ends of
+ * every non-empty straight or circular linear edge, and a point is on the
+ * Mod-2 boundary where it is an odd number of them. An endpoint with a
+ * coordinate that is not a number equals no point, so it is left out
  */
 typedef struct
 {
@@ -26471,12 +26709,125 @@ relate_linear_ends_sort(RelateLinearEnds *ends)
 }
 
 /**
+ * @brief Return the first of points sorted by x whose x is not below a value
+ * @param[in] points,count Points, sorted by x (#relate_point2d_cmp)
+ * @param[in] x Least x asked
+ */
+static int
+relate_sorted_points_from(const POINT2D *points, int count, double x)
+{
+  int lo = 0, hi = count;
+  while (lo < hi)
+  {
+    int mid = lo + (hi - lo) / 2;
+    if (points[mid].x < x)
+      lo = mid + 1;
+    else
+      hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * @brief Return an edge as the input curve it lies on
+ * @details A segment is read as its input segment (#relate_input_segment),
+ * the one a cut piece lies on, whose ends are input vertices; an arc reads its
+ * circle on its input points whatever piece of it the edge is
+ * (#point_on_arc_circle)
+ * @param[in] e Edge
+ * @param[out] buf Storage for the input segment of a segment
+ */
+static const Edge *
+relate_input_edge(const Edge *e, Edge *buf)
+{
+  if (e->etype != EDGE_LINESEG && e->etype != EDGE_POLYSEG)
+    return e;
+  if (e->cut)
+    relate_input_segment(e->sx, e->sy, e->ex, e->ey, buf);
+  else
+    relate_input_segment(e->x1, e->y1, e->x2, e->y2, buf);
+  return buf;
+}
+
+/**
+ * @brief Return true if the input vertex (px, py) is the point @p xy and lies
+ * on the input curves given
+ * @details The point is compared as #relate_points_equal compares, exactly
+ * for an input vertex. Two curves meet at an input vertex exactly where it
+ * lies on both, a question on its own coordinates (#relate_point_on_edge).
+ * Two segments meet at one point at most, so that is the answer; an arc and
+ * another curve meet at two, and their constructed meeting @p xy is the
+ * vertex where it is the one next to it. Read on the rounded meeting alone, a
+ * crossing a hair from the end of a curve is taken for its end, and the
+ * curves then share neither the crossing nor the end
+ * @param[in] xy Coordinates of the point, or NULL for the one meeting of two
+ * segments
+ * @param[in] vertex True if @p xy is an input vertex
+ * @param[in] px,py Coordinates of the input vertex
+ * @param[in] a,b Input curves (#relate_input_edge) it must lie on, or NULL
+ */
+static bool
+relate_meeting_is_vertex(const double *xy, bool vertex, double px, double py,
+  const Edge *a, const Edge *b)
+{
+  return (! xy || relate_points_equal(xy[0], xy[1], px, py, vertex)) &&
+    (! a || relate_point_on_edge(px, py, a, true)) &&
+    (! b || relate_point_on_edge(px, py, b, true));
+}
+
+/**
+ * @brief Return the number of points sorted by x that pass
+ * #relate_meeting_is_vertex
+ * @details The points asked are those that can pass: the ones as far from
+ * the point @p xy as the comparison admits (#relate_same_coordinate_reach),
+ * or, with no point, the ones over the x range given
+ * @param[in] points,count Points, sorted by x (#relate_point2d_cmp)
+ * @param[in] xy,vertex,a,b The test (#relate_meeting_is_vertex)
+ * @param[in] xmin,xmax The x range where @p xy is NULL
+ */
+static int
+relate_sorted_points_meeting(const POINT2D *points, int count,
+  const double *xy, bool vertex, const Edge *a, const Edge *b, double xmin,
+  double xmax)
+{
+  if (xy)
+  {
+    double reach = relate_same_coordinate_reach(xy[0], vertex);
+    xmin = xy[0] - reach;
+    xmax = xy[0] + reach;
+  }
+  int result = 0;
+  for (int i = relate_sorted_points_from(points, count, xmin);
+       i < count && points[i].x <= xmax; i++)
+    if (relate_meeting_is_vertex(xy, vertex, points[i].x, points[i].y, a, b))
+      result++;
+  return result;
+}
+
+/**
+ * @brief Return true if an odd number of the endpoints of a linear geometry
+ * pass #relate_meeting_is_vertex, sorting them on the first question
+ * @param[in] ends Endpoints
+ * @param[in] xy,vertex,a,b The test (#relate_meeting_is_vertex)
+ * @param[in] xmin,xmax The x range where @p xy is NULL
+ */
+static bool
+relate_linear_ends_odd(RelateLinearEnds *ends, const double *xy, bool vertex,
+  const Edge *a, const Edge *b, double xmin, double xmax)
+{
+  if (! ends->points)
+    relate_linear_ends_sort(ends);
+  return (relate_sorted_points_meeting(ends->points, ends->count, xy, vertex,
+    a, b, xmin, xmax) & 1) != 0;
+}
+
+/**
  * @brief Return true if a point is on the Mod-2 boundary of a linear geometry,
  * read from its sorted endpoints
- * @details The answer is the one #relate_point_on_linear_boundary gives: the
- * endpoints the point equals are counted, exactly for an input vertex and
- * within the MEOS tolerance on each coordinate for a constructed point, and
- * those endpoints lie in the run of x values the tolerance admits
+ * @details The endpoints the point equals (#relate_points_equal) are
+ * counted, an odd number putting it on the boundary, and those endpoints lie
+ * in the run of x values that comparison admits
+ * (#relate_same_coordinate_reach)
  * @param[in] ends Sorted endpoints
  * @param[in] x,y Coordinates of the point
  * @param[in] vertex True if the point is an input vertex
@@ -26485,24 +26836,37 @@ static bool
 relate_linear_ends_boundary(RelateLinearEnds *ends, double x, double y,
   bool vertex)
 {
-  if (! ends->points)
-    relate_linear_ends_sort(ends);
-  double tol = vertex ? 0.0 : MEOS_GEOM_TOLERANCE;
-  int lo = 0, hi = ends->count;
-  while (lo < hi)
-  {
-    int mid = lo + (hi - lo) / 2;
-    if (ends->points[mid].x < x - tol)
-      lo = mid + 1;
-    else
-      hi = mid;
-  }
-  int count = 0;
-  for (int i = lo; i < ends->count && ends->points[i].x <= x + tol; i++)
-    if (relate_points_equal(x, y, ends->points[i].x, ends->points[i].y,
-          vertex))
-      count++;
-  return (count & 1) != 0;
+  const double xy[2] = {x, y};
+  return relate_linear_ends_odd(ends, xy, vertex, NULL, NULL, 0.0, 0.0);
+}
+
+/**
+ * @brief Classify the point where an edge of a linear geometry meets a
+ * boundary edge of an area with respect to the complete linear geometry
+ * @details The point is in the boundary where an odd number of the ends of
+ * the edges of the linear geometry are that meeting, a question on input
+ * vertices (#relate_meeting_is_vertex): the meeting is in general no pair of
+ * doubles, so it is not located by a rounded construction of it. The ends
+ * asked are the sorted ones within reach (#relate_linear_ends_odd): those
+ * the rounding of a constructed meeting admits, or for two segments those
+ * over the x range both cover
+ * @param[in] xy Coordinates of the constructed meeting, or NULL where the
+ * two edges are segments, which meet at one point
+ * @param[in] line,boundary Edges that meet there
+ * @param[in] ends Sorted ends of the linear geometry
+ * @return 0 for the interior, 1 for the boundary, as #relate_point_in_linear
+ */
+static int
+relate_meeting_in_linear(const double *xy, const Edge *line,
+  const Edge *boundary, RelateLinearEnds *ends)
+{
+  Edge bufl, bufb;
+  const Edge *la = relate_input_edge(line, &bufl);
+  const Edge *lb = relate_input_edge(boundary, &bufb);
+  /* Two segments meet at one point, over the x range both cover */
+  double xmin, xmax;
+  seg_range_overlap(la->x1, la->x2, lb->x1, lb->x2, &xmin, &xmax);
+  return relate_linear_ends_odd(ends, xy, false, la, lb, xmin, xmax) ? 1 : 0;
 }
 
 /**
@@ -26515,18 +26879,20 @@ relate_linear_ends_boundary(RelateLinearEnds *ends, double x, double y,
  * point part of the geometry boundary. Endpoint parity is evaluated over the
  * complete linear geometry.
  *
- * Whether an input vertex lies on a straight edge is a question on three
- * input vertices, decided exactly (#point_on_segment_exact); a constructed
- * point is rounded and is located within the tolerance its coordinates call
- * for (#point_on_segment)
+ * Whether a point lies on an edge is read as #relate_point_on_edge reads it:
+ * an input vertex lies on a segment or an arc exactly where its coordinates
+ * say so, and a constructed point is rounded and is located within the
+ * tolerance its coordinates call for
  * @param[in] x,y Coordinates of the point
  * @param[in] edges,nedges Edges of the linear geometry
+ * @param[in] ends Their endpoints, sorted on the first question asked of
+ * them, which give the parity (#relate_linear_ends_boundary)
  * @param[in] vertex True if the point is an input vertex rather than a point
  * the engine constructs
  */
 static int
 relate_point_in_linear(double x, double y, Edge **edges, int nedges,
-  bool vertex)
+  RelateLinearEnds *ends, bool vertex)
 {
   bool found = false;
   for (int i = 0; i < nedges; i++)
@@ -26534,13 +26900,7 @@ relate_point_in_linear(double x, double y, Edge **edges, int nedges,
     const Edge *e = edges[i];
     if (e->etype != EDGE_LINESEG && e->etype != EDGE_LINEARC)
       continue;
-    bool on = false;
-    if (e->etype == EDGE_LINESEG)
-      on = vertex ? point_on_segment_exact(x, y, e->x1, e->y1, e->x2, e->y2) :
-        point_on_segment(x, y, e->x1, e->y1, e->x2, e->y2);
-    else if (e->etype == EDGE_LINEARC)
-      on = point_on_arc(x, y, e);
-    if (on)
+    if (relate_point_on_edge(x, y, e, vertex))
     {
       found = true;
       break;
@@ -26549,10 +26909,11 @@ relate_point_in_linear(double x, double y, Edge **edges, int nedges,
 
   if (! found)
     return 2;
-  if (relate_point_on_linear_boundary(x, y, edges, nedges, vertex))
+  if (relate_linear_ends_boundary(ends, x, y, vertex))
     return 1;
   return 0;
 }
+
 
 /**
  * @brief Return the points of a point geometry
@@ -26725,6 +27086,8 @@ relate_point_linear(const LWGEOM *point_geom, const LWGEOM *line_geom,
   Edge **edges = palloc(sizeof(Edge *) * (size_t) (nedges + 1));
   for (int i = 0; i < nedges; i++)
     edges[i] = (Edge *) meos_array_get_intl(arr, i);
+  RelateLinearEnds ends;
+  relate_linear_ends_init(&ends, edges, nedges);
 
   /* Each point lies in the interior of the linear geometry, on its Mod-2
    * boundary, or outside it. A point geometry has an empty boundary, so its
@@ -26732,7 +27095,7 @@ relate_point_linear(const LWGEOM *point_geom, const LWGEOM *line_geom,
   for (int i = 0; i < np; i++)
   {
     switch (relate_point_in_linear(points[i].x, points[i].y, edges, nedges,
-      true))
+      &ends, true))
     {
       case 0:
         de9im_add(&m->ii, 0);
@@ -26763,6 +27126,8 @@ relate_point_linear(const LWGEOM *point_geom, const LWGEOM *line_geom,
   }
 
   de9im_add(&m->ee, 2);
+  if (ends.points)
+    pfree(ends.points);
   pfree(bpts); pfree(points); pfree(edges); relate_return_edges(ops, arr);
   return;
 }
@@ -26928,37 +27293,6 @@ relate_area_point(const LWGEOM *area_geom, const LWGEOM *point_geom,
  *****************************************************************************/
 
 /**
- * @brief Compute the parameter of a point on an arc
- * @details The returned value is in [0,1], where 0 corresponds to theta0 and
- * 1 corresponds to theta1 following the orientation of the arc.
- */
-static double
-relate_arc_parameter(const Edge *e, double x, double y)
-{
-  double phi = angle_normalize(atan2(y - e->cy, x - e->cx));
-  double sweep;
-  double off;
-  if (e->ccw)
-  {
-    sweep = angle_normalize(e->theta1 - e->theta0);
-    off = angle_normalize(phi - e->theta0);
-  }
-  else
-  {
-    sweep = angle_normalize(e->theta0 - e->theta1);
-    off = angle_normalize(e->theta0 - phi);
-  }
-  if (sweep < MEOS_GEOM_TOLERANCE)
-    return 0.0;
-  double t = off / sweep;
-  if (t < 0.0)
-    t = 0.0;
-  if (t > 1.0)
-    t = 1.0;
-  return t;
-}
-
-/**
  * @brief Compute the point at parameter t on an edge
  * @details This preserves the exact circular representation of an arc.
  */
@@ -26972,9 +27306,7 @@ relate_edge_point(const Edge *e, double t, double *x, double *y)
     return;
   }
   /* Circular arc */
-  double sweep = e->ccw ?
-    angle_normalize(e->theta1 - e->theta0) :
-    angle_normalize(e->theta0 - e->theta1);
+  double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
   double theta = e->ccw ?
     e->theta0 + t * sweep :
     e->theta0 - t * sweep;
@@ -26984,42 +27316,142 @@ relate_edge_point(const Edge *e, double t, double *x, double *y)
 }
 
 /**
- * @brief Add an intersection parameter to an array
+ * @brief Add the parameter of a point where an edge is met to the cuts of
+ * that edge
+ * @details The point lies on the edge, so a parameter rounded past an end
+ * stands at that end. A parameter already held is the same cut, as where two
+ * boundary edges meet the edge at the vertex they share, and is added once;
+ * any other parameter, however near, is a cut of its own, the stretch
+ * between the two a piece of the edge
  */
 static void
 relate_add_parameter(double t, double *params, int *nparams, int maxparams)
 {
-  if (t < -MEOS_GEOM_TOLERANCE || t > 1.0 + MEOS_GEOM_TOLERANCE)
-    return;
   if (t < 0.0)
     t = 0.0;
   if (t > 1.0)
     t = 1.0;
-
-  /* Avoid inserting the same intersection several times. This is
-   * particularly important at polygon vertices where two boundary
-   * edges meet. */
   for (int i = 0; i < *nparams; i++)
   {
-    if (fabs(params[i] - t) <= MEOS_GEOM_TOLERANCE)
+    if (params[i] == t)
       return;
   }
   if (*nparams < maxparams)
     params[(*nparams)++] = t;
+  return;
+}
+
+/**
+ * @brief Return where a point of the circle of an arc lies against the arc,
+ * decided exactly: 1 strictly within it, 0 at one of its ends, -1 outside it
+ * @details The arc ends at the points it is defined by
+ * (#relate_arc_ends_defined), and the point lies on its circle, as an input
+ * point of an arc of the same circle does (#arc_same_circle). A point of the
+ * circle other than an end lies within the arc where it stands on the side of
+ * the chord from its start to its end that the arc bulges to
+ * (#arc_chord_side), the rule #arcsegm_meet_exact reads for a constructed
+ * point, the second half of a whole circle read from its own start
+ * (#arcseg_answered_arc). A point of the circle on
+ * the line of the chord is one of the ends, and every point of a whole circle
+ * lies within it
+ * @param[in] e Arc edge
+ * @param[in] qx,qy Coordinates of a point of its circle
+ */
+static int
+relate_arc_point_side(const Edge *e, double qx, double qy)
+{
+  if (relate_vertex_ends_edge(qx, qy, e))
+    return 0;
+  if (e->centred)
+    return 1;
+  Edge half;
+  const Edge *arc = arcseg_answered_arc(e, &half);
+  int side = cross_product_sign(arc->sx, arc->sy, arc->ex, arc->ey, arc->sx,
+    arc->sy, qx, qy);
+  return (side != 0 && side == arc_chord_side(arc)) ? 1 : -1;
+}
+
+/**
+ * @brief Return true if an input vertex lies on an arc, decided exactly
+ * @details The vertex lies on the circle of the arc where its coordinates say
+ * so (#point_on_arc_circle). On an arc ending at the points it is defined by
+ * (#relate_arc_ends_defined), a point of its circle lies on the arc where it
+ * is an end or stands on the side of the chord the arc bulges to
+ * (#relate_arc_point_side). An arc whose ends are constructed, cut from an
+ * input one or centred, reads the angular span its ends were rounded into
+ * (#arc_contains_angle). A point the engine constructs is read within the
+ * rounding of its coordinates instead (#point_on_arc)
+ * @param[in] x,y Coordinates of an input vertex
+ * @param[in] e Arc edge
+ */
+bool
+point_on_arc_vertex(double x, double y, const Edge *e)
+{
+  if (! point_on_arc_circle(e, x, y))
+    return false;
+  if (! e->centred && relate_arc_ends_defined(e))
+    return relate_arc_point_side(e, x, y) >= 0;
+  return arc_contains_angle(e, atan2(y - e->cy, x - e->cx));
+}
+
+/**
+ * @brief Return true if an arc, leaving a point of it in the sense it turns,
+ * enters another arc of its circle
+ * @details The point lies on the other arc strictly within it, or at an end
+ * the other leaves in the same sense or reaches in the opposite one. Both arcs
+ * end at the points they are defined by, and the sense each turns is the one
+ * its input points make (#emit_arc_edge)
+ * @param[in] a Arc left
+ * @param[in] b Arc of the same circle
+ * @param[in] x,y Coordinates of a point of @p a, an input point
+ */
+static bool
+relate_arc_enters(const Edge *a, const Edge *b, double x, double y)
+{
+  int side = relate_arc_point_side(b, x, y);
+  if (side != 0)
+    return side > 0;
+  bool start = (x == b->x1 && y == b->y1);
+  return start == (a->ccw == b->ccw);
 }
 
 /**
  * @brief Return true if two circular arcs overlap in a non-zero-length portion
- * @details  The arcs must lie on the same supporting circle.
- * We use the endpoints of both arcs as candidate split points and test
- * whether an interval between consecutive candidates belongs to both
- * arcs. No polygonization is involved.
+ * @details The arcs must lie on the same supporting circle. Arcs ending at the
+ * points they are defined by share a stretch exactly where an end of one lies
+ * strictly within the other (#relate_arc_point_side), or where they share both
+ * ends and bulge to one side, a middle of one within the other; a whole circle
+ * shares a stretch with every arc of it. Other arcs read their ends and the
+ * middles of the pieces between them in doubles
  */
 static bool
 relate_arcs_overlap(const Edge *a, const Edge *b)
 {
   if (! arc_same_circle(a, b))
     return false;
+  if (relate_arc_ends_defined(a) && relate_arc_ends_defined(b))
+  {
+    if (a->centred || b->centred)
+      return true;
+    if (relate_arc_point_side(a, b->x1, b->y1) > 0 ||
+        relate_arc_point_side(a, b->x2, b->y2) > 0 ||
+        relate_arc_point_side(b, a->x1, a->y1) > 0 ||
+        relate_arc_point_side(b, a->x2, a->y2) > 0)
+      return true;
+    bool same = a->x1 == b->x1 && a->y1 == b->y1 && a->x2 == b->x2 &&
+      a->y2 == b->y2;
+    bool reversed = a->x1 == b->x2 && a->y1 == b->y2 && a->x2 == b->x1 &&
+      a->y2 == b->y1;
+    if (! same && ! reversed)
+      return false;
+    if (! a->diameter)
+      return relate_arc_point_side(b, a->mx, a->my) > 0;
+    if (! b->diameter)
+      return relate_arc_point_side(a, b->mx, b->my) > 0;
+    /* Two halves of one circle on one diameter: one half where they leave
+     * one end turning the same way */
+    return same == (a->ccw == b->ccw);
+  }
 
   /* Collect the four endpoint parameters of b with respect to a.
    * If an endpoint is inside a, it provides a candidate boundary of
@@ -27029,22 +27461,22 @@ relate_arcs_overlap(const Edge *a, const Edge *b)
   double t;
   if (point_on_arc(b->x1, b->y1, a))
   {
-    t = relate_arc_parameter(a, b->x1, b->y1);
+    t = arc_point_parameter(a, b->x1, b->y1);
     p[np++] = t;
   }
   if (point_on_arc(b->x2, b->y2, a))
   {
-    t = relate_arc_parameter(a, b->x2, b->y2);
+    t = arc_point_parameter(a, b->x2, b->y2);
     p[np++] = t;
   }
   if (point_on_arc(a->x1, a->y1, b))
   {
-    t = relate_arc_parameter(a, a->x1, a->y1);
+    t = arc_point_parameter(a, a->x1, a->y1);
     p[np++] = t;
   }
   if (point_on_arc(a->x2, a->y2, b))
   {
-    t = relate_arc_parameter(a, a->x2, a->y2);
+    t = arc_point_parameter(a, a->x2, a->y2);
     p[np++] = t;
   }
 
@@ -27088,6 +27520,116 @@ relate_arcs_overlap(const Edge *a, const Edge *b)
 }
 
 /**
+ * @brief Decide exactly where two arcs of distinct circles meet: set the
+ * meetings of their circles (#arcarc_meet_exact) and the ends of either lying
+ * on the other, and return the number of those ends, or -1 where it cannot
+ * be decided
+ * @details #arcarc_meet_exact reads a meeting of the circles strictly inside
+ * each arc, so a meeting at an end of either is that end, an input vertex
+ * lying on the other arc (#relate_point_on_edge), an end both arcs share
+ * read once. Two circles meet at two points at most
+ * @param[in] a,b Arcs of two distinct circles whose ends are the points they
+ * are defined by (#relate_arc_ends_defined)
+ * @param[out] meet,within What #arcarc_meet_exact sets
+ * @param[out] ex,ey The ends of either arc lying on the other
+ */
+static int
+relate_arc_arc_meets_exact(const Edge *a, const Edge *b, int *meet,
+  int within[2][2], double ex[2], double ey[2])
+{
+  /* Two arcs whose boxes, each holding every point of its arc
+   * (#arc_edge_hold), lie apart meet nowhere; nor do two circles apart, or
+   * one inside the other, past the margin of their doubles, and so neither
+   * do two arcs of them, as #arcarc_within_exact reads them */
+  if (! a->centred && ! b->centred && ! a->offset && ! b->offset)
+  {
+    if (a->xmax < b->xmin || b->xmax < a->xmin || a->ymax < b->ymin ||
+        b->ymax < a->ymin)
+    {
+      *meet = -1;
+      return 0;
+    }
+    ExactArc pa, pb;
+    exact_arc_edge_circle(a, &pa);
+    exact_arc_edge_circle(b, &pb);
+    double c, gap, margin;
+    if (arcarc_circle_gap(&pa, &pb, &c, &gap, &margin) &&
+        arc_gap_past(gap, margin, 0.0))
+    {
+      *meet = -1;
+      return 0;
+    }
+  }
+  if (! arcarc_meet_exact(a, b, meet, within))
+    return -1;
+  if (*meet < 0)
+    return 0;
+  const double vx[4] = {a->x1, a->x2, b->x1, b->x2};
+  const double vy[4] = {a->y1, a->y2, b->y1, b->y2};
+  int n = 0;
+  for (int k = 0; k < 4; k++)
+  {
+    if (! relate_point_on_edge(vx[k], vy[k], k < 2 ? b : a, true))
+      continue;
+    bool seen = false;
+    for (int q = 0; q < n && ! seen; q++)
+      seen = (ex[q] == vx[k] && ey[q] == vy[k]);
+    if (seen)
+      continue;
+    if (n == 2)
+      return -1;
+    ex[n] = vx[k]; ey[n++] = vy[k];
+  }
+  return n;
+}
+
+/**
+ * @brief Set the points where two arcs of distinct circles meet, decided
+ * exactly, and return their number, or -1 where it cannot be decided
+ * @details The meetings #relate_arc_arc_meets_exact decides: those of the
+ * circles within both arcs, each placed at the middle of the interval
+ * #arcarc_crossings_ival holds it in, which holds however near the two
+ * circles lie, and the ends of either arc lying on the other
+ * @param[in] a,b Arcs of two distinct circles whose ends are the points they
+ * are defined by (#relate_arc_ends_defined)
+ * @param[out] x,y The points
+ */
+static int
+relate_arc_arc_points_exact(const Edge *a, const Edge *b, double x[2],
+  double y[2])
+{
+  int meet, within[2][2];
+  double ex[2], ey[2];
+  int nends = relate_arc_arc_meets_exact(a, b, &meet, within, ex, ey);
+  if (nends < 0)
+    return -1;
+  if (meet < 0)
+    return 0;
+  int n = 0;
+  if ((within[0][0] && within[0][1]) || (within[1][0] && within[1][1]))
+  {
+    Ival px[2], py[2];
+    if (! arcarc_crossings_ival(a, b, px, py))
+      return -1;
+    /* A tangent meeting is one point, which both roots name */
+    for (int r = 0; r < (meet == 0 ? 1 : 2); r++)
+    {
+      if (! within[r][0] || ! within[r][1])
+        continue;
+      x[n] = 0.5 * px[r].lo + 0.5 * px[r].hi;
+      y[n++] = 0.5 * py[r].lo + 0.5 * py[r].hi;
+    }
+  }
+  if (n + nends > 2)
+    return -1;
+  for (int k = 0; k < nends; k++)
+  {
+    x[n] = ex[k]; y[n++] = ey[k];
+  }
+  return n;
+}
+
+/**
  * @brief Add the intersection points of two circular arcs
  * @details Returns the number of point intersections added to x/y.
  * If the arcs overlap over a non-zero-length portion, overlap is set
@@ -27108,14 +27650,18 @@ relate_arc_arc_points(const Edge *a, const Edge *b, double x[2], double y[2],
     }
 
     /* They may touch at one or more common endpoints without having
-     * a one-dimensional overlap. */
+     * a one-dimensional overlap: arcs ending at the points they are defined
+     * by meet only at an end of both, which #relate_arc_point_side reads */
+    bool exact = relate_arc_ends_defined(a) && relate_arc_ends_defined(b);
     int n = 0;
-    if (point_on_arc(a->x1, a->y1, b))
+    if (exact ? relate_arc_point_side(b, a->x1, a->y1) == 0 :
+        point_on_arc(a->x1, a->y1, b))
     {
       x[n] = a->x1;
       y[n++] = a->y1;
     }
-    if (n < 2 && point_on_arc(a->x2, a->y2, b) &&
+    if (n < 2 && (exact ? relate_arc_point_side(b, a->x2, a->y2) == 0 :
+        point_on_arc(a->x2, a->y2, b)) &&
         ! relate_same_point(a->x1, a->y1, a->x2, a->y2))
     {
       x[n] = a->x2;
@@ -27124,22 +27670,46 @@ relate_arc_arc_points(const Edge *a, const Edge *b, double x[2], double y[2],
     return n;
   }
 
-  double dx = b->cx - a->cx;
-  double dy = b->cy - a->cy;
+  /* Two arcs of distinct circles whose ends are the points they are defined
+   * by meet where a meeting of their circles lies within both
+   * (#arcarc_meet_exact), placed by #arcarc_crossings_ival, or
+   * at an end of one lying on the other (#relate_point_on_edge), each
+   * decided on the input coordinates, as #relate_segarc_points decides a
+   * segment and an arc. An arc the exact meeting does not answer is met in
+   * doubles below */
+  if (relate_arc_ends_defined(a) && relate_arc_ends_defined(b))
+  {
+    int n = relate_arc_arc_points_exact(a, b, x, y);
+    if (n >= 0)
+      return n;
+  }
+
+  /* The centres and radii are read in the unit 2^e of the largest of them,
+   * a scaling by a power of two, which is exact: the squares and the cubic
+   * term of the rounding bound stay within the doubles at every size, where
+   * read as given they leave it past 2^341, the bound turning infinite and
+   * every two secant circles reading as tangent, and the half-chord and its
+   * offset are read back in the units of the input */
+  int e;
+  frexp(fmax(fmax(fmax(fabs(a->cx), fabs(a->cy)),
+    fmax(fabs(b->cx), fabs(b->cy))), fmax(a->radius, b->radius)), &e);
+  double dx = ldexp(b->cx, -e) - ldexp(a->cx, -e);
+  double dy = ldexp(b->cy, -e) - ldexp(a->cy, -e);
   double d = hypot(dx, dy);
   /* Two circles about one centre never meet */
   if (d == 0.0)
     return 0;
-  double aa = (d * d + a->radius * a->radius - b->radius * b->radius) /
-    (2.0 * d);
-  double h2 = a->radius * a->radius - aa * aa;
+  double r1 = ldexp(a->radius, -e), r2 = ldexp(b->radius, -e);
+  double aa = (d * d + r1 * r1 - r2 * r2) / (2.0 * d);
+  double h2 = r1 * r1 - aa * aa;
   /* The square of the half-chord read against the rounding of its own terms:
    * below it the circles are separate or nested, within it tangent */
-  double bound = arc_half_chord_rounding(d, a->radius, b->radius, aa);
+  double bound = arc_half_chord_rounding(d, r1, r2, aa);
   if (h2 < - bound)
     return 0;
   bool tangent = h2 <= bound;
-  double h = tangent ? 0.0 : sqrt(h2);
+  double h = tangent ? 0.0 : ldexp(sqrt(h2), e);
+  aa = ldexp(aa, e);
   double ux = dx / d;
   double uy = dy / d;
   double mx = a->cx + aa * ux;
@@ -27267,11 +27837,9 @@ relate_segments_intersect(const Edge *a, const Edge *b)
   if (! a->cut && ! b->cut)
     return linesegm_intersect(a->x1, a->y1, a->x2, a->y2, b->x1, b->y1,
       b->x2, b->y2);
-  Edge la, lb;
-  relate_input_segment(a->cut ? a->sx : a->x1, a->cut ? a->sy : a->y1,
-    a->cut ? a->ex : a->x2, a->cut ? a->ey : a->y2, &la);
-  relate_input_segment(b->cut ? b->sx : b->x1, b->cut ? b->sy : b->y1,
-    b->cut ? b->ex : b->x2, b->cut ? b->ey : b->y2, &lb);
+  Edge bufa, bufb;
+  const Edge la = *relate_input_edge(a, &bufa);
+  const Edge lb = *relate_input_edge(b, &bufb);
   int oc = cross_product_sign(la.x1, la.y1, la.x2, la.y2, la.x1, la.y1,
     lb.x1, lb.y1);
   int od = cross_product_sign(la.x1, la.y1, la.x2, la.y2, la.x1, la.y1,
@@ -27351,52 +27919,6 @@ relate_segments_intersect(const Edge *a, const Edge *b)
 }
 
 /**
- * @brief Classify the point where a straight linear edge crosses a straight
- * boundary edge with respect to the complete linear geometry
- * @details The point is the one the two input segments determine
- * (#relate_segments_intersect), in general no pair of doubles, so it is not
- * located by a rounded construction of it. It lies on the linear geometry, on
- * @p line, and is in its boundary where an odd number of the endpoints
- * #relate_point_on_linear_boundary counts are that point. The two segments
- * meet at that one point, so an endpoint is that point exactly where it lies
- * on both input segments, a question on input vertices
- * (#point_on_segment_exact)
- * @param[in] line,boundary Edges whose input segments cross at one point
- * @param[in] edges,nedges Edges of the linear geometry
- * @return 0 for the interior, 1 for the boundary, as #relate_point_in_linear
- */
-static int
-relate_crossing_in_linear(const Edge *line, const Edge *boundary,
-  Edge **edges, int nedges)
-{
-  Edge la, lb;
-  relate_input_segment(line->cut ? line->sx : line->x1,
-    line->cut ? line->sy : line->y1, line->cut ? line->ex : line->x2,
-    line->cut ? line->ey : line->y2, &la);
-  relate_input_segment(boundary->cut ? boundary->sx : boundary->x1,
-    boundary->cut ? boundary->sy : boundary->y1,
-    boundary->cut ? boundary->ex : boundary->x2,
-    boundary->cut ? boundary->ey : boundary->y2, &lb);
-  int count = 0;
-  for (int i = 0; i < nedges; i++)
-  {
-    const Edge *e = edges[i];
-    if (e->etype != EDGE_LINESEG && e->etype != EDGE_LINEARC)
-      continue;
-    if (! relate_edge_nonempty(e))
-      continue;
-    for (int k = 0; k < 2; k++)
-    {
-      double x = k == 0 ? e->x1 : e->x2, y = k == 0 ? e->y1 : e->y2;
-      if (point_on_segment_exact(x, y, la.x1, la.y1, la.x2, la.y2) &&
-          point_on_segment_exact(x, y, lb.x1, lb.y1, lb.x2, lb.y2))
-        count++;
-    }
-  }
-  return count & 1;
-}
-
-/**
  * @brief Process the intersection between one linear edge and one polygon
  * boundary edge
  * @details Updates the DE-9IM cells corresponding to the intersection between
@@ -27405,7 +27927,7 @@ relate_crossing_in_linear(const Edge *line, const Edge *boundary,
  */
 static void
 relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
-  Edge **all_lines, int nlines, MeosDE9IM *m, double *params, int *nparams,
+  RelateLinearEnds *ends, MeosDE9IM *m, double *params, int *nparams,
   int maxparams)
 {
   /* Line / Poly */
@@ -27425,7 +27947,7 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
     }
 
     /* Point intersection */
-    if (relate_crossing_in_linear(line, boundary, all_lines, nlines) == 0)
+    if (relate_meeting_in_linear(NULL, line, boundary, ends) == 0)
       de9im_add(&m->ib, 0);
     else
       m->bb = 0;
@@ -27442,7 +27964,8 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
     {
       double x = ix[i], y = iy[i];
       double t = relate_any_edge_parameter(line, x, y);
-      int lloc = relate_point_in_linear(x, y, all_lines, nlines, false);
+      const double xy[2] = {x, y};
+      int lloc = relate_meeting_in_linear(xy, line, boundary, ends);
       if (lloc == 0)
         de9im_add(&m->ib, 0);
       else if (lloc == 1)
@@ -27461,8 +27984,9 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
     for (int i = 0; i < n; i++)
     {
       double x = ix[i], y = iy[i];
-      double t = relate_arc_parameter(line, x, y);
-      int lloc = relate_point_in_linear(x, y, all_lines, nlines, false);
+      double t = arc_point_parameter(line, x, y);
+      const double xy[2] = {x, y};
+      int lloc = relate_meeting_in_linear(xy, line, boundary, ends);
       if (lloc == 0)
         de9im_add(&m->ib, 0);
       else if (lloc == 1)
@@ -27485,31 +28009,42 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
        * boundary */
       m->ib = 1;
       /* Split at the endpoints of both arcs. This is sufficient
-       * to classify the remaining portions of the linear edge. */
-      if (point_on_arc(boundary->x1, boundary->y1, line))
-        relate_add_parameter(
-          relate_arc_parameter(line, boundary->x1, boundary->y1),
-          params, nparams, maxparams);
-      if (point_on_arc(boundary->x2, boundary->y2, line))
-        relate_add_parameter(
-          relate_arc_parameter(line, boundary->x2, boundary->y2),
-          params, nparams, maxparams);
-      if (point_on_arc(line->x1, line->y1, boundary))
+       * to classify the remaining portions of the linear edge. Arcs ending
+       * at the points they are defined by place an end of one on the other
+       * exactly (#relate_arc_point_side), an end of the boundary at an end
+       * of the line standing at that end */
+      bool exact = relate_arc_ends_defined(line) &&
+        relate_arc_ends_defined(boundary);
+      const double bx[2] = {boundary->x1, boundary->x2};
+      const double by[2] = {boundary->y1, boundary->y2};
+      for (int k = 0; k < 2; k++)
+      {
+        int side = exact ? relate_arc_point_side(line, bx[k], by[k]) :
+          (point_on_arc(bx[k], by[k], line) ? 1 : -1);
+        /* An end of the line, side 0, is read at 0 or 1 exactly
+         * (#arc_point_parameter) */
+        if (side >= 0)
+          relate_add_parameter(arc_point_parameter(line, bx[k], by[k]),
+            params, nparams, maxparams);
+      }
+      if (exact ? relate_arc_point_side(boundary, line->x1, line->y1) >= 0 :
+          point_on_arc(line->x1, line->y1, boundary))
         relate_add_parameter(0.0, params, nparams, maxparams);
-      if (point_on_arc(line->x2, line->y2, boundary))
+      if (exact ? relate_arc_point_side(boundary, line->x2, line->y2) >= 0 :
+          point_on_arc(line->x2, line->y2, boundary))
         relate_add_parameter(1.0, params, nparams, maxparams);
       return;
     }
 
     for (int i = 0; i < n; i++)
     {
-      int lloc = relate_point_in_linear(ix[i], iy[i], all_lines, nlines,
-        false);
+      const double xy[2] = {ix[i], iy[i]};
+      int lloc = relate_meeting_in_linear(xy, line, boundary, ends);
       if (lloc == 0)
         de9im_add(&m->ib, 0);
       else if (lloc == 1)
         m->bb = 0;
-      double t = relate_arc_parameter(line, ix[i], iy[i]);
+      double t = arc_point_parameter(line, ix[i], iy[i]);
       relate_add_parameter(t, params, nparams, maxparams);
     }
     return;
@@ -27535,12 +28070,9 @@ static bool
 relate_line_piece_on_boundary(const Edge *line, double tm,
   const RelateEdges *ra)
 {
-  double lx1 = line->cut ? line->sx : line->x1;
-  double ly1 = line->cut ? line->sy : line->y1;
-  double lx2 = line->cut ? line->ex : line->x2;
-  double ly2 = line->cut ? line->ey : line->y2;
-  double dx = line->x2 - line->x1, dy = line->y2 - line->y1;
-  bool alongx = fabs(dx) >= fabs(dy);
+  Edge buf;
+  const Edge *in = relate_input_edge(line, &buf);
+  double lx1 = in->x1, ly1 = in->y1, lx2 = in->x2, ly2 = in->y2;
   for (int i = 0; i < ra->nedges; i++)
   {
     const Edge *b = ra->edges[i];
@@ -27549,8 +28081,8 @@ relate_line_piece_on_boundary(const Edge *line, double tm,
     if (cross_product_sign(lx1, ly1, lx2, ly2, lx1, ly1, b->x1, b->y1) != 0 ||
         cross_product_sign(lx1, ly1, lx2, ly2, lx1, ly1, b->x2, b->y2) != 0)
       continue;
-    double t1 = alongx ? (b->x1 - line->x1) / dx : (b->y1 - line->y1) / dy;
-    double t2 = alongx ? (b->x2 - line->x1) / dx : (b->y2 - line->y1) / dy;
+    double t1 = relate_any_edge_parameter(line, b->x1, b->y1);
+    double t2 = relate_any_edge_parameter(line, b->x2, b->y2);
     if (Min(t1, t2) <= tm && tm <= Max(t1, t2))
       return true;
   }
@@ -27573,8 +28105,6 @@ static void
 relate_linear_area_interval(const Edge *line, double t0, double t1,
   const RelateEdges *ra, MeosDE9IM *m)
 {
-  if (t1 - t0 <= MEOS_GEOM_TOLERANCE)
-    return;
   double tm = (t0 + t1) * 0.5;
   double x, y;
   relate_edge_point(line, tm, &x, &y);
@@ -27642,21 +28172,6 @@ relate_linear_area_interval(const Edge *line, double t0, double t1,
   return;
 }
 
-/**
- * @brief Sort an array of parameters in increasing order
- */
-static int
-relate_parameter_cmp(const void *a, const void *b)
-{
-  const double da = *(const double *) a;
-  const double db = *(const double *) b;
-  if (da < db)
-    return -1;
-  if (da > db)
-    return 1;
-  return 0;
-}
-
 /*****************************************************************************
  * Linear / Linear
  *****************************************************************************/
@@ -27676,13 +28191,8 @@ typedef struct
 static int
 relate_interval_cmp(const void *a, const void *b)
 {
-  const RelateInterval *i1 = (const RelateInterval *) a;
-  const RelateInterval *i2 = (const RelateInterval *) b;
-  if (i1->t0 < i2->t0)
-    return -1;
-  if (i1->t0 > i2->t0)
-    return 1;
-  return 0;
+  return float8_qsort_cmp(&((const RelateInterval *) a)->t0,
+    &((const RelateInterval *) b)->t0);
 }
 
 /**
@@ -27701,26 +28211,35 @@ relate_intervals_cover(RelateInterval *intervals, int count)
     return false;
   qsort(intervals, (size_t) count, sizeof(RelateInterval),
     relate_interval_cmp);
-  if (intervals[0].t0 > MEOS_GEOM_TOLERANCE)
+  if (intervals[0].t0 > 0.0)
     return false;
   double reach = intervals[0].t1;
   for (int i = 1; i < count; i++)
   {
-    if (reach >= 1.0 - MEOS_GEOM_TOLERANCE)
+    if (reach >= 1.0)
       break;
-    if (intervals[i].t0 > reach + MEOS_GEOM_TOLERANCE)
+    if (intervals[i].t0 > reach)
       return false;
     if (intervals[i].t1 > reach)
       reach = intervals[i].t1;
   }
-  return reach >= 1.0 - MEOS_GEOM_TOLERANCE;
+  return reach >= 1.0;
 }
 
 /**
  * @brief Return the parameter intervals of an arc covered by another arc
  * @details Two arcs of the same circle can overlap in two disjoint pieces,
  * for example when both sweep more than half of the circle, so every piece
- * is reported separately instead of being merged into one enclosing interval
+ * is reported separately instead of being merged into one enclosing interval.
+ * Where both arcs end at the points they are defined by, @p a is cut at the
+ * ends of @p b strictly within it (#relate_arc_point_side), taken in the
+ * order @p a runs through them, which is the turn the start of @p a makes
+ * with them: three points of a circle in the order an arc meets them turn the
+ * way it does. A piece between two cuts holds no end of @p b, so it lies in
+ * @p b exactly where @p a, leaving its first point, enters @p b
+ * (#relate_arc_enters); the cuts are then placed on @p a by their parameter
+ * (#arc_point_parameter), held in their order. Other arcs read the middles
+ * of the pieces in doubles
  * @param[in] a,b Arc edges
  * @param[out] out Covered intervals, expressed on @p a, at most three
  * @return Number of intervals reported
@@ -27730,6 +28249,47 @@ relate_arc_overlap_ranges(const Edge *a, const Edge *b, RelateInterval *out)
 {
   if (! arc_same_circle(a, b))
     return 0;
+  if (relate_arc_ends_defined(a) && relate_arc_ends_defined(b) &&
+      ! a->centred)
+  {
+    if (b->centred)
+    {
+      out[0].t0 = 0.0;
+      out[0].t1 = 1.0;
+      return 1;
+    }
+    double cx[4] = {a->x1}, cy[4] = {a->y1}, ct[4] = {0.0};
+    int nc = 1;
+    if (relate_arc_point_side(a, b->x1, b->y1) > 0)
+    {
+      cx[nc] = b->x1; cy[nc++] = b->y1;
+    }
+    if (relate_arc_point_side(a, b->x2, b->y2) > 0)
+    {
+      cx[nc] = b->x2; cy[nc++] = b->y2;
+    }
+    if (nc == 3 && cross_product_sign(a->x1, a->y1, cx[1], cy[1], a->x1,
+        a->y1, cx[2], cy[2]) != (a->ccw ? 1 : -1))
+    {
+      double sx = cx[1], sy = cy[1];
+      cx[1] = cx[2]; cy[1] = cy[2];
+      cx[2] = sx; cy[2] = sy;
+    }
+    for (int i = 1; i < nc; i++)
+      ct[i] = fmin(fmax(arc_point_parameter(a, cx[i], cy[i]), ct[i - 1]),
+        1.0);
+    ct[nc] = 1.0;
+    int count = 0;
+    for (int i = 0; i < nc; i++)
+    {
+      if (! relate_arc_enters(a, b, cx[i], cy[i]))
+        continue;
+      out[count].t0 = ct[i];
+      out[count].t1 = fmax(ct[i + 1], ct[i]);
+      count++;
+    }
+    return count;
+  }
 
   /* Candidate interval bounds: the ends of a, plus the ends of b that lie
    * on a, all expressed in the parameter space of a */
@@ -27738,10 +28298,10 @@ relate_arc_overlap_ranges(const Edge *a, const Edge *b, RelateInterval *out)
   p[np++] = 0.0;
   p[np++] = 1.0;
   if (point_on_arc(b->x1, b->y1, a))
-    p[np++] = relate_arc_parameter(a, b->x1, b->y1);
+    p[np++] = arc_point_parameter(a, b->x1, b->y1);
   if (point_on_arc(b->x2, b->y2, a))
-    p[np++] = relate_arc_parameter(a, b->x2, b->y2);
-  qsort(p, (size_t) np, sizeof(double), relate_parameter_cmp);
+    p[np++] = arc_point_parameter(a, b->x2, b->y2);
+  qsort(p, (size_t) np, sizeof(double), float8_qsort_cmp);
 
   int count = 0;
   for (int i = 0; i + 1 < np; i++)
@@ -27970,10 +28530,14 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
   for (int i = 0; i < n2; i++)
     e2[i] = (Edge *) meos_array_get_intl(a2, i);
 
-  /* The Mod-2 boundary of each operand, empty for closed components */
+  /* The Mod-2 boundary of each operand, empty for closed components, sorted
+   * by x as the endpoints it is read from */
   int nb1, nb2;
   POINT2D *b1 = relate_linear_boundary_points(e1, n1, &nb1);
   POINT2D *b2 = relate_linear_boundary_points(e2, n2, &nb2);
+  RelateLinearEnds ends1, ends2;
+  relate_linear_ends_init(&ends1, e1, n1);
+  relate_linear_ends_init(&ends2, e2, n2);
 
   /* Interior/interior. A positive-length overlap of any edge pair is a
    * one-dimensional intersection of the two interiors. An intersection point
@@ -28008,16 +28572,16 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
         continue;
       }
       int np = relate_linear_edge_points(a, b, points);
+      Edge bufa, bufb;
+      const Edge *ia = relate_input_edge(a, &bufa);
+      const Edge *ib = relate_input_edge(b, &bufb);
       for (int k = 0; k < np; k++)
       {
-        bool on_b1 = false, on_b2 = false;
-        for (int p = 0; p < nb1 && ! on_b1; p++)
-          on_b1 = relate_same_point(points[k].x, points[k].y, b1[p].x,
-            b1[p].y);
-        for (int p = 0; p < nb2 && ! on_b2; p++)
-          on_b2 = relate_same_point(points[k].x, points[k].y, b2[p].x,
-            b2[p].y);
-        if (! on_b1 && ! on_b2)
+        const double xy[2] = {points[k].x, points[k].y};
+        if (relate_sorted_points_meeting(b1, nb1, xy, false, ia, ib, 0.0,
+              0.0) == 0 &&
+            relate_sorted_points_meeting(b2, nb2, xy, false, ia, ib, 0.0,
+              0.0) == 0)
           de9im_add(&m->ii, 0);
       }
     }
@@ -28027,7 +28591,7 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
    * g2, in the interior of g2, or outside g2 altogether */
   for (int p = 0; p < nb1; p++)
   {
-    int loc = relate_point_in_linear(b1[p].x, b1[p].y, e2, n2, true);
+    int loc = relate_point_in_linear(b1[p].x, b1[p].y, e2, n2, &ends2, true);
     if (loc == 1)
       de9im_add(&m->bb, 0);
     else if (loc == 0)
@@ -28039,7 +28603,7 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
   /* Boundary column of g2, symmetrically */
   for (int p = 0; p < nb2; p++)
   {
-    int loc = relate_point_in_linear(b2[p].x, b2[p].y, e1, n1, true);
+    int loc = relate_point_in_linear(b2[p].x, b2[p].y, e1, n1, &ends1, true);
     if (loc == 1)
       de9im_add(&m->bb, 0);
     else if (loc == 0)
@@ -28058,6 +28622,10 @@ relate_linear_linear(const LWGEOM *g1, const LWGEOM *g2,
   /* The exterior of a bounded planar geometry is two-dimensional */
   de9im_add(&m->ee, 2);
 
+  if (ends1.points)
+    pfree(ends1.points);
+  if (ends2.points)
+    pfree(ends2.points);
   pfree(b1); pfree(b2); pfree(e1); pfree(e2);
   relate_return_edges(ops, a1); relate_return_edges(ops, a2);
   return;
@@ -28112,7 +28680,7 @@ relate_linear_area_stop(const MeosDE9IM *m, int want, const RelateQuery *q,
  * boundary edge exactly where the two lie on one line, a sign of cross
  * products of input coordinates (#cross_product_sign), and the piece lies
  * between its ends: the boundary is split at the parameters of those ends
- * (#relate_area_edge_parameter), so the parameter @p tm of the middle of a
+ * (#relate_any_edge_parameter), so the parameter @p tm of the middle of a
  * piece lies within that stretch or outside it, read on the same doubles. A
  * circular linear edge is read at the middle of the piece within its band
  * (#point_on_arc)
@@ -28124,17 +28692,16 @@ static bool
 relate_boundary_piece_covered(const Edge *boundary, double tm, Edge **lines,
   int nlines)
 {
-  double bx1 = boundary->cut ? boundary->sx : boundary->x1;
-  double by1 = boundary->cut ? boundary->sy : boundary->y1;
-  double bx2 = boundary->cut ? boundary->ex : boundary->x2;
-  double by2 = boundary->cut ? boundary->ey : boundary->y2;
+  Edge buf;
+  const Edge *in = relate_input_edge(boundary, &buf);
+  double bx1 = in->x1, by1 = in->y1, bx2 = in->x2, by2 = in->y2;
   for (int i = 0; i < nlines; i++)
   {
     const Edge *e = lines[i];
     if (e->etype == EDGE_LINEARC)
     {
       double x, y;
-      relate_area_edge_point(boundary, tm, &x, &y);
+      relate_edge_point(boundary, tm, &x, &y);
       if (point_on_arc(x, y, e))
         return true;
       continue;
@@ -28144,8 +28711,8 @@ relate_boundary_piece_covered(const Edge *boundary, double tm, Edge **lines,
     if (cross_product_sign(bx1, by1, bx2, by2, bx1, by1, e->x1, e->y1) != 0 ||
         cross_product_sign(bx1, by1, bx2, by2, bx1, by1, e->x2, e->y2) != 0)
       continue;
-    double t1 = relate_area_edge_parameter(boundary, e->x1, e->y1);
-    double t2 = relate_area_edge_parameter(boundary, e->x2, e->y2);
+    double t1 = relate_any_edge_parameter(boundary, e->x1, e->y1);
+    double t2 = relate_any_edge_parameter(boundary, e->x2, e->y2);
     if (Min(t1, t2) <= tm && tm <= Max(t1, t2))
       return true;
   }
@@ -28255,33 +28822,24 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
         int n = relate_area_edge_intersection(boundary, &le, ix, iy,
           &overlap);
         for (int k = 0; k < n; k++)
-          relate_area_add_parameter(relate_area_edge_parameter(boundary,
+          relate_add_parameter(relate_any_edge_parameter(boundary,
             ix[k], iy[k]), bparams, &nbparams, maxbparams);
         /* A linear edge running along the boundary edge ends somewhere on
          * it, and the boundary is split there as well; an end that is an
-         * input vertex lies on a straight boundary edge exactly where it
-         * lies on it (#point_on_segment_exact) */
+         * input vertex lies on a straight or curved boundary edge exactly
+         * where it lies on it (#relate_point_on_edge) */
         for (int endpoint = 0; endpoint < 2; endpoint++)
         {
           double x = endpoint == 0 ? line->x1 : line->x2;
           double y = endpoint == 0 ? line->y1 : line->y2;
-          bool on = boundary->etype == EDGE_POLYARC ?
-            point_on_arc(x, y, boundary) :
-            (line->cut ?
-              point_on_segment(x, y, boundary->x1, boundary->y1,
-                boundary->x2, boundary->y2) :
-              point_on_segment_exact(x, y, boundary->x1, boundary->y1,
-                boundary->x2, boundary->y2));
-          if (on)
-            relate_area_add_parameter(relate_area_edge_parameter(boundary, x,
+          if (relate_point_on_edge(x, y, boundary, ! line->cut))
+            relate_add_parameter(relate_any_edge_parameter(boundary, x,
               y), bparams, &nbparams, maxbparams);
         }
       }
-      qsort(bparams, nbparams, sizeof(double), relate_area_parameter_cmp);
+      qsort(bparams, nbparams, sizeof(double), float8_qsort_cmp);
       for (int k = 0; k < nbparams - 1; k++)
       {
-        if (bparams[k + 1] - bparams[k] <= MEOS_GEOM_TOLERANCE)
-          continue;
         double tm = (bparams[k] + bparams[k + 1]) * 0.5;
         if (boundary->etype == EDGE_POLYSEG)
         {
@@ -28301,8 +28859,9 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
           cocircular = lines[i]->etype == EDGE_LINEARC &&
             arc_same_circle(boundary, lines[i]);
         double x, y;
-        relate_area_edge_point(boundary, tm, &x, &y);
-        if (! cocircular || relate_point_in_linear(x, y, lines, nl, false) == 2)
+        relate_edge_point(boundary, tm, &x, &y);
+        if (! cocircular ||
+            relate_point_in_linear(x, y, lines, nl, &ends, false) == 2)
         {
           m->eb = 1;
           break;
@@ -28366,7 +28925,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
         const Edge *boundary = area_edges[INDEX_RESULT_ID_N(candidates, c)];
         if (boundary->etype != EDGE_POLYSEG)
           continue;
-        relate_linear_area_edge_intersection(line, boundary, lines, nl, m,
+        relate_linear_area_edge_intersection(line, boundary, &ends, m,
           params, &nparams, maxparams);
       }
     }
@@ -28377,25 +28936,15 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
         const Edge *boundary = area_edges[j];
         if (boundary->etype != EDGE_POLYSEG && boundary->etype != EDGE_POLYARC)
           continue;
-        relate_linear_area_edge_intersection(line, boundary, lines, nl, m,
+        relate_linear_area_edge_intersection(line, boundary, &ends, m,
           params, &nparams, maxparams);
       }
     }
 
-    /* Sort and remove duplicate parameters. */
-    qsort(params, nparams, sizeof(double), relate_parameter_cmp);
-    int nuniq = 0;
-    for (int j = 0; j < nparams; j++)
-    {
-      if (nuniq == 0 || fabs(params[j] - params[nuniq - 1]) > MEOS_GEOM_TOLERANCE)
-      {
-        params[nuniq++] = params[j];
-      }
-    }
-
     /* Classify every open portion between consecutive boundary
-     * intersections. */
-    for (int j = 0; j < nuniq - 1; j++)
+     * intersections, the cuts held once each (#relate_add_parameter) */
+    qsort(params, nparams, sizeof(double), float8_qsort_cmp);
+    for (int j = 0; j < nparams - 1; j++)
     {
       relate_linear_area_interval(line, params[j], params[j + 1], &ra, m);
     }
@@ -28403,7 +28952,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
     /* Classify the two endpoints of the linear edge.
      * These belong to the boundary or interior of the complete
      * linear geometry according to the endpoint parity established
-     * by relate_point_in_linear(). */
+     * by #relate_point_in_linear. */
     for (int endpoint = 0; endpoint < 2; endpoint++)
     {
       double x = endpoint == 0 ? line->x1 : line->x2;
@@ -28434,7 +28983,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
       int lloc = (line->etype == EDGE_LINESEG && relate_edge_nonempty(line) &&
           isfinite(x) && isfinite(y)) ?
         (relate_linear_ends_boundary(&ends, x, y, true) ? 1 : 0) :
-        relate_point_in_linear(x, y, lines, nl, true);
+        relate_point_in_linear(x, y, lines, nl, &ends, true);
       if (lloc == 2)
         continue;
       if (lloc == 0)
@@ -28643,94 +29192,6 @@ relate_area_edges_cross(const Edge *e1, const Edge *e2)
       return arcarc_cross(e1, e2);
   }
   return false;
-}
-
-/**
- * @brief Compute a point on an areal boundary edge
- * @details 
- *   t = 0 -> first endpoint
- *   t = 1 -> second endpoint
- * Circular arcs are evaluated exactly.
- */
-static void
-relate_area_edge_point(const Edge *e, double t, double *x, double *y)
-{
-  if (e->etype == EDGE_POLYSEG)
-  {
-    *x = e->x1 + t * (e->x2 - e->x1);
-    *y = e->y1 + t * (e->y2 - e->y1);
-    return;
-  }
-
-  /* Circular polygon boundary */
-  double sweep = e->ccw ?
-    angle_normalize(e->theta1 - e->theta0) :
-    angle_normalize(e->theta0 - e->theta1);
-  double theta = e->ccw ?
-    e->theta0 + t * sweep :
-    e->theta0 - t * sweep;
-  *x = e->cx + e->radius * cos(theta);
-  *y = e->cy + e->radius * sin(theta);
-  return;
-}
-
-/**
- * @brief Return the parameter of a point on a polygon boundary edge
- * @details The parameter is read along the coordinate the edge advances most
- * along. The ends of a segment are input vertices, so it has no direction
- * exactly where they are equal, and any other segment, however short, gives
- * each point along it a parameter of its own
- */
-static double
-relate_area_edge_parameter(const Edge *e, double x, double y)
-{
-  if (e->etype == EDGE_POLYSEG)
-  {
-    double dx = e->x2 - e->x1;
-    double dy = e->y2 - e->y1;
-    if (fabs(dx) >= fabs(dy))
-      return (dx == 0.0) ? 0.0 : (x - e->x1) / dx;
-    return (y - e->y1) / dy;
-  }
-  return relate_arc_parameter(e, x, y);
-}
-
-/**
- * @brief Add an intersection parameter to an array
- */
-static void
-relate_area_add_parameter(double t, double *params, int *nparams,
-  int maxparams)
-{
-  if (t < -MEOS_GEOM_TOLERANCE || t > 1.0 + MEOS_GEOM_TOLERANCE)
-    return;
-  if (t < 0.0)
-    t = 0.0;
-  if (t > 1.0)
-    t = 1.0;
-  for (int i = 0; i < *nparams; i++)
-  {
-    if (fabs(params[i] - t) <= MEOS_GEOM_TOLERANCE)
-      return;
-  }
-  if (*nparams < maxparams)
-    params[(*nparams)++] = t;
-  return;
-}
-
-/**
- * @brief Sort area-edge parameters
- */
-static int
-relate_area_parameter_cmp(const void *a, const void *b)
-{
-  const double da = *(const double *) a;
-  const double db = *(const double *) b;
-  if (da < db)
-    return -1;
-  if (da > db)
-    return 1;
-  return 0;
 }
 
 /**
@@ -29453,23 +29914,23 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
        * for the classification of the remaining portions. */
       if (relate_point_on_edge(oedge->x1, oedge->y1, edge, false))
       {
-        relate_area_add_parameter(relate_area_edge_parameter(edge, oedge->x1,
+        relate_add_parameter(relate_any_edge_parameter(edge, oedge->x1,
           oedge->y1), params, &nparams, maxparams);
       }
 
       if (relate_point_on_edge(oedge->x2, oedge->y2, edge, false))
       {
-        relate_area_add_parameter(relate_area_edge_parameter(edge, oedge->x2,
+        relate_add_parameter(relate_any_edge_parameter(edge, oedge->x2,
           oedge->y2), params, &nparams, maxparams);
       }
       /* Keep the stretch itself, not only its ends: a point of the edge inside
        * it lies ON the other boundary, and no parity test can say so */
       if (nshared < maxparams)
       {
-        double ta = relate_area_edge_parameter(edge, oedge->x1, oedge->y1);
-        double tb = relate_area_edge_parameter(edge, oedge->x2, oedge->y2);
-        double lo = fmax(0.0, fmin(ta, tb));
-        double hi = fmin(1.0, fmax(ta, tb));
+        double ta = relate_any_edge_parameter(edge, oedge->x1, oedge->y1);
+        double tb = relate_any_edge_parameter(edge, oedge->x2, oedge->y2);
+        double lo, hi;
+        seg_range_overlap(0.0, 1.0, ta, tb, &lo, &hi);
         if (hi > lo)
         {
           shlo[nshared] = lo;
@@ -29481,30 +29942,19 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
     }
     for (int k = 0; k < n; k++)
     {
-      double t = relate_area_edge_parameter(edge, ix[k], iy[k]);
-      relate_area_add_parameter(t, params, &nparams, maxparams);
+      double t = relate_any_edge_parameter(edge, ix[k], iy[k]);
+      relate_add_parameter(t, params, &nparams, maxparams);
     }
   }
 
-  qsort(params, nparams, sizeof(double), relate_area_parameter_cmp);
-  /* Remove duplicates */
-  int nuniq = 0;
-  for (int i = 0; i < nparams; i++)
+  /* Classify each open interval between consecutive cuts, held once each
+   * (#relate_add_parameter) */
+  qsort(params, nparams, sizeof(double), float8_qsort_cmp);
+  for (int i = 0; i < nparams - 1; i++)
   {
-    if (nuniq == 0 || fabs(params[i] - params[nuniq - 1]) > MEOS_GEOM_TOLERANCE)
-    {
-      params[nuniq++] = params[i];
-    }
-  }
-
-  /* Classify each open interval */
-  for (int i = 0; i < nuniq - 1; i++)
-  {
-    if (params[i + 1] - params[i] <= MEOS_GEOM_TOLERANCE)
-      continue;
     double t = (params[i] + params[i + 1]) * 0.5;
     double x, y;
-    relate_area_edge_point(edge, t, &x, &y);
+    relate_edge_point(edge, t, &x, &y);
     /* Every point at which this edge meets the other boundary is one of the
      * parameters it was split at, so the OPEN interval between two consecutive
      * ones touches that boundary nowhere -- unless the edge runs along it,
@@ -29668,7 +30118,7 @@ relate_area_edge_interior_point(const Edge *e, const RelateEdges *self,
       return false;
     /* Take the midpoint of the edge */
     double px, py;
-    relate_area_edge_point(e, 0.5, &px, &py);
+    relate_edge_point(e, 0.5, &px, &py);
     /* Estimate a local tangent, and read the size of the edge the witness
      * steps off: its length, or the length of the arc */
     double tx, ty, size;
@@ -29681,9 +30131,7 @@ relate_area_edge_interior_point(const Edge *e, const RelateEdges *self,
     else
     {
       /* Tangent to a circular arc at its midpoint */
-      double sweep = e->ccw ?
-        angle_normalize(e->theta1 - e->theta0) :
-        angle_normalize(e->theta0 - e->theta1);
+      double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
       size = e->radius * sweep;
       double theta = e->ccw ?
         e->theta0 + 0.5 * sweep :
@@ -29994,13 +30442,9 @@ relate_edges_init_kept(RelateEdges *re, Edge **edges, int nedges,
   {
     /* The index lives as long as the context, so it is read into the memory
      * that keeps the context, never into the caller's */
-#if ! MEOS
-    MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+    MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
     *kept = relate_edges_index(edges, nedges);
-#if ! MEOS
-    MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
   }
   re->index = *kept;
   re->results = index_result_create();
@@ -30397,9 +30841,7 @@ relate_edge_tangent(const Edge *e, double t, double *tx, double *ty)
   }
   /* The tangent of an arc is perpendicular to its radius, pointing the way
    * the arc is traversed */
-  double sweep = e->ccw ?
-    angle_normalize(e->theta1 - e->theta0) :
-    angle_normalize(e->theta0 - e->theta1);
+  double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
   double theta = e->ccw ? e->theta0 + t * sweep : e->theta0 - t * sweep;
   *tx = e->ccw ? -sin(theta) : sin(theta);
   *ty = e->ccw ? cos(theta) : -cos(theta);
@@ -30419,7 +30861,7 @@ relate_portion_inside_union(const Edge *e, double t, const RelateComp *comps,
   int ncomp)
 {
   double x, y;
-  relate_area_edge_point(e, t, &x, &y);
+  relate_edge_point(e, t, &x, &y);
   /* A portion is interior to the union only where components MEET: the point
    * lies on the boundary of the component it belongs to, so some OTHER
    * component has to cover a neighbourhood of it, and that component's extent
@@ -30476,8 +30918,8 @@ relate_same_portion(const Edge *a, const Edge *b)
      * circle is read as carry the same pair and bow to opposite sides, so a
      * portion is told from its complement by a point strictly inside it */
     double amx, amy, bmx, bmy;
-    relate_area_edge_point(a, 0.5, &amx, &amy);
-    relate_area_edge_point(b, 0.5, &bmx, &bmy);
+    relate_edge_point(a, 0.5, &amx, &amy);
+    relate_edge_point(b, 0.5, &bmx, &bmy);
     if (! relate_same_point(amx, amy, bmx, bmy))
       return false;
   }
@@ -30928,9 +31370,8 @@ done:
 static int
 relate_member_xmin_cmp(const void *x, const void *y)
 {
-  double a = ((const RelateMember *) x)->xmin;
-  double b = ((const RelateMember *) y)->xmin;
-  return (a > b) - (a < b);
+  return float8_qsort_cmp(&((const RelateMember *) x)->xmin,
+    &((const RelateMember *) y)->xmin);
 }
 
 /**
@@ -31066,17 +31507,17 @@ typedef struct
 
 /**
  * @brief Sort the cuts of an edge by their parameter, as
- * #relate_area_parameter_cmp sorts the parameters
+ * #float8_qsort_cmp sorts the parameters
  */
 static int
 relate_cut_cmp(const void *a, const void *b)
 {
-  return relate_area_parameter_cmp(&((const RelateCut *) a)->t,
+  return float8_qsort_cmp(&((const RelateCut *) a)->t,
     &((const RelateCut *) b)->t);
 }
 
 /**
- * @brief Add a parameter to the cuts of an edge, as #relate_area_add_parameter
+ * @brief Add a parameter to the cuts of an edge, as #relate_add_parameter
  * adds it, recording what cuts the edge there where it is added
  */
 static void
@@ -31084,7 +31525,7 @@ relate_union_add_cut(double t, RelateCutKind kind, const Edge *by,
   double *params, RelateCut *cuts, int *nparams, int maxparams)
 {
   int n = *nparams;
-  relate_area_add_parameter(t, params, nparams, maxparams);
+  relate_add_parameter(t, params, nparams, maxparams);
   if (*nparams > n)
   {
     cuts[n].t = params[n];
@@ -31122,10 +31563,10 @@ relate_union_piece_end(const Edge *e, const RelateCut *cut, int end,
       piece->crosser[end][1] = cut->by->y1;
       piece->crosser[end][2] = cut->by->x2;
       piece->crosser[end][3] = cut->by->y2;
-      relate_area_edge_point(e, cut->t, x, y);
+      relate_edge_point(e, cut->t, x, y);
       return;
     case RELATE_CUT_ROUNDED:
-      relate_area_edge_point(e, cut->t, x, y);
+      relate_edge_point(e, cut->t, x, y);
       return;
   }
   return;
@@ -31247,11 +31688,11 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
          * is where the other one starts and ends, not the two points an
          * intersection reports for a pair that merely crosses */
         if (relate_point_on_edge(other->x1, other->y1, e, false))
-          relate_union_add_cut(relate_area_edge_parameter(e, other->x1,
+          relate_union_add_cut(relate_any_edge_parameter(e, other->x1,
             other->y1), RELATE_CUT_VERTEX1, other, params, cuts, &nparams,
             maxparams);
         if (relate_point_on_edge(other->x2, other->y2, e, false))
-          relate_union_add_cut(relate_area_edge_parameter(e, other->x2,
+          relate_union_add_cut(relate_any_edge_parameter(e, other->x2,
             other->y2), RELATE_CUT_VERTEX2, other, params, cuts, &nparams,
             maxparams);
         continue;
@@ -31262,7 +31703,7 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
         other->etype == EDGE_POLYSEG && ! other->cut) ?
         RELATE_CUT_CROSSING : RELATE_CUT_ROUNDED;
       for (int k = 0; k < n; k++)
-        relate_union_add_cut(relate_area_edge_parameter(e, ix[k], iy[k]),
+        relate_union_add_cut(relate_any_edge_parameter(e, ix[k], iy[k]),
           kind, other, params, cuts, &nparams, maxparams);
     }
     qsort(cuts, nparams, sizeof(RelateCut), relate_cut_cmp);
@@ -31270,8 +31711,6 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
     for (int k = 0; k < nparams - 1; k++)
     {
       double t0 = cuts[k].t, t1 = cuts[k + 1].t;
-      if (t1 - t0 <= MEOS_GEOM_TOLERANCE)
-        continue;
       if (relate_portion_inside_union(e, (t0 + t1) * 0.5, comps, ncomp))
         continue;
       /* The portion lies on the boundary of the union, so it is kept. An end
@@ -31510,17 +31949,17 @@ relate_stratum_iter(const LWGEOM *geom, int dim, LWGEOM **comps, int *ncomp)
 
 /**
  * @brief Return the parameter at which a point lies on an edge of any type
- * @details The area helpers read every edge that is not a straight boundary
- * as an arc, so a linear edge reaches them with no arc to read. A straight
- * edge is read as #relate_area_edge_parameter reads one: it has no direction
- * exactly where its ends are equal, and any other, however short, gives each
- * point along it a parameter of its own
+ * @details An arc, of an area or of a line, is read along its sweep
+ * (#arc_point_parameter). A straight edge is read along the coordinate it
+ * advances most along: it has no direction exactly where its ends are equal,
+ * and any other, however short, gives each point along it a parameter of
+ * its own
  */
 static double
 relate_any_edge_parameter(const Edge *e, double x, double y)
 {
   if (e->etype == EDGE_POLYARC || e->etype == EDGE_LINEARC)
-    return relate_arc_parameter(e, x, y);
+    return arc_point_parameter(e, x, y);
   double dx = e->x2 - e->x1, dy = e->y2 - e->y1;
   if (fabs(dx) >= fabs(dy))
     return (dx == 0.0) ? 0.0 : (x - e->x1) / dx;
@@ -31570,6 +32009,8 @@ relate_comp_covered(const LWGEOM *comp, const RelateComp *comps, int ncomp,
   MeosArray *arr = geom_extract_edges(comp);
   int n = (int) arr->count;
   bool result = (n > 0);
+  RelateLinearEnds lends;
+  relate_linear_ends_init(&lends, ledges, nledges);
   for (int i = 0; i < n && result; i++)
   {
     const Edge *e = (const Edge *) meos_array_get_intl(arr, i);
@@ -31577,7 +32018,7 @@ relate_comp_covered(const LWGEOM *comp, const RelateComp *comps, int ncomp,
     {
       result = relate_in_area_union(e->x1, e->y1, comps, ncomp) ||
         (nledges > 0 && relate_point_in_linear(e->x1, e->y1, ledges,
-          nledges, true) != 2);
+          nledges, &lends, true) != 2);
       continue;
     }
     /* A linear edge is covered when every portion of it left by the areal
@@ -31595,20 +32036,20 @@ relate_comp_covered(const LWGEOM *comp, const RelateComp *comps, int ncomp,
         double ix[2], iy[2];
         int nint = relate_any_edge_intersection(e, comps[c].edges[j], ix, iy);
         for (int k = 0; k < nint; k++)
-          relate_area_add_parameter(relate_any_edge_parameter(e, ix[k],
+          relate_add_parameter(relate_any_edge_parameter(e, ix[k],
             iy[k]), params, &nparams, maxparams);
       }
-    qsort(params, nparams, sizeof(double), relate_area_parameter_cmp);
+    qsort(params, nparams, sizeof(double), float8_qsort_cmp);
     for (int k = 0; k < nparams - 1 && result; k++)
     {
-      if (params[k + 1] - params[k] <= MEOS_GEOM_TOLERANCE)
-        continue;
       double x, y;
       relate_edge_point(e, (params[k] + params[k + 1]) * 0.5, &x, &y);
       result = relate_in_area_union(x, y, comps, ncomp);
     }
     pfree(params);
   }
+  if (lends.points)
+    pfree(lends.points);
   meos_array_destroy(arr);
   return result;
 }
@@ -32017,9 +32458,9 @@ meos_relate(const LWGEOM *g1, const LWGEOM *g2, char result[10])
  * part of a geometry that edge bounds
  * @details #relate_point_on_boundary answers the same question of an areal
  * boundary alone, and a shared point is a question about the curves. An input
- * vertex lies on a point, a segment or the circle of an arc exactly where its
- * coordinates say so (#relate_points_equal, #point_on_segment_exact,
- * #point_on_arc_circle), and a constructed point
+ * vertex lies on a point, a segment or an arc exactly where its coordinates
+ * say so (#relate_points_equal, #point_on_segment_exact,
+ * #point_on_arc_vertex), and a constructed point
  * within the rounding of its coordinates. The ends of an edge that another one
  * runs along are read with the rounding the overlap was found with, as a
  * constructed point is
@@ -32036,11 +32477,7 @@ relate_point_on_edge(double x, double y, const Edge *e, bool vertex)
       return relate_points_equal(x, y, e->x1, e->y1, vertex);
     case EDGE_LINEARC:
     case EDGE_POLYARC:
-      /* Where on the circle an input vertex stands, the span decides */
-      return vertex ?
-        (point_on_arc_circle(e, x, y) &&
-          arc_contains_angle(e, atan2(y - e->cy, x - e->cx))) :
-        point_on_arc(x, y, e);
+      return vertex ? point_on_arc_vertex(x, y, e) : point_on_arc(x, y, e);
     case EDGE_LINESEG:
     case EDGE_POLYSEG:
       return vertex ?
@@ -32092,14 +32529,6 @@ relate_edges_boxes_overlap(Edge **e1, int n1, Edge **e2, int n2)
 }
 
 /**
- * @brief Return true if the curves two edges draw meet
- * @details #relate_any_edge_intersection answers the ISOLATED points at which
- * they meet, which is nothing where the two run along each other: two equal
- * segments and two arcs of one circle sharing a span both report no point.
- * Meeting is the weaker question, so it reads the intersection type rather
- * than a count
- */
-/**
  * @brief Return true if the ends of an arc are the points it is defined by,
  * the arcs #arcarc_meet_exact answers
  * @details A centred arc is its whole circle; the second half of a whole
@@ -32117,6 +32546,14 @@ relate_arc_ends_defined(const Edge *e)
     e->x2 == e->sx && e->y2 == e->sy;
 }
 
+/**
+ * @brief Return true if the curves two edges draw meet
+ * @details #relate_any_edge_intersection answers the ISOLATED points at which
+ * they meet, which is nothing where the two run along each other: two equal
+ * segments and two arcs of one circle sharing a span both report no point.
+ * Meeting is the weaker question, so it reads the intersection type rather
+ * than a count
+ */
 static bool
 relate_edges_meet(const Edge *a, const Edge *b)
 {
@@ -32134,25 +32571,18 @@ relate_edges_meet(const Edge *a, const Edge *b)
   if (ea.etype == EDGE_LINEARC && eb.etype == EDGE_LINEARC)
   {
     /* Two arcs of distinct circles meet where a meeting of the circles lies
-     * within both arcs (#arcarc_meet_exact) or at an end of one of them,
-     * an input vertex read on the other (#relate_point_on_edge), each
-     * decided on the input coordinates; an arc whose ends are not the
-     * points it is defined by keeps the meetings in doubles */
+     * within both arcs or at an end of one of them, each decided on the
+     * input coordinates (#relate_arc_arc_meets_exact); an arc whose ends are
+     * not the points it is defined by keeps the meetings in doubles */
     if (relate_arc_ends_defined(a) && relate_arc_ends_defined(b) &&
         ! arc_same_circle(a, b))
     {
       int meet, within[2][2];
-      if (arcarc_meet_exact(a, b, &meet, within))
-      {
-        if (meet < 0)
-          return false;
-        if ((within[0][0] && within[0][1]) || (within[1][0] && within[1][1]))
-          return true;
-        return relate_point_on_edge(a->x1, a->y1, b, true) ||
-          relate_point_on_edge(a->x2, a->y2, b, true) ||
-          relate_point_on_edge(b->x1, b->y1, a, true) ||
-          relate_point_on_edge(b->x2, b->y2, a, true);
-      }
+      double ex[2], ey[2];
+      int nends = relate_arc_arc_meets_exact(a, b, &meet, within, ex, ey);
+      if (nends >= 0)
+        return meet >= 0 && (nends > 0 || (within[0][0] && within[0][1]) ||
+          (within[1][0] && within[1][1]));
     }
     double x[2], y[2];
     bool overlap = false;
@@ -32513,25 +32943,23 @@ relate_edges_cover(const RelateEdges *r1, Edge **e2, int n2)
       double ix[2], iy[2];
       int nint = relate_any_edge_intersection(e, o, ix, iy);
       for (int k = 0; k < nint; k++)
-        relate_area_add_parameter(relate_any_edge_parameter(e, ix[k], iy[k]),
+        relate_add_parameter(relate_any_edge_parameter(e, ix[k], iy[k]),
           params, &nparams, maxparams);
       /* Where the two run along each other no isolated point is found, and
        * the stretch they share ends at an end of the other edge */
       if (o->etype != EDGE_POINT)
       {
         if (relate_point_on_edge(o->x1, o->y1, e, false))
-          relate_area_add_parameter(relate_any_edge_parameter(e, o->x1, o->y1),
+          relate_add_parameter(relate_any_edge_parameter(e, o->x1, o->y1),
             params, &nparams, maxparams);
         if (relate_point_on_edge(o->x2, o->y2, e, false))
-          relate_area_add_parameter(relate_any_edge_parameter(e, o->x2, o->y2),
+          relate_add_parameter(relate_any_edge_parameter(e, o->x2, o->y2),
             params, &nparams, maxparams);
       }
     }
-    qsort(params, nparams, sizeof(double), relate_area_parameter_cmp);
+    qsort(params, nparams, sizeof(double), float8_qsort_cmp);
     for (int k = 0; k < nparams - 1 && result; k++)
     {
-      if (params[k + 1] - params[k] <= MEOS_GEOM_TOLERANCE)
-        continue;
       double x, y;
       relate_edge_point(e, (params[k] + params[k + 1]) * 0.5, &x, &y);
       result = relate_point_in_edges(x, y, r1, false);
@@ -33004,6 +33432,9 @@ typedef struct
                           the positions it covers, kept as the edges are
                           (#relate_ctx_keep_cover) */
   void (*cover_free)(void *);  /**< Its release */
+  size_t cover_size; /**< Its size in bytes */
+  size_t size;       /**< Bytes that the entry holds, as counted when it was
+                          last given back (#relate_ctx_entry_size) */
 } RelateCtxCacheEntry;
 
 /* Entries the cache holds. The working set of a walk is the DISTINCT
@@ -33016,6 +33447,13 @@ typedef struct
  * exactly the small-geometry corpora whose reuse is highest. */
 #define RELATE_CTX_CACHE_SIZE 256
 
+/* Bytes that the entries may hold together. The edges of a geometry take over
+ * 20 times as much memory as its serialized form, and those of the union of a
+ * collection come on top, so 256 detailed geometries could take gigabytes,
+ * which a connection would keep until it closes. This holds 256 polygons of
+ * 1,400 points each. */
+#define RELATE_CTX_CACHE_MEMORY ((size_t) 128 * 1024 * 1024)
+
 /* AN ENTRY IS FILLED BY THE SECOND QUESTION ABOUT A VALUE, NEVER THE FIRST.
  * What a kept reading saves is the readings of the calls that FOLLOW it, so a
  * value asked about once pays the copy, the reading and the entry for nothing,
@@ -33025,8 +33463,9 @@ typedef struct
  * record a value the FIRST time it is asked about and admit it the next, so
  * such a walk fills no entry and scans none, while a value that comes back is
  * kept as it is without them, one question later. The table is read at the
- * signature itself, so it costs one slot whatever it holds */
-#define RELATE_CTX_SEEN 4096
+ * slot of the signature, so it costs one slot whatever it holds */
+#define RELATE_CTX_SEEN_BITS 12
+#define RELATE_CTX_SEEN (1 << RELATE_CTX_SEEN_BITS)
 
 /**
  * @brief A value the cache has been asked about, and the entry holding it
@@ -33049,16 +33488,35 @@ typedef struct
   /* The geometries the cache holds, keyed by their SERIALIZED value, so a hit
    * is decided without reading anything out of them */
   RelateCtxCacheEntry entries[RELATE_CTX_CACHE_SIZE];
-  uint32_t count;
-  /* The entry a full cache gives way at next, which walks round the entries so
-   * that admitting a value costs one of them rather than a pass over all */
+  /* The entry a value is filled into next, which walks round the entries so
+   * that admitting a value costs one of them rather than a pass over all. The
+   * oldest entries are the first ones after it */
   uint32_t next;
+  /* Bytes that the entries hold */
+  size_t size;
+  /* The two entries given back last, which hold the geometries of the last
+   * question. They are never dropped: a query often asks about the same
+   * geometry on every row, and that one may be larger than the limit */
+  const RelateCtxCacheEntry *last[2];
   /* Where a value is looked up and where it is admitted from */
   RelateCtxSeen seen[RELATE_CTX_SEEN];
 } RelateCtxCache;
 
 /* Global variable to hold the contexts cache */
 static MEOS_TLS RelateCtxCache *MEOS_RELATE_CTX_CACHE = NULL;
+/* Global variable to hold the place where the cache and its entries live */
+static MEOS_TLS MeosMemory *MEOS_RELATE_CTX_MEMORY = NULL;
+
+/**
+ * @brief Return the place where the cache and its entries live
+ */
+MeosMemory *
+relate_ctx_memory(void)
+{
+  if (! MEOS_RELATE_CTX_MEMORY)
+    MEOS_RELATE_CTX_MEMORY = meos_memory_create("geometries");
+  return MEOS_RELATE_CTX_MEMORY;
+}
 
 /**
  * @brief Return true if two serialized geometries are the same one
@@ -33106,6 +33564,17 @@ relate_ctx_signature(const GSERIALIZED *gs)
 }
 
 /**
+ * @brief Return the slot of a signature
+ * @details The low bits of a signature are the same for many geometries whose
+ * coordinates are round numbers, so they cannot serve as the slot
+ */
+static inline uint32_t
+relate_ctx_slot(uint64_t sig)
+{
+  return (uint32_t) MEOS_CACHE_SLOT(sig, RELATE_CTX_SEEN_BITS);
+}
+
+/**
  * @brief Return the entry holding a value, where the cache holds it
  * @details The slot the signature names says which entry to ask, so the
  * question costs one slot and one comparison of the value against that entry.
@@ -33121,7 +33590,7 @@ relate_ctx_held(RelateCtxCache *cache, const GSERIALIZED *gs, uint64_t sig)
 {
   if (! cache)
     return NULL;
-  const RelateCtxSeen *slot = &cache->seen[sig % RELATE_CTX_SEEN];
+  const RelateCtxSeen *slot = &cache->seen[relate_ctx_slot(sig)];
   if (slot->sig != sig || slot->at < 0)
     return NULL;
   RelateCtxCacheEntry *e = &cache->entries[slot->at];
@@ -33143,7 +33612,7 @@ relate_ctx_held(RelateCtxCache *cache, const GSERIALIZED *gs, uint64_t sig)
 static bool
 relate_ctx_returns(RelateCtxCache *cache, uint64_t sig)
 {
-  RelateCtxSeen *slot = &cache->seen[sig % RELATE_CTX_SEEN];
+  RelateCtxSeen *slot = &cache->seen[relate_ctx_slot(sig)];
   if (slot->sig == sig)
     return true;
   slot->sig = sig;
@@ -33152,24 +33621,31 @@ relate_ctx_returns(RelateCtxCache *cache, uint64_t sig)
 }
 
 /**
- * @brief Return the entry a value is filled into, or NULL where every one of
- * them is being read
- * @details An empty entry is taken while the cache has one. Once it is full
- * the entries give way in turn, each admission costing the one the turn
- * reaches rather than a pass over all of them; an entry a call is READING is
- * never displaced, and the turn moves on to the next
+ * @brief Return true if an entry may be dropped: no call is reading it, and it
+ * does not hold a geometry of the last question
+ */
+static inline bool
+relate_ctx_droppable(const RelateCtxCache *cache, const RelateCtxCacheEntry *e)
+{
+  return ! e->busy && e != cache->last[0] && e != cache->last[1];
+}
+
+/**
+ * @brief Return the entry a value is filled into, or NULL where none of them
+ * may be dropped
+ * @details The entries give way in turn, each admission costing the one the
+ * turn reaches rather than a pass over all of them. Where that one may not be
+ * dropped (#relate_ctx_droppable), the turn moves on to the next
  * @param[in] cache Cache of the geometries asked about
  */
 static RelateCtxCacheEntry *
 relate_ctx_victim(RelateCtxCache *cache)
 {
-  if (cache->count < RELATE_CTX_CACHE_SIZE)
-    return &cache->entries[cache->count++];
   for (uint32_t i = 0; i < RELATE_CTX_CACHE_SIZE; i++)
   {
     RelateCtxCacheEntry *e = &cache->entries[cache->next];
     cache->next = (cache->next + 1) % RELATE_CTX_CACHE_SIZE;
-    if (! e->busy)
+    if (relate_ctx_droppable(cache, e))
       return e;
   }
   return NULL;
@@ -33183,7 +33659,7 @@ relate_ctx_victim(RelateCtxCache *cache)
 static void
 relate_ctx_hold(RelateCtxCache *cache, const RelateCtxCacheEntry *e)
 {
-  RelateCtxSeen *slot = &cache->seen[e->sig % RELATE_CTX_SEEN];
+  RelateCtxSeen *slot = &cache->seen[relate_ctx_slot(e->sig)];
   slot->sig = e->sig;
   slot->at = (int32_t) (e - cache->entries);
   return;
@@ -33193,7 +33669,7 @@ relate_ctx_hold(RelateCtxCache *cache, const RelateCtxCacheEntry *e)
  * @brief Release the context and the key an entry holds
  */
 static void
-relate_ctx_cache_clear_entry(RelateCtxCacheEntry *e)
+relate_ctx_cache_clear_entry(RelateCtxCache *cache, RelateCtxCacheEntry *e)
 {
   if (e->ctx)
     relate_ctx_free(e->ctx);
@@ -33206,10 +33682,80 @@ relate_ctx_cache_clear_entry(RelateCtxCacheEntry *e)
   e->ctx = NULL;
   e->cover = NULL;
   e->cover_free = NULL;
+  e->cover_size = 0;
   e->geom = NULL;
   e->key = NULL;
   e->hits = 0;
   e->busy = 0;
+  cache->size -= e->size;
+  e->size = 0;
+  return;
+}
+
+/**
+ * @brief Return the bytes that an array holds
+ */
+static inline size_t
+relate_ctx_array_size(const MeosArray *array)
+{
+  return array ? array->capacity * array->elem_size : 0;
+}
+
+/**
+ * @brief Return the bytes that an entry holds
+ * @details Only what grows with the geometry is counted: the serialized value,
+ * the structures of the members of a collection, the edges, their union, their
+ * index and the cover
+ */
+static size_t
+relate_ctx_entry_size(const RelateCtxCacheEntry *e)
+{
+  size_t result = e->cover_size;
+  if (e->key)
+    result += VARSIZE(e->key);
+  const LWCOLLECTION *coll = e->geom ? lwgeom_as_lwcollection(e->geom) : NULL;
+  if (coll)
+    result += coll->ngeoms *
+      (sizeof(LWGEOM *) + sizeof(LWPOINT) + sizeof(POINTARRAY));
+  const struct RelateCtx *ctx = (const struct RelateCtx *) e->ctx;
+  if (ctx)
+  {
+    result += relate_ctx_array_size(ctx->op.own);
+    if (ctx->op.arr != ctx->op.own)
+      result += relate_ctx_array_size(ctx->op.arr);
+    if (ctx->index)
+      result += edge_index_size(ctx->index);
+  }
+  return result;
+}
+
+/**
+ * @brief Give an entry back after a question
+ * @details The edges are read while a question is answered, so this is where
+ * the size of the entry is known. Where the entries hold more than
+ * #RELATE_CTX_CACHE_MEMORY together, the oldest ones are dropped
+ */
+static void
+relate_ctx_give_back(RelateCtxCacheEntry *e)
+{
+  RelateCtxCache *cache = MEOS_RELATE_CTX_CACHE;
+  e->busy--;
+  if (cache->last[0] != e)
+  {
+    cache->last[1] = cache->last[0];
+    cache->last[0] = e;
+  }
+  size_t size = relate_ctx_entry_size(e);
+  cache->size += size - e->size;
+  e->size = size;
+  for (uint32_t i = 0; i < RELATE_CTX_CACHE_SIZE &&
+    cache->size > RELATE_CTX_CACHE_MEMORY; i++)
+  {
+    RelateCtxCacheEntry *old =
+      &cache->entries[(cache->next + i) % RELATE_CTX_CACHE_SIZE];
+    if (old->key && relate_ctx_droppable(cache, old))
+      relate_ctx_cache_clear_entry(cache, old);
+  }
   return;
 }
 
@@ -33225,8 +33771,8 @@ meos_finalize_relate(void)
   RelateCtxCache *cache = MEOS_RELATE_CTX_CACHE;
   if (! cache)
     return;
-  for (uint32_t i = 0; i < cache->count; i++)
-    relate_ctx_cache_clear_entry(&cache->entries[i]);
+  for (uint32_t i = 0; i < RELATE_CTX_CACHE_SIZE; i++)
+    relate_ctx_cache_clear_entry(cache, &cache->entries[i]);
   pfree(cache);
   MEOS_RELATE_CTX_CACHE = NULL;
   return;
@@ -33272,13 +33818,9 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
    * second time. */
   if (seen && seen->geom && ! seen->busy)
   {
-#if ! MEOS
-    MemoryContext oldc = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+    MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
     void *c = seen->ctx = relate_ctx_make(seen->geom);
-#if ! MEOS
-    MemoryContextSwitchTo(oldc);
-#endif
+    meos_memory_switch(previous);
     if (c)
     {
       seen->hits++;
@@ -33288,9 +33830,7 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
     }
   }
 
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   if (! cache)
   {
     cache = palloc0(sizeof(RelateCtxCache));
@@ -33313,7 +33853,7 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
   {
     e = relate_ctx_victim(cache);
     if (e && (e->key || e->ctx || e->geom))
-      relate_ctx_cache_clear_entry(e);
+      relate_ctx_cache_clear_entry(cache, e);
   }
 
   void *ctx = NULL;
@@ -33347,11 +33887,9 @@ relate_ctx_borrow(const GSERIALIZED *gs, void **entry, LWGEOM **made)
       *entry = e;
     }
     else
-      relate_ctx_cache_clear_entry(e);
+      relate_ctx_cache_clear_entry(cache, e);
   }
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
 
   if (*entry)
     return ctx;
@@ -33402,9 +33940,7 @@ relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
     return held->geom;
   }
 
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   if (! cache)
   {
     cache = palloc0(sizeof(RelateCtxCache));
@@ -33421,7 +33957,7 @@ relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
     /* Read from the entry's OWN copy, for the reason #relate_ctx_borrow
      * states: a geometry is a view over the bytes it was read from */
     if (e->key || e->ctx || e->geom)
-      relate_ctx_cache_clear_entry(e);
+      relate_ctx_cache_clear_entry(cache, e);
     e->key = palloc(VARSIZE(gs));
     memcpy(e->key, gs, VARSIZE(gs));
     e->sig = sig;
@@ -33429,27 +33965,21 @@ relate_ctx_borrow_kept(const GSERIALIZED *gs, void **entry)
     e->geom = lwgeom_from_gserialized(e->key);
     if (! e->geom)
     {
-      relate_ctx_cache_clear_entry(e);
-#if ! MEOS
-      MemoryContextSwitchTo(oldctx);
-#endif
+      relate_ctx_cache_clear_entry(cache, e);
+      meos_memory_switch(previous);
       return NULL;
     }
     e->hits = 1;
     e->busy = 1;
     *entry = e;
-#if ! MEOS
-    /* EVERY exit restores the caller's context. The one that did not left the
-     * backend allocating into TopMemoryContext for the rest of the query, so
+    /* EVERY exit restores the caller's memory. The one that did not left the
+     * backend allocating for the whole session for the rest of the query, so
      * the next per-tuple reset freed chunks that were never in it */
-    MemoryContextSwitchTo(oldctx);
-#endif
+    meos_memory_switch(previous);
     return e->geom;
   }
   /* No entry holds this value, which the caller reads for this call alone */
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   return NULL;
 }
 
@@ -33482,13 +34012,9 @@ relate_ctx_borrow_geom(const GSERIALIZED *gs, void **entry, LWGEOM **made)
   /* No entry holds this value, so the caller is handed its own reading and
    * releases it. It is read under the context the kept ones are read under,
    * since liblwgeom attaches boxes to what it measures */
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
   LWGEOM *geom = lwgeom_from_gserialized(gs);
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   *made = geom;
   return geom;
 }
@@ -33502,7 +34028,7 @@ void
 relate_ctx_return_geom(void *entry)
 {
   if (entry)
-    ((RelateCtxCacheEntry *) entry)->busy--;
+    relate_ctx_give_back((RelateCtxCacheEntry *) entry);
   return;
 }
 
@@ -33542,15 +34068,18 @@ relate_ctx_cover(const void *entry)
  * #relate_ctx_borrow builds the edges
  * @param[in] entry Entry #relate_ctx_borrow_geom answered
  * @param[in] cover Cover, which the entry owns from now on
+ * @param[in] size Its size in bytes
  * @param[in] cover_free Its release
  */
 void
-relate_ctx_keep_cover(void *entry, void *cover, void (*cover_free)(void *))
+relate_ctx_keep_cover(void *entry, void *cover, size_t size,
+  void (*cover_free)(void *))
 {
   RelateCtxCacheEntry *e = (RelateCtxCacheEntry *) entry;
   if (e->cover && e->cover != cover)
     e->cover_free(e->cover);
   e->cover = cover;
+  e->cover_size = size;
   e->cover_free = cover_free;
   return;
 }
@@ -33565,7 +34094,7 @@ relate_ctx_return(void *ctx, void *entry)
 {
   if (entry)
   {
-    ((RelateCtxCacheEntry *) entry)->busy--;
+    relate_ctx_give_back((RelateCtxCacheEntry *) entry);
     return;
   }
   relate_ctx_free(ctx);
@@ -34817,17 +35346,6 @@ typedef struct
 #define LIFT_ARC     3
 
 /**
- * @brief Return the angle swept from one angle to another in a direction
- * @param[in] theta0,theta1 Angles of the ends of the sweep
- * @param[in] ccw True where the sweep runs counterclockwise
- */
-static double
-arc_angle_swept(double theta0, double theta1, bool ccw)
-{
-  return angle_normalize(ccw ? theta1 - theta0 : theta0 - theta1);
-}
-
-/**
  * @brief Return the ordinates an arc determines at a point of it
  * @details A geometry carrying a Z or an M is a planar figure together with a
  * LIFT: the ordinates are given at the vertices and read between them along
@@ -34919,12 +35437,12 @@ arc_ordinates_at(const POINT4D *p0, const POINT4D *p1, const POINT4D *p2,
      * is the direction the three of them turn in */
     bool ccw = (turn > 0);
     double t0 = atan2(a.y - centre.y, a.x - centre.x);
-    double total = arc_angle_swept(t0,
+    double total = arc_span_sweep(t0,
       atan2(c.y - centre.y, c.x - centre.x), ccw);
-    double mid = arc_angle_swept(t0,
-      atan2(b.y - centre.y, b.x - centre.x), ccw);
-    double here = arc_angle_swept(t0, atan2(py - centre.y, px - centre.x),
-      ccw);
+    double mid = arc_span_offset(t0, ccw,
+      atan2(b.y - centre.y, b.x - centre.x));
+    double here = arc_span_offset(t0, ccw,
+      atan2(py - centre.y, px - centre.x));
     /* A full circle sweeps from a point back to itself, which reads as no
      * sweep at all: its two halves are what the middle control point
      * separates */

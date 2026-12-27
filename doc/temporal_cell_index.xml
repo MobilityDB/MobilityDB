@@ -1690,15 +1690,15 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 {stbox,ttype} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,ttype} → boolean
 {tstzspan,stbox,ttype} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,ttype} → boolean
 </programlisting>
-				<para>Relative position along the spatial axes (strictly-left, overlaps-left, overlaps-right, strictly-right; strictly-below, overlaps-below, overlaps-above, strictly-above) and along the time axis (strictly-before, overlaps-before, strictly-after, overlaps-after)</para>
+				<para>Relative position along the spatial axes (strictly-left, overlaps-left, overlaps-right, strictly-right; strictly-below, overlaps-below, overlaps-above, strictly-above) and along the time axis (strictly-before, overlaps-before, strictly-after, overlaps-after). The X coordinates of the geodetic box of a <varname>th3index</varname> or a <varname>ts2cell</varname> are longitudes, which wrap at the antimeridian, so that no such value lies to the left or to the right of another: these two types have no <varname>&lt;&lt;</varname>, <varname>&amp;&lt;</varname>, <varname>&gt;&gt;</varname>, and <varname>&amp;&gt;</varname> operators, and their spatial position operators compare latitudes.</para>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
-SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;
+SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;|
   th3index '871fa44aeffffff@2001-01-01';
 -- f
 SELECT tquadbin '485623ffffffffff@2001-01-01' &lt;&lt; tquadbin '48b6227abfffffff@2001-01-01';
 -- f
-SELECT ts2cell '47c3c@2001-01-01' &lt;&lt; ts2cell '47c4@2001-01-01';
--- f
+SELECT ts2cell '47c3c3@2001-01-01' |&gt;&gt; ts2cell '54b5c9@2001-01-01';
+-- t
 </programlisting>
 							<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;# th3index '871fa44aeffffff@2001-01-05';
@@ -3143,7 +3143,7 @@ mapAlgebra(rast raster,nband integer,stat text,pixeltype text=NULL,
   extenttype text='FIRST',customextent raster=NULL,distancex integer=0,
   distancey integer=0) → raster
 </programlisting>
-				<para>The focal statistics of PostGIS's <varname>ST_MapAlgebra</varname> with the callbacks <varname>ST_Min4ma</varname>, <varname>ST_Max4ma</varname>, <varname>ST_Sum4ma</varname>, <varname>ST_Mean4ma</varname>, <varname>ST_Range4ma</varname> and <varname>ST_StdDev4ma</varname>, with its arguments and defaults, the callback named by its statistic: <varname>MIN</varname>, <varname>MAX</varname>, <varname>SUM</varname>, <varname>MEAN</varname>, <varname>RANGE</varname> or <varname>STDDEV</varname>, regardless of case, as <varname>ST_Union</varname> names its operations. The neighbourhood of a pixel extends <varname>distancex</varname> pixels to the west and to the east and <varname>distancey</varname> pixels to the north and to the south; its nodata pixels, and those outside the raster, are skipped. The sum of no pixel is 0, every other statistic of no pixel is nodata, and the standard deviation is the sample one. As for PostGIS, a neighbourhood whose distance is zero along one axis only is the pixel alone. A pixel type left NULL is the one of the band, and the result keeps the nodata value of the band, or its minimum value where it states none. Every extent type but <varname>CUSTOM</varname> is the extent of the raster, and <varname>CUSTOM</varname> takes the grid of <varname>customextent</varname>. A statistic or an extent type outside these raises an error, where PostGIS reads an unknown extent type as <varname>INTERSECTION</varname>.</para>
+				<para>The focal statistics of PostGIS's <varname>ST_MapAlgebra</varname> with the callbacks <varname>ST_Min4ma</varname>, <varname>ST_Max4ma</varname>, <varname>ST_Sum4ma</varname>, <varname>ST_Mean4ma</varname>, <varname>ST_Range4ma</varname> and <varname>ST_StdDev4ma</varname>, with its arguments and defaults, the callback named by its statistic: <varname>MIN</varname>, <varname>MAX</varname>, <varname>SUM</varname>, <varname>MEAN</varname>, <varname>RANGE</varname> or <varname>STDDEV</varname>, regardless of case, as <varname>ST_Union</varname> names its operations. The neighbourhood of a pixel extends <varname>distancex</varname> pixels to the west and to the east and <varname>distancey</varname> pixels to the north and to the south; its nodata pixels, and those outside the raster, are skipped. The sum of no pixel is 0, every other statistic of no pixel is nodata, and the standard deviation is the sample one. Where the distance is zero along one axis only, the neighbourhood is a part of the row or of the column of the pixel, as for PostGIS since version 3.6.5; before, PostGIS read the pixel alone. A pixel type left NULL is the one of the band, and the result keeps the nodata value of the band, or its minimum value where it states none. Every extent type but <varname>CUSTOM</varname> is the extent of the raster, and <varname>CUSTOM</varname> takes the grid of <varname>customextent</varname>. A statistic or an extent type outside these raises an error, where PostGIS reads an unknown extent type as <varname>INTERSECTION</varname>.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 WITH dem AS (
   SELECT ST_SetValues(ST_AddBand(ST_MakeEmptyRaster(4, 4, 0.0, 4.0, 1.0, -1.0, 0.0, 0.0,

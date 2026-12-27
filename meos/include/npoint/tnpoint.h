@@ -61,6 +61,12 @@
  * Npoint functions
  *****************************************************************************/
 
+/* Input functions */
+
+extern TInstant *tnpointinst_in(const char *str);
+extern TSequence *tnpointseq_in(const char *str, interpType interp);
+extern TSequenceSet *tnpointseqset_in(const char *str);
+
 /* Validity functions */
 
 pg_nodiscard extern bool ensure_route_exists(int64 rid);
@@ -80,8 +86,6 @@ extern bool tnpointsegm_crossing(Datum start1, Datum end1, Datum start2,
 
 extern bool common_rid_tnpoint_npoint(const Temporal *temp, const Npoint *np);
 extern bool common_rid_tnpoint_npointset(const Temporal *temp, const Set *s);
-extern bool common_rid_tnpoint_tnpoint(const Temporal *temp1,
-  const Temporal *temp2);
 
 /* Collinear functions */
 
@@ -135,7 +139,6 @@ extern Datum datum_npoint_round(Datum npoint, Datum size);
 
 /* Conversion functions */
 
-extern const LWLINE *route_line(int64 rid);
 extern const LWLINE *route_line_bound(int64 rid, double *bound,
   const double **fracs);
 extern void route_point_at(const POINTARRAY *pa, double length,

@@ -243,9 +243,9 @@ test_pred(Pred p, const Temporal **a1, int c1, const Temporal **a2, int c2,
   printf("    (%d pairs over %d x %d)\n", nres, c1, c2);
 
   if (res)
-    free(res);
-  for (int i = 0; i < c1; i++) free(periods1[i]);
-  for (int j = 0; j < c2; j++) free(periods2[j]);
+    meos_free(res);
+  for (int i = 0; i < c1; i++) meos_free(periods1[i]);
+  for (int j = 0; j < c2; j++) meos_free(periods2[j]);
   free(expected); free(periods1); free(periods2);
   return;
 }
@@ -272,12 +272,12 @@ main(void)
    * relationships do hold for. */
   for (int j = 0; j < SMALL2; j += 3)
   {
-    free((void *) small2[j]);
+    meos_free((void *) small2[j]);
     small2[j] = temporal_copy(small1[j % SMALL1]);
   }
   for (int j = 0; j < LARGE2; j += 3)
   {
-    free((void *) large2[j]);
+    meos_free((void *) large2[j]);
     large2[j] = temporal_copy(large1[j % LARGE1]);
   }
 
@@ -307,17 +307,17 @@ main(void)
     test_pred((Pred) p, wide1, SMALL1, poly2, SMALL2, "wide squares pairwise");
     test_pred((Pred) p, wide1, LARGE1, poly2, LARGE2, "wide squares indexed");
   }
-  for (int i = 0; i < LARGE1; i++) free((void *) wide1[i]);
+  for (int i = 0; i < LARGE1; i++) meos_free((void *) wide1[i]);
   free(wide1);
 
-  for (int i = 0; i < LARGE1; i++) free((void *) poly1[i]);
-  for (int j = 0; j < LARGE2; j++) free((void *) poly2[j]);
+  for (int i = 0; i < LARGE1; i++) meos_free((void *) poly1[i]);
+  for (int j = 0; j < LARGE2; j++) meos_free((void *) poly2[j]);
   free(poly1); free(poly2);
 
-  for (int i = 0; i < SMALL1; i++) free((void *) small1[i]);
-  for (int j = 0; j < SMALL2; j++) free((void *) small2[j]);
-  for (int i = 0; i < LARGE1; i++) free((void *) large1[i]);
-  for (int j = 0; j < LARGE2; j++) free((void *) large2[j]);
+  for (int i = 0; i < SMALL1; i++) meos_free((void *) small1[i]);
+  for (int j = 0; j < SMALL2; j++) meos_free((void *) small2[j]);
+  for (int i = 0; i < LARGE1; i++) meos_free((void *) large1[i]);
+  for (int j = 0; j < LARGE2; j++) meos_free((void *) large2[j]);
   free(small1); free(small2); free(large1); free(large2);
 
   meos_finalize();

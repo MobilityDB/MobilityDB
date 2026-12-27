@@ -220,7 +220,7 @@ main(int argc, char **argv)
           npos++;
         }
       }
-      free(cells);
+      meos_free(cells);
     }
     printf("res %d: %ld positions, %d failures\n", res, npos,
       failures - before);

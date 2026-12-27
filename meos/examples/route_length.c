@@ -166,7 +166,7 @@ int main(void)
 cleanup:
 
  /* Free memory */
-  free(rec.the_geom);
+  meos_free(rec.the_geom);
 
   /* Finalize MEOS */
   meos_finalize();

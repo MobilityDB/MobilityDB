@@ -43,8 +43,23 @@
  * the functions of this file call them. So in both, memory allocated with one
  * can be freed with the other.
  *
- * In the MEOS library, liblwgeom keeps its own allocator, and the settings that
- * last as long as the program come from malloc().
+ * In the MEOS library, memory lives until it is freed. In MobilityDB the server
+ * frees it with its memory context, often at the end of a row. Code that keeps
+ * memory for longer switches to the place where it must live, and back:
+ *
+ *   MeosMemory *previous = meos_memory_switch(memory);
+ *   ... allocate ...
+ *   meos_memory_switch(previous);
+ *
+ * A cache creates its own place with #meos_memory_create(). The state of an
+ * aggregate function lives in #meos_memory_aggregate().
+ *
+ * In the MEOS library, liblwgeom allocates with palloc(), repalloc() and pfree()
+ * (#meos_initialize), so the geometries it builds come from the same allocator.
+ * A string MEOS frees with pfree() or returns to its caller is copied with
+ * pstrdup(), never strdup(). The settings that last as long as the program, the
+ * paths of the data files, come from malloc() and go back with free(), as the
+ * tables of the C library's locale that PostgreSQL keeps do.
  */
 
 /* C */
@@ -67,6 +82,15 @@ static meos_free_fn MEOS_FREE = &free;
 /**
  * @ingroup meos_setup
  * @brief Install the memory allocator hooks used by MEOS
+ * @details A program installs its allocator before #meos_initialize and keeps
+ * it until after #meos_finalize, so that every block MEOS holds, its caches
+ * included, comes from that allocator and goes back to it, and every value MEOS
+ * returns is freed by #meos_free. A null function is the one of the C library.
+ * @param[in] malloc_fn Function allocating memory
+ * @param[in] realloc_fn Function resizing memory, which allocates for a null
+ * pointer
+ * @param[in] free_fn Function freeing memory, which does nothing for a null
+ * pointer
  */
 void
 meos_initialize_allocator(meos_malloc_fn malloc_fn, meos_realloc_fn realloc_fn,
@@ -154,8 +178,12 @@ meos_realloc(void *ptr, size_t size)
 }
 
 /**
- * @brief Free allocated memory
- * @param[in] ptr Memory. As with free(), NULL does nothing
+ * @ingroup meos_setup
+ * @brief Free memory that MEOS allocated
+ * @details A value, string or array that a MEOS function returns to its
+ * caller is freed with this function, which calls the free function of the
+ * allocator installed by #meos_initialize_allocator
+ * @param[in] ptr Memory to free, where NULL does nothing @nullable @freed
  */
 void
 meos_free(void *ptr)
@@ -166,6 +194,68 @@ meos_free(void *ptr)
   meos_free_fn free_fn = __atomic_load_n(&MEOS_FREE, __ATOMIC_ACQUIRE);
   free_fn(ptr);
   return;
+}
+
+/*****************************************************************************
+ * Where the memory lives
+ *****************************************************************************/
+
+/** @brief Global variables that keep the functions, NULL in the MEOS library */
+static meos_memory_create_fn MEOS_MEMORY_CREATE = NULL;
+static meos_memory_aggregate_fn MEOS_MEMORY_AGGREGATE = NULL;
+static meos_memory_switch_fn MEOS_MEMORY_SWITCH = NULL;
+
+/**
+ * @brief Install the functions that manage where the memory lives
+ */
+void
+meos_initialize_memory(meos_memory_create_fn create_fn,
+  meos_memory_aggregate_fn aggregate_fn, meos_memory_switch_fn switch_fn)
+{
+  __atomic_store_n(&MEOS_MEMORY_CREATE, create_fn, __ATOMIC_RELEASE);
+  __atomic_store_n(&MEOS_MEMORY_AGGREGATE, aggregate_fn, __ATOMIC_RELEASE);
+  __atomic_store_n(&MEOS_MEMORY_SWITCH, switch_fn, __ATOMIC_RELEASE);
+  return;
+}
+
+/**
+ * @brief Create a place for memory that lives as long as the session
+ * @param[in] name Name that the server shows for it, a constant string
+ * @return `NULL` in the MEOS library
+ */
+MeosMemory *
+meos_memory_create(const char *name)
+{
+  meos_memory_create_fn create_fn =
+    __atomic_load_n(&MEOS_MEMORY_CREATE, __ATOMIC_ACQUIRE);
+  return create_fn ? create_fn(name) : NULL;
+}
+
+/**
+ * @brief Return the place for the state of the aggregate function that runs
+ * @return `NULL` in the MEOS library
+ */
+MeosMemory *
+meos_memory_aggregate(void)
+{
+  meos_memory_aggregate_fn aggregate_fn =
+    __atomic_load_n(&MEOS_MEMORY_AGGREGATE, __ATOMIC_ACQUIRE);
+  return aggregate_fn ? aggregate_fn() : NULL;
+}
+
+/**
+ * @brief Allocate the memory in another place from now on
+ * @details Every way out of the calling function must switch back, or all that
+ * is allocated later lives as long
+ * @param[in] memory Place to allocate in. `NULL` changes nothing @nullable
+ * @return Place used before, to switch back to. `NULL` in the MEOS library
+ */
+MeosMemory *
+meos_memory_switch(MeosMemory *memory)
+{
+  meos_memory_switch_fn switch_fn =
+    __atomic_load_n(&MEOS_MEMORY_SWITCH, __ATOMIC_ACQUIRE);
+  return memory && switch_fn ? switch_fn(memory) : NULL;
 }
 
 /*****************************************************************************/

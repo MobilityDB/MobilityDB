@@ -58,7 +58,7 @@ assert_datestyle(const char *expected)
   size_t size_out;
   char *s = meos_get_datestyle(&size_out);
   assert(s && strcmp(s, expected) == 0);
-  free(s);
+  meos_free(s);
 }
 
 /**

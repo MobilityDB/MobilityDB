@@ -82,8 +82,8 @@ tjsonbinst_in(const char *str)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(str, NULL);
-  /* Parse the WKT into a TInstant, telling the parser this is a JSONB
-   * instant */
+  /* Do not call tjsonb_in: it reads the brace that opens a JSON object without
+   * quotes as the start of a sequence */
   return tinstant_parse(&str, T_TJSONB, true);
 }
 
@@ -93,16 +93,12 @@ tjsonbinst_in(const char *str)
  * representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 inline TSequence *
 tjsonbseq_in(const char *str, interpType interp UNUSED)
 {
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(str, NULL);
-  /* Call the superclass function */
-  Temporal *temp = temporal_parse(&str, T_TJSONB);
-  assert(temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tjsonb_in(str), TSEQUENCE);
 }
 
 /**
@@ -110,16 +106,12 @@ tjsonbseq_in(const char *str, interpType interp UNUSED)
  * @brief Return a temporal JSONB sequence set from its Well-Known Text (WKT)
  * representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tjsonbseqset_in(const char *str)
 {
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(str, NULL);
-  /* Call the superclass function */
-  Temporal *temp = temporal_parse(&str, T_TJSONB);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tjsonb_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************/

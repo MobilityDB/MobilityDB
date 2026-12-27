@@ -100,7 +100,7 @@ row(const char *reader, int form, GSERIALIZED *gs, int srid, bool geodetic)
     STBox *box = geo_to_stbox(gs);
     got_srid = geo_srid(gs);
     got_geodetic = stbox_isgeodetic(box);
-    free(box); free(gs);
+    meos_free(box); meos_free(gs);
   }
   meos_errno_reset();
   bool ok = got_srid == srid && (srid == REFUSED || got_geodetic == geodetic);
@@ -204,23 +204,23 @@ main(void)
     char *s;
     printf("%s\n", names[i]);
     s = geo_as_text(values[i], 15, &size);
-    written("  geo_as_text", s, "POINT(1 2)"); free(s);
+    written("  geo_as_text", s, "POINT(1 2)"); meos_free(s);
     s = geo_as_ewkt(values[i], 15, &size);
-    written("  geo_as_ewkt", s, "SRID=4326;POINT(1 2)"); free(s);
+    written("  geo_as_ewkt", s, "SRID=4326;POINT(1 2)"); meos_free(s);
     uint8_t *wkb = geo_as_wkb(values[i], WKB_NDR, &size);
     s = bytes_hex(wkb, size);
-    written("  geo_as_wkb", s, FORMS[HEXWKB][1]); free(s); free(wkb);
+    written("  geo_as_wkb", s, FORMS[HEXWKB][1]); free(s); meos_free(wkb);
     wkb = geo_as_ewkb(values[i], WKB_NDR, &size);
     s = bytes_hex(wkb, size);
-    written("  geo_as_ewkb", s, FORMS[HEXEWKB4326][1]); free(s); free(wkb);
+    written("  geo_as_ewkb", s, FORMS[HEXEWKB4326][1]); free(s); meos_free(wkb);
     s = geo_as_hexwkb(values[i], WKB_NDR, &size);
-    written("  geo_as_hexwkb", s, FORMS[HEXWKB][1]); free(s);
+    written("  geo_as_hexwkb", s, FORMS[HEXWKB][1]); meos_free(s);
     s = geo_as_hexewkb(values[i], WKB_NDR, &size);
-    written("  geo_as_hexewkb", s, FORMS[HEXEWKB4326][1]); free(s);
+    written("  geo_as_hexewkb", s, FORMS[HEXEWKB4326][1]); meos_free(s);
     s = geo_as_geojson(values[i], 0, 9, NULL, &size);
-    written("  geo_as_geojson", s, FORMS[GEOJSON][1]); free(s);
+    written("  geo_as_geojson", s, FORMS[GEOJSON][1]); meos_free(s);
   }
-  free(geom); free(geog);
+  meos_free(geom); meos_free(geog);
 
   printf("%d row(s) differ\n", failures);
   meos_finalize();

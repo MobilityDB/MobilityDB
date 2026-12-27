@@ -90,7 +90,7 @@ int main(void)
   printf("| Value to split |\n");
   printf("------------------\n\n");
   printf("%s\n\n", box_str);
-  free(box_str);
+  meos_free(box_str);
 
   /* Output the resulting tiles */
   printf("--------\n");
@@ -102,18 +102,18 @@ int main(void)
       stbox_out(&boxes[i], 3, &size_out) : span_out(&spans[i], 0, &size_out);
     snprintf(output_buffer, MAX_LEN_LINE - 1, "%d: %s\n", i + 1, tile_str);
     printf("%s", output_buffer);
-    free(tile_str);
+    meos_free(tile_str);
   }
 
   /* Print information about the result */
   printf("\nNumber of tiles: %d\n", count);
 
   /* Clean up allocated objects */
-  free(box); free(interv); free(sorigin);
+  meos_free(box); meos_free(interv); meos_free(sorigin);
   if (spacesplit)
-    free(boxes);
+    meos_free(boxes);
   else
-    free(spans);
+    meos_free(spans);
 
   /* Finalize MEOS */
   meos_finalize();

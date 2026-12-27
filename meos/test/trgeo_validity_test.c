@@ -119,7 +119,7 @@ int main(void)
   assert(boxes != NULL);
   assert(count == 1);
   assert(meos_errno() == 0);
-  free(boxes);
+  meos_free(boxes);
 
   /* A size that is not positive is reported rather than read as a missing
    * space dimension, and a positive size still answers */
@@ -139,7 +139,7 @@ int main(void)
   assert(boxes != NULL);
   assert(count > 0);
   assert(meos_errno() == 0);
-  free(boxes);
+  meos_free(boxes);
 
   /* The spatiotemporal boxes take both sizes, so an xsize of 0 and a missing
    * duration are refused rather than read as a missing dimension, and both
@@ -171,7 +171,7 @@ int main(void)
   assert(boxes != NULL);
   assert(count > 0);
   assert(meos_errno() == 0);
-  free(boxes);
+  meos_free(boxes);
   boxes = trgeometry_time_boxes(trgeo, duration, torigin, false, true,
     &count);
   printf("trgeometry_time_boxes(trgeo, 12 hours, ...): %s, errno %d\n",
@@ -179,9 +179,9 @@ int main(void)
   assert(boxes != NULL);
   assert(count > 0);
   assert(meos_errno() == 0);
-  free(boxes);
-  free(duration);
-  free(origin);
+  meos_free(boxes);
+  meos_free(duration);
+  meos_free(origin);
 
   /* The distance of a value in three dimensions is a case the type does not
    * yet answer: the function answers NULL with the code of a feature not
@@ -213,8 +213,8 @@ int main(void)
   assert(meos_errno() == 0);
   assert(tfloat_start_value(dist) == 0.0);
   assert(tfloat_end_value(dist) == 4.0);
-  free(dist);
-  free(step3d);
+  meos_free(dist);
+  meos_free(step3d);
   meos_errno_reset();
   GSERIALIZED *point = geom_in("Point(1 3)", -1);
   assert(point);
@@ -223,10 +223,10 @@ int main(void)
     dist ? "a value" : "NULL", meos_errno());
   assert(dist != NULL);
   assert(meos_errno() == 0);
-  free(dist);
-  free(point);
-  free(point3d);
-  free(trgeo3d);
+  meos_free(dist);
+  meos_free(point);
+  meos_free(point3d);
+  meos_free(trgeo3d);
 
   /* An empty body and a body with M are refused by the constructor of an
    * instant and by the parser, rather than read as a body */
@@ -253,12 +253,12 @@ int main(void)
     assert(val == NULL);
     assert(meos_errno() != 0);
     meos_errno_reset();
-    free(body);
+    meos_free(body);
   }
-  free(pose);
+  meos_free(pose);
 
-  free(trgeo);
-  free(tint);
+  meos_free(trgeo);
+  meos_free(tint);
 
   /* Finalize MEOS */
   meos_finalize();

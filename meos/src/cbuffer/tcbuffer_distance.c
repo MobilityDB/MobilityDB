@@ -377,17 +377,6 @@ tcbuffersegm_arc_dist_turnpts(double cx1, double cy1, double cx2, double cy2,
 }
 
 /**
- * @brief Comparator for sorting the per-segment distance turning-point
- * candidates
- */
-static int
-tcbufferdist_cand_cmp(const void *a, const void *b)
-{
-  double d = *(const double *) a - *(const double *) b;
-  return (d < 0.0) ? -1 : (d > 0.0 ? 1 : 0);
-}
-
-/**
  * @brief Return the temporal float sequence of the distances @p vals at the
  * timestamps @p ts
  * @details The instants are written in one block rather than allocated one by
@@ -510,7 +499,7 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
         tcbuffersegm_edge_dist_turnpts(sx1, sy1, sx2, sy2, sr1, sr2, e, cand,
           &nc);
     }
-    qsort(cand, nc, sizeof(double), tcbufferdist_cand_cmp);
+    qsort(cand, nc, sizeof(double), float8_qsort_cmp);
 
     /* This segment appends at most one instant per surviving candidate plus its
      * end instant */
@@ -1303,16 +1292,6 @@ tcbuffersegm_arc_within_roots(double cx1, double cy1, double cx2, double cy2,
 }
 
 /**
- * @brief Comparator for sorting the candidate crossing times
- */
-static int
-tcbuffer_double_cmp(const void *a, const void *b)
-{
-  double d = *(const double *) a - *(const double *) b;
-  return (d < 0.0) ? -1 : (d > 0.0 ? 1 : 0);
-}
-
-/**
  * @brief Set in @p c0 and @p c1 the centres of a linear moving disc segment
  * and in the candidates of a context the edges of its geometry within the
  * reach of the segment at a distance (#motion_edges_reach_box), and return
@@ -1651,7 +1630,7 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
       tcbuffersegm_edge_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, 0.0,
         cand, &nc);
   }
-  qsort(cand, nc, sizeof(double), tcbuffer_double_cmp);
+  qsort(cand, nc, sizeof(double), float8_qsort_cmp);
   int nout = 0;
   double last = -1.0;
   for (int i = 0; i < nc && nout < maxout; i++)

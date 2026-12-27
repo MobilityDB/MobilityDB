@@ -1004,6 +1004,30 @@ CREATE OPERATOR #&> (
 
 /*****************************************************************************/
 
+CREATE FUNCTION stboxBelow(stbox, tgeography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Below_stbox_tspatial'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverbelow(stbox, tgeography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbelow_stbox_tspatial'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxAbove(stbox, tgeography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Above_stbox_tspatial'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverabove(stbox, tgeography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overabove_stbox_tspatial'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxBefore(stbox, tgeography)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Before_stbox_tspatial'
@@ -1029,6 +1053,28 @@ CREATE FUNCTION stboxOverafter(stbox, tgeography)
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE OPERATOR <<| (
+  LEFTARG = stbox, RIGHTARG = tgeography,
+  PROCEDURE = stboxBelow,
+  COMMUTATOR = |>>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR &<| (
+  LEFTARG = stbox, RIGHTARG = tgeography,
+  PROCEDURE = stboxOverbelow,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR |>> (
+  LEFTARG = stbox, RIGHTARG = tgeography,
+  PROCEDURE = stboxAbove,
+  COMMUTATOR = <<|,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR |&> (
+  LEFTARG = stbox, RIGHTARG = tgeography,
+  PROCEDURE = stboxOverabove,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
 CREATE OPERATOR <<# (
   LEFTARG = stbox, RIGHTARG = tgeography,
   PROCEDURE = stboxBefore,
@@ -1054,6 +1100,30 @@ CREATE OPERATOR #&> (
 
 /*****************************************************************************/
 
+CREATE FUNCTION stboxBelow(tgeography, stbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Below_tspatial_stbox'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverbelow(tgeography, stbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbelow_tspatial_stbox'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxAbove(tgeography, stbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Above_tspatial_stbox'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverabove(tgeography, stbox)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overabove_tspatial_stbox'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxBefore(tgeography, stbox)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Before_tspatial_stbox'
@@ -1079,6 +1149,28 @@ CREATE FUNCTION stboxOverafter(tgeography, stbox)
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE OPERATOR <<| (
+  LEFTARG = tgeography, RIGHTARG = stbox,
+  PROCEDURE = stboxBelow,
+  COMMUTATOR = |>>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR &<| (
+  LEFTARG = tgeography, RIGHTARG = stbox,
+  PROCEDURE = stboxOverbelow,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR |>> (
+  LEFTARG = tgeography, RIGHTARG = stbox,
+  PROCEDURE = stboxAbove,
+  COMMUTATOR = <<|,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR |&> (
+  LEFTARG = tgeography, RIGHTARG = stbox,
+  PROCEDURE = stboxOverabove,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
 CREATE OPERATOR <<# (
   LEFTARG = tgeography, RIGHTARG = stbox,
   PROCEDURE = stboxBefore,
@@ -1104,6 +1196,30 @@ CREATE OPERATOR #&> (
 
 /*****************************************************************************/
 
+CREATE FUNCTION stboxBelow(tgeography, tgeography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Below_tspatial_tspatial'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverbelow(tgeography, tgeography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overbelow_tspatial_tspatial'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxAbove(tgeography, tgeography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Above_tspatial_tspatial'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION stboxOverabove(tgeography, tgeography)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Overabove_tspatial_tspatial'
+  SUPPORT tspatial_supportfn
+  COST 5
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxBefore(tgeography, tgeography)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Before_tspatial_tspatial'
@@ -1129,6 +1245,28 @@ CREATE FUNCTION stboxOverafter(tgeography, tgeography)
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE OPERATOR <<| (
+  LEFTARG = tgeography, RIGHTARG = tgeography,
+  PROCEDURE = stboxBelow,
+  COMMUTATOR = |>>,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR &<| (
+  LEFTARG = tgeography, RIGHTARG = tgeography,
+  PROCEDURE = stboxOverbelow,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR |>> (
+  LEFTARG = tgeography, RIGHTARG = tgeography,
+  PROCEDURE = stboxAbove,
+  COMMUTATOR = <<|,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
+CREATE OPERATOR |&> (
+  LEFTARG = tgeography, RIGHTARG = tgeography,
+  PROCEDURE = stboxOverabove,
+  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
+);
 CREATE OPERATOR <<# (
   LEFTARG = tgeography, RIGHTARG = tgeography,
   PROCEDURE = stboxBefore,

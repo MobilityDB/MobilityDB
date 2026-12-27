@@ -49,5 +49,6 @@ typedef void  (*meos_free_fn)(void *ptr);
 
 extern void meos_initialize_allocator(meos_malloc_fn malloc_fn,
   meos_realloc_fn realloc_fn, meos_free_fn free_fn);
+extern void meos_free(void *ptr);
 
 #endif /* __MEOS_ALLOC_H__ */

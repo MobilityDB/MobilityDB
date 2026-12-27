@@ -84,7 +84,7 @@ buffer_covers(const char *label, const char *wkt, const char *cover)
   printf("  it covers %s: %d\n", cover == wkt ? "the polygon" : "the hole",
     covers);
   assert(covers);
-  free(geo); free(cov); free(buf);
+  meos_free(geo); meos_free(cov); meos_free(buf);
 }
 
 /* The buffer of @p wkt by 1, as #buffer_covers takes it, asserted to be
@@ -105,7 +105,7 @@ buffer_box_holds(const char *label, const char *wkt)
   bool holds = contains_stbox_stbox(bbox, box);
   printf("  its box holds that of the polygon: %d\n", holds);
   assert(holds);
-  free(geo); free(buf); free(box); free(bbox);
+  meos_free(geo); meos_free(buf); meos_free(box); meos_free(bbox);
 }
 
 /* The buffer of @p wkt by 1, as #buffer_covers takes it, asserted to have
@@ -123,7 +123,7 @@ buffer_area_is(const char *label, const char *wkt, double area)
   printf("area of geom_buffer(%s): %.15g, closed form %.15g\n", label, got,
     area);
   assert(fabs(got - area) <= 1e-12 * area);
-  free(geo); free(buf);
+  meos_free(geo); meos_free(buf);
 }
 
 /** Seconds of processor time within which #buffer_returns asks a buffer to
@@ -155,9 +155,9 @@ buffer_returns(const char *label, const char *wkt, double dist)
   printf("geom_buffer(%s): returned in %s %g s\n", label,
     secs < return_secs ? "under" : "not under", return_secs);
   assert(secs < return_secs);
-  free(geo);
+  meos_free(geo);
   if (buf)
-    free(buf);
+    meos_free(buf);
 }
 
 /* The buffer of @p wkt by @p dist, as #buffer_box_holds takes it, asserted
@@ -178,7 +178,7 @@ buffer_holds_start(const char *label, const char *wkt, const char *start,
   bool holds = geom_contains(buf, pt);
   printf("  it contains the start of the line: %d\n", holds);
   assert(holds);
-  free(geo); free(pt); free(buf);
+  meos_free(geo); meos_free(pt); meos_free(buf);
 }
 
 int

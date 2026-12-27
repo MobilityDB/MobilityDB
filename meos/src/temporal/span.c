@@ -365,7 +365,7 @@ spanarr_normalize(Span *spans, int count, bool order, int *newcount)
   for (int i = 1; i < count; i++)
   {
     Span *next = &spans[i];
-    if (ovadj_span_span(current, next))
+    if (span_contiguous(current, next))
       /* Compute the union of the spans */
       span_expand(next, current);
     else

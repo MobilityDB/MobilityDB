@@ -117,14 +117,6 @@ SELECT '#>>', 'th3index', 'th3index', COUNT(*) FROM tbl_th3index t1, tbl_th3inde
 INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
 SELECT '#&>', 'th3index', 'th3index', COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp #&> t2.temp;
 INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '<<', 'stbox', 'th3index', COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b << temp;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '&<', 'stbox', 'th3index', COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b &< temp;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '>>', 'stbox', 'th3index', COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b >> temp;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '&>', 'stbox', 'th3index', COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b &> temp;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
 SELECT '<<|', 'stbox', 'th3index', COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b <<| temp;
 INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
 SELECT '&<|', 'stbox', 'th3index', COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b &<| temp;
@@ -133,14 +125,6 @@ SELECT '|>>', 'stbox', 'th3index', COUNT(*) FROM tbl_geodstbox, tbl_th3index WHE
 INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
 SELECT '|&>', 'stbox', 'th3index', COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b |&> temp;
 INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '<<', 'th3index', 'stbox', COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp << b;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '&<', 'th3index', 'stbox', COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp &< b;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '>>', 'th3index', 'stbox', COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp >> b;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '&>', 'th3index', 'stbox', COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp &> b;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
 SELECT '<<|', 'th3index', 'stbox', COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp <<| b;
 INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
 SELECT '&<|', 'th3index', 'stbox', COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp &<| b;
@@ -148,14 +132,6 @@ INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
 SELECT '|>>', 'th3index', 'stbox', COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp |>> b;
 INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
 SELECT '|&>', 'th3index', 'stbox', COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp |&> b;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '<<', 'th3index', 'th3index', COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp << t2.temp;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '&<', 'th3index', 'th3index', COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp &< t2.temp;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '>>', 'th3index', 'th3index', COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp >> t2.temp;
-INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
-SELECT '&>', 'th3index', 'th3index', COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp &> t2.temp;
 INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
 SELECT '<<|', 'th3index', 'th3index', COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp <<| t2.temp;
 INSERT INTO test_th3index_ops(op, leftarg, rightarg, no_idx)
@@ -308,18 +284,6 @@ UPDATE test_th3index_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp #&> t2.temp )
 WHERE op = '#&>' AND leftarg = 'th3index' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b << temp )
-WHERE op = '<<' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b &< temp )
-WHERE op = '&<' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b >> temp )
-WHERE op = '>>' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b &> temp )
-WHERE op = '&>' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b <<| temp )
 WHERE op = '<<|' AND leftarg = 'stbox' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
@@ -332,18 +296,6 @@ UPDATE test_th3index_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b |&> temp )
 WHERE op = '|&>' AND leftarg = 'stbox' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp << b )
-WHERE op = '<<' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp &< b )
-WHERE op = '&<' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp >> b )
-WHERE op = '>>' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp &> b )
-WHERE op = '&>' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp <<| b )
 WHERE op = '<<|' AND leftarg = 'th3index' AND rightarg = 'stbox';
 UPDATE test_th3index_ops
@@ -355,18 +307,6 @@ WHERE op = '|>>' AND leftarg = 'th3index' AND rightarg = 'stbox';
 UPDATE test_th3index_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp |&> b )
 WHERE op = '|&>' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp << t2.temp )
-WHERE op = '<<' AND leftarg = 'th3index' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp &< t2.temp )
-WHERE op = '&<' AND leftarg = 'th3index' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp >> t2.temp )
-WHERE op = '>>' AND leftarg = 'th3index' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp &> t2.temp )
-WHERE op = '&>' AND leftarg = 'th3index' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
 SET rtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp <<| t2.temp )
 WHERE op = '<<|' AND leftarg = 'th3index' AND rightarg = 'th3index';
@@ -524,18 +464,6 @@ UPDATE test_th3index_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp #&> t2.temp )
 WHERE op = '#&>' AND leftarg = 'th3index' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b << temp )
-WHERE op = '<<' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b &< temp )
-WHERE op = '&<' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b >> temp )
-WHERE op = '>>' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b &> temp )
-WHERE op = '&>' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b <<| temp )
 WHERE op = '<<|' AND leftarg = 'stbox' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
@@ -548,18 +476,6 @@ UPDATE test_th3index_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b |&> temp )
 WHERE op = '|&>' AND leftarg = 'stbox' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp << b )
-WHERE op = '<<' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp &< b )
-WHERE op = '&<' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp >> b )
-WHERE op = '>>' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp &> b )
-WHERE op = '&>' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp <<| b )
 WHERE op = '<<|' AND leftarg = 'th3index' AND rightarg = 'stbox';
 UPDATE test_th3index_ops
@@ -571,18 +487,6 @@ WHERE op = '|>>' AND leftarg = 'th3index' AND rightarg = 'stbox';
 UPDATE test_th3index_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp |&> b )
 WHERE op = '|&>' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp << t2.temp )
-WHERE op = '<<' AND leftarg = 'th3index' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp &< t2.temp )
-WHERE op = '&<' AND leftarg = 'th3index' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp >> t2.temp )
-WHERE op = '>>' AND leftarg = 'th3index' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp &> t2.temp )
-WHERE op = '&>' AND leftarg = 'th3index' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
 SET quadtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp <<| t2.temp )
 WHERE op = '<<|' AND leftarg = 'th3index' AND rightarg = 'th3index';
@@ -740,18 +644,6 @@ UPDATE test_th3index_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp #&> t2.temp )
 WHERE op = '#&>' AND leftarg = 'th3index' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b << temp )
-WHERE op = '<<' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b &< temp )
-WHERE op = '&<' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b >> temp )
-WHERE op = '>>' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b &> temp )
-WHERE op = '&>' AND leftarg = 'stbox' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b <<| temp )
 WHERE op = '<<|' AND leftarg = 'stbox' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
@@ -764,18 +656,6 @@ UPDATE test_th3index_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_geodstbox, tbl_th3index WHERE b |&> temp )
 WHERE op = '|&>' AND leftarg = 'stbox' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp << b )
-WHERE op = '<<' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp &< b )
-WHERE op = '&<' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp >> b )
-WHERE op = '>>' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp &> b )
-WHERE op = '&>' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp <<| b )
 WHERE op = '<<|' AND leftarg = 'th3index' AND rightarg = 'stbox';
 UPDATE test_th3index_ops
@@ -787,18 +667,6 @@ WHERE op = '|>>' AND leftarg = 'th3index' AND rightarg = 'stbox';
 UPDATE test_th3index_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index, tbl_geodstbox WHERE temp |&> b )
 WHERE op = '|&>' AND leftarg = 'th3index' AND rightarg = 'stbox';
-UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp << t2.temp )
-WHERE op = '<<' AND leftarg = 'th3index' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp &< t2.temp )
-WHERE op = '&<' AND leftarg = 'th3index' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp >> t2.temp )
-WHERE op = '>>' AND leftarg = 'th3index' AND rightarg = 'th3index';
-UPDATE test_th3index_ops
-SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp &> t2.temp )
-WHERE op = '&>' AND leftarg = 'th3index' AND rightarg = 'th3index';
 UPDATE test_th3index_ops
 SET kdtree_idx = ( SELECT COUNT(*) FROM tbl_th3index t1, tbl_th3index t2 WHERE t1.temp <<| t2.temp )
 WHERE op = '<<|' AND leftarg = 'th3index' AND rightarg = 'th3index';

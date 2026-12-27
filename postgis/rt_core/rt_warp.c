@@ -100,6 +100,20 @@ _rti_warp_arg_init() {
 	return arg;
 }
 
+/* MEOS: Number of pixels of the given scale that cover an extent, rounded up
+ * so that the pixels at its edge are kept. A number that is whole except for the
+ * rounding of doubles is kept as it is. PostGIS does this since version 3.6.5.
+ * Older versions round to the nearest number, which can cut off the edge. */
+static int
+_rti_warp_ceil_dimension(double extent_size, double scale)
+{
+	double pixels = fabs(extent_size) / scale;
+	double rounded = floor(pixels + 0.5);
+	if (FLT_EQ(pixels, rounded))
+		return (int) fmax(rounded, 1);
+	return (int) fmax(ceil(pixels), 1);
+}
+
 static void
 _rti_warp_arg_destroy(_rti_warp_arg arg) {
 	int i = 0;
@@ -194,6 +208,7 @@ rt_raster rt_raster_gdal_warp(
 	rt_pixtype pt = PT_END;
 	GDALDataType gdal_pt = GDT_Unknown;
 	double nodata = 0.0;
+	int nodata_count = 0; /* MEOS */
 
 	double _gt[6] = {0};
 	double dst_extent[4];
@@ -514,9 +529,9 @@ rt_raster rt_raster_gdal_warp(
 
 	/* dimensions not defined, compute */
 	if (!_dim[0])
-		_dim[0] = (int) fmax((fabs(extent.MaxX - extent.MinX) + (_scale[0] / 2.)) / _scale[0], 1);
+		_dim[0] = _rti_warp_ceil_dimension(extent.MaxX - extent.MinX, _scale[0]); /* MEOS */
 	if (!_dim[1])
-		_dim[1] = (int) fmax((fabs(extent.MaxY - extent.MinY) + (_scale[1] / 2.)) / _scale[1], 1);
+		_dim[1] = _rti_warp_ceil_dimension(extent.MaxY - extent.MinY, _scale[1]); /* MEOS */
 
 	/* temporary raster */
 	rast = rt_raster_new(_dim[0], _dim[1]);
@@ -831,6 +846,7 @@ rt_raster rt_raster_gdal_warp(
 
 		/* set nodata */
 		if (rt_band_get_hasnodata_flag(rtband) != FALSE) {
+			nodata_count++; /* MEOS */
 			rt_band_get_nodata(rtband, &nodata);
 			if (GDALSetRasterNoDataValue(band, nodata) != CE_None)
 				rtwarn("rt_raster_gdal_warp: Could not set nodata value for band %d", i);
@@ -901,8 +917,14 @@ rt_raster rt_raster_gdal_warp(
 	* because that makes sense (any warped raster is likely to have
 	* empty corners on output, and those corners need to be filled with
 	* some kind of NODATA value).
+	*
+	* MEOS: Do this only if the bands have a nodata value, as PostGIS does since
+	* version 3.6.5. Without the mapping, the empty corners are 0. With it, they
+	* are -123456.789 in a band without a nodata value, where nothing marks them
+	* as missing. The bands have either all a nodata value or none
+	* (raster_warp() in raster_rtcore.c).
 	*/
-	{
+	if (nodata_count > 0) {
 		RASTER_DEBUG(3, "Setting nodata mapping");
 		arg->wopts->padfSrcNoDataReal = (double *) CPLMalloc(numBands * sizeof(double));
 		arg->wopts->padfDstNoDataReal = (double *) CPLMalloc(numBands * sizeof(double));

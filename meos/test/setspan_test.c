@@ -264,151 +264,151 @@ int main(void)
   bset_result = bigintset_in(bset1_in);
   char_result = set_out(bset_result, 0, &size_out);
   printf("bigintset_in(%s): %s\n", bset1_in, char_result);
-  free(bset_result); free(char_result);
+  meos_free(bset_result); meos_free(char_result);
 
   /* char *set_out(const Set *set, 0, size_t *size_out); */
   char_result = set_out(bset1, 0, &size_out);
   printf("set_out(%s): %s\n", bset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Span *bigintspan_in(const char *str); */
   bspan_result = bigintspan_in(bspan1_in);
   char_result = span_out(bspan_result, 0, &size_out);
   printf("bigintspan_in(%s): %s\n", bspan1_in, char_result);
-  free(bspan_result); free(char_result);
+  meos_free(bspan_result); meos_free(char_result);
 
   /* char *span_out(const Span *s, 0, size_t *size_out); */
   char_result = span_out(bspan1, 0, &size_out);
   printf("span_out(%s): %s\n", bspan1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* SpanSet *bigintspanset_in(const char *str); */
   bspanset_result = bigintspanset_in(bspanset1_in);
   char_result = spanset_out(bspanset_result, 0, &size_out);
   printf("bigintspanset_in(%s): %s\n", bspanset1_in, char_result);
-  free(bspanset_result); free(char_result);
+  meos_free(bspanset_result); meos_free(char_result);
 
   /* char *spanset_out(const SpanSet *ss, 0, size_t *size_out); */
   char_result = spanset_out(bspanset1, 0, &size_out);
   printf("spanset_out(%s): %s\n", bspanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Set *dateset_in(const char *str); */
   dset_result = dateset_in(dset1_in);
   char_result = set_out(dset_result, 0, &size_out);
   printf("dateset_in(%s): %s\n", dset1_in, char_result);
-  free(dset_result); free(char_result);
+  meos_free(dset_result); meos_free(char_result);
 
   /* char *set_out(const Set *s, 0, size_t *size_out); */
   char_result = set_out(dset1, 0, &size_out);
   printf("set_out(%s): %s\n", dset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Span *datespan_in(const char *str); */
   dspan_result = datespan_in(dspan1_in);
   char_result = span_out(dspan_result, 0, &size_out);
   printf("datespan_in(%s): %s\n", dspan1_in, char_result);
-  free(dspan_result); free(char_result);
+  meos_free(dspan_result); meos_free(char_result);
 
   /* char *span_out(const Span *s, 0, size_t *size_out); */
   char_result = span_out(dspan1, 0, &size_out);
   printf("span_out(%s): %s\n", dspan1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* SpanSet *datespanset_in(const char *str); */
   dspanset_result = datespanset_in(dspanset1_in);
   char_result = spanset_out(dspanset_result, 0, &size_out);
   printf("datespanset_in(%s): %s\n", dspanset1_in, char_result);
-  free(dspanset_result); free(char_result);
+  meos_free(dspanset_result); meos_free(char_result);
 
   /* char *spanset_out(const SpanSet *ss, 0, size_t *size_out); */
   char_result = spanset_out(dspanset1, 0, &size_out);
   printf("spanset_out(%s): %s\n", dspanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Set *floatset_in(const char *str); */
   fset_result = floatset_in(fset1_in);
   char_result = set_out(fset_result, 6, &size_out);
   printf("floatset_in(%s): %s\n", fset1_in, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* char *set_out(const Set *set, int maxdd, size_t *size_out); */
   char_result = set_out(fset1, 6, &size_out);
   printf("set_out(%s, 6): %s\n", fset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Span *floatspan_in(const char *str); */
   fspan_result = floatspan_in(fspan1_in);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("floatspan_in(%s): %s\n", fspan1_in, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* char *span_out(const Span *s, int maxdd, size_t *size_out); */
   char_result = span_out(fspan1, 6, &size_out);
   printf("span_out(%s, 6): %s\n", fspan1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* SpanSet *floatspanset_in(const char *str); */
   fspanset_result = floatspanset_in(fspanset1_in);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("floatspanset_in(%s): %s\n", fspanset1_in, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* char *spanset_out(ispanset1, int maxdd, size_t *size_out); */
   char_result = spanset_out(fspanset1, 6, &size_out);
   printf("spanset_out(%s, 6): %s\n", fspanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Set *intset_in(const char *str); */
   iset_result = intset_in(iset1_in);
   char_result = set_out(iset_result, 0, &size_out);
   printf("intset_in(%s): %s\n", iset1_in, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* char *set_out(const Set *set, 0, size_t *size_out); */
   char_result = set_out(iset1, 0, &size_out);
   printf("set_out(%s): %s\n", iset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Span *intspan_in(const char *str); */
   ispan_result = intspan_in(ispan1_in);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("intspan_in(%s): %s\n", ispan1_in, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* char *span_out(const Span *s, 0, size_t *size_out); */
   char_result = span_out(ispan1, 0, &size_out);
   printf("span_out(%s): %s\n", ispan1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* SpanSet *intspanset_in(const char *str); */
   ispanset_result = intspanset_in(ispanset1_in);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("intspanset_in(%s): %s\n", ispanset1_in, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* char *spanset_out(const SpanSet *ss, 0, size_t *size_out); */
   char_result = spanset_out(ispanset1, 0, &size_out);
   printf("spanset_out(%s): %s\n", ispanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* char *set_as_hexwkb(const Set *s, uint8 variant, size_t *size_out); */
   char_result = set_as_hexwkb(iset1, 1, &size);
   printf("set_as_hexwkb(%s, 1, &size): %s\n", iset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* uint8 *set_as_wkb(const Set *s, uint8 variant, size_t *size_out); */
   binchar_result = set_as_wkb(iset1, 1, &size);
   printf("set_as_wkb(%s, 1, %ld): ", iset1_out, size);
   fwrite(binchar_result, size, 1, stdout);
   printf("\n");
-  free(binchar_result);
+  meos_free(binchar_result);
 
   /* Set *set_from_hexwkb(const char *hexwkb); */
   iset_result = set_from_hexwkb(iset1_hexwkb);
   char_result = set_out(iset_result, 0, &size_out);
   printf("set_from_hexwkb(%s): %s\n", iset1_hexwkb, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* Set *set_from_wkb(const uint8 *wkb, size_t size); */
   iset_result = set_from_wkb(iset1_wkb, iset1_wkb_size);
@@ -416,25 +416,25 @@ int main(void)
   printf("set_from_wkb(");
   fwrite(iset1_wkb, iset1_wkb_size, 1, stdout);
   printf("): %s\n", char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* char *span_as_hexwkb(const Span *s, uint8 variant, size_t *size_out); */
   char_result = span_as_hexwkb(ispan1, 1, &size);
   printf("span_as_hexwkb(%s 1, &size): %s\n", ispan1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* uint8 *span_as_wkb(const Span *s, uint8 variant, size_t *size_out); */
   binchar_result = span_as_wkb(ispan1, 1, &size);
   printf("span_as_wkb(%s, 1, %ld): ", ispan1_out, size);
   fwrite(binchar_result, size, 1, stdout);
   printf("\n");
-  free(binchar_result);
+  meos_free(binchar_result);
 
   /* Span *span_from_hexwkb(const char *hexwkb); */
   ispan_result = span_from_hexwkb(ispan1_hexwkb);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("span_from_hexwkb(%s): %s\n", ispan1_hexwkb, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Span *span_from_wkb(const uint8 *wkb, size_t size); */
   ispan_result = span_from_wkb(ispan1_wkb, ispan1_wkb_size);
@@ -442,13 +442,13 @@ int main(void)
   printf("span_from_wkb(");
   fwrite(ispan1_wkb, ispan1_wkb_size, 1, stdout);
   printf("): %s\n", char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* char *spanset_as_hexwkb(const SpanSet *ss, uint8_t variant,
     size_t *size_out); */
   char_result = spanset_as_hexwkb(ispanset1, 1, &size);
   printf("spanset_as_hexwkb(%s, 1, &size): %s\n", ispanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* uint8_t *spanset_as_wkb(const SpanSet *ss, uint8_t variant,
     size_t *size_out); */
@@ -456,13 +456,13 @@ int main(void)
   printf("spanset_as_wkb(%s, 1, %ld): ", ispanset1_out, size);
   fwrite(binchar_result, size, 1, stdout);
   printf("\n");
-  free(binchar_result);
+  meos_free(binchar_result);
 
   /* SpanSet *spanset_from_hexwkb(const char *hexwkb); */
   ispanset_result = spanset_from_hexwkb(ispanset1_hexwkb);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("spanset_from_hexwkb(%s): %s\n", ispanset1_hexwkb, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* SpanSet *spanset_from_wkb(const uint8 *wkb, size_t size); */
   ispanset_result = spanset_from_wkb(ispanset1_wkb, ispanset1_wkb_size);
@@ -470,51 +470,51 @@ int main(void)
   printf("spanset_from_wkb(");
   fwrite(ispanset1_wkb, ispanset1_wkb_size, 1, stdout);
   printf("): %s\n", char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* Set *textset_in(const char *str); */
   textset_result = textset_in(textset1_in);
   char_result = set_out(textset_result, 0, &size_out);
   printf("textset_in(%s): %s\n", textset1_in, char_result);
-  free(textset_result); free(char_result);
+  meos_free(textset_result); meos_free(char_result);
 
   /* char *set_out(const Set *set, 0, size_t *size_out); */
   char_result = set_out(textset1, 0, &size_out);
   printf("set_out(%s): %s\n", textset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Set *tstzset_in(const char *str); */
   tstzset_result = tstzset_in(tstzset1_in);
   char_result = set_out(tstzset_result, 0, &size_out);
   printf("tstzset_in(%s): %s\n", tstzset1_in, char_result);
-  free(tstzset_result); free(char_result);
+  meos_free(tstzset_result); meos_free(char_result);
 
   /* char *set_out(const Set *set, 0, size_t *size_out); */
   char_result = set_out(tstzset1, 0, &size_out);
   printf("set_out(%s): %s\n", tstzset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Span *tstzspan_in(const char *str); */
   tstzspan_result = tstzspan_in(tstzspan1_in);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tstzspan_in(%s): %s\n", tstzspan1_in, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /* char *span_out(const Span *s, 0, size_t *size_out); */
   char_result = span_out(tstzspan1, 0, &size_out);
   printf("span_out(%s): %s\n", tstzspan1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* SpanSet *tstzspanset_in(const char *str); */
   tstzspanset_result = tstzspanset_in(tstzspanset1_in);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("tstzspanset_in(%s): %s\n", tstzspanset1_in, char_result);
-  free(tstzspanset_result); free(char_result);
+  meos_free(tstzspanset_result); meos_free(char_result);
 
   /* char *spanset_out(const SpanSet *ss, 0, size_t *size_out); */
   char_result = spanset_out(tstzspanset1, 0, &size_out);
   printf("spanset_out(%s): %s\n", tstzspanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /*****************************************************************************
    * Constructor functions for set and span types
@@ -528,13 +528,13 @@ int main(void)
   bset_result = bigintset_make(bigintarray, 2);
   char_result = set_out(bset_result, 0, &size_out);
   printf("bigintset_make({%" PRId64 ", %" PRId64 "} 2): %s\n", int64_in1, int64_in2, char_result);
-  free(bset_result); free(char_result);
+  meos_free(bset_result); meos_free(char_result);
 
   /* Span *bigintspan_make(int64 lower, int64 upper, bool lower_inc, bool upper_inc); */
   bspan_result = bigintspan_make(int64_in1, int64_in2, true, false);
   char_result = span_out(bspan_result, 0, &size_out);
   printf("bigintspan_make(%" PRId64 ", %" PRId64 ", true, false): %s\n", int64_in1, int64_in2, char_result);
-  free(bspan_result); free(char_result);
+  meos_free(bspan_result); meos_free(char_result);
 
   /* Set *dateset_make(const DateADT *values, int count); */
   DateADT datearray[2];
@@ -543,13 +543,13 @@ int main(void)
   dset_result = dateset_make(datearray, 2);
   char_result = set_out(dset_result, 0, &size_out);
   printf("dateset_make({%s, %s}, 2): %s\n", date1_out, date2_out, char_result);
-  free(dset_result); free(char_result);
+  meos_free(dset_result); meos_free(char_result);
 
   /* Span *datespan_make(DateADT lower, DateADT upper, bool lower_inc, bool upper_inc); */
   dspan_result = datespan_make(date1, date2, true, false);
   char_result = span_out(dspan_result, 0, &size_out);
   printf("datespan_make(%s, %s): %s\n", date1_out, date2_out, char_result);
-  free(dspan_result); free(char_result);
+  meos_free(dspan_result); meos_free(char_result);
 
   /* Set *floatset_make(const double *values, int count); */
   double floatarray[2];
@@ -558,13 +558,13 @@ int main(void)
   fset_result = floatset_make(floatarray, 2);
   char_result = set_out(fset_result, 6, &size_out);
   printf("floatset_make({%lf, %lf}): %s\n", float8_in1, float8_in2, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* Span *floatspan_make(double lower, double upper, bool lower_inc, bool upper_inc); */
   fspan_result = floatspan_make(float8_in1, float8_in2, true, false);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("floatspan_make(%lf, %lf, true, false): %s\n", float8_in1, float8_in2, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* Set *intset_make(const int32 *values, int count); */
   int intarray[2];
@@ -573,31 +573,31 @@ int main(void)
   iset_result = intset_make(intarray, 2);
   char_result = set_out(iset_result, 0, &size_out);
   printf("intset_make({%d, %d}): %s\n", int32_in1, int32_in2, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* Span *intspan_make(int32 lower, int32 upper, bool lower_inc, bool upper_inc); */
   ispan_result = intspan_make(int32_in1, int32_in2, true, false);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("intspan_make(%d, %d, true, false): %s\n", int32_in1, int32_in1, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Set *set_copy(const Set *s); */
   iset_result = set_copy(iset1);
   char_result = set_out(iset_result, 0, &size_out);
   printf("set_copy(%s): %s\n", iset1_out, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* Span *span_copy(const Span *s); */
   ispan_result = span_copy(ispan1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("span_copy(%s): %s\n", ispan1_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* SpanSet *spanset_copy(const SpanSet *ss); */
   ispanset_result = spanset_copy(ispanset1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("spanset_copy(%s): %s\n", ispanset1_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* SpanSet *spanset_make(Span *spans, int count); */
   /* The spans of a span set are disjoint, so the second one starts after
@@ -610,8 +610,8 @@ int main(void)
   ispanset_result = spanset_make(ispanarray, 2);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("spanset_make({%s, %s}): %s\n", ispan1_out, ispan_after_out, char_result);
-  free(ispanset_result); free(char_result);
-  free(ispan_after); free(ispan_after_out);
+  meos_free(ispanset_result); meos_free(char_result);
+  meos_free(ispan_after); meos_free(ispan_after_out);
 
   /* Set *textset_make(text **values, int count); */
   text *textarray[2];
@@ -620,7 +620,7 @@ int main(void)
   textset_result = textset_make(textarray, 2);
   char_result = set_out(textset_result, 0, &size_out);
   printf("textset_make({%s, %s}): %s\n", text1_out, text2_out, char_result);
-  free(textset_result); free(char_result);
+  meos_free(textset_result); meos_free(char_result);
 
   /* Set *tstzset_make(const TimestampTz *values, int count); */
   TimestampTz tstzarray[2];
@@ -629,13 +629,13 @@ int main(void)
   tstzset_result = tstzset_make(tstzarray, 2);
   char_result = set_out(tstzset_result, 0, &size_out);
 printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
-  free(tstzset_result); free(char_result);
+  meos_free(tstzset_result); meos_free(char_result);
 
   /* Span *tstzspan_make(TimestampTz lower, TimestampTz upper, bool lower_inc, bool upper_inc); */
   tstzspan_result = tstzspan_make(tstz1, tstz2, true, false);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tstzspan_make(%s, %s, true, false): %s\n", tstz1_out, tstz2_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /*****************************************************************************
    * Conversion functions for set and span types
@@ -646,187 +646,187 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bset_result = bigint_to_set(int64_in1);
   char_result = set_out(bset_result, 0, &size_out);
   printf("bigint_to_set(%" PRId64 "): %s\n", int64_in1, char_result);
-  free(bset_result); free(char_result);
+  meos_free(bset_result); meos_free(char_result);
 
   /* Span *bigint_to_span(int64 i); */
   bspan_result = bigint_to_span(int64_in1);
   char_result = span_out(bspan_result, 0, &size_out);
   printf("bigint_to_span(%" PRId64 "): %s\n", int64_in1, char_result);
-  free(bspan_result); free(char_result);
+  meos_free(bspan_result); meos_free(char_result);
 
   /* SpanSet *bigint_to_spanset(int64 i); */
   bspanset_result = bigint_to_spanset(int64_in1);
   char_result = spanset_out(bspanset_result, 0, &size_out);
   printf("bigint_to_spanset(%" PRId64 "): %s\n", int64_in1, char_result);
-  free(bspanset_result); free(char_result);
+  meos_free(bspanset_result); meos_free(char_result);
 
   /* Set *date_to_set(DateADT d); */
   dset_result = date_to_set(date1);
   char_result = set_out(dset_result, 0, &size_out);
   printf("date_to_set(%s): %s\n", date1_out, char_result);
-  free(dset_result); free(char_result);
+  meos_free(dset_result); meos_free(char_result);
 
   /* Span *date_to_span(DateADT d); */
   dspan_result = date_to_span(date1);
   char_result = span_out(dspan_result, 0, &size_out);
   printf("date_to_span(%s): %s\n", date1_out, char_result);
-  free(dspan_result); free(char_result);
+  meos_free(dspan_result); meos_free(char_result);
 
   /* SpanSet *date_to_spanset(DateADT d); */
   dspanset_result = date_to_spanset(date1);
   char_result = spanset_out(dspanset_result, 0, &size_out);
   printf("date_to_spanset(%s): %s\n", date1_out, char_result);
-  free(dspanset_result); free(char_result);
+  meos_free(dspanset_result); meos_free(char_result);
 
   /* Set *dateset_to_tstzset(const Set *s); */
   tstzset_result = dateset_to_tstzset(dset1);
   char_result = set_out(tstzset_result, 0, &size_out);
   printf("dateset_to_tstzset(%s): %s\n", dset1_out, char_result);
-  free(tstzset_result); free(char_result);
+  meos_free(tstzset_result); meos_free(char_result);
 
   /* Span *datespan_to_tstzspan(const Span *s); */
   tstzspan_result = datespan_to_tstzspan(dspan1);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("datespan_to_tstzspan(%s): %s\n", dspan1_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /* SpanSet *datespanset_to_tstzspanset(const SpanSet *ss); */
   tstzspanset_result = datespanset_to_tstzspanset(dspanset1);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("datespanset_to_tstzspanset(%s): %s\n", dspanset1_out, char_result);
-  free(tstzspanset_result); free(char_result);
+  meos_free(tstzspanset_result); meos_free(char_result);
 
   /* Set *float_to_set(double d); */
   fset_result = float_to_set(float8_in1);
   char_result = set_out(fset_result, 6, &size_out);
   printf("float_to_set(%lf, 6): %s\n", float8_in1, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* Span *float_to_span(double d); */
   fspan_result = float_to_span(float8_in1);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("float_to_span(%lf, 6): %s\n", float8_in1, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* SpanSet *float_to_spanset(double d); */
   fspanset_result = float_to_spanset(float8_in1);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("float_to_spanset(%lf, 6): %s\n", float8_in1, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* Set *floatset_to_intset(const Set *s); */
   iset_result = floatset_to_intset(fset1);
   char_result = set_out(iset_result, 0, &size_out);
   printf("floatset_to_intset(%s): %s\n", fset1_out, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* Span *floatspan_to_intspan(const Span *s); */
   ispan_result = floatspan_to_intspan(fspan1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("floatspan_to_intspan(%s): %s\n", ispan1_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* SpanSet *floatspanset_to_intspanset(const SpanSet *ss); */
   ispanset_result = floatspanset_to_intspanset(fspanset1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("floatspanset_to_intspanset(%s): %s\n", fspanset1_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* Set *int_to_set(int32 i); */
   iset_result = int_to_set(int32_in1);
   char_result = set_out(iset_result, 0, &size_out);
   printf("int_to_set(%d): %s\n", int32_in1, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* Span *int_to_span(int32 i); */
   ispan_result = int_to_span(int32_in1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("int_to_span(%d): %s\n", int32_in1, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* SpanSet *int_to_spanset(int32 i); */
   ispanset_result = int_to_spanset(int32_in1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("int_to_spanset(%d): %s\n", int32_in1, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* Set *intset_to_floatset(const Set *s); */
   fset_result = intset_to_floatset(iset1);
   char_result = set_out(fset_result, 6, &size_out);
   printf("intset_to_floatset(%s, 6): %s\n", iset1_out, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* Span *intspan_to_floatspan(const Span *s); */
   fspan_result = intspan_to_floatspan(ispan1);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("intspan_to_floatspan(%s, 6): %s\n", ispan1_out, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* SpanSet *intspanset_to_floatspanset(const SpanSet *ss); */
   fspanset_result = intspanset_to_floatspanset(ispanset1);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("intspanset_to_floatspanset(%s): %s\n", ispanset1_out, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* Span *set_to_span(const Set *s); */
   ispan_result = set_to_span(iset1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("set_to_span(%s): %s\n", iset1_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* SpanSet *set_to_spanset(const Set *s); */
   ispanset_result = set_to_spanset(iset1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("set_to_spanset(%s): %s\n", iset1_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* SpanSet *span_to_spanset(const Span *s); */
   ispanset_result = span_to_spanset(ispan1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("span_to_spanset(%s): %s\n", ispan1_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* Set *text_to_set(const text *txt); */
   textset_result = text_to_set(text1);
   char_result = set_out(textset_result, 0, &size_out);
   printf("text_to_set(%s): %s\n", text1_out, char_result);
-  free(textset_result); free(char_result);
+  meos_free(textset_result); meos_free(char_result);
 
   /* Set *timestamptz_to_set(TimestampTz t); */
   tstzset_result = timestamptz_to_set(tstz1);
   char_result = set_out(tstzset_result, 0, &size_out);
   printf("timestamptz_to_set(%s): %s\n", tstz1_out, char_result);
-  free(tstzset_result); free(char_result);
+  meos_free(tstzset_result); meos_free(char_result);
 
   /* Span *timestamptz_to_span(TimestampTz t); */
   tstzspan_result = timestamptz_to_span(tstz1);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("timestamptz_to_span(%s): %s\n", tstz1_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /* SpanSet *timestamptz_to_spanset(TimestampTz t); */
   tstzspanset_result = timestamptz_to_spanset(tstz1);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("timestamptz_to_spanset(%s): %s\n", tstz1_out, char_result);
-  free(tstzspanset_result); free(char_result);
+  meos_free(tstzspanset_result); meos_free(char_result);
 
   /* Set *tstzset_to_dateset(const Set *s); */
   dset_result = tstzset_to_dateset(tstzset1);
   char_result = set_out(dset_result, 0, &size_out);
   printf("tstzset_to_dateset(%s): %s\n", tstzset1_out, char_result);
-  free(dset_result); free(char_result);
+  meos_free(dset_result); meos_free(char_result);
 
   /* Span *tstzspan_to_datespan(const Span *s); */
   dspan_result = tstzspan_to_datespan(tstzspan1);
   char_result = span_out(dspan_result, 0, &size_out);
   printf("tstzspan_to_datespan(%s): %s\n", tstzspan1_out, char_result);
-  free(dspan_result); free(char_result);
+  meos_free(dspan_result); meos_free(char_result);
 
   /* SpanSet *tstzspanset_to_datespanset(const SpanSet *ss); */
   dspanset_result = tstzspanset_to_datespanset(tstzspanset1);
   char_result = spanset_out(dspanset_result, 0, &size_out);
   printf("tstzspanset_to_datespanset(%s): %s\n", tstzspanset1_out, char_result);
-  free(dspanset_result); free(char_result);
+  meos_free(dspanset_result); meos_free(char_result);
 
   /*****************************************************************************
    * Accessor functions for set and span types
@@ -856,7 +856,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     else
       printf("}\n");
   }
-  free(int64array_result);
+  meos_free(int64array_result);
 
   /* int64 bigintspan_lower(const Span *s); */
   int64_result = bigintspan_lower(bspan1);
@@ -886,19 +886,19 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   date_result = dateset_end_value(dset1);
   char_result = date_out(date_result, &size_out);
   printf("dateset_end_value(%s): %s\n", dset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* DateADT dateset_start_value(const Set *s); */
   date_result = dateset_start_value(dset1);
   char_result = date_out(date_result, &size_out);
   printf("dateset_start_value(%s): %s\n", dset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* bool dateset_value_n(const Set *s, int n, DateADT *result); */
   bool_result = dateset_value_n(dset1, 1, &date_result);
   char_result = date_out(date_result, &size_out);
   printf("dateset_value_n(%s, 1, %s): %c\n", dset1_out, char_result, bool_result ? 't' : 'n');
-  free(char_result);
+  meos_free(char_result);
 
   /* DateADT *dateset_values(const Set *s); */
   datearray_result = dateset_values(dset1, &count);
@@ -911,51 +911,51 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(datearray_result);
+  meos_free(datearray_result);
 
   /* Interval *datespan_duration(const Span *s); */
   interv_result = datespan_duration(dspan1);
   char_result = interval_out(interv_result, &size_out);
   printf("datespan_duration(%s): %s\n", dspan1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* DateADT datespan_lower(const Span *s); */
   date_result = datespan_lower(dspan1);
   char_result = date_out(date_result, &size_out);
   printf("datespan_lower(%s): %s\n", dspan1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* DateADT datespan_upper(const Span *s); */
   date_result = datespan_upper(dspan1);
   char_result = date_out(date_result, &size_out);
   printf("datespan_upper(%s): %s\n", dspan1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* bool datespanset_date_n(spanset1, int n, DateADT *result); */
   bool_result = datespanset_date_n(dspanset1, 1, &date_result);
   char_result = date_out(date_result, &size_out);
   printf("datespanset_date_n(%s, 1, %s): %c\n", dspanset1_out, char_result, bool_result ? 't' : 'n');
-  free(char_result);
+  meos_free(char_result);
 
   /* Set *datespanset_dates(const SpanSet *ss); */
   dset_result = datespanset_dates(dspanset1);
   char_result = set_out(dset_result, 0, &size_out);
   printf("datespanset_dates(%s): %s\n", dset1_in, char_result);
-  free(dset_result); free(char_result);
+  meos_free(dset_result); meos_free(char_result);
 
   /* Interval *datespanset_duration(spanset1, bool boundspan); */
   interv_result = datespanset_duration(dspanset1, true);
   char_result = interval_out(interv_result, &size_out);
   printf("datespanset_duration(%s): %s\n", dspanset1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* DateADT datespanset_end_date(const SpanSet *ss); */
   date_result = datespanset_end_date(dspanset1);
   char_result = date_out(date_result, &size_out);
   printf("datespanset_end_date(%s): %s\n", dspanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* int datespanset_num_dates(const SpanSet *ss); */
   int32_result = datespanset_num_dates(dspanset1);
@@ -965,7 +965,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   date_result = datespanset_start_date(dspanset1);
   char_result = date_out(date_result, &size_out);
   printf("datespanset_start_date(%s): %s\n", dspanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* double floatset_end_value(const Set *s); */
   float8_result = floatset_end_value(fset1);
@@ -990,7 +990,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     else
       printf("}\n");
   }
-  free(float8array_result);
+  meos_free(float8array_result);
 
   /* double floatspan_lower(const Span *s); */
   float8_result = floatspan_lower(fspan1);
@@ -1039,7 +1039,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     else
       printf("}\n");
   }
-  free(int32array_result);
+  meos_free(int32array_result);
 
   /* int32 intspan_lower(const Span *s); */
   int32_result = intspan_lower(ispan1);
@@ -1097,7 +1097,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   ispan_result = spanset_end_span(ispanset1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("spanset_end_span(%s): %s\n", ispanset1_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* uint32 spanset_hash(const SpanSet *ss); */
   uint32_result = spanset_hash(ispanset1);
@@ -1119,13 +1119,13 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   ispan_result = spanset_span(ispanset1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("spanset_span(%s): %s\n", ispanset1_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Span *spanset_span_n(spanset1, int i); */
   ispan_result = spanset_span_n(ispanset1, 1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("spanset_span_n(%s): %s\n", ispanset1_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Span **spanset_spanarr(const SpanSet *ss); */
   ispanarray_result = spanset_spanarr(ispanset1, &count);
@@ -1138,16 +1138,16 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(ispanarray_result[i]);
-    free(char_result);
+    meos_free(ispanarray_result[i]);
+    meos_free(char_result);
   }
-  free(ispanarray_result);
+  meos_free(ispanarray_result);
 
   /* Span *spanset_start_span(const SpanSet *ss); */
   ispan_result = spanset_start_span(ispanset1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("spanset_start_span(%s): %s\n", ispanset1_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* bool spanset_upper_inc(const SpanSet *ss); */
   bool_result = spanset_upper_inc(ispanset1);
@@ -1157,19 +1157,19 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   text_result = textset_end_value(textset1);
   char_result = text_out(text_result, &size_out);
   printf("textset_end_value(%s): %s\n", textset1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text *textset_start_value(const Set *s); */
   text_result = textset_start_value(textset1);
   char_result = text_out(text_result, &size_out);
   printf("textset_start_value(%s): %s\n", textset1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* bool textset_value_n(const Set *s, int n, text **result); */
   bool_result = textset_value_n(textset1, 1, &text_result);
   char_result = text_out(text_result, &size_out);
   printf("textset_value_n(%s, 1, %s): %c\n", textset1_out, char_result, bool_result ? 't' : 'n');
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   /* text **textset_values(const Set *s); */
   textarray_result = textset_values(textset1, &count);
@@ -1182,28 +1182,28 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(textarray_result[i]);
-    free(char_result);
+    meos_free(textarray_result[i]);
+    meos_free(char_result);
   }
-  free(textarray_result);
+  meos_free(textarray_result);
 
   /* TimestampTz tstzset_end_value(const Set *s); */
   tstz_result = tstzset_end_value(tstzset1);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tstzset_end_value(%s): %s\n", tstzset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* TimestampTz tstzset_start_value(const Set *s); */
   tstz_result = tstzset_start_value(tstzset1);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tstzset_start_value(%s): %s\n", tstzset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* bool tstzset_value_n(const Set *s, int n, TimestampTz *result); */
   bool_result = tstzset_value_n(tstzset1, 1, &tstz_result);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tstzset_value_n(%s, 1, %s): %c\n", tstzset1_out, char_result, bool_result ? 't' : 'n');
-  free(char_result);
+  meos_free(char_result);
 
   /* TimestampTz *tstzset_values(const Set *s); */
   tstzarray_result = tstzset_values(tstzset1, &count);
@@ -1216,45 +1216,45 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(tstzarray_result);
+  meos_free(tstzarray_result);
 
   /* Interval *tstzspan_duration(const Span *s); */
   interv_result = tstzspan_duration(tstzspan1);
   char_result = interval_out(interv_result, &size_out);
   printf("tstzspan_duration(%s): %s\n", tstzspan1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* TimestampTz tstzspan_lower(const Span *s); */
   tstz_result = tstzspan_lower(tstzspan1);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tstzspan_lower(%s): %s\n", tstzspan1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* TimestampTz tstzspan_upper(const Span *s); */
   tstz_result = tstzspan_upper(tstzspan1);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tstzspan_upper(%s): %s\n", tstzspan1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Interval *tstzspanset_duration(spanset1, bool boundspan); */
   interv_result = tstzspanset_duration(tstzspanset1, true);
   char_result = interval_out(interv_result, &size_out);
   printf("tstzspanset_duration(%s): %s\n", tstzspanset1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* TimestampTz tstzspanset_end_timestamptz(const SpanSet *ss); */
   tstz_result = tstzspanset_end_timestamptz(tstzspanset1);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tstzspanset_end_timestamptz(%s): %s\n", tstzspanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* TimestampTz tstzspanset_lower(const SpanSet *ss); */
   tstz_result = tstzspanset_lower(tstzspanset1);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tstzspanset_lower(%s): %s\n", tstzspanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* int tstzspanset_num_timestamps(const SpanSet *ss); */
   int32_result = tstzspanset_num_timestamps(tstzspanset1);
@@ -1264,25 +1264,25 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   tstz_result = tstzspanset_start_timestamptz(tstzspanset1);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tstzspanset_start_timestamptz(%s): %s\n", tstzspanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Set *tstzspanset_timestamps(const SpanSet *ss); */
   tstzset_result = tstzspanset_timestamps(tstzspanset1);
   char_result = set_out(tstzset_result, 0, &size_out);
   printf("tstzspanset_timestamps(%s): %s\n", tstz1_out, char_result);
-  free(tstzset_result); free(char_result);
+  meos_free(tstzset_result); meos_free(char_result);
 
   /* bool tstzspanset_timestamptz_n(const SpanSet *ss, int n, TimestampTz *result); */
   bool_result = tstzspanset_timestamptz_n(tstzspanset1, 1, &tstz_result);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tstzspanset_timestamptz_n(%s, 1, %s): %c\n", tstzspanset1_out, char_result, bool_result ? 't' : 'n');
-  free(char_result);
+  meos_free(char_result);
 
   /* TimestampTz tstzspanset_upper(const SpanSet *ss); */
   tstz_result = tstzspanset_upper(tstzspanset1);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("tstzspanset_upper(%s): %s\n", tstzspanset1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /*****************************************************************************
    * Transformation functions for set and span types
@@ -1293,259 +1293,259 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   bset_result = bigintset_shift_scale(bset1, int64_in1, int64_in2);
   char_result = set_out(bset_result, 0, &size_out);
   printf("bigintset_shift_scale(%s, %" PRId64 ", %" PRId64 "): %s\n", bset1_out, int64_in1, int64_in2, char_result);
-  free(bset_result); free(char_result);
+  meos_free(bset_result); meos_free(char_result);
 
   /* Span *bigintspan_expand(const Span *s, int64 value); */
   bspan_result = bigintspan_expand(bspan1, int64_in1);
   char_result = span_out(bspan_result, 0, &size_out);
   printf("bigintspan_expand(%s): %s\n", bspan1_out, char_result);
-  free(bspan_result); free(char_result);
+  meos_free(bspan_result); meos_free(char_result);
 
   /* Span *bigintspan_shift_scale(const Span *s, int64 shift, int64 width); */
   bspan_result = bigintspan_shift_scale(bspan1, int64_in1, int64_in2);
   char_result = span_out(bspan_result, 0, &size_out);
   printf("bigintspan_shift_scale(%s, %" PRId64 ", %" PRId64 "): %s\n", bspan1_out, int64_in1, int64_in2, char_result);
-  free(bspan_result); free(char_result);
+  meos_free(bspan_result); meos_free(char_result);
 
   /* SpanSet *bigintspanset_shift_scale(spanset1, int64 shift, int64 width); */
   bspanset_result = bigintspanset_shift_scale(bspanset1, int64_in1, int64_in2);
   char_result = spanset_out(bspanset_result, 0, &size_out);
   printf("bigintspanset_shift_scale(%s, %" PRId64 ", %" PRId64 "): %s\n", bspanset1_out, int64_in1, int64_in2, char_result);
-  free(bspanset_result); free(char_result);
+  meos_free(bspanset_result); meos_free(char_result);
 
   /* Set *dateset_shift_scale(const Set *s, int shift, int width); */
   dset_result = dateset_shift_scale(dset1, date1, date2);
   char_result = set_out(dset_result, 0, &size_out);
   printf("dateset_shift_scale(%s, %s, %s): %s\n", dset1_out, date1_out, date2_out, char_result);
-  free(dset_result); free(char_result);
+  meos_free(dset_result); meos_free(char_result);
 
   /* Span *datespan_shift_scale(const Span *s, int shift, int width); */
   dspan_result = datespan_shift_scale(dspan1, date1, date2);
   char_result = span_out(dspan_result, 0, &size_out);
   printf("datespan_shift_scale(%s, %s, %s): %s\n", dspan1_out, date1_out, date2_out, char_result);
-  free(dspan_result); free(char_result);
+  meos_free(dspan_result); meos_free(char_result);
 
   /* SpanSet *datespanset_shift_scale(spanset1, int shift, int width); */
   dspanset_result = datespanset_shift_scale(dspanset1, int32_in1, int32_in2);
   char_result = spanset_out(dspanset_result, 0, &size_out);
   printf("datespanset_shift_scale(%s, %d, %d): %s\n", dspanset1_out, int32_in1, int32_in2, char_result);
-  free(dspanset_result); free(char_result);
+  meos_free(dspanset_result); meos_free(char_result);
 
   /* Set *floatset_ceil(const Set *s); */
   fset_result = floatset_ceil(fset1);
   char_result = set_out(fset_result, 6, &size_out);
   printf("floatset_ceil(%s): %s\n", fset1_out, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* Set *floatset_degrees(const Set *s, bool normalize); */
   fset_result = floatset_degrees(fset1, true);
   char_result = set_out(fset_result, 6, &size_out);
   printf("floatset_degrees(%s): %s\n", fset1_out, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* Set *floatset_floor(const Set *s); */
   fset_result = floatset_floor(fset1);
   char_result = set_out(fset_result, 6, &size_out);
   printf("floatset_floor(%s): %s\n", fset1_out, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* Set *floatset_radians(const Set *s); */
   fset_result = floatset_radians(fset1);
   char_result = set_out(fset_result, 6, &size_out);
   printf("floatset_radians(%s): %s\n", fset1_out, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* Set *floatset_shift_scale(const Set *s, double shift, double width); */
   fset_result = floatset_shift_scale(fset1, float8_in1, float8_in2);
   char_result = set_out(fset_result, 6, &size_out);
   printf("floatset_shift_scale(%s): %s\n", fset1_out, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* Span *floatspan_ceil(const Span *s); */
   fspan_result = floatspan_ceil(fspan1);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("floatspan_ceil(%s): %s\n", fspan1_out, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* Span *floatspan_degrees(const Span *s, bool normalize); */
   fspan_result = floatspan_degrees(fspan1, true);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("floatspan_degrees(%s): %s\n", fspan1_out, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* Span *floatspan_floor(const Span *s); */
   fspan_result = floatspan_floor(fspan1);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("floatspan_floor(%s): %s\n", fspan1_out, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* Span *floatspan_radians(const Span *s); */
   fspan_result = floatspan_radians(fspan1);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("floatspan_radians(%s): %s\n", fspan1_out, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* Span *floatspan_round(const Span *s, int maxdd); */
   fspan_result = floatspan_round(fspan1, 6);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("floatspan_round(%s): %s\n", fspan1_out, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* Span *floatspan_shift_scale(const Span *s, double shift, double width); */
   fspan_result = floatspan_shift_scale(fspan1, float8_in1, float8_in2);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("floatspan_shift_scale(%s, %lf, %lf): %s\n", fspan1_out, float8_in1, float8_in2, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* SpanSet *floatspanset_ceil(const SpanSet *ss); */
   fspanset_result = floatspanset_ceil(fspanset1);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("floatspanset_ceil(%s): %s\n", fspanset1_out, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* SpanSet *floatspanset_floor(const SpanSet *ss); */
   fspanset_result = floatspanset_floor(fspanset1);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("floatspanset_floor(%s): %s\n", fspanset1_out, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* SpanSet *floatspanset_degrees(const SpanSet *ss, bool normalize); */
   fspanset_result = floatspanset_degrees(fspanset1, true);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("floatspanset_degrees(%s): %s\n", fspanset1_out, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* SpanSet *floatspanset_radians(const SpanSet *ss); */
   fspanset_result = floatspanset_radians(fspanset1);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("floatspanset_radians(%s): %s\n", fspanset1_out, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* SpanSet *floatspanset_round(spanset1, int maxdd); */
   fspanset_result = floatspanset_round(fspanset1, 6);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("floatspanset_round(%s): %s\n", fspanset1_out, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* SpanSet *floatspanset_shift_scale(const SpanSet *ss, double shift, double width); */
   fspanset_result = floatspanset_shift_scale(fspanset1, float8_in1, float8_in2);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("floatspanset_shift_scale(%s, %lf, %lf): %s\n", fspanset1_out, float8_in1, float8_in2, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* Set *intset_shift_scale(const Set *s, int32 shift, int32 width); */
   iset_result = intset_shift_scale(iset1, int32_in1, int32_in2);
   char_result = set_out(iset_result, 0, &size_out);
   printf("intset_shift_scale(%s, %d, %d): %s\n", iset1_out, int32_in1, int32_in2, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* Span *intspan_expand(const Span *s, int32 value); */
   ispan_result = intspan_expand(ispan1, int32_in1);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("intspan_expand(%s, %d): %s\n", ispan1_out, int32_in1, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Span *intspan_shift_scale(const Span *s, int32 shift, int32 width); */
   ispan_result = intspan_shift_scale(ispan1, int32_in1, int32_in2);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("intspan_shift_scale(%s, %d, %ds): %s\n", fspan1_out, int32_in1, int32_in2, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* SpanSet *intspanset_shift_scale(spanset1, int shift, int width); */
   ispanset_result = intspanset_shift_scale(ispanset1, int32_in1, int32_in2);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("intspanset_shift_scale(%s, %d, %d): %s\n", ispanset1_out, int32_in1, int32_in2, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* Span *numspan_expand(const Span *s, double value); */
   fspan_result = floatspan_expand(fspan1, float8_in1);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("numspan_expand(%s, %lf): %s\n", fspan1_out, float8_in1, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* Set *set_round(const Set *s, int maxdd); */
   fset_result = set_round(fset1, 6);
   char_result = set_out(fset_result, 6, &size_out);
   printf("set_round(%s, 6): %s\n", fset1_out, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* Set *textcat_text_textset(const text *txt, const Set *s); */
   textset_result = textcat_text_textset(text1, textset1);
   char_result = set_out(textset_result, 0, &size_out);
   printf("textcat_text_textset(%s, %s): %s\n", text1_out, textset1_out, char_result);
-  free(textset_result); free(char_result);
+  meos_free(textset_result); meos_free(char_result);
 
   /* Set *textcat_textset_text(const Set *s, const text *txt); */
   textset_result = textcat_textset_text(textset1, text1);
   char_result = set_out(textset_result, 0, &size_out);
   printf("textcat_textset_text(%s, %s): %s\n", textset1_out, text1_out, char_result);
-  free(textset_result); free(char_result);
+  meos_free(textset_result); meos_free(char_result);
 
   /* Set *textset_initcap(const Set *s); */
   textset_result = textset_initcap(textset1);
   char_result = set_out(textset_result, 0, &size_out);
   printf("textset_initcap(%s): %s\n", textset1_out, char_result);
-  free(textset_result); free(char_result);
+  meos_free(textset_result); meos_free(char_result);
 
   /* Set *textset_lower(const Set *s); */
   textset_result = textset_lower(textset1);
   char_result = set_out(textset_result, 0, &size_out);
   printf("textset_lower(%s): %s\n", textset1_out, char_result);
-  free(textset_result); free(char_result);
+  meos_free(textset_result); meos_free(char_result);
 
   /* Set *textset_upper(const Set *s); */
   textset_result = textset_upper(textset1);
   char_result = set_out(textset_result, 0, &size_out);
   printf("textset_upper(%s): %s\n", textset1_out, char_result);
-  free(textset_result); free(char_result);
+  meos_free(textset_result); meos_free(char_result);
 
   /* TimestampTz timestamptz_tprecision(TimestampTz t, const Interval *duration, TimestampTz torigin); */
   tstz_result = timestamptz_tprecision(tstz1, interv1, tstz2);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("timestamptz_tprecision(%s, %s, %s): %s\n", tstz1_out, interv1_out, tstz2_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Set *tstzset_shift_scale(const Set *s, const Interval *shift, const Interval *duration); */
   tstzset_result = tstzset_shift_scale(tstzset1, interv1, interv2);
   char_result = set_out(tstzset_result, 0, &size_out);
   printf("tstzset_shift_scale(%s, %s, %s): %s\n", tstzset1_out, interv1_out, interv2_out, char_result);
-  free(tstzset_result); free(char_result);
+  meos_free(tstzset_result); meos_free(char_result);
 
   /* Set *tstzset_tprecision(const Set *s, const Interval *duration, TimestampTz torigin); */
   tstzset_result = tstzset_tprecision(tstzset1, interv1, tstz2);
   char_result = set_out(tstzset_result, 0, &size_out);
   printf("tstzset_tprecision(%s, %s, %s): %s\n", tstzset1_out, interv1_out, tstz2_out, char_result);
-  free(tstzset_result); free(char_result);
+  meos_free(tstzset_result); meos_free(char_result);
 
   /* Span *tstzspan_expand(const Span *s, const Interval *interv); */
   tstzspan_result = tstzspan_expand(tstzspan1, interv1);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tstzspan_expand(%s): %s\n", interv1_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /* Span *tstzspan_shift_scale(const Span *s, const Interval *shift, const Interval *duration); */
   tstzspan_result = tstzspan_shift_scale(tstzspan1, interv1, interv2);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tstzspan_shift_scale(%s, %s, %s): %s\n", tstzspan1_out, interv1_out, interv2_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /* Span *tstzspan_tprecision(const Span *s, const Interval *duration, TimestampTz torigin); */
   tstzspan_result = tstzspan_tprecision(tstzspan1, interv1, tstz2);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tstzspan_tprecision(%s, %s, %s): %s\n", tstzspan1_out, interv1_out, tstz2_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /* SpanSet *tstzspanset_shift_scale(spanset1, const Interval *shift, const Interval *duration); */
   tstzspanset_result = tstzspanset_shift_scale(tstzspanset1, interv1, interv2);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("tstzspanset_shift_scale(%s, %s, %s): %s\n", tstzspanset1_out, interv1_out, interv2_out, char_result);
-  free(tstzspanset_result); free(char_result);
+  meos_free(tstzspanset_result); meos_free(char_result);
 
   /* SpanSet *tstzspanset_tprecision(spanset1, const Interval *duration, TimestampTz torigin); */
   tstzspanset_result = tstzspanset_tprecision(tstzspanset1, interv1, tstz2);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("tstzspanset_tprecision(%s, %s, %s): %s\n", tstzspanset1_out, interv1_out, tstz2_out, char_result);
-  free(tstzspanset_result); free(char_result);
+  meos_free(tstzspanset_result); meos_free(char_result);
 
   /*****************************************************************************
    * Comparison functions for set and span types
@@ -1654,9 +1654,9 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(ispanvector_result);
+  meos_free(ispanvector_result);
 
   /* Span *set_split_each_n_spans(const Set *s, int elems_per_span, int *count); */
   ispanvector_result = set_split_each_n_spans(iset1, 1, &count);
@@ -1669,9 +1669,9 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(ispanvector_result);
+  meos_free(ispanvector_result);
 
   /* Span *set_split_n_spans(const Set *s, int span_count, int *count); */
   ispanvector_result = set_split_n_spans(iset1, 1, &count);
@@ -1684,9 +1684,9 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(ispanvector_result);
+  meos_free(ispanvector_result);
 
   /* Span *spanset_spans(const SpanSet *ss); */
   ispanvector_result = spanset_spans(ispanset1, &count);
@@ -1699,9 +1699,9 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(ispanvector_result);
+  meos_free(ispanvector_result);
 
   /* Span *spanset_split_each_n_spans(spanset1, int elems_per_span, int *count); */
   ispanvector_result = spanset_split_each_n_spans(ispanset1, 1, &count);
@@ -1714,9 +1714,9 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(ispanvector_result);
+  meos_free(ispanvector_result);
 
   /* Span *spanset_split_n_spans(spanset1, int span_count, int *count); */
   ispanvector_result = spanset_split_n_spans(ispanset1, 1, &count);
@@ -1729,9 +1729,9 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(ispanvector_result);
+  meos_free(ispanvector_result);
 
   /* Topological functions */
   printf("****************************************************************\n");
@@ -2605,814 +2605,814 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   char_result = bset_result ? set_out(bset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_bigint_set(%" PRId64 ", %s): %s\n", int64_in1, bset1_out, char_result);
   if (bset_result)
-    free(bset_result);
-  free(char_result);
+    meos_free(bset_result);
+  meos_free(char_result);
 
   /* Span *intersection_bigint_span(int64 i, const Span *s); */
   bspan_result = intersection_bigint_span(int64_in1, bspan1);
   char_result = bspan_result ? span_out(bspan_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_bigint_span(%" PRId64 ", %s): %s\n", int64_in1, bspan1_out, char_result);
   if (bspan_result)
-    free(bspan_result);
-  free(char_result);
+    meos_free(bspan_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_bigint_spanset(int64 i, const SpanSet *ss); */
   bspanset_result = intersection_bigint_spanset(int64_in1, bspanset1);
   char_result = bspanset_result ? spanset_out(bspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_bigint_spanset(%" PRId64 ", %s): %s\n", int64_in1, bspanset1_out, char_result);
   if (bspanset_result)
-    free(bspanset_result);
-  free(char_result);
+    meos_free(bspanset_result);
+  meos_free(char_result);
 
   /* Set *intersection_date_set(DateADT d, const Set *s); */
   dset_result = intersection_date_set(date1, dset1);
   char_result = dset_result ? set_out(dset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_date_set(%s, %s): %s\n", date1_out, dset1_out, char_result);
   if (dset_result)
-    free(dset_result);
-  free(char_result);
+    meos_free(dset_result);
+  meos_free(char_result);
 
   /* Span *intersection_date_span(DateADT d, const Span *s); */
   dspan_result = intersection_date_span(date1, dspan1);
   char_result = dspan_result ? span_out(dspan_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_date_span(%s, %s): %s\n", date1_out, dspan1_out, char_result);
   if (dspan_result)
-    free(dspan_result);
-  free(char_result);
+    meos_free(dspan_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_date_spanset(DateADT d, const SpanSet *ss); */
   dspanset_result = intersection_date_spanset(date1, dspanset1);
   char_result = dspanset_result ? spanset_out(dspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_date_spanset(%s, %s): %s\n", date1_out, dspanset1_out, char_result);
   if (dspanset_result)
-    free(dspanset_result);
-  free(char_result);
+    meos_free(dspanset_result);
+  meos_free(char_result);
 
   /* Set *intersection_float_set(double d, const Set *s); */
   fset_result = intersection_float_set(float8_in1, fset1);
   char_result = fset_result ? set_out(fset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("intersection_float_set(%lf1, %s): %s\n", float8_in1, fset1_out, char_result);
   if (fset_result)
-    free(fset_result);
-  free(char_result);
+    meos_free(fset_result);
+  meos_free(char_result);
 
   /* Span *intersection_float_span(double d, const Span *s); */
   fspan_result = intersection_float_span(float8_in1, fspan1);
   char_result = fspan_result ? span_out(fspan_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("intersection_float_span(%lf, %s): %s\n", float8_in1, fspan1_out, char_result);
   if (fspan_result)
-    free(fspan_result);
-  free(char_result);
+    meos_free(fspan_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_float_spanset(double d, const SpanSet *ss); */
   fspanset_result = intersection_float_spanset(float8_in1, fspanset1);
   char_result = fspanset_result ? spanset_out(fspanset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("intersection_float_spanset(%lf, %s): %s\n", float8_in1, fspanset1_out, char_result);
   if (fspanset_result)
-    free(fspanset_result);
-  free(char_result);
+    meos_free(fspanset_result);
+  meos_free(char_result);
 
   /* Set *intersection_int_set(int32 i, const Set *s); */
   iset_result = intersection_int_set(int32_in1, iset1);
   char_result = iset_result ? set_out(iset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_int_set(%d, %s): %s\n", int32_in1, iset1_out, char_result);
   if (iset_result)
-    free(iset_result);
-  free(char_result);
+    meos_free(iset_result);
+  meos_free(char_result);
 
   /* Span *intersection_int_span(int32 i, const Span *s); */
   ispan_result = intersection_int_span(int32_in1, ispan1);
   char_result = ispan_result ? span_out(ispan_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_int_span(%d, %s): %s\n", int32_in1, ispan1_out, char_result);
   if (ispan_result)
-    free(ispan_result);
-  free(char_result);
+    meos_free(ispan_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_int_spanset(int32 i, const SpanSet *ss); */
   ispanset_result = intersection_int_spanset(int32_in1, ispanset1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_int_spanset(%d, %s): %s\n", int32_in1, ispanset1_out, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* Set *intersection_set_bigint(const Set *s, int64 i); */
   bset_result = intersection_set_bigint(bset1, int64_in1);
   char_result = bset_result ? set_out(bset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_set_bigint(%s, %" PRId64 "): %s\n", bset1_out, int64_in1, char_result);
   if (bset_result)
-    free(bset_result);
-  free(char_result);
+    meos_free(bset_result);
+  meos_free(char_result);
 
   /* Set *intersection_set_date(const Set *s, DateADT d); */
   dset_result = intersection_set_date(dset1, date1);
   char_result = dset_result ? set_out(dset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_set_date(%s, %s): %s\n", dset1_out, date1_out, char_result);
   if (dset_result)
-    free(dset_result);
-  free(char_result);
+    meos_free(dset_result);
+  meos_free(char_result);
 
   /* Set *intersection_set_float(const Set *s, double d); */
   fset_result = intersection_set_float(fset1, float8_in1);
   char_result = fset_result ? set_out(fset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("intersection_set_float(%s, %lf): %s\n", fset1_out, float8_in1, char_result);
   if (fset_result)
-    free(fset_result);
-  free(char_result);
+    meos_free(fset_result);
+  meos_free(char_result);
 
   /* Set *intersection_set_int(const Set *s, int32 i); */
   iset_result = intersection_set_int(iset1, int32_in1);
   char_result = iset_result ? set_out(iset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_set_int(%s, %d): %s\n", iset1_out, int32_in1, char_result);
   if (iset_result)
-    free(iset_result);
-  free(char_result);
+    meos_free(iset_result);
+  meos_free(char_result);
 
   /* Set *intersection_set_set(const Set *s1, const Set *s2); */
   iset_result = intersection_set_set(iset1, iset2);
   char_result = iset_result ? set_out(iset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_set_set(%s, %s): %s\n", iset1_out, iset2_out, char_result);
   if (iset_result)
-    free(iset_result);
-  free(char_result);
+    meos_free(iset_result);
+  meos_free(char_result);
 
   /* Set *intersection_set_text(const Set *s, const text *txt); */
   textset_result = intersection_set_text(textset1, text1);
   char_result = textset_result ? set_out(textset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_set_text(%s, %s): %s\n", textset1_out, text1_out, char_result);
   if (textset_result)
-    free(textset_result);
-  free(char_result);
+    meos_free(textset_result);
+  meos_free(char_result);
 
   /* Set *intersection_set_timestamptz(const Set *s, TimestampTz t); */
   tstzset_result = intersection_set_timestamptz(tstzset1, tstz1);
   char_result = tstzset_result ? set_out(tstzset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_set_timestamptz(%s, %s): %s\n", tstzset1_out, tstz1_out, char_result);
   if (tstzset_result)
-    free(tstzset_result);
-  free(char_result);
+    meos_free(tstzset_result);
+  meos_free(char_result);
 
   /* Span *intersection_span_bigint(const Span *s, int64 i); */
   bspan_result = intersection_span_bigint(bspan1, int64_in1);
   char_result = bspan_result ? span_out(bspan_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_span_bigint(%s, %" PRId64 "): %s\n", bspan1_out, int64_in1, char_result);
   if (bspan_result)
-    free(bspan_result);
-  free(char_result);
+    meos_free(bspan_result);
+  meos_free(char_result);
 
   /* Span *intersection_span_date(const Span *s, DateADT d); */
   dspan_result = intersection_span_date(dspan1, date1);
   char_result = dspan_result ? span_out(dspan_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_span_date(%s, %s): %s\n", dspan1_out, date1_out, char_result);
   if (dspan_result)
-    free(dspan_result);
-  free(char_result);
+    meos_free(dspan_result);
+  meos_free(char_result);
 
   /* Span *intersection_span_float(const Span *s, double d); */
   fspan_result = intersection_span_float(fspan1, float8_in1);
   char_result = fspan_result ? span_out(fspan_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("intersection_span_float(%s, %lf): %s\n", fspan1_out, float8_in1, char_result);
   if (fspan_result)
-    free(fspan_result);
-  free(char_result);
+    meos_free(fspan_result);
+  meos_free(char_result);
 
   /* Span *intersection_span_int(const Span *s, int32 i); */
   ispan_result = intersection_span_int(ispan1, int32_in1);
   char_result = ispan_result ? span_out(ispan_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_span_int(%s, %d): %s\n", ispan1_out, int32_in1, char_result);
   if (ispan_result)
-    free(ispan_result);
-  free(char_result);
+    meos_free(ispan_result);
+  meos_free(char_result);
 
   /* Span *intersection_span_span(const Span *s1, const Span *s2); */
   ispan_result = intersection_span_span(ispan1, ispan2);
   char_result = ispan_result ? span_out(ispan_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_span_span(%s, %s): %s\n", ispan1_out, ispan2_out, char_result);
   if (ispan_result)
-    free(ispan_result);
-  free(char_result);
+    meos_free(ispan_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_span_spanset(const Span *s, const SpanSet *ss); */
   ispanset_result = intersection_span_spanset(ispan1, ispanset1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_span_spanset(%s, %s): %s\n", ispan1_out, ispanset1_out, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* Span *intersection_span_timestamptz(const Span *s, TimestampTz t); */
   tstzspan_result = intersection_span_timestamptz(tstzspan1, tstz1);
   char_result = tstzspan_result ? span_out(tstzspan_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_span_timestamptz(%s, %s): %s\n", tstzspan1_out, tstz1_out, char_result);
   if (tstzspan_result)
-    free(tstzspan_result);
-  free(char_result);
+    meos_free(tstzspan_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_spanset_bigint(spanset1, int64 i); */
   bspanset_result = intersection_spanset_bigint(bspanset1, int64_in1);
   char_result = bspanset_result ? spanset_out(bspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_spanset_bigint(%s, %" PRId64 "): %s\n", bspanset1_out, int64_in1, char_result);
   if (bspanset_result)
-    free(bspanset_result);
-  free(char_result);
+    meos_free(bspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_spanset_date(spanset1, DateADT d); */
   dspanset_result = intersection_spanset_date(dspanset1, date1);
   char_result = dspanset_result ? spanset_out(dspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_spanset_date(%s, %s): %s\n", dspanset1_out, date1_out, char_result);
   if (dspanset_result)
-    free(dspanset_result);
-  free(char_result);
+    meos_free(dspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_spanset_float(spanset1, double d); */
   fspanset_result = intersection_spanset_float(fspanset1, float8_in1);
   char_result = fspanset_result ? spanset_out(fspanset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("intersection_spanset_float(%s, %lf): %s\n", fspanset1_out, float8_in1, char_result);
   if (fspanset_result)
-    free(fspanset_result);
-  free(char_result);
+    meos_free(fspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_spanset_int(spanset1, int i); */
   ispanset_result = intersection_spanset_int(ispanset1, int32_in1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_spanset_int(%s, %d): %s\n", ispanset1_out, int32_in1, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_spanset_span(spanset1, const Span *s); */
   ispanset_result = intersection_spanset_span(ispanset1, ispan1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_spanset_span(%s, %s): %s\n", ispanset1_out, ispan1_out, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2); */
   ispanset_result = intersection_spanset_spanset(ispanset1, ispanset2);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_spanset_spanset(%s, %s): %s\n", ispanset1_out, ispanset2_out, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_spanset_timestamptz(spanset1, TimestampTz t); */
   tstzspanset_result = intersection_spanset_timestamptz(tstzspanset1, tstz1);
   char_result = tstzspanset_result ? spanset_out(tstzspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_spanset_timestamptz(%s, %s): %s\n", tstzspanset1_out, tstz1_out, char_result);
   if (tstzspanset_result)
-    free(tstzspanset_result);
-  free(char_result);
+    meos_free(tstzspanset_result);
+  meos_free(char_result);
 
   /* Set *intersection_text_set(const text *txt, const Set *s); */
   textset_result = intersection_text_set(text1, textset1);
   char_result = textset_result ? set_out(textset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_text_set(%s, %s): %s\n", text1_out, textset1_out, char_result);
   if (textset_result)
-    free(textset_result);
-  free(char_result);
+    meos_free(textset_result);
+  meos_free(char_result);
 
   /* Set *intersection_timestamptz_set(TimestampTz t, const Set *s); */
   tstzset_result = intersection_timestamptz_set(tstz1, tstzset1);
   char_result = tstzset_result ? set_out(tstzset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("set_out(%s, %s): %s\n", tstz1_out, tstzset1_out, char_result);
   if (tstzset_result)
-    free(tstzset_result);
-  free(char_result);
+    meos_free(tstzset_result);
+  meos_free(char_result);
 
   /* Span *intersection_timestamptz_span(TimestampTz t, const Span *s); */
   tstzspan_result = intersection_timestamptz_span(tstz1, tstzspan1);
   char_result = tstzspan_result ? span_out(tstzspan_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_timestamptz_span(%s, %s): %s\n", tstz1_out, tstzspan1_out, char_result);
   if (tstzspan_result)
-    free(tstzspan_result);
-  free(char_result);
+    meos_free(tstzspan_result);
+  meos_free(char_result);
 
   /* SpanSet *intersection_timestamptz_spanset(TimestampTz t, const SpanSet *ss); */
   tstzspanset_result = intersection_timestamptz_spanset(tstz1, tstzspanset1);
   char_result = tstzspanset_result ? spanset_out(tstzspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("intersection_timestamptz_spanset(%s, %s): %s\n", tstz1_out, tstzspanset1_out, char_result);
   if (tstzspanset_result)
-    free(tstzspanset_result);
-  free(char_result);
+    meos_free(tstzspanset_result);
+  meos_free(char_result);
 
   /* Set *minus_bigint_set(int64 i, const Set *s); */
   bset_result = minus_bigint_set(int64_in1, bset1);
   char_result = bset_result ? set_out(bset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_bigint_set(%" PRId64 ", %s): %s\n", int64_in1, bset1_out, char_result);
   if (bset_result)
-    free(bset_result);
-  free(char_result);
+    meos_free(bset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_bigint_span(int64 i, const Span *s); */
   bspanset_result = minus_bigint_span(int64_in1, bspan1);
   char_result = bspanset_result ? spanset_out(bspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_bigint_span(%" PRId64 ", %s): %s\n", int64_in1, bspan1_out, char_result);
   if (bspanset_result)
-    free(bspanset_result);
-  free(char_result);
+    meos_free(bspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_bigint_spanset(int64 i, const SpanSet *ss); */
   bspanset_result = minus_bigint_spanset(int64_in1, bspanset1);
   char_result = bspanset_result ? spanset_out(bspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_bigint_spanset(%" PRId64 ", %s): %s\n", int64_in1, bspanset1_out, char_result);
   if (bspanset_result)
-    free(bspanset_result);
-  free(char_result);
+    meos_free(bspanset_result);
+  meos_free(char_result);
 
   /* Set *minus_date_set(DateADT d, const Set *s); */
   dset_result = minus_date_set(date1, dset1);
   char_result = dset_result ? set_out(dset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_date_set(%s, %s): %s\n", date1_out, dset1_out, char_result);
   if (dset_result)
-    free(dset_result);
-  free(char_result);
+    meos_free(dset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_date_span(DateADT d, const Span *s); */
   dspanset_result = minus_date_span(date1, dspan1);
   char_result = dspanset_result ? spanset_out(dspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_date_span(%s, %s): %s\n", date1_out, dspan1_out, char_result);
   if (dspanset_result)
-    free(dspanset_result);
-  free(char_result);
+    meos_free(dspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_date_spanset(DateADT d, const SpanSet *ss); */
   dspanset_result = minus_date_spanset(date1, dspanset1);
   char_result = dspanset_result ? spanset_out(dspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_date_spanset(%s, %s): %s\n", date1_out, dspanset1_out, char_result);
   if (dspanset_result)
-    free(dspanset_result);
-  free(char_result);
+    meos_free(dspanset_result);
+  meos_free(char_result);
 
   /* Set *minus_float_set(double d, const Set *s); */
   fset_result = minus_float_set(float8_in1, fset1);
   char_result = fset_result ? set_out(fset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("minus_float_set(%lf, %s): %s\n", float8_in1, fset1_out, char_result);
   if (fset_result)
-    free(fset_result);
-  free(char_result);
+    meos_free(fset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_float_span(double d, const Span *s); */
   fspanset_result = minus_float_span(float8_in1, fspan1);
   char_result = fspanset_result ? spanset_out(fspanset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("minus_float_span(%lf, %s): %s\n", float8_in1, fspan1_out, char_result);
   if (fspanset_result)
-    free(fspanset_result);
-  free(char_result);
+    meos_free(fspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_float_spanset(double d, const SpanSet *ss); */
   fspanset_result = minus_float_spanset(float8_in1, fspanset1);
   char_result = fspanset_result ? spanset_out(fspanset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("minus_float_spanset(%lf, %s): %s\n", float8_in1, fspanset1_out, char_result);
   if (fspanset_result)
-    free(fspanset_result);
-  free(char_result);
+    meos_free(fspanset_result);
+  meos_free(char_result);
 
   /* Set *minus_int_set(int32 i, const Set *s); */
   iset_result = minus_int_set(int32_in1, iset1);
   char_result = iset_result ? set_out(iset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_int_set(%d, %s): %s\n", int32_in1, iset1_out, char_result);
   if (iset_result)
-    free(iset_result);
-  free(char_result);
+    meos_free(iset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_int_span(int32 i, const Span *s); */
   ispanset_result = minus_int_span(int32_in1, ispan1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_int_span(%d, %s): %s\n", int32_in1, ispan1_out, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_int_spanset(int32 i, const SpanSet *ss); */
   ispanset_result = minus_int_spanset(int32_in1, ispanset1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_int_spanset(%d, %s): %s\n", int32_in1, ispanset1_out, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* Set *minus_set_bigint(const Set *s, int64 i); */
   bset_result = minus_set_bigint(bset1, int64_in1);
   char_result = bset_result ? set_out(bset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_set_bigint(%s, %" PRId64 "): %s\n", bset1_out, int64_in1, char_result);
   if (bset_result)
-    free(bset_result);
-  free(char_result);
+    meos_free(bset_result);
+  meos_free(char_result);
 
   /* Set *minus_set_date(const Set *s, DateADT d); */
   dset_result = minus_set_date(dset1, date1);
   char_result = dset_result ? set_out(dset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_set_date(%s, %s): %s\n", dset1_out, date1_out, char_result);
   if (dset_result)
-    free(dset_result);
-  free(char_result);
+    meos_free(dset_result);
+  meos_free(char_result);
 
   /* Set *minus_set_float(const Set *s, double d); */
   fset_result = minus_set_float(fset1, float8_in1);
   char_result = fset_result ? set_out(fset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("minus_set_float(%s, %lf): %s\n", fset1_out, float8_in1, char_result);
   if (fset_result)
-    free(fset_result);
-  free(char_result);
+    meos_free(fset_result);
+  meos_free(char_result);
 
   /* Set *minus_set_int(const Set *s, int32 i); */
   iset_result = minus_set_int(iset1, int32_in1);
   char_result = iset_result ? set_out(iset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_set_int(%s, %d): %s\n", iset1_out, int32_in1, char_result);
   if (iset_result)
-    free(iset_result);
-  free(char_result);
+    meos_free(iset_result);
+  meos_free(char_result);
 
   /* Set *minus_set_set(const Set *s1, const Set *s2); */
   iset_result = minus_set_set(iset1, iset2);
   char_result = iset_result ? set_out(iset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_set_set(%s, %s): %s\n", iset1_out, iset2_out, char_result);
   if (iset_result)
-    free(iset_result);
-  free(char_result);
+    meos_free(iset_result);
+  meos_free(char_result);
 
   /* Set *minus_set_text(const Set *s, const text *txt); */
   textset_result = minus_set_text(textset1, text1);
   char_result = textset_result ? set_out(textset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_set_text(%s, %s): %s\n", textset1_out, text1_out, char_result);
   if (textset_result)
-    free(textset_result);
-  free(char_result);
+    meos_free(textset_result);
+  meos_free(char_result);
 
   /* Set *minus_set_timestamptz(const Set *s, TimestampTz t); */
   tstzset_result = minus_set_timestamptz(tstzset1, tstz1);
   char_result = tstzset_result ? set_out(tstzset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_set_timestamptz(%s, %s): %s\n", tstzset1_out, tstz1_out, char_result);
   if (tstzset_result)
-    free(tstzset_result);
-  free(char_result);
+    meos_free(tstzset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_span_bigint(const Span *s, int64 i); */
   bspanset_result = minus_span_bigint(bspan1, int64_in1);
   char_result = bspanset_result ? spanset_out(bspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_span_bigint(%s, %" PRId64 "): %s\n", bspan1_out, int64_in1, char_result);
   if (bspanset_result)
-    free(bspanset_result);
-  free(char_result);
+    meos_free(bspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_span_date(const Span *s, DateADT d); */
   dspanset_result = minus_span_date(dspan1, date1);
   char_result = dspanset_result ? spanset_out(dspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_span_date(%s, %s): %s\n", dspan1_out, date1_out, char_result);
   if (dspanset_result)
-    free(dspanset_result);
-  free(char_result);
+    meos_free(dspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_span_float(const Span *s, double d); */
   fspanset_result = minus_span_float(fspan1, float8_in1);
   char_result = fspanset_result ? spanset_out(fspanset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("minus_span_float(%s, %lf): %s\n", fspan1_out, float8_in1, char_result);
   if (fspanset_result)
-    free(fspanset_result);
-  free(char_result);
+    meos_free(fspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_span_int(const Span *s, int32 i); */
   ispanset_result = minus_span_int(ispan1, int32_in1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_span_int(%s, %d): %s\n", ispan1_out, int32_in1, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_span_span(const Span *s1, const Span *s2); */
   ispanset_result = minus_span_span(ispan1, ispan2);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_span_span(%s, %s): %s\n", ispan1_out, ispan2_out, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_span_spanset(const Span *s, const SpanSet *ss); */
   ispanset_result = minus_span_spanset(ispan1, ispanset1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_span_spanset(%s, %s): %s\n", ispan1_out, ispanset1_out, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_span_timestamptz(const Span *s, TimestampTz t); */
   tstzspanset_result = minus_span_timestamptz(tstzspan1, tstz1);
   char_result = tstzspanset_result ? spanset_out(tstzspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_span_timestamptz(%s, %s): %s\n", tstzspan1_out, tstz1_out, char_result);
   if (tstzspanset_result)
-    free(tstzspanset_result);
-  free(char_result);
+    meos_free(tstzspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_spanset_bigint(spanset1, int64 i); */
   bspanset_result = minus_spanset_bigint(bspanset1, int64_in1);
   char_result = bspanset_result ? spanset_out(bspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_spanset_bigint(%s, %" PRId64 "): %s\n", bspanset1_out, int64_in1, char_result);
   if (bspanset_result)
-    free(bspanset_result);
-  free(char_result);
+    meos_free(bspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_spanset_date(spanset1, DateADT d); */
   dspanset_result = minus_spanset_date(dspanset1, date1);
   char_result = dspanset_result ? spanset_out(dspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_spanset_date(%s, %s): %s\n", dspanset1_out, date1_out, char_result);
   if (dspanset_result)
-    free(dspanset_result);
-  free(char_result);
+    meos_free(dspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_spanset_float(spanset1, double d); */
   fspanset_result = minus_spanset_float(fspanset1, float8_in1);
   char_result = dspanset_result ? spanset_out(fspanset_result, 6, &size_out) : text_out(text_null, &size_out);
   printf("spanset_out(%s, %lf): %s\n", fspanset1_out, float8_in1, char_result);
   if (fspanset_result)
-    free(fspanset_result);
-  free(char_result);
+    meos_free(fspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_spanset_int(spanset1, int i); */
   ispanset_result = minus_spanset_int(ispanset1, int32_in1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_spanset_int(%s, %d): %s\n", ispanset1_out, int32_in1, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_spanset_span(spanset1, const Span *s); */
   ispanset_result = minus_spanset_span(ispanset1, ispan1);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_spanset_span(%s, %s): %s\n", ispanset1_out, ispan1_out, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2); */
   ispanset_result = minus_spanset_spanset(ispanset1, ispanset2);
   char_result = ispanset_result ? spanset_out(ispanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_spanset_spanset(%s, %s): %s\n", ispanset1_out, ispanset2_out, char_result);
   if (ispanset_result)
-    free(ispanset_result);
-  free(char_result);
+    meos_free(ispanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_spanset_timestamptz(spanset1, TimestampTz t); */
   tstzspanset_result = minus_spanset_timestamptz(tstzspanset1, tstz1);
   char_result = tstzspanset_result ? spanset_out(tstzspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_spanset_timestamptz(%s, %s): %s\n", tstzspanset1_out, tstz1_out, char_result);
   if (tstzspanset_result)
-    free(tstzspanset_result);
-  free(char_result);
+    meos_free(tstzspanset_result);
+  meos_free(char_result);
 
   /* Set *minus_text_set(const text *txt, const Set *s); */
   textset_result = minus_text_set(text1, textset1);
   char_result = textset_result ? set_out(textset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_text_set(%s, %s): %s\n", text1_out, textset1_out, char_result);
   if (textset_result)
-    free(textset_result);
-  free(char_result);
+    meos_free(textset_result);
+  meos_free(char_result);
 
   /* Set *minus_timestamptz_set(TimestampTz t, const Set *s); */
   tstzset_result = minus_timestamptz_set(tstz1, tstzset1);
   char_result = tstzset_result ? set_out(tstzset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_timestamptz_set(%s, %s): %s\n", tstz1_out, tstzset1_out, char_result);
   if (tstzset_result)
-    free(tstzset_result);
-  free(char_result);
+    meos_free(tstzset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_timestamptz_span(TimestampTz t, const Span *s); */
   tstzspanset_result = minus_timestamptz_span(tstz1, tstzspan1);
   char_result = tstzspanset_result ? spanset_out(tstzspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_timestamptz_span(%s, %s): %s\n", tstz1_out, tstzspan1_out, char_result);
   if (tstzspanset_result)
-    free(tstzspanset_result);
-  free(char_result);
+    meos_free(tstzspanset_result);
+  meos_free(char_result);
 
   /* SpanSet *minus_timestamptz_spanset(TimestampTz t, const SpanSet *ss); */
   tstzspanset_result = minus_timestamptz_spanset(tstz1, tstzspanset1);
   char_result = tstzspanset_result ? spanset_out(tstzspanset_result, 0, &size_out) : text_out(text_null, &size_out);
   printf("minus_timestamptz_spanset(%s, %s): %s\n", tstz1_out, tstzspanset1_out, char_result);
   if (tstzspanset_result)
-    free(tstzspanset_result);
-  free(char_result);
+    meos_free(tstzspanset_result);
+  meos_free(char_result);
 
   /* Set *union_bigint_set(int64 i, const Set *s); */
   bset_result = union_bigint_set(int64_in1, bset1);
   char_result = set_out(bset_result, 0, &size_out);
   printf("union_bigint_set(%" PRId64 ", %s): %s\n", int64_in1, bset1_out, char_result);
-  free(bset_result); free(char_result);
+  meos_free(bset_result); meos_free(char_result);
 
   /* SpanSet *union_bigint_span(int64 i, const Span *s); */
   bspanset_result = union_bigint_span(int64_in1, bspan1);
   char_result = spanset_out(bspanset_result, 0, &size_out);
   printf("union_bigint_span(%" PRId64 ", %s): %s\n", int64_in1, bspan1_out, char_result);
-  free(bspanset_result); free(char_result);
+  meos_free(bspanset_result); meos_free(char_result);
 
   /* SpanSet *union_bigint_spanset(int64 i, SpanSet *ss); */
   bspanset_result = union_bigint_spanset(int64_in1, bspanset1);
   char_result = spanset_out(bspanset_result, 0, &size_out);
   printf("union_bigint_spanset(%" PRId64 ", %s): %s\n", int64_in1, bspanset1_out, char_result);
-  free(bspanset_result); free(char_result);
+  meos_free(bspanset_result); meos_free(char_result);
 
   /* Set *union_date_set(DateADT d, const Set *s); */
   dset_result = union_date_set(date1, dset1);
   char_result = set_out(dset_result, 0, &size_out);
   printf("union_date_set(%s, %s): %s\n", date1_out, dset1_out, char_result);
-  free(dset_result); free(char_result);
+  meos_free(dset_result); meos_free(char_result);
 
   /* SpanSet *union_date_span(DateADT d, const Span *s); */
   dspanset_result = union_date_span(date1, dspan1);
   char_result = spanset_out(dspanset_result, 0, &size_out);
   printf("union_date_span(%s, %s): %s\n", date1_out, dspan1_out, char_result);
-  free(dspanset_result); free(char_result);
+  meos_free(dspanset_result); meos_free(char_result);
 
   /* SpanSet *union_date_spanset(DateADT d, SpanSet *ss); */
   dspanset_result = union_date_spanset(date1, dspanset1);
   char_result = spanset_out(dspanset_result, 0, &size_out);
   printf("union_date_spanset(%s, %s): %s\n", date1_out, dspanset1_out, char_result);
-  free(dspanset_result); free(char_result);
+  meos_free(dspanset_result); meos_free(char_result);
 
   /* Set *union_float_set(double d, const Set *s); */
   fset_result = union_float_set(float8_in1, fset1);
   char_result = set_out(fset_result, 6, &size_out);
   printf("union_float_set(%lf, %s): %s\n", float8_in1, fset1_out, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* SpanSet *union_float_span(double d, const Span *s); */
   fspanset_result = union_float_span(float8_in1, fspan1);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("union_float_span(%lf, %s): %s\n", float8_in1, fspan1_out, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* SpanSet *union_float_spanset(double d, SpanSet *ss); */
   fspanset_result = union_float_spanset(float8_in1, fspanset1);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("union_float_spanset(%lf, %s): %s\n", float8_in1, fspanset1_out, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* Set *union_int_set(int32 i, const Set *s); */
   iset_result = union_int_set(int32_in1, iset1);
   char_result = set_out(iset_result, 0, &size_out);
   printf("union_int_set(%d, %s): %s\n", int32_in1, iset1_out, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* SpanSet *union_int_span(int32 i, const Span *s); */
   ispanset_result = union_int_span(int32_in1, ispan1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("union_int_span(%d, %s): %s\n", int32_in1, ispan1_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* SpanSet *union_int_spanset(int32 i, SpanSet *ss); */
   ispanset_result = union_int_spanset(int32_in1, ispanset1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("union_int_spanset(%d, %s): %s\n", int32_in1, ispanset1_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* Set *union_set_bigint(const Set *s, int64 i); */
   bset_result = union_set_bigint(bset1, int64_in1);
   char_result = set_out(bset_result, 0, &size_out);
   printf("union_set_bigint(%s, %" PRId64 "): %s\n", bset1_out, int64_in1, char_result);
-  free(bset_result); free(char_result);
+  meos_free(bset_result); meos_free(char_result);
 
   /* Set *union_set_date(const Set *s, DateADT d); */
   dset_result = union_set_date(dset1, date1);
   char_result = set_out(dset_result, 0, &size_out);
   printf("union_set_date(%s, %s): %s\n", dset1_out, date1_out, char_result);
-  free(dset_result); free(char_result);
+  meos_free(dset_result); meos_free(char_result);
 
   /* Set *union_set_float(const Set *s, double d); */
   fset_result = union_set_float(fset1, float8_in1);
   char_result = set_out(fset_result, 6, &size_out);
   printf("union_set_float(%s, %lf): %s\n", fset1_out, float8_in1, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* Set *union_set_int(const Set *s, int32 i); */
   iset_result = union_set_int(iset1, int32_in1);
   char_result = set_out(iset_result, 0, &size_out);
   printf("union_set_int(%s, %d): %s\n", iset1_out, int32_in1, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* Set *union_set_set(const Set *s1, const Set *s2); */
   iset_result = union_set_set(iset1, iset2);
   char_result = set_out(iset_result, 0, &size_out);
   printf("union_set_set(%s, %s): %s\n", iset1_out, iset2_out, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* Set *union_set_text(const Set *s, const text *txt); */
   textset_result = union_set_text(textset1, text1);
   char_result = set_out(textset_result, 0, &size_out);
   printf("union_set_text(%s, %s): %s\n", textset1_out, text1_out, char_result);
-  free(textset_result); free(char_result);
+  meos_free(textset_result); meos_free(char_result);
 
   /* Set *union_set_timestamptz(const Set *s, TimestampTz t); */
   tstzset_result = union_set_timestamptz(tstzset1, tstz1);
   char_result = set_out(tstzset_result, 0, &size_out);
   printf("union_set_timestamptz(%s, %s): %s\n", tstzset1_out, tstz1_out, char_result);
-  free(tstzset_result); free(char_result);
+  meos_free(tstzset_result); meos_free(char_result);
 
   /* SpanSet *union_span_bigint(const Span *s, int64 i); */
   bspanset_result = union_span_bigint(bspan1, int64_in1);
   char_result = spanset_out(bspanset_result, 0, &size_out);
   printf("union_span_bigint(%s, %" PRId64 "): %s\n", bspan1_out, int64_in1, char_result);
-  free(bspanset_result); free(char_result);
+  meos_free(bspanset_result); meos_free(char_result);
 
   /* SpanSet *union_span_date(const Span *s, DateADT d); */
   dspanset_result = union_span_date(dspan1, date1);
   char_result = spanset_out(dspanset_result, 0, &size_out);
   printf("union_span_date(%s, %s): %s\n", dspan1_out, date1_out, char_result);
-  free(dspanset_result); free(char_result);
+  meos_free(dspanset_result); meos_free(char_result);
 
   /* SpanSet *union_span_float(const Span *s, double d); */
   fspanset_result = union_span_float(fspan1, float8_in1);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("union_span_float(%s, %lf): %s\n", fspan1_out, float8_in1, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* SpanSet *union_span_int(const Span *s, int32 i); */
   ispanset_result = union_span_int(ispan1, int32_in1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("union_span_int(%s, %d): %s\n", ispan1_out, int32_in1, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* SpanSet *union_span_span(const Span *s1, const Span *s2); */
   ispanset_result = union_span_span(ispan1, ispan2);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("union_span_span(%s, %s): %s\n", ispan1_out, ispan2_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* SpanSet *union_span_spanset(const Span *s, const SpanSet *ss); */
   ispanset_result = union_span_spanset(ispan1, ispanset1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("union_span_spanset(%s, %s): %s\n", ispan1_out, ispanset1_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* SpanSet *union_span_timestamptz(const Span *s, TimestampTz t); */
   tstzspanset_result = union_span_timestamptz(tstzspan1, tstz1);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("union_span_timestamptz(%s, %s): %s\n", tstzspan1_out, tstz1_out, char_result);
-  free(tstzspanset_result); free(char_result);
+  meos_free(tstzspanset_result); meos_free(char_result);
 
   /* SpanSet *union_spanset_bigint(spanset1, int64 i); */
   bspanset_result = union_spanset_bigint(bspanset1, int64_in1);
   char_result = spanset_out(bspanset_result, 0, &size_out);
   printf("union_spanset_bigint(%s, %" PRId64 "): %s\n", bspanset1_out, int64_in1, char_result);
-  free(bspanset_result); free(char_result);
+  meos_free(bspanset_result); meos_free(char_result);
 
   /* SpanSet *union_spanset_date(spanset1, DateADT d); */
   dspanset_result = union_spanset_date(dspanset1, date1);
   char_result = spanset_out(dspanset_result, 0, &size_out);
   printf("union_spanset_date(%s, %s): %s\n", dspanset1_out, date1_out, char_result);
-  free(dspanset_result); free(char_result);
+  meos_free(dspanset_result); meos_free(char_result);
 
   /* SpanSet *union_spanset_float(spanset1, double d); */
   fspanset_result = union_spanset_float(fspanset1, float8_in1);
   char_result = spanset_out(fspanset_result, 6, &size_out);
   printf("union_spanset_float(%s, %lf): %s\n", fspanset1_out, float8_in1, char_result);
-  free(fspanset_result); free(char_result);
+  meos_free(fspanset_result); meos_free(char_result);
 
   /* SpanSet *union_spanset_int(spanset1, int i); */
   ispanset_result = union_spanset_int(ispanset1, int32_in1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("union_spanset_int(%s, %d): %s\n", ispanset1_out, int32_in1, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* SpanSet *union_spanset_span(spanset1, const Span *s); */
   ispanset_result = union_spanset_span(ispanset1, ispan1);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("union_spanset_span(%s, %s): %s\n", ispanset1_out, ispan1_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* SpanSet *union_spanset_spanset(const SpanSet *ss1, const SpanSet *ss2); */
   ispanset_result = union_spanset_spanset(ispanset1, ispanset2);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("union_spanset_spanset(%s, %s): %s\n", ispanset1_out, ispanset2_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* SpanSet *union_spanset_timestamptz(spanset1, TimestampTz t); */
   tstzspanset_result = union_spanset_timestamptz(tstzspanset1, tstz1);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("union_spanset_timestamptz(%s, %s): %s\n", tstzspanset1_out, tstz1_out, char_result);
-  free(tstzspanset_result); free(char_result);
+  meos_free(tstzspanset_result); meos_free(char_result);
 
   /* Set *union_text_set(const text *txt, const Set *s); */
   textset_result = union_text_set(text1, textset1);
   char_result = set_out(textset_result, 0, &size_out);
   printf("union_text_set(%s, %s): %s\n", text1_out, textset1_out, char_result);
-  free(textset_result); free(char_result);
+  meos_free(textset_result); meos_free(char_result);
 
   /* Set *union_timestamptz_set(TimestampTz t, const Set *s); */
   tstzset_result = union_timestamptz_set(tstz1, tstzset1);
   char_result = set_out(tstzset_result, 0, &size_out);
   printf("union_timestamptz_set(%s, %s): %s\n", tstz1_out, tstzset1_out, char_result);
-  free(tstzset_result); free(char_result);
+  meos_free(tstzset_result); meos_free(char_result);
 
   /* SpanSet *union_timestamptz_span(TimestampTz t, const Span *s); */
   tstzspanset_result = union_timestamptz_span(tstz1, tstzspan1);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("union_timestamptz_span(%s, %s): %s\n", tstz1_out, tstzspan1_out, char_result);
-  free(tstzspanset_result); free(char_result);
+  meos_free(tstzspanset_result); meos_free(char_result);
 
   /* SpanSet *union_timestamptz_spanset(TimestampTz t, SpanSet *ss); */
   tstzspanset_result = union_timestamptz_spanset(tstz1, tstzspanset1);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("union_timestamptz_spanset(%s, %s): %s\n", tstz1_out, tstzspanset1_out, char_result);
-  free(tstzspanset_result); free(char_result);
+  meos_free(tstzspanset_result); meos_free(char_result);
 
   /*****************************************************************************
    * Distance functions for set and span types
@@ -3503,7 +3503,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   interv_result = distance_set_timestamptz(tstzset1, tstz1);
   char_result = interval_out(interv_result, &size_out);
   printf("distance_set_timestamptz(%s, %s): %s\n", tstzset1_out, tstz1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* int64 distance_span_bigint(const Span *s, int64 i); */
   int64_result = distance_span_bigint(bspan1, int64_in1);
@@ -3525,7 +3525,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   interv_result = distance_span_timestamptz(tstzspan1, tstz1);
   char_result = interval_out(interv_result, &size_out);
   printf("distance_span_timestamptz(%s, %s): %s\n", tstzspan1_out, tstz1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* int64 distance_spanset_bigint(spanset1, int64 i); */
   int64_result = distance_spanset_bigint(bspanset1, int64_in1);
@@ -3547,31 +3547,31 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   interv_result = distance_spanset_timestamptz(tstzspanset1, tstz1);
   char_result = interval_out(interv_result, &size_out);
   printf("distance_spanset_timestamptz(%s, %s): %s\n", tstzspanset1_out, tstz1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *distance_tstzset_tstzset(const Set *s1, const Set *s2); */
   interv_result = distance_tstzset_tstzset(tstzset1, tstzset2);
   char_result = interval_out(interv_result, &size_out);
   printf("distance_tstzset_tstzset(%s, %s): %s\n", tstzset1_out, tstzset2_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *distance_tstzspan_tstzspan(const Span *s1, const Span *s2); */
   interv_result = distance_tstzspan_tstzspan(tstzspan1, tstzspan2);
   char_result = interval_out(interv_result, &size_out);
   printf("distance_tstzspan_tstzspan(%s, %s): %s\n", tstzspan1_out, tstzspan2_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *distance_tstzspanset_tstzspan(spanset1, const Span *s); */
   interv_result = distance_tstzspanset_tstzspan(tstzspanset1, tstzspan1);
   char_result = interval_out(interv_result, &size_out);
   printf("distance_tstzspanset_tstzspan(%s, %s): %s\n", tstzspanset1_out, tstzspan1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /* Interval *distance_tstzspanset_tstzspanset(const SpanSet *ss1, const SpanSet *ss2); */
   interv_result = distance_tstzspanset_tstzspanset(tstzspanset1, tstzspanset2);
   char_result = interval_out(interv_result, &size_out);
   printf("distance_tstzspanset_tstzspanset(%s, %s): %s\n", tstzspanset1_out, tstzspanset2_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   /*****************************************************************************
    * Aggregate functions for set and span types
@@ -3583,56 +3583,56 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   ispan_result = bigint_extent_transfn(ispan_result, int64_in2);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("bigint_extent aggregate: %" PRId64 ", %" PRId64 " -> %s\n", int64_in1, int64_in2, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Set *bigint_union_transfn(Set *state, int64 i); */
   bset_result = bigint_union_transfn(NULL, int64_in1);
   bset_result = bigint_union_transfn(bset_result, int64_in2);
   char_result = set_out(bset_result, 0, &size_out);
   printf("bigint_union aggregate: %" PRId64 ", %" PRId64 " -> %s\n", int64_in1, int64_in2, char_result);
-  free(bset_result); free(char_result);
+  meos_free(bset_result); meos_free(char_result);
 
   /* Span *date_extent_transfn(Span *state, DateADT d); */
   dspan_result = date_extent_transfn(NULL, date1);
   dspan_result = date_extent_transfn(dspan_result, date2);
   char_result = span_out(dspan_result, 0, &size_out);
   printf("date_extent aggregate: %s, %s -> %s\n", date1_out, date2_out, char_result);
-  free(dspan_result); free(char_result);
+  meos_free(dspan_result); meos_free(char_result);
 
   /* Set *date_union_transfn(Set *state, DateADT d); */
   dset_result = date_union_transfn(NULL, date1);
   dset_result = date_union_transfn(dset_result, date2);
   char_result = set_out(dset_result, 0, &size_out);
   printf("date_union aggregate: %s, %s -> %s\n", date1_out, date2_out, char_result);
-  free(dset_result); free(char_result);
+  meos_free(dset_result); meos_free(char_result);
 
   /* Span *float_extent_transfn(Span *state, double d); */
   fspan_result = float_extent_transfn(NULL, float8_in1);
   fspan_result = float_extent_transfn(fspan_result, float8_in2);
   char_result = span_out(fspan_result, 4, &size_out);
   printf("float_extent aggregate: %lf, %lf -> %s\n", float8_in1, float8_in2, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* Set *float_union_transfn(Set *state, double d); */
   fset_result = float_union_transfn(NULL, float8_in1);
   fset_result = float_union_transfn(fset_result, float8_in2);
   char_result = set_out(fset_result, 6, &size_out);
   printf("float_union aggregate: %lf, %lf -> %s\n", float8_in1, float8_in2, char_result);
-  free(fset_result); free(char_result);
+  meos_free(fset_result); meos_free(char_result);
 
   /* Span *int_extent_transfn(Span *state, int32 i); */
   ispan_result = int_extent_transfn(NULL, int32_in1);
   ispan_result = int_extent_transfn(ispan_result, int32_in2);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("int_extent aggregate: %d, %d -> %s\n", int32_in1, int32_in2, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Span *int_extent_transfn(Span *state, int32 i); */
   ispan_result = int_extent_transfn(NULL, int32_in1);
   ispan_result = int_extent_transfn(ispan_result, int32_in2);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("int_extent aggregate: %d, %d -> %s\n", int32_in1, int32_in2, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Set *int_union_transfn(Set *state, int32 i); */
   iset_result = int_union_transfn(NULL, int32_in1);
@@ -3640,14 +3640,14 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   iset_result = set_union_finalfn(iset_result);
   char_result = set_out(iset_result, 0, &size_out);
   printf("set_union aggregate: %d, %d -> %s\n", int32_in1, int32_in2, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* Span *set_extent_transfn(Span *state, const Set *s); */
   ispan_result = set_extent_transfn(NULL, iset1);
   ispan_result = set_extent_transfn(ispan_result, iset2);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("int_extent aggregate: %s, %s -> %s\n", iset1_out, iset2_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Set *set_union_transfn(Set *state, Set *s); */
   iset_result = set_union_transfn(NULL, iset1);
@@ -3655,14 +3655,14 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   iset_result = set_union_finalfn(iset_result);
   char_result = set_out(iset_result, 0, &size_out);
   printf("set_union aggregate: %s, %s -> %s\n", iset1_out, iset2_out, char_result);
-  free(iset_result); free(char_result);
+  meos_free(iset_result); meos_free(char_result);
 
   /* Span *span_extent_transfn(Span *state, const Span *s); */
   ispan_result = span_extent_transfn(NULL, ispan1);
   ispan_result = span_extent_transfn(ispan_result, ispan2);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("span_extent aggregate: %s, %s -> %s\n", ispan1_out, ispan2_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* SpanSet *span_union_transfn(SpanSet *state, const Span *s); */
   ispanset_result = span_union_transfn(NULL, ispan1);
@@ -3670,14 +3670,14 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   ispanset_result = spanset_union_finalfn(ispanset_result);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("spanset_union aggregate: %s, %s -> %s\n", ispan1_out, ispan2_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* Span *spanset_extent_transfn(Span *state, const SpanSet *ss); */
   ispan_result = spanset_extent_transfn(NULL, ispanset1);
   ispan_result = spanset_extent_transfn(ispan_result, ispanset2);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("spanset_extent aggregate: %s, %s -> %s\n", ispanset1_out, ispanset2_out, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* SpanSet *spanset_union_transfn(SpanSet *state, const SpanSet *ss); */
   ispanset_result = spanset_union_transfn(NULL, ispanset1);
@@ -3685,7 +3685,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   ispanset_result = spanset_union_finalfn(ispanset_result);
   char_result = spanset_out(ispanset_result, 0, &size_out);
   printf("spanset_union aggregate: %s, %s -> %s\n", ispanset1_out, ispanset2_out, char_result);
-  free(ispanset_result); free(char_result);
+  meos_free(ispanset_result); meos_free(char_result);
 
   /* Set *set_union_combinefn(Set *state1, Set *state2); */
   /* uint8 *setstate_serialize(const Set *state, size_t *size_out); */
@@ -3697,16 +3697,16 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     Set *state2 = set_union_transfn(NULL, iset2);
     size_t size;
     uint8_t *bytes = setstate_serialize(state2, &size);
-    free(state2);
+    meos_free(state2);
     state2 = setstate_deserialize(bytes, size);
-    free(bytes);
+    meos_free(bytes);
     Set *state = set_union_combinefn(state1, state2);
-    free(state2);
+    meos_free(state2);
     iset_result = set_union_finalfn(state);
     char_result = set_out(iset_result, 0, &size_out);
     printf("set_union combined from a state read back from its bytes: %s, %s -> %s\n",
       iset1_out, iset2_out, char_result);
-    free(iset_result); free(char_result);
+    meos_free(iset_result); meos_free(char_result);
   }
 
   /* SpanSet *spanset_union_combinefn(SpanSet *state1, const SpanSet *state2); */
@@ -3717,16 +3717,16 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     SpanSet *state2 = spanset_union_transfn(NULL, ispanset2);
     size_t size;
     uint8_t *bytes = spansetstate_serialize(state2, &size);
-    free(state2);
+    meos_free(state2);
     state2 = spansetstate_deserialize(bytes, size);
-    free(bytes);
+    meos_free(bytes);
     SpanSet *state = spanset_union_combinefn(state1, state2);
-    free(state2);
+    meos_free(state2);
     ispanset_result = spanset_union_finalfn(state);
     char_result = spanset_out(ispanset_result, 0, &size_out);
     printf("spanset_union combined from a state read back from its bytes: %s, %s -> %s\n",
       ispanset1_out, ispanset2_out, char_result);
-    free(ispanset_result); free(char_result);
+    meos_free(ispanset_result); meos_free(char_result);
   }
 
   /* Set *text_union_transfn(Set *state, const text *txt); */
@@ -3734,21 +3734,21 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   textset_result = text_union_transfn(textset_result, text2);
   char_result = set_out(textset_result, 0, &size_out);
   printf("text_union aggregate: %s, %s -> %s\n", text1_out, text2_out, char_result);
-  free(textset_result); free(char_result);
+  meos_free(textset_result); meos_free(char_result);
 
   /* Span *timestamptz_extent_transfn(Span *state, TimestampTz t); */
   tstzspan_result = timestamptz_extent_transfn(NULL, tstz1);
   tstzspan_result = timestamptz_extent_transfn(tstzspan_result, tstz2);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("timestamptz_extent aggregate: %s, %s -> %s\n", tstz1_out, tstz2_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /* Set *timestamptz_union_transfn(Set *state, TimestampTz t); */
   tstzset_result = timestamptz_union_transfn(NULL, tstz1);
   tstzset_result = timestamptz_union_transfn(tstzset_result, tstz2);
   char_result = set_out(tstzset_result, 0, &size_out);
   printf("timestamptz_union aggregate: %s, %s -> %s\n", tstz1_out, tstz2_out, char_result);
-  free(tstzset_result); free(char_result);
+  meos_free(tstzset_result); meos_free(char_result);
 
   /*****************************************************************************
    * Bin functions for span and spanset types
@@ -3765,7 +3765,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   char_result = span_out(bspan_result, 0, &size_out);
   printf("bigintspan_bins(%s, %" PRId64 ", %" PRId64 ", true): %s\n", bspan1_out, int64_in1,
     int64_in2, char_result);
-  free(bspan_result); free(char_result);
+  meos_free(bspan_result); meos_free(char_result);
 
   /* Span *bigintspanset_bins(spanset1, int64 vsize, int64 vorigin, true,
     int *count); */
@@ -3774,13 +3774,13 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   char_result = span_out(bspan_result, 0, &size_out);
   printf("bigintspanset_bins(%s, %" PRId64 ", %" PRId64 ", true): %s\n", bspanset1_out,
     int64_in1, int64_in2, char_result);
-  free(bspan_result); free(char_result);
+  meos_free(bspan_result); meos_free(char_result);
 
   /* DateADT date_get_bin(DateADT d, const Interval *duration, DateADT torigin); */
   date_result = date_get_bin(date1, interv1, date2);
   char_result = date_out(date_result, &size_out);
   printf("date_get_bin(%s, %s, %s): %s\n", date1_out, interv1_out, date2_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Span *datespan_bins(const Span *s, const Interval *duration,
     DateADT torigin, true, int *count); */
@@ -3795,9 +3795,9 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(dspanarray_result);
+  meos_free(dspanarray_result);
 
   /* Span *datespanset_bins(spanset1, const Interval *duration,
     DateADT torigin, true, int *count); */
@@ -3812,9 +3812,9 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
       printf(", ");
     else
       printf("}\n");
-    free(char_result);
+    meos_free(char_result);
   }
-  free(dspanarray_result);
+  meos_free(dspanarray_result);
 
   /* double float_get_bin(double value, double vsize, double vorigin); */
   float8_result = float_get_bin(float8_in1, float8_in1, float8_in2);
@@ -3826,7 +3826,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("floatspan_bins(%s, %lf, %lf, true): %s\n", fspan1_out, float8_in1,
     float8_in2, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* Span *floatspanset_bins(spanset1, double vsize, double vorigin, true,
     int *count); */
@@ -3835,7 +3835,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   char_result = span_out(fspan_result, 6, &size_out);
   printf("floatspanset_bins(%s, %lf, %lf, true): %s\n", fspanset1_out,
     float8_in1, float8_in2, char_result);
-  free(fspan_result); free(char_result);
+  meos_free(fspan_result); meos_free(char_result);
 
   /* int32 int_get_bin(int32 value, int32 vsize, int32 vorigin); */
   int32_result = int_get_bin(int32_in1, int32_in2, int32_in2);
@@ -3847,7 +3847,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("intspan_bins(%s, %d, %d, true): %s\n", ispan1_out, int32_in1,
     int32_in2, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* Span *intspanset_bins(spanset1, int vsize, int vorigin, true,
     int *count); */
@@ -3855,13 +3855,13 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   char_result = span_out(ispan_result, 0, &size_out);
   printf("intspanset_bins(%s, %d, %d, true): %s\n", ispanset1_out, int32_in1,
     int32_in2, char_result);
-  free(ispan_result); free(char_result);
+  meos_free(ispan_result); meos_free(char_result);
 
   /* TimestampTz timestamptz_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin); */
   tstz_result = timestamptz_get_bin(tstz1, interv1, tstz2);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("timestamptz_get_bin(%s, %s, %s): %s\n", tstz1_out, interv1_out, tstz2_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Span *tstzspan_bins(const Span *s, const Interval *duration,
     TimestampTz origin, true, int *count); */
@@ -3869,7 +3869,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tstzspan_bins(%s, %s, %s, true): %s\n", tstzspan1_out, interv1_out,
     tstz2_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   /* Span *tstzspanset_bins(spanset1, const Interval *duration,
     TimestampTz torigin, true, int *count); */
@@ -3878,51 +3878,51 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tstzspanset_bins(%s, %s, %s, true): %s\n", tstzspanset1_out,
     interv1_out, tstz2_out, char_result);
-  free(tstzspan_result); free(char_result);
+  meos_free(tstzspan_result); meos_free(char_result);
 
   printf("****************************************************************\n");
 
   /* Clean up */
 
-  free(b1_out);
-  free(text1); free(text1_out);
-  free(text2); free(text2_out);
-  free(text_null);
-  free(tstz1_out); free(tstz2_out);
-  free(date1_out); free(date2_out);
-  free(interv1); free(interv1_out);
-  free(interv2); free(interv2_out);
-  free(iset1); free(iset1_out); free(iset1_hexwkb); free(iset1_wkb);
-  free(ispan1); free(ispan1_out); free(ispan1_hexwkb); free(ispan1_wkb);
-  free(ispanset1); free(ispanset1_out); free(ispanset1_hexwkb); free(ispanset1_wkb);
-  free(iset2); free(iset2_out);
-  free(ispan2); free(ispan2_out);
-  free(ispanset2); free(ispanset2_out);
-  free(bset1); free(bset1_out);
-  free(bspan1); free(bspan1_out);
-  free(bspanset1); free(bspanset1_out);
-  free(bset2); free(bset2_out);
-  free(bspan2); free(bspan2_out);
-  free(bspanset2); free(bspanset2_out);
-  free(fset1); free(fset1_out);
-  free(fspan1); free(fspan1_out);
-  free(fspanset1); free(fspanset1_out);
-  free(fset2); free(fset2_out);
-  free(fspan2); free(fspan2_out);
-  free(fspanset2); free(fspanset2_out);
-  free(textset1); free(textset1_out);
-  free(dset1); free(dset1_out);
-  free(dspan1); free(dspan1_out);
-  free(dspanset1); free(dspanset1_out);
-  free(dset2); free(dset2_out);
-  free(dspan2); free(dspan2_out);
-  free(dspanset2); free(dspanset2_out);
-  free(tstzset1); free(tstzset1_out);
-  free(tstzspan1); free(tstzspan1_out);
-  free(tstzspanset1); free(tstzspanset1_out);
-  free(tstzset2); free(tstzset2_out);
-  free(tstzspan2); free(tstzspan2_out);
-  free(tstzspanset2); free(tstzspanset2_out);
+  meos_free(b1_out);
+  meos_free(text1); meos_free(text1_out);
+  meos_free(text2); meos_free(text2_out);
+  meos_free(text_null);
+  meos_free(tstz1_out); meos_free(tstz2_out);
+  meos_free(date1_out); meos_free(date2_out);
+  meos_free(interv1); meos_free(interv1_out);
+  meos_free(interv2); meos_free(interv2_out);
+  meos_free(iset1); meos_free(iset1_out); meos_free(iset1_hexwkb); meos_free(iset1_wkb);
+  meos_free(ispan1); meos_free(ispan1_out); meos_free(ispan1_hexwkb); meos_free(ispan1_wkb);
+  meos_free(ispanset1); meos_free(ispanset1_out); meos_free(ispanset1_hexwkb); meos_free(ispanset1_wkb);
+  meos_free(iset2); meos_free(iset2_out);
+  meos_free(ispan2); meos_free(ispan2_out);
+  meos_free(ispanset2); meos_free(ispanset2_out);
+  meos_free(bset1); meos_free(bset1_out);
+  meos_free(bspan1); meos_free(bspan1_out);
+  meos_free(bspanset1); meos_free(bspanset1_out);
+  meos_free(bset2); meos_free(bset2_out);
+  meos_free(bspan2); meos_free(bspan2_out);
+  meos_free(bspanset2); meos_free(bspanset2_out);
+  meos_free(fset1); meos_free(fset1_out);
+  meos_free(fspan1); meos_free(fspan1_out);
+  meos_free(fspanset1); meos_free(fspanset1_out);
+  meos_free(fset2); meos_free(fset2_out);
+  meos_free(fspan2); meos_free(fspan2_out);
+  meos_free(fspanset2); meos_free(fspanset2_out);
+  meos_free(textset1); meos_free(textset1_out);
+  meos_free(dset1); meos_free(dset1_out);
+  meos_free(dspan1); meos_free(dspan1_out);
+  meos_free(dspanset1); meos_free(dspanset1_out);
+  meos_free(dset2); meos_free(dset2_out);
+  meos_free(dspan2); meos_free(dspan2_out);
+  meos_free(dspanset2); meos_free(dspanset2_out);
+  meos_free(tstzset1); meos_free(tstzset1_out);
+  meos_free(tstzspan1); meos_free(tstzspan1_out);
+  meos_free(tstzspanset1); meos_free(tstzspanset1_out);
+  meos_free(tstzset2); meos_free(tstzset2_out);
+  meos_free(tstzspan2); meos_free(tstzspan2_out);
+  meos_free(tstzspanset2); meos_free(tstzspanset2_out);
   
   /* Finalize MEOS */
   meos_finalize();

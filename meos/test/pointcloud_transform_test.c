@@ -209,10 +209,10 @@ int main(void)
 
   printf("Point cloud transformations: every check passed\n");
 
-  free(pt); free(pt_merc); free(pt_back); free(pt_scaled); free(pt2);
-  free(pa); free(pa_merc); free(pa_first); free(s); free(s_merc);
-  free(inst1); free(inst2); free(seq); free(seq_merc);
-  free(box); free(box_merc);
+  meos_free(pt); meos_free(pt_merc); meos_free(pt_back); meos_free(pt_scaled); meos_free(pt2);
+  meos_free(pa); meos_free(pa_merc); meos_free(pa_first); meos_free(s); meos_free(s_merc);
+  meos_free(inst1); meos_free(inst2); meos_free(seq); meos_free(seq_merc);
+  meos_free(box); meos_free(box_merc);
   meos_finalize();
   return 0;
 }

@@ -71,7 +71,5 @@ pg_nodiscard extern bool ensure_valid_th3index_h3index(const Temporal *temp, H3I
  * @brief Ensure a (th3index, tgeogpoint) pair — used by
  * `tgeogpoint_great_circle_distance` and future geodetic bridges.
  */
-pg_nodiscard extern bool ensure_valid_th3index_tgeogpoint(const Temporal *temp1,
-  const Temporal *temp2);
 
 #endif /* __TH3INDEX_H__ */

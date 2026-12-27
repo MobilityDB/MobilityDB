@@ -157,9 +157,9 @@ main(void)
   check("SRID of no box is SRID_INVALID", tpcbox_srid(NULL) == SRID_INVALID &&
     meos_errno_reset() == MEOS_ERR_INVALID_ARG);
 
-  free((void *) laz[0]); free((void *) laz[1]);
-  free((void *) none[0]); free((void *) none[1]);
-  free(pb); free(pc);
+  meos_free((void *) laz[0]); meos_free((void *) laz[1]);
+  meos_free((void *) none[0]); meos_free((void *) none[1]);
+  meos_free(pb); meos_free(pc);
   meos_finalize();
   printf("%d failure(s)\n", failures);
   return failures ? 1 : 0;

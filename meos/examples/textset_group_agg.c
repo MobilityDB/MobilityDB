@@ -117,7 +117,7 @@ int main(void)
     state[rec.k % 10] = set_union_transfn(state[rec.k % 10], rec.set);
 
     /* Free memory of the input set */
-    free(rec.set);
+    meos_free(rec.set);
   } while (!feof(file));
 
   /* Close the file */
@@ -136,8 +136,8 @@ int main(void)
     printf("Set: %d, Number of elements: %d\n", i, final->count);
     printf("-------------------------------\n");
     printf("%s\n", final_out);
-    free(final_out);
-    free(final);
+    meos_free(final_out);
+    meos_free(final);
   }
 
   /* Calculate the elapsed time */

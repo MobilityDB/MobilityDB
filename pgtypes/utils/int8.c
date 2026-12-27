@@ -22,6 +22,7 @@
 #include "utils/builtins.h"
 
 #include "meos_error.h"
+#include "base/meos_ensure.h"
 
 /* Sign + the most decimal digits an 8-byte number could have */
 #define MAXINT8LEN 20
@@ -58,11 +59,8 @@ int64_in(const char *str)
 char *
 int64_out(int64 num, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char buf[MAXINT8LEN + 1];
   char *result;
   int len = pg_lltoa(num, buf) + 1;

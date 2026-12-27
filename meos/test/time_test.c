@@ -104,43 +104,43 @@ int main(void)
   // tstz_result = date_timetz_to_timestamptz(date1, timetz1);
   // char_result = timestamptz_out(tstz_result);
   // printf("timetz1_out(%s, %s): %s\n", date1_out, timetz1_out, char_result);
-  // free(char_result);
+  // meos_free(char_result);
 
   /* TimeADT interval_to_time(const Interval *interv); */
   time_result = interval_to_time(interv_in);
   char_result = time_out(time_result, &size_out);
   printf("interval_to_time(%s): %s\n", interv_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* TimeADT minus_time_interval(TimeADT time, const Interval *interv); */
   time_result = minus_time_interval(time1, interv_in);
   char_result = time_out(time_result, &size_out);
   printf("minus_time_interval(%s, %s): %s\n", time1_out, interv_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Interval *minus_time_time(TimeADT time1, TimeADT time2); */
   interv_result = minus_time_time(time1, time2);
   char_result = time_out(time_result, &size_out);
   printf("minus_time_time(%s, %s): %s\n", time1_out, time2_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   // TimeTzADT *minus_timetz_interval(const TimeTzADT *timetz, const Interval *interv);
   // timetz_result = minus_timetz_interval(timetz1, interv_in);
   // char_result = timetz_out(timetz_result);
   // printf("minus_timetz_interval(%s, %s): %s\n", timetz1_out, interv_out, bool_result ? "t" : "f");
-  // free(timetz_result); free(char_result);
+  // meos_free(timetz_result); meos_free(char_result);
 
   /* TimeADT plus_time_interval(TimeADT time, Interval *interv); */
   time_result = plus_time_interval(time1, interv_in);
   char_result = time_out(time_result, &size_out);
   printf("plus_time_interval(%s, %s): %s\n", time1_out, interv_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   // TimeTzADT *plus_timetz_interval(const TimeTzADT *timetz, const Interval *interv);
   // timetz_result = plus_timetz_interval(timetz1, interv_in);
   // char_result = timetz_out(timetz_result);
   // printf("plus_timetz_interval(%s, %s): %s\n", timetz1_out, interv_out, char_result);
-  // free(timetz_result); free(char_result);
+  // meos_free(timetz_result); meos_free(char_result);
 
   /* int time_cmp(TimeADT time1, TimeADT time2); */
   int32_result = time_cmp(time1, time2);
@@ -155,7 +155,7 @@ int main(void)
   numeric_result = time_extract(time1, units);
   char_result = numeric_out(numeric_result, &size_out);
   printf("time_extract(%s, \"seconds\"): %s\n", time1_out, char_result);
-  free(units); free(numeric_result); free(char_result);
+  meos_free(units); meos_free(numeric_result); meos_free(char_result);
 
   /* bool time_ge(TimeADT time1, TimeADT time2); */
   bool_result = time_ge(time1, time2);
@@ -177,13 +177,13 @@ int main(void)
   time_result = time_in("08:00:00", -1);
   char_result = time_out(time_result, &size_out);
   printf("time_in(\"08:00:00\"): %s\n", char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* TimeADT time_larger(TimeADT time1, TimeADT time2); */
   time_result = time_larger(time1, time2);
   char_result = time_out(time_result, &size_out);
   printf("time_larger(%s, %s): %s\n", time1_out, time2_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* bool time_le(TimeADT time1, TimeADT time2); */
   bool_result = time_le(time1, time2);
@@ -197,7 +197,7 @@ int main(void)
   time_result = time_make(3, 3, 3);
   char_result = time_out(time_result, &size_out);
   printf("time_make(3, 3, 3): %s\n", char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* bool time_ne(TimeADT time1, TimeADT time2); */
   bool_result = time_ne(time1, time2);
@@ -206,7 +206,7 @@ int main(void)
   /* char *time_out(TimeADT time, size_t *size_out); */
   char_result = time_out(time1, &size_out);
   printf("time_out(%s): %s\n", time1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* bool time_overlaps(TimeADT ts1, TimeADT te1, TimeADT ts2, TimeADT te2); */
   bool_result = time_overlaps(time1, time2, time3, time4);
@@ -216,55 +216,55 @@ int main(void)
   units = text_in("seconds");
   float8_result = time_part(time1, units);
   printf("time_part(%s, \"seconds\"): %lf\n", time1_out, float8_result);
-  free(units);
+  meos_free(units);
 
   /* TimeADT time_scale(TimeADT date, int32_t typmod); */
   time_result = time_scale(date1, -1);
   char_result = time_out(time_result, &size_out);
   printf("time_scale(%s, -1): %s\n", date1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* TimeADT time_smaller(TimeADT time1, TimeADT time2); */
   time_result = time_smaller(time1, time2);
   char_result = time_out(time_result, &size_out);
   printf("time_smaller(%s, %s): %s\n", time1_out, time2_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* Interval *time_to_interval(TimeADT time); */
   interv_result = time_to_interval(time1);
   char_result = interval_out(interv_result, &size_out);
   printf("time_to_interval(%s): %s\n", time1_out, char_result);
-  free(interv_result); free(char_result);
+  meos_free(interv_result); meos_free(char_result);
 
   // /* TimeTzADT *time_to_timetz(TimeADT time); */
   // timetz_result = time_to_timetz(time1);
   // char_result = timetz_out(timetz_result);
   // printf("time_to_timetz(%s): %s\n", time1_out, char_result);
-  // free(timetz_result); free(char_result);
+  // meos_free(timetz_result); meos_free(char_result);
 
   /* TimeADT timestamp_to_time(Timestamp ts); */
   time_result = timestamp_to_time(ts_in);
   char_result = time_out(time_result, &size_out);
   printf("timestamp_to_time(%s): %s\n", ts_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* TimeADT timestamptz_to_time(TimestampTz tztz); */
   time_result = timestamptz_to_time(tstz_in);
   char_result = time_out(time_result, &size_out);
   printf("timestamptz_to_time(%s): %s\n", tstz_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   // /* extern TimeTzADT *timestamptz_to_timetz(TimestampTz tztz); */
   // timetz_result = timestamptz_to_timetz(tstz_in);
   // char_result = timetz_out(timetz_result);
   // printf("timestamptz_to_timetz(%s): %s\n", tstz_out, char_result);
-  // free(timetz_result); free(char_result);
+  // meos_free(timetz_result); meos_free(char_result);
 
   // /* extern TimeTzADT *timetz_at_local(const TimeTzADT *timetz); */
   // timetz_result = timetz_at_local(timetz1);
   // char_result = timetz_out(timetz_result);
   // printf("timetz_at_local(%s): %s\n", timetz1_out, char_result);
-  // free(timetz_result); free(char_result);
+  // meos_free(timetz_result); meos_free(char_result);
 
   // /* int32_t timetz_cmp(const TimeTzADT *timetz1, const TimeTzADT *timetz2); */
   // int32_result = timetz_cmp(timetz1, timetz2);
@@ -279,7 +279,7 @@ int main(void)
   // numeric_result = timetz_extract(timetz1, units);
   // char_result = numeric_out(numeric_result);
   // printf("timetz_extract(%s, \"seconds\"): %s\n", timetz1_out, char_result);
-  // free(units); free(numeric_result); free(char_result);
+  // meos_free(units); meos_free(numeric_result); meos_free(char_result);
 
   // /* bool timetz_ge(const TimeTzADT *timetz1, const TimeTzADT *timetz2); */
   // bool_result = timetz_ge(timetz1, timetz2);
@@ -301,19 +301,19 @@ int main(void)
   // timetz_result = timetz_in("2025-03-01", -1);
   // char_result = timetz_out(timetz_result);
   // printf("timetz_in(\"2025-03-01\", -1): %s\n", char_result);
-  // free(timetz_result); free(char_result);
+  // meos_free(timetz_result); meos_free(char_result);
 
   // /* TimeTzADT *timetz_izone(const TimeTzADT *timetz, const Interval *zone); */
   // timetz_result = timetz_izone(timetz1, interv_in);
   // char_result = timetz_out(timetz_result);
   // printf("timetz_izone(%s, %s): %s\n", timetz1_out, interv_out, char_result);
-  // free(timetz_result); free(char_result);
+  // meos_free(timetz_result); meos_free(char_result);
 
   // /* TimeTzADT *timetz_larger(const TimeTzADT *timetz1, const TimeTzADT *timetz2); */
   // timetz_result = timetz_larger(timetz1, timetz2);
   // char_result = timetz_out(timetz_result);
   // printf("timetz_larger(%s, %s): %s\n", timetz1_out, timetz2_out, char_result);
-  // free(timetz_result); free(char_result);
+  // meos_free(timetz_result); meos_free(char_result);
 
   // /* bool timetz_le(const TimeTzADT *timetz1, const TimeTzADT *timetz2); */
   // bool_result = timetz_le(timetz1, timetz2);
@@ -330,7 +330,7 @@ int main(void)
   // /* char *timetz_out(const TimeTzADT *timetz, size_t *size_out); */
   // char_result = timetz_out(timetz1);
   // printf("timetz_out(%s): %s\n", timetz1_out, char_result);
-  // free(char_result);
+  // meos_free(char_result);
 
   // /* bool timetz_overlaps(const TimeTzADT *ts1, const TimeTzADT *te1, const TimeTzADT *ts2, const TimeTzADT *te2); */
   // bool_result = timetz_overlaps(timetz1, timetz2, timetz3, timetz4);
@@ -340,41 +340,41 @@ int main(void)
   // units = text_in("seconds");
   // float8_result = timetz_part(timetz1, units);
   // printf("timetz_part(%s, \"seconds\"): %lf\n", timetz1_out, float8_result);
-  // free(units);
+  // meos_free(units);
 
   // /* TimeTzADT *timetz_scale(const TimeTzADT *timetz, int32_t typmod); */
   // timetz_result = timetz_scale(timetz1, -1);
   // char_result = timetz_out(timetz_result);
   // printf("timetz_scale(%s, -1): %s\n", timetz1_out, char_result);
-  // free(timetz_result); free(char_result);
+  // meos_free(timetz_result); meos_free(char_result);
 
   // /* TimeTzADT *timetz_smaller(const TimeTzADT *timetz1, const TimeTzADT *timetz2); */
   // timetz_result = timetz_smaller(timetz1, timetz2);
   // char_result = timetz_out(timetz_result);
   // printf("timetz_smaller(%s, %s): %s\n", timetz1_out, timetz2_out, char_result);
-  // free(timetz_result); free(char_result);
+  // meos_free(timetz_result); meos_free(char_result);
 
   // /* TimeADT timetz_to_time(const TimeTzADT *timetz); */
   // time_result = timetz_to_time(timetz1);
   // char_result = time_out(time_result);
   // printf("timetz_to_time(%s): %s\n", timetz1_out, char_result);
-  // free(char_result);
+  // meos_free(char_result);
 
   // /* TimeTzADT *timetz_zone(const TimeTzADT *timetz, const text *zone); */
   // text *zone = text_in("Europe/Brussels");
   // timetz_result = timetz_zone(timetz1, zone);
   // char_result = timetz_out(timetz_result);
   // printf("timetz_zone(%s, \"Europe/Brussels\"): %s\n", timetz1_out, char_result);
-  // free(zone); free(timetz_result); free(char_result);
+  // meos_free(zone); meos_free(timetz_result); meos_free(char_result);
 
   printf("****************************************************************\n");
 
   /* Clean up */
-  free(time1_out); free(time2_out); free(time_out3); free(time_out4);
-  // free(timetz1); free(timetz2); free(timetz3); free(timetz4); 
-  // free(timetz1_out); free(timetz2_out); free(timetz3_out); free(timetz4_out); 
-  free(date1_out); free(ts_out); free(tstz_out);
-  free(interv_in); free(interv_out);
+  meos_free(time1_out); meos_free(time2_out); meos_free(time_out3); meos_free(time_out4);
+  // meos_free(timetz1); meos_free(timetz2); meos_free(timetz3); meos_free(timetz4); 
+  // meos_free(timetz1_out); meos_free(timetz2_out); meos_free(timetz3_out); meos_free(timetz4_out); 
+  meos_free(date1_out); meos_free(ts_out); meos_free(tstz_out);
+  meos_free(interv_in); meos_free(interv_out);
 
   /* Finalize MEOS */
   meos_finalize();

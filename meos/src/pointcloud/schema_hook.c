@@ -37,9 +37,6 @@
 
 /* PostgreSQL */
 #include <postgres.h>
-#if ! MEOS
-  #include <utils/memutils.h>  /* TopMemoryContext */
-#endif
 /* pgPointcloud */
 #include "pc_api.h"
 #include "pc_api_internal.h"
@@ -53,6 +50,7 @@
 #include <meos.h>
 #include <meos_internal.h>
 #include <meos_pointcloud.h>
+#include "base/meos_alloc_internal.h"
 #include "temporal/temporal.h"
 #include "pointcloud/meos_schema_hook.h"
 
@@ -79,6 +77,8 @@ typedef struct schema_entry {
 static MEOS_TLS schema_entry *cache_buf = NULL;
 static MEOS_TLS int cache_count = 0;
 static MEOS_TLS int cache_cap = 0;
+/* The place where the cache and its schemas live */
+static MEOS_TLS MeosMemory *cache_memory = NULL;
 /* True once the point cloud schemas document has been read into the cache of
  * this thread, so a miss on a pcid it does not state does not re-read it on
  * every lookup */
@@ -138,8 +138,19 @@ static void cache_drop(bool recorded_only);
  *****************************************************************************/
 
 /**
+ * @brief Internal helper — return the place where the cache lives
+ */
+static MeosMemory *
+schema_memory(void)
+{
+  if (! cache_memory)
+    cache_memory = meos_memory_create("point cloud schemas");
+  return cache_memory;
+}
+
+/**
  * @brief Internal helper — copy @p xml into long-lived memory
- * @return palloc'd cstring (TopMemoryContext on PG, malloc on standalone)
+ * @return palloc'd cstring that lives as long as the session
  * or NULL when @p xml is NULL.
  */
 static char *
@@ -148,31 +159,23 @@ copy_xml_long_lived(const char *xml)
   if (! xml)
     return NULL;
   size_t len = strlen(xml);
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(schema_memory());
   char *out = palloc(len + 1);
   memcpy(out, xml, len + 1);
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   return out;
 }
 
 /**
  * @brief Internal helper — allocate @p size bytes in long-lived memory
- * @return palloc'd memory (TopMemoryContext on PG, malloc on standalone)
+ * @return palloc'd memory that lives as long as the session
  */
 static void *
 alloc_long_lived(size_t size)
 {
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(schema_memory());
   void *out = palloc(size);
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
   return out;
 }
 
@@ -287,9 +290,7 @@ ensure_cache_capacity(void)
   if (cache_count < cache_cap)
     return;
   int new_cap = cache_cap ? cache_cap * 2 : 8;
-#if ! MEOS
-  MemoryContext oldctx = MemoryContextSwitchTo(TopMemoryContext);
-#endif
+  MeosMemory *previous = meos_memory_switch(schema_memory());
   schema_entry *new_buf = palloc(sizeof(schema_entry) * new_cap);
   if (cache_buf)
   {
@@ -298,9 +299,7 @@ ensure_cache_capacity(void)
   }
   cache_buf = new_buf;
   cache_cap = new_cap;
-#if ! MEOS
-  MemoryContextSwitchTo(oldctx);
-#endif
+  meos_memory_switch(previous);
 }
 
 /**
@@ -686,11 +685,27 @@ meos_pc_schema_register_embedded(uint32_t pcid, PCSCHEMA *schema,
 }
 
 /**
+ * @brief Append an element of a dimension holding a text, its special
+ * characters written as the entities the parser reads back
+ */
+static void
+pc_schema_append_text(stringbuffer_t *sb, const char *element,
+  const char *text)
+{
+  xmlChar *encoded = xmlEncodeSpecialChars(NULL, (const xmlChar *) text);
+  stringbuffer_aprintf(sb, "    <pc:%s>%s</pc:%s>\n", element,
+    (const char *) encoded, element);
+  xmlFree(encoded);
+  return;
+}
+
+/**
  * @brief Return the pgPointCloud document describing a schema
  * @details The element set is the one @c pc_schema_from_xml reads and the
  *   layout is the one the library's own documents carry: a @c pc:dimension
- *   per dimension holding its position, size, name, interpretation, scale,
- *   offset and active flag, and a @c pc:metadata naming the compression.
+ *   per dimension holding its position, size, description when it states one,
+ *   name, interpretation, scale, offset and active flag, and a
+ *   @c pc:metadata naming the compression.
  *   @c pc_interpretation_string and @c pc_compression_number are the
  *   library's, so the spelling of an interpretation and of a compression is
  *   the library's too.
@@ -723,7 +738,9 @@ pc_schema_as_xml(const PCSCHEMA *schema)
     stringbuffer_aprintf(sb, "    <pc:position>%u</pc:position>\n",
       d->position + 1);
     stringbuffer_aprintf(sb, "    <pc:size>%u</pc:size>\n", d->size);
-    stringbuffer_aprintf(sb, "    <pc:name>%s</pc:name>\n", d->name);
+    if (d->description)
+      pc_schema_append_text(sb, "description", d->description);
+    pc_schema_append_text(sb, "name", d->name);
     stringbuffer_aprintf(sb,
       "    <pc:interpretation>%s</pc:interpretation>\n",
       pc_interpretation_string(d->interpretation));
@@ -941,6 +958,8 @@ char *POINTCLOUD_SCHEMAS_XML = NULL;
 /**
  * @ingroup meos_pointcloud_schema_cache
  * @brief Set the file the point cloud schemas are read from
+ * @details The function keeps a copy of the path and frees the copy it kept
+ * for an earlier call, as #meos_set_spatial_ref_sys_csv does.
  * @param[in] path Location of the document @nullable
  */
 void
@@ -952,6 +971,7 @@ meos_set_pointcloud_schemas_xml(const char *path)
   if (! copy)
     return;
   strcpy(copy, path);
+  free(POINTCLOUD_SCHEMAS_XML);
   POINTCLOUD_SCHEMAS_XML = copy;
   /* A path named after a lookup already missed is still read */
   schemas_xml_read = false;
@@ -1081,6 +1101,8 @@ meos_pc_schema_lookup(uint32_t pcid)
  * error. A hook that answers @p NULL has looked the pcid up and not found it,
  * which the caller reads as the miss it is; no hook at all means the pcid
  * could not be looked up at all, and a caller needing the schema is stuck.
+ * @param[in] pcid Identifier the schema is registered under
+ * @return The schema, which the cache of the schemas keeps @borrowed
  */
 PCSCHEMA *
 meos_pc_schema(uint32 pcid)
@@ -1126,8 +1148,11 @@ meos_pcinfo_handler(const char *fmt, va_list ap)
  *   @c pc_set_handlers (palloc-based). A standalone MEOS program has no
  *   such entry point, so the first libpc call that allocates or reports
  *   (@c pc_schema_from_xml, @c pc_point_get_x, …) dereferences a NULL
- *   handler and crashes. The allocators are the library's defaults, and
- *   its messages reach the MEOS error channel, as #meos_initialize_raster
+ *   handler and crashes. The library allocates with palloc, repalloc and
+ *   pfree, as liblwgeom does (#meos_initialize) and as @c mobilitydb_init
+ *   installs them in a backend, so the blocks it builds and the blocks MEOS
+ *   hands it come from the allocator of the program; its messages reach the
+ *   MEOS error channel, as #meos_initialize_raster
  *   routes those of the raster core: errors and warnings through
  *   #meos_lwerror_handler and #meos_lwnotice_handler, the handlers MEOS
  *   installs for liblwgeom, and information messages at level INFO. The
@@ -1139,7 +1164,8 @@ void
 meos_initialize_pointcloud(void)
 {
   pc_install_default_handlers();
-  pc_set_handlers(NULL, NULL, NULL, meos_lwerror_handler, meos_pcinfo_handler,
+  pc_set_handlers((pc_allocator) palloc, (pc_reallocator) repalloc,
+    (pc_deallocator) pfree, meos_lwerror_handler, meos_pcinfo_handler,
     meos_lwnotice_handler);
 }
 

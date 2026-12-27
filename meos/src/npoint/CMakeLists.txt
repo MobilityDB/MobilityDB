@@ -49,3 +49,4 @@ else()
 endif()
 
 add_library(npoint OBJECT ${NPOINT_SOURCES})
+target_link_libraries(npoint PRIVATE meos_headers)

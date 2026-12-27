@@ -41,7 +41,7 @@ boxtypes:
         - {type: tgeompoint, axes: [topo, x, y, z, t, dist], distwith: [geometry],
            files: {gist: mobilitydb/sql/geo/073_tpoint_gist.in.sql,
                    spgist: mobilitydb/sql/geo/074_tpoint_spgist.in.sql}}
-        - {type: tgeogpoint, axes: [topo, t, dist], distwith: [geography],
+        - {type: tgeogpoint, axes: [topo, y, t, dist], distwith: [geography],
            files: {gist: mobilitydb/sql/geo/073_tpoint_gist.in.sql,
                    spgist: mobilitydb/sql/geo/074_tpoint_spgist.in.sql}}
         - {type: tgeometry, axes: [topo, x, y, z, t, dist], distwith: [geometry],
@@ -49,7 +49,7 @@ boxtypes:
                    spgist: mobilitydb/sql/geo/074_tgeo_spgist.in.sql}}
         # no tile split: the restriction of a temporal geography to a box,
         # which a tile reads, answers a temporal geography point alone
-        - {type: tgeography, axes: [topo, t, dist], distwith: [geography],
+        - {type: tgeography, axes: [topo, y, t, dist], distwith: [geography],
            mestsplits: [equi, seg, merge, linear, adapt],
            files: {gist: mobilitydb/sql/geo/073_tgeo_gist.in.sql,
                    spgist: mobilitydb/sql/geo/074_tgeo_spgist.in.sql}}
@@ -77,7 +77,7 @@ boxtypes:
         support: tspatial_supportfn
         temps:
           - {temp: tgeometry, desc: Temporal geometry}
-          - {temp: tgeography, desc: Temporal geography, axes: [t]}
+          - {temp: tgeography, desc: Temporal geography, axes: [y, t]}
         groups: &stbox_groups
           - [[tstzspan, "{T}", tstzspan_temporal, [t]],
              ["{T}", tstzspan, temporal_tstzspan, [t]]]
@@ -90,7 +90,7 @@ boxtypes:
         support: tspatial_supportfn
         temps:
           - {temp: tgeompoint, desc: Temporal geometry point}
-          - {temp: tgeogpoint, desc: Temporal geography point, axes: [t]}
+          - {temp: tgeogpoint, desc: Temporal geography point, axes: [y, t]}
         groups: *stbox_groups
     # box-by-box wrappers (templates/boxbox.c.tmpl, topological operations in
     # boxtopops.yaml, position ones over `posaxes`), the region of `file`, their
@@ -329,7 +329,6 @@ boxtypes:
       - family:    trgeometry
         nadgroup:  mobilitydb_rgeo_dist
         nadfile:   mobilitydb/src/rgeo/trgeo_distance.c
-        nadfcinfo: true
         nadsides:
           geo:        {c: GSERIALIZED, var: gs, getarg: PG_GETARG_GSERIALIZED_P, desc: geometry, free: true}
           tpoint:     {c: Temporal, var: temp, getarg: PG_GETARG_TEMPORAL_P, desc: temporal point, free: true}

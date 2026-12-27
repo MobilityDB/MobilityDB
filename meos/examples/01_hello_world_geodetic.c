@@ -127,12 +127,12 @@ int main()
     "--------\n%s\n", ss_step_wkt, ss_step_mfjson);
 
   /* Clean up allocated objects */
-  free(inst); free(inst_mfjson);
-  free(seq_disc); free(seq_disc_mfjson);
-  free(seq_linear); free(seq_linear_mfjson);
-  free(seq_step); free(seq_step_mfjson);
-  free(ss_linear); free(ss_linear_mfjson);
-  free(ss_step); free(ss_step_mfjson);
+  meos_free(inst); meos_free(inst_mfjson);
+  meos_free(seq_disc); meos_free(seq_disc_mfjson);
+  meos_free(seq_linear); meos_free(seq_linear_mfjson);
+  meos_free(seq_step); meos_free(seq_step_mfjson);
+  meos_free(ss_linear); meos_free(ss_linear_mfjson);
+  meos_free(ss_step); meos_free(ss_step_mfjson);
 
   /* Finalize MEOS */
   meos_finalize();

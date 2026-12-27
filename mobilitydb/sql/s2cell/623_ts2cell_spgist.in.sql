@@ -47,23 +47,11 @@
 
 CREATE OPERATOR CLASS ts2cell_quadtree_ops
   DEFAULT FOR TYPE ts2cell USING spgist AS
-  -- strictly left
-  OPERATOR  1    << (ts2cell, stbox),
-  OPERATOR  1    << (ts2cell, ts2cell),
-  -- overlaps or left
-  OPERATOR  2    &< (ts2cell, stbox),
-  OPERATOR  2    &< (ts2cell, ts2cell),
   -- overlaps
   OPERATOR  3    && (ts2cell, tstzspan),
   OPERATOR  3    && (ts2cell, tstzspanset),
   OPERATOR  3    && (ts2cell, stbox),
   OPERATOR  3    && (ts2cell, ts2cell),
-  -- overlaps or right
-  OPERATOR  4    &> (ts2cell, stbox),
-  OPERATOR  4    &> (ts2cell, ts2cell),
-  -- strictly right
-  OPERATOR  5    >> (ts2cell, stbox),
-  OPERATOR  5    >> (ts2cell, ts2cell),
   -- same
   OPERATOR  6    ~= (ts2cell, tstzspan),
   OPERATOR  6    ~= (ts2cell, tstzspanset),
@@ -134,23 +122,11 @@ CREATE OPERATOR CLASS ts2cell_quadtree_ops
 
 CREATE OPERATOR CLASS ts2cell_kdtree_ops
   FOR TYPE ts2cell USING spgist AS
-  -- strictly left
-  OPERATOR  1    << (ts2cell, stbox),
-  OPERATOR  1    << (ts2cell, ts2cell),
-  -- overlaps or left
-  OPERATOR  2    &< (ts2cell, stbox),
-  OPERATOR  2    &< (ts2cell, ts2cell),
   -- overlaps
   OPERATOR  3    && (ts2cell, tstzspan),
   OPERATOR  3    && (ts2cell, tstzspanset),
   OPERATOR  3    && (ts2cell, stbox),
   OPERATOR  3    && (ts2cell, ts2cell),
-  -- overlaps or right
-  OPERATOR  4    &> (ts2cell, stbox),
-  OPERATOR  4    &> (ts2cell, ts2cell),
-  -- strictly right
-  OPERATOR  5    >> (ts2cell, stbox),
-  OPERATOR  5    >> (ts2cell, ts2cell),
   -- same
   OPERATOR  6    ~= (ts2cell, tstzspan),
   OPERATOR  6    ~= (ts2cell, tstzspanset),
@@ -261,16 +237,8 @@ CREATE OPERATOR CLASS s2cellset_kdtree_ops
 /* A column of spatiotemporal boxes is indexed for the queries of a ts2cell */
 
 ALTER OPERATOR FAMILY stbox_quadtree_ops USING spgist ADD
-  -- strictly left
-  OPERATOR  1    << (stbox, ts2cell),
-  -- overlaps or left
-  OPERATOR  2    &< (stbox, ts2cell),
   -- overlaps
   OPERATOR  3    && (stbox, ts2cell),
-  -- overlaps or right
-  OPERATOR  4    &> (stbox, ts2cell),
-  -- strictly right
-  OPERATOR  5    >> (stbox, ts2cell),
   -- same
   OPERATOR  6    ~= (stbox, ts2cell),
   -- contains
@@ -301,16 +269,8 @@ ALTER OPERATOR FAMILY stbox_quadtree_ops USING spgist ADD
   OPERATOR  37    %&& (stbox, ts2cell);
 
 ALTER OPERATOR FAMILY stbox_kdtree_ops USING spgist ADD
-  -- strictly left
-  OPERATOR  1    << (stbox, ts2cell),
-  -- overlaps or left
-  OPERATOR  2    &< (stbox, ts2cell),
   -- overlaps
   OPERATOR  3    && (stbox, ts2cell),
-  -- overlaps or right
-  OPERATOR  4    &> (stbox, ts2cell),
-  -- strictly right
-  OPERATOR  5    >> (stbox, ts2cell),
   -- same
   OPERATOR  6    ~= (stbox, ts2cell),
   -- contains

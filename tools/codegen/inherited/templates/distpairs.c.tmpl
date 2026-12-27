@@ -9,7 +9,7 @@ Datum
 {FN}_{A}_{B}(PG_FUNCTION_ARGS)
 {
 {DECLS}
-{EARTH}{FCINFO}  {RTYPE} *result = {KERNEL}({KARGS});
+{EARTH}  {RTYPE} *result = {KERNEL}({KARGS});
 {FREES}  if (! result)
     PG_RETURN_NULL();
   {RETURN}(result);

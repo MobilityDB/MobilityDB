@@ -83,9 +83,6 @@ extern Temporal *tinterrel_tspatial_tspatial(const Temporal *temp1,
 extern Temporal *tdwithin_tspatial_tspatial(const Temporal *sync1,
   const Temporal *sync2, LiftedFunctionInfo *lfinfo, tpfunc_temp tpfn);
 
-extern int tdwithin_add_solutions(int solutions, TimestampTz lower,
-  TimestampTz upper, bool lower_inc, bool upper_inc, bool upper_inc1,
-  TimestampTz t1, TimestampTz t2, TInstant **instants, TSequence **result);
 extern Temporal *tdwithin_tspatial_spatial(const Temporal *temp, Datum base,
   LiftedFunctionInfo *lfinfo, tpfunc_temp tpfn);
 

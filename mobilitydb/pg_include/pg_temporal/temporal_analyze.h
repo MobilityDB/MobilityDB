@@ -89,21 +89,6 @@ typedef struct
   void *std_extra_data;
 } TemporalAnalyzeExtraData;
 
-/*
- * Extra information used by the default analysis routines
- */
-typedef struct
-{
-  int count;    /**< # of duplicates */
-  int first;    /**< values[] index of first occurrence */
-} ScalarMCVItem;
-
-typedef struct
-{
-  SortSupport ssup;
-  int *tupnoLink;
-} CompareScalarsContext;
-
 /*****************************************************************************
  * Statistics information for temporal types
  *****************************************************************************/

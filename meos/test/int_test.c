@@ -316,7 +316,7 @@ int main(void)
   /* char *int16_out(int16_t num); */
   char_result = int16_out(int16_in1);
   printf("int16_out(%d): %s\n", int16_in1, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* int16_t int16_shl(int16_t num1, int32_t num2); */
   int16_result = int16_shl(int16_in1, int16_in2);
@@ -405,7 +405,7 @@ int main(void)
   /* char *int32_out(int32_t num, size_t *size_out); */
   char_result = int32_out(int32_in1, &size_out);
   printf("int32_out(%d): %s\n", int32_in1, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* int32_t int32_shl(int32_t num1, int32_t num2); */
   int32_result = int32_shl(int32_in1, int32_in2);
@@ -502,7 +502,7 @@ int main(void)
   /* char *int64_out(int64_t num, size_t *size_out); */
   char_result = int64_out(int64_in1, &size_out);
   printf("int64_out(%" PRId64 "): %s\n", int64_in1, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* int64_t int64_shl(int64_t num1, int32_t num2); */
   int64_result = int64_shl(int64_in1, int32_in2);

@@ -112,14 +112,14 @@ tempcorpus_check(const char *name)
       if (sortkey_order(ka, na, kb, nb) != c ||
           (c == 0) != temporal_eq(values[i], values[j]))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %d values, %ld pairs, %ld ordered or equated otherwise than "
     "temporal_cmp\n", name, nvalues, pairs, bad);
   failures += bad;
   for (int i = 0; i < nvalues; i++)
-    free(values[i]);
+    meos_free(values[i]);
   nvalues = 0;
 }
 
@@ -255,19 +255,19 @@ int main(void)
   printf("temporal_sortkey(trgeometry, size): %s, errno %d\n",
     key ? "a key" : "NULL", meos_errno());
   assert(key != NULL && meos_errno() == 0);
-  free(key);
+  meos_free(key);
   meos_errno_reset();
   key = temporal_sortkey(geom, &size);
   printf("temporal_sortkey(tgeometry, size): %s, errno %d\n",
     key ? "a key" : "NULL", meos_errno());
   assert(key != NULL && meos_errno() == 0);
-  free(key);
+  meos_free(key);
   meos_errno_reset();
   key = temporal_sortkey(temp, &size);
   printf("temporal_sortkey(tint, size): %s of %zu bytes, errno %d\n",
     key ? "a key" : "NULL", size, meos_errno());
   assert(key != NULL && meos_errno() == 0);
-  free(key); free(rigid); free(geom); free(temp);
+  meos_free(key); meos_free(rigid); meos_free(geom); meos_free(temp);
 
   printf("%ld pair(s) ordered or equated otherwise than their comparison\n",
     failures);

@@ -86,6 +86,7 @@ add_library(liblwgeom OBJECT
 set_property(TARGET liblwgeom PROPERTY C_VISIBILITY_PRESET hidden)
 set_property(TARGET liblwgeom PROPERTY POSITION_INDEPENDENT_CODE ON)
 
+target_link_libraries(liblwgeom PRIVATE postgis_headers)
 # The WKT parser reads meos_tls.h /* MEOS */
 target_include_directories(liblwgeom PRIVATE "${CMAKE_SOURCE_DIR}/meos/include")
 

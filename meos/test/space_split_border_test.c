@@ -187,7 +187,7 @@ check(const char *name, const Trip *tr, bool bitmatrix, bool border_inc)
       sscanf(p + 1, "%lf %lf %lf", &o[0], &o[1], &o[2]);
     else
       sscanf(p + 1, "%lf %lf", &o[0], &o[1]);
-    free(s);
+    meos_free(s);
     for (int k = 0; k < 3; k++)
       tiles[f][k] = (int) o[k];
     times[f] = temporal_time(frags[f]);
@@ -230,7 +230,7 @@ check(const char *name, const Trip *tr, bool bitmatrix, bool border_inc)
     {
       Span *sp = spanset_span_n(times[f], j);
       long lo = tstzspan_lower(sp) - t0, up = tstzspan_upper(sp) - t0;
-      free(sp);
+      meos_free(sp);
       long ss[5] = {lo, up, (lo + up) / 2, lo + 1, up - 1};
       for (int q = 0; q < 5; q++)
         samples[ns++] = ss[q];
@@ -276,14 +276,14 @@ check(const char *name, const Trip *tr, bool bitmatrix, bool border_inc)
   }
   for (int f = 0; f < count; f++)
   {
-    free(times[f]);
-    free(frags[f]);
-    free(bins[f]);
+    meos_free(times[f]);
+    meos_free(frags[f]);
+    meos_free(bins[f]);
   }
-  free(frags);
-  free(bins);
-  free(origin);
-  free(temp);
+  meos_free(frags);
+  meos_free(bins);
+  meos_free(origin);
+  meos_free(temp);
 }
 
 int

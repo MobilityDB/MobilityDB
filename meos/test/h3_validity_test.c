@@ -113,16 +113,16 @@ int main(void)
     res ? set_num_values(res) : -1, meos_errno());
   assert(res != NULL && set_num_values(res) == 1);
   assert(meos_errno() == 0);
-  free(res);
+  meos_free(res);
 
   res = h3_uncompact_cells(one, 11);
   printf("h3_uncompact_cells(parent, 11): %d values, errno %d\n",
     res ? set_num_values(res) : -1, meos_errno());
   assert(res != NULL && set_num_values(res) == 7);
   assert(meos_errno() == 0);
-  free(res);
+  meos_free(res);
 
-  free(children); free(one); free(ints);
+  meos_free(children); meos_free(one); meos_free(ints);
 
   /* A cell states SRID 4326, so a temporal cell or a set of cells takes that
    * SRID and refuses another, whether instant or sequence */
@@ -141,7 +141,7 @@ int main(void)
     meos_errno_reset();
     t = tspatial_set_srid(temps[i], 4326);
     assert(t && tspatial_srid(t) == 4326 && meos_errno() == 0);
-    free(t);
+    meos_free(t);
   }
   one = h3index_to_set(parent);
   Set *s = spatialset_set_srid(one, 3857);
@@ -150,7 +150,7 @@ int main(void)
   assert(s == NULL);
   assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  free(tinst); free(tseq); free(one);
+  meos_free(tinst); meos_free(tseq); meos_free(one);
 
   /* Finalize MEOS */
   meos_finalize();

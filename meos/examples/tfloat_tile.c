@@ -82,7 +82,7 @@ int main(void)
   printf("| Value to split |\n");
   printf("------------------\n\n");
   printf("%s\n\n", tfloat_str);
-  free(tfloat_str);
+  meos_free(tfloat_str);
 
   /* Output the resulting fragments */
   printf("----------\n");
@@ -100,8 +100,8 @@ int main(void)
       snprintf(output_buffer, sizeof(output_buffer), "%s, %s\n", time_str,
         temp_str);
     printf("%s", output_buffer);
-    if (timesplit) free(time_str);
-    free(result[i]); free(temp_str);
+    if (timesplit) meos_free(time_str);
+    meos_free(result[i]); meos_free(temp_str);
   }
 
   /* Print information about the result */
@@ -111,10 +111,10 @@ int main(void)
   meos_finalize();
 
   /* Free memory */
-  free(tfloat); free(interv); free(result);
+  meos_free(tfloat); meos_free(interv); meos_free(result);
   if (valuesplit)
-    free(value_bins);
-  free(time_bins);
+    meos_free(value_bins);
+  meos_free(time_bins);
 
   /* Return */
   return EXIT_SUCCESS;

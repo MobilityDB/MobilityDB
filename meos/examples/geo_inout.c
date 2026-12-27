@@ -166,12 +166,12 @@ int main()
   meos_finalize();
 
   /* Clean up allocated objects */
-  free(point); free(point1); free(point2); free(point3);
-  free(point_text); free(point_geojson); free(point_hexwkb);
-  free(linestring); free(linestring1); free(linestring2); free(linestring3);
-  free(linestring_text); free(linestring_geojson); free(linestring_hexwkb);
-  free(polygon); free(polygon1); free(polygon2); free(polygon3);
-  free(polygon_text); free(polygon_geojson); free(polygon_hexwkb);
+  meos_free(point); meos_free(point1); meos_free(point2); meos_free(point3);
+  meos_free(point_text); meos_free(point_geojson); meos_free(point_hexwkb);
+  meos_free(linestring); meos_free(linestring1); meos_free(linestring2); meos_free(linestring3);
+  meos_free(linestring_text); meos_free(linestring_geojson); meos_free(linestring_hexwkb);
+  meos_free(polygon); meos_free(polygon1); meos_free(polygon2); meos_free(polygon3);
+  meos_free(polygon_text); meos_free(polygon_geojson); meos_free(polygon_hexwkb);
 
   /* Return */
   return EXIT_SUCCESS;

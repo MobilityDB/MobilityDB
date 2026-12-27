@@ -141,7 +141,7 @@ int main(void)
     ti ? "a value" : "NULL", meos_errno());
   assert(ti != NULL);
   assert(meos_errno() == pending);
-  free(tb); free(th); free(ti);
+  meos_free(tb); meos_free(th); meos_free(ti);
   meos_errno_reset();
 
   /* A function returning an array through a count out parameter leaves that
@@ -250,7 +250,7 @@ int main(void)
   assert(meos_errno() == 0);
   char *webmerc_ewkt = geo_as_ewkt(webmerc, 2, &size_out);
   printf("geo_transform(4326 -> 3857): %s\n", webmerc_ewkt);
-  free(webmerc_ewkt);
+  meos_free(webmerc_ewkt);
 
   /* An ordered comparison admits only a temporal type whose base type carries
    * an order. A geometry has a B-tree order so that it can be indexed, which is
@@ -273,7 +273,7 @@ int main(void)
   assert(meos_errno() == 0);
   printf("tlt_temporal_temporal(tint, tint): answered, errno %d\n",
     meos_errno());
-  free(ordered);
+  meos_free(ordered);
 
   /* Restricting a temporal value to where it takes its minimum or its maximum
    * reads the same order, so it admits the same types. A geometry and a pose
@@ -303,7 +303,7 @@ int main(void)
   assert(temporal_minus_max(tps) == NULL);
   printf("temporal_minus_max(tpose): declined, errno %d\n", meos_errno());
   assert(meos_errno() == MEOS_ERR_INVALID_ARG_TYPE);
-  free(tps);
+  meos_free(tps);
 
   /* The same restriction over a temporal integer answers, so the declines
    * above discriminate */
@@ -312,7 +312,7 @@ int main(void)
   assert(extremum != NULL);
   assert(meos_errno() == 0);
   printf("temporal_at_max(tint): answered, errno %d\n", meos_errno());
-  free(extremum);
+  meos_free(extremum);
 
   /* A base type carrying no decimal has no round function, and the two
    * entries that lift one report the decline instead of calling it: a cell
@@ -323,7 +323,7 @@ int main(void)
   assert(set_round(cellset, 2) == NULL);
   printf("set_round(h3indexset): declined, errno %d\n", meos_errno());
   assert(meos_errno() == MEOS_ERR_INTERNAL_TYPE_ERROR);
-  free(cellset);
+  meos_free(cellset);
 
   meos_errno_reset();
   Temporal *cell = th3index_in("[831c02fffffffff@2001-01-01]");
@@ -331,7 +331,7 @@ int main(void)
   assert(temporal_round(cell, 2) == NULL);
   printf("temporal_round(th3index): declined, errno %d\n", meos_errno());
   assert(meos_errno() == MEOS_ERR_INTERNAL_TYPE_ERROR);
-  free(cell);
+  meos_free(cell);
 
   /* A set of floats rounds, so the two declines discriminate */
   meos_errno_reset();
@@ -342,7 +342,7 @@ int main(void)
   char *ftext = set_out(frounded, 6, &size_out);
   printf("set_round(floatset): answered %s\n", ftext);
   assert(strcmp(ftext, "{1.23, 2.35}") == 0);
-  free(ftext); free(frounded); free(fset);
+  meos_free(ftext); meos_free(frounded); meos_free(fset);
   meos_errno_reset();
 
   /* An aggregation whose values disagree at a timestamp they share reports the
@@ -370,7 +370,7 @@ int main(void)
     skiplist_free(mst2);
   if (mcomb)
     skiplist_free(mcomb);
-  free(magg1); free(magg2);
+  meos_free(magg1); meos_free(magg2);
   meos_errno_reset();
 
   /* The minimum, maximum and sum combines read the type of the values from
@@ -398,7 +398,7 @@ int main(void)
     skiplist_free(cst1); skiplist_free(cst2);
     meos_errno_reset();
   }
-  free(cagg1); free(cagg2);
+  meos_free(cagg1); meos_free(cagg2);
 
   /* A sequence set is held to ONE temporal type. tsequenceset_make_exp labels
    * the result with the type of the FIRST sequence and sizes its bounding box
@@ -447,16 +447,16 @@ int main(void)
   printf("tsequenceset_make({tfloat, tfloat}): %s, errno %d\n",
     ss_f ? "built" : "NULL", meos_errno());
   assert(ss_f != NULL && meos_errno() == 0);
-  free(ss_f);
+  meos_free(ss_f);
 
   TSequence *same_g[2] = { (TSequence *) mixg, (TSequence *) mixg2 };
   TSequenceSet *ss_g = tsequenceset_make(same_g, 2, false);
   printf("tsequenceset_make({tgeompoint, tgeompoint}): %s, errno %d\n",
     ss_g ? "built" : "NULL", meos_errno());
   assert(ss_g != NULL && meos_errno() == 0);
-  free(ss_g);
+  meos_free(ss_g);
 
-  free(mixf); free(mixi); free(mixg); free(mixf2); free(mixg2);
+  meos_free(mixf); meos_free(mixi); meos_free(mixg); meos_free(mixf2); meos_free(mixg2);
   meos_errno_reset();
 
   /* A notice or a warning accompanies an answer, so it leaves the error
@@ -506,19 +506,19 @@ int main(void)
   assert(refused == NULL && errtest_level == MEOS_ERROR);
   meos_initialize_noexit_error_handler();
   meos_errno_reset();
-  free(pt2d); free(pt3d); free(line); free(line2); free(mfjson);
-  free(mfjson2); free(ewkt);
+  meos_free(pt2d); meos_free(pt3d); meos_free(line); meos_free(line2); meos_free(mfjson);
+  meos_free(mfjson2); meos_free(ewkt);
 
-  free(tpt1); free(tpt2);
+  meos_free(tpt1); meos_free(tpt2);
 
   meos_errno_reset();
 
-  free(wgs84); free(webmerc);
-  free(gset); free(other); free(geodetic);
-  free(pset); free(pose_other);
-  free(num);
-  free(inst); free(seq);
-  free(good); free(good_out);
+  meos_free(wgs84); meos_free(webmerc);
+  meos_free(gset); meos_free(other); meos_free(geodetic);
+  meos_free(pset); meos_free(pose_other);
+  meos_free(num);
+  meos_free(inst); meos_free(seq);
+  meos_free(good); meos_free(good_out);
 
   /* Finalize MEOS */
   meos_finalize();

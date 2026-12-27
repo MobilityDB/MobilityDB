@@ -983,6 +983,17 @@
 			</itemizedlist>
 		</sect2>
 		<sect2>
+			<title>Distance Operations</title>
+			<itemizedlist>
+				<listitem>
+					<para><link linkend="tnumber_tDistance"><varname>&lt;-&gt;</varname>, <varname>tDistance</varname></link>: Return the temporal distance</para>
+				</listitem>
+				<listitem>
+					<para><link linkend="tnumber_nearestApproachDistance"><varname>|=|</varname>, <varname>nearestApproachDistance</varname></link>: Return the smallest distance ever</para>
+				</listitem>
+			</itemizedlist>
+		</sect2>
+		<sect2>
 			<title>Text Operations</title>
 			<itemizedlist>
 				<listitem>

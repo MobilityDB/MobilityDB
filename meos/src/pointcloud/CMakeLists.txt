@@ -111,10 +111,10 @@ check_c_source_compiles("
 " PC_API_HAS_SERIALIZE)
 unset(CMAKE_REQUIRED_INCLUDES)
 if(PC_API_HAS_SERIALIZE)
-  add_definitions(-DPC_API_HAS_SERIALIZE=1)
+  set(_has_serialize 1)
   message(STATUS "pgPointCloud serialize helpers found in lib/pc_api.h — vendored shim disabled")
 else()
-  add_definitions(-DPC_API_HAS_SERIALIZE=0)
+  set(_has_serialize 0)
   message(STATUS "pgPointCloud serialize helpers not in lib/pc_api.h — vendored shim active (pgsql_compat.c)")
 endif()
 
@@ -126,4 +126,6 @@ endif()
 add_library(pointcloud OBJECT ${POINTCLOUD_SRCS})
 
 # libpc, with its include directories
-target_link_libraries(pointcloud PRIVATE pointcloud_libpc)
+target_link_libraries(pointcloud PRIVATE meos_headers pointcloud_libpc)
+target_compile_definitions(pointcloud PRIVATE
+  PC_API_HAS_SERIALIZE=${_has_serialize})

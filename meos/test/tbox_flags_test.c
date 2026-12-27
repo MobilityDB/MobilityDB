@@ -54,7 +54,7 @@ check_boxes(const char *name, TBox *boxes, int count)
   for (int i = 0; i < count; i++)
     assert(boxes[i].flags == TBOX_XT_FLAGS);
   printf("%s: %d boxes, flags X and T\n", name, count);
-  free(boxes);
+  meos_free(boxes);
   return count;
 }
 
@@ -85,7 +85,7 @@ main(void)
       boxes = tnumber_split_each_n_tboxes(temp, n, &count);
       total += check_boxes("  splitEachNTboxes", boxes, count);
     }
-    free(temp);
+    meos_free(temp);
   }
   printf("%d boxes\n", total);
   meos_finalize();

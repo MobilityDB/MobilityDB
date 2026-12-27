@@ -164,7 +164,7 @@ point_at(const GSERIALIZED *gs, double x, double y)
   GSERIALIZED *expected = geom_in(buffer, -1);
   char *hex1 = geo_as_hexewkb(gs, WKB_XDR, &size_out), *hex2 = geo_as_hexewkb(expected, WKB_XDR, &size_out);
   bool result = hex1 && hex2 && strcmp(hex1, hex2) == 0;
-  free(hex1); free(hex2); free(expected);
+  meos_free(hex1); meos_free(hex2); meos_free(expected);
   return result;
 }
 
@@ -191,8 +191,8 @@ every_entry(double px, double py, double qx, double qy, double expected)
   double *values = tfloat_values(dist, &count);
   assert(count == 1);
   assert(values[0] == expected);
-  free(values);
-  free(dist);
+  meos_free(values);
+  meos_free(dist);
 
   /* a temporal point and the second point as a geometry */
   char buffer[256];
@@ -204,8 +204,8 @@ every_entry(double px, double py, double qx, double qy, double expected)
   values = tfloat_values(dist2, &count);
   assert(count == 1);
   assert(values[0] == expected);
-  free(values);
-  free(dist2);
+  meos_free(values);
+  meos_free(dist2);
 
   /* the nearest approach of two temporal points, and of a temporal point and a
    * geometry, which neither operand moving makes the distance itself */
@@ -218,13 +218,13 @@ every_entry(double px, double py, double qx, double qy, double expected)
   assert(line != NULL);
   GSERIALIZED *start = line_point_n(line, 1), *end = line_point_n(line, 2);
   assert(point_at(start, px, py) && point_at(end, qx, qy));
-  free(start);
-  free(end);
-  free(line);
+  meos_free(start);
+  meos_free(end);
+  meos_free(line);
 
-  free(gs);
-  free(p);
-  free(q);
+  meos_free(gs);
+  meos_free(p);
+  meos_free(q);
 }
 
 /**
@@ -261,8 +261,8 @@ every_entry3d(const double *p3, const double *q3, double expected)
   double *values = tfloat_values(dist, &count);
   assert(count == 1);
   assert(values[0] == expected);
-  free(values);
-  free(dist);
+  meos_free(values);
+  meos_free(dist);
 
   char buffer[256];
   snprintf(buffer, sizeof(buffer), "POINT Z (%.17g %.17g %.17g)", q3[0],
@@ -274,14 +274,14 @@ every_entry3d(const double *p3, const double *q3, double expected)
   values = tfloat_values(dist2, &count);
   assert(count == 1);
   assert(values[0] == expected);
-  free(values);
-  free(dist2);
+  meos_free(values);
+  meos_free(dist2);
 
   assert(nad_tgeo_tgeo(p, q, true) == expected);
 
-  free(gs);
-  free(p);
-  free(q);
+  meos_free(gs);
+  meos_free(p);
+  meos_free(q);
 }
 
 /**
@@ -301,8 +301,8 @@ buffer_entry(double cx, double cy, double r, double px, double py,
   GSERIALIZED *gs = geom_in(buffer, -1);
   assert(temp != NULL && gs != NULL);
   assert(nad_tcbuffer_geo(temp, gs) == expected);
-  free(gs);
-  free(temp);
+  meos_free(gs);
+  meos_free(temp);
 }
 
 /**
@@ -327,9 +327,9 @@ far_pass_entry(double x)
   assert(nai != NULL);
   assert(temporal_start_timestamptz((Temporal *) nai) ==
     timestamptz_in("2001-01-01 12:00:00+00", -1));
-  free(nai);
-  free(gs);
-  free(temp);
+  meos_free(nai);
+  meos_free(gs);
+  meos_free(temp);
 }
 
 /**
@@ -358,10 +358,10 @@ near_edge_entry(double gap)
       exit(EXIT_FAILURE);
     }
   }
-  free(values);
-  free(dist);
-  free(gs);
-  free(temp);
+  meos_free(values);
+  meos_free(dist);
+  meos_free(gs);
+  meos_free(temp);
 }
 
 /**
@@ -389,8 +389,8 @@ segment_entry(double cx, double cy, double r, double ax, double ay, double bx,
   double d = (r == 0.0) ? nad_tgeo_geo(temp, gs, true) :
     nad_tcbuffer_geo(temp, gs);
   assert(d == expected);
-  free(gs);
-  free(temp);
+  meos_free(gs);
+  meos_free(temp);
 }
 
 /* The nearest approach of a moving point to a geometry, which is the distance
@@ -404,8 +404,8 @@ moving_entry(const char *trip, const char *wkt, double expected)
   assert(temp != NULL && gs != NULL);
   double d = nad_tgeo_geo(temp, gs, true);
   assert(d == expected);
-  free(gs);
-  free(temp);
+  meos_free(gs);
+  meos_free(temp);
 }
 
 /* The nearest approach of two moving points over continuous time, against the
@@ -420,8 +420,8 @@ pair_entry(const char *trip1, const char *trip2, double expected, double d,
   assert(nad_tgeo_tgeo(temp1, temp2, true) == expected);
   assert(edwithin_tgeo_tgeo(temp1, temp2, d, true) == ever);
   assert(adwithin_tgeo_tgeo(temp1, temp2, d, true) == always);
-  free(temp1);
-  free(temp2);
+  meos_free(temp1);
+  meos_free(temp2);
 }
 
 /* The distance of two static geometries, against the double nearest the exact
@@ -433,8 +433,8 @@ geometry_entry(const char *wkt1, const char *wkt2, double expected)
   assert(gs1 != NULL && gs2 != NULL);
   assert(geom_distance2d(gs1, gs2) == expected);
   assert(geom_distance2d(gs2, gs1) == expected);
-  free(gs1);
-  free(gs2);
+  meos_free(gs1);
+  meos_free(gs2);
 }
 
 /* The 3D distance of two static geometries, against the double nearest the
@@ -446,8 +446,8 @@ geometry3d_entry(const char *wkt1, const char *wkt2, double expected)
   assert(gs1 != NULL && gs2 != NULL);
   assert(geom_distance3d(gs1, gs2) == expected);
   assert(geom_distance3d(gs2, gs1) == expected);
-  free(gs1);
-  free(gs2);
+  meos_free(gs1);
+  meos_free(gs2);
 }
 
 /* The nearest approach of a moving circular buffer of constant radius to a
@@ -460,8 +460,8 @@ moving_buffer_entry(const char *buffer, const char *wkt, double expected)
   GSERIALIZED *gs = geom_in(wkt, -1);
   assert(temp != NULL && gs != NULL);
   assert(nad_tcbuffer_geo(temp, gs) == expected);
-  free(gs);
-  free(temp);
+  meos_free(gs);
+  meos_free(temp);
 }
 
 /* Main program */
@@ -522,10 +522,10 @@ int main(void)
     assert(line != NULL);
     GSERIALIZED *end = line_point_n(line, 2);
     assert(point_at(end, multi[i][1], 0));
-    free(end);
-    free(line);
-    free(gs);
-    free(p);
+    meos_free(end);
+    meos_free(line);
+    meos_free(gs);
+    meos_free(p);
   }
   asked += 2;
 
@@ -908,7 +908,7 @@ int main(void)
         (long long) temporal_start_timestamptz((Temporal *) nai));
       exit(EXIT_FAILURE);
     }
-    free(nai); free(gs); free(temp);
+    meos_free(nai); meos_free(gs); meos_free(temp);
   }
   printf("%d nearest approaches of a point passing along a short path at "
     "noon\n", shorts);
@@ -934,7 +934,7 @@ int main(void)
     double *values = tfloat_values(dist, &count);
     for (int i = 0; i < count; i++)
       assert(values[i] == 3e300);
-    free(values); free(dist); free(gs); free(temp);
+    meos_free(values); meos_free(dist); meos_free(gs); meos_free(temp);
   }
   printf("1 temporal distance of a point resting far from the origin\n");
 
@@ -953,7 +953,7 @@ int main(void)
     TimestampTz *times = temporal_timestamps(dist, &count);
     assert(count == 3);
     assert(times[1] == timestamptz_in("2001-01-01 00:00:00.000002", -1));
-    free(times); free(dist); free(gs); free(temp);
+    meos_free(times); meos_free(dist); meos_free(gs); meos_free(temp);
   }
   printf("1 turning instant of a temporal distance dated as a crossing\n");
 

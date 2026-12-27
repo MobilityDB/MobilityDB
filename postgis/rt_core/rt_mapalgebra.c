@@ -1274,7 +1274,10 @@ rt_raster_iterator(
 				/* neighborhood */
 				npixels = NULL;
 				status = 0;
-				if (distancex > 0 && distancey > 0) {
+				/* MEOS: Also read the neighborhood if only one of the distances is
+				 * above 0. PostGIS does this since version 3.6.5. Older versions
+				 * ignore the neighborhood unless both distances are above 0. */
+				if (distancex > 0 || distancey > 0) {
 					RASTER_DEBUG(4, "getting neighborhood");
 
 					status = rt_band_get_nearest_pixel(

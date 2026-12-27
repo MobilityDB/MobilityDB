@@ -128,7 +128,7 @@ int main(void)
   speed_record *speed_splits = malloc(sizeof(speed_record) * num_speed_tiles);
   memset(speed_splits, 0, sizeof(speed_record) * num_speed_tiles);
 
-  free(trip_extent); free(sorigin); free(speed_extent); free(duration);
+  meos_free(trip_extent); meos_free(sorigin); meos_free(speed_extent); meos_free(duration);
 
   /* Substitute the full file path in the first argument of fopen */
   FILE *file = fopen("data/berlinmod_trips.csv", "r");
@@ -183,7 +183,7 @@ int main(void)
         dur1 = temporal_duration(split, false);
         dur2 = add_interval_interval(dur1, &trip_splits[k].duration);
         memcpy(&trip_splits[k].duration, dur2, sizeof(Interval));
-        free(split); free(dur1); free(dur2);
+        meos_free(split); meos_free(dur1); meos_free(dur2);
       }
       k++;
     }
@@ -199,13 +199,13 @@ int main(void)
         dur1 = temporal_duration(split, false);
         dur2 = add_interval_interval(dur1, &speed_splits[k].duration);
         memcpy(&speed_splits[k].duration, dur2, sizeof(Interval));
-        free(split); free(dur1); free(dur2);
+        meos_free(split); meos_free(dur1); meos_free(dur2);
       }
       k++;
     }
 
-    free(trip);
-    free(speed);
+    meos_free(trip);
+    meos_free(speed);
 
   } while (!feof(file));
 
@@ -231,8 +231,8 @@ int main(void)
       printf("Tile: %d, Box: %s, Count: %d, Duration: %s, Distance: %f\n",
         i, stbox_str, trip_splits[k].count, interval_str,
         trip_splits[k].distance);
-      free(stbox_str);
-      free(interval_str);
+      meos_free(stbox_str);
+      meos_free(interval_str);
     }
     k++;
   }
@@ -250,7 +250,7 @@ int main(void)
     char *interval_str = interval_out(&speed_splits[k].duration, &size_out);
     printf("Tile: %d, Span: %s, Period: %s, Count: %d, Duration: %s\n",
       i, span_str, tstzspan_str, speed_splits[k].count, interval_str);
-    free(span_str); free(tstzspan_str); free(interval_str);
+    meos_free(span_str); meos_free(tstzspan_str); meos_free(interval_str);
     k++;
   }
 
@@ -264,7 +264,7 @@ int main(void)
 cleanup:
 
   /* Free memory */
-  free(trip_tiles); free(trip_splits); free(speed_tiles); free(speed_splits);
+  meos_free(trip_tiles); free(trip_splits); meos_free(speed_tiles); free(speed_splits);
 
   /* Finalize MEOS */
   meos_finalize();

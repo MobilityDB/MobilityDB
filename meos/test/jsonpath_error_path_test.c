@@ -83,7 +83,7 @@ first_entry(const char *json, const char *path)
   char what[128];
   snprintf(what, sizeof(what), "%s on %s", path, json);
   check(what, res != NULL);
-  free(res); free(vars); free(jp); free(jb);
+  meos_free(res); meos_free(vars); meos_free(jp); meos_free(jb);
 }
 
 /* Apply a jsonpath to a JSON value through #jsonb_path_query_first, with its
@@ -109,7 +109,7 @@ first_entry_answers(const char *json, const char *path, bool silent,
     failures++;
   }
   meos_errno_reset();
-  free(text); free(res); free(vars); free(jp); free(jb);
+  meos_free(text); meos_free(res); meos_free(vars); meos_free(jp); meos_free(jb);
 }
 
 /* Apply a jsonpath to a JSON value through #jsonb_path_query_first, raising
@@ -132,7 +132,7 @@ first_entry_non_numeric(const char *json, const char *path)
     failures++;
   }
   meos_errno_reset();
-  free(res); free(vars); free(jp); free(jb);
+  meos_free(res); meos_free(vars); meos_free(jp); meos_free(jb);
 }
 
 int main(void)
@@ -190,18 +190,18 @@ int main(void)
   Jsonb *vars = jsonb_in("{}");
   Jsonb *res = jsonb_path_query_array(jb, jp, vars, false, false);
   check("jsonb_path_query_array of $x", res != NULL);
-  free(res);
+  meos_free(res);
   int count = -1;
   Jsonb **all = jsonb_path_query_all(jb, jp, vars, false, false, &count);
   check("jsonb_path_query_all of $x", all != NULL || count != 0);
-  free(all);
+  meos_free(all);
   int exists = jsonb_path_exists(jb, jp, vars, false, false);
   check("jsonb_path_exists of $x", exists != -1);
-  free(jp);
+  meos_free(jp);
   jp = jsonpath_in("$x == 1");
   int match = jsonb_path_match(jb, jp, vars, false, false);
   check("jsonb_path_match of $x == 1", match != -1);
-  free(jp); free(vars); free(jb);
+  meos_free(jp); meos_free(vars); meos_free(jb);
 
   printf("%d answer(s) other than expected\n", failures);
   meos_finalize();

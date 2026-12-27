@@ -76,8 +76,8 @@
     assert(bins != NULL); \
     assert(count == (nbins)); \
     assert(meos_errno() == 0); \
-    free(bins); \
-    free(value); \
+    meos_free(bins); \
+    meos_free(value); \
   } while (0)
 
 /* Main program */
@@ -124,11 +124,11 @@ int main(void)
   assert(frags != NULL); assert(bins != NULL); assert(count == 2);
   assert(meos_errno() == 0);
   for (int i = 0; i < count; i++)
-    free(frags[i]);
-  free(frags);
-  free(bins);
-  free(temp);
-  free(day);
+    meos_free(frags[i]);
+  meos_free(frags);
+  meos_free(bins);
+  meos_free(temp);
+  meos_free(day);
 
   /* Finalize MEOS */
   meos_finalize();

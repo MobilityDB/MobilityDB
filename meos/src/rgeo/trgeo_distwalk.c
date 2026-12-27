@@ -1493,15 +1493,6 @@ distwalk_segm(const DistSegm *seg, const DistRefPoly *ra,
  *****************************************************************************/
 
 /**
- * @brief Return true if @p b is strictly between @p a and @p c
- */
-static bool
-refring_between(double a, double b, double c)
-{
-  return (a < b && b < c) || (a > b && b > c);
-}
-
-/**
  * @brief Remove the repeated vertices and the vertices on the line between
  * their neighbors, orient the ring counterclockwise, and return the number of
  * vertices
@@ -1541,10 +1532,13 @@ refring_canonicalize(double *px, double *py, int n)
     for (int i = 0; i < m; i++)
     {
       int p = (i + m - 1) % m, q = (i + 1) % m;
-      if (cross_product_sign(px[p], py[p], px[i], py[i], px[i], py[i],
-            px[q], py[q]) == 0 &&
-          (refring_between(px[p], px[i], px[q]) ||
-           refring_between(py[p], py[i], py[q])))
+      /* On the line between its neighbors where the walk runs on there
+       * (#walk_turn_sign) */
+      const double w0[2] = {px[p], py[p]}, w1[2] = {px[i], py[i]},
+        w2[2] = {px[q], py[q]};
+      const double *const in[3] = {w0, w1, w1}, *const out[3] = {w1, w1, w2};
+      int dot;
+      if (walk_turn_sign(in, 0, out, 0, &dot) == 0 && dot > 0)
         continue;
       px[w] = px[i]; py[w] = py[i]; w++;
     }

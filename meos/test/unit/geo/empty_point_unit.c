@@ -97,7 +97,7 @@ check_empty(const char *empty, const char *point, bool geodetic)
   snprintf(what, sizeof(what), "%s %s: before %s", geodetic ? "geog" : "geom",
     empty, point);
   check(geo_cmp(e0, p) < 0 && geo_cmp(p, e1) > 0 && ! geo_eq(e1, p), what);
-  free(e0); free(e1); free(e); free(p);
+  meos_free(e0); meos_free(e1); meos_free(e); meos_free(p);
   return;
 }
 

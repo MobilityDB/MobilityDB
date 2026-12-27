@@ -49,16 +49,25 @@
  *****************************************************************************/
 
 /**
- * @brief Switch to the memory context for aggregation
+ * @brief Return the memory context for aggregation
  */
 MemoryContext
-set_aggregation_context(FunctionCallInfo fcinfo)
+get_aggregation_context(FunctionCallInfo fcinfo)
 {
   MemoryContext ctx = NULL;
   if (! AggCheckCallContext(fcinfo, &ctx))
     ereport(ERROR, (errcode(ERRCODE_INTERNAL_ERROR),
       errmsg("Cannot switch to aggregation context")));
-  return MemoryContextSwitchTo(ctx);
+  return ctx;
+}
+
+/**
+ * @brief Switch to the memory context for aggregation
+ */
+MemoryContext
+set_aggregation_context(FunctionCallInfo fcinfo)
+{
+  return MemoryContextSwitchTo(get_aggregation_context(fcinfo));
 }
 
 /**

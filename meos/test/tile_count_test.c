@@ -78,7 +78,7 @@ static void
 check_count(const char *what, void *result, int count, int expected)
 {
   check(what, result && count == expected && meos_errno() == 0);
-  free(result);
+  meos_free(result);
 }
 
 /* Main program */
@@ -171,10 +171,10 @@ int main(void)
   r = tgeo_space_boxes(smallpt, 1, 1, 1, o2, true, true, &count);
   check_count("tgeo_space_boxes, 0..10 by 1", r, count, 11);
 
-  free(intbox); free(bigintbox); free(yearbox); free(intmax);
-  free(bigintmax); free(floatbox); free(bigbox); free(wrapbox); free(box3d);
-  free(tpt); free(tfloat); free(smallint); free(smallfloat); free(smallbox);
-  free(smallpt); free(day); free(sec); free(usec); free(o2); free(o3);
+  meos_free(intbox); meos_free(bigintbox); meos_free(yearbox); meos_free(intmax);
+  meos_free(bigintmax); meos_free(floatbox); meos_free(bigbox); meos_free(wrapbox); meos_free(box3d);
+  meos_free(tpt); meos_free(tfloat); meos_free(smallint); meos_free(smallfloat); meos_free(smallbox);
+  meos_free(smallpt); meos_free(day); meos_free(sec); meos_free(usec); meos_free(o2); meos_free(o3);
   meos_finalize();
 
   printf("%d check(s) failed\n", failures);

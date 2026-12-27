@@ -46,6 +46,7 @@
 
 extern FunctionCallInfo fetch_fcinfo(void);
 extern void store_fcinfo(FunctionCallInfo fcinfo);
+extern MemoryContext get_aggregation_context(FunctionCallInfo fcinfo);
 extern MemoryContext set_aggregation_context(FunctionCallInfo fcinfo);
 extern void unset_aggregation_context(MemoryContext ctx);
 

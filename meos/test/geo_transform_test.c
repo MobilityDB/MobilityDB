@@ -69,10 +69,10 @@ main(void)
   /* A geography into a lon/lat system, and a geometry into any */
   GSERIALIZED *res = geo_transform(geog, 4269);
   assert(res && geo_srid(res) == 4269);
-  free(res);
+  meos_free(res);
   res = geo_transform(geom, 3857);
   assert(res && geo_srid(res) == 3857);
-  free(res);
+  meos_free(res);
 
   /* A geography into a projected system is refused */
   res = geo_transform(geog, 3857);
@@ -91,10 +91,10 @@ main(void)
   meos_errno_reset();
   sres = spatialset_transform(gs, 4269);
   assert(sres != NULL);
-  free(sres);
+  meos_free(sres);
   sres = spatialset_transform(ms, 3857);
   assert(sres != NULL);
-  free(sres);
+  meos_free(sres);
 
   /* The byte order of the EWKB: XDR writes 0 first, NDR 1, the variant read
    * from its text by #wkb_variant_from_endian, which refuses an order no
@@ -102,20 +102,20 @@ main(void)
   size_t size = 99;
   uint8_t *wkb = geo_as_ewkb(geom, wkb_variant_from_endian("XDR"), &size);
   assert(wkb && size > 0 && wkb[0] == 0);
-  free(wkb);
+  meos_free(wkb);
   wkb = geo_as_ewkb(geom, wkb_variant_from_endian("ndr"), &size);
   assert(wkb && size > 0 && wkb[0] == 1);
-  free(wkb);
+  meos_free(wkb);
   wkb = geo_as_ewkb(geom, wkb_variant_from_endian(""), &size);
   assert(wkb && size > 0);
-  free(wkb);
+  meos_free(wkb);
   assert(wkb_variant_from_endian("abc") == 0 && meos_errno() != 0);
   meos_errno_reset();
   wkb = geo_as_ewkb(geom, WKB_NDR, NULL);
   assert(wkb == NULL && meos_errno() != 0);
   meos_errno_reset();
 
-  free(gs); free(ms); free(geog); free(geom);
+  meos_free(gs); meos_free(ms); meos_free(geog); meos_free(geom);
   meos_finalize();
   printf("geo_transform_test: OK\n");
   return EXIT_SUCCESS;

@@ -83,7 +83,7 @@ expect_value(void *res, const char *call)
   printf("%s: %s, errno %d\n", call, res ? "a value" : "NULL", meos_errno());
   assert(res != NULL);
   assert(meos_errno() == 0);
-  free(res);
+  meos_free(res);
 }
 
 /**
@@ -162,7 +162,7 @@ int main(void)
       badpaths[i]);
   }
 
-  free(jb); free(jp); free(txt);
+  meos_free(jb); meos_free(jp); meos_free(txt);
 
   /* Finalize MEOS */
   meos_finalize();

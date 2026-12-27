@@ -1053,4 +1053,30 @@ temporal_parse(const char **str, MeosType temptype)
   return result;
 }
 
+/**
+ * @brief Return a temporal value read from a text if it has the given subtype,
+ * or raise an error
+ * @details The functions that read an instant, a sequence or a sequence set,
+ * such as #tgeompointinst_in, read the text of any temporal value, and test
+ * the subtype of the value with this function
+ * @param[in] temp Temporal value, freed if it has another subtype, or NULL if
+ * the text could not be read @nullable
+ * @param[in] subtype Subtype
+ * @errval NULL
+ */
+Temporal *
+temporal_in_subtype(Temporal *temp, tempSubtype subtype)
+{
+  /* The function that read the text raised the error */
+  if (! temp)
+    return NULL;
+  if (temp->subtype == subtype)
+    return temp;
+  meos_error(ERROR, MEOS_ERR_TEXT_INPUT,
+    "The text of a temporal value of subtype %s was expected, not %s",
+    tempsubtype_name(subtype), tempsubtype_name(temp->subtype));
+  pfree(temp);
+  return NULL;
+}
+
 /*****************************************************************************/

@@ -2,7 +2,7 @@
 # grandfathered in. The list only shrinks: a new violation
 # fails the check. Regenerate with --rebaseline after a split.
 meos/src/geo/postgis_funcs.c	meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR, \	file-scope conditional
-meos/src/geo/tspatial.c	spatialarr_as_text(const Datum *spatialarr, MeosType elemtype, int cou	file-scope conditional
+meos/src/geo/tspatial.c	tspatialarr_wkt_out(const Temporal **temparr, int count, int maxdd,	file-scope conditional
 meos/src/npoint/npoint.c	#include <libpq/pqformat.h>	file-scope conditional
 meos/src/pointcloud/schema_hook.c	#include <utils/memutils.h>  /* TopMemoryContext */	file-scope conditional
 meos/src/temporal/doublen.c	double2_make(double a, double b)	file-scope conditional

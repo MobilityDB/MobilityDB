@@ -116,10 +116,10 @@ split_matches_cover(const char *label, Temporal **frags, uint64 *cells,
   if (frags)
   {
     for (int i = 0; i < nsplit; i++)
-      free(frags[i]);
-    free(frags);
+      meos_free(frags[i]);
+    meos_free(frags);
   }
-  free(cells); free(covercells); free(cover);
+  meos_free(cells); meos_free(covercells); meos_free(cover);
   return ok;
 }
 
@@ -170,9 +170,9 @@ h3_missing(const char *seg_wkt, const char *dense_wkt, int32 resolution)
     for (int i = 0; i < ntruth; i++)
       if (! holds((const uint64 *) cover, ncover, (uint64) truth[i]))
         missing++;
-    free(cover); free(truth);
+    meos_free(cover); meos_free(truth);
   }
-  free(tcover); free(ttruth); free(seg); free(dense);
+  meos_free(tcover); meos_free(ttruth); meos_free(seg); meos_free(dense);
   return missing;
 }
 
@@ -196,7 +196,7 @@ quadbin_missing(const char *seg_wkt, const char *dense_wkt, uint32_t zoom)
   for (int i = 0; i < ntruth; i++)
     if (! holds((const uint64 *) cover, ncover, (uint64) truth[i]))
       missing++;
-  free(cover); free(truth); free(tcover); free(ttruth); free(seg); free(dense);
+  meos_free(cover); meos_free(truth); meos_free(tcover); meos_free(ttruth); meos_free(seg); meos_free(dense);
   return missing;
 }
 
@@ -259,7 +259,7 @@ cells_adjacent(H3Index a, H3Index b)
   Temporal *adj = (ta != NULL && tb != NULL) ?
     th3index_are_neighbor_cells(ta, tb) : NULL;
   bool result = (adj != NULL) && tbool_start_value(adj);
-  free(ta); free(tb); free(adj);
+  meos_free(ta); meos_free(tb); meos_free(adj);
   return result;
 }
 
@@ -299,9 +299,9 @@ h3_geodetic_missing(const char *seg_wkt, const char *dense_wkt,
       if (! near)
         (*offpath)++;
     }
-    free(cover); free(truth);
+    meos_free(cover); meos_free(truth);
   }
-  free(tcover); free(ttruth); free(seg); free(dense);
+  meos_free(tcover); meos_free(ttruth); meos_free(seg); meos_free(dense);
   return missing;
 }
 
@@ -330,7 +330,7 @@ tquadbin_check(double lon0, double lat0, double lon1, double lat1,
   if (cover == NULL)
   {
     (*none)++;
-    free(seg);
+    meos_free(seg);
     return;
   }
   int ncover = 0;
@@ -348,11 +348,11 @@ tquadbin_check(double lon0, double lat0, double lon1, double lat1,
         ! tquadbin_value_at_timestamptz(cover, t, true, &held))
     {
       (*wrong)++;
-      free(pos);
+      meos_free(pos);
       continue;
     }
     Quadbin cell = geo_to_quadbin_cell(pos, resolution);
-    free(pos);
+    meos_free(pos);
     if (held != cell)
       (*wrong)++;
     if (! holds(truth, ntruth, cell))
@@ -372,13 +372,13 @@ tquadbin_check(double lon0, double lat0, double lon1, double lat1,
       int *tt = quadbin_cell_to_tile(truth[j], &n);
       near = (t[0] + 1 >= tt[0] && tt[0] + 1 >= t[0] &&
         t[1] + 1 >= tt[1] && tt[1] + 1 >= t[1]);
-      free(tt);
+      meos_free(tt);
     }
-    free(t);
+    meos_free(t);
     if (! near)
       (*offpath)++;
   }
-  free(truth); free(cells); free(cover); free(seg);
+  free(truth); meos_free(cells); meos_free(cover); meos_free(seg);
   return;
 }
 
@@ -412,7 +412,7 @@ ts2cell_check(double lon0, double lat0, double lon1, double lat1,
   if (cover == NULL)
   {
     (*none)++;
-    free(seg);
+    meos_free(seg);
     return;
   }
   int ncover = 0;
@@ -430,7 +430,7 @@ ts2cell_check(double lon0, double lat0, double lon1, double lat1,
         ! ts2cell_value_at_timestamptz(cover, t, true, &held))
     {
       (*wrong)++;
-      free(pos);
+      meos_free(pos);
       continue;
     }
     if (on_meridians)
@@ -441,11 +441,11 @@ ts2cell_check(double lon0, double lat0, double lon1, double lat1,
       double d1 = fabs(remainder(q->x - lon1, 360.0));
       GSERIALIZED *exact = geogpoint_make2d(4326, d0 <= d1 ? lon0 : lon1,
         q->y);
-      free(pos);
+      meos_free(pos);
       pos = exact;
     }
     S2CellId cell = geo_to_s2cell_cell(pos, level);
-    free(pos);
+    meos_free(pos);
     if (held != cell)
       (*wrong)++;
     if (! holds(truth, ntruth, cell))
@@ -460,11 +460,11 @@ ts2cell_check(double lon0, double lat0, double lon1, double lat1,
     bool near = false;
     for (int j = 0; j < nnb && ! near; j++)
       near = holds(truth, ntruth, nb[j]);
-    free(nb);
+    meos_free(nb);
     if (! near)
       (*offpath)++;
   }
-  free(truth); free(cells); free(cover); free(seg);
+  free(truth); meos_free(cells); meos_free(cover); meos_free(seg);
   return;
 }
 
@@ -561,8 +561,8 @@ int main(void)
       failures++;
     }
     if (cells != NULL)
-      free(cells);
-    free(cover); free(seg);
+      meos_free(cells);
+    meos_free(cover); meos_free(seg);
   }
 
   /* A geodetic segment moves along its great circle. The regimes are the ones
@@ -796,7 +796,7 @@ int main(void)
       ok &= split_matches_cover(geodetic ? "ts2cell geodetic" : "ts2cell",
         frags, s2cells, nsplit, cover, s2cover, ncover);
 
-      free(seg);
+      meos_free(seg);
     }
     if (! ok)
     {

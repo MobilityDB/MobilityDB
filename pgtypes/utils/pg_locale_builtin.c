@@ -160,7 +160,8 @@ meos_create_pg_locale_builtin(Oid collid)
 
   meos_builtin_validate_locale(GetDatabaseEncoding(), locstr);
   result = palloc0(sizeof(struct pg_locale_struct));
-  result->info.builtin.locale = strdup(locstr);
+  /* MEOS: meos_finalize_collation frees it with pfree */
+  result->info.builtin.locale = pstrdup(locstr);
   result->info.builtin.casemap_full = (strcmp(locstr, "PG_UNICODE_FAST") == 0);
   result->provider = COLLPROVIDER_BUILTIN;
   result->deterministic = true;

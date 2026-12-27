@@ -104,16 +104,9 @@
 #include <pgtypes.h>
 #include <pg_int.h>
 
-#define MEOS_WKT_BOOL_SIZE sizeof("false")
-#define MEOS_WKT_INT4_SIZE sizeof("+2147483647")
-#define MEOS_WKT_INT8_SIZE sizeof("+9223372036854775807")
-#define MEOS_WKT_TIMESTAMPTZ_SIZE sizeof("\"2019-08-06T18:35:48.021455+02:30\",")
-
 /* The following definitions are taken from PostGIS */
 
-#define OUT_SHOW_DIGS_DOUBLE 20
 #define OUT_MAX_DOUBLE_PRECISION 15
-#define OUT_MAX_DIGS_DOUBLE (OUT_SHOW_DIGS_DOUBLE + 2) /* +2 mean add dot and sign */
 
 /* Functions defined in lwout_wkb.c */
 uint8_t* lwgeom_to_wkb_buf(const LWGEOM *geom, uint8_t *buf, uint8_t variant);

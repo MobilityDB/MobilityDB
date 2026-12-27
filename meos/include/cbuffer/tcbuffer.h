@@ -43,6 +43,12 @@
 
 /*****************************************************************************/
 
+/* Input functions */
+
+extern TInstant *tcbufferinst_in(const char *str);
+extern TSequence *tcbufferseq_in(const char *str, interpType interp);
+extern TSequenceSet *tcbufferseqset_in(const char *str);
+
 /* Validity functions */
 
 pg_nodiscard extern bool ensure_valid_tcbuffer_cbuffer(const Temporal *temp,

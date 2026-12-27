@@ -95,7 +95,7 @@ check_avg(const char *str, Temporal *temp, double expected)
   snprintf(what, sizeof(what), "tnumber_avg_value(%s)", str);
   check(what, temp && meos_errno() == MEOS_SUCCESS &&
     avg == internal_avg_value(temp) && avg == expected);
-  free(temp);
+  meos_free(temp);
 }
 
 /* Main program */
@@ -149,7 +149,7 @@ int main(void)
   avg = tnumber_avg_value(tbool);
   check("tnumber_avg_value(tbool) is refused",
     avg == DBL_MAX && meos_errno() == MEOS_ERR_INVALID_ARG_TYPE);
-  free(tbool);
+  meos_free(tbool);
 
   meos_finalize();
 

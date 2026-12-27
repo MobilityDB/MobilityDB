@@ -105,31 +105,6 @@ ensure_has_not_Z(MeosType type, int16 flags)
 }
 
 /**
- * @brief Ensure that the pointer is not null
- */
-bool
-ensure_not_null(const void *ptr)
-{
-  if (ptr)
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
-  return false;
-}
-
-/**
- * @brief Ensure that at least one of the pointers is not null
- */
-bool
-ensure_one_not_null(const void *ptr1, const void *ptr2)
-{
-  if (ptr1 || ptr2)
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG,
-    "At least one pointer must be not null");
-  return false;
-}
-
-/**
  * @brief Ensure that at least one of the values is true
  */
 bool
@@ -416,49 +391,6 @@ ensure_valid_tnumber_tnumber(const Temporal *temp1, const Temporal *temp2)
 }
 
 /*****************************************************************************/
-
-/**
- * @brief Ensure that a number is positive or zero
- */
-bool
-ensure_not_negative(int i)
-{
-  if (i >= 0)
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-    "The value cannot be negative: %d", i);
-  return false;
-}
-
-/**
- * @brief Ensure that a number is positive
- */
-bool
-ensure_positive(int i)
-{
-  if (i > 0)
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-    "The value must be strictly positive: %d", i);
-  return false;
-}
-
-/**
- * @brief Ensure that an array of values has elements
- * @details The test of #ensure_positive over the length of an array, with the
- * message the constructors of MobilityDB raise for an empty array
- * @param[in] count Number of elements in the array
- * @note Used for the constructor functions
- */
-bool
-ensure_not_empty_array(int count)
-{
-  if (count > 0)
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-    "The input array cannot be empty");
-  return false;
-}
 
 /**
  * @brief Return true if a number is not negative
@@ -2705,8 +2637,6 @@ tfloat_shift_scale_value(const Temporal *temp, double shift, double width)
 /*****************************************************************************
  * Accessor functions
  *****************************************************************************/
-
-#define MEOS_INTERP_STR_MAXLEN 9
 
 /**
  * @ingroup meos_temporal_accessor

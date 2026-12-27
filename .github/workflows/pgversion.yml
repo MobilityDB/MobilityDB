@@ -3,7 +3,7 @@ name: Main Build
 # Test for supported PostgreSQL/PostGIS versions.
 # Supported PG range is 16 to 19 (see CMakeLists.txt
 # PG_MIN_MAJOR_VERSION / PG_MAX_MAJOR_VERSION); the matrix below covers it.
-# 4 (PostgreSQL) * 1 (PostGIS) * 1 (Linux) + 1 (coverage) = 5 jobs are triggered.
+# 4 (PostgreSQL) * 1 (PostGIS) * 1 (Linux) + 1 (coverage) + 1 (clang) = 6 jobs are triggered.
 # Allow manual trigger
 
 on:
@@ -53,21 +53,17 @@ jobs:
     strategy:
         fail-fast: false
         matrix:
-          # PostgreSQL 19 leaves the matrix until apt.postgresql.org carries
-          # postgresql-19-h3 and postgresql-19-pointcloud. A job that built the
-          # families those packages carry and left the rest out would report that
-          # MobilityDB builds on 19 while building a smaller MobilityDB.
           # The compiler is an axis of the same build, so the clang job runs on
-          # the runner, the PostgreSQL and the families of the gcc jobs, its
-          # compiler the only difference; it takes the newest PostgreSQL.
-          psql: [16, 17, 18]
+          # the runner, the PostgreSQL and the families of the gcc job of
+          # PostgreSQL 18, its compiler the only difference.
+          psql: [16, 17, 18, 19]
           postgis: [3]
           os: ["ubuntu-24.04"]
           coverage: [0]
           cc: [gcc]
-          # The coverage build takes the newest PostgreSQL of the matrix: the
-          # JSON family requires PostgreSQL 18, and a coverage build on an
-          # older version measures and asserts MobilityDB without it.
+          # The coverage build takes PostgreSQL 18, which the JSON family
+          # requires: a coverage build on an older version measures and asserts
+          # MobilityDB without it.
           include:
             - psql: 18
               postgis: 3

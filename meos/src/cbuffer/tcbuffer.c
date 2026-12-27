@@ -47,6 +47,7 @@
 #include "temporal/spanset.h"
 #include "temporal/tnumber_mathfuncs.h"
 #include "temporal/tsequence.h"
+#include "temporal/type_parser.h"
 #include "temporal/type_util.h"
 #include "geo/geo_funcs.h"
 #include "geo/tgeo_distance.h"
@@ -734,14 +735,12 @@ tcbuffer_from_mfjson(const char *mfjson)
  * @brief Return a temporal circular buffer instant from its Well-Known Text
  * (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TInstant *
 tcbufferinst_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tcbuffer_in(str);
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tcbuffer_in(str), TINSTANT);
 }
 
 /**
@@ -750,14 +749,12 @@ tcbufferinst_in(const char *str)
  * (WKT) representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 TSequence *
 tcbufferseq_in(const char *str, interpType interp UNUSED)
 {
-  /* Call the superclass function */
-  Temporal *temp = tcbuffer_in(str);
-  assert (temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tcbuffer_in(str), TSEQUENCE);
 }
 
 /**
@@ -765,14 +762,12 @@ tcbufferseq_in(const char *str, interpType interp UNUSED)
  * @brief Return a temporal circular buffer sequence set from its Well-Known
  * Text (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tcbufferseqset_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tcbuffer_in(str);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tcbuffer_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************

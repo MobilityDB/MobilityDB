@@ -488,7 +488,7 @@ SELECT
   count(*) FILTER (WHERE asEWKT(geog) IS DISTINCT FROM ST_AsEWKT(geog)) AS asewkt,
   count(*) FILTER (WHERE asEWKB(geog) IS DISTINCT FROM ST_AsEWKB(geog::geometry)) AS asewkb,
   count(*) FILTER (WHERE asGeoJSON(geog) IS DISTINCT FROM ST_AsGeoJSON(geog)) AS asgeojson,
-  count(*) FILTER (WHERE asGeoJSON(geog, 9, 1) IS DISTINCT FROM ST_AsGeoJSON(geog, 9, 1)) AS asgeojson1
+  count(*) FILTER (WHERE asGeoJSON(geog, 9, 1)::jsonb IS DISTINCT FROM ST_AsGeoJSON(geog, 9, 1)::jsonb) AS asgeojson1
 FROM g;
 SELECT asEWKB(transform(geography 'Point(4.35 50.85)', 4269)) =
   ST_AsEWKB(ST_Transform(geometry 'SRID=4326;Point(4.35 50.85)', 4269));

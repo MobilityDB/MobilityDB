@@ -63,7 +63,7 @@ buffer_params(const GSERIALIZED *geo, const char *params, int err)
     errno_buf);
   assert(errno_buf == err);
   assert((buf != NULL) == (err == 0));
-  free(buf);
+  meos_free(buf);
 }
 
 int
@@ -95,7 +95,7 @@ main(void)
   /* A single-sided buffer is a feature the buffer does not support */
   buffer_params(line, "side=left", MEOS_ERR_FEATURE_NOT_SUPPORTED);
 
-  free(line);
+  meos_free(line);
   meos_finalize();
   printf("buffer_params_test: all assertions hold\n");
   return 0;

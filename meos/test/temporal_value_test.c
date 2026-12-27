@@ -121,7 +121,7 @@ int main(void)
   REFUSED("tbool_value(NULL)", ! b, MEOS_ERR_INVALID_ARG);
   b = tbool_value(other);
   REFUSED("tbool_value(tfloat)", ! b, MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Integers */
   inst = tint_in("5@2001-01-01");
@@ -135,7 +135,7 @@ int main(void)
   REFUSED("tint_value(NULL)", i == INT_MAX, MEOS_ERR_INVALID_ARG);
   i = tint_value(other);
   REFUSED("tint_value(tfloat)", i == INT_MAX, MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Big integers, one beyond the range of an integer */
   inst = tbigint_in("5000000000@2001-01-01");
@@ -157,7 +157,7 @@ int main(void)
     tbigint_value_n(seq, 2, &bi) && bi == 7 && meos_errno() == 0);
   assert(! tbigint_value_n(seq, 3, &bi) && meos_errno() == 0);
   printf("tbigint_value_n: 5000000000 and 7 at positions 1 and 2\n");
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Floats */
   inst = tfloat_in("2.5@2001-01-01");
@@ -171,7 +171,7 @@ int main(void)
   REFUSED("tfloat_value(NULL)", d == DBL_MAX, MEOS_ERR_INVALID_ARG);
   d = tfloat_value(otherint);
   REFUSED("tfloat_value(tint)", d == DBL_MAX, MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Texts */
   inst = ttext_in("\"AAA\"@2001-01-01");
@@ -183,14 +183,14 @@ int main(void)
   printf("ttext_value: %s, errno %d\n", str, meos_errno());
   assert(strcmp(str, "AAA") == 0 && strcmp(str, str2) == 0 &&
     meos_errno() == 0);
-  free(txt); free(txt2); free(str); free(str2);
+  meos_free(txt); meos_free(txt2); meos_free(str); meos_free(str2);
   REFUSED("ttext_value(sequence)", ttext_value(seq) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("ttext_value(NULL)", ttext_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("ttext_value(tfloat)", ttext_value(other) == NULL,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Geometry points, as for the four temporal geo types */
   inst = tgeompoint_in("Point(1 2)@2001-01-01");
@@ -201,14 +201,14 @@ int main(void)
   printf("tgeo_value: %s, errno %d\n", str, meos_errno());
   assert(strcmp(str, "POINT(1 2)") == 0 && geo_same(gs, gs2) &&
     meos_errno() == 0);
-  free(gs); free(gs2); free(str);
+  meos_free(gs); meos_free(gs2); meos_free(str);
   REFUSED("tgeo_value(sequence)", tgeo_value(seq) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tgeo_value(NULL)", tgeo_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tgeo_value(tfloat)", tgeo_value(other) == NULL,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Circular buffers */
   inst = tcbuffer_in("Cbuffer(Point(1 1),0.5)@2001-01-01");
@@ -220,14 +220,14 @@ int main(void)
   printf("tcbuffer_value: %s, errno %d\n", str, meos_errno());
   assert(cbuffer_radius(cb) == 0.5 && cbuffer_eq(cb, cb2) &&
     meos_errno() == 0);
-  free(cb); free(cb2); free(str);
+  meos_free(cb); meos_free(cb2); meos_free(str);
   REFUSED("tcbuffer_value(sequence)", tcbuffer_value(seq) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tcbuffer_value(NULL)", tcbuffer_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tcbuffer_value(tfloat)", tcbuffer_value(other) == NULL,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* H3 cells */
   inst = th3index_in("880326b885fffff@2001-01-01");
@@ -242,7 +242,7 @@ int main(void)
     MEOS_ERR_INVALID_ARG);
   REFUSED("th3index_value(tfloat)", th3index_value(other) == 0,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* JSONB values */
   inst = tjsonb_in("\"{\\\"a\\\": 1}\"@2001-01-01");
@@ -253,14 +253,14 @@ int main(void)
   printf("tjsonb_value: %s, errno %d\n", str, meos_errno());
   assert(strcmp(str, "{\"a\": 1}") == 0 && jsonb_eq(jb, jb2) &&
     meos_errno() == 0);
-  free(jb); free(jb2); free(str);
+  meos_free(jb); meos_free(jb2); meos_free(str);
   REFUSED("tjsonb_value(sequence)", tjsonb_value(seq) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tjsonb_value(NULL)", tjsonb_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tjsonb_value(tfloat)", tjsonb_value(other) == NULL,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Network points */
   inst = tnpoint_in("Npoint(1, 0.5)@2001-01-01");
@@ -271,14 +271,14 @@ int main(void)
   printf("tnpoint_value: %s, errno %d\n", str, meos_errno());
   assert(npoint_route(np) == 1 && npoint_position(np) == 0.5 &&
     npoint_eq(np, np2) && meos_errno() == 0);
-  free(np); free(np2); free(str);
+  meos_free(np); meos_free(np2); meos_free(str);
   REFUSED("tnpoint_value(sequence)", tnpoint_value(seq) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tnpoint_value(NULL)", tnpoint_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tnpoint_value(tfloat)", tnpoint_value(other) == NULL,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Point cloud points */
   inst = tpcpoint_in(PCPOINT_HEX "@2001-01-01");
@@ -291,14 +291,14 @@ int main(void)
     meos_errno());
   assert(pcpoint_get_pcid(pt) == 1 && pcpoint_eq(pt, pt2) &&
     meos_errno() == 0);
-  free(pt); free(pt2);
+  meos_free(pt); meos_free(pt2);
   REFUSED("tpcpoint_value(sequence)", tpcpoint_value(seq) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tpcpoint_value(NULL)", tpcpoint_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tpcpoint_value(tfloat)", tpcpoint_value(other) == NULL,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Point cloud patches */
   inst = tpcpatch_in(PCPATCH_HEX "@2001-01-01");
@@ -311,14 +311,14 @@ int main(void)
     meos_errno());
   assert(pcpatch_num_points(pa) == 2 && pcpatch_eq(pa, pa2) &&
     meos_errno() == 0);
-  free(pa); free(pa2);
+  meos_free(pa); meos_free(pa2);
   REFUSED("tpcpatch_value(sequence)", tpcpatch_value(seq) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tpcpatch_value(NULL)", tpcpatch_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tpcpatch_value(tfloat)", tpcpatch_value(other) == NULL,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Poses */
   inst = tpose_in("Pose(Point(1 1), 0.5)@2001-01-01");
@@ -329,14 +329,14 @@ int main(void)
   str = pose_out(pose, 6, &size_out);
   printf("tpose_value: %s, errno %d\n", str, meos_errno());
   assert(pose_eq(pose, pose2) && meos_errno() == 0);
-  free(pose); free(pose2); free(str);
+  meos_free(pose); meos_free(pose2); meos_free(str);
   REFUSED("tpose_value(sequence)", tpose_value(seq) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tpose_value(NULL)", tpose_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("tpose_value(tfloat)", tpose_value(other) == NULL,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Pose chains, whose start value is the one value of an instant */
   int count;
@@ -351,7 +351,7 @@ int main(void)
   printf("tposechain_value: %s, errno %d\n", str, meos_errno());
   assert(count == 1 && posechain_num_poses(pc) == 2 &&
     posechain_eq(pc, pcs[0]) && posechain_eq(pc, pc2) && meos_errno() == 0);
-  free(pc); free(pc2); free(pcs[0]); free(pcs); free(str);
+  meos_free(pc); meos_free(pc2); meos_free(pcs[0]); meos_free(pcs); meos_free(str);
   /* The start, end and n-th values of a sequence are the chains it holds, in
    * its order, a number past its count answers no value and no error, and a
    * number that is not positive is refused */
@@ -382,8 +382,8 @@ int main(void)
   assert(! tposechain_value_at_timestamptz(seq,
       timestamptz_in("2001-01-01 12:00", -1), true, &none) &&
     meos_errno() == 0);
-  free(at1); free(at2);
-  free(first); free(last); free(start); free(end); free(nth1); free(nth2);
+  meos_free(at1); meos_free(at2);
+  meos_free(first); meos_free(last); meos_free(start); meos_free(end); meos_free(nth1); meos_free(nth2);
   REFUSED("tposechain_value_n(0)", ! tposechain_value_n(seq, 0, &none),
     MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("tposechain_start_value(NULL)", tposechain_start_value(NULL) == NULL,
@@ -408,7 +408,7 @@ int main(void)
     MEOS_ERR_INVALID_ARG);
   REFUSED("tposechain_value(tfloat)", tposechain_value(other) == NULL,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Quadbin cells */
   inst = tquadbin_in("480fffffffffffff@2001-01-01");
@@ -424,7 +424,7 @@ int main(void)
     MEOS_ERR_INVALID_ARG);
   REFUSED("tquadbin_value(tfloat)", tquadbin_value(other) == 0,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* Rigid geometries, whose value is the pose of the reference geometry, as
    * their values function answers */
@@ -437,14 +437,14 @@ int main(void)
   str = pose_out(pose, 6, &size_out);
   printf("trgeometry_value: %s, errno %d\n", str, meos_errno());
   assert(count == 1 && pose_eq(pose, poses[0]) && meos_errno() == 0);
-  free(pose); free(poses[0]); free(poses); free(str);
+  meos_free(pose); meos_free(poses[0]); meos_free(poses); meos_free(str);
   REFUSED("trgeometry_value(sequence)", trgeometry_value(seq) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
   REFUSED("trgeometry_value(NULL)", trgeometry_value(NULL) == NULL,
     MEOS_ERR_INVALID_ARG);
   REFUSED("trgeometry_value(tfloat)", trgeometry_value(other) == NULL,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
   /* S2 cells */
   inst = ts2cell_in("47c3c3@2001-01-01");
@@ -458,9 +458,9 @@ int main(void)
     MEOS_ERR_INVALID_ARG);
   REFUSED("ts2cell_value(tfloat)", ts2cell_value(other) == 0,
     MEOS_ERR_INVALID_ARG_TYPE);
-  free(inst); free(seq);
+  meos_free(inst); meos_free(seq);
 
-  free(other); free(otherint);
+  meos_free(other); meos_free(otherint);
 
   /* Finalize MEOS */
   meos_finalize();

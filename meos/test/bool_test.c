@@ -106,19 +106,19 @@ int main(void)
   /* char *bool_out(bool b, size_t *size_out); */
   char_result = bool_out(b1, &size_out);
   printf("bool_out(%s): %s\n", b1_out, char_result);
-  free(char_result);
+  meos_free(char_result);
 
   /* text *bool_to_text(bool b); */
   text_result = bool_to_text(b1);
   char_result = text_out(text_result, &size_out);
   printf("bool_to_text(%s): %s\n", b1_out, char_result);
-  free(text_result); free(char_result);
+  meos_free(text_result); meos_free(char_result);
 
   printf("****************************************************************\n");
 
   /* Finalize MEOS */
-  free(b1_out);
-  free(b2_out);
+  meos_free(b1_out);
+  meos_free(b2_out);
   
   /* Finalize MEOS */
   meos_finalize();

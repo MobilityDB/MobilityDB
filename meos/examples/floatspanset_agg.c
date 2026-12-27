@@ -116,8 +116,8 @@ int main(void)
     /* Output the float spanset value read */
     char *spanset_str = spanset_out(rec.ss, 3, &size_out);
     printf("k: %d, spanset: %s\n", rec.k, spanset_str);
-    free(spanset_str);
-    free(rec.ss);
+    meos_free(spanset_str);
+    meos_free(rec.ss);
   } while (!feof(file));
 
   /* Close the file */
@@ -136,8 +136,8 @@ int main(void)
     printf("----------\n");
     char *spanset_str = spanset_out(final, 3, &size_out);
     printf("spanset: %s\n", spanset_str);
-    free(spanset_str);
-    free(final);
+    meos_free(spanset_str);
+    meos_free(final);
   }
 
   /* Calculate the elapsed time */

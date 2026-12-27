@@ -577,6 +577,10 @@ An engine cannot carry a name when it defines the name itself, when its
 parser accepts the name only quoted, or when its binder owns the name. No
 engine, test, example or document calls a function through a quoted
 identifier: a name that needs quoting is renamed where it is decided.
+`tools/scripts/check_sql_engine_names.py` refuses a name a binding registers
+that DuckDB, Spark, Flink or NebulaStream owns, each engine's names measured
+with the engine itself, its parser and its built-in functions, at the
+version the bindings build against.
 
 ### 10.2 The names Spark and Flink take
 
@@ -872,6 +876,7 @@ declarations of `mobilitydb/sql` and `MEOS_TYPE_NAMES` in
 `meos/src/temporal/meos_catalog.c` are authoritative; the checks
 `tools/scripts/check_sqlfn_names.py`, `tools/scripts/check_csqlfn.py`,
 `tools/scripts/check_sqlop_tags.py`, `tools/scripts/check_param_keywords.py`,
+`tools/scripts/check_sql_engine_names.py`,
 `tools/scripts/check_int64_in_headers.sh`,
 `tools/scripts/check_typedef_sites.py`,
 `tools/scripts/check_error_sentinels.py` and

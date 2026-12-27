@@ -89,7 +89,7 @@ check_pair(double h, long long D, double off, bool z)
   snprintf(msg, sizeof(msg), "%s h=%g D=%lld %s: ever_eq %d, eintersects %d",
     z ? "3D" : "2D", h, D, off == 0.0 ? "meeting" : "control", eq, in);
   check(eq == expect && in == expect, msg);
-  free(A); free(B); free(s0); free(s1);
+  meos_free(A); meos_free(B); meos_free(s0); meos_free(s1);
 }
 
 int

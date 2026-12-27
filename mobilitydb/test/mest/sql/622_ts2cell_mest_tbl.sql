@@ -156,23 +156,11 @@ CREATE TEMP TABLE test_ts2cell_mest(op text, no_idx text,
   kdtree_linear_idx text, kdtree_linear_probe boolean,
   kdtree_adapt_idx text, kdtree_adapt_probe boolean);
 
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('<< stbox', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('<< stbox x', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('<< ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('&< stbox', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('&< stbox x', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('&< ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('&& tstzspan', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('&& tstzspanset', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_spanset t2 WHERE t1.temp && t2.ss)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('&& stbox', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('&& stbox x', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp && t2.b)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('&& ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('&> stbox', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('&> stbox x', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('&> ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('>> stbox', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('>> stbox x', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('>> ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('~= tstzspan', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('~= tstzspanset', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_spanset t2 WHERE t1.temp ~= t2.ss)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('~= stbox', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp ~= t2.b)::text);
@@ -223,10 +211,8 @@ INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('#&> stbox', (SELECT COUNT(*) 
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('#&> ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp #&> t2.temp)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('?&& stbox', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp ?&& t2.b)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('%&& stbox', (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('stbox >> ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('tstzspan && ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('stbox && ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text);
-INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('stbox << ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('tstzspan ~= ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('stbox ~= ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b ~= t1.temp)::text);
 INSERT INTO test_ts2cell_mest(op, no_idx) VALUES ('tstzspan <@ ts2cell', (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t <@ t1.temp)::text);
@@ -250,24 +236,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -283,24 +251,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -451,18 +401,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET rtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   rtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -519,24 +463,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -552,24 +478,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -720,18 +628,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET rtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   rtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -788,24 +690,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -821,24 +705,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -989,18 +855,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET rtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   rtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -1057,24 +917,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -1090,24 +932,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -1258,18 +1082,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET rtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   rtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -1326,24 +1144,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -1359,24 +1159,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -1527,18 +1309,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET rtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   rtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -1595,24 +1371,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -1628,24 +1386,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -1796,18 +1536,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   quadtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -1864,24 +1598,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -1897,24 +1613,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -2065,18 +1763,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   quadtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -2133,24 +1825,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -2166,24 +1840,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -2334,18 +1990,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   quadtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -2402,24 +2052,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -2435,24 +2067,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -2603,18 +2217,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   quadtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -2671,24 +2279,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -2704,24 +2294,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -2872,18 +2444,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET quadtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   quadtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -2940,24 +2506,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -2973,24 +2521,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -3141,18 +2671,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_equi_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   kdtree_equi_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -3209,24 +2733,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -3242,24 +2748,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -3410,18 +2898,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_seg_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   kdtree_seg_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -3478,24 +2960,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -3511,24 +2975,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -3679,18 +3125,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_merge_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   kdtree_merge_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -3747,24 +3187,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -3780,24 +3202,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -3948,18 +3352,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_linear_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   kdtree_linear_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';
@@ -4016,24 +3414,6 @@ SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
 SET enable_sort = off;
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp << t2.b')
-WHERE op = '<< stbox x';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp << t2.temp')
-WHERE op = '<< ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &< t2.b')
-WHERE op = '&< stbox x';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &< t2.temp')
-WHERE op = '&< ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp && t2.t')
 WHERE op = '&& tstzspan';
@@ -4049,24 +3429,6 @@ WHERE op = '&& stbox x';
 UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp && t2.temp')
 WHERE op = '&& ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp &> t2.b')
-WHERE op = '&> stbox x';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp &> t2.temp')
-WHERE op = '&> ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_xbox t2 WHERE t1.temp >> t2.b')
-WHERE op = '>> stbox x';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_val t2 WHERE t1.temp >> t2.temp')
-WHERE op = '>> ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_span t2 WHERE t1.temp ~= t2.t')
 WHERE op = '~= tstzspan';
@@ -4217,18 +3579,12 @@ WHERE op = '?&& stbox';
 UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_idx t1, tbl_ts2cell_box t2 WHERE t1.temp %&& t2.b')
 WHERE op = '%&& stbox';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b >> t1.temp')
-WHERE op = 'stbox >> ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t && t1.temp')
 WHERE op = 'tstzspan && ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b && t1.temp')
 WHERE op = 'stbox && ts2cell';
-UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp)::text,
-  kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_box t2, tbl_ts2cell_idx t1 WHERE t2.b << t1.temp')
-WHERE op = 'stbox << ts2cell';
 UPDATE test_ts2cell_mest SET kdtree_adapt_idx = (SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp)::text,
   kdtree_adapt_probe = pg_temp.test_probes_index('SELECT COUNT(*) FROM tbl_ts2cell_span t2, tbl_ts2cell_idx t1 WHERE t2.t ~= t1.temp')
 WHERE op = 'tstzspan ~= ts2cell';

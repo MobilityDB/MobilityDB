@@ -282,7 +282,6 @@ extern GSERIALIZED *dist_temporal_shortestline(const Temporal *temp,
   const GSERIALIZED *gs, DistInstDisc disc, DistTempScale scale);
 extern bool dist_geom_point_inside(double x, double y, const DistGeom *g);
 extern void dist_nad_init(DistCands *n);
-extern void dist_nad_settle(DistCands *n, double floor);
 extern double dist_disc_nad(double cx, double cy, double r,
   const DistGeom *g);
 extern double dist_nad_exact(DistCands *n);

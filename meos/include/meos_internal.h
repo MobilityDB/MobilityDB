@@ -45,6 +45,8 @@
 /* PostgreSQL */
 /* MEOS */
 #include <meos.h>
+#include "base/meos_alloc_internal.h"
+#include "base/meos_array_internal.h"
 #include "temporal/meos_catalog.h" /* For MeosType */
 
 /* The functions declared below are the MEOS API, which the MobilityDB
@@ -716,25 +718,6 @@ extern const TSequence *TSEQUENCESET_SEQ_N(const TSequenceSet *ss, int index);
 
 /*****************************************************************************/
 
-/* Structure of an expandable arrays used in particular to avoid parsing twice
- * a MEOS value input in text format */
-
-#define MEOS_ARRAY_INITIAL_SIZE 16
-
-/**
- * @brief Structure of an expandable arrays used in particular to avoid parsing
- * twice a MEOS value input in text format
- */
-typedef struct MeosArray
-{
-  size_t capacity;  /**< Total capacity in number of elements */
-  size_t count;     /**< Number of elements currently in use */
-  size_t elem_size; /**< Size of a single element in bytes */
-  bool varlength;   /**< True if elements are pointers (stored as Datums);
-                         the array does not own the pointed-to memory */
-  void *elems;      /**< Pointer to the array elements */
-} MeosArray;
-
 /**
  * @brief Return the n-th id, 0-based, of an array collecting the ids an
  * in-memory index answers
@@ -742,11 +725,6 @@ typedef struct MeosArray
  * array made by #index_result_create and a position below its count
  */
 #define INDEX_RESULT_ID_N(result, n) (((const int64 *) (result)->elems)[(n)])
-
-extern void meos_array_add_intl(MeosArray *array, void *value);
-extern void *meos_array_get_intl(const MeosArray *array, int n);
-extern int meos_array_count_intl(const MeosArray *array);
-
 
 /*****************************************************************************/
 
@@ -947,7 +925,6 @@ extern bool contained_value_spanset(Datum value, const SpanSet *ss);
 extern bool contains_set_value(const Set *s, Datum value);
 extern bool contains_span_value(const Span *s, Datum value);
 extern bool contains_spanset_value(const SpanSet *ss, Datum value);
-extern bool ovadj_span_span(const Span *s1, const Span *s2);
 
 /*****************************************************************************/
 
@@ -959,7 +936,6 @@ extern bool left_spanset_value(const SpanSet *ss, Datum value);
 extern bool left_value_set(Datum value, const Set *s);
 extern bool left_value_span(Datum value, const Span *s);
 extern bool left_value_spanset(Datum value, const SpanSet *ss);
-extern bool lfnadj_span_span(const Span *s1, const Span *s2);
 extern bool overleft_set_value(const Set *s, Datum value);
 extern bool overleft_span_value(const Span *s, Datum value);
 extern bool overleft_spanset_value(const SpanSet *ss, Datum value);
@@ -993,6 +969,8 @@ extern int temporal_bbox_cmp(const void *box1, const void *box2,
 extern bool ensure_bbox_temporal_compatible(MeosType bboxtype,
   const Temporal *temp);
 extern bool ensure_same_index_bboxtype(MeosType bboxtype1, MeosType bboxtype2);
+extern bool ensure_index_spans_type(MeosType bboxtype, const Span *spans,
+  int count);
 extern bool ensure_index_join_op(IndexSearchOp op);
 extern bool bbox_same_structure(MeosType bboxtype, const void *box1,
   const void *box2);
@@ -1012,6 +990,14 @@ extern RTree *rtree_create(MeosType bboxtype);
 extern SPTree *sptree_create(MeosType bboxtype, SPTreeKind kind);
 extern int rtree_search_intl(const RTree *rtree, IndexSearchOp op, const void *query, MeosArray *result);
 extern int sptree_search_intl(const SPTree *sptree, IndexSearchOp op, const void *query, MeosArray *result);
+extern bool rtree_insert(RTree *rtree, void *bbox, int64 id);
+extern bool rtree_load(RTree *rtree, const void *boxes, const int64 *ids, int count);
+extern int rtree_search(const RTree *rtree, IndexSearchOp op, const void *query, MeosArray *result);
+extern RTreeNNCursor *rtree_nn_cursor_open(const RTree *rtree, const void *query);
+extern bool sptree_insert(SPTree *sptree, void *bbox, int64 id);
+extern bool sptree_load(SPTree *sptree, const void *boxes, const int64 *ids, int count);
+extern int sptree_search(const SPTree *sptree, IndexSearchOp op, const void *query, MeosArray *result);
+extern SPNNCursor *sptree_nn_cursor_open(const SPTree *sptree, const void *query);
 extern void *bbox_temporal_split_boxes(MeosType bboxtype, size_t boxsize,
   const Temporal *temp, int maxboxes, int *count);
 
@@ -1024,7 +1010,9 @@ extern bool span_contained(const Span *s1, const Span *s2);
 extern bool span_overlaps(const Span *s1, const Span *s2);
 extern bool span_same(const Span *s1, const Span *s2);
 extern bool span_adjacent(const Span *s1, const Span *s2);
+extern bool span_contiguous(const Span *s1, const Span *s2);
 extern bool span_left(const Span *s1, const Span *s2);
+extern bool span_left_gap(const Span *s1, const Span *s2);
 extern bool span_right(const Span *s1, const Span *s2);
 extern bool span_overleft(const Span *s1, const Span *s2);
 extern bool span_overright(const Span *s1, const Span *s2);
@@ -1126,6 +1114,7 @@ extern bool tbox_contained(const TBox *box1, const TBox *box2);
 extern bool tbox_overlaps(const TBox *box1, const TBox *box2);
 extern bool tbox_same(const TBox *box1, const TBox *box2);
 extern bool tbox_adjacent(const TBox *box1, const TBox *box2);
+extern bool tbox_contiguous(const TBox *box1, const TBox *box2);
 extern bool tbox_left(const TBox *box1, const TBox *box2);
 extern bool tbox_right(const TBox *box1, const TBox *box2);
 extern bool tbox_overleft(const TBox *box1, const TBox *box2);

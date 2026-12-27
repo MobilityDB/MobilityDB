@@ -366,7 +366,18 @@ SELECT stbox 'STBOX ZT(((1.0,1.0,1.0),(2.0,2.0,2.0)),[2001-01-01,2001-01-02])' &
 SELECT stbox 'STBOX ZT(((1.0,1.0,1.0),(2.0,2.0,2.0)),[2001-01-01,2001-01-02])' #>> stbox 'STBOX XT(((1.0,2.0),(1.0,2.0)),[2001-01-03,2001-01-03])';
 SELECT stbox 'STBOX ZT(((1.0,1.0,1.0),(2.0,2.0,2.0)),[2001-01-01,2001-01-02])' #&> stbox 'STBOX XT(((1.0,2.0),(1.0,2.0)),[2001-01-03,2001-01-03])';
 
+-- Latitudes are ordered on the sphere: a geodetic box is above or below another
+SELECT stbox 'GEODSTBOX X((-179.5,2),(-179,3))' <<| stbox 'GEODSTBOX X((179,0),(179.5,1))';
+SELECT stbox 'GEODSTBOX X((-179.5,2),(-179,3))' &<| stbox 'GEODSTBOX X((179,0),(179.5,1))';
+SELECT stbox 'GEODSTBOX X((-179.5,2),(-179,3))' |>> stbox 'GEODSTBOX X((179,0),(179.5,1))';
+SELECT stbox 'GEODSTBOX X((-179.5,2),(-179,3))' |&> stbox 'GEODSTBOX X((179,0),(179.5,1))';
+
 /* Errors */
+-- Longitudes wrap at the antimeridian: no geodetic box is left or right of another
+SELECT stbox 'GEODSTBOX X((-179.5,2),(-179,3))' << stbox 'GEODSTBOX X((179,0),(179.5,1))';
+SELECT stbox 'GEODSTBOX X((-179.5,2),(-179,3))' &< stbox 'GEODSTBOX X((179,0),(179.5,1))';
+SELECT stbox 'GEODSTBOX X((-179.5,2),(-179,3))' >> stbox 'GEODSTBOX X((179,0),(179.5,1))';
+SELECT stbox 'GEODSTBOX X((-179.5,2),(-179,3))' &> stbox 'GEODSTBOX X((179,0),(179.5,1))';
 SELECT stbox 'STBOX X((1.0,1.0),(2.0,2.0))' << stbox 'GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))';
 SELECT stbox 'STBOX X((1.0,1.0),(2.0,2.0))' &< stbox 'GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))';
 SELECT stbox 'STBOX X((1.0,1.0),(2.0,2.0))' >> stbox 'GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))';
@@ -638,6 +649,14 @@ SELECT stbox 'STBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])' +
 SELECT stbox 'STBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])' + stbox 'STBOX ZT(((1.0,12.0,3.0),(4.0,15.0,6.0)),[2001-01-01,2001-01-02])';
 SELECT stbox 'STBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])' + stbox 'STBOX ZT(((1.0,2.0,13.0),(4.0,5.0,16.0)),[2001-01-01,2001-01-02])';
 SELECT stbox 'STBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])' + stbox 'STBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-02-01,2001-02-02])';
+-- Adjacent boxes, one of them has the instant at which they meet
+SELECT stbox 'STBOX T([2001-01-01,2001-01-02))' + stbox 'STBOX T([2001-01-02,2001-01-03))';
+SELECT stbox 'STBOX T((2001-01-02,2001-01-03])' + stbox 'STBOX T([2001-01-01,2001-01-02])';
+SELECT stbox 'STBOX XT(((1.0,2.0),(3.0,4.0)),[2001-01-01,2001-01-02))' + stbox 'STBOX XT(((2.0,3.0),(5.0,6.0)),[2001-01-02,2001-01-03])';
+SELECT stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(1.0,2.0,3.0)),[2001-01-03,2001-01-04))' + stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(1.0,2.0,3.0)),[2001-01-04,2001-01-05])';
+-- Neither of them has it, or they are apart in space
+SELECT stbox 'STBOX T([2001-01-01,2001-01-02))' + stbox 'STBOX T((2001-01-02,2001-01-03])';
+SELECT stbox 'STBOX XT(((1.0,2.0),(3.0,4.0)),[2001-01-01,2001-01-02))' + stbox 'STBOX XT(((5.0,2.0),(6.0,4.0)),[2001-01-02,2001-01-03])';
 
 SELECT stbox 'GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))' + stbox 'GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))';
 SELECT stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(1.0,2.0,3.0)),[2001-01-03,2001-01-04])' + stbox 'GEODSTBOX ZT(((1.0,2.0,3.0),(1.0,2.0,3.0)),[2001-01-03,2001-01-04])';

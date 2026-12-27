@@ -124,7 +124,7 @@ int main(void)
       printf("Error reading input file\n");
       fclose(file);
       /* Free memory */
-      free(trip_rec.trip);
+      meos_free(trip_rec.trip);
       return EXIT_FAILURE;
     }
     if (read != 5)
@@ -132,7 +132,7 @@ int main(void)
       printf("Trip record with missing values\n");
       fclose(file);
       /* Free memory */
-      free(trip_rec.trip);
+      meos_free(trip_rec.trip);
       return EXIT_FAILURE;
     }
 
@@ -152,7 +152,7 @@ int main(void)
     /* Aggregate the time of the trip */
     state = tstzspanset_tcount_transfn(state, ps);
     /* Free memory */
-    free(trip_rec.trip); free(temptime); free(ps);
+    meos_free(trip_rec.trip); meos_free(temptime); meos_free(ps);
   } while (!feof(file));
 
   /* Close the input file */
@@ -166,7 +166,7 @@ int main(void)
   printf("------\n\n");
   out_str = stbox_out(extent, 6, &size_out);
   printf("\%s\n\n", out_str);
-  free(out_str);
+  meos_free(out_str);
 
   printf("Temporal count\n");
   printf("--------------\n\n");
@@ -177,7 +177,7 @@ int main(void)
   {
     out_str = temporal_out(tcount_seqs[i], 0, &size_out);
     printf("\%s\n", out_str);
-    free(out_str);
+    meos_free(out_str);
   }
 
   /* Calculate the elapsed time */
@@ -186,12 +186,12 @@ int main(void)
   printf("The program took %f seconds to execute\n", time_taken);
 
   /* Free memory */
-  free(extent);
-  free(interval);
-  free(tcount);
+  meos_free(extent);
+  meos_free(interval);
+  meos_free(tcount);
   for (i = 0; i < seqcount; i++)
-    free(tcount_seqs[i]);
-  free(tcount_seqs);
+    meos_free(tcount_seqs[i]);
+  meos_free(tcount_seqs);
 
   /* Finalize MEOS */
   meos_finalize();

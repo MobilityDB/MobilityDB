@@ -408,12 +408,16 @@ overlaps_span_span(const Span *s1, const Span *s2)
 
 /**
  * @ingroup meos_internal_setspan_topo
- * @brief Return true if two spans overlap or are adjacent
+ * @brief Return true if the union of two spans is contiguous
  * @param[in] s1,s2 Spans
+ * @note The spans must overlap or meet at a value that at least one of them
+ * includes. The second case is not the one of #span_adjacent, which does not
+ * read the inclusive flags: the spans (1,2) and (2,3) are adjacent, but their
+ * union leaves out the value 2
  * @note This function is used for avoiding normalization in span operations
  */
 bool
-ovadj_span_span(const Span *s1, const Span *s2)
+span_contiguous(const Span *s1, const Span *s2)
 {
   assert(s1); assert(s2); assert(s1->spantype == s2->spantype);
   int cmp1 = datum_cmp(s1->lower, s2->upper, s1->basetype);
@@ -743,13 +747,16 @@ left_span_span(const Span *s1, const Span *s2)
 
 /**
  * @ingroup meos_internal_setspan_pos
- * @brief Return true if the first span is to the left and not adjacent to the
- * second one
+ * @brief Return true if the first span is to the left of the second one with a
+ * gap between them
  * @param[in] s1,s2 Spans
+ * @note The gap may be a single value, as between the spans (1,2) and (2,3). Two
+ * spans are either contiguous, see #span_contiguous, or one of them is to the
+ * left of the other one with a gap
  * @note This function is used for avoiding normalization in span operations
  */
 bool
-lfnadj_span_span(const Span *s1, const Span *s2)
+span_left_gap(const Span *s1, const Span *s2)
 {
   assert(s1); assert(s2); assert(s1->spantype == s2->spantype);
   int cmp = datum_cmp(s1->upper, s2->lower, s1->basetype);
@@ -1643,7 +1650,7 @@ union_span_span(const Span *s1, const Span *s2)
     return NULL;
 
   /* If the spans overlap */
-  if (ovadj_span_span(s1, s2))
+  if (span_contiguous(s1, s2))
   {
     /* Compute the union of the overlapping spans */
     Span s;

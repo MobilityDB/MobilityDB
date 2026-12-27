@@ -90,7 +90,7 @@ check(const char *what, const TSequence *seq, const char *expected)
       expected);
   else
     printf("OK: %s: %s\n", what, out);
-  free(out);
+  meos_free(out);
   return failed;
 }
 
@@ -114,7 +114,7 @@ main(void)
     snprintf(what, sizeof(what), "synchronize %zu, second", i + 1);
     failures += found ? check(what, sync2, SYNCS[i].expected2) : 1;
     count += 2;
-    free(sync1); free(sync2); free(t1); free(t2);
+    meos_free(sync1); meos_free(sync2); meos_free(t1); meos_free(t2);
   }
 
   meos_finalize();
