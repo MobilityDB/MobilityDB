@@ -331,8 +331,34 @@ pcschema_registrable(uint32_t pcid, const PCSCHEMA *schema)
 }
 
 /**
+ * @brief Return true if the cache does not hold a schema under another pcid
+ * @details The cache owns each schema it holds and frees it once for each
+ *   entry, so one schema held by two entries would be freed twice
+ */
+static bool
+pcschema_not_held(uint32_t pcid, const PCSCHEMA *schema)
+{
+  for (int i = 0; i < cache_count; i++)
+  {
+    if (cache_buf[i].schema == schema && cache_buf[i].pcid != pcid)
+    {
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+        "The schema of pcid %u is already registered under pcid %u: each pcid "
+        "takes a schema of its own", pcid, cache_buf[i].pcid);
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * @ingroup meos_pointcloud_schema_cache
  * @brief Register a parsed PCSCHEMA in the MEOS-owned cache
+ * @param[in] pcid Identifier the schema is registered under
+ * @param[in] schema Schema
+ * @note The cache owns the schema it takes: it frees the schema when another
+ *   one is registered under the same pcid and when #meos_pc_schema_clear
+ *   empties it. A schema registered under one pcid is refused under another.
  */
 void
 meos_pc_schema_register(uint32 pcid, PCSCHEMA *schema)
@@ -509,7 +535,8 @@ schema_register(uint32_t pcid, PCSCHEMA *schema, const char *xml_text)
   /* If already present, replace; preserve previously-cached XML when
    * the new call passes NULL for xml_text (so a parse-only re-register
    * doesn't accidentally drop a prior XML registration). */
-  if (! pcschema_registrable(pcid, schema))
+  if (! pcschema_registrable(pcid, schema) ||
+      ! pcschema_not_held(pcid, schema))
     return false;
   int32_t srid = (int32_t) schema->srid;
   for (int i = 0; i < cache_count; i++)
