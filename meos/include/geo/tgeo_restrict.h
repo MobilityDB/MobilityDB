@@ -67,7 +67,10 @@ extern int geog_polys_locate_lonlat(GeogPolyCover **covers, int npolys,
   double lon, double lat);
 extern Span *tpointseq_interperiods(const TSequence *seq,
   const GSERIALIZED *gs, int *count);
+extern bool geog_stboxes_apart(const STBox *box1, const STBox *box2);
 extern bool tgeogpoint_geog_periods(const Temporal *temp,
+  const GSERIALIZED *gs, spatialRel rel, SpanSet **result);
+extern bool tgeogpoint_geog_rel_periods(const Temporal *temp,
   const GSERIALIZED *gs, spatialRel rel, SpanSet **result);
 
 /*****************************************************************************/

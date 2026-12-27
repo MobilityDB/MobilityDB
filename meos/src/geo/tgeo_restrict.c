@@ -2428,13 +2428,13 @@ geog_path_mark_cmp(const void *a, const void *b)
  * leaves a polygon, @p tin and @p tout, @p nspan of them for each polygon, as
  * #dggs_arc_geog_poly_spans states them, and lies on the boundary at each of
  * those parameters strictly inside the segment, passing there from
- * one side of the boundary to the other; each is dated as the restriction
- * dates it (#tgeogpointsegm_timestamp_at_param), so that one crossing states
- * one instant in the restriction, the covers, the touches and the contains.
+ * one side of the boundary to the other; each is dated by
+ * #tgeogpointsegm_timestamp_at_param, so that one crossing states one instant
+ * in the covers, the touches and the contains.
  * The path lies on the boundary too at an end located there exactly
  * (#geog_polys_locate_lonlat), at a vertex it passes through, decided
  * exactly (#geog_edge_holds_lonlat) and dated at the parameter at which it
- * cuts the plane of an edge of the vertex, as the restriction cuts it
+ * cuts the plane of an edge of the vertex
  * (#geog_path_vertex_param), and between two such positions that one edge
  * holds, along which it runs (#geog_polys_common_edge). An instant whose
  * microsecond is a bound of the segment belongs to the bound, which states
@@ -2567,7 +2567,6 @@ tgeogpointsegm_geog_boundary(const TInstant *inst1, const TInstant *inst2,
  * @param[in,out] bound,nbound Periods on their boundary, appended to
  * @pre The sequence is geodetic and the arguments have the same SRID
  * @errval false
- * @errval false
  */
 static bool
 tgeogpointseq_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
@@ -2681,6 +2680,29 @@ tgeogpointseq_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
 }
 
 /**
+ * @brief Return true where the boxes of two geodetic values prove that no
+ * position of the one is a position of the other
+ * @details The bounds are degrees, and a position may be stated by more than
+ * one longitude: a pole by every one, and the meridian at 180 degrees by -180
+ * too. Two boxes apart in longitude hold a common position where both reach
+ * one pole, or where one reaches -180 and the other 180
+ * @param[in] box1,box2 Boxes, geodetic
+ */
+bool
+geog_stboxes_apart(const STBox *box1, const STBox *box2)
+{
+  assert(box1); assert(box2);
+  if (overlaps_stbox_stbox(box1, box2))
+    return false;
+  if (box1->ymax < box2->ymin || box2->ymax < box1->ymin)
+    return true;
+  return ! ((box1->ymax >= 90.0 && box2->ymax >= 90.0) ||
+    (box1->ymin <= -90.0 && box2->ymin <= -90.0) ||
+    (box1->xmin <= -180.0 && box2->xmax >= 180.0) ||
+    (box2->xmin <= -180.0 && box1->xmax >= 180.0));
+}
+
+/**
  * @brief Return in @p result the periods at which a polygonal geography
  * covers, contains or touches a temporal geodetic point, NULL where there is
  * none, exactly on the degrees of its positions
@@ -2691,10 +2713,12 @@ tgeogpointseq_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
  * boundary at the instants #tgeogpointsegm_geog_boundary states, both dated
  * as #tgeogpointsegm_timestamp_at_param dates a parameter
  * (#tgeogpointseq_geog_spans), so that one crossing states one instant in
- * the restriction, the covers, the contains and the touches. The point is covered on the union of the two: a piece of
- * a path read halfway along it misses a boundary it meets only at an end, at
- * a vertex it grazes, or along an edge it runs on, whose position the half
- * way rounds to either side.
+ * the covers, the contains and the touches. The ever and always relationships
+ * read these periods; the temporal ones and the restriction read those of
+ * #tgeogpoint_geog_rel_periods, which hold whole microseconds alone. The point
+ * is covered on the union of the two: a piece of a path read halfway along it
+ * misses a boundary it meets only at an end, at a vertex it grazes, or along
+ * an edge it runs on, whose position the half way rounds to either side.
  *
  * A region on the sphere is bounded by great-circle edges, which only a
  * polygonal geography states; a point lies on any other geography only where
@@ -2741,7 +2765,7 @@ tgeogpoint_geog_periods(const Temporal *temp, const GSERIALIZED *gs,
   tspatial_set_stbox(temp, &box1);
   if (! geo_set_stbox(gs, &box2))
     return false;
-  if (! overlaps_stbox_stbox(&box1, &box2))
+  if (geog_stboxes_apart(&box1, &box2))
     return true;
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
@@ -2846,8 +2870,8 @@ tgeogpoint_geog_periods(const Temporal *temp, const GSERIALIZED *gs,
  * @brief Return a temporal geodetic point restricted to (the complement of) a
  * geography
  * @details The periods the value holds the region state the restriction whole
- * (#tgeogpoint_geog_periods): the `at` restriction keeps them and the `minus`
- * restriction keeps the rest, so the two partition the time domain by
+ * (#tgeogpoint_geog_rel_periods): the `at` restriction keeps them and the
+ * `minus` restriction keeps the rest, so the two partition the time domain by
  * construction. The value returns the dimensions the path does not state,
  * exactly as the restriction to a box does.
  * @param[in] temp Temporal geodetic point
@@ -2860,7 +2884,7 @@ tpoint_geog_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
   bool atfunc)
 {
   SpanSet *covered;
-  if (! tgeogpoint_geog_periods(temp, gs, COVERS, &covered))
+  if (! tgeogpoint_geog_rel_periods(temp, gs, COVERS, &covered))
     return NULL;
   if (! covered)
     return atfunc ? NULL : temporal_copy(temp);
