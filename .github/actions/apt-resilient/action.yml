@@ -36,10 +36,13 @@ runs:
         # one failed transfer. So each apt-get pass
         # that downloads (update, install, the upgrades, build-dep) runs under a
         # time limit and is retried, and apt resumes the partial downloads. Between
-        # attempts dpkg finishes any unpacking the limit interrupted. Every other
-        # apt-get command reaches apt-get untouched. The wrapper sits in
-        # /usr/local/sbin, first in sudo's secure_path and in the runner's PATH,
-        # so every later apt-get call goes through it, those of other actions too.
+        # attempts dpkg finishes any unpacking the limit interrupted. The limit
+        # ends apt-get and not the dpkg it started, which holds the lock of the
+        # package database until it ends, so dpkg is asked again while the lock is
+        # held, for two minutes at most. Every other apt-get command reaches
+        # apt-get untouched. The wrapper sits in /usr/local/sbin, first in sudo's
+        # secure_path and in the runner's PATH, so every later apt-get call goes
+        # through it, those of other actions too.
         sudo tee /usr/local/sbin/apt-get > /dev/null <<'WRAP'
         #!/bin/bash
         real=/usr/bin/apt-get
@@ -54,12 +57,21 @@ runs:
         limit=${APT_ATTEMPT_SECONDS:-420}
         tries=${APT_ATTEMPTS:-3}
         rc=0
+        finish_dpkg() {
+          local out
+          for _ in $(seq 1 24); do
+            out=$(dpkg --configure -a 2>&1) && return 0
+            echo "$out" >&2
+            grep -q ' lock ' <<< "$out" || return 0
+            sleep 5
+          done
+        }
         for n in $(seq 1 "$tries"); do
           timeout --kill-after=30 "$limit" "$real" "$@" && exit 0
           rc=$?
           echo "apt-get $*: attempt $n of $tries ended with status $rc" >&2
           if [ "$n" -lt "$tries" ]; then
-            dpkg --configure -a || true
+            finish_dpkg
             sleep 10
           fi
         done
