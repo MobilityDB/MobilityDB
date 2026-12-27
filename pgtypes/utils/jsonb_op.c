@@ -28,6 +28,7 @@
 #include <utils/varlena.h> /* For DatumGetTextP */
 
 #include <pgtypes.h>
+#include "base/meos_ensure.h"
 
 /*****************************************************************************/
 
@@ -113,27 +114,17 @@ pg_jsonb_exists_array(const Jsonb *jb, text **keys_elems, int keys_len,
 /**
  * @ingroup meos_json_base_accessor
  * @brief Return true if the first JSON value contains the second one
- * @csqlfn #Jsonb_contains()
- * @note Derived from PostgreSQL function @p jsonb_contains()
+ * @param[in] jb1,jb2 JSONB values
+ * @csqlfn #Contains_jsonb_jsonb()
+ * @note Derived from PostgreSQL function @p jsonb_contains(), named after its
+ * operands as #contains_set_jsonb
  */
-#if MEOS
 bool
-jsonb_contains(const Jsonb *jb1, const Jsonb *jb2)
+contains_jsonb_jsonb(const Jsonb *jb1, const Jsonb *jb2)
 {
-  return pg_jsonb_contains(jb1, jb2);
-}
-#endif /* MEOS */
-bool
-pg_jsonb_contains(const Jsonb *jb1, const Jsonb *jb2)
-{
-  /* Guard the public entry: a NULL argument would otherwise be dereferenced
-   * (root inspection / iteration) and fault. Raise a clean MEOS error. */
-  if (jb1 == NULL || jb2 == NULL)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "jsonb_contains: NULL argument");
+  /* Ensure the validity of the arguments */
+  if (! ensure_not_null(jb1) || ! ensure_not_null(jb2))
     return false;
-  }
   if (JB_ROOT_IS_OBJECT(jb1) != JB_ROOT_IS_OBJECT(jb2))
     return false;
   JsonbIterator *it1 = JsonbIteratorInit(&((Jsonb *)jb1)->root);
@@ -149,20 +140,15 @@ pg_jsonb_contains(const Jsonb *jb1, const Jsonb *jb2)
 /**
  * @ingroup meos_json_base_accessor
  * @brief Return true if the first JSON value is contained into the second one
- * @csqlfn #Jsonb_contained()
- * @note Derived from PostgreSQL function @p jsonb_contained()
+ * @param[in] jb1,jb2 JSONB values
+ * @csqlfn #Contained_jsonb_jsonb()
+ * @note Derived from PostgreSQL function @p jsonb_contained(), named after its
+ * operands as #contained_jsonb_set
  */
-#if MEOS
 bool
-jsonb_contained(const Jsonb *jb1, const Jsonb *jb2)
+contained_jsonb_jsonb(const Jsonb *jb1, const Jsonb *jb2)
 {
-  return pg_jsonb_contains(jb2, jb1);
-}
-#endif /* MEOS */
-bool
-pg_jsonb_contained(const Jsonb *jb1, const Jsonb *jb2)
-{
-  return pg_jsonb_contains(jb2, jb1);
+  return contains_jsonb_jsonb(jb2, jb1);
 }
 
 /**

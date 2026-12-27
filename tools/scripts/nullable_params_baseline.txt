@@ -291,10 +291,6 @@ pgtypes/utils/jsonb.c	jsonb_to_int64	jb unstated
 pgtypes/utils/jsonb.c	jsonb_to_numeric	jb unstated
 pgtypes/utils/jsonb_op.c	jsonb_cmp	jb1 unstated
 pgtypes/utils/jsonb_op.c	jsonb_cmp	jb2 unstated
-pgtypes/utils/jsonb_op.c	jsonb_contained	jb1 unstated
-pgtypes/utils/jsonb_op.c	jsonb_contained	jb2 unstated
-pgtypes/utils/jsonb_op.c	jsonb_contains	jb1 unstated
-pgtypes/utils/jsonb_op.c	jsonb_contains	jb2 unstated
 pgtypes/utils/jsonb_op.c	jsonb_eq	jb1 unstated
 pgtypes/utils/jsonb_op.c	jsonb_eq	jb2 unstated
 pgtypes/utils/jsonb_op.c	jsonb_exists	jb unstated

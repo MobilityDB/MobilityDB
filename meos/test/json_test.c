@@ -332,13 +332,13 @@ int main(void)
   printf("jsonb_concat(%s, %s): %s\n", jb1_out, jb2_out, char_result);
   meos_free(jsonb_result); meos_free(char_result);
 
-  /* bool jsonb_contained(const Jsonb *jb1, const Jsonb *jb2); */
-  bool_result = jsonb_contained(jb1, jb2);
-  printf("jsonb_contained(%s, %s): %c\n", jb1_out, jb2_out, bool_result ? 't' : 'f');
+  /* bool contained_jsonb_jsonb(const Jsonb *jb1, const Jsonb *jb2); */
+  bool_result = contained_jsonb_jsonb(jb1, jb2);
+  printf("contained_jsonb_jsonb(%s, %s): %c\n", jb1_out, jb2_out, bool_result ? 't' : 'f');
 
-  /* bool jsonb_contains(const Jsonb *jb1, const Jsonb *jb2); */
-  bool_result = jsonb_contains(jb1, jb2);
-  printf("jsonb_contains(%s, %s): %c\n", jb1_out, jb2_out, bool_result ? 't' : 'f');
+  /* bool contains_jsonb_jsonb(const Jsonb *jb1, const Jsonb *jb2); */
+  bool_result = contains_jsonb_jsonb(jb1, jb2);
+  printf("contains_jsonb_jsonb(%s, %s): %c\n", jb1_out, jb2_out, bool_result ? 't' : 'f');
 
   /* Jsonb *jsonb_copy(const Jsonb *jb); */
   jsonb_result = jsonb_copy(jb1);
