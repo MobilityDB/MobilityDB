@@ -275,7 +275,7 @@ point_in_polygon_impl(double x, double y, Edge **edges, int nedges,
        * it, and the ray crosses it an odd number of times where it crosses
        * its chord and the part of the disk the two bound holds the point
        * one way and not the other (#point_arc_ray_parity) */
-      if (e->centred)
+      if (e->ext->centred)
         cross = (arc_circle_side(e, x, y) > 0);
       else
       {
@@ -1133,7 +1133,7 @@ geo_edge_ctx_build(const GSERIALIZED *gs, bool index)
     {
       /* Release what the context holds before reporting the error, which may
        * not return control here */
-      meos_array_destroy(ctx->edges);
+      edge_array_destroy(ctx->edges);
       if (ctx->face)
       {
         pfree(ctx->face); pfree(ctx->par);
@@ -1417,7 +1417,7 @@ arc_stretch_on_lines(const Edge *arc, double mx, double my, Edge **edges,
   {
     const Edge *e = edges[i];
     if (e->etype == EDGE_LINEARC && arc_same_circle(arc, e) &&
-        arc_contains_angle(e, atan2(my - e->cy, mx - e->cx)))
+        arc_contains_angle(e, atan2(my - e->ext->cy, mx - e->ext->cx)))
       return true;
   }
   return false;
@@ -1466,7 +1466,7 @@ intervals_from_arc_subject(const Edge *arc, Edge **edges, int nedges,
         for (int k = 0; k < 2; k++)
         {
           arc_parameter_point(e, k ? 1.0 : 0.0, &ax, &ay);
-          if (arc_contains_angle(arc, atan2(ay - arc->cy, ax - arc->cx)))
+          if (arc_contains_angle(arc, atan2(ay - arc->ext->cy, ax - arc->ext->cx)))
             cuts[ncuts++] = arc_point_parameter(arc, ax, ay);
         }
         continue;
@@ -1981,7 +1981,7 @@ geo_clip_linear_geom(const GSERIALIZED *line, const GSERIALIZED *gs,
           pfree(nm);
       }
     }
-    meos_array_destroy(sarr);
+    edge_array_destroy(sarr);
     goto assemble;
   }
 
@@ -2082,7 +2082,7 @@ geo_edge_ctx_free(void *ctxv)
     meos_array_destroy(rtree_results);
     rtree_results = NULL;
   }
-  meos_array_destroy(ctx->edges);
+  edge_array_destroy(ctx->edges);
   if (ctx->face)
   {
     pfree(ctx->face); pfree(ctx->par);
@@ -2213,14 +2213,14 @@ arc_within_closure(const Edge *e, Edge **aedges, int na, bool has_area)
 {
   const int nsamp = 16;
   /* The turn, signed by the sense the arc is traversed (#arc_span_sweep) */
-  double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
-  if (! e->ccw)
+  double sweep = arc_span_sweep(e->ext->theta0, e->ext->theta1, e->ext->ccw);
+  if (! e->ext->ccw)
     sweep = -sweep;
   for (int k = 1; k < nsamp; k++)
   {
-    double phi = e->theta0 + sweep * ((double) k / nsamp);
-    double px = e->cx + e->radius * cos(phi);
-    double py = e->cy + e->radius * sin(phi);
+    double phi = e->ext->theta0 + sweep * ((double) k / nsamp);
+    double px = e->ext->cx + e->ext->radius * cos(phi);
+    double py = e->ext->cy + e->ext->radius * sin(phi);
     if (! edges_contain_point(px, py, aedges, na, has_area))
       return false;
   }
@@ -2349,8 +2349,8 @@ geo_covers2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
       result = false;
   }
 
-  meos_array_destroy(edges1);
-  meos_array_destroy(edges2);
+  edge_array_destroy(edges1);
+  edge_array_destroy(edges2);
   pfree(aedges);
   pfree(bedges);
   return result;
@@ -3082,7 +3082,7 @@ distance_cands_from_edge(double ax, double ay, double rx, double ry,
     case EDGE_LINEARC:
     case EDGE_POLYARC:
     {
-      const double wx = ax - e->cx, wy = ay - e->cy;
+      const double wx = ax - e->ext->cx, wy = ay - e->ext->cy;
       /* Radial extremum: the time at which || P(t) - center || is stationary
        * (the distance-to-arc minimum when the segment stays on one side of the
        * supporting circle) */
@@ -3091,7 +3091,7 @@ distance_cands_from_edge(double ax, double ay, double rx, double ry,
        * zero minimum (a kink not seen by the radial extremum): the roots of
        * || P(t) - center ||^2 = radius^2 */
       add_within_quad_roots(A, 2.0 * (wx * rx + wy * ry),
-        wx * wx + wy * wy - e->radius * e->radius, ev);
+        wx * wx + wy * wy - e->ext->radius * e->ext->radius, ev);
       /* Closest approach to each arc endpoint */
       const double w0x = ax - e->x1, w0y = ay - e->y1;
       const double w1x = ax - e->x2, w1y = ay - e->y2;
@@ -3099,11 +3099,11 @@ distance_cands_from_edge(double ax, double ay, double rx, double ry,
       add_within_root(-(w1x * rx + w1y * ry) / A, ev);
       /* Angular-sector boundary crossings (rays from the center through the
        * arc endpoints) */
-      const double d0x = e->x1 - e->cx, d0y = e->y1 - e->cy;
+      const double d0x = e->x1 - e->ext->cx, d0y = e->y1 - e->ext->cy;
       const double den0 = rx * d0y - ry * d0x;
       if (fabs(den0) > MEOS_GEOM_TOLERANCE)
         add_within_root(-(wx * d0y - wy * d0x) / den0, ev);
-      const double d1x = e->x2 - e->cx, d1y = e->y2 - e->cy;
+      const double d1x = e->x2 - e->ext->cx, d1y = e->y2 - e->ext->cy;
       const double den1 = rx * d1y - ry * d1x;
       if (fabs(den1) > MEOS_GEOM_TOLERANCE)
         add_within_root(-(wx * d1y - wy * d1x) / den1, ev);
@@ -3486,7 +3486,7 @@ tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs)
   if (! straight && mag >= 0x1p510)
   {
     meos_array_destroy(events);
-    meos_array_destroy(edges); pfree(edge_ptrs);
+    edge_array_destroy(edges); pfree(edge_ptrs);
     meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
       "The temporal distance of a temporal point to a geometry with an arc "
       "and a coordinate of magnitude 2^510 or more is not supported");
@@ -3546,7 +3546,7 @@ tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs)
   {
     pfree(cedges); pfree(cedge_ptrs);
   }
-  meos_array_destroy(edges); pfree(edge_ptrs);
+  edge_array_destroy(edges); pfree(edge_ptrs);
   return result;
 }
 
