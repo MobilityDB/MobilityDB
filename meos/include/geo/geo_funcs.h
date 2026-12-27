@@ -1237,6 +1237,12 @@ extern int motion_edges_reach_search(const RTree *rtree, MeosArray *result,
 extern int motion_edges_dwithin_periods(const double *c0, const double *c1,
   double r0, double r1, const MotionEdges *me, const Edge *const *cand,
   int ncand, double d, int64 D, int64 *lo, int64 *hi);
+extern int period_cmp(const void *a, const void *b);
+/* Whether the gap of whole microseconds [n0, n1] between two within periods
+ * lies in the area of a geometry, 1 or 0, -1 where it is not decided */
+typedef int (*PeriodGapFn)(const void *ctx, int64 n0, int64 n1);
+extern int within_periods_merge(int64 *per, int np, int64 D,
+  PeriodGapFn inside, const void *ctx, int64 *lo, int64 *hi);
 extern int motion_edges_always_within(const double *c0, const double *c1,
   const MotionEdges *me, const Edge *const *cand, int ncand, double d);
 extern int motion_edges_ever_within(const double *c0, const double *c1,
@@ -1310,6 +1316,8 @@ extern bool point_motion_dwithin_at_exact(const double *a0,
 extern bool geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double a, double b,
   int64 D, int64 n, bool *result);
+extern bool geog_segm_within_position(const POINT2D *p0,
+  const POINT2D *p1, const POINT2D *q, double dist, double a, double b);
 extern bool geog_segms_beyond(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double a, double b);
 extern int geog_motion_dwithin_crossings_exact(const POINT2D *a0,
@@ -1324,7 +1332,8 @@ extern int geog_motion_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
  * (tpoint_spatialfuncs.c, geo_trig.c) */
 extern int geog_spheroid_dwithin_at_wide(const POINT2D *a0,
   const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
-  double a, double b, int64 D, int64 n, double start);
+  double a, double b, int64 D, int64 n, int64 D1, int64 n1, double slack,
+  double start);
 extern bool geog_arc_z_range(double zlo, double zhi, double t, double *lo,
   double *hi);
 extern int64 spheroid_sqrt_coef(int j);
@@ -1332,12 +1341,53 @@ extern void spheroid_series_tails(double x, double w, int J, double *t1,
   double *t3);
 extern double spheroid_search_start(double start, double sb1, double cb1,
   double sb2, double cb2, double lam);
+extern bool geog_spheroid_distance_at(const POINT2D *a0, const POINT2D *a1,
+  const POINT2D *b0, const POINT2D *b1, double a, double b, int64 D, int64 n,
+  int64 D1, int64 n1, bool wide, DDBound *s);
 extern int geog_spheroid_dwithin_at_dd(const POINT2D *a0,
   const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
-  double a, double b, int64 D, int64 n, double start);
+  double a, double b, int64 D, int64 n, int64 D1, int64 n1, double slack,
+  double start);
 extern int geog_sphere_dwithin_at_dd(const POINT2D *a0,
   const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
   double radius, int64 D, int64 n);
+/* The signs of a geography point segment against an edge of a geography: within
+ * the distance of the great circle of the edge, on the side of the edge of its
+ * start and of its end, the lune over which the nearest point of the edge lies
+ * inside it, and on the left of that great circle */
+typedef enum
+{
+  GEOG_EDGE_STRIP,
+  GEOG_EDGE_START,
+  GEOG_EDGE_END,
+  GEOG_EDGE_LEFT,
+} GeogEdgeSign;
+extern int geog_segm_edge_sign_at_dd(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, double dist, double radius, int64 D,
+  int64 n, GeogEdgeSign which);
+extern int geog_segm_edge_sign_at_wide(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, double dist, double radius, int64 D,
+  int64 n, GeogEdgeSign which);
+/* A geography point segment against an edge of a geography
+ * (tpoint_spatialfuncs.c) */
+extern bool geog_motion_segm_dwithin_at_exact(const POINT2D *p0,
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, double dist,
+  double sa, double sb, int64 D, int64 n, bool *result);
+extern int geog_motion_segm_dwithin_crossings_exact(const POINT2D *p0,
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, double dist,
+  double sa, double sb, int64 D, bool *in0, int64 *dated, bool *after,
+  int maxcross);
+extern bool geog_motion_segm_circle_bracket(const POINT2D *p0,
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, int64 D, int64 *lo,
+  int64 *hi);
+extern bool geog_motion_position(const POINT2D *p0, const POINT2D *p1,
+  int64 D, int64 n, POINT2D *q, double *err);
+extern int geog_motion_segm_side_at(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, int64 D, int64 n);
+extern int geog_motion_segm_meet_period(const POINT2D *p0,
+  const POINT2D *p1, const double *v0, const double *v1, const POINT2D *a,
+  const POINT2D *b, const double *va, const double *vb, bool area, int64 D,
+  TimestampTz lower, int64 *lo, int64 *hi);
 /* The fractions of a geography segment at which a sinusoid of the fraction
  * takes a value (tspatial_tempspatialrels.c) */
 extern void geogsegm_sinusoid_roots(double a, double b, double c, double om,
@@ -3071,6 +3121,10 @@ extern int geodetic_side(const POINT2D *a, const POINT2D *b,
   const POINT2D *c, const double *va, const double *vb, const double *vc);
 extern int geodetic_order_sign(const POINT2D *a, const POINT2D *b,
   const POINT2D *c);
+extern bool geodetic_middle_on_circle(const POINT2D *a, const POINT2D *b,
+  const POINT2D *c, const POINT2D *d);
+extern bool geodetic_motion_on_circle(const POINT2D *a, const POINT2D *b,
+  const POINT2D *c, bool lat, const double *d, int64 n, int64 D);
 extern bool lonlat_same_position(const POINT2D *a, const POINT2D *b,
   bool antipode);
 

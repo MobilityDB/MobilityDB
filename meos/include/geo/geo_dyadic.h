@@ -970,6 +970,8 @@ extern DyadicWide *dyadic_wide_of_fixed(DyadicWideArena *ar, int sign,
 extern bool dyadic_wide_sqrt_exact(DyadicWideArena *ar, const DyadicWide *a,
   DyadicWide **r);
 extern bool ddb_of_wide(const DyadicWide *a, DDBound *r);
+extern bool ddb_of_wide_range(const DyadicWide *lo, const DyadicWide *hi,
+  DDBound *r);
 extern bool ddb_set_int64(int64 x, DDBound *r);
 
 extern double
@@ -1084,6 +1086,8 @@ dyadic_wide_nearest_root(DyadicWideArena *ar, const DyadicWide *n,
   const DyadicWide *d);
 extern double
 dyadic_wide_nearest_quotient(const DyadicWide *n, const DyadicWide *d);
+extern DyadicWide *wide_linear_value(DyadicWideArena *ar, double x0,
+  const double *d, int64 n, int64 D);
 extern double
 dyadic_wide_nearest_offset_root(DyadicWideArena *ar, double c,
   const DyadicWide *b, const DyadicWide *s);
