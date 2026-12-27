@@ -510,37 +510,37 @@ Jsonb_exists_all(PG_FUNCTION_ARGS)
   return Jsonb_exists_array(fcinfo, false);
 }
 
-PGDLLEXPORT Datum Jsonb_contains(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Jsonb_contains);
+PGDLLEXPORT Datum Contains_jsonb_jsonb(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contains_jsonb_jsonb);
 /**
  * @ingroup mobilitydb_json_json
  * @brief Return true if the first JSONB value contains the second one
  * @sqlfn jsonbContains()
  */
 Datum
-Jsonb_contains(PG_FUNCTION_ARGS)
+Contains_jsonb_jsonb(PG_FUNCTION_ARGS)
 {
   Jsonb *jb1 = PG_GETARG_JSONB_P(0);
   Jsonb *jb2 = PG_GETARG_JSONB_P(1);
-  bool result = pg_jsonb_contains(jb1, jb2);
+  bool result = contains_jsonb_jsonb(jb1, jb2);
   PG_FREE_IF_COPY(jb1, 0);
   PG_FREE_IF_COPY(jb2, 1);
   PG_RETURN_BOOL(result);
 }
 
-PGDLLEXPORT Datum Jsonb_contained(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Jsonb_contained);
+PGDLLEXPORT Datum Contained_jsonb_jsonb(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Contained_jsonb_jsonb);
 /**
  * @ingroup mobilitydb_json_json
  * @brief Return true if the first JSONB value is contained in the second one
  * @sqlfn jsonbContained()
  */
 Datum
-Jsonb_contained(PG_FUNCTION_ARGS)
+Contained_jsonb_jsonb(PG_FUNCTION_ARGS)
 {
   Jsonb *jb1 = PG_GETARG_JSONB_P(0);
   Jsonb *jb2 = PG_GETARG_JSONB_P(1);
-  bool result = pg_jsonb_contained(jb1, jb2);
+  bool result = contained_jsonb_jsonb(jb1, jb2);
   PG_FREE_IF_COPY(jb1, 0);
   PG_FREE_IF_COPY(jb2, 1);
   PG_RETURN_BOOL(result);
