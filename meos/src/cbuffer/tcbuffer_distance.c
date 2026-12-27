@@ -128,16 +128,26 @@ tcbufferseg_solver_scale(double cx1, double cy1, double cx2, double cy2,
  * itself where @p k is 0 (#tcbufferseg_solver_scale)
  */
 static const Edge *
-tcbuffer_solver_edge(const Edge *e, int k, Edge *out)
+tcbuffer_solver_edge(const Edge *e, int k, Edge *out, EdgeExt *outext)
 {
   if (k == 0)
     return e;
   *out = *e;
-  /* The box held is of the coordinates before they are scaled */
-  out->hulled = false;
-  double *v[] = {&out->x1, &out->y1, &out->x2, &out->y2, &out->cx, &out->cy,
-    &out->radius, &out->sx, &out->sy, &out->mx, &out->my, &out->ex, &out->ey};
-  for (size_t i = 0; i < sizeof(v) / sizeof(v[0]); i++)
+  /* A plain segment keeps the shared record of a segment (#EDGE_EXT_NONE),
+   * whose coordinates are zero, which scaling leaves zero: only an edge
+   * holding its own record scales its own copy of it */
+  edge_ext_copy_into(out, outext);
+  size_t n = 4;
+  if (out->ext != EDGE_NO_EXT)
+  {
+    /* The box held is of the coordinates before they are scaled */
+    out->ext->hulled = false;
+    n = 13;
+  }
+  double *v[] = {&out->x1, &out->y1, &out->x2, &out->y2, &out->ext->cx,
+    &out->ext->cy, &out->ext->radius, &out->ext->sx, &out->ext->sy,
+    &out->ext->mx, &out->ext->my, &out->ext->ex, &out->ext->ey};
+  for (size_t i = 0; i < n; i++)
     *v[i] = ldexp(*v[i], k);
   return out;
 }
@@ -337,7 +347,7 @@ tcbuffersegm_arc_dist_turnpts(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e, double *cand, int *nc)
 {
   const double dcx = cx2 - cx1, dcy = cy2 - cy1;
-  const double px = e->cx, py = e->cy;
+  const double px = e->ext->cx, py = e->ext->cy;
 
   /* Circle crossings, the roots of the power of the moving centre: kinks of
    * the absolute value defining the distance to the arc's supporting circle */
@@ -491,7 +501,8 @@ tcbufferseq_distance_geom(const TSequence *seq, const DistGeom *g)
     for (int j = 0; j < g->n; j++)
     {
       Edge se;
-      const Edge *e = tcbuffer_solver_edge(&g->segs[j], sk, &se);
+      EdgeExt sext;
+      const Edge *e = tcbuffer_solver_edge(&g->segs[j], sk, &se, &sext);
       if ((e->etype == EDGE_LINEARC || e->etype == EDGE_POLYARC))
         tcbuffersegm_arc_dist_turnpts(sx1, sy1, sx2, sy2, sr1, sr2, e, cand,
           &nc);
@@ -1273,7 +1284,7 @@ tcbuffersegm_arc_within_roots(double cx1, double cy1, double cx2, double cy2,
   double r1, double r2, const Edge *e, double dist, double *cand, int *nc)
 {
   const double dcx = cx2 - cx1, dcy = cy2 - cy1, dr = r2 - r1;
-  const double px = e->cx, py = e->cy, R = e->radius;
+  const double px = e->ext->cx, py = e->ext->cy, R = e->ext->radius;
   const double A = dcx * dcx + dcy * dcy;
   double B, C;
   dist_point_quad_coefs(cx1, cy1, dcx, dcy, px, py, &B, &C);
@@ -1622,7 +1633,8 @@ tcbufferseg_sg_roots(const Cbuffer *cb1, const Cbuffer *cb2,
         cymin, cxmax, cymax) > rmax2)
       continue;
     Edge se;
-    ed = tcbuffer_solver_edge(ed, sk, &se);
+    EdgeExt sext;
+    ed = tcbuffer_solver_edge(ed, sk, &se, &sext);
     if ((ed->etype == EDGE_LINEARC || ed->etype == EDGE_POLYARC))
       tcbuffersegm_arc_within_roots(sx1, sy1, sx2, sy2, sr1, sr2, ed, 0.0,
         cand, &nc);
