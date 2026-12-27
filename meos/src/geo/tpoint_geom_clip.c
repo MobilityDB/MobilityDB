@@ -783,258 +783,6 @@ intervals_from_polygons(const POINT2D *a, const POINT2D *b, Edge **edges,
   return;
 }
 
-/*****************************************************************************/
-
-/**
- * @brief Return true if a trajectory point intersects with an array of point
- * and linear edges
- */
-static bool
-point_inter_points_lines(const POINT2D *a, Edge **edges, int nedges)
-{
-  assert(a); assert(edges); assert(nedges >= 0);
-
-  const double ax = a->x, ay = a->y;
-
-  /* Iterate only through the point and linear edges */
-  for (int i = 0; i < nedges; i++)
-  {
-    const Edge *e = edges[i];
-    if (e->etype == EDGE_POINT)
-    {
-      /* A point meets a point edge only where the two are one point */
-      if (e->x1 == ax && e->y1 == ay)
-        return true;
-    }
-    else if (e->etype == EDGE_LINESEG)
-    {
-      if (point_on_segment(ax, ay, e->x1, e->y1, e->x2, e->y2))
-        return true;
-    }
-    else if (e->etype == EDGE_LINEARC)
-    {
-      if (point_on_arc(ax, ay, e))
-        return true;
-    }
-  }
-  return false;
-}
-
-/*****************************************************************************
- * Clip a temporal geometry point
- *****************************************************************************/
-
-/**
- * @brief Clip a 2D/3D trajectory with linear interpolation with respect to a
- * geometry
- * @param[in] inst Temporal sequence
- * @param[in] edges Array of geometry edges
- * @param[in] nedges Number of edges in the array
- * @param[in] rtree R-tree for the edges, `NULL` if no index is used @nullable
- * @param[in] cand_edges Edge array buffer of size `nedges` for storing the
- * result of an R-tree look up, `NULL` if no index is used @nullable
- * @param[in] xmax Geometry bounding-box maximum abscissa
- * @param[in] face,par Face each edge bounds and the parity of each face, or
- * @p NULL for one face (#point_in_polygon_impl)
- */
-static void
-tpointinst_clip_edges(const TInstant *inst, Edge **edges, int nedges,
-  const RTree *rtree, Edge **cand_edges, double xmax, const int *face,
-  uint8 *par)
-{
-  /* The per-thread arrays this function reads, read once: each reading
-   * of a per-thread variable is a lookup of the thread */
-  MeosArray *ivs = intervals;
-  MeosArray *rrs = rtree_results;
-  assert(inst); assert(edges); assert(nedges > 0);
-  assert(inst->temptype == T_TGEOMPOINT);
-
-  const POINT2D *a = tpointinst_point2d(inst);
-
-  /* Edges to process: all of them (default) or those filtered by an R-tree */
-  Edge **sel_edges = edges;
-  int sel_nedges = nedges;
-  bool use_index = (rtree != NULL && cand_edges != NULL);
-  if (use_index)
-  {
-    /* Build the segment bounding box */
-    STBox query;
-    int32 srid = tspatial_srid((Temporal *) inst);
-    stbox_set(true, false, false, srid, a->x, a->x, a->y, a->y, 0, 0, NULL,
-      &query);
-    /* Query the R-tree */
-    int cand_nedges = rtree_search_intl(rtree, INDEX_OVERLAPS, &query, rrs);
-
-    /* Convert the result of an R-tree look up into an edge pointer array */
-    for (int j = 0; j < cand_nedges; j++)
-      cand_edges[j] = edges[INDEX_RESULT_ID_N(rrs, j)];
-    sel_edges = cand_edges;
-    sel_nedges = cand_nedges;
-  }
-
-  /* Reset the interval array */
-  ivs->count = 0;
-  /* Compute the intervals for the points, lines, and polygon edges */
-  bool found = point_inter_points_lines(a, sel_edges, sel_nedges);
-  if (! found)
-  {
-    MeosArray *evs = events, *mts = meets;
-    intervals_from_polygons(a, a, sel_edges, sel_nedges, edges, nedges, rtree,
-      xmax, face, par, evs, ivs, mts, rrs);
-    if (ivs->count == 0)
-      return;
-  }
-  
-  /* Generate the instantantaneous span */
-  Span s;
-  span_set(TimestampTzGetDatum(inst->t), TimestampTzGetDatum(inst->t),
-    true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &s);
-  meos_array_add_intl(periods, &s);
-  return;
-}
-
-/**
- * @brief Clip a 2D/3D trajectory with linear interpolation with respect to a
- * geometry
- * @param[in] seq Temporal sequence
- * @param[in] edges Array of geometry edges
- * @param[in] nedges Number of edges in the array
- * @param[in] rtree R-tree for the edges, `NULL` if no index is used @nullable
- * @param[in] cand_edges Edge array buffer of size `nedges` for storing the
- * result of an R-tree look up, `NULL` if no index is used @nullable
- * @param[in] xmax Geometry bounding-box maximum abscissa
- * @param[in] face,par Face each edge bounds and the parity of each face, or
- * @p NULL for one face (#point_in_polygon_impl)
- */
-static void
-tpointseq_clip_edges(const TSequence *seq, Edge **edges, int nedges,
-  const RTree *rtree, Edge **cand_edges, double xmax, const int *face,
-  uint8 *par)
-{
-  /* The per-thread arrays this function reads, read once: each reading
-   * of a per-thread variable is a lookup of the thread */
-  MeosArray *evs = events;
-  MeosArray *ivs = intervals;
-  MeosArray *mts = meets;
-  MeosArray *pds = periods;
-  MeosArray *rrs = rtree_results;
-  assert(seq); assert(edges); assert(nedges > 0);
-  assert(seq->temptype == T_TGEOMPOINT);
-  assert(MEOS_FLAGS_LINEAR_INTERP(seq->flags));
-
-  /* Singleton sequence */
-  if (seq->count == 1)
-    return tpointinst_clip_edges(TSEQUENCE_INST_N(seq, 0), edges, nedges,
-      rtree, cand_edges, xmax, face, par);
-
-  bool use_index = (rtree != NULL && cand_edges != NULL);
-  int32_t srid = tspatial_srid((Temporal *) seq);
-
-  /* Initialize variables for the loop */
-  const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  const POINT2D *a = tpointinst_point2d(inst1);
-  bool lower_inc = seq->period.lower_inc;
-  /* Edges to process: either all of them or those filtered by an R-tree */
-  Edge **sel_edges = edges;
-  int sel_nedges = nedges;
-  /* Loop for each segment */
-  for (int i = 1; i < seq->count; i++)
-  {
-    const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    const POINT2D *b = tpointinst_point2d(inst2);
-    bool upper_inc = (i < seq->count - 1) ? true : seq->period.upper_inc;
-
-    /* Filter the edges to process by a R-tree, if any */
-    if (use_index)
-    {
-      /* Build the segment bounding box */
-      STBox query;
-      stbox_set(true, false, false, srid, Min(a->x, b->x),
-        Max(a->x, b->x), Min(a->y, b->y), Max(a->y, b->y),
-        0, 0, NULL, &query);
-      /* Query the R-tree */
-      int cand_nedges = rtree_search_intl(rtree, INDEX_OVERLAPS, &query, rrs);
-
-      /* Convert the result of an R-tree look up into an edge pointer array */
-      for (int j = 0; j < cand_nedges; j++)
-        cand_edges[j] = edges[INDEX_RESULT_ID_N(rrs, j)];
-      sel_edges = cand_edges;
-      sel_nedges = cand_nedges;
-    }
-
-    /* Reset the interval array */
-    ivs->count = 0;
-    /* Compute the intervals for the points, lines, and polygon edges */
-    intervals_from_points(a, b, sel_edges, sel_nedges, ivs);
-    intervals_from_lines(a, b, sel_edges, sel_nedges, ivs, mts);
-    intervals_from_arcs(a, b, sel_edges, sel_nedges);
-    intervals_from_polygons(a, b, sel_edges, sel_nedges, edges, nedges, rtree,
-      xmax, face, par, evs, ivs, mts, rrs);
-    /* The array is declared before the jump below, which would otherwise skip
-     * its initializer while `next_segment` reads it */
-    Span *intervarr = NULL;
-    if (ivs->count == 0)
-      goto next_segment;
-
-    /* Normalize the intervals */
-    int count;
-    if (ivs->count > 1)
-      intervarr = spanarr_normalize(ivs->elems, ivs->count,
-        ORDER_NO, &count);
-    else
-    {
-      intervarr = ivs->elems;
-      count = 1;
-    }
-
-    /* Generate the periods from the float spans taking into account exclusive
-     * temporal bounds */
-    double duration = (double) (inst2->t - inst1->t);
-    for (int j = 0; j < count; j++)
-    {
-      Span s;
-      double lower = DatumGetFloat8(intervarr[j].lower);
-      double upper = DatumGetFloat8(intervarr[j].upper);
-      if (fabs(upper - lower) < MEOS_GEOM_TOLERANCE)
-      {
-        /* Remove intersection points on exclusive lower and upper bounds */
-        if (! lower_inc && fabs(lower) < MEOS_GEOM_TOLERANCE &&
-            fabs(upper) < MEOS_GEOM_TOLERANCE)
-          continue;
-        if (! upper_inc && fabs(lower - 1.0) < MEOS_GEOM_TOLERANCE &&
-            fabs(upper - 1.0) < MEOS_GEOM_TOLERANCE)
-          continue;
-
-        /* Interpolate only if 0 < lower/upper < 1 */
-        TimestampTz t = (lower == 0.0) ?
-          inst1->t : inst1->t + (TimestampTz) (duration * lower);
-        span_set(TimestampTzGetDatum(t), TimestampTzGetDatum(t), true, true,
-          T_TIMESTAMPTZ, T_TSTZSPAN, &s);
-        meos_array_add_intl(pds, &s);
-      }
-      else
-      {
-        TimestampTz t1 = (lower == 0.0) ?
-          inst1->t : inst1->t + (TimestampTz) (duration * lower);
-        TimestampTz t2 = (upper == 1.0) ?
-          inst2->t : inst1->t + (TimestampTz) (duration * upper);
-        span_set(TimestampTzGetDatum(t1), TimestampTzGetDatum(t2), true, true,
-          T_TIMESTAMPTZ, T_TSTZSPAN, &s);
-        meos_array_add_intl(pds, &s);
-      }
-    }
-    
-next_segment:
-    /* Prepare the next iteration */
-    if (intervarr && ivs->count > 1)
-      pfree(intervarr);
-    inst1 = inst2;
-    a = b;
-    lower_inc = true;
-  }
-  return;
-}
-
 /*****************************************************************************
  * Geometry edge context
  *
@@ -1407,7 +1155,7 @@ arc_pieces(const Edge *arc, const Span *intervarr, int count, bool inside,
  * @details Two distinct circles share no stretch, and an arc shares none with
  * a straight segment or a point, so the stretch runs along a line exactly
  * where an arc of the line lies on its circle (#arc_same_circle) and holds
- * the middle of the stretch, as #point_inter_points_lines asks of a point
+ * the middle of the stretch
  * @param[in] arc The arc a stretch of which is asked about
  * @param[in] mx,my The middle of the stretch
  * @param[in] edges,nedges The edges of the geometry
@@ -2361,7 +2109,7 @@ geo_covers2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
 
 static void tpointseq_dwithin_edges(const TSequence *seq, Edge **edges,
   int nedges, const RTree *rtree, Edge **cand_edges, double dist,
-  const int *face, int nfaces);
+  const int *face, int nfaces, bool contacts);
 
 /**
  * @brief Return the temporal intersection/intersects of a temporal geometric
@@ -2400,14 +2148,13 @@ tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctxv, bool clip)
   /* Initialize result to NULL to quickly clean up and return */
   Temporal *result = NULL;
 
-  /* Initialize the static global arrays accumulating the clipping results */
-  events = meos_array_create(sizeof(double));
-  intervals = meos_array_create(sizeof(Span));
+  /* Initialize the static global array accumulating the clipping results */
   periods = meos_array_create(sizeof(Span));
 
-  /* Collect the clipping periods. Against an area they are the periods
-   * within a distance of 0 of it, which the exact engine dates at the first
-   * and last microseconds whose exact positions lie in the area */
+  /* Collect the clipping periods, those within a distance of 0 of the
+   * geometry, which the exact engine dates at the first and last microseconds
+   * whose exact positions lie in it, and the instants at which the point only
+   * crosses a line or meets a point */
   assert(temptype_subtype(temp->subtype));
   int nseqs = (temp->subtype == TSEQUENCE) ? 1 :
     ((const TSequenceSet *) temp)->count;
@@ -2416,12 +2163,8 @@ tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctxv, bool clip)
     const TSequence *seq = (temp->subtype == TSEQUENCE) ?
       (const TSequence *) temp :
       TSEQUENCESET_SEQ_N((const TSequenceSet *) temp, i);
-    if (ctx->area)
-      tpointseq_dwithin_edges(seq, ctx->edge_ptrs, ctx->nedges, ctx->rtree,
-        ctx->cand_edges, 0.0, ctx->face, ctx->nfaces);
-    else
-      tpointseq_clip_edges(seq, ctx->edge_ptrs, ctx->nedges, ctx->rtree,
-        ctx->cand_edges, ctx->box.xmax, ctx->face, ctx->par);
+    tpointseq_dwithin_edges(seq, ctx->edge_ptrs, ctx->nedges, ctx->rtree,
+      ctx->cand_edges, 0.0, ctx->face, ctx->nfaces, ! ctx->area);
   }
 
   SpanSet *ss;
@@ -2436,8 +2179,6 @@ tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctxv, bool clip)
 
   /* Clean up and return */
 cleanup_return:
-  meos_array_destroy(events);
-  meos_array_destroy(intervals);
   meos_array_destroy(periods);
   return result;
 }
@@ -2486,23 +2227,12 @@ tpoint_linear_inter_geom(const Temporal *temp, const GSERIALIZED *gs,
 /*****************************************************************************
  * Within-distance (tDwithin / ever-always dwithin) native engine
  *
- * Distance-threshold sibling of the exact intersection engine above. The
- * within region of a geometry at distance @p dist is its Minkowski sum with a
- * closed disc of radius @p dist: a capsule around each segment, a disc around
- * each point, an annular sector around each arc, and the filled polygon
- * dilated by @p dist. For each moving-point segment the candidate boundary
- * crossing times are solved in closed form per edge (the roots of
- * dist(seg(t), edge) = dist), then each sub-interval is classified by the
- * exact interior-aware unit distance at its midpoint. This mirrors the
- * within-roots + midpoint-classification spanset assembler of the merged
- * temporal circular-buffer engine (tcbuffer_distance.c) specialized to a
- * moving point, i.e. a moving disc with radius r(t) = 0.
- *
- * A zero distance is exactly the temporal intersects relationship and is
- * delegated to #tpoint_linear_inter_geom so that tDwithin(., ., 0) is
- * bit-identical to tIntersects (including isolated contact instants, which are
- * measure-zero and therefore dropped by the positive-distance midpoint
- * classification, exactly as in the temporal circular-buffer engine).
+ * The periods during which a moving point is within a distance of a geometry
+ * are those of a disc of radius 0 (#motion_edges_dwithin_periods), each the
+ * whole microseconds within it. At a distance of 0 they are the periods
+ * during which the point lies on the geometry, to which the instants at which
+ * it crosses a line or meets a point are added (#motion_edges_contacts), so
+ * that tIntersects and tDwithin at 0 answer alike
  *****************************************************************************/
 
 /**
@@ -2557,15 +2287,33 @@ segm_cand_edges(const RTree *rtree, MeosArray *rrs, Edge **edges,
 }
 
 /**
+ * @brief Write in @p lines the edges of @p edges that bound no area, those of
+ * the lines and the points of a geometry, and return their number
+ */
+static int
+edges_linework(Edge **edges, int nedges, const Edge **lines)
+{
+  int count = 0;
+  for (int i = 0; i < nedges; i++)
+    if (edges[i]->etype != EDGE_POLYSEG && edges[i]->etype != EDGE_POLYARC)
+      lines[count++] = edges[i];
+  return count;
+}
+
+/**
  * @brief Add to the period array the sub-periods of a temporal sequence point
  * with linear interpolation during which it is within @p dist of a geometry
  * @param[in] face,nfaces Face each edge bounds and the number of faces, or
  * @p NULL and 0 for one face (#motion_edges_init)
+ * @param[in] contacts True to add, for a distance of 0, the instants at which
+ * the point crosses a line or meets a point, dated to the nearest microsecond
+ * (#motion_edges_contacts), whether or not it lies on it there. They are read
+ * on the edges that bound no area, so that a collection answers as its parts
  */
 static void
 tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   const RTree *rtree, Edge **cand_edges, double dist, const int *face,
-  int nfaces)
+  int nfaces, bool contacts)
 {
   /* The per-thread arrays this function reads, read once: each reading
    * of a per-thread variable is a lookup of the thread */
@@ -2585,8 +2333,20 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   /* The bounds of the periods of the exact engine of one segment */
   int64 *exact_lo = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * (nedges + 1));
   int64 *exact_hi = palloc(sizeof(int64) * MOTION_EDGE_PERIODS * (nedges + 1));
-  MotionEdges me;
+  MotionEdges me, mlines;
   motion_edges_init(&me, (const Edge *const *) edges, nedges, face, nfaces);
+  const Edge **lines = NULL, **sel_lines = NULL;
+  int64 *met = NULL;
+  int nlines = 0;
+  if (contacts)
+  {
+    lines = palloc(sizeof(Edge *) * nedges);
+    nlines = edges_linework(edges, nedges, lines);
+    motion_edges_init(&mlines, lines, nlines, NULL, 0);
+    met = palloc(sizeof(int64) * 2 * MOTION_EDGE_PERIODS * nlines);
+    if (use_index)
+      sel_lines = palloc(sizeof(Edge *) * nlines);
+  }
   /* Loop for each segment, a sequence of one instant being the point at
    * rest over one microsecond, within at the instant where a period starts
    * at it */
@@ -2628,9 +2388,29 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
         T_TIMESTAMPTZ, T_TSTZSPAN, &s);
       meos_array_add_intl(pds, &s);
     }
+    int nsel = use_index && contacts ?
+      edges_linework(sel_edges, sel_nedges, sel_lines) : nlines;
+    int nmet = (nsel == 0 || seq->count == 1) ? 0 :
+      motion_edges_contacts(c0, c1, 0.0, 0.0, &mlines, sel_lines, nsel, D,
+        inst1->t, false, true, met);
+    for (int j = 0; j < nmet; j++)
+    {
+      Span s;
+      span_set(TimestampTzGetDatum(inst1->t + met[j]),
+        TimestampTzGetDatum(inst1->t + met[j]), true, true, T_TIMESTAMPTZ,
+        T_TSTZSPAN, &s);
+      meos_array_add_intl(pds, &s);
+    }
     inst1 = inst2;
     a = b;
     lower_inc = true;
+  }
+  if (contacts)
+  {
+    pfree(lines);
+    pfree(met);
+    if (sel_lines)
+      pfree(sel_lines);
   }
   pfree(exact_lo);
   pfree(exact_hi);
@@ -2681,9 +2461,7 @@ tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctxv,
     return result;
   }
 
-  /* Initialize the static global arrays accumulating the results */
-  events = meos_array_create(sizeof(double));
-  intervals = meos_array_create(sizeof(Span));
+  /* Initialize the static global array accumulating the results */
   periods = meos_array_create(sizeof(Span));
 
   /* Collect the within-distance periods */
@@ -2692,7 +2470,8 @@ tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctxv,
   {
     case TSEQUENCE:
       tpointseq_dwithin_edges((TSequence *) temp, ctx->edge_ptrs, ctx->nedges,
-        ctx->rtree, ctx->cand_edges, dist, ctx->face, ctx->nfaces);
+        ctx->rtree, ctx->cand_edges, dist, ctx->face, ctx->nfaces,
+        false);
       break;
     default: /* TSEQUENCESET */
     {
@@ -2700,7 +2479,7 @@ tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctxv,
       for (int i = 0; i < ss->count; i++)
         tpointseq_dwithin_edges(TSEQUENCESET_SEQ_N(ss, i), ctx->edge_ptrs,
           ctx->nedges, ctx->rtree, ctx->cand_edges, dist, ctx->face,
-          ctx->nfaces);
+          ctx->nfaces, false);
     }
   }
 
@@ -2712,8 +2491,6 @@ tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctxv,
     pfree(ss);
 
   /* Clean up and return */
-  meos_array_destroy(events);
-  meos_array_destroy(intervals);
   meos_array_destroy(periods);
   return result;
 }
