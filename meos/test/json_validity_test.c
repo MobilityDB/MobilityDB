@@ -451,6 +451,36 @@ int main(void)
   meos_free(t);
   meos_free(mph); meos_free(delete_key);
 
+  /* The containment of two JSONB values reports a null value by answering
+   * false, and answers for two values */
+  Jsonb *whole = jsonb_in("{\"speed\": 10, \"units\": \"km/h\"}");
+  Jsonb *part = jsonb_in("{\"speed\": 10}");
+  assert(whole); assert(part);
+  bool (*contfns[])(const Jsonb *, const Jsonb *) = { contains_jsonb_jsonb,
+    contained_jsonb_jsonb };
+  const char *contnames[] = { "contains_jsonb_jsonb", "contained_jsonb_jsonb" };
+  /* The answers for the whole and the part, then for the part and the whole */
+  bool contfwd[] = { true, false }, contrev[] = { false, true };
+  for (int i = 0; i < 2; i++)
+  {
+    meos_errno_reset();
+    bool r = contfns[i](NULL, part);
+    printf("%s(NULL, part): %d, errno %d\n", contnames[i], r, meos_errno());
+    assert(! r); assert(meos_errno() == MEOS_ERR_INVALID_ARG);
+    meos_errno_reset();
+    r = contfns[i](whole, NULL);
+    printf("%s(whole, NULL): %d, errno %d\n", contnames[i], r, meos_errno());
+    assert(! r); assert(meos_errno() == MEOS_ERR_INVALID_ARG);
+    meos_errno_reset();
+    r = contfns[i](whole, part);
+    printf("%s(whole, part): %d, errno %d\n", contnames[i], r, meos_errno());
+    assert(r == contfwd[i]); assert(meos_errno() == 0);
+    r = contfns[i](part, whole);
+    printf("%s(part, whole): %d, errno %d\n", contnames[i], r, meos_errno());
+    assert(r == contrev[i]); assert(meos_errno() == 0);
+  }
+  meos_free(whole); meos_free(part);
+
   /* The ever and always comparisons of two temporal JSONB report a null value
    * and a value of another type by answering -1, and compare two temporal
    * JSONB */
