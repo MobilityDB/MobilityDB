@@ -61,6 +61,9 @@ foreach(_obj IN LISTS _objects)
     if(LEADING_UNDERSCORE)
       string(REGEX REPLACE "^_" "" _name "${_name}")
     endif()
+    # The gcc of MinGW reads the data of another object through a pointer it
+    # names .refptr.<symbol>, which is judged by the name of the symbol
+    string(REGEX REPLACE "^\\.refptr\\." "" _name "${_name}")
     if(_name MATCHES "^meos__")
       list(APPEND _double "${_name}")
     elseif(_name MATCHES "^meos_")
