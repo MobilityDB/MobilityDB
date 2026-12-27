@@ -26,7 +26,7 @@ var searchData=
   ['diam_5fbeyond_23',['diam_beyond',['../structStopWindow_a3d5739e3a428da2c1df822cb7bb14c23.html#a3d5739e3a428da2c1df822cb7bb14c23',1,'StopWindow']]],
   ['diam_5fend_24',['diam_end',['../structStopWindow_a88353c9cf26f22e1dfb611ec437fd08f.html#a88353c9cf26f22e1dfb611ec437fd08f',1,'StopWindow']]],
   ['diam_5fstart_25',['diam_start',['../structStopWindow_a60b76b5df77be87f2d42f4dcb48d2269.html#a60b76b5df77be87f2d42f4dcb48d2269',1,'StopWindow']]],
-  ['diameter_26',['diameter',['../structEdge_a00d8612badb867a0ed1bd315985f2f5d.html#a00d8612badb867a0ed1bd315985f2f5d',1,'Edge']]],
+  ['diameter_26',['diameter',['../structEdgeExt_a6f2e323aafe692979f6cc2ced7fdd02a.html#a6f2e323aafe692979f6cc2ced7fdd02a',1,'EdgeExt']]],
   ['dim_27',['dim',['../structRelateOperand_a90286e35c8a44f99596dcc18e6f80e58.html#a90286e35c8a44f99596dcc18e6f80e58',1,'RelateOperand']]],
   ['dimkept_28',['dimkept',['../structRelateOperand_ac001de03e391ff3e8ef903d2140210b9.html#ac001de03e391ff3e8ef903d2140210b9',1,'RelateOperand']]],
   ['dims_29',['dims',['../structpcschema__record_a3f6ebf965a74faecc1a51624af86e45e.html#a3f6ebf965a74faecc1a51624af86e45e',1,'pcschema_record::dims()'],['../structSPTree_a685845a2e73b6bc7617b9f9c865c2cf9.html#a685845a2e73b6bc7617b9f9c865c2cf9',1,'SPTree::dims()'],['../structRTree_aa9103770fd5bb555b9c21fd377f61e6a.html#aa9103770fd5bb555b9c21fd377f61e6a',1,'RTree::dims()']]],

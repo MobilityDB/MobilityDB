@@ -750,8 +750,8 @@ var searchData=
   ['mm_747',['MM',['../trgeo__utils_8c_a86111edb5965e598564c958cde83f545.html#a86111edb5965e598564c958cde83f545',1,'trgeo_utils.c']]],
   ['mmax_748',['mmax',['../structGBOX_a91a19593ffa05d2d448b9df73617bc28.html#a91a19593ffa05d2d448b9df73617bc28',1,'GBOX']]],
   ['mmin_749',['mmin',['../structGBOX_ad507132c9112623c880536df0b9033a3.html#ad507132c9112623c880536df0b9033a3',1,'GBOX']]],
-  ['mmsi_750',['mmsi',['../structtrip__t_a633c93b265640dd7976b581d2bdd3fb0.html#a633c93b265640dd7976b581d2bdd3fb0',1,'trip_t']]],
-  ['mmsi_751',['MMSI',['../structAIS__record_a362a85dd59e52979c2d18c4468d2ea1a.html#a362a85dd59e52979c2d18c4468d2ea1a',1,'AIS_record::MMSI()'],['../structtrip__record_ac59e54a66432d10c6f970e034fb64b2c.html#ac59e54a66432d10c6f970e034fb64b2c',1,'trip_record::MMSI()'],['../structAIS__record_acae18dda51b28f0f5b42dd87f3d29c8e.html#acae18dda51b28f0f5b42dd87f3d29c8e',1,'AIS_record::MMSI()'],['../structtrip__record_adbb43dbe4482105ab47949a26882c789.html#adbb43dbe4482105ab47949a26882c789',1,'trip_record::MMSI()']]],
+  ['mmsi_750',['MMSI',['../structAIS__record_a362a85dd59e52979c2d18c4468d2ea1a.html#a362a85dd59e52979c2d18c4468d2ea1a',1,'AIS_record::MMSI()'],['../structtrip__record_ac59e54a66432d10c6f970e034fb64b2c.html#ac59e54a66432d10c6f970e034fb64b2c',1,'trip_record::MMSI()'],['../structAIS__record_acae18dda51b28f0f5b42dd87f3d29c8e.html#acae18dda51b28f0f5b42dd87f3d29c8e',1,'AIS_record::MMSI()'],['../structtrip__record_adbb43dbe4482105ab47949a26882c789.html#adbb43dbe4482105ab47949a26882c789',1,'trip_record::MMSI()']]],
+  ['mmsi_751',['mmsi',['../structtrip__t_a633c93b265640dd7976b581d2bdd3fb0.html#a633c93b265640dd7976b581d2bdd3fb0',1,'trip_t']]],
   ['mobdb_5fpg_5ffcinfo_752',['MOBDB_PG_FCINFO',['../mobilitydb_2src_2temporal_2temporal_8c_aa18353e9ccdc2e1d36357a0941a0dca7.html#aa18353e9ccdc2e1d36357a0941a0dca7',1,'temporal.c']]],
   ['mobdb_5fversion_5fstr_5fmaxlen_753',['MOBDB_VERSION_STR_MAXLEN',['../meos_2src_2temporal_2temporal_8c_aade493cf3e65a84c61e9ee0fb5de5963.html#aade493cf3e65a84c61e9ee0fb5de5963',1,'temporal.c']]],
   ['mobilitydb_20api_754',['MobilityDB API',['../group__mobilitydb__api.html',1,'']]],
@@ -857,6 +857,6 @@ var searchData=
   ['multirange_5fout_854',['multirange_out',['../mobilitydb_2src_2temporal_2type__util_8c_a62391181de2f9587c7efaf31c6c5fdeb.html#a62391181de2f9587c7efaf31c6c5fdeb',1,'type_util.c']]],
   ['multirange_5fto_5fspanset_855',['Multirange_to_spanset',['../group__mobilitydb__setspan__conversion_gab0ed086168f1b19b6ce532c7716b71ec.html#gab0ed086168f1b19b6ce532c7716b71ec',1,'spanset.c']]],
   ['multisurface_856',['MULTISURFACE',['../relate__corpus__types_8txt_a4e396e9aa7f5331b8a0dce3a69906f33.html#a4e396e9aa7f5331b8a0dce3a69906f33',1,'relate_corpus_types.txt']]],
-  ['mx_857',['mx',['../structArrangePiece_af04d8d9ef03971d3cf68a719e1d9bee2.html#af04d8d9ef03971d3cf68a719e1d9bee2',1,'ArrangePiece::mx()'],['../structEdge_a1aa68a1153731785bae6c27529eaad4f.html#a1aa68a1153731785bae6c27529eaad4f',1,'Edge::mx()']]],
-  ['my_858',['my',['../structArrangePiece_a5e30ecfc035726fd4b4825195286b29d.html#a5e30ecfc035726fd4b4825195286b29d',1,'ArrangePiece::my()'],['../structEdge_ad3d224605bfa43dcd818d210e35f534b.html#ad3d224605bfa43dcd818d210e35f534b',1,'Edge::my()']]]
+  ['mx_857',['mx',['../structArrangePiece_af04d8d9ef03971d3cf68a719e1d9bee2.html#af04d8d9ef03971d3cf68a719e1d9bee2',1,'ArrangePiece::mx()'],['../structEdgeExt_a5534f8f8fd555877947e589462bd88ed.html#a5534f8f8fd555877947e589462bd88ed',1,'EdgeExt::mx()']]],
+  ['my_858',['my',['../structArrangePiece_a5e30ecfc035726fd4b4825195286b29d.html#a5e30ecfc035726fd4b4825195286b29d',1,'ArrangePiece::my()'],['../structEdgeExt_aea2ba85496d993cb588a54f236d9ad4a.html#aea2ba85496d993cb588a54f236d9ad4a',1,'EdgeExt::my()']]]
 ];
