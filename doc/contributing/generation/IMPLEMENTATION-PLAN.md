@@ -201,9 +201,9 @@ and the wrapper); 31 system test files hold about 80 queries.
 | Task | Change | State |
 |---|---|---|
 | N1 | An interval and a date type in NebulaStream, carried as every MEOS type is, so the 338 ledger entries over `interval` and the 75 over `date` the generator leaves out (at #335) are generated: the types `INTERVAL` and `DATE`, under their SQL names in upper case as every MEOS type of the plugin (the owner, 2026-12-27) | Open pull request: MobilityNebula #336, whose first commit reads `INTERVAL('1 day')`, a typed constant of a type a plugin registers, and whose second registers the two types: 9331 generated functions |
-| N2 | A kernel shape for out parameters: 175 signatures | open |
+| N2 | `dumpValues(raster, integer, boolean)`, the one signature of the 201 under the ledger reason `out parameters` that answers an array: its elements are NULL where the C function writes `nodata`, and its rows have the length `raster_width` answers (`arrayShape`) | open |
 | N3 | The 62 signatures whose SQL arity differs from their C arity, each read against the catalog: a catalog statement or a shape | MERGED. Read at MobilityNebula `60fc6c5ca7`: of the 61, 60 are `temporal_append_finalfn`, the final function of an aggregate, which no query calls, and one is a gap, `setValues(raster, integer, integer, integer, float[], boolean[], boolean)`. MEOS-API #353 (merged as `45b9ef25`) states `aggregateSupport` on each signature an aggregate is built from; MobilityNebula #333 (merged as `951ca689`) gives the 41 calls that leave an argument to its NULL default. #334 (merged as `edb54435`) generates the two `setValues` signatures from their `inputShape`, and #335 (merged as `2874f0fd`) leaves the steps of the aggregates out by `aggregateSupport`, so the ledger holds no arity mismatch |
-| N4 | The 34 compositions answering rows, as NebulaStream table functions | open |
+| N4 | The functions answering rows or several columns: the 34 compositions, the 197 signatures the catalog marks `retSet`, 23 of one column and 174 of two to seven, and 3 answering one row of several columns, `pose_ypr`, `pose_quaternion` and `tpoint_as_mvtgeom` (`columns` names each column, its type and the C result it is read from). `CROSS JOIN UNNEST(array) AS u(x)` gives one column per element, so the change is an `UNNEST` over a function answering several columns, `AS u(x, y)` | open |
 | N5 | `tools/codegen/coverage-ledger.txt` classifies every public function, SQL signature, composition and aggregate by `codegen_nebula_sql.py`, generated or left out by the reason it states, so a new MEOS function is never dropped unseen | MERGED as MobilityNebula #318 (`6ebcbcbb`): `codegen_nebula_sql.py` is the one generator and writes the ledger, 9026 entries generated and 2019 left out by a stated reason on `main` `951ca689`; `build_descriptor.py` and `codegen_nebula.py` are gone |
 | N6 | One generated test per signature, from O1 of the portable naming plan | after O1 |
 | N7 | The 13 signatures left for smaller reasons (an earlier signature with the same argument types, a name NebulaStream's own function takes, array arguments, `numeric`, an `integer[]` result, raster bands) and the 3 aggregate overloads (`date`, a `bool` result), each read on its own | open |
@@ -402,7 +402,7 @@ shape.**
 - D9.14: the 55 type registrations of MobilityDuck outside `src/generated`, in the same way.
 - JM2 and CF3: exceptions, enums and errors from the catalog's `errorCode` enum and its structs,
   which the catalog already holds; generator work only.
-- N2, N3 and SF1: the shape for out parameters, and about 300 signatures whose SQL arity differs
+- N2, N3 and SF1: the signature of N2, and about 300 signatures whose SQL arity differs
   from their C arity, each read against the catalog, the fixes falling into a few patterns.
 - N1: an interval and a date type in NebulaStream, the one task of the tier inside an engine.
 
