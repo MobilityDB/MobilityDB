@@ -656,8 +656,6 @@ extern Jsonb **pg_jsonb_array_elements(const Jsonb *jb, int *count);
 extern text **pg_jsonb_array_elements_text(const Jsonb *jb, int *count);
 extern int pg_jsonb_array_length(const Jsonb *jb);
 extern int pg_jsonb_cmp(const Jsonb *jb1, const Jsonb *jb2);
-extern bool pg_jsonb_contained(const Jsonb *jb1, const Jsonb *jb2);
-extern bool pg_jsonb_contains(const Jsonb *jb1, const Jsonb *jb2);
 /* MEOS: the each functions allocate the array of values */
 extern text **pg_jsonb_each(const Jsonb *jb, Jsonb ***values, int *count);
 extern text **pg_jsonb_each_text(const Jsonb *jb, text ***values, int *count);
