@@ -50,6 +50,8 @@ SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(5 5)@2001-01-01, Point(20 5)@2001-01-02]');
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '{[Point(2 2)@2001-01-01, Point(8 8)@2001-01-02], [Point(20 20)@2001-01-03, Point(30 30)@2001-01-04]}');
+-- A point beside the pole that the polygon covers
+SELECT tCovers(geography 'Polygon((0 60,90 60,180 60,-90 60,0 60))', tgeogpoint '[Point(10 80)@2001-01-01, Point(20 80)@2001-01-02]');
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(5 5)@2001-01-01, Point(20 5)@2001-01-02]');
 -- The point leaves the square from its edge, covered at its first instant
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(10 5)@2001-01-01, Point(20 5)@2001-01-02]');
@@ -576,8 +578,20 @@ SELECT tIntersects(tgeompoint '[Point(-5 0 5)@2001-01-01, Point(5 0 5)@2001-01-1
 SELECT tIntersects(tgeompoint '[Point(-1 0 0)@2001-01-01, Point(1 0 10)@2001-01-11]', geometry 'MultiLinestring((-1 0 0,-1 1 0),(-0.5 0 100,1 0 100))');
 SELECT tDisjoint(tgeompoint '[Point(-1 0 0)@2001-01-01, Point(1 0 10)@2001-01-11]', geometry 'MultiLinestring((-1 0 0,-1 1 0),(-0.5 0 100,1 0 100))');
 SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Linestring(0 -4 5,0 4 5)', 0);
--- An instant between two microseconds is dated at the first of them
+-- A line crossed, a point passed and a polygon gone through are met at the
+-- microsecond nearest to the instant, a tie at the even one
 SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01 00:00:00, Point(0 0 3)@2001-01-01 00:00:00.000002]', geometry 'Linestring(0 -1 1,0 1 1)');
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Linestring(0 -1 3.5,0 1 3.5)');
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'MultiPoint(0 0 1.25,0 0 7.75)');
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Polygon((-1 -1 2.5,2 -1 2.5,-1 2 2.5,-1 -1 2.5))');
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Linestring(0 -1 0.25,0 1 0.25)');
+-- A line followed, a polygon in whose plane the point moves and a solid are
+-- met during the whole microseconds at which the point is on them
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Linestring(0 0 2.5,0 0 5.5)');
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Linestring(0 0 2.25,0 0 2.75)');
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Polygon((0 -1 2.5,0 1 2.5,0 1 5.5,0 -1 5.5,0 -1 2.5))');
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry(stbox 'STBOX Z((-1,-1,2.5),(1,1,5.5))'));
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry(stbox 'STBOX Z((-1,-1,2.25),(1,1,2.75))'));
 
 -------------------------------------------------------------------------------
 -- Only the bounds of a sequence are excluded, never the instants between them

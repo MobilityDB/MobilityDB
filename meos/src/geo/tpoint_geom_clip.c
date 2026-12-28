@@ -2573,7 +2573,7 @@ tpointseq_dwithin_geom3d(const TSequence *seq, const void *ctx, double dist,
     int64 D = (seq->count == 1) ? 1 : inst2->t - inst1->t;
     int count;
     int64 *periods = geom_motion3d_dwithin_periods(ctx, (const double *) a,
-      (const double *) b, dist, D, &count);
+      (const double *) b, dist, D, inst1->t, &count);
     for (int j = 0; j < count; j++)
     {
       int64 lo = periods[2 * j], hi = periods[2 * j + 1];

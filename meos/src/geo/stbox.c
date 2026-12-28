@@ -942,7 +942,13 @@ ptarray_extend_lonlat_box(const POINTARRAY *pa, STBox *box)
  * @details A geography joins its vertices by great circles, which rise above,
  * or fall below, both of their ends, so the box of the vertices alone does not
  * hold the geography, as #tgeoinstarr_extend_stbox_geodetic extends the box of
- * a temporal geography point by the great circles it travels
+ * a temporal geography point by the great circles it travels.
+ *
+ * A polygon that covers a pole (#geog_poly_covers_lonlat) holds a position of
+ * every longitude, the pole, which lies beyond the latitude of every edge when
+ * the polygon goes around it, so its box reaches the pole and spans every
+ * longitude. A ring around a pole crosses the antimeridian and one through a
+ * pole reaches its latitude, so only such a box is asked for the pole
  */
 static void
 lwgeom_extend_lonlat_box(const LWGEOM *geom, STBox *box)
@@ -959,6 +965,20 @@ lwgeom_extend_lonlat_box(const LWGEOM *geom, STBox *box)
       const LWPOLY *poly = (const LWPOLY *) geom;
       for (uint32_t i = 0; i < poly->nrings; i++)
         ptarray_extend_lonlat_box(poly->rings[i], box);
+      bool wide = box->xmin <= -180.0 && box->xmax >= 180.0;
+      bool north = (wide || box->ymax >= 90.0) &&
+        geog_poly_covers_lonlat(poly, 0.0, 90.0);
+      bool south = (wide || box->ymin <= -90.0) &&
+        geog_poly_covers_lonlat(poly, 0.0, -90.0);
+      if (north)
+        box->ymax = 90.0;
+      if (south)
+        box->ymin = -90.0;
+      if (north || south)
+      {
+        box->xmin = -180.0;
+        box->xmax = 180.0;
+      }
       return;
     }
     default:

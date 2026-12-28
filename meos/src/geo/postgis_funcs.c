@@ -4946,6 +4946,13 @@ geom_face_point_within(const GeomFace *f, const double *p, double dist)
   return s <= 0 && geom_face_inside(f, p, NULL);
 }
 
+/* The side of the plane of a face on which a point lies: -1, 0 or 1 */
+static inline int
+geom_face_side(const GeomFace *f, const double *p)
+{
+  return vector_triple_sign(f->a, f->b, f->a, f->c, f->a, p);
+}
+
 /**
  * @brief Return true if a segment crosses the plane of a face strictly inside
  * the face
@@ -4960,9 +4967,8 @@ geom_face_segment_cross(const GeomFace *f, const double *p, const double *q)
   for (int k = 0; k < 3; k++)
     if (Max(p[k], q[k]) < f->lo[k] || Min(p[k], q[k]) > f->hi[k])
       return false;
-  int sp = vector_triple_sign(f->a, f->b, f->a, f->c, f->a, p);
-  int sq = vector_triple_sign(f->a, f->b, f->a, f->c, f->a, q);
-  return sp * sq < 0 && geom_face_inside(f, p, q);
+  return geom_face_side(f, p) * geom_face_side(f, q) < 0 &&
+    geom_face_inside(f, p, q);
 }
 
 /**
@@ -5762,6 +5768,17 @@ typedef struct
   double lo[3], hi[3];       /**< Box of the vertices */
 } MotionFace;
 
+/* The side of the plane a moving point reads of a face on which a point lies:
+ * -1, 0 or 1 */
+static int
+motion_face_side(const MotionFace *f, const double *p)
+{
+  const double zero[3] = { 0.0, 0.0, 0.0 };
+  return f->fitted ?
+    point_segment_dot_sign_inputs(p, f->point, zero, f->nrm, 3) :
+    geom_face_side(f->face, p);
+}
+
 /**
  * @brief Geometry in 3D that a moving point is read against
  * (#geom_motion3d_make)
@@ -5772,6 +5789,8 @@ typedef struct
   GeomFaces gf;              /**< Its points, segments and faces */
   MotionFace *faces;         /**< Its faces, those on a line left out */
   uint32_t nfaces;           /**< Their number */
+  uint32_t *owner;           /**< For each point array of @p gf, the number of
+                                  the face it is a ring of, from 1, or 0 */
 } GeomMotion3D;
 
 /* A list of periods in microseconds, growing as they are added */
@@ -5853,6 +5872,8 @@ geom_motion3d_free(void *ctx)
   geom_faces_free(&g->gf);
   if (g->faces)
     pfree(g->faces);
+  if (g->owner)
+    pfree(g->owner);
   pfree(g);
   return;
 }
@@ -5877,7 +5898,10 @@ geom_motion3d_make(const GSERIALIZED *gs)
     return NULL;
   }
   if (g->gf.nfaces)
+  {
     g->faces = palloc(sizeof(MotionFace) * g->gf.nfaces);
+    g->owner = palloc0(sizeof(uint32_t) * g->gf.npas);
+  }
   for (uint32_t i = 0; i < g->gf.nfaces; i++)
   {
     GeomFace *face = &g->gf.faces[i];
@@ -5911,6 +5935,7 @@ geom_motion3d_make(const GSERIALIZED *gs)
     for (uint32_t r = 0; r < face->nrings; r++)
     {
       size_t st = geom_pa_stride(face->rings[r]);
+      g->owner[face->rings[r] - g->gf.pas] = g->nfaces + 1;
       for (uint32_t v = 0; v < face->rings[r]->npoints; v++)
       {
         const double *p = geom_pa_point(face->rings[r], st, v);
@@ -5960,14 +5985,19 @@ motion3d_solid_within(const GeomMotion3D *g, const double *c0,
  * A solid also holds its inside. In a gap that is left, the point does not
  * cross the surface, and one microsecond tells here as well.
  *
- * At a distance of zero, the point meets the geometry, often at one instant
- * between two microseconds. It is dated at the first of the two, as
- * #tpoint_linear_inter_geom does in 2D. At any other distance, such an instant
- * is left out, as #motion_edges_dwithin_periods does in 2D.
+ * A period is the whole microseconds it holds, and one that holds none is left
+ * out. At a distance of zero, a line the point crosses, a point it passes and
+ * a face it goes through are met at one instant, dated to the nearest
+ * microsecond (#point_motion_segm_crossing_nearest,
+ * #point_motion_plane_crossing_nearest), one dated at a bound belonging to the
+ * bound. The edges of a face in whose plane the point moves, and the surface
+ * of a solid, bound what the point is in during a period and give no such
+ * instant, as the edges of a polygon in 2D (#tpointseq_dwithin_edges).
  * @param[in] ctx Geometry (#geom_motion3d_make)
  * @param[in] c0,c1 Point at the start and at the end
  * @param[in] dist Distance
  * @param[in] D Duration of the segment in microseconds
+ * @param[in] lower Timestamp of the start of the segment
  * @param[out] count Number of periods
  * @return Pairs of microseconds from the start of the segment, in order and
  * apart from each other, or NULL where there is none
@@ -5978,12 +6008,14 @@ motion3d_solid_within(const GeomMotion3D *g, const double *c0,
  */
 int64 *
 geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
-  const double *c1, double dist, int64 D, int *count)
+  const double *c1, double dist, int64 D, TimestampTz lower, int *count)
 {
   assert(ctx); assert(dist >= 0.0); assert(D > 0);
   const GeomMotion3D *g = (const GeomMotion3D *) ctx;
-  PeriodList list = {NULL, 0, 0};
-  int64 n1, n2;
+  /* The periods, and the instants at which the point crosses a part */
+  PeriodList list = {NULL, 0, 0}, crossings = {NULL, 0, 0};
+  bool solid = geom_is_solid(g->gs), dated = (dist == 0.0 && ! solid);
+  int64 n1, n2, m;
   double lo[3], hi[3];
   for (int k = 0; k < 3; k++)
   {
@@ -5996,6 +6028,9 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
   {
     const POINTARRAY *pa = g->gf.arrs[i];
     size_t st = geom_pa_stride(pa);
+    /* Whether the edges are crossed, not known before one is met */
+    uint32_t owner = (dated && g->owner) ? g->owner[pa - g->gf.pas] : 0;
+    int crossed = dated ? (owner ? -1 : 1) : 0;
     for (uint32_t v = (pa->npoints == 1) ? 0 : 1; v < pa->npoints; v++)
     {
       const double *b = geom_pa_point(pa, st, v);
@@ -6009,7 +6044,18 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
       if (! motion3d_boxes_beyond(lo, hi, elo, ehi, dist) &&
           point_motion_segm_dwithin_period_exact(c0, c1, 0.0, 0.0, a, b, 3,
             dist, D, &n1, &n2) > 0)
+      {
         period_list_add(&list, n1, n2);
+        if (crossed < 0)
+        {
+          const MotionFace *f = &g->faces[owner - 1];
+          crossed = motion_face_side(f, c0) != 0 ||
+            motion_face_side(f, c1) != 0;
+        }
+        if (crossed && point_motion_segm_crossing_nearest(c0, c1, a, b, D,
+              lower, &m))
+          period_list_add(&crossings, m, m);
+      }
     }
   }
   period_list_merge(&list);
@@ -6036,7 +6082,12 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
             point_motion_face_inside(c0, c1, D, n2, a, NULL, NULL, nrm,
               f->axis, f->face->rings, f->face->nrings) :
             geom_face_inside(f->face, c0, c1))
+      {
         period_list_add(&list, n1, n2);
+        if (dated && point_motion_plane_crossing_nearest(c0, c1, a,
+              f->face->b, f->face->c, nrm, D, lower, &m))
+          period_list_add(&crossings, m, m);
+      }
       continue;
     }
     /* The period holds no whole microsecond, so it is left out in the end, but
@@ -6063,7 +6114,7 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
   period_list_merge(&list);
 
   /* The inside of a solid, in the gaps that are left */
-  if (geom_is_solid(g->gs))
+  if (solid)
   {
     int nsurf = list.count;
     int64 start = 0;
@@ -6079,15 +6130,20 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
     period_list_merge(&list);
   }
 
-  /* Date the periods that hold no whole microsecond or leave them out */
+  /* Leave out the periods that hold no whole microsecond and add the
+   * instants of the crossings */
   int n = 0;
   for (int i = 0; i < list.count; i++)
-    if (dist == 0.0 || list.p[i][0] <= list.p[i][1])
+    if (list.p[i][0] <= list.p[i][1])
     {
-      list.p[n][0] = Min(list.p[i][0], list.p[i][1]);
+      list.p[n][0] = list.p[i][0];
       list.p[n++][1] = list.p[i][1];
     }
   list.count = n;
+  for (int i = 0; i < crossings.count; i++)
+    period_list_add(&list, crossings.p[i][0], crossings.p[i][1]);
+  if (crossings.p)
+    pfree(crossings.p);
   period_list_merge(&list);
   *count = list.count;
   return (int64 *) list.p;
