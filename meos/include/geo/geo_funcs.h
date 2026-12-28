@@ -1485,7 +1485,7 @@ extern int point_in_polygon_vertex(double x, double y, Edge **edges,
   int nedges);
 extern int point_in_polygon_index_into(double x, double y, Edge **edges,
   int nedges, const EdgeIndex *index, double xmax, double reach,
-  MeosArray *results, bool vertex);
+  MeosArray *results, bool vertex, const int *face, uint8 *par);
 /**
  * @brief Return true if a polygon ring turns the same way at every vertex,
  * which is what makes it convex
@@ -1524,8 +1524,6 @@ geom_ring_is_convex(const POINTARRAY *pa)
 
 extern bool relate_point_on_boundary(double x, double y, Edge **edges,
   int nedges, bool vertex);
-extern int relate_point_in_area(double x, double y, Edge **edges, int nedges,
-  bool vertex);
 /* Reading a point question out of an index instead of the whole array, which
  * the buffer overlay asks as well: it locates a point per boundary piece
  * against each operand, so the edges are read once and the questions asked
@@ -1540,7 +1538,7 @@ extern int relate_point_in_area(double x, double y, Edge **edges, int nedges,
  * this reads the whole array in that case, so the answer never depends on
  * whether the index was built
  */
-typedef struct
+typedef struct RelateEdges
 {
   Edge **edges;   /**< Edges the array holds */
   int nedges;     /**< Number of edges */
@@ -1552,6 +1550,15 @@ typedef struct
   double ymin;    /**< Least y the edges reach */
   double ymax;    /**< Greatest y the edges reach */
   double tol;     /**< Widest tolerance any of the edges asks for */
+  const struct RelateEdges *members; /**< For the edges of the union of the
+                           members of a geometry, cut where the members meet,
+                           those of the members themselves, which end at the
+                           input vertices and which a point is located
+                           against; NULL for any other array @nullable */
+  int *face;      /**< For the edges of members, the member each one bounds,
+                       NULL for any other array @nullable */
+  uint8 *par;     /**< Parity of each member, zero between two locations of a
+                       point; NULL with @p face @nullable */
 } RelateEdges;
 
 extern void relate_edges_init(RelateEdges *re, Edge **edges, int nedges,

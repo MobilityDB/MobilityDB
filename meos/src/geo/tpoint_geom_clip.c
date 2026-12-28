@@ -366,17 +366,19 @@ point_in_polygon_vertex(double x, double y, Edge **edges, int nedges)
  * @param[in] results Array the search collects its ids into, made by
  * #index_result_create, or @p NULL when @p rtree is @p NULL @nullable
  * @param[in] vertex True if the point is an input vertex
+ * @param[in] face,par Face each edge bounds and the parity of each face, or
+ * @p NULL where the edges bound one face (#point_in_polygon_impl) @nullable
  */
 int
 point_in_polygon_index_into(double x, double y, Edge **edges, int nedges,
   const EdgeIndex *index, double xmax, double reach, MeosArray *results,
-  bool vertex)
+  bool vertex, const int *face, uint8 *par)
 {
   if (! index)
     return point_in_polygon_impl(x, y, edges, nedges, NULL, 0.0, 0.0, NULL,
-      vertex, NULL, NULL, NULL);
+      vertex, NULL, face, par);
   return point_in_polygon_impl(x, y, edges, nedges, NULL, xmax, reach,
-    results, vertex, index, NULL, 0);
+    results, vertex, index, face, par);
 }
 
 /**
@@ -2923,7 +2925,7 @@ tpoint_linear_always_dwithin_geom_ctx(const Temporal *temp,
 {
   MotionEdges me;
   motion_edges_init(&me, (const Edge *const *) ctx->edge_ptrs, ctx->nedges,
-    NULL, 0);
+    ctx->face, ctx->nfaces);
   if (temp->subtype == TSEQUENCE)
     return tpointseq_always_dwithin_edges((const TSequence *) temp, ctx, &me,
       dist);

@@ -830,6 +830,10 @@ SELECT eDwithin(tgeompoint '(Point(0 0 0)@2001-01-01, Point(3 0 0)@2001-01-02]',
 SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(3 0 0)@2001-01-02]', tgeompoint '[Point(0 0 2)@2001-01-01, Point(3 0 1)@2001-01-02]', 2);
 /* A point in 2D and one in 3D are read in 2D */
 SELECT eDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-01 00:00:00.000001]', tgeompoint '[Point(3 0 5)@2001-01-01, Point(0 3 5)@2001-01-01 00:00:00.000001]', 0);
+/* Polygons that overlap: a point in the part they share lies in both */
+SELECT aDwithin(tgeompoint '[Point(5 5)@2001-01-01, Point(5.5 5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,10 0,10 10,0 10,0 0)),Polygon((1 1,11 1,11 11,1 11,1 1)))', 0.1);
+SELECT aDwithin(tgeompoint '[Point(0.5 5)@2001-01-01, Point(10.5 5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,10 0,10 10,0 10,0 0)),Polygon((1 1,11 1,11 11,1 11,1 1)))', 0.1);
+SELECT aDwithin(tgeompoint '[Point(5 5)@2001-01-01, Point(12 5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,10 0,10 10,0 10,0 0)),Polygon((1 1,11 1,11 11,1 11,1 1)))', 0.1);
 
 /* The always quantifier reads the value over continuous time: a single instant farther than the distance makes it false */
 SELECT aDwithin(tgeompoint '[Point(1.25 0)@2001-01-01, Point(3 0)@2001-01-02]', geometry 'Multilinestring((0 0,1 0),(2 0,3 0))', 0.49999999999999994);
@@ -864,3 +868,12 @@ SELECT eIntersects(tgeompoint '(Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]',
 SELECT eIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-02)', geometry 'Linestring(10 -1,10 1)');
 SELECT eIntersects(tgeompoint '(Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]', geometry 'Polygon((-1 -1,0 -1,0 1,-1 1,-1 -1))');
 SELECT eIntersects(tgeompoint '(Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]', geometry 'Polygon((0 -1,20 -1,20 1,0 1,0 -1))');
+
+-- A point beside an edge of a collection of overlapping polygons is outside it, and
+-- one on an edge of a polygon and inside another is in its interior
+SELECT eIntersects(tgeompoint 'Point(2 -1)@2001-01-01', geometry 'GeometryCollection(Polygon((7 4,7 6,9 3,7 4)),Polygon((5 -3,10 -3,10 -1,5 -1,5 -3)),Polygon((8 5,7 0,-1 3,8 5)),Polygon((9 0,4 -3,10 4,9 0)))');
+SELECT eContains(geometry 'GeometryCollection(Polygon((1 -2,5 -2,5 3,1 3,1 -2)),Polygon((9 2,2 6,3 -3,9 2)))', tgeompoint 'Point(3 -2)@2001-01-01');
+-- The union of overlapping discs holds the points of each one, and no other
+SELECT eIntersects(tgeompoint 'Point(0 4)@2001-01-01', geometry 'GeometryCollection(CurvePolygon(CircularString(0 -5,5 0,0 5,-5 0,0 -5)),CurvePolygon(CircularString(5 -2,7 0,5 2,3 0,5 -2)))');
+SELECT eIntersects(tgeompoint 'Point(-1 -5)@2001-01-01', geometry 'GeometryCollection(CurvePolygon(CircularString(0 -5,5 0,0 5,-5 0,0 -5)),CurvePolygon(CircularString(5 -2,7 0,5 2,3 0,5 -2)))');
+SELECT eContains(geometry 'GeometryCollection(CurvePolygon(CircularString(2 1,5 4,2 7,-1 4,2 1)),Polygon((1 2,5 2,5 7,1 7,1 2)))', tgeompoint 'Point(3 3)@2001-01-01');
