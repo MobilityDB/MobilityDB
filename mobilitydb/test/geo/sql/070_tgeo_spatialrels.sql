@@ -638,3 +638,7 @@ SELECT aDwithin(tgeometry '[Linestring(0 0,1 0)@2001-01-01, Linestring(0 0,1 0)@
 SELECT aIntersects(tgeometry '[Linestring(0 0,1 0)@2001-01-01, Linestring(0 0,1 0)@2001-01-02]', geometry 'Point(0.5 0)');
 SELECT aDwithin(tgeometry 'Linestring(0 0,1 0)@2001-01-01', geometry 'Point(0.5 1)', 1);
 SELECT aDwithin(tgeometry 'Linestring(0 0,1 0)@2001-01-01', geometry 'Point(0.5 1)', 0.5);
+
+-- A disc contains itself and a part of it, wherever the arcs of the two are cut on their circle
+SELECT eContains(geometry 'CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0))', tgeometry 'CurvePolygon(CircularString(3 4,-4 3,-3 -4,4 -3,3 4))@2001-01-01');
+SELECT eContains(geometry 'CurvePolygon(CircularString(25 0,-24 7,-7 24,20 15,25 0))', tgeometry 'CurvePolygon(CompoundCurve(CircularString(0 25,7 24,0 -25),(0 -25,0 25)))@2001-01-01');
