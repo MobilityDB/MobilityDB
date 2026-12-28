@@ -123,7 +123,15 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Register a parsed PCSCHEMA in the MEOS-owned cache. </p>
-<p >Register a parsed PCSCHEMA against a pcid in the MEOS cache. </p>
+<p >Register a parsed PCSCHEMA against a pcid in the MEOS cache.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">pcid</td><td>Identifier the schema is registered under </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">schema</td><td>Schema </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section note"><dt>Note</dt><dd>The cache owns the schema it takes: it frees the schema when another one is registered under the same pcid and when <a class="el" href="group__meos__pointcloud__schema__cache_ga5e7d099c0b835c6edfc2696ab16ff61d.html#ga5e7d099c0b835c6edfc2696ab16ff61d" title="Drop every schema the program registered as its dimensions and free every entry of the schema cache o...">meos_pc_schema_clear</a> empties it. A schema registered under one pcid is refused under another. </dd></dl>
 
 </div>
 </div>
