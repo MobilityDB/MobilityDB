@@ -171,6 +171,12 @@ SELECT getBin(timestamptz '2001-01-01', '1 week', '2001-01-01');
  [Mon Jan 01 00:00:00 2001 PST, Mon Jan 08 00:00:00 2001 PST)
 (1 row)
 
+SELECT getBin('2020-01-01', '1 month', timestamptz '2001-06-01');
+                            getbin                            
+--------------------------------------------------------------
+ [Tue Dec 31 23:00:00 2019 PST, Fri Jan 31 23:00:00 2020 PST)
+(1 row)
+
 SELECT getBin('infinity'::timestamptz, '1 day');
 ERROR:  timestamp out of span
 SELECT getBin('-infinity'::timestamptz, '1 day');
@@ -184,8 +190,8 @@ SELECT getBin(-2147483647, 3, 2);
 ERROR:  number out of span
 SELECT getBin(2147483646, 3, -2);
 ERROR:  number out of span
-SELECT getBin('2020-01-01', '1 month', timestamptz '2001-06-01');
-ERROR:  Cannot have month intervals: @ 1 mon
+SELECT getBin('2020-01-01', '1 month 2 days', timestamptz '2001-06-01');
+ERROR:  The interval must not hold months with days or a time: @ 1 mon 2 days
 -------------------------------------------------------------------------------
 SELECT bins(intspanset '{[1, 10]}', 2) LIMIT 3;
                             bins                            

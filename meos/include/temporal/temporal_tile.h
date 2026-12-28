@@ -78,6 +78,31 @@ extern bool tbox_tile_state_set(Datum value, TimestampTz t, Datum vsize,
 
 /*****************************************************************************/
 
+/**
+ * @brief Struct for storing the bins of time of a width, an origin and a time
+ * zone
+ * @details One of the three sizes is not 0. The bins of months, and of days in
+ * a zone other than UTC, are those of the calendar of the zone, numbered from
+ * the origin; the others last a fixed number of microseconds
+ */
+typedef struct TimeGrid
+{
+  int32 months;         /**< Number of months of a bin, or 0 */
+  int32 days;           /**< Number of days of the calendar of a bin, or 0 */
+  int64 tunits;         /**< Number of microseconds of a bin, or 0 */
+  TimestampTz origin;   /**< Origin of the bins */
+  Timestamp local;      /**< Local time of the origin in the zone */
+  const text *zone;     /**< Time zone */
+} TimeGrid;
+
+/** Number of months or of days of a bin of the calendar */
+#define TIME_GRID_SIZE(grid) ((grid)->months ? (grid)->months : (grid)->days)
+
+extern bool time_grid_set(const Interval *duration, TimestampTz torigin,
+  const text *zone, TimeGrid *grid);
+extern bool time_grid_bin(const TimeGrid *grid, TimestampTz t,
+  TimestampTz *lower, TimestampTz *upper);
+
 extern int64 interval_units(const Interval *interval);
 extern TimestampTz timestamptz_bin_start(TimestampTz timestamp, int64 tunits,
   TimestampTz torigin);

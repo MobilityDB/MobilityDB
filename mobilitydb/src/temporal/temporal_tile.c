@@ -95,9 +95,13 @@ Span_bins(PG_FUNCTION_ARGS)
         border_inc, &count);
       break;
     case T_TSTZSPAN:
+    {
+      text *utc = cstring_to_text("UTC");
       spans = tstzspan_bins(s, PG_GETARG_INTERVAL_P(1),
-        PG_GETARG_TIMESTAMPTZ(2), border_inc, &count);
+        PG_GETARG_TIMESTAMPTZ(2), border_inc, utc, &count);
+      pfree(utc);
       break;
+    }
     default:
       meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE, "Unknown span type: %s",
         meostype_name(s->spantype));
@@ -145,9 +149,13 @@ Spanset_bins(PG_FUNCTION_ARGS)
         PG_GETARG_DATEADT(2), border_inc, &count);
       break;
     case T_TSTZSPAN:
+    {
+      text *utc = cstring_to_text("UTC");
       spans = tstzspanset_bins(ss, PG_GETARG_INTERVAL_P(1),
-        PG_GETARG_TIMESTAMPTZ(2), border_inc, &count);
+        PG_GETARG_TIMESTAMPTZ(2), border_inc, utc, &count);
+      pfree(utc);
       break;
+    }
     default:
       meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE, "Unknown span type: %s",
         meostype_name(ss->spantype));
@@ -215,7 +223,10 @@ Timestamptz_bin(PG_FUNCTION_ARGS)
   TimestampTz t = PG_GETARG_TIMESTAMPTZ(0);
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   TimestampTz origin = PG_GETARG_TIMESTAMPTZ(2);
-  PG_RETURN_SPAN_P(tstzspan_get_bin(t, duration, origin));
+  text *zone = cstring_to_text("UTC");
+  Span *result = tstzspan_get_bin(t, duration, origin, zone);
+  pfree(zone);
+  PG_RETURN_SPAN_P(result);
 }
 
 /*****************************************************************************/

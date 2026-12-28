@@ -1202,7 +1202,7 @@ timestamptz_tprecision(TimestampTz t, const Interval *duration,
   VALIDATE_NOT_NULL(duration, DT_NOEND);
   if (! ensure_positive_duration(duration))
     return DT_NOEND;
-  return timestamptz_get_bin(t, duration, torigin);
+  return timestamptz_bin_start(t, interval_units(duration), torigin);
 }
 
 /**
@@ -1225,7 +1225,8 @@ tstzset_tprecision(const Set *s, const Interval *duration, TimestampTz torigin)
   Datum *values = palloc(sizeof(Datum) * s->count);
   /* Loop for each value */
   for (int i = 0; i < s->count; i++)
-    values[i] = timestamptz_get_bin(SET_VAL_N(s, i), duration, torigin);
+    values[i] = timestamptz_bin_start(SET_VAL_N(s, i), interval_units(duration),
+      torigin);
   return set_make_free(values, s->count, T_TIMESTAMPTZ, ORDER);
 }
 
@@ -1249,9 +1250,9 @@ tstzspan_tprecision(const Span *s, const Interval *duration,
   int64 tunits = interval_units(duration);
   TimestampTz lower = DatumGetTimestampTz(s->lower);
   TimestampTz upper = DatumGetTimestampTz(s->upper);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
+  TimestampTz lower_bin = timestamptz_bin_start(lower, tunits, torigin);
   /* We need to add tunits to obtain the end timestamptz of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
+  TimestampTz upper_bin = timestamptz_bin_start(upper, tunits, torigin) +
     tunits;
   return span_make(TimestampTzGetDatum(lower_bin),
     TimestampTzGetDatum(upper_bin), true, false, T_TIMESTAMPTZ);
@@ -1277,9 +1278,9 @@ tstzspanset_tprecision(const SpanSet *ss, const Interval *duration,
   int64 tunits = interval_units(duration);
   TimestampTz lower = DatumGetTimestampTz(ss->span.lower);
   TimestampTz upper = DatumGetTimestampTz(ss->span.upper);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
+  TimestampTz lower_bin = timestamptz_bin_start(lower, tunits, torigin);
   /* We need to add tunits to obtain the end timestamptz of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
+  TimestampTz upper_bin = timestamptz_bin_start(upper, tunits, torigin) +
     tunits;
   /* Number of bins */
   int count = (int) (((int64) upper_bin - (int64) lower_bin) / tunits);
@@ -1319,7 +1320,8 @@ tinstant_tprecision(const TInstant *inst, const Interval *duration,
   TimestampTz torigin)
 {
   assert(inst); assert(duration); assert(positive_duration(duration));
-  TimestampTz lower = timestamptz_get_bin(inst->t, duration, torigin);
+  TimestampTz lower = timestamptz_bin_start(inst->t, interval_units(duration),
+    torigin);
   if (inst->temptype == T_TINT || inst->temptype == T_TBIGINT)
     return tinstant_make(Float8GetDatum(datum_double(tinstant_value_p(inst),
       temptype_basetype(inst->temptype))), T_TFLOAT, lower);
@@ -1525,9 +1527,9 @@ tsequence_tprecision(const TSequence *seq, const Interval *duration,
   int64 tunits = interval_units(duration);
   TimestampTz lower = DatumGetTimestampTz(seq->period.lower);
   TimestampTz upper = DatumGetTimestampTz(seq->period.upper);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
+  TimestampTz lower_bin = timestamptz_bin_start(lower, tunits, torigin);
   /* We need to add tunits to obtain the end timestamp of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
+  TimestampTz upper_bin = timestamptz_bin_start(upper, tunits, torigin) +
     tunits;
   /* Number of bins */
   int count = (int) (((int64) upper_bin - (int64) lower_bin) / tunits);
@@ -1738,9 +1740,9 @@ tsequenceset_tprecision(const TSequenceSet *ss, const Interval *duration,
   int64 tunits = interval_units(duration);
   TimestampTz lower = DatumGetTimestampTz(ss->period.lower);
   TimestampTz upper = DatumGetTimestampTz(ss->period.upper);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
+  TimestampTz lower_bin = timestamptz_bin_start(lower, tunits, torigin);
   /* We need to add tunits to obtain the end timestamp of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
+  TimestampTz upper_bin = timestamptz_bin_start(upper, tunits, torigin) +
     tunits;
   /* Number of bins */
   int count = (int) (((int64) upper_bin - (int64) lower_bin) / tunits);
@@ -1875,7 +1877,8 @@ tinstant_tsample(const TInstant *inst, const Interval *duration,
   TimestampTz torigin)
 {
   assert(inst); assert(duration); assert(positive_duration(duration));
-  TimestampTz lower = timestamptz_get_bin(inst->t, duration, torigin);
+  TimestampTz lower = timestamptz_bin_start(inst->t, interval_units(duration),
+    torigin);
   if (timestamp_cmp_internal(lower, inst->t) == 0)
     return tinstant_copy(inst);
   return NULL;
@@ -1988,9 +1991,9 @@ tsequence_tsample(const TSequence *seq, const Interval *duration,
   int64 tunits = interval_units(duration);
   TimestampTz lower = DatumGetTimestampTz(seq->period.lower);
   TimestampTz upper = DatumGetTimestampTz(seq->period.upper);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
+  TimestampTz lower_bin = timestamptz_bin_start(lower, tunits, torigin);
   /* We need to add tunits to obtain the end timestamp of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
+  TimestampTz upper_bin = timestamptz_bin_start(upper, tunits, torigin) +
     tunits;
   /* Number of bins */
   int count = (int) (((int64) upper_bin - (int64) lower_bin) / tunits) + 1;
@@ -2015,9 +2018,9 @@ tsequenceset_disc_tsample(const TSequenceSet *ss, const Interval *duration,
   int64 tunits = interval_units(duration);
   TimestampTz lower = tsequenceset_start_timestamptz(ss);
   TimestampTz upper = tsequenceset_end_timestamptz(ss);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
+  TimestampTz lower_bin = timestamptz_bin_start(lower, tunits, torigin);
   /* We need to add tunits to obtain the end timestamp of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
+  TimestampTz upper_bin = timestamptz_bin_start(upper, tunits, torigin) +
     tunits;
   /* Number of bins */
   int count = (int) (((int64) upper_bin - (int64) lower_bin) / tunits) + 1;
