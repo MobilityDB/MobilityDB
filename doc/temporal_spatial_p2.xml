@@ -743,6 +743,7 @@ aIntersects({geometry,tgeom},{geometry,tgeom}) → boolean
 eIntersectsPairs(tgeo[],tgeo[]) → setof(i integer,j integer)
 aIntersectsPairs(tgeo[],tgeo[]) → setof(i integer,j integer)
 </programlisting>
+					<para>A temporal point moves continuously, so it intersects a geometry it crosses between two microseconds, although <varname>tIntersects</varname>, whose instants are whole microseconds, may hold no instant at which it does.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT eIntersects(geometry 'Polygon((0 0 0,0 1 0,1 1 0,1 0 0,0 0 0))',
   tgeompoint '[Point(0 0 1)@2001-01-01, Point(1 1 1)@2001-01-03)');

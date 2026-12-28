@@ -843,3 +843,15 @@ SELECT aIntersects(tgeompoint '[Point(1 1 5)@2001-01-01, Point(2 2 5)@2001-01-02
 SELECT eDisjoint(geometry 'Polygon((0 0 5,4 0 5,4 4 5,0 4 5,0 0 5))', tgeompoint '[Point(1 1 5)@2001-01-01, Point(2 2 5)@2001-01-02]');
 SELECT aIntersects(tgeompoint '[Point(1 1 5)@2001-01-01, Point(2 2 6)@2001-01-02]', geometry 'Polygon((0 0 5,4 0 5,4 4 5,0 4 5,0 0 5))');
 SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 0,10 0 10)', 0);
+
+/* The ever quantifier reads the value over continuous time: a line, a point or a polygon crossed between two microseconds is met */
+SELECT eIntersects(t, g), aDisjoint(t, g), eDwithin(t, g, 0)
+FROM (SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.000001]' AS t) AS x,
+  (VALUES (geometry 'Linestring(3.25 -1,3.25 1)'), (geometry 'Point(0.25 0)'), (geometry 'Polygon((2 -1,3 -1,3 1,2 1,2 -1))'),
+    (geometry 'CurvePolygon(CircularString(2 0,3 1,4 0,3 -1,2 0))'), (geometry 'GeometryCollection(Point(5 5),Linestring(7 -1,7 1))'),
+    (geometry 'Linestring(3.25 1,3.25 2)'), (geometry 'Polygon((2 1,3 1,3 2,2 2,2 1))')) AS y(g);
+/* A contact at a bound that the sequence does not hold is not one, and a polygon entered at that bound is met after it */
+SELECT eIntersects(tgeompoint '(Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]', geometry 'Linestring(0 -1,0 1)');
+SELECT eIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-02)', geometry 'Linestring(10 -1,10 1)');
+SELECT eIntersects(tgeompoint '(Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]', geometry 'Polygon((-1 -1,0 -1,0 1,-1 1,-1 -1))');
+SELECT eIntersects(tgeompoint '(Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]', geometry 'Polygon((0 -1,20 -1,20 1,0 1,0 -1))');
