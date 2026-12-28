@@ -1160,7 +1160,8 @@ extern int motion_edges_ever_meets(const double *c0, const double *c1,
   bool upper_inc);
 extern int motion_edges_contacts(const double *c0, const double *c1,
   double r0, double r1, const MotionEdges *me, const Edge *const *cand,
-  int ncand, int64 D, TimestampTz lower, bool first, int64 *out);
+  int ncand, int64 D, TimestampTz lower, bool first, bool points,
+  int64 *out);
 extern int point_motion_segm_dwithin_period_exact(const double *c0,
   const double *c1, double r0, double r1, const double *a, const double *b,
   int ndims, double d, int64 D, int64 *n1, int64 *n2);

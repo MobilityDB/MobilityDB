@@ -34,6 +34,10 @@ on:
 jobs:
   build:
     name: Build
+    # A push to a fork starts no build: its pull request is built in the main
+    # repository, and the hosted macOS runners are few. A build of a branch of a
+    # fork is started by hand (workflow_dispatch).
+    if: github.event_name != 'push' || github.repository == 'MobilityDB/MobilityDB'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

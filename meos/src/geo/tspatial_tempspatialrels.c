@@ -3336,6 +3336,13 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
       tcomp_temporal_base(temp, PointerGetDatum(gs), &datum2_eq) :
       tdwithin_tgeogpoint_geogpoint(temp, NULL, gs, dist, spheroid);
 
+  /* A temporal geometry point passes a point at one instant, which the
+   * intersection dates to the nearest microsecond */
+  if (dist == 0.0 && temp->temptype == T_TGEOMPOINT &&
+      temp->subtype != TINSTANT && MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+      gserialized_get_type(gs) == POINTTYPE)
+    return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
+
   /* A temporal geometry point against a geometry that is not a point */
   if (tpoint_type(temp->temptype) && gserialized_get_type(gs) != POINTTYPE &&
       ! geodetic)
