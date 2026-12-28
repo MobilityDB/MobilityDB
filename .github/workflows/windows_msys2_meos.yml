@@ -7,6 +7,7 @@ name: Build MEOS on Windows (MSYS2/UCRT64)
 #   * cmake -DMEOS=ON resolves all dependencies under MSYS2 mingw-w64
 #     (json-c, proj).
 #   * The standalone libmeos.dll links cleanly.
+#   * The unit tests of meos/test/unit pass.
 #   * Three smoke tests build and run: meos/test/temporal_test;
 #     meos/test/tzdata_test, which reads its zones from the time zone
 #     database compiled into libmeos on a host with no zone directory; and
@@ -130,6 +131,11 @@ jobs:
 
       - name: Build libmeos
         run: cmake --build build-meos -j
+
+      - name: Run the unit tests
+        run: |
+          PATH="$PWD/build-meos/meos:$PWD/h3-install/bin:$PATH" \
+            ctest --test-dir build-meos -j "$(nproc)" --output-on-failure
 
       - name: Install libmeos
         run: cmake --install build-meos

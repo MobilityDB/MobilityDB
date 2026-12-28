@@ -101,13 +101,13 @@ extern text *json_object_field_text(const text *js, const text *key);
 extern text **json_object_keys(const text *js, int *count);
 extern text *json_typeof(const text *js);
 
+extern bool contained_jsonb_jsonb(const Jsonb *jb1, const Jsonb *jb2);
+extern bool contains_jsonb_jsonb(const Jsonb *jb1, const Jsonb *jb2);
 extern Jsonb *jsonb_array_element(const Jsonb *jb, int element);
 extern text *jsonb_array_element_text(const Jsonb *jb, int element);
 extern Jsonb **jsonb_array_elements(const Jsonb *jb, int *count);
 extern text **jsonb_array_elements_text(const Jsonb *jb, int *count);
 extern int jsonb_array_length(const Jsonb *jb);
-extern bool jsonb_contained(const Jsonb *jb1, const Jsonb *jb2);
-extern bool jsonb_contains(const Jsonb *jb1, const Jsonb *jb2);
 extern text **jsonb_each(const Jsonb *jb, Jsonb ***values, int *count);
 extern text **jsonb_each_text(const Jsonb *jb, text ***values, int *count);
 extern bool jsonb_exists(const Jsonb *jb, const text *key);

@@ -3054,20 +3054,21 @@ static int point_segment_square_diff(DyadicWideArena *ar,
  * @param[in] p0,p1,s0,s1 Segment of the first point and its timestamps
  * @param[in] q0,q1,r0,r1 Segment of the second point and its timestamps
  * @param[in] ta,tb Interval, within both segments
+ * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] ar Arena of the values set
  * @param[out] nmin,dmin The least squared distance as @p nmin over @p dmin
  * @param[out] nend0,nend1,dend Squared distances at @p ta and at @p tb, over
  * @p dend
  * @return Where the least is reached: 0 strictly inside or at both ends, -1
  * at @p ta alone, 1 at @p tb alone
- * @pre `s0 < s1`, `r0 < r1`, `s0 <= ta <= tb <= s1`, `r0 <= ta <= tb <= r1`,
- * 2D points
+ * @pre `s0 < s1`, `r0 < r1`, `s0 <= ta <= tb <= s1`, `r0 <= ta <= tb <= r1`
  */
 static int
 point_motion_squares(const double *p0, const double *p1, int64 s0, int64 s1,
   const double *q0, const double *q1, int64 r0, int64 r1, int64 ta, int64 tb,
-  DyadicWideArena *ar, const DyadicWide **nmin, const DyadicWide **dmin,
-  const DyadicWide **nend0, const DyadicWide **nend1, const DyadicWide **dend)
+  int ndims, DyadicWideArena *ar, const DyadicWide **nmin,
+  const DyadicWide **dmin, const DyadicWide **nend0, const DyadicWide **nend1,
+  const DyadicWide **dend)
 {
   int64 dp = s1 - s0, dq = r1 - r0, a = ta - s0, b = ta - r0;
   const DyadicWide *Ka, *Kb;
@@ -3085,8 +3086,8 @@ point_motion_squares(const double *p0, const double *p1, int64 s0, int64 s1,
   Kb = dyadic_wide_of_int64(ar, - b);
   k[3] = dyadic_wide_mul(ar, Dp, Kb);
   /* E = Dq (p1 - p0) - Dp (q1 - q0) */
-  DyadicWide *v[2], *e[2];
-  for (int c = 0; c < 2; c++)
+  DyadicWide *v[3] = {NULL}, *e[3];
+  for (int c = 0; c < ndims; c++)
   {
     const double val[4] = {p0[c], p1[c], q0[c], q1[c]};
     DyadicWide *x[4], *dpq[2];
@@ -3104,21 +3105,21 @@ point_motion_squares(const double *p0, const double *p1, int64 s0, int64 s1,
   *dend = dyadic_wide_mul(ar, dpdq, dpdq);
   /* |V0|^2 and |V0 + L E|^2 */
   const DyadicWide *L;
-  DyadicWide *v1[2], *u[2], *w[2];
+  DyadicWide *v1[3] = {NULL}, *u[3], *w[3];
   L = dyadic_wide_of_int64(ar, tb - ta);
-  for (int c = 0; c < 2; c++)
+  for (int c = 0; c < ndims; c++)
   {
     u[c] = dyadic_wide_mul(ar, L, e[c]);
     v1[c] = dyadic_wide_add(ar, v[c], u[c]);
     w[c] = dyadic_wide_neg(ar, v[c]);
   }
-  *nend0 = wide_dot(ar, v, v, 2);
-  *nend1 = wide_dot(ar, v1, v1, 2);
+  *nend0 = wide_dot(ar, v, v, ndims);
+  *nend1 = wide_dot(ar, v1, v1, ndims);
   /* The least square, that of the origin to the segment from V0 to V0 + L E,
    * u = L E and w = - V0 (#point_segment_square_diff): at the foot, or at the
    * nearer end, whose square is |V0|^2 or |V0 + L E|^2 */
   const DyadicWide *sqn, *sqd;
-  int side = point_segment_square_diff(ar, u, w, 2, NULL, &sqn, &sqd);
+  int side = point_segment_square_diff(ar, u, w, ndims, NULL, &sqn, &sqd);
   if (side == 0)
   {
     *nmin = sqn;
@@ -3782,18 +3783,19 @@ point_segment_param_inside(const double *p, const double *a, const double *b,
  * @param[in] p0,p1,s0,s1 Segment of the first point and its timestamps
  * @param[in] q0,q1,r0,r1 Segment of the second point and its timestamps
  * @param[in] ta,tb Interval, within both segments
- * @pre `s0 < s1`, `r0 < r1`, the interval within both segments, 2D points
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @pre `s0 < s1`, `r0 < r1`, the interval within both segments
  */
 double
 point_motion_nad_exact(const double *p0, const double *p1, int64 s0,
   int64 s1, const double *q0, const double *q1, int64 r0, int64 r1, int64 ta,
-  int64 tb)
+  int64 tb, int ndims)
 {
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   const DyadicWide *nmin, *dmin, *n0, *n1, *dend;
-  point_motion_squares(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, ar, &nmin,
-    &dmin, &n0, &n1, &dend);
+  point_motion_squares(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, ndims, ar,
+    &nmin, &dmin, &n0, &n1, &dend);
   double result = dyadic_wide_nearest_root(ar, nmin, dmin);
   dyadic_wide_arena_free(ar);
   return result;
@@ -4332,14 +4334,16 @@ point_motion_filter_exceeds(double lo, double hi)
  * - At an end of the interval that is an instant of both segments, the two
  *   positions are input vertices and their difference one subtraction,
  *   within `u` of its own magnitude per coordinate, so the sum of its
- *   squares is within `g4 <= 2^-49` of its computed value, whatever `M`.
+ *   squares is within `g5 <= 2^-49` of its computed value, whatever `M`.
  * - A product of two such coordinates is within `e (|a| + |c| + e)` of the
- *   exact one, `a` and `c` the computed coordinates; a sum of two products
- *   is within `g2` of its terms' magnitudes, and a sum of two squares
- *   within `g3 <= 2^-51` of its computed value. So `N0` is within
- *   `e (2 |Ax| + 2 |Ay| + 2 e) + 2^-51 N0`, `X` and `G` within
- *   `e (|Ax| + |Ay| + |Cx| + |Cy| + 2 e)` plus `2^-51` of the magnitudes of
- *   their two products, each coordinate of `C - A` within
+ *   exact one, `a` and `c` the computed coordinates; a sum of two or three
+ *   products is within `g3 <= 2^-51` of its terms' magnitudes, and a sum of
+ *   as many squares within `g3` of its computed value. So `N0` is within
+ *   `e (2 |A|_1 + n e) + 2^-51 N0`, `|A|_1` the sum of the magnitudes of the
+ *   `n` coordinates, `G` within `e (|A|_1 + |C|_1 + n e)`, and each
+ *   coordinate of `X`, one in 2D and three in 3D, within the same bound,
+ *   plus `2^-51` of the magnitudes of their products, `X^2` the sum of the
+ *   squares of its coordinates, each coordinate of `C - A` within
  *   `e' = 2 e + 2^-52 |C - A|`, `D` within `e' (2 |C - A| + e')` per
  *   coordinate plus `2^-51 D`, and `d^2` within `2^-52 d^2`.
  * Each bound is widened by #MOTION_FILTER_SLACK before it is added or
@@ -4352,17 +4356,18 @@ point_motion_filter_exceeds(double lo, double hi)
  * @param[in] ta,tb Interval, within both segments
  * @param[in] d Distance, not negative
  * @param[in] ever True for the ever semantics, false for the always one
- * @pre `s0 < s1`, `r0 < r1`, the interval within both segments, 2D points
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @pre `s0 < s1`, `r0 < r1`, the interval within both segments
  */
-static int
+static pg_attribute_always_inline int
 point_motion_dwithin_filter(const double *p0, const double *p1, int64 s0,
   int64 s1, const double *q0, const double *q1, int64 r0, int64 r1, int64 ta,
-  int64 tb, double d, bool ever)
+  int64 tb, int ndims, double d, bool ever)
 {
   const double *pts[4] = {p0, p1, q0, q1};
   double M = 0.0;
   for (int i = 0; i < 4; i++)
-    for (int c = 0; c < 2; c++)
+    for (int c = 0; c < ndims; c++)
     {
       double m = fabs(pts[i][c]);
       /* The negation also refuses a NaN */
@@ -4387,21 +4392,22 @@ point_motion_dwithin_filter(const double *p0, const double *p1, int64 s0,
   const double *pb = (tb == s0) ? p0 : ((tb == s1) ? p1 : NULL);
   const double *qb = (tb == r0) ? q0 : ((tb == r1) ? q1 : NULL);
   bool vertex_a = pa && qa, vertex_b = pb && qb;
-  double A[2], C[2], B[2];
-  for (int c = 0; c < 2; c++)
+  double A[3], C[3], B[3], a1 = 0.0, c1 = 0.0, n0 = 0.0, n1 = 0.0;
+  for (int c = 0; c < ndims; c++)
   {
     double up = p1[c] - p0[c], uq = q1[c] - q0[c];
     A[c] = vertex_a ? pa[c] - qa[c] : (p0[c] + up * la) - (q0[c] + uq * ma);
     C[c] = vertex_b ? pb[c] - qb[c] : (p0[c] + up * lb) - (q0[c] + uq * mb);
     B[c] = C[c] - A[c];
+    a1 += fabs(A[c]);
+    c1 += fabs(C[c]);
+    n0 += A[c] * A[c];
+    n1 += C[c] * C[c];
   }
-  double ax = fabs(A[0]), ay = fabs(A[1]), cx = fabs(C[0]), cy = fabs(C[1]);
-  double n0 = A[0] * A[0] + A[1] * A[1];
-  double n1 = C[0] * C[0] + C[1] * C[1];
   double bn0 = vertex_a ? sl * 0x1p-49 * n0 :
-    sl * (e * (2.0 * (ax + ay) + 2.0 * e) + 0x1p-51 * n0);
+    sl * (e * (2.0 * a1 + ndims * e) + 0x1p-51 * n0);
   double bn1 = vertex_b ? sl * 0x1p-49 * n1 :
-    sl * (e * (2.0 * (cx + cy) + 2.0 * e) + 0x1p-51 * n1);
+    sl * (e * (2.0 * c1 + ndims * e) + 0x1p-51 * n1);
   double dd = d * d, bdd = sl * 0x1p-52 * dd;
   double dd_lo = dd - bdd, dd_hi = dd + bdd;
   if (! ever)
@@ -4419,29 +4425,42 @@ point_motion_dwithin_filter(const double *p0, const double *p1, int64 s0,
   if (point_motion_filter_exceeds(dd_lo, n0 + bn0) ||
       point_motion_filter_exceeds(dd_lo, n1 + bn1))
     return 1;
-  double ecross = e * (ax + ay + cx + cy + 2.0 * e);
-  double x = A[0] * C[1] - A[1] * C[0];
-  double bx = sl * (ecross + 0x1p-51 * (ax * cy + ay * cx));
-  double g = A[0] * C[0] + A[1] * C[1];
-  double bg = sl * (ecross + 0x1p-51 * (ax * cx + ay * cy));
-  double bd = 0x1p-51 * (B[0] * B[0] + B[1] * B[1]);
-  double dlen = B[0] * B[0] + B[1] * B[1];
-  for (int c = 0; c < 2; c++)
+  double ecross = e * (a1 + c1 + ndims * e);
+  double g = 0.0, mg = 0.0, dlen = 0.0;
+  for (int c = 0; c < ndims; c++)
+  {
+    g += A[c] * C[c];
+    mg += fabs(A[c] * C[c]);
+    dlen += B[c] * B[c];
+  }
+  double bg = sl * (ecross + 0x1p-51 * mg);
+  double bd = 0x1p-51 * dlen;
+  for (int c = 0; c < ndims; c++)
   {
     double eb = 2.0 * e + 0x1p-52 * fabs(B[c]);
     bd += eb * (2.0 * fabs(B[c]) + eb);
   }
   bd *= sl;
-  double x_hi = fabs(x) + bx, x_lo = fabs(x) - bx;
+  /* The bounds of X^2, of one coordinate in 2D and three in 3D */
+  double x2_hi = 0.0, x2_lo = 0.0;
+  for (int i = 0; i < ndims; i++)
+    for (int j = i + 1; j < ndims; j++)
+    {
+      double t1 = A[i] * C[j], t2 = A[j] * C[i], x = fabs(t1 - t2);
+      double bx = sl * (ecross + 0x1p-51 * (fabs(t1) + fabs(t2)));
+      x2_hi += (x + bx) * (x + bx);
+      if (x > bx)
+        x2_lo += (x - bx) * (x - bx);
+    }
   double dlen_lo = dlen - bd, dlen_hi = dlen + bd;
   /* Within where the foot falls inside and the line is within */
   if (point_motion_filter_exceeds(n0 - bn0, g + bg) &&
       point_motion_filter_exceeds(n1 - bn1, g + bg) &&
       dd_lo > 0.0 && dlen_lo > 0.0 &&
-      point_motion_filter_exceeds(dd_lo * dlen_lo, x_hi * x_hi))
+      point_motion_filter_exceeds(dd_lo * dlen_lo, x2_hi))
     return 1;
   /* Not within where the line is farther than the distance */
-  if (x_lo > 0.0 && point_motion_filter_exceeds(x_lo * x_lo, dd_hi * dlen_hi))
+  if (x2_lo > 0.0 && point_motion_filter_exceeds(x2_lo, dd_hi * dlen_hi))
     return 0;
   /* Not within where both ends are farther and the foot falls outside */
   if (point_motion_filter_exceeds(n0 - bn0, dd_hi) &&
@@ -4472,25 +4491,29 @@ point_motion_dwithin_filter(const double *p0, const double *p1, int64 s0,
  * @param[in] p0,p1,s0,s1 Segment of the first point and its timestamps
  * @param[in] q0,q1,r0,r1 Segment of the second point and its timestamps
  * @param[in] ta,tb Interval, within both segments
+ * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] d Distance, not negative
  * @param[in] ever True for the ever semantics, false for the always one
- * @pre `s0 < s1`, `r0 < r1`, the interval within both segments, 2D points
+ * @pre `s0 < s1`, `r0 < r1`, the interval within both segments
  */
 int
 point_motion_dwithin_exact(const double *p0, const double *p1, int64 s0,
   int64 s1, const double *q0, const double *q1, int64 r0, int64 r1, int64 ta,
-  int64 tb, double d, bool ever)
+  int64 tb, int ndims, double d, bool ever)
 {
-  int filter = point_motion_dwithin_filter(p0, p1, s0, s1, q0, q1, r0, r1, ta,
-    tb, d, ever);
+  int filter = (ndims == 2) ?
+    point_motion_dwithin_filter(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, 2, d,
+      ever) :
+    point_motion_dwithin_filter(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, 3, d,
+      ever);
   if (filter >= 0)
     return filter;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   const DyadicWide *wd, *dd, *rhs;
   const DyadicWide *nmin, *dmin, *n0, *n1, *dend;
-  int at = point_motion_squares(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, ar,
-    &nmin, &dmin, &n0, &n1, &dend);
+  int at = point_motion_squares(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb,
+    ndims, ar, &nmin, &dmin, &n0, &n1, &dend);
   wd = dyadic_wide_of_double(ar, d);
   dd = dyadic_wide_mul(ar, wd, wd);
   int result;
@@ -4514,6 +4537,31 @@ point_motion_dwithin_exact(const double *p0, const double *p1, int64 s0,
   return result;
 }
 
+/* The estimate of #point_motion_nad_approx, specialized by the number of
+ * coordinates at each call */
+static pg_attribute_always_inline double
+point_motion_nad_approx_ndims(const double *p0, const double *p1, int64 s0,
+  int64 s1, const double *q0, const double *q1, int64 r0, int64 r1, int64 ta,
+  int64 tb, int ndims)
+{
+  double dp = (double) (s1 - s0), dq = (double) (r1 - r0);
+  double la = (double) (ta - s0) / dp, lb = (double) (tb - s0) / dp;
+  double ma = (double) (ta - r0) / dq, mb = (double) (tb - r0) / dq;
+  double A[3], B[3], dlen = 0.0, g = 0.0, square = 0.0;
+  for (int c = 0; c < ndims; c++)
+  {
+    double up = p1[c] - p0[c], uq = q1[c] - q0[c];
+    A[c] = (p0[c] + up * la) - (q0[c] + uq * ma);
+    B[c] = ((p0[c] + up * lb) - (q0[c] + uq * mb)) - A[c];
+    dlen += B[c] * B[c];
+    g -= A[c] * B[c];
+  }
+  double f = (dlen > 0.0 && g > 0.0) ? ((g < dlen) ? g / dlen : 1.0) : 0.0;
+  for (int c = 0; c < ndims; c++)
+    square += (A[c] + f * B[c]) * (A[c] + f * B[c]);
+  return sqrt(square);
+}
+
 /**
  * @brief Return the least distance of two points moving linearly over the
  * interval [ta, tb], computed in doubles
@@ -4524,27 +4572,17 @@ point_motion_dwithin_exact(const double *p0, const double *p1, int64 s0,
  * @param[in] p0,p1,s0,s1 Segment of the first point and its timestamps
  * @param[in] q0,q1,r0,r1 Segment of the second point and its timestamps
  * @param[in] ta,tb Interval, within both segments
- * @pre `s0 < s1`, `r0 < r1`, the interval within both segments, 2D points
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @pre `s0 < s1`, `r0 < r1`, the interval within both segments
  */
 double
 point_motion_nad_approx(const double *p0, const double *p1, int64 s0,
   int64 s1, const double *q0, const double *q1, int64 r0, int64 r1, int64 ta,
-  int64 tb)
+  int64 tb, int ndims)
 {
-  double dp = (double) (s1 - s0), dq = (double) (r1 - r0);
-  double la = (double) (ta - s0) / dp, lb = (double) (tb - s0) / dp;
-  double ma = (double) (ta - r0) / dq, mb = (double) (tb - r0) / dq;
-  double A[2], B[2];
-  for (int c = 0; c < 2; c++)
-  {
-    double up = p1[c] - p0[c], uq = q1[c] - q0[c];
-    A[c] = (p0[c] + up * la) - (q0[c] + uq * ma);
-    B[c] = ((p0[c] + up * lb) - (q0[c] + uq * mb)) - A[c];
-  }
-  double dlen = B[0] * B[0] + B[1] * B[1];
-  double g = - (A[0] * B[0] + A[1] * B[1]);
-  double f = (dlen > 0.0 && g > 0.0) ? ((g < dlen) ? g / dlen : 1.0) : 0.0;
-  return hypot(A[0] + f * B[0], A[1] + f * B[1]);
+  return (ndims == 2) ?
+    point_motion_nad_approx_ndims(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, 2) :
+    point_motion_nad_approx_ndims(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, 3);
 }
 
 /**
@@ -4554,16 +4592,20 @@ point_motion_nad_approx(const double *p0, const double *p1, int64 s0,
  * @param[in] p0,p1,s0,s1 Segment of the first point and its timestamps
  * @param[in] q0,q1,r0,r1 Segment of the second point and its timestamps
  * @param[in] ta,tb Interval, within both segments
+ * @param[in] ndims Number of coordinates, 2 or 3
  * @param[in] d Distance, not negative
- * @pre `s0 < s1`, `r0 < r1`, the interval within both segments, 2D points
+ * @pre `s0 < s1`, `r0 < r1`, the interval within both segments
  */
 bool
 point_motion_nad_exceeds(const double *p0, const double *p1, int64 s0,
   int64 s1, const double *q0, const double *q1, int64 r0, int64 r1, int64 ta,
-  int64 tb, double d)
+  int64 tb, int ndims, double d)
 {
-  return point_motion_dwithin_filter(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb,
-    d, true) == 0;
+  return ((ndims == 2) ?
+    point_motion_dwithin_filter(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, 2, d,
+      true) :
+    point_motion_dwithin_filter(p0, p1, s0, s1, q0, q1, r0, r1, ta, tb, 3, d,
+      true)) == 0;
 }
 
 /*****************************************************************************/
@@ -16384,18 +16426,16 @@ root_span_cmp(const void *a, const void *b, void *arg)
 /* Whether the centre of a disc moving linearly over a segment lies inside
  * the area of a geometry at a fraction strictly between @p a and @p b, at
  * which it lies on no edge, read at a dyadic fraction (#wide_root_between,
- * #motion_point_inside_segms) */
+ * #motion_point_inside_segms). The arena is kept, as
+ * #wide_root_offset_sign keeps it: the ends narrowed by the comparisons live
+ * in it, and the walk reads them again */
 static bool
 motion_point_inside_between(DyadicCtx *ctx, const double *c0,
   const double *c1, const MotionEdges *me, const WideRoot *a,
   const WideRoot *b)
 {
-  DyadicWideArena *ar = &ctx->warena;
-  DyadicWideMark m = dyadic_wide_arena_mark(ar);
-  const DyadicWide *x = wide_root_between(ctx, a, b);
-  bool result = motion_point_inside_segms(c0, c1, 1, 0, x, me);
-  dyadic_wide_arena_release(ar, m);
-  return result;
+  return motion_point_inside_segms(c0, c1, 1, 0, wide_root_between(ctx, a, b),
+    me);
 }
 
 /* A fraction of a segment of D microseconds, the operands of the sign
@@ -16638,6 +16678,65 @@ motion_edges_contacts(const double *c0, const double *c1, double r0,
   meet_spans_free(&ms);
   dyadic_ctx_free(&dctx);
   return count;
+}
+
+/**
+ * @brief Return 1 if a point moving linearly over a segment meets a geometry
+ * at some fraction of it, 0 otherwise, decided exactly
+ * @details The point meets the geometry over the union of #span_union_next,
+ * read over continuous time: a contact between two microseconds counts as
+ * any other, whereas the periods of #motion_edges_dwithin_periods hold whole
+ * microseconds alone. A point that meets no edge lies inside or outside the
+ * area throughout, and is read at its start
+ * @param[in] c0,c1 The point at the start and at the end
+ * @param[in] me Edges of the geometry (#motion_edges_init)
+ * @param[in] cand,ncand Candidate edges of the segment, holding every edge of
+ * @p me whose box meets the box of #motion_edges_reach_box at a zero
+ * distance, or NULL to read all the edges
+ * @param[in] lower_inc,upper_inc Whether the segment holds its start and its
+ * end; a contact at a bound it does not hold is not one
+ */
+int
+motion_edges_ever_meets(const double *c0, const double *c1,
+  const MotionEdges *me, const Edge *const *cand, int ncand, bool lower_inc,
+  bool upper_inc)
+{
+  double box[4];
+  bool region = motion_edges_walk_init(c0, c1, 0.0, 0.0, me, 0.0, &cand,
+    &ncand, box);
+  if (ncand == 0)
+    return region && motion_point_inside_segms(c0, c1, 1, 0, NULL, me);
+  DyadicCtx dctx;
+  dyadic_ctx_init(&dctx, true);
+  DyadicCtx *ctx = &dctx;
+  DyadicWideArena *ar = &dctx.warena;
+  const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
+  WideRoot f0 = wide_root_quot(ctx, dyadic_wide_zero(ar), one),
+    f1 = wide_root_quot(ctx, one, one);
+  MeetSpans ms;
+  motion_edges_meet_spans(ctx, c0, c1, 0.0, 0.0, cand, ncand, box, &f0, &f1,
+    &ms);
+  int result = 0;
+  if (ms.nsp == 0)
+    result = region && motion_point_inside_segms(c0, c1, 1, 0, NULL, me);
+  else
+  {
+    SpanUnion u = {ctx, c0, c1, me, region, &ms, &f0, &f1, 0};
+    WideRoot lo, hi;
+    bool open, close;
+    /* An interval is missed only where it is one bound the segment does not
+     * hold. An interval that starts after the start with no gap before it
+     * goes back to the start inside the area, and one that ends before the
+     * end with no gap after it goes on to the end inside the area */
+    while (! result && span_union_next(&u, &lo, &hi, &open, &close))
+      result = (lower_inc || wide_root_cmp(ctx, &hi, &f0) > 0 ||
+          (! close && wide_root_cmp(ctx, &hi, &f1) < 0)) &&
+        (upper_inc || wide_root_cmp(ctx, &lo, &f1) < 0 ||
+          (! open && wide_root_cmp(ctx, &lo, &f0) > 0));
+  }
+  meet_spans_free(&ms);
+  dyadic_ctx_free(&dctx);
+  return result;
 }
 
 /* The fractions #always_within_cover reads are n / ALWAYS_WITHIN_D, a power

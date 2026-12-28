@@ -216,7 +216,8 @@ one thread is found on every thread (rule 8), so a program reading point
 cloud values on several threads registers each schema once, on any thread. A
 schema registered as a parsed `PCSCHEMA` (`meos_pc_schema_register`,
 `meos_pc_schema_register_xml`) is an object of the thread registering it and
-is found on that thread only. A program may also name the schemas document
+is found on that thread only. The cache owns it and frees it, so a schema
+registered under one pcid is refused under another. A program may also name the schemas document
 with `meos_set_pointcloud_schemas_xml` once for the process, which each thread
 then reads into its own cache on its first lookup. Reading a value needs no
 schema; only an operation decoding a coordinate looks the schema of its pcid

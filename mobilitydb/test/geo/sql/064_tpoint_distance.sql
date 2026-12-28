@@ -943,6 +943,10 @@ SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e-300 -1e-300)@2
 SELECT minValue(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]' <-> geometry 'Linestring(13 51.5,24 27.5)');
 SELECT getTimestamp(minInstant(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]' <-> geometry 'Linestring(13 51.5,24 27.5)'));
 SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]', geometry 'Linestring(13 51.5,24 27.5)'));
+-- Two points in 3D, nearest each other between two microseconds
+SELECT round(nearestApproachDistance(tgeompoint '[Point(0 0 0)@2001-01-01, Point(3 3 3)@2001-01-01 00:00:00.000001]', tgeompoint '[Point(2 0 1)@2001-01-01, Point(2 0 1)@2001-01-01 00:00:00.000001]'), 6);
+SELECT tgeompoint '[Point(0 0 0)@2001-01-01, Point(3 3 3)@2001-01-01 00:00:00.000001]' |=| tgeompoint '[Point(3 0 3)@2001-01-01, Point(0 3 0)@2001-01-01 00:00:00.000001]';
+SELECT round(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02]' |=| tgeompoint '[Point(2 2 4)@2001-01-01, Point(3 3 5)@2001-01-02]', 6);
 -- A closest approach to a point 666666.667 microseconds in
 SELECT round(tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:01]' <-> geometry 'Point(2 1)', 6);
 SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:01]', geometry 'Point(2 1)'));
