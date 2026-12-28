@@ -349,7 +349,8 @@ CREATE TYPE geom_times AS (
 );
 
 CREATE FUNCTION asMVTGeom(tpoint tgeompoint, bounds stbox,
-  extent integer DEFAULT 4096, buffer integer DEFAULT 256, clip boolean DEFAULT TRUE)
+  extent integer DEFAULT 4096, buffer integer DEFAULT 256, clip boolean DEFAULT TRUE,
+  syncdist boolean DEFAULT TRUE)
 -- RETURNS tgeompoint
 RETURNS geom_times
 AS 'MODULE_PATHNAME','Tpoint_as_mvtgeom'
