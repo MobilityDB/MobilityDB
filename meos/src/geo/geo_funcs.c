@@ -3207,6 +3207,8 @@ point_rational_nearest(DyadicWideArena *ar, DyadicWide *const *a,
   int ndims, double *out)
 {
   for (int i = 0; i < ndims; i++)
+    /* out holds ndims values: a caller passing the address of one passes 1 */
+    /* cppcheck-suppress objectIndex */
     out[i] = dyadic_wide_nearest_quotient(dyadic_wide_add(ar,
       dyadic_wide_mul(ar, a[i], D), dyadic_wide_mul(ar, u[i], N)), D);
   return;
@@ -16617,7 +16619,10 @@ span_union_next(SpanUnion *u, WideRoot *lo, WideRoot *hi, bool *open,
  * to the nearest microsecond (#linear_crossing_nearest); one dated at a bound
  * of the segment belongs to the bound and is not written. The microseconds
  * are written in @p out in ascending order, each once; where @p first is
- * set, the sweep stops at the first, the answer of the ever touches
+ * set, the sweep stops at the first, the answer of the ever touches. Where
+ * @p points is set only the intervals reduced to a point are written: the
+ * others are periods, which #motion_edges_dwithin_periods states by their
+ * whole microseconds
  * @param[in] c0,c1 Centre of the disc at the start and at the end
  * @param[in] r0,r1 Radius of the disc at the start and at the end
  * @param[in] me Edges of the geometry (#motion_edges_init)
@@ -16627,6 +16632,7 @@ span_union_next(SpanUnion *u, WideRoot *lo, WideRoot *hi, bool *open,
  * @param[in] D Duration of the segment in microseconds
  * @param[in] lower Timestamp of the start of the segment
  * @param[in] first True to stop at the first contact
+ * @param[in] points True to write the intervals reduced to a point alone
  * @param[out] out Microseconds from the start, room for twice
  * #MOTION_EDGE_PERIODS times the number of candidates
  * @return The number of contacts
@@ -16635,7 +16641,7 @@ span_union_next(SpanUnion *u, WideRoot *lo, WideRoot *hi, bool *open,
 int
 motion_edges_contacts(const double *c0, const double *c1, double r0,
   double r1, const MotionEdges *me, const Edge *const *cand, int ncand,
-  int64 D, TimestampTz lower, bool first, int64 *out)
+  int64 D, TimestampTz lower, bool first, bool points, int64 *out)
 {
   double box[4];
   bool region = motion_edges_walk_init(c0, c1, r0, r1, me, 0.0, &cand,
@@ -16658,6 +16664,8 @@ motion_edges_contacts(const double *c0, const double *c1, double r0,
   while (! (first && count > 0) &&
          span_union_next(&u, &lo, &hi, &open, &close))
   {
+    if (points && wide_root_cmp(ctx, &lo, &hi) != 0)
+      continue;
     const WideRoot *ends[2] = {open ? &lo : NULL, close ? &hi : NULL};
     for (int j = 0; j < 2; j++)
     {
