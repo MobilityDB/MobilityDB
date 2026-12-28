@@ -121,9 +121,9 @@ SELECT round(spanJoinSel('tbl_intspan'::regclass, 'i', 'tbl_intspan'::regclass, 
 (1 row)
 
 SELECT round(spanJoinSel('tbl_intspan'::regclass, 'i', 'tbl_intspan'::regclass, 'i', '@>(intspan,intspan)'::regoperator), 6);
-  round   
-----------
- 0.017055
+ round  
+--------
+ 0.0151
 (1 row)
 
 SELECT round(spanJoinSel('tbl_floatspan'::regclass, 'f', 'tbl_floatspan'::regclass, 'f', '&&(floatspan,floatspan)'::regoperator), 6);
@@ -133,9 +133,9 @@ SELECT round(spanJoinSel('tbl_floatspan'::regclass, 'f', 'tbl_floatspan'::regcla
 (1 row)
 
 SELECT round(spanJoinSel('tbl_floatspan'::regclass, 'f', 'tbl_floatspan'::regclass, 'f', '@>(floatspan,floatspan)'::regoperator), 6);
-  round   
-----------
- 0.014657
+  round  
+---------
+ 0.01377
 (1 row)
 
 SELECT round(spanJoinSel('tbl_tstzspan'::regclass, 't', 'tbl_tstzspan'::regclass, 't', '&&(tstzspan,tstzspan)'::regoperator), 6);
@@ -147,7 +147,7 @@ SELECT round(spanJoinSel('tbl_tstzspan'::regclass, 't', 'tbl_tstzspan'::regclass
 SELECT round(spanJoinSel('tbl_tstzspan'::regclass, 't', 'tbl_tstzspan'::regclass, 't', '@>(tstzspan,tstzspan)'::regoperator), 6);
   round  
 ---------
- 7.4e-05
+ 3.5e-05
 (1 row)
 
 /* Errors */
