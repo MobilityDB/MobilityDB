@@ -1378,7 +1378,7 @@ tcovers_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp)
    * consistent with `tIntersects` and `~ tDisjoint`. */
   if (tpoint_type(temp->temptype))
     return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
-  return tspatialrel_tgeo_geo(temp, gs, (varfunc) datum_geo_covers2d,
+  return tspatialrel_tgeo_geo(temp, gs, (varfunc) datum_geom_covers,
     INVERT);
 }
 
@@ -1397,7 +1397,7 @@ tcovers_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp)
 Temporal *
 tcovers_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs)
 {
-  return tspatialrel_tgeo_geo(temp, gs, (varfunc) datum_geo_covers2d,
+  return tspatialrel_tgeo_geo(temp, gs, (varfunc) datum_geom_covers,
     INVERT_NO);
 }
 
@@ -1415,7 +1415,7 @@ tcovers_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs)
 Temporal *
 tcovers_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
 {
-  return tspatialrel_tgeo_tgeo(temp1, temp2, (varfunc) &datum_geo_covers2d,
+  return tspatialrel_tgeo_tgeo(temp1, temp2, (varfunc) &datum_geom_covers,
     TGEOREL_COVERS);
 }
 
