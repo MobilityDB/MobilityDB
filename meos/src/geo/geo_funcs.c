@@ -16384,18 +16384,16 @@ root_span_cmp(const void *a, const void *b, void *arg)
 /* Whether the centre of a disc moving linearly over a segment lies inside
  * the area of a geometry at a fraction strictly between @p a and @p b, at
  * which it lies on no edge, read at a dyadic fraction (#wide_root_between,
- * #motion_point_inside_segms) */
+ * #motion_point_inside_segms). The arena is kept, as
+ * #wide_root_offset_sign keeps it: the ends narrowed by the comparisons live
+ * in it, and the walk reads them again */
 static bool
 motion_point_inside_between(DyadicCtx *ctx, const double *c0,
   const double *c1, const MotionEdges *me, const WideRoot *a,
   const WideRoot *b)
 {
-  DyadicWideArena *ar = &ctx->warena;
-  DyadicWideMark m = dyadic_wide_arena_mark(ar);
-  const DyadicWide *x = wide_root_between(ctx, a, b);
-  bool result = motion_point_inside_segms(c0, c1, 1, 0, x, me);
-  dyadic_wide_arena_release(ar, m);
-  return result;
+  return motion_point_inside_segms(c0, c1, 1, 0, wide_root_between(ctx, a, b),
+    me);
 }
 
 /* A fraction of a segment of D microseconds, the operands of the sign

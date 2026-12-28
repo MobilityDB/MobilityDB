@@ -2038,4 +2038,17 @@ SELECT tIntersects(tcbuffer '[Cbuffer(Point(-1e20 3.5),1)@2001-01-01, Cbuffer(Po
  {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
+-- A disc crossing a curve polygon whose arcs leave gaps between its contacts
+SELECT tTouches(tcbuffer '[Cbuffer(Point(19.4 9),0.1)@2001-01-01, Cbuffer(Point(13.6 3.4),0.1)@2001-01-02]', geometry 'CurvePolygon(CircularString(14.6 7.6,12.1 11.4,12.9 9.7,11.4 10.3,14.6 7.6))');
+                                                                                                              ttouches                                                                                                              
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 12:13:58.334102 2001 PST], (f@Mon Jan 01 12:13:58.334102 2001 PST, t@Mon Jan 01 19:42:00.467404 2001 PST], (f@Mon Jan 01 19:42:00.467404 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT eTouches(tcbuffer '[Cbuffer(Point(19.4 9),0.1)@2001-01-01, Cbuffer(Point(13.6 3.4),0.1)@2001-01-02]', geometry 'CurvePolygon(CircularString(14.6 7.6,12.1 11.4,12.9 9.7,11.4 10.3,14.6 7.6))');
+ etouches 
+----------
+ t
+(1 row)
+
 -------------------------------------------------------------------------------
