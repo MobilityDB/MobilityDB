@@ -1086,9 +1086,7 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
   int slot_idx = 2;         /* Starting slot for storing temporal statistics */
   double total_width = 0;   /* # of bytes used by sample */
 
-  SpanBound *time_lowers = palloc(sizeof(SpanBound) * sample_rows);
-  SpanBound *time_uppers = palloc(sizeof(SpanBound) * sample_rows);
-  float8 *time_lengths = palloc(sizeof(float8) * sample_rows);
+  Span *periods = palloc(sizeof(Span) * sample_rows);
 
   /*
    * First scan for obtaining the number of nulls and not nulls, the total
@@ -1112,17 +1110,8 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     /* How many bytes does this sample use? */
     total_width += VARSIZE(temp);
 
-    /* Get period from temporal point */
-    Span period;
-    temporal_set_tstzspan(temp, &period);
-
-    /* Remember time bounds and length for further usage in histograms */
-    SpanBound tstzspan_lower, tstzspan_upper;
-    span_deserialize((Span *) &period, &tstzspan_lower, &tstzspan_upper);
-    time_lowers[notnull_cnt] = tstzspan_lower;
-    time_uppers[notnull_cnt] = tstzspan_upper;
-    time_lengths[notnull_cnt] = distance_value_value_double(tstzspan_upper.val,
-      tstzspan_lower.val, T_TIMESTAMPTZ);
+    /* Remember the period for further usage in histograms */
+    temporal_set_tstzspan(temp, &periods[notnull_cnt]);
 
     /* Increment our "good feature" count */
     notnull_cnt++;
@@ -1157,8 +1146,7 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     gserialized_compute_stats(stats, fetchfunc, sample_rows, total_rows, 0);
 
     /* Last argument is false to compute statistics for time dimension */
-    span_compute_stats_generic(stats, notnull_cnt, &slot_idx, time_lowers,
-      time_uppers, time_lengths, false);
+    span_compute_stats_generic(stats, periods, notnull_cnt, &slot_idx, false);
   }
   else if (null_cnt > 0)
   {
@@ -1169,9 +1157,7 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     stats->stadistinct = 0.0;  /* unknown */
   }
 
-  pfree(time_lowers);
-  pfree(time_uppers);
-  pfree(time_lengths);
+  pfree(periods);
   return;
 }
 
