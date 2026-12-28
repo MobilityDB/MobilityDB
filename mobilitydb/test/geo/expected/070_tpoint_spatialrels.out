@@ -3382,6 +3382,25 @@ SELECT eDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-01 00:00:
  t
 (1 row)
 
+/* Polygons that overlap: a point in the part they share lies in both */
+SELECT aDwithin(tgeompoint '[Point(5 5)@2001-01-01, Point(5.5 5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,10 0,10 10,0 10,0 0)),Polygon((1 1,11 1,11 11,1 11,1 1)))', 0.1);
+ adwithin 
+----------
+ t
+(1 row)
+
+SELECT aDwithin(tgeompoint '[Point(0.5 5)@2001-01-01, Point(10.5 5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,10 0,10 10,0 10,0 0)),Polygon((1 1,11 1,11 11,1 11,1 1)))', 0.1);
+ adwithin 
+----------
+ t
+(1 row)
+
+SELECT aDwithin(tgeompoint '[Point(5 5)@2001-01-01, Point(12 5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,10 0,10 10,0 10,0 0)),Polygon((1 1,11 1,11 11,1 11,1 1)))', 0.1);
+ adwithin 
+----------
+ f
+(1 row)
+
 /* The always quantifier reads the value over continuous time: a single instant farther than the distance makes it false */
 SELECT aDwithin(tgeompoint '[Point(1.25 0)@2001-01-01, Point(3 0)@2001-01-02]', geometry 'Multilinestring((0 0,1 0),(2 0,3 0))', 0.49999999999999994);
  adwithin 
