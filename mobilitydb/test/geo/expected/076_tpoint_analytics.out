@@ -1273,6 +1273,91 @@ FROM (SELECT asMVTGeom(tgeompoint '{Point(0 0)@2001-01-01, Point(1000 1000)@2001
  MULTIPOINT((0 256),(256 0)) | {978336000,978422400}
 (1 row)
 
+-- A sequence open at its start snapped to one point, after another sequence
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '{[Point(10 10)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00], (Point(20 20)@2001-01-01 00:00:10+00, Point(20.001 20)@2001-01-01 00:00:20+00]}',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+           st_astext            |         times         
+--------------------------------+-----------------------
+ LINESTRING(410 3686,2048 2048) | {978307200,978307210}
+(1 row)
+
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '{[Point(10 10)@2001-01-01 00:00:00+00, Point(10.001 10)@2001-01-01 00:00:10+00], (Point(20 20)@2001-01-01 00:00:10+00, Point(20.001 20)@2001-01-01 00:00:20+00]}',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+             st_astext             |         times         
+-----------------------------------+-----------------------
+ MULTIPOINT((410 3686),(819 3277)) | {978307200,978307210}
+(1 row)
+
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '{[Point(10 10)@2001-01-01 00:00:00+00], (Point(20 20)@2001-01-01 00:00:00+00, Point(20.001 20)@2001-01-01 00:00:20+00), [Point(60 60)@2001-01-01 00:00:20+00]}',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+                   st_astext                   |              times              
+-----------------------------------------------+---------------------------------
+ MULTIPOINT((410 3686),(819 3277),(2458 1638)) | {978307200,978307200,978307220}
+(1 row)
+
+-- A period that holds no microsecond
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '{[Point(10 10)@2001-01-01 00:00:00+00], (Point(20 20)@2001-01-01 00:00:00+00, Point(20.001 20)@2001-01-01 00:00:00.000001+00)}',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+    st_astext    |    times    
+-----------------+-------------
+ POINT(410 3686) | {978307200}
+(1 row)
+
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '(Point(20 20)@2001-01-01 00:00:00+00, Point(20.001 20)@2001-01-01 00:00:00.000001+00)',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+ st_astext | times 
+-----------+-------
+           | 
+(1 row)
+
+-- Step interpolation leaving the tile, and open at its end
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00, Point(500 500)@2001-01-01 00:00:20+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+             st_astext             |         times         
+-----------------------------------+-----------------------
+ MULTIPOINT((41 4055),(2048 2048)) | {978307200,978307210}
+(1 row)
+
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00, Point(50 50)@2001-01-01 00:00:20+00)',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+             st_astext             |         times         
+-----------------------------------+-----------------------
+ MULTIPOINT((41 4055),(2048 2048)) | {978307200,978307210}
+(1 row)
+
+-- The first of the consecutive instants at one position
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00, Point(50 50)@2001-01-01 00:00:20+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+             st_astext             |         times         
+-----------------------------------+-----------------------
+ MULTIPOINT((41 4055),(2048 2048)) | {978307200,978307210}
+(1 row)
+
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '{Point(1 1)@2001-01-01 00:00:00+00, Point(1 1)@2001-01-01 00:00:10+00, Point(5 5)@2001-01-01 00:00:20+00, Point(5 5)@2001-01-01 00:00:30+00}',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+            st_astext             |         times         
+----------------------------------+-----------------------
+ MULTIPOINT((41 4055),(205 3891)) | {978307200,978307220}
+(1 row)
+
+-- A point moving in Z alone
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(1 1 0)@2001-01-01 00:00:00+00, Point(1 1 90)@2001-01-01 00:00:10+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+      st_astext      |    times    
+---------------------+-------------
+ POINT Z (41 4055 0) | {978307200}
+(1 row)
+
 /* Errors */
 SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01, Point(100 100)@2001-04-10]',
   stbox 'STBOX X((40,40),(40,40))');

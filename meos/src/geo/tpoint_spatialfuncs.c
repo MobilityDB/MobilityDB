@@ -47,6 +47,7 @@
 #include <meos_internal.h>
 #include <meos_internal_geo.h>
 #include "temporal/lifting.h"
+#include "temporal/span.h"
 #include "temporal/temporal_compops.h"
 #include "temporal/tnumber_mathfuncs.h"
 #include "temporal/tsequence.h"
@@ -3348,60 +3349,93 @@ tpointinst_grid(const TInstant *inst, const gridspec *grid)
 }
 
 /**
- * @brief Return a temporal point sequence snapped to a grid specification
+ * @brief Return true if two temporal instants snapped to a grid are at the same
+ * position of a tile, which has no Z dimension
+ */
+static bool
+tpointinst_grid_eq(const TInstant *inst1, const TInstant *inst2)
+{
+  return point_eq((const double *) tpointinst_point2d(inst1),
+    (const double *) tpointinst_point2d(inst2), 2);
+}
+
+/**
+ * @brief Return the instantaneous sequence of a temporal point sequence whose
+ * instants all snap to one point, or NULL if its period holds no microsecond
+ * @details Its time is the first microsecond the period of the sequence holds
+ * @param[in] inst First instant snapped to the grid
+ * @param[in] seq Temporal point sequence
+ */
+static TSequence *
+tpointseq_grid_point(const TInstant *inst, const TSequence *seq)
+{
+  TimestampTz t;
+  if (! tstz_bounds_whole_us(inst->t, TSEQUENCE_INST_N(seq, seq->count - 1)->t,
+      seq->period.lower_inc, seq->period.upper_inc, &t, NULL))
+    return NULL;
+  return tinstant_to_tsequence_free(
+    tinstant_make(tinstant_value_p(inst), T_TGEOMPOINT, t),
+    MEOS_FLAGS_GET_INTERP(seq->flags));
+}
+
+/**
+ * @brief Return a temporal point sequence snapped to a grid specification, or
+ * NULL if its instants all snap to one point and its period holds no
+ * microsecond
  * @details An instant snapped to the point of the instant kept before it is
- * dropped, as #tpointseq_remove_repeated_points drops a repeated point, so a
- * sequence whose instants all snap to one point is that point at the time of
- * its first instant
+ * dropped. The sequence is at that point from the instant kept, so it includes
+ * its end when its last instant is dropped.
  */
 static TSequence *
 tpointseq_grid(const TSequence *seq, const gridspec *grid)
 {
-  bool hasz = MEOS_FLAGS_GET_Z(seq->flags);
-  int32_t srid = tspatial_srid((Temporal *) seq);
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
   int ninsts = 0;
-  POINT4D p, prev_p = { 0 }; /* make compiler quiet */
+  bool upper_inc = true;
   for (int i = 0; i < seq->count; i++)
   {
-    const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-    point_grid(tinstant_value_p(inst), hasz, grid, &p);
-    /* Skip duplicates */
-    if (i > 0 && prev_p.x == p.x && prev_p.y == p.y &&
-      (hasz ? prev_p.z == p.z : 1))
+    TInstant *inst = tpointinst_grid(TSEQUENCE_INST_N(seq, i), grid);
+    if (ninsts > 0 && tpointinst_grid_eq(instants[ninsts - 1], inst))
+    {
+      pfree(inst);
       continue;
-
-    /* Write rounded values into the next instant */
-    LWPOINT *lwpoint = hasz ?
-      lwpoint_make3dz(srid, p.x, p.y, p.z) : lwpoint_make2d(srid, p.x, p.y);
-    GSERIALIZED *gs = geo_serialize((LWGEOM *) lwpoint);
-    lwpoint_free(lwpoint);
-    instants[ninsts++] = tinstant_make_free(PointerGetDatum(gs), T_TGEOMPOINT,
-      inst->t);
-    memcpy(&prev_p, &p, sizeof(POINT4D));
+    }
+    instants[ninsts++] = inst;
+    if (i == seq->count - 1)
+      upper_inc = seq->period.upper_inc;
   }
 
   /* Construct the result */
-  return tsequence_make_free(instants, ninsts, ninsts > 1 ?
-    seq->period.lower_inc : true, ninsts > 1 ? seq->period.upper_inc : true,
-    MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
+  if (ninsts > 1)
+    return tsequence_make_free(instants, ninsts, seq->period.lower_inc,
+      upper_inc, MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
+  TSequence *result = tpointseq_grid_point(instants[0], seq);
+  pfree_array((void **) instants, ninsts);
+  return result;
 }
 
 /**
- * @brief Return a temporal point sequence set snapped to a grid specification
- * @details Every sequence is kept, as in #tpointseqset_remove_repeated_points
+ * @brief Return a temporal point sequence set snapped to a grid specification,
+ * or NULL if no sequence is left
+ * @details The sequences #tpointseq_grid answers are kept
  */
 static TSequenceSet *
 tpointseqset_grid(const TSequenceSet *ss, const gridspec *grid)
 {
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
+  int nseqs = 0;
   for (int i = 0; i < ss->count; i++)
-    sequences[i] = tpointseq_grid(TSEQUENCESET_SEQ_N(ss, i), grid);
-  return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
+  {
+    TSequence *seq = tpointseq_grid(TSEQUENCESET_SEQ_N(ss, i), grid);
+    if (seq)
+      sequences[nseqs++] = seq;
+  }
+  return tsequenceset_make_free(sequences, nseqs, NORMALIZE);
 }
 
 /**
- * @brief Return a temporal point snapped to a grid specification
+ * @brief Return a temporal point snapped to a grid specification, or NULL if no
+ * instant is left
  * @details Only the X, Y, and possible Z dimensions are gridded, the timestamp
  * is kept unmodified. Two consecutive instants falling on the same grid cell
  * are collapsed into one single instant. The subtypes dispatch as in
@@ -3451,8 +3485,11 @@ tpoint_mvt(const Temporal *tpoint, const STBox *box, uint32_t extent,
   fx = extent / width;
   fy = -(extent / height);
 
-  /* Remove all non-essential points (under the output resolution) */
-  Temporal *tpoint1 = tpoint_remove_repeated_points(tpoint, res, 2);
+  /* Remove all non-essential points (under the output resolution). Without
+   * linear interpolation the snapping below removes them, which keeps the time
+   * at which the point reaches a position */
+  Temporal *tpoint1 = MEOS_FLAGS_LINEAR_INTERP(tpoint->flags) ?
+    tpoint_remove_repeated_points(tpoint, res, 2) : temporal_copy(tpoint);
 
   /* Euclidean (not synchronized) distance, i.e., parameter set to false */
   Temporal *tpoint2 = temporal_douglas_peucker_simplify(tpoint1, res, false);
@@ -3466,7 +3503,7 @@ tpoint_mvt(const Temporal *tpoint, const STBox *box, uint32_t extent,
   /* Snap to integer precision, removing consecutive duplicate points */
   Temporal *tpoint4 = tpoint_grid(tpoint3, &grid);
   pfree(tpoint3);
-  if (! clip_geom)
+  if (! clip_geom || ! tpoint4)
     return tpoint4;
 
   /* Clip temporal point taking into account the buffer, keeping a point on
