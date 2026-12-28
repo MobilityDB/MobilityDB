@@ -645,6 +645,7 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
 - `fix/geography-restriction-dates` rewrites `5777307bcc`, rewrites `9bcd02758b` and rewrites `bfd696f3d3` (the owner, 2026-12-28: "as you recommend"); its state is #3287's.
 - `fix/planar-line-dates` rewrites `6e22d6c736`, rewrites `88bb092e9d` and rewrites `d781631cb3` (the owner, 2026-12-28: "as you recommend"); its state is #3287's.
 - `fix/space-line-dates` rewrites `6e22d6c736`, rewrites `88bb092e9d` and rewrites `d781631cb3` (the owner, 2026-12-28: "as you recommend"); its state is #3287's.
+- `feat/mvtgeom-syncdist` rewrites `9bed2dd9e3`, rewrites `a4628bfc7d`, rewrites `941963ce46` and rewrites `d781631cb3` (the owner, 2026-12-28: "approve both"); its state is #3975's.
 - **Open pull requests** on 2026-10-30: MobilityDB #2861 (these notes), #3287 (the exactness
   plan), #3259 (a step of that plan) and #3200 (the box of a temporal point cloud instant, by its
   author); #785, #777 and #677 touch none of these names or functions; MEOS-API has none.
