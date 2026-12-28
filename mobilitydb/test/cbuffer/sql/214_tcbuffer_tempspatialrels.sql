@@ -569,3 +569,18 @@ SELECT tTouches(tcbuffer '[Cbuffer(Point(19.4 9),0.1)@2001-01-01, Cbuffer(Point(
 SELECT eTouches(tcbuffer '[Cbuffer(Point(19.4 9),0.1)@2001-01-01, Cbuffer(Point(13.6 3.4),0.1)@2001-01-02]', geometry 'CurvePolygon(CircularString(14.6 7.6,12.1 11.4,12.9 9.7,11.4 10.3,14.6 7.6))');
 
 -------------------------------------------------------------------------------
+-- Only the bounds of a sequence are excluded, never the instants between them
+-------------------------------------------------------------------------------
+
+-- The disc is in the polygon throughout, and touches it at the second instant
+SELECT tIntersects(tcbuffer '(Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(1.5 1),0.5)@2001-01-02, Cbuffer(Point(1 1),0.5)@2001-01-03)', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+SELECT aIntersects(tcbuffer '(Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(1.5 1),0.5)@2001-01-02, Cbuffer(Point(1 1),0.5)@2001-01-03)', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+SELECT tDisjoint(tcbuffer '(Cbuffer(Point(-3 1),1)@2001-01-01, Cbuffer(Point(-1 1),1)@2001-01-02, Cbuffer(Point(-3 1),1)@2001-01-03)', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+SELECT tDwithin(tcbuffer '(Cbuffer(Point(-5 1),1)@2001-01-01, Cbuffer(Point(-2 1),1)@2001-01-02, Cbuffer(Point(-5 1),1)@2001-01-03)', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', 1);
+-- With step interpolation a disc holds up to the next instant excluded, and the
+-- last one holds at its instant
+SELECT tIntersects(tcbuffer 'Interp=Step;[Cbuffer(Point(1 1),1)@2001-01-01, Cbuffer(Point(9 1),1)@2001-01-02, Cbuffer(Point(1 1),1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+SELECT tDwithin(tcbuffer 'Interp=Step;(Cbuffer(Point(1 1),1)@2001-01-01, Cbuffer(Point(4 1),1)@2001-01-02, Cbuffer(Point(9 1),1)@2001-01-03, Cbuffer(Point(9 1),1)@2001-01-04)', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', 1);
+SELECT tTouches(tcbuffer 'Interp=Step;[Cbuffer(Point(-1 1),1)@2001-01-01, Cbuffer(Point(9 1),1)@2001-01-02, Cbuffer(Point(-1 1),1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+
+-------------------------------------------------------------------------------

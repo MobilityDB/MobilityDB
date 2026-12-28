@@ -940,7 +940,7 @@ tpointseq_clip_edges(const TSequence *seq, Edge **edges, int nedges,
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
     const POINT2D *b = tpointinst_point2d(inst2);
-    bool upper_inc = (i < seq->count - 1) ? false : seq->period.upper_inc;
+    bool upper_inc = (i < seq->count - 1) ? true : seq->period.upper_inc;
 
     /* Filter the edges to process by a R-tree, if any */
     if (use_index)
@@ -1028,6 +1028,7 @@ next_segment:
       pfree(intervarr);
     inst1 = inst2;
     a = b;
+    lower_inc = true;
   }
   return;
 }
@@ -2627,6 +2628,7 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
     }
     inst1 = inst2;
     a = b;
+    lower_inc = true;
   }
   pfree(exact_lo);
   pfree(exact_hi);
@@ -2966,6 +2968,79 @@ tpoint_linear_always_dwithin_geom(const Temporal *temp,
   bool result = tpoint_linear_always_dwithin_geom_ctx(temp, ctx, dist);
   geo_edge_ctx_free(ctx);
   return result ? 1 : 0;
+}
+
+/* Return 1 if some segment of a sequence meets the geometry, stopping at the
+ * first that does, 0 if none does (#motion_edges_ever_meets) */
+static int
+tpointseq_ever_inter_edges(const TSequence *seq, const GeoEdgeCtx *ctx,
+  const MotionEdges *me)
+{
+  int32_t srid = tspatial_srid((Temporal *) seq);
+  MeosArray *rrs = rtree_results;
+  const POINT2D *a = tpointinst_point2d(TSEQUENCE_INST_N(seq, 0));
+  int nsegs = Max(seq->count - 1, 1);
+  for (int i = 0; i < nsegs; i++)
+  {
+    const POINT2D *b = (seq->count == 1) ? a :
+      tpointinst_point2d(TSEQUENCE_INST_N(seq, i + 1));
+    const double c0[2] = {a->x, a->y}, c1[2] = {b->x, b->y};
+    const Edge *const *cand = NULL;
+    int ncand = 0;
+    if (ctx->rtree && ctx->cand_edges)
+      cand = (const Edge *const *) segm_cand_edges(ctx->rtree, rrs,
+        ctx->edge_ptrs, ctx->cand_edges, srid, c0, c1, 0.0, &ncand);
+    if (motion_edges_ever_meets(c0, c1, me, cand, ncand,
+          i > 0 || seq->period.lower_inc,
+          i < nsegs - 1 || seq->period.upper_inc))
+      return 1;
+    a = b;
+  }
+  return 0;
+}
+
+/**
+ * @brief Return 1 if a temporal geometric point with linear interpolation
+ * ever intersects a 2D geometry, 0 if not, or -1 where the geometry has no
+ * box or no edge
+ * @details The ever quantifier reads the value over continuous time: a point
+ * that crosses a line, or a polygon, between two microseconds meets it. The
+ * temporal Boolean of #tpoint_linear_inter_geom states whole microseconds,
+ * and holds no such contact. The walk stops at the first segment that meets
+ * the geometry
+ * @pre The arguments have the same SRID and are planar, and the geometry is
+ * 2D, not empty, and supported by the clip engine. This is verified by the
+ * caller
+ */
+int
+tpoint_linear_ever_inter_geom(const Temporal *temp, const GSERIALIZED *gs)
+{
+  assert(temp); assert(gs); assert(temp->temptype == T_TGEOMPOINT);
+  assert(MEOS_FLAGS_LINEAR_INTERP(temp->flags));
+  assert(temp->subtype != TINSTANT);
+  int apart = tpoint_geom_box_apart(temp, gs, 0.0);
+  if (apart)
+    return apart > 0 ? 0 : -1;
+  int nsegs = temporal_num_instants(temp) -
+    ((temp->subtype == TSEQUENCE) ? 1 : ((const TSequenceSet *) temp)->count);
+  GeoEdgeCtx *ctx = geo_edge_ctx_build(gs, nsegs > ALWAYS_DWITHIN_INDEX_SEGS);
+  if (! ctx)
+    return -1;
+  MotionEdges me;
+  motion_edges_init(&me, (const Edge *const *) ctx->edge_ptrs, ctx->nedges,
+    ctx->face, ctx->nfaces);
+  int result = 0;
+  if (temp->subtype == TSEQUENCE)
+    result = tpointseq_ever_inter_edges((const TSequence *) temp, ctx, &me);
+  else
+  {
+    const TSequenceSet *ss = (const TSequenceSet *) temp;
+    for (int i = 0; i < ss->count && ! result; i++)
+      result = tpointseq_ever_inter_edges(TSEQUENCESET_SEQ_N(ss, i), ctx,
+        &me);
+  }
+  geo_edge_ctx_free(ctx);
+  return result;
 }
 
 /*****************************************************************************

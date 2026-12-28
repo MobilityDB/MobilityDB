@@ -2363,27 +2363,6 @@ lw_distance_fraction(const LWGEOM *geom1, const LWGEOM *geom2, int mode,
  *****************************************************************************/
 
 /**
- * @brief Set the coordinates of a point, as #datum_pt_distance2d and
- * #datum_pt_distance3d read them
- * @param[in] point Point
- * @param[in] ndims Number of coordinates, 2 or 3
- * @param[out] c Coordinates
- */
-void
-point_coords_get(Datum point, int ndims, double *c)
-{
-  if (ndims == 3)
-  {
-    const POINT3DZ *p = DATUM_POINT3DZ_P(point);
-    c[0] = p->x; c[1] = p->y; c[2] = p->z;
-    return;
-  }
-  const POINT2D *p = DATUM_POINT2D_P(point);
-  c[0] = p->x; c[1] = p->y;
-  return;
-}
-
-/**
  * @brief Return whether a temporal geography point segment and a point are at
  * a minimum distance
  * @details Return 1 if they are at a minimum distance at the output timestamp,
@@ -4422,8 +4401,8 @@ nad_tgeo_stbox(const Temporal *temp, const STBox *bbox, bool spheroid)
 /**
  * @brief Return true if the nearest approach and the ever and always dwithin
  * of two temporal values are answered over continuous time by
- * #point_motion_nad_exact and #point_motion_dwithin_exact: planar 2D temporal
- * geometry points with linear interpolation
+ * #point_motion_nad_exact and #point_motion_dwithin_exact: temporal geometry
+ * points with linear interpolation, both in 2D or both in 3D
  */
 bool
 tpoint_motion_exact_applies(const Temporal *temp1, const Temporal *temp2)
@@ -4431,35 +4410,35 @@ tpoint_motion_exact_applies(const Temporal *temp1, const Temporal *temp2)
   return temp1->temptype == T_TGEOMPOINT && temp2->temptype == T_TGEOMPOINT &&
     MEOS_FLAGS_LINEAR_INTERP(temp1->flags) &&
     MEOS_FLAGS_LINEAR_INTERP(temp2->flags) &&
-    ! MEOS_FLAGS_GET_Z(temp1->flags) && ! MEOS_FLAGS_GET_Z(temp2->flags);
+    MEOS_FLAGS_GET_Z(temp1->flags) == MEOS_FLAGS_GET_Z(temp2->flags);
 }
 
 /**
  * @brief Set the segment of a temporal point sequence that starts at its
  * instant @p k: its two points and their timestamps, a sequence of one
- * instant read as a point at rest over one microsecond
+ * instant read as a point at rest over one microsecond, and return the number
+ * of coordinates of its points
  */
-static void
+static int
 tpoint_motion_segment(const TSequence *seq, int k, double *p0, double *p1,
   int64 *s0, int64 *s1)
 {
   const TInstant *i0 = TSEQUENCE_INST_N(seq, k);
-  const POINT2D *a = tpointinst_point2d(i0);
-  p0[0] = a->x; p0[1] = a->y;
+  int ndims = MEOS_FLAGS_GET_Z(seq->flags) ? 3 : 2;
+  point_coords_get(PointerGetDatum(&i0->value), ndims, p0);
   *s0 = i0->t;
   if (k + 1 < seq->count)
   {
     const TInstant *i1 = TSEQUENCE_INST_N(seq, k + 1);
-    const POINT2D *b = tpointinst_point2d(i1);
-    p1[0] = b->x; p1[1] = b->y;
+    point_coords_get(PointerGetDatum(&i1->value), ndims, p1);
     *s1 = i1->t;
   }
   else
   {
-    p1[0] = p0[0]; p1[1] = p0[1];
+    point_coords_get(PointerGetDatum(&i0->value), ndims, p1);
     *s1 = *s0 + 1;
   }
-  return;
+  return ndims;
 }
 
 /**
@@ -4608,14 +4587,14 @@ tpoint_motion_nad_interval(const TSequence *seq1, int k1,
   void *state)
 {
   MotionState *ms = (MotionState *) state;
-  double p0[2], p1[2], q0[2], q1[2];
+  double p0[3], p1[3], q0[3], q1[3];
   int64 s0, s1, r0, r1;
-  tpoint_motion_segment(seq1, k1, p0, p1, &s0, &s1);
+  int ndims = tpoint_motion_segment(seq1, k1, p0, p1, &s0, &s1);
   tpoint_motion_segment(seq2, k2, q0, q1, &r0, &r1);
   if (ms->query == MOTION_NAD_APPROX)
   {
     double v = point_motion_nad_approx(p0, p1, s0, s1, q0, q1, r0, r1, lower,
-      upper);
+      upper, ndims);
     if (v < ms->best)
       ms->best = v;
     return false;
@@ -4626,10 +4605,10 @@ tpoint_motion_nad_interval(const TSequence *seq1, int k1,
    * the order */
   double bound = (ms->best < ms->d) ? ms->best : ms->d;
   if (bound < DBL_MAX && point_motion_nad_exceeds(p0, p1, s0, s1, q0, q1,
-        r0, r1, lower, upper, bound))
+        r0, r1, lower, upper, ndims, bound))
     return false;
   double v = point_motion_nad_exact(p0, p1, s0, s1, q0, q1, r0, r1, lower,
-    upper);
+    upper, ndims);
   if (v < ms->best)
     ms->best = v;
   return false;
@@ -4650,13 +4629,13 @@ tpoint_motion_dwithin_interval(const TSequence *seq1, int k1,
   void *state)
 {
   const MotionState *ms = (const MotionState *) state;
-  double p0[2], p1[2], q0[2], q1[2];
+  double p0[3], p1[3], q0[3], q1[3];
   int64 s0, s1, r0, r1;
-  tpoint_motion_segment(seq1, k1, p0, p1, &s0, &s1);
+  int ndims = tpoint_motion_segment(seq1, k1, p0, p1, &s0, &s1);
   tpoint_motion_segment(seq2, k2, q0, q1, &r0, &r1);
   /* Ever within here, or not always within here: decided */
   int within = point_motion_dwithin_exact(p0, p1, s0, s1, q0, q1, r0, r1,
-    lower, upper, ms->d, ms->query == MOTION_EVER);
+    lower, upper, ndims, ms->d, ms->query == MOTION_EVER);
   if (within > 1)
     return tpoint_motion_end_held(seq1, seq2, lower, upper, within == 2);
   return within == (ms->query == MOTION_EVER);
@@ -4780,7 +4759,7 @@ nad_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
     return result;
   }
 
-  /* Two planar linearly moving points: the nearest approach over continuous
+  /* Two linearly moving geometry points: the nearest approach over continuous
    * time, the double nearest its exact value */
   if (tpoint_motion_exact_applies(temp1, temp2))
     return nad_tpoint_tpoint_exact(temp1, temp2);
