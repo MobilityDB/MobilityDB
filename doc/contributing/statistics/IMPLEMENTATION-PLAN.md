@@ -15,6 +15,9 @@ PostgreSQL stores and the estimates its planner reads are the same before and af
 regression suites holding estimates state, and a defect found on the way is its own pull request,
 before the move, so that a move never changes an answer.
 
+**TAKEN.** The session "PR 4022 statistics plan" takes the tasks ST3 to ST14 since 2026-12-28, in
+order, one pull request at a time.
+
 **THE NAMES.** Each MEOS function takes its name as its siblings do: the operand type first, then
 the role, as `span_union_transfn` and `set_extent_transfn` are named. The names, the opaque types,
 the bytes and the SQL access are the rulings of [the index](00-INDEX.md#the-rulings).
@@ -28,35 +31,35 @@ the bytes and the SQL access are the rulings of [the index](00-INDEX.md#the-ruli
 
 ## Part II: spans and sets
 
-| Task | Content |
-|---|---|
-| ST3 | The statistics of spans in MEOS: the structure (bound histogram, length histogram, empty fraction), its builder from an array of spans (the histograms `span_compute_stats_generic` builds), and its bytes. `Span_analyze` samples, calls the builder and writes the same slots of `pg_statistic` |
-| ST4 | The selectivity of the span operators in MEOS: the estimators of `span_sel_hist1` and the functions it calls (`span_sel_scalar`, `span_sel_overlaps`, `span_sel_contains`, `span_sel_contained`, the bound and length searches), over the statistics of ST3 and a constant span. `span_sel` reads the slots and calls them |
-| ST5 | The join selectivity of the span operators in MEOS (`span_joinsel_scalar`, `span_joinsel_oper` and their callers) |
+| Task | Content | Pull request or branch |
+|---|---|---|
+| ST3 | The statistics of spans in MEOS: the structure (bound histogram, length histogram, empty fraction), its builder from an array of spans (the histograms `span_compute_stats_generic` builds), and its bytes. `Span_analyze` samples, calls the builder and writes the same slots of `pg_statistic` | TAKEN: session "PR 4022 statistics plan", branch `meos/span-stats` |
+| ST4 | The selectivity of the span operators in MEOS: the estimators of `span_sel_hist1` and the functions it calls (`span_sel_scalar`, `span_sel_overlaps`, `span_sel_contains`, `span_sel_contained`, the bound and length searches), over the statistics of ST3 and a constant span. `span_sel` reads the slots and calls them | queued, session "PR 4022 statistics plan" |
+| ST5 | The join selectivity of the span operators in MEOS (`span_joinsel_scalar`, `span_joinsel_oper` and their callers) | queued, session "PR 4022 statistics plan" |
 
 ## Part III: temporal values
 
-| Task | Content |
-|---|---|
-| ST6 | The statistics of temporal values in MEOS: the time dimension, and the value dimension of temporal numbers, as statistics of spans (ST3); `Temporal_analyze` calls the builders |
-| ST7 | The selectivity and join selectivity of the temporal and temporal number operators in MEOS (`temporal_oper_sel`, `temporal_oper_sel_family`, `sel_dim_product`, `tnumber_joinsel_components` and the default estimates) |
+| Task | Content | Pull request or branch |
+|---|---|---|
+| ST6 | The statistics of temporal values in MEOS: the time dimension, and the value dimension of temporal numbers, as statistics of spans (ST3); `Temporal_analyze` calls the builders | queued, session "PR 4022 statistics plan" |
+| ST7 | The selectivity and join selectivity of the temporal and temporal number operators in MEOS (`temporal_oper_sel`, `temporal_oper_sel_family`, `sel_dim_product`, `tnumber_joinsel_components` and the default estimates) | queued, session "PR 4022 statistics plan" |
 
 ## Part IV: spatial values
 
-| Task | Content |
-|---|---|
-| ST8 | The multidimensional histogram in MEOS (`meos/src/geo/`): the boxes of `tspatial_analyze.c` (`nd_box_*`, `nd_stats_value_index`, `nd_box_array_distribution`), keeping the attribution of PostGIS's `gserialized_estimate.c`; `Tspatial_analyze`, `Spatialset_analyze` and the geometry sets call the builder |
-| ST9 | The selectivity and join selectivity of the spatial and spatiotemporal operators in MEOS (the ratios and positions of `tspatial_selfuncs.c`, `tspatial_joinsel_components`) |
+| Task | Content | Pull request or branch |
+|---|---|---|
+| ST8 | The multidimensional histogram in MEOS (`meos/src/geo/`): the boxes of `tspatial_analyze.c` (`nd_box_*`, `nd_stats_value_index`, `nd_box_array_distribution`), keeping the attribution of PostGIS's `gserialized_estimate.c`; `Tspatial_analyze`, `Spatialset_analyze` and the geometry sets call the builder | queued, session "PR 4022 statistics plan" |
+| ST9 | The selectivity and join selectivity of the spatial and spatiotemporal operators in MEOS (the ratios and positions of `tspatial_selfuncs.c`, `tspatial_joinsel_components`) | queued, session "PR 4022 statistics plan" |
 
 ## Part V: the hosts
 
-| Task | Content |
-|---|---|
-| ST10 | The MEOS catalog classifies the builders, estimators and bytes, and the generators carry them into every binding |
-| ST11 | MobilityDuck: the cardinality callback of its table function `occurrences` calls the estimate of ST2 |
-| ST12 | MobilitySpark: a data source reporting the row count and statistics of a spatiotemporal column computed by MEOS |
-| ST13 | SQL access (ruling 4): the aggregates, accessors and estimators of each family in MobilityDB, as the bindings have them; the regression test of ST1 reads its estimates through them. The aggregates keep the bare name (`spanStats`, with `spanStatsTransition` and `spanStatsFinal`), since no function holds it; a function of that name makes DuckDB, Spark and Flink take `spanStatsAgg` by `@altsqlfn` on the transition wrapper, as the aggregates `tMin` and `merge` do |
-| ST14 | The documentation: the developer notes of the statistics, and a section of the manual on the estimates the planner reads |
+| Task | Content | Pull request or branch |
+|---|---|---|
+| ST10 | The MEOS catalog classifies the builders, estimators and bytes, and the generators carry them into every binding | queued, session "PR 4022 statistics plan" |
+| ST11 | MobilityDuck: the cardinality callback of its table function `occurrences` calls the estimate of ST2 | queued, session "PR 4022 statistics plan" |
+| ST12 | MobilitySpark: a data source reporting the row count and statistics of a spatiotemporal column computed by MEOS | queued, session "PR 4022 statistics plan" |
+| ST13 | SQL access (ruling 4): the aggregates, accessors and estimators of each family in MobilityDB, as the bindings have them; the regression test of ST1 reads its estimates through them. The aggregates keep the bare name (`spanStats`, with `spanStatsTransition` and `spanStatsFinal`), since no function holds it; a function of that name makes DuckDB, Spark and Flink take `spanStatsAgg` by `@altsqlfn` on the transition wrapper, as the aggregates `tMin` and `merge` do | queued, session "PR 4022 statistics plan" |
+| ST14 | The documentation: the developer notes of the statistics, and a section of the manual on the estimates the planner reads | queued, session "PR 4022 statistics plan" |
 
 ## Receipts
 
