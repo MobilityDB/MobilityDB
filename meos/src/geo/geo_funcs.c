@@ -992,18 +992,28 @@ geom_extract_edges_iter(const LWGEOM *geom, MeosArray *edges)
 }
 
 /**
- * @brief Return the edges of a geometry in a dynamic array 
+ * @brief Add the edges of a geometry to a dynamic array
  */
-MeosArray *
-geom_extract_edges(const LWGEOM *geom)
+void
+geom_add_edges(const LWGEOM *geom, MeosArray *edges)
 {
-  MeosArray *edges = meos_array_create(sizeof(Edge));
   /* A geometry yields at most one edge per vertex, so the room for all of
    * them is taken once rather than doubled ring after ring, each doubling
    * copying every edge read before (#edge_array_reserve) */
   if (geom && ! lwgeom_is_empty(geom))
     edge_array_reserve(edges, lwgeom_count_vertices(geom));
   geom_extract_edges_iter(geom, edges);
+  return;
+}
+
+/**
+ * @brief Return the edges of a geometry in a dynamic array
+ */
+MeosArray *
+geom_extract_edges(const LWGEOM *geom)
+{
+  MeosArray *edges = meos_array_create(sizeof(Edge));
+  geom_add_edges(geom, edges);
   return edges;
 }
 
@@ -26571,7 +26581,6 @@ static POINT2D *relate_linear_boundary_points(Edge **edges, int nedges,
 static int relate_edges_candidates(const RelateEdges *re, double xmin,
   double xmax, double ymin, double ymax, MeosArray *candidates);
 static MeosArray *relate_extract_edges(const LWGEOM *geom);
-static bool relate_reads_union(const LWGEOM *geom);
 static MeosArray *relate_union_edges(const LWGEOM *geom, MeosArray *all);
 static bool relate_area_boundary_edge(const Edge *e);
 static void relate_add_parameter(double t, double *params, int *nparams,
@@ -32773,7 +32782,7 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
  * multipolygon -- and that edge lies in the interior of what they cover
  * together, so reading the members' own edges reports it as boundary
  */
-static bool
+bool
 relate_reads_union(const LWGEOM *geom)
 {
   switch (geom->type)

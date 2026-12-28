@@ -195,44 +195,45 @@ dist_minfun(double A, double B, double C, double R0, double DR, double lo,
 /**
  * @brief Add to the arrays in the last arguments the edges of a geometry and
  * the face each one bounds
- * @details A member of a collection, a triangle of a TIN and a face of a
- * polyhedral surface is a face of its own, since two of them may overlap in
- * the plane. The parts of a multipolygon or a multisurface do not overlap, so
- * together they are one face. An edge bounding no region is of no face, -1
+ * @details A member of a collection, a multipolygon or a multisurface, a
+ * triangle of a TIN and a face of a polyhedral surface is a face of its own
+ * (#relate_reads_union), since two of them may overlap in the plane. An edge
+ * bounding no region is of no face, -1
  */
 void
 dist_geom_collect(const LWGEOM *lw, MeosArray *edges, MeosArray *faces,
   int *nfaces)
 {
+  if (relate_reads_union(lw))
+  {
+    const LWCOLLECTION *c = (const LWCOLLECTION *) lw;
+    /* The room for the edges of every member is taken once */
+    uint32_t npoints = lwgeom_count_vertices(lw);
+    edge_array_reserve(edges, npoints);
+    edge_array_reserve(faces, npoints);
+    for (uint32_t i = 0; i < c->ngeoms; i++)
+      dist_geom_collect(c->geoms[i], edges, faces, nfaces);
+    return;
+  }
   switch (lw->type)
   {
-    case TINTYPE:
-    case POLYHEDRALSURFACETYPE:
-    case COLLECTIONTYPE:
-    {
-      const LWCOLLECTION *c = (const LWCOLLECTION *) lw;
-      for (uint32_t i = 0; i < c->ngeoms; i++)
-        dist_geom_collect(c->geoms[i], edges, faces, nfaces);
-      return;
-    }
     case POINTTYPE:
     case MULTIPOINTTYPE:
     case LINETYPE:
     case MULTILINETYPE:
     case POLYGONTYPE:
-    case MULTIPOLYGONTYPE:
     case TRIANGLETYPE:
     case CIRCSTRINGTYPE:
     case COMPOUNDTYPE:
     case CURVEPOLYTYPE:
     case MULTICURVETYPE:
-    case MULTISURFACETYPE:
     {
-      MeosArray *part = geom_extract_edges(lw);
+      size_t k = edges->count;
+      geom_add_edges(lw, edges);
       int face = -1;
-      for (int k = 0; k < (int) part->count; k++)
+      for (; k < edges->count; k++)
       {
-        Edge *e = (Edge *) meos_array_get(part, k);
+        const Edge *e = (const Edge *) edges->elems + k;
         int f = -1;
         if (e->etype == EDGE_POLYSEG || e->etype == EDGE_POLYARC)
         {
@@ -240,15 +241,11 @@ dist_geom_collect(const LWGEOM *lw, MeosArray *edges, MeosArray *faces,
             face = (*nfaces)++;
           f = face;
         }
-        meos_array_add_intl(edges, e);
         meos_array_add_intl(faces, &f);
       }
-      /* The records of the fields a plain segment does not hold move with
-       * the edges, which @p edges owns from here */
-      meos_array_destroy(part);
       return;
     }
-    /* Every type liblwgeom numbers has an arm above, so this one is reached
+    /* Every type liblwgeom numbers is answered above, so this one is reached
      * only by a type added after this code, which is reported as
      * #geom_meos_coverage reports it */
     default:
@@ -265,9 +262,9 @@ dist_geom_collect(const LWGEOM *lw, MeosArray *edges, MeosArray *faces,
  * straight segments, circular arcs and points. The caller builds the index it
  * reads them through, the Morton buckets of the nearest-approach kernels
  * (#dist_geom_build) or the R-tree of the relationship kernels. A geometry
- * whose surfaces may overlap in the plane, a collection, a TIN or a polyhedral
- * surface, also gets the face each region edge bounds (#dist_geom_collect), so
- * that #dist_geom_point_inside reads a point covered by two faces as inside
+ * whose surfaces may overlap in the plane (#relate_reads_union) also gets
+ * the face each region edge bounds (#dist_geom_collect), so that
+ * #dist_geom_point_inside reads a point covered by two faces as inside
  * @return False when the engine does not decompose the geometry or the
  * geometry has no edge, so the caller falls back to the exact path
  */
@@ -284,8 +281,7 @@ dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g)
   }
   MeosArray *edges, *faces = NULL;
   int nfaces = 0;
-  if (lw->type == TINTYPE || lw->type == POLYHEDRALSURFACETYPE ||
-      lw->type == COLLECTIONTYPE)
+  if (relate_reads_union(lw))
   {
     edges = meos_array_create(sizeof(Edge));
     faces = meos_array_create(sizeof(int));
@@ -3440,6 +3436,24 @@ dist_geom_build(const GSERIALIZED *gs, DistGeom *g)
   g->edges = NULL;
   g->segs = sorted;
   return true;
+}
+
+/**
+ * @brief Read the region edges of a geometry decomposition as those of one
+ * face, for surfaces no two of which share a point inside both: the parity of
+ * the edges a ray crosses then tells the inside of all of them
+ */
+void
+dist_geom_one_face(DistGeom *g)
+{
+  if (! g->face)
+    return;
+  pfree(g->face); pfree(g->state); pfree(g->touched);
+  g->face = NULL;
+  g->state = NULL;
+  g->touched = NULL;
+  g->nfaces = 0;
+  return;
 }
 
 /**

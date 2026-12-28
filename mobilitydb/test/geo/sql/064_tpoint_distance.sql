@@ -969,6 +969,8 @@ SELECT round(geometry 'PolyhedralSurface Z(((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1)))' |
 
 -- A point that stays in the part two members of a collection share
 SELECT maxValue(tgeompoint '[Point(1.5 1.5)@2001-01-01, Point(1.6 1.6)@2001-01-02]' <-> geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))');
+-- The same on the two polygons stated as a multipolygon
+SELECT maxValue(tgeompoint '[Point(1.5 1.5)@2001-01-01, Point(1.6 1.6)@2001-01-02]' <-> geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 1,3 1,3 3,1 3,1 1)))');
 SELECT maxValue(tgeompoint '[Point(1 0)@2001-01-01, Point(1.5 0)@2001-01-02]' <-> geometry 'GeometryCollection(CurvePolygon(CircularString(2 0,0 2,-2 0,0 -2,2 0)),CurvePolygon(CircularString(3 0,1 2,-1 0,1 -2,3 0)))');
 
 -------------------------------------------------------------------------------
