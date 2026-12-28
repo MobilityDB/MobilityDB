@@ -7269,6 +7269,10 @@ static bool
 point_segm_within_approx(const double *c, double R, double x1, double y1,
   double x2, double y2)
 {
+  /* No point is nearer than 0, nor than the negative R a distance below the
+   * error of a computed point leaves (#always_within_cover) */
+  if (! (R > 0.0))
+    return false;
   double R2 = R * R * (1.0 - 0x1p-44) - 0x1p-1070;
   if (! isfinite(R2) || ! (R2 > 0.0))
     return false;
@@ -16913,13 +16917,14 @@ always_within_cover(const double *c0, const double *c1, const MotionEdges *me,
  * @param[in] cand,ncand Candidate edges of the segment, holding every edge of
  * @p me whose box meets the box of #motion_edges_reach_box, or NULL to read
  * all the edges
- * @param[in] d Distance, finite and positive
+ * @param[in] d Distance, finite and not negative; at 0 the disc is the point
+ * itself, which is within throughout where it stays on the geometry
  */
 int
 motion_edges_always_within(const double *c0, const double *c1,
   const MotionEdges *me, const Edge *const *cand, int ncand, double d)
 {
-  assert(d > 0.0);
+  assert(d >= 0.0);
   double box[4];
   bool region = motion_edges_walk_init(c0, c1, d, d, me, 0.0, &cand,
     &ncand, box);
