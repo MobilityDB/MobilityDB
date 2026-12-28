@@ -8,7 +8,7 @@
 
 # Bins and tiles of months and years: implementation plan
 
-[The index](00-INDEX.md)
+[The index](00-INDEX.md) · [The specification](SPECIFICATION.md)
 
 Every function binning or tiling time takes a width of months or years, as TimescaleDB's
 `time_bucket` does, computed in MEOS and reached by every host through the bindings generated from
@@ -17,32 +17,21 @@ and in cost.
 
 ## The method
 
-**Two kinds of width.** A width is either *fixed*: days and smaller units, a number of microseconds;
-or *calendar*: months only, `n` months, a year being 12 (an `Interval` stores `'1 year'` as
-`month = 12`). A width holding both months and days or microseconds (`'1 month 2 days'`) is refused,
-as TimescaleDB refuses it: it has no partition of the time line that both parts agree on.
+[The specification](SPECIFICATION.md) states the three kinds of width, the origin, the zone, the bin
+of an instant and the signatures. The implementation follows from it.
 
-**A calendar bin is numbered, never accumulated.** For an instant `t`, an origin `o`, a width of `n`
-months and a time zone `z`:
+**One numbering for months and days.** One function numbers the bin of an instant, and one gives the
+bound of a number, for a width of months and for a width of days in a named zone. Dates take the same
+months without a zone. The bounds add months and days with `timestamptz_pl_interval_internal` of the
+vendored PostgreSQL code.
 
-1. read `t` and `o` as calendar fields in `z` (`timestamp2tm` of the vendored PostgreSQL code);
-2. `m = 12 (year_t - year_o) + (month_t - month_o)`, minus 1 when `t` lies before `o + m months`
-   (the day and time of `t` within its month precede those of `o`);
-3. the bin number is `k = floor(m / n)`; the bin is `[o + kn months, o + (k + 1)n months)`, each
-   bound added to `o` itself in `z` (`timestamptz_pl_interval_internal`).
+**The elapsed path is not touched.** An elapsed width, and a width of days in UTC, reaches
+`timestamptz_bin_start` and its division alone; the calendar is a second branch.
 
-Every bound is computed from the origin, so an origin on the 31st, clamped to the 28th in February,
-returns to the 31st in March rather than drifting; the bounds are strictly increasing, so the bins
-partition the time line. Integer arithmetic throughout: no rounding, no tolerance. A date has no time
-zone, and its month bins need none.
-
-**Counts and streams carry the bin number.** The number of bins of a span is
-`k(upper) - k(lower) + 1`, from the same numbering. A streaming state (`TboxGridState`,
-`STboxGridState`) holds the width's kind, the months of a calendar width beside `tunits` of a fixed
-one, and the current bin number, and recomputes each bound from the origin.
-
-**The fixed path is not touched.** The calendar arithmetic is a second branch taken when the width
-holds months; a fixed width reaches `timestamptz_bin_start` and its division alone.
+**Counts and streams carry the bin number.** A streaming state (`TboxGridState`, `STboxGridState`)
+holds the kind of the width, its number of months or days beside the `tunits` of an elapsed one, and
+the current bin number, and computes each bound from the origin. The empty bin of a day the zone skips
+is neither counted nor returned.
 
 ## The decisions (settled by the owner)
 
@@ -55,43 +44,60 @@ added, and the generated bindings carry the literal from the catalog as they car
 manual states the default by the width.
 
 **D2. The calendar is UTC unless a time zone is given.** The origin MEOS chooses is midnight UTC, and
-every function binning time takes an optional `timezone text` argument in which the origin and the
-calendar are read, as TimescaleDB's. A bin depends on no state of the host (the `TimeZone` setting of
-PostgreSQL, the zone of `meos_initialize_timezone`, a thread's cache), so one value binned in
-PostgreSQL, DuckDB, Spark or Python lands in one bin. A day or week bin of the default origin queried
-outside UTC starts at UTC midnight (16:00 PST in `America/Los_Angeles`), which the 1.4 migration
-notes state; a query wanting local midnight names its zone.
+every function binning time takes an optional time zone argument in which the origin and the
+calendar are read, as TimescaleDB's. The argument is `zone text DEFAULT 'UTC'`, named as the one of
+`origins(dateset, zone text)`; its literal default keeps one signature per function and `STRICT`. A
+bin depends on no state of the host (the `TimeZone` setting of PostgreSQL, the zone of
+`meos_initialize_timezone`, a thread's cache), so one value binned in PostgreSQL, DuckDB, Spark or
+Python lands in one bin. A day or week bin of the default origin queried outside UTC starts at UTC
+midnight (16:00 PST in `America/Los_Angeles`), which the 1.4 migration notes state; a query wanting
+local midnight names its zone.
 
 **D3. Years and centuries are calendar widths** of 12 and 1200 months, with no path of their own. A
 width mixing months with days or smaller units is refused.
 
+**D4. In a named zone a width of days counts the days of the calendar, and a width holding a time
+counts elapsed time.** A day lasts 23 or 25 hours when the clock changes, so bins of 24 hours counted
+from a local midnight of winter start at 01:00 all summer, and a query naming its zone to get local
+midnight (D2) would not get it. PostgreSQL has both readings: `date_bin`, which takes no zone, counts
+24 hours; `date_trunc` with a zone, and the addition of `'1 day'`, follow the calendar. The zone
+argument selects the second, as it does in TimescaleDB. A query wanting 24 elapsed hours writes
+`'24 hours'`. The alternative, `'1 day'` as 24 hours in every zone, keeps one division for every width
+under a month and loses local midnight.
+
+**D5. The zone is the last input argument.** In SQL it follows `borderInc`, `bitmatrix` and `interp`,
+so that a call by position keeps its meaning; in C it is a `const text *zone` before the arguments the
+function writes. The functions of dates take none.
+
 ## The tasks
 
-Parked: the tasks start once every binding is generated from the catalog (the generation plan,
-#3928), so that M6 reaches MobilityDuck and PyMEOS by regeneration alone. Each task is one pull
-request, in this order; each states its tests and its receipts.
+M1 to M6 are TAKEN: "PR 4118 plan" on P-ULB-PF59GXL3, branch `feat/month-bins`. The bindings M6
+reaches are generated from the catalog: the binding census reads 0 hand-written lines on MobilityDuck
+main `c0cc9bd3` and PyMEOS main `9b5c46e0`. The tasks are the commits of one pull request, in this
+order, so that no master bins by months in one function and refuses them in another; each commit
+states its tests and its receipts. M1 to M5 change the C signatures (D5) and their SQL wrappers pass
+UTC; M6 gives the wrappers the argument.
 
 | Task | Scope | Proof |
 |---|---|---|
-| M1 | MEOS: the kind of a width (refusal of mixed widths in place of `ensure_not_month_duration` for bins), the calendar bin of a timestamp and of a date, `timestamptz_get_bin`, `date_get_bin`, the default origin of a width (D1) | unit tests over every month length, leap years, origins on the 29th to 31st, negative bin numbers before the origin, DST changes in a named zone; the oracle below |
-| M2 | MEOS: the bins of spans and span sets (`span_num_bins`, `span_bins`, `spanset_bins`) | the counts against the oracle's numbering |
+| M1 (written, `feat/month-bins`) | MEOS: the kind of a width (refusal of mixed widths in place of `ensure_not_month_duration` for bins), the calendar bin of a timestamp (months, and days in a named zone) and of a date (months), `timestamptz_get_bin`, `tstzspan_get_bin`, `date_get_bin`, `datespan_get_bin`, the default origin of a width (D1) | unit tests over every month length, leap years, origins on the 29th to 31st, negative bin numbers before the origin, clock changes and a skipped day in a named zone; the oracle below |
+| M2 (written, one commit with M1) | MEOS: the bins of spans and span sets (`span_bins`, `spanset_bins` and their typed functions) | the lists against the oracle's |
 | M3 | MEOS: the time bins and splits of temporal values and the time and value-time tiles of `TBox` (`TboxGridState`) | each piece of a split bounded by its bin, the union of the pieces the value |
 | M4 | MEOS: the space-time tiles, splits and boxes (`STboxGridState`) | as M3 |
 | M5 | MEOS: `tsample` and `tprecision` | a monthly `tprecision` against the oracle's bins |
-| M6 | SQL: the defaults (D1), the `timezone` argument (D2), the manual (English and Spanish); the MEOS-API catalog regenerated, then MobilityDuck and PyMEOS | the regression tests of the `025` family in two time zones |
+| M6 | SQL: the defaults (D1), the `zone` argument (D2), the manual (English and Spanish), the migration notes; the MEOS-API catalog regenerated, then MobilityDuck and PyMEOS | the regression tests of the `025` family in two time zones |
 
 **The oracle.** Python's `datetime` with `zoneinfo`, the calendar arithmetic written independently of
-MEOS: for every row, the bin's bounds are `o + kn` and `o + (k+1)n` months computed by year and month
-fields, and `t` must lie in it. For `n = 1` and origin 2000-01-01, PostgreSQL's
-`date_trunc('month', t, z)` is a second, independent oracle. A refuting set accompanies it: an answer
-moved by one month, by one microsecond at a bound, and one computed in UTC where the zone is named,
-each of which the oracle must reject.
+MEOS: the bounds of a grid are listed from the origin, and the bin of `t` is the last one starting at
+or before `t`. The rule of the specification gives that bin on all of 108000 instants, over six zones,
+three origins and widths of 1 and 7 days and 1 and 3 months, the days skipped by `Pacific/Kwajalein`
+and `Pacific/Apia` among them. For `n = 1` and the default origin, PostgreSQL's
+`date_trunc('month', t, z)` and `date_trunc('day', t, z)` are a second, independent oracle. A refuting
+set accompanies it, each answer of which the oracle must reject: one moved by a bin, one by a
+microsecond at a bound, one computed in UTC where the zone is named, one comparing local times in
+step 3 of the rule, and one stepping back once where the bin before is empty.
 
 **The speed.** The fixed path is measured before and after M1 to M4 on the tiling functions of the
 `025` family (callgrind instructions, fixed widths): it stays where it is. The calendar path is
-recorded for information: two calendar decompositions per instant against one division.
-
-## Not in scope
-
-The shifts and scales of time and the window aggregates (which already accept months), and the
-durations that are not bins: `segmentMinDuration`, `segmentMaxDuration`, `minTimeDeltaSimplify`.
+recorded for information: calendar decompositions of the instant and of the bounds against one
+division.

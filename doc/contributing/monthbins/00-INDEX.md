@@ -8,7 +8,7 @@
 
 # Bins and tiles of months and years
 
-[The implementation plan](IMPLEMENTATION-PLAN.md)
+[The specification](SPECIFICATION.md) · [The implementation plan](IMPLEMENTATION-PLAN.md)
 
 A bin of a time width is a half-open span `[start, next start)`, and the bins of one width and one
 origin partition the time line. MEOS computes them for widths of a fixed number of microseconds
@@ -66,9 +66,13 @@ less; for days and weeks it does, and for months it decides which month an insta
 the shifts and scales of time (`shiftTime`, `scaleTime`), the window aggregates (which already take
 months), and the durations that are not bins (`segmentMinDuration`, `minTimeDeltaSimplify`).
 
-**The date origin.** Branch `fix/date-bins-origin` brings the default origin of `bins(datespan)` and
-`bins(datespanset)` from Saturday 2000-01-01 to Monday 2000-01-03, as every other time bin; this
-plan builds on it.
+**The date origin.** `bins(datespan)`, `bins(datespanset)` and `getBin(date)` default to Monday
+2000-01-03, as every other time bin (MobilityDB #4120).
+
+**A time zone is an argument of MEOS already.** `origins(dateset, zone text)` and
+`origins(dateset, zone text, interval)` read a local time in a named zone, in C as
+`const text *zone` (`dateset_origins_interval`), and `add_timestamptz_interval_at_zone` of `pgtypes`
+adds months on the calendar of a named zone. The bins name their argument as they do.
 
 [tb]: https://docs.timescale.com/api/latest/hyperfunctions/time_bucket
 [ab]: https://docs.timescale.com/use-timescale/latest/time-buckets/about-time-buckets
