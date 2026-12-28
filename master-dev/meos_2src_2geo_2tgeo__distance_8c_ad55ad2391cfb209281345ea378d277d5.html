@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: point_coords_get</title>
+<title>MobilityDB: tpoint_motion_segment</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -191,7 +191,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a469ca434145eb50a774200044775c1ef.html#a469ca434145eb50a774200044775c1ef">nai_value_of</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a08fc11172d5e3fd41f1558f0168f197a.html#a08fc11172d5e3fd41f1558f0168f197a">point2d_min_dist</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_ace62ed9b723bbdd8919af1458ffd011f.html#ace62ed9b723bbdd8919af1458ffd011f">point3d_min_dist</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a9b3baf24ab3b32d4fe46fa63eab18565.html#a9b3baf24ab3b32d4fe46fa63eab18565">point_coords_get</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_ae238645cad4bf82c4f8bc0f9f815c638.html#ae238645cad4bf82c4f8bc0f9f815c638">point_segment_bounds_xy</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a9fe24c36f36cc63b22e0aa2cfa0850f0.html#a9fe24c36f36cc63b22e0aa2cfa0850f0">segbox_cmp_minx</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__dist_ga89d9a52ab1acf9bf8889b4c998d541da.html#ga89d9a52ab1acf9bf8889b4c998d541da">shortestline_tgeo_geo</a></td></tr>
@@ -213,7 +212,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a2861ddbc4a9bc8de6d0573f4f0f939b2.html#a2861ddbc4a9bc8de6d0573f4f0f939b2">tpoint_motion_end_held</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a78341417fd82f0c452290fcaa75a9b7e.html#a78341417fd82f0c452290fcaa75a9b7e">tpoint_motion_exact_applies</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a1b1e48b48665318d63c793dac9df9ad2.html#a1b1e48b48665318d63c793dac9df9ad2">tpoint_motion_nad_interval</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a285751f0e4625710b8ff9260cb0ef14d.html#a285751f0e4625710b8ff9260cb0ef14d">tpoint_motion_segment</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_ad55ad2391cfb209281345ea378d277d5.html#ad55ad2391cfb209281345ea378d277d5">tpoint_motion_segment</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_aa013eb0ef9436ae96ee6c74319cd2c63.html#aa013eb0ef9436ae96ee6c74319cd2c63">tpoint_motion_walk</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_ac724edf5f2281dcee0780eadffd8a656.html#ac724edf5f2281dcee0780eadffd8a656">tpointinst_disc</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2tgeo__distance_8c_a35a5ca43d4bc5052208683bc659ce4af.html#a35a5ca43d4bc5052208683bc659ce4af">tpointseg_distance_lb</a></td></tr>
@@ -224,29 +223,50 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a9b3baf24ab3b32d4fe46fa63eab18565" name="a9b3baf24ab3b32d4fe46fa63eab18565"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9b3baf24ab3b32d4fe46fa63eab18565">&#9670;&#160;</a></span>point_coords_get()</h2>
+<a id="ad55ad2391cfb209281345ea378d277d5" name="ad55ad2391cfb209281345ea378d277d5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad55ad2391cfb209281345ea378d277d5">&#9670;&#160;</a></span>tpoint_motion_segment()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">void point_coords_get </td>
+          <td class="memname">static int tpoint_motion_segment </td>
           <td>(</td>
-          <td class="paramtype">Datum&#160;</td>
-          <td class="paramname"><em>point</em>, </td>
+          <td class="paramtype">const <a class="el" href="structTSequence.html">TSequence</a> *&#160;</td>
+          <td class="paramname"><em>seq</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>ndims</em>, </td>
+          <td class="paramname"><em>k</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>c</em>&#160;</td>
+          <td class="paramname"><em>p0</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double *&#160;</td>
+          <td class="paramname"><em>p1</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int64 *&#160;</td>
+          <td class="paramname"><em>s0</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int64 *&#160;</td>
+          <td class="paramname"><em>s1</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -254,17 +274,14 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
 
-<p><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> the coordinates of a point, as <a class="el" href="tgeo__spatialfuncs_8h_a2ac8d1b4180ffc12b11841b0c9783b2d.html#a2ac8d1b4180ffc12b11841b0c9783b2d" title="Return the 2D distance between the two geometry points.">datum_pt_distance2d</a> and <a class="el" href="tgeo__spatialfuncs_8h_a5a1e302df2a9050f52d61a023b976f88.html#a5a1e302df2a9050f52d61a023b976f88" title="Return the 3D distance between the two geometry points.">datum_pt_distance3d</a> read them. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">point</td><td>Point </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">ndims</td><td>Number of coordinates, 2 or 3 </td></tr>
-    <tr><td class="paramdir">[out]</td><td class="paramname">c</td><td>Coordinates </td></tr>
-  </table>
-  </dd>
-</dl>
+<p><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> the segment of a temporal point sequence that starts at its instant <code>k:</code> its two points and their timestamps, a sequence of one instant read as a point at rest over one microsecond, and return the number of coordinates of its points. </p>
 
 </div>
 </div>

@@ -124,7 +124,7 @@ $(function() {
 <p >The temporal Boolean a relationship computed as the periods it holds states (<a class="el" href="meos__internal__geo_8h_a5f2187c14c5f3463eb86a663a2406571.html#a5f2187c14c5f3463eb86a663a2406571" title="Return the temporal intersection/intersects of a temporal geometric point with linear interpolation a...">tpoint_linear_inter_geom_ctx</a>, <a class="el" href="group__meos__internal__geo_ga994483a673e894f7045a02d09a86fb2f.html#ga994483a673e894f7045a02d09a86fb2f" title="Return a temporal Boolean that states whether a temporal geometric point with linear interpolation is...">tpoint_linear_dwithin_geom_ctx</a>, <a class="el" href="meos_2src_2cbuffer_2tcbuffer__tempspatialrels_8c_a2c24135dc75f4c86b6178b0ecb1c383a.html#a2c24135dc75f4c86b6178b0ecb1c383a" title="Build the intersects/disjoint temporal Boolean of a sequence from the spanset ss of intersecting sub-...">tinterrel_tcbufferseq_from_spanset</a>) </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> value </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">ss</td><td>Periods, within the time of <code>temp</code>, or NULL for none </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">ss</td><td>Periods, or NULL for none. They may reach a bound the time of <code>temp</code> excludes, which the result excludes as well </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">value</td><td>Value on the periods </td></tr>
   </table>
   </dd>
