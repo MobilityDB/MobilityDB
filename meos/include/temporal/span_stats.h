@@ -43,6 +43,7 @@
 #include "temporal/meos_catalog.h"
 #include "temporal/temporal.h"
 #include "temporal/type_inout.h"
+#include "temporal/span.h"
 
 /*****************************************************************************
  * Data structures
@@ -87,6 +88,33 @@ extern size_t span_stats_size(const SpanStats *stats);
 extern uint8_t *span_stats_put(const SpanStats *stats, uint8_t *pos);
 extern SpanStats *span_stats_get(meos_wkb_parse_state *reader,
   MeosType spantype);
+
+/*****************************************************************************
+ * Default estimates
+ *****************************************************************************/
+
+/* Fraction of the values that satisfy an inequality with a constant */
+#ifndef DEFAULT_INEQ_SEL
+#define DEFAULT_INEQ_SEL 0.3333333333333333
+#endif
+/* Fraction of the values that satisfy a containment with a constant */
+#ifndef DEFAULT_RANGE_INEQ_SEL
+#define DEFAULT_RANGE_INEQ_SEL 0.005
+#endif
+/* Fraction of the values that satisfy another operator with a constant */
+#define DEFAULT_TEMP_SEL 0.0001
+
+/*****************************************************************************/
+
+extern double span_sel_default(MeosOper oper);
+extern double span_sel_scalar(const SpanBound *constbound,
+  const SpanBound *hist, int nhist, bool equal);
+extern double span_sel_contained(const SpanBound *const_lower,
+  SpanBound *const_upper, const SpanBound *hist_lower, int hist_nvalues,
+  const double *hist_length, int hist_length_nvalues);
+extern double span_sel_contains(const SpanBound *const_lower,
+  const SpanBound *const_upper, const SpanBound *hist_lower, int hist_nvalues,
+  const double *hist_length, int hist_length_nvalues);
 
 /*****************************************************************************/
 

@@ -4431,3 +4431,23 @@ SELECT width(fs) FROM tbl_far_lengths;
 ERROR:  value out of range: overflow
 DROP TABLE tbl_far_lengths;
 -------------------------------------------------------------------------------
+-- The planner estimates the comparison of a column of temporal numbers with a
+-- box of another number type, whose execution raises the error
+EXPLAIN (COSTS OFF) SELECT * FROM tbl_tint WHERE temp && tbox 'TBOXFLOAT X([1,50])';
+                    QUERY PLAN                    
+--------------------------------------------------
+ Seq Scan on tbl_tint
+   Filter: (temp && 'TBOXFLOAT X([1, 50])'::tbox)
+(2 rows)
+
+EXPLAIN (COSTS OFF) SELECT * FROM tbl_tfloat WHERE temp @> tbox 'TBOXINT XT([1,50],[2001-01-01, 2001-01-03])';
+                                                  QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Seq Scan on tbl_tfloat
+   Filter: (temp @> 'TBOXINT XT([1, 51),[Mon Jan 01 00:00:00 2001 PST, Wed Jan 03 00:00:00 2001 PST])'::tbox)
+(2 rows)
+
+/* Errors */
+SELECT COUNT(*) FROM tbl_tint WHERE temp && tbox 'TBOXFLOAT X([1,50])';
+ERROR:  Operation on mixed span types: intspan and floatspan
+-------------------------------------------------------------------------------
