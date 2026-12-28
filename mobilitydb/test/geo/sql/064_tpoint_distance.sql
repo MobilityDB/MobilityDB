@@ -967,4 +967,8 @@ SELECT tDistance(tgeompoint '[Point(0 0)@2001-01-01, Point(3 0)@2001-01-02]', ge
 SELECT round(nearestApproachDistance(tgeompoint '[Point(3 3)@2001-01-01, Point(4 4)@2001-01-02]', geometry 'PolyhedralSurface Z(((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1)))'), 6);
 SELECT round(geometry 'PolyhedralSurface Z(((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1)))' |=| tgeompoint '[Point(3 3)@2001-01-01, Point(4 4)@2001-01-02]', 6);
 
+-- A point that stays in the part two members of a collection share
+SELECT maxValue(tgeompoint '[Point(1.5 1.5)@2001-01-01, Point(1.6 1.6)@2001-01-02]' <-> geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))');
+SELECT maxValue(tgeompoint '[Point(1 0)@2001-01-01, Point(1.5 0)@2001-01-02]' <-> geometry 'GeometryCollection(CurvePolygon(CircularString(2 0,0 2,-2 0,0 -2,2 0)),CurvePolygon(CircularString(3 0,1 2,-1 0,1 -2,3 0)))');
+
 -------------------------------------------------------------------------------
