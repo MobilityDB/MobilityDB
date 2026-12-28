@@ -1415,6 +1415,11 @@ SELECT covers(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
     geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))'),
   covers(geometry 'Polygon((0 -1.9999999999999998,4 -1.9999999999999998,4 2,0 2,0 -1.9999999999999998))',
     geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))');
+-- A point beside an edge by less than a unit in the last place is inside the
+-- polygon, whether it comes alone or in a multipoint
+SELECT contains(geometry 'Polygon((0 0,1 0,1 5,0 0))', geometry 'Point(0.1 0.5)'),
+  contains(geometry 'Polygon((0 0,1 0,1 5,0 0))', geometry 'Multipoint(0.1 0.5)'),
+  touches(geometry 'Polygon((0 0,1 0,1 5,0 0))', geometry 'Multipoint(0.1 0.5)');
 -- The rectangle whose bottom is the top of an arc rising 1e-6 over its chord
 -- touches the arc at that one point, its interior apart from the curve
 -- polygon's
