@@ -33,7 +33,7 @@ the bytes and the SQL access are the rulings of [the index](00-INDEX.md#the-ruli
 
 | Task | Content | Pull request or branch |
 |---|---|---|
-| ST3 | The statistics of spans in MEOS: the structure (bound histogram, length histogram, empty fraction), its builder from an array of spans (the histograms `span_compute_stats_generic` builds), and its bytes. `Span_analyze` samples, calls the builder and writes the same slots of `pg_statistic` | TAKEN: session "PR 4022 statistics plan", branch `meos/span-stats` |
+| ST3 | The statistics of spans in MEOS: the structure (bound histogram, length histogram), its builder from an array of spans (the histograms `span_compute_stats_generic` builds), and its bytes. `Span_analyze` samples, calls the builder and writes the same slots of `pg_statistic` | TAKEN: session "PR 4022 statistics plan", branch `meos/span-stats` |
 | ST4 | The selectivity of the span operators in MEOS: the estimators of `span_sel_hist1` and the functions it calls (`span_sel_scalar`, `span_sel_overlaps`, `span_sel_contains`, `span_sel_contained`, the bound and length searches), over the statistics of ST3 and a constant span. `span_sel` reads the slots and calls them | queued, session "PR 4022 statistics plan" |
 | ST5 | The join selectivity of the span operators in MEOS (`span_joinsel_scalar`, `span_joinsel_oper` and their callers) | queued, session "PR 4022 statistics plan" |
 

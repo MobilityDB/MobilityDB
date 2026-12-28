@@ -64,7 +64,7 @@ spatiotemporal filters.
 
 | Element | Statement |
 |---|---|
-| Statistics | A value of MEOS per column and dimension: for spans and the time or value dimension of temporal values, the histogram of span bounds, the histogram of span lengths and the fraction of empty values; for the spatial dimension, the multidimensional histogram of boxes |
+| Statistics | A value of MEOS per column and dimension: for spans and the time or value dimension of temporal values, the histogram of span bounds and the histogram of span lengths; for the spatial dimension, the multidimensional histogram of boxes |
 | Construction | From an array of values a host has sampled, with the bins the builders of the extension use, so that the statistics PostgreSQL stores are the same bytes |
 | Storage | The host stores them: PostgreSQL in the slots of `pg_statistic`, the slots its statistics occupy; any other host as bytes, written and read by MEOS |
 | Estimation | The selectivity of an operator from the statistics of one side and a constant, and the join selectivity from the statistics of both sides; the row count of `occurrences` from the statistics of its origins and the period |
@@ -93,7 +93,7 @@ spatiotemporal filters.
    PostGIS names it). Per family `<family>_stats_make`, `<family>_stats_sel`,
    `<family>_stats_joinsel`, `<family>_stats_serialize`, `<family>_stats_deserialize`,
    `<family>_stats_free`, with the families `span`, `temporal`, `tspatial` and `geo`; the accessors
-   `span_stats_bounds`, `span_stats_lengths`, `span_stats_empty_frac`, `temporal_stats_time`,
+   `span_stats_bounds`, `span_stats_lengths`, `temporal_stats_time`,
    `temporal_stats_value`, `tspatial_stats_histogram`; and `temporal_occurrences_rows` for the row
    count of `occurrences`. An estimator takes the operator as a `MeosOper`
    (`span_stats_sel(stats, CONTAINS_OP, s)`), so the enumeration `MeosOper` of
@@ -101,7 +101,7 @@ spatiotemporal filters.
    with `oid_meosoper`.
 3. **The bytes.** A portable, versioned binary form: a magic `MS`, a version byte, a kind byte
    (span, temporal, spatial) and a byte-order flag as the first byte of WKB carries, then
-   fixed-width fields (`uint32` counts, `float64` fractions and lengths) and the bounds as span
+   fixed-width fields (`uint16` type of the spans, `uint32` counts, `float64` lengths) and the bounds as span
    WKB. A reader refuses an unknown magic or a newer version. No text form: none is needed, and
    `<family>_stats_out` is its name when one is.
 4. **SQL access.** MobilityDB offers the statistics computed over any query, as every binding
