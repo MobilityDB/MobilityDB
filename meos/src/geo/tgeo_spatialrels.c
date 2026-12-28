@@ -2648,27 +2648,6 @@ adwithin_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp, double dist,
 /*****************************************************************************/
 
 /**
- * @brief Set the coordinates of a point, its z coordinate 0 when it has none
- * @param[in] value Point
- * @param[in] hasz True when the coordinates read are three
- * @param[out] coords Coordinates
- */
-static void
-point_coords(Datum value, bool hasz, double coords[3])
-{
-  if (hasz)
-  {
-    const POINT3DZ *p = DATUM_POINT3DZ_P(value);
-    coords[0] = p->x; coords[1] = p->y; coords[2] = p->z;
-  }
-  else
-  {
-    const POINT2D *p = DATUM_POINT2D_P(value);
-    coords[0] = p->x; coords[1] = p->y; coords[2] = 0.0;
-  }
-}
-
-/**
  * @brief Return 1 or 2 if two temporal point segments are within a distance
  * during the period defined by the output timestamps, return 0 otherwise
  * @param[in] start1,end1 Base values defining the first segment
@@ -2695,20 +2674,20 @@ tpointsegm_tdwithin_turnpt(Datum start1, Datum end1, Datum start2,
   /* The distance of the lift that calls this function, as #geo_dwithin_fn
    * selects it from the flags of the temporal values: 3D only if both
    * arguments are 3D */
-  bool hasz = FLAGS_GET_Z(gs1->gflags) && FLAGS_GET_Z(gs2->gflags);
+  int ndims = (FLAGS_GET_Z(gs1->gflags) && FLAGS_GET_Z(gs2->gflags)) ? 3 : 2;
   bool geodetic = FLAGS_GET_GEODETIC(gs1->gflags);
   /* Planar points are discs of radius 0, whose period within the distance
    * is decided exactly over continuous time and dated by truncation */
   if (! geodetic)
   {
     double a0[3], a1[3], b0[3], b1[3];
-    point_coords(start1, hasz, a0);
-    point_coords(end1, hasz, a1);
-    point_coords(start2, hasz, b0);
-    point_coords(end2, hasz, b1);
+    point_coords_get(start1, ndims, a0);
+    point_coords_get(end1, ndims, a1);
+    point_coords_get(start2, ndims, b0);
+    point_coords_get(end2, ndims, b1);
     int64 n1, n2;
     int result = point_motion_dwithin_period_exact(a0, a1, b0, b1,
-      hasz ? 3 : 2, 0.0, 0.0, 0.0, 0.0, dist, upper - lower, &n1, &n2);
+      ndims, 0.0, 0.0, 0.0, 0.0, dist, upper - lower, &n1, &n2);
     /* Within at no whole microsecond: no instant dates it */
     if (result > 0 && n1 > n2)
       return 0;
@@ -2720,7 +2699,7 @@ tpointsegm_tdwithin_turnpt(Datum start1, Datum end1, Datum start2,
     return result;
   }
   long double a, b, c;
-  if (hasz) /* 3D */
+  if (ndims == 3) /* 3D */
   {
     const POINT3DZ *p1 = DATUM_POINT3DZ_P(start1);
     const POINT3DZ *p2 = DATUM_POINT3DZ_P(end1);
@@ -2888,13 +2867,13 @@ tpointsegm_tdwithin_at(Datum start1, Datum end1, Datum start2, Datum end2,
   const GSERIALIZED *gs2 = DatumGetGserializedP(start2);
   if (FLAGS_GET_GEODETIC(gs1->gflags))
     return true;
-  bool hasz = FLAGS_GET_Z(gs1->gflags) && FLAGS_GET_Z(gs2->gflags);
+  int ndims = (FLAGS_GET_Z(gs1->gflags) && FLAGS_GET_Z(gs2->gflags)) ? 3 : 2;
   double a0[3], a1[3], b0[3], b1[3];
-  point_coords(start1, hasz, a0);
-  point_coords(end1, hasz, a1);
-  point_coords(start2, hasz, b0);
-  point_coords(end2, hasz, b1);
-  return point_motion_dwithin_at_exact(a0, a1, b0, b1, hasz ? 3 : 2, 0.0, 0.0,
+  point_coords_get(start1, ndims, a0);
+  point_coords_get(end1, ndims, a1);
+  point_coords_get(start2, ndims, b0);
+  point_coords_get(end2, ndims, b1);
+  return point_motion_dwithin_at_exact(a0, a1, b0, b1, ndims, 0.0, 0.0,
     0.0, 0.0, DatumGetFloat8(value), upper - lower, t - lower);
 }
 
@@ -2915,6 +2894,18 @@ ea_dwithin_tgeo_tgeo_intl(const Temporal *temp1, const Temporal *temp2,
 {
   assert(ensure_valid_tgeo_tgeo(temp1, temp2));
   assert(ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8));
+
+  /* Operands of different dimensions read the dimensions both have */
+  const Temporal *t1, *t2;
+  Temporal *flat = tgeo_tgeo_common_dims(temp1, temp2, &t1, &t2);
+  if (! t1 || ! t2)
+    return -1;
+  if (flat)
+  {
+    int result = ea_dwithin_tgeo_tgeo_intl(t1, t2, dist, spheroid, ever);
+    pfree(flat);
+    return result;
+  }
 
   /* Common-time gate: return -1 (SQL NULL) when the two temporal geos share
    * no time, matching the lifted evaluation below rather than the 0 of a box
@@ -2946,7 +2937,7 @@ ea_dwithin_tgeo_tgeo_intl(const Temporal *temp1, const Temporal *temp2,
       return 0;
   }
 
-  /* Two planar linearly moving points: the exact sign over continuous time */
+  /* Two linearly moving geometry points: the exact sign over continuous time */
   if (tpoint_motion_exact_applies(temp1, temp2))
     return ea_dwithin_tpoint_tpoint_exact(temp1, temp2, dist, ever);
 

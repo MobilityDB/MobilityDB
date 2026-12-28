@@ -822,6 +822,15 @@ SELECT aIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-02]', 
 SELECT aDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-02]', geometry 'Linestring(0 0,1 0)', 0);
 SELECT aDwithin(tgeompoint '{Point(1 1)@2001-01-01, Point(1 1)@2001-01-02}', geometry 'Point(1 1)', 0);
 SELECT aDwithin(tgeompoint 'Interp=Step;[Point(0.5 0)@2001-01-01, Point(0.7 0)@2001-01-02]', geometry 'Linestring(0 0,1 0)', 0);
+/* Two points in 3D, within the distance between two microseconds and not at any */
+SELECT eDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(3 3 3)@2001-01-01 00:00:00.000001]', tgeompoint '[Point(3 0 3)@2001-01-01, Point(0 3 0)@2001-01-01 00:00:00.000001]', 0);
+SELECT eDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(3 3 3)@2001-01-01 00:00:00.000001]', tgeompoint '[Point(3 0 4)@2001-01-01, Point(0 3 1)@2001-01-01 00:00:00.000001]', 0.5);
+SELECT aDwithin(tgeompoint '(Point(0 0 0)@2001-01-01, Point(3 0 0)@2001-01-02]', tgeompoint '(Point(0 0 2)@2001-01-01, Point(3 0 1)@2001-01-02]', 1.999);
+SELECT eDwithin(tgeompoint '(Point(0 0 0)@2001-01-01, Point(3 0 0)@2001-01-02]', tgeompoint '(Point(0 0 0)@2001-01-01, Point(3 0 1)@2001-01-02]', 0);
+SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(3 0 0)@2001-01-02]', tgeompoint '[Point(0 0 2)@2001-01-01, Point(3 0 1)@2001-01-02]', 2);
+/* A point in 2D and one in 3D are read in 2D */
+SELECT eDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-01 00:00:00.000001]', tgeompoint '[Point(3 0 5)@2001-01-01, Point(0 3 5)@2001-01-01 00:00:00.000001]', 0);
+
 /* The always quantifier reads the value over continuous time: a single instant farther than the distance makes it false */
 SELECT aDwithin(tgeompoint '[Point(1.25 0)@2001-01-01, Point(3 0)@2001-01-02]', geometry 'Multilinestring((0 0,1 0),(2 0,3 0))', 0.49999999999999994);
 SELECT aDwithin(tgeompoint '[Point(1.25 0)@2001-01-01, Point(3 0)@2001-01-02]', geometry 'Multilinestring((0 0,1 0),(2 0,3 0))', 0.5);

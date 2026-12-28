@@ -315,6 +315,7 @@ SELECT expandSpace(tgeompoint 'Point(0 0)@2001-01-01', 2);
 nearestApproachDistance({geography,tgeog,stbox},{geography,tgeog,stbox},
   spheroid boolean=true) → float
 </programlisting>
+				<para>El mayor acercamiento de dos puntos geométricos temporales con interpolación lineal, en 2D o en 3D, es la distancia mínima en tiempo continuo, incluso cuando la alcanzan entre dos microsegundos.</para>
 				<para>Para geografías, el operador calcula en el esferoide WGS 84, y la función <varname>nearestApproachDistance</varname> calcula en la esfera, más rápido, si su último argumento es falso.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tgeompoint '[Point(0 0)@2001-01-02, Point(1 1)@2001-01-04,
