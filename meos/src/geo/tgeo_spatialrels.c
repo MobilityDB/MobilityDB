@@ -89,17 +89,6 @@ datum_geom_covers(Datum geom1, Datum geom2)
 }
 
 /**
- * @brief Return a Datum true if the first geometry covers the second one,
- * computed natively
- */
-Datum
-datum_geo_covers2d(Datum geom1, Datum geom2)
-{
-  return BoolGetDatum(geo_covers2d(DatumGetGserializedP(geom1),
-    DatumGetGserializedP(geom2)));
-}
-
-/**
  * @brief Return a Datum true if two geometries are disjoint in 2D
  */
 Datum
@@ -458,7 +447,7 @@ spatialrel_datum_geo_geo(Datum d1, Datum d2, SpatialRelOp op, double dist,
         (has_z ? datum_geom_intersects3d(d1, d2) :
           datum_geom_intersects2d(d1, d2));
     case SREL_COVERS:
-      return datum_geo_covers2d(d1, d2);
+      return datum_geom_covers(d1, d2);
     default: /* SREL_DWITHIN */
       return geodetic ?
         datum_geog_dwithin(d1, d2, Float8GetDatum(dist),
@@ -1456,7 +1445,7 @@ ea_covers_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ever
       return ea_intersects_tgeo_geo_intl(temp, gs, EVER);
     return ea_intersects_tgeo_geo_intl(temp, gs, ALWAYS);
   }
-  return ea_spatialrel_tspatial_geo(temp, gs, &datum_geo_covers2d, ever,
+  return ea_spatialrel_tspatial_geo(temp, gs, &datum_geom_covers, ever,
     invert);
 }
 
@@ -1560,7 +1549,7 @@ acovers_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs)
 int
 ea_covers_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool ever)
 {
-  return ea_spatialrel_tgeo_tgeo(temp1, temp2, &datum_geo_covers2d,
+  return ea_spatialrel_tgeo_tgeo(temp1, temp2, &datum_geom_covers,
     TGEOREL_COVERS, ever);
 }
 
@@ -2751,6 +2740,8 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * distance). The always quantifier reads the value over continuous time,
    * which #tpoint_linear_always_dwithin_geom decides exactly segment by
    * segment, stopping at the first that leaves the distance, arcs included.
+   * It reads the coordinates in the plane, which are the dimensions both have
+   * where one of the two alone has Z.
    * A planar zero distance is answered above as
    * the intersection relationship; the POINT-vs-POINT and unsupported cases
    * fall through to the paths below. */
@@ -2759,7 +2750,8 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       temp->subtype != TINSTANT && 
       MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR &&
       ! MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
-      ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags) &&
+      (ever ? ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags) :
+        ! (MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))) &&
       gserialized_get_type(gs) != POINTTYPE)
   {
     LWGEOM *lwgeom = lwgeom_from_gserialized(gs);

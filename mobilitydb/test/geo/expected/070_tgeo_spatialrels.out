@@ -197,6 +197,13 @@ SELECT aCovers(tgeometry '[Polygon((1 1,1 3,3 3,3 1,1 1))@2001-01-01, Polygon((1
  t
 (1 row)
 
+-- The arc goes through the hole over a small part of its turn
+SELECT eCovers(geometry 'Polygon((-1 -1,3 -1,3 2,-1 2,-1 -1),(1.98 0.08,2.02 0.08,2 0.12,1.98 0.08))', tgeometry 'CircularString(0 0,1 1,2 0)@2001-01-01');
+ ecovers 
+---------
+ f
+(1 row)
+
 SELECT eCovers(geometry 'Point empty', tgeometry 'Point(1 1)@2001-01-01');
  ecovers 
 ---------
