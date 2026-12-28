@@ -881,6 +881,8 @@ SELECT eContains(geometry 'GeometryCollection(CurvePolygon(CircularString(2 1,5 
 -- A point that goes from one polygon to another it overlaps is always in the
 -- collection of both, and one that leaves both is not
 SELECT aIntersects(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(2.5 1.5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
+-- The same on the two polygons stated as a multipolygon
+SELECT aIntersects(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(2.5 1.5)@2001-01-02]', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 0,3 0,3 2,1 2,1 0)))');
 SELECT eDisjoint(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(2.5 1.5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
 SELECT aIntersects(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(3.5 1.5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
 SELECT aIntersects(tgeompoint '[Point(-3 2.75)@2001-01-01, Point(-1.25 1.25)@2001-01-02]', geometry 'GeometryCollection(CurvePolygon(CircularString(1 1.5,-9 1.5,1 1.5)),CurvePolygon(CompoundCurve(CircularString(0 5,-1 4,7 4),(7 4,0 5))))');
