@@ -3415,6 +3415,89 @@ tpointseq_grid(const TSequence *seq, const gridspec *grid)
 }
 
 /**
+ * @brief Return the seconds from the Unix epoch of a timestamp
+ * @details Rounds towards negative infinity the microseconds from the Unix
+ * epoch #timestamptz_to_unix_us gives, so that the sub-second remainder of a
+ * timestamp before the Unix epoch is dropped the same way as that of one after
+ * it, keeping the mapping monotonic
+ */
+static int64
+timestamptz_unix_seconds(TimestampTz t)
+{
+  int64 us = timestamptz_to_unix_us(t);
+  int64 s = us / USECS_PER_SEC;
+  if (us % USECS_PER_SEC != 0 && us < 0)
+    s -= 1;
+  return s;
+}
+
+/**
+ * @brief Return a temporal point with linear interpolation snapped to a grid
+ * specification, a stop separating two sequences
+ * @details A vector tile cannot repeat a vertex, so the consecutive instants
+ * snapped to one point, a stop, end a sequence at the first of them and begin
+ * the next one at the last. A stop within one second, the unit of the times of
+ * a tile, keeps its first instant alone. A stop that starts the sequence leaves
+ * its last instant and one that ends it leaves its first instant. A sequence
+ * whose instants all snap to one point answers as #tpointseq_grid_point.
+ * @param[in] seq Temporal point sequence
+ * @param[in] grid Grid specification
+ * @param[out] result Array of at most as many sequences as the instants of the
+ * sequence
+ * @return Number of sequences
+ */
+static int
+tpointseq_grid_stops(const TSequence *seq, const gridspec *grid,
+  TSequence **result)
+{
+  TInstant **snapped = palloc(sizeof(TInstant *) * seq->count);
+  for (int i = 0; i < seq->count; i++)
+    snapped[i] = tpointinst_grid(TSEQUENCE_INST_N(seq, i), grid);
+
+  TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
+  int ninsts = 0, nseqs = 0;
+  bool lower_inc = seq->period.lower_inc, upper_inc = true;
+  /* Each iteration takes the instants from first to last snapped to a point */
+  for (int first = 0, last; first < seq->count; first = last + 1)
+  {
+    last = first;
+    while (last + 1 < seq->count &&
+        tpointinst_grid_eq(snapped[first], snapped[last + 1]))
+      last++;
+    bool at_start = (first == 0), at_end = (last == seq->count - 1);
+    bool stop = timestamptz_unix_seconds(snapped[first]->t) !=
+      timestamptz_unix_seconds(snapped[last]->t);
+    /* A stop at the start leaves the instant at which the point moves on */
+    if (stop && at_start && ! at_end)
+    {
+      instants[ninsts++] = snapped[last];
+      lower_inc = true;
+      continue;
+    }
+    instants[ninsts++] = snapped[first];
+    if (! at_end && ! stop)
+      continue;
+    /* The sequence ends here: at a stop, or with the temporal point */
+    if (at_end && first == last)
+      upper_inc = seq->period.upper_inc;
+    TSequence *piece = (ninsts == 1) ?
+      tpointseq_grid_point(instants[0], seq) : tsequence_make(instants, ninsts,
+        lower_inc, upper_inc, LINEAR, NORMALIZE);
+    if (piece)
+      result[nseqs++] = piece;
+    ninsts = 0;
+    if (! at_end)
+    {
+      instants[ninsts++] = snapped[last];
+      lower_inc = true;
+    }
+  }
+  pfree(instants);
+  pfree_array((void **) snapped, seq->count);
+  return nseqs;
+}
+
+/**
  * @brief Return a temporal point sequence set snapped to a grid specification,
  * or NULL if no sequence is left
  * @details The sequences #tpointseq_grid answers are kept
@@ -3438,13 +3521,39 @@ tpointseqset_grid(const TSequenceSet *ss, const gridspec *grid)
  * instant is left
  * @details Only the X, Y, and possible Z dimensions are gridded, the timestamp
  * is kept unmodified. Two consecutive instants falling on the same grid cell
- * are collapsed into one single instant. The subtypes dispatch as in
+ * are collapsed into one single instant or, when the stops are kept, separate
+ * two sequences as stated in #tpointseq_grid_stops. The subtypes dispatch as in
  * #tpoint_remove_repeated_points.
+ * @param[in] temp Temporal point
+ * @param[in] grid Grid specification
+ * @param[in] stops True when the stops are kept. Only used for linear
+ * interpolation, the only one where dropping a repeated point changes the
+ * positions between the instants kept.
  */
 static Temporal *
-tpoint_grid(const Temporal *temp, const gridspec *grid)
+tpoint_grid(const Temporal *temp, const gridspec *grid, bool stops)
 {
   assert(temptype_subtype(temp->subtype));
+  if (stops && MEOS_FLAGS_LINEAR_INTERP(temp->flags))
+  {
+    int count;
+    const TSequence **seqs = temporal_sequences_p(temp, &count);
+    int totalcount = 0;
+    for (int i = 0; i < count; i++)
+      totalcount += seqs[i]->count;
+    TSequence **sequences = palloc(sizeof(TSequence *) * totalcount);
+    int nseqs = 0;
+    for (int i = 0; i < count; i++)
+      nseqs += tpointseq_grid_stops(seqs[i], grid, &sequences[nseqs]);
+    pfree(seqs);
+    if (nseqs == 1)
+    {
+      Temporal *result = (Temporal *) sequences[0];
+      pfree(sequences);
+      return result;
+    }
+    return (Temporal *) tsequenceset_make_free(sequences, nseqs, NORMALIZE);
+  }
   switch (temp->subtype)
   {
     case TINSTANT:
@@ -3466,10 +3575,13 @@ tpoint_grid(const Temporal *temp, const gridspec *grid)
  * @param[in] extent Tile extent in tile coordinate space
  * @param[in] buffer Buffer distance in tile coordinate space
  * @param[in] clip_geom True if temporal point should be clipped
+ * @param[in] syncdist True when the point is simplified in step with time, so
+ * its position at every time and its stops are kept to the resolution of the
+ * tile, false when it is simplified by the shape of its path alone
  */
 static Temporal *
 tpoint_mvt(const Temporal *tpoint, const STBox *box, uint32_t extent,
-  uint32_t buffer, bool clip_geom)
+  uint32_t buffer, bool clip_geom, bool syncdist)
 {
   /* The tile coordinate space is integer, as in PostGIS ST_AsMVTGeom */
   gridspec grid;
@@ -3487,12 +3599,12 @@ tpoint_mvt(const Temporal *tpoint, const STBox *box, uint32_t extent,
 
   /* Remove all non-essential points (under the output resolution). Without
    * linear interpolation the snapping below removes them, which keeps the time
-   * at which the point reaches a position */
-  Temporal *tpoint1 = MEOS_FLAGS_LINEAR_INTERP(tpoint->flags) ?
+   * at which the point reaches a position. With the synchronized distance the
+   * simplification alone removes them, which keeps the stops */
+  Temporal *tpoint1 = MEOS_FLAGS_LINEAR_INTERP(tpoint->flags) && ! syncdist ?
     tpoint_remove_repeated_points(tpoint, res, 2) : temporal_copy(tpoint);
-
-  /* Euclidean (not synchronized) distance, i.e., parameter set to false */
-  Temporal *tpoint2 = temporal_douglas_peucker_simplify(tpoint1, res, false);
+  Temporal *tpoint2 = temporal_douglas_peucker_simplify(tpoint1, res,
+    syncdist);
   pfree(tpoint1);
 
   /* Transform into tile coordinate space */
@@ -3501,7 +3613,7 @@ tpoint_mvt(const Temporal *tpoint, const STBox *box, uint32_t extent,
   pfree(tpoint2);
 
   /* Snap to integer precision, removing consecutive duplicate points */
-  Temporal *tpoint4 = tpoint_grid(tpoint3, &grid);
+  Temporal *tpoint4 = tpoint_grid(tpoint3, &grid, syncdist);
   pfree(tpoint3);
   if (! clip_geom || ! tpoint4)
     return tpoint4;
@@ -3520,7 +3632,7 @@ tpoint_mvt(const Temporal *tpoint, const STBox *box, uint32_t extent,
   if (tpoint5 == NULL)
     return NULL;
   /* We need to grid again the result of the clipping */
-  Temporal *result = tpoint_grid(tpoint5, &grid);
+  Temporal *result = tpoint_grid(tpoint5, &grid, syncdist);
   pfree(tpoint5);
   return result;
 }
@@ -3531,23 +3643,6 @@ tpoint_mvt(const Temporal *tpoint, const STBox *box, uint32_t extent,
  * the resulting geometry is not optimized in order to maintain the
  * composing points of the geometry and the associated timestamps synchronized
  *****************************************************************************/
-
-/**
- * @brief Return the seconds from the Unix epoch of a timestamp
- * @details Rounds towards negative infinity the microseconds from the Unix
- * epoch #timestamptz_to_unix_us gives, so that the sub-second remainder of a
- * timestamp before the Unix epoch is dropped the same way as that of one after
- * it, keeping the mapping monotonic
- */
-static int64
-timestamptz_unix_seconds(TimestampTz t)
-{
-  int64 us = timestamptz_to_unix_us(t);
-  int64 s = us / USECS_PER_SEC;
-  if (us % USECS_PER_SEC != 0 && us < 0)
-    s -= 1;
-  return s;
-}
 
 /**
  * @brief Decouple the points and the timestamptz values of a temporal point
@@ -3737,6 +3832,9 @@ tpoint_decouple(const Temporal *temp, int64 **timesarr, int *count)
  * @param[in] extent Extent
  * @param[in] buffer Buffer
  * @param[in] clip_geom True when the geometry is clipped
+ * @param[in] syncdist True when the Synchronized Distance is used to simplify
+ * the temporal point to the resolution of the tile, false when the
+ * spatial-only distance is used. Only used for linear interpolation.
  * @param[out] timesarr Array of timestamps in Unix time, one per point of the
  * geometry
  * @param[out] count Number of elements in the output array
@@ -3746,7 +3844,7 @@ tpoint_decouple(const Temporal *temp, int64 **timesarr, int *count)
  */
 GSERIALIZED *
 tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32 extent,
-  int32 buffer, bool clip_geom, int64 **timesarr, int *count)
+  int32 buffer, bool clip_geom, bool syncdist, int64 **timesarr, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -3786,7 +3884,8 @@ tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32 extent,
   }
   */
 
-  Temporal *temp1 = tpoint_mvt(temp, bounds, extent, buffer, clip_geom);
+  Temporal *temp1 = tpoint_mvt(temp, bounds, extent, buffer, clip_geom,
+    syncdist);
   if (! temp1)
     return NULL;
 

@@ -376,7 +376,7 @@ int main(void)
     int64 *timesarr;
     int count;
     GSERIALIZED *gs = tpoint_as_mvtgeom(temp, bounds, 4096, 256, true,
-      &timesarr, &count);
+      true, &timesarr, &count);
     printf("tpoint_as_mvtgeom(%s): %lld\n", points[i],
       gs && count == 1 ? (long long) timesarr[0] : -1LL);
     if (! gs || count != 1 || timesarr[0] != seconds[i])
