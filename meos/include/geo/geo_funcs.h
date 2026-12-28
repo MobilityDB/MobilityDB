@@ -839,6 +839,18 @@ geom_box_extend(double *lo, double *hi, const double *v, int ndims)
   return;
 }
 
+/* Return true if the boxes of a segment and of a part of a geometry lie
+ * farther apart than a distance along an axis */
+static inline bool
+motion3d_boxes_beyond(const double *lo1, const double *hi1, const double *lo2,
+  const double *hi2, double dist)
+{
+  for (int k = 0; k < 3; k++)
+    if (lo2[k] - hi1[k] > dist || lo1[k] - hi2[k] > dist)
+      return true;
+  return false;
+}
+
 /**
  * @brief Read a point into the largest magnitude of a coordinate and the sum
  * of each coordinate less itself, on its first @p ndims coordinates
@@ -1200,9 +1212,9 @@ extern int motion_edges_dwithin_periods(const double *c0, const double *c1,
   int ncand, double d, int64 D, int64 *lo, int64 *hi);
 extern int motion_edges_always_within(const double *c0, const double *c1,
   const MotionEdges *me, const Edge *const *cand, int ncand, double d);
-extern int motion_edges_ever_meets(const double *c0, const double *c1,
-  const MotionEdges *me, const Edge *const *cand, int ncand, bool lower_inc,
-  bool upper_inc);
+extern int motion_edges_ever_within(const double *c0, const double *c1,
+  const MotionEdges *me, const Edge *const *cand, int ncand, double d,
+  bool lower_inc, bool upper_inc);
 extern int motion_edges_contacts(const double *c0, const double *c1,
   double r0, double r1, const MotionEdges *me, const Edge *const *cand,
   int ncand, int64 D, TimestampTz lower, bool first, bool points,
@@ -1219,9 +1231,49 @@ extern bool point_motion_segm_crossing_nearest(const double *c0,
 extern bool point_motion_plane_crossing_nearest(const double *c0,
   const double *c1, const double *a, const double *b, const double *c,
   const double *nrm, int64 D, TimestampTz lower, int64 *m);
+extern int64 *point_motion_foot_periods(const double *c0, const double *c1,
+  int64 D, const double *a, const double *nrm, int axis,
+  POINTARRAY *const *rings, uint32_t nrings, int *count);
+extern bool point_motion_face_crossed(const double *c0, const double *c1,
+  const double *a, const double *b, const double *c, const double *nrm,
+  int axis, POINTARRAY *const *rings, uint32_t nrings);
 extern bool point_motion_face_inside(const double *c0, const double *c1,
   int64 D, int64 m, const double *a, const double *b, const double *c,
   const double *nrm, int axis, POINTARRAY *const *rings, uint32_t nrings);
+
+/** Number of the directions of #GEOM_SOLID_RAY */
+#define GEOM_SOLID_RAYS 8
+extern const double GEOM_SOLID_RAY[GEOM_SOLID_RAYS][3];
+
+/**
+ * @brief Segment, point or face of a geometry in 3D as a moving point reads it
+ * (#motion3d_ea_within)
+ * @details Where the vertices of a face lie exactly in one plane, three of
+ * them span it. Otherwise the plane is a fitted one, given by a point and a
+ * normal
+ */
+typedef struct
+{
+  const double *a, *b, *c;     /**< The ends @p a and @p b of the segment,
+                                    equal for a point, or three points that span
+                                    the plane of the face, @p a alone being read
+                                    where the plane is fitted */
+  const double *nrm;           /**< Normal of the fitted plane, or NULL */
+  int axis;                    /**< An axis the normal is not parallel to, the
+                                    one after the axis nearest to it where the
+                                    plane is fitted */
+  POINTARRAY *const *rings;    /**< Rings of the face, NULL for a segment */
+  uint32_t nrings;             /**< Number of rings */
+  int face;                    /**< For a segment, the part of the face it is an
+                                    edge of, and for a face, its number among
+                                    the faces, -1 for none */
+  double lo[3], hi[3];         /**< Box */
+} Motion3DPart;
+extern bool point_motion_solid_inside(const double *c0, const double *c1,
+  int64 D, int64 m, const Motion3DPart *parts, int nparts, const double *box);
+extern bool motion3d_ea_within(const double *c0, const double *c1,
+  const Motion3DPart *parts, int nparts, const double *box, double d, bool ever,
+  bool lower_inc, bool upper_inc);
 extern bool point_motion_dwithin_at_exact(const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
   double ra0, double ra1, double rb0, double rb1, double d, int64 D,

@@ -6894,14 +6894,15 @@ segm_dwithin_period_wide(DyadicWideArena *ar, const double *c0,
   return (*n1 == *n2) ? 1 : 2;
 }
 
-/* Whether a disc whose centre runs along the segment from c0 to c1 stays
- * farther than @p reach from the edge from a to b, as the doubles prove it:
- * the least squared distance of the two segments, bounded from below by
- * #segment_distance_range, exceeds the square of the reach. The reach and
- * its square in doubles lie within 2^-50 of the exact ones relatively, which
- * the margin covers */
-static bool
-motion_segm_beyond(const double *c0, const double *c1, const double *a,
+/* The side of @p reach on which the least distance of the edge from a to b to
+ * the centre of a disc that runs along the segment from c0 to c1 lies, as the
+ * doubles prove it: 1 beyond, -1 nearer, 0 where they do not tell. The least
+ * squared distance of the two segments, bounded on both sides by
+ * #segment_distance_range, is read against the square of the reach. The reach
+ * and its square in doubles lie within 2^-50 of the exact ones relatively,
+ * which the margins cover */
+static int
+motion_segm_reach_side(const double *c0, const double *c1, const double *a,
   const double *b, int ndims, double reach)
 {
   double pu[3] = {0}, ev[3] = {0}, pu2 = 0.0, ev2 = 0.0;
@@ -6914,8 +6915,23 @@ motion_segm_beyond(const double *c0, const double *c1, const double *a,
   }
   double lo2, hi2;
   double reach2 = geom_distance_bound_sqr(reach);
-  return isfinite(reach2) && segment_distance_range(c0, pu, pu2, a, ev, ev2,
-    ndims, 0.0, &lo2, &hi2) && lo2 > reach2;
+  if (! isfinite(reach2) || ! segment_distance_range(c0, pu, pu2, a, ev, ev2,
+        ndims, 0.0, &lo2, &hi2))
+    return 0;
+  if (lo2 > reach2)
+    return 1;
+  return (reach >= ARC_FILTER_MIN &&
+    hi2 < reach * reach * (1.0 - 0x1p-48)) ? -1 : 0;
+}
+
+/* Whether a disc whose centre runs along the segment from c0 to c1 stays
+ * farther than @p reach from the edge from a to b, as the doubles prove it
+ * (#motion_segm_reach_side) */
+static bool
+motion_segm_beyond(const double *c0, const double *c1, const double *a,
+  const double *b, int ndims, double reach)
+{
+  return motion_segm_reach_side(c0, c1, a, b, ndims, reach) > 0;
 }
 
 /**
@@ -7003,6 +7019,23 @@ point_motion_plane_height(DyadicWideArena *ar, const double *c0,
   return;
 }
 
+/* The quadratic A f^2 + 2 B f + C that is not positive where a point moving
+ * linearly in 3D, at the height h0 + f h1 over a plane of normal n
+ * (#point_motion_plane_height), is within @p d of the plane */
+static void
+point_motion_plane_coeffs(DyadicWideArena *ar, DyadicWide *const *n,
+  const DyadicWide *h0, const DyadicWide *h1, double d, const DyadicWide **A,
+  const DyadicWide **B, const DyadicWide **C)
+{
+  const DyadicWide *wd = dyadic_wide_of_double(ar, d);
+  const DyadicWide *nd2 = dyadic_wide_mul(ar, wide_dot(ar, n, n, 3),
+    dyadic_wide_mul(ar, wd, wd));
+  *A = dyadic_wide_mul(ar, h1, h1);
+  *B = dyadic_wide_mul(ar, h0, h1);
+  *C = dyadic_wide_sub(ar, dyadic_wide_mul(ar, h0, h0), nd2);
+  return;
+}
+
 /**
  * @brief Return 2, 1 or 0 where a point moving linearly in 3D over a segment
  * of @p D microseconds is within a distance of a plane during a period of it,
@@ -7031,14 +7064,10 @@ point_motion_plane_dwithin_period_exact(const double *c0, const double *c1,
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   DyadicWide *n[3];
-  const DyadicWide *h0, *h1;
+  const DyadicWide *h0, *h1, *A, *B, *C;
   point_motion_plane_height(ar, c0, c1, a, b, c, nrm, n, &h0, &h1);
-  const DyadicWide *wd = dyadic_wide_of_double(ar, d);
-  const DyadicWide *nd2 = dyadic_wide_mul(ar, wide_dot(ar, n, n, 3),
-    dyadic_wide_mul(ar, wd, wd));
-  int result = dwithin_quadratic_segment(ar, dyadic_wide_mul(ar, h1, h1),
-    dyadic_wide_mul(ar, h0, h1),
-    dyadic_wide_sub(ar, dyadic_wide_mul(ar, h0, h0), nd2), D, n1, n2);
+  point_motion_plane_coeffs(ar, n, h0, h1, d, &A, &B, &C);
+  int result = dwithin_quadratic_segment(ar, A, B, C, D, n1, n2);
   dyadic_wide_arena_free(ar);
   return result;
 }
@@ -7136,39 +7165,31 @@ point_motion_plane_crossing_nearest(const double *c0, const double *c1,
   return result;
 }
 
-/**
- * @brief Return true if the foot of a point moving linearly in 3D on the plane
- * of a face lies inside the face at the microsecond @p m of its segment of
- * @p D microseconds, decided exactly
- * @details The point is `P / D` with `P = D c0 + m (c1 - c0)`, a rational
- * point, so every sign is read on `D u - P` for a vertex `u`. The edges are
- * counted as #geom_face_inside counts them, against the plane that holds the
- * normal `n` through the point and the axis @p axis: the side of `u` is the
- * sign of `det(n, e, u - p)`, and that of an edge `uv` which crosses it the
- * sign of `det(n, u - p, v - p)`. A foot on the boundary may be read either way
- * @param[in] c0,c1 Point at the start and at the end
- * @param[in] D,m Duration of the segment and microsecond read
- * @param[in] a,b,c,nrm Plane of the face, as
- * #point_motion_plane_dwithin_period_exact reads it
- * @param[in] axis An axis the normal is not parallel to
- * @param[in] rings,nrings Rings of the face, holes included
- */
-bool
-point_motion_face_inside(const double *c0, const double *c1, int64 D, int64 m,
-  const double *a, const double *b, const double *c, const double *nrm,
-  int axis, POINTARRAY *const *rings, uint32_t nrings)
+/* The point P / D of @p ndims coordinates at the fraction m / D of a motion
+ * from c0 along dc */
+static void
+wide_point_at(DyadicWideArena *ar, const double *c0, DyadicWide *const *dc,
+  const DyadicWide *wD, const DyadicWide *wm, int ndims, DyadicWide **P)
 {
-  DyadicWideArena arena, *ar = &arena;
-  dyadic_wide_arena_init(ar);
-  const DyadicWide *wD = dyadic_wide_of_int64(ar, D),
-    *wm = dyadic_wide_of_int64(ar, m);
-  DyadicWide *n[3], *dc[3], *P[3];
-  plane_normal_wide(ar, a, b, c, nrm, n);
-  wide_diff(ar, c1, c0, dc, 3);
-  for (int k = 0; k < 3; k++)
+  for (int k = 0; k < ndims; k++)
     P[k] = dyadic_wide_add(ar,
       dyadic_wide_mul(ar, dyadic_wide_of_double(ar, c0[k]), wD),
       dyadic_wide_mul(ar, dc[k], wm));
+  return;
+}
+
+/* Whether the line through the point P / D along the vector n meets the inside
+ * of the rings of a face whose plane it crosses, holes included, as
+ * #point_motion_face_inside reads it, the axis being one n is not parallel to.
+ * Where @p generic is not NULL, it is unset where the line and an edge lie in
+ * one plane, in which case the line may meet the boundary of the face; an edge
+ * of no length, or whose line the point is on, lies in one with every line and
+ * unsets nothing */
+static bool
+wide_line_in_rings(DyadicWideArena *ar, DyadicWide *const *n,
+  DyadicWide *const *P, const DyadicWide *wD, int axis,
+  POINTARRAY *const *rings, uint32_t nrings, bool *generic)
+{
   int i1 = (axis + 1) % 3, i2 = (axis + 2) % 3, count = 0;
   for (uint32_t r = 0; r < nrings; r++)
   {
@@ -7187,7 +7208,7 @@ point_motion_face_inside(const double *c0, const double *c1, int64 D, int64 m,
       int sv = dyadic_wide_cmp(dyadic_wide_mul(ar, n[i2], V[i1]),
         dyadic_wide_mul(ar, n[i1], V[i2]));
       bool up = (u && su <= 0 && sv > 0), down = (u && sv <= 0 && su > 0);
-      if (up || down)
+      if (up || down || (u && generic))
       {
         DyadicWide *U[3], *x[3];
         for (int k = 0; k < 3; k++)
@@ -7200,14 +7221,253 @@ point_motion_face_inside(const double *c0, const double *c1, int64 D, int64 m,
         const DyadicWide *o = wide_dot(ar, n, x, 3);
         if ((up && o->sign > 0) || (down && o->sign < 0))
           count++;
+        if (generic && o->sign == 0 &&
+            (x[0]->sign != 0 || x[1]->sign != 0 || x[2]->sign != 0))
+          *generic = false;
       }
       dyadic_wide_arena_release(ar, mark);
       u = v;
       su = sv;
     }
   }
-  dyadic_wide_arena_free(ar);
   return (count & 1) != 0;
+}
+
+/* Set @p foot to `nn v - h n`, the foot of @p v along the normal @p n of a
+ * plane times nn = n . n, @p h being the product of @p v by the normal */
+static void
+wide_foot(DyadicWideArena *ar, DyadicWide *const *v, const DyadicWide *nn,
+  const DyadicWide *h, DyadicWide *const *n, DyadicWide **foot)
+{
+  for (int k = 0; k < 3; k++)
+    foot[k] = dyadic_wide_sub(ar, dyadic_wide_mul(ar, v[k], nn),
+      dyadic_wide_mul(ar, h, n[k]));
+}
+
+/* Whether a point lies on an edge of a ring projected along the axis
+ * `(axis + 2) % 3`, the coordinates of the ring being times wD */
+static bool
+wide_point_on_ring(DyadicWideArena *ar, const WidePoint *p,
+  const DyadicWide *wD, int axis, const POINTARRAY *ring)
+{
+  WidePoint u = {NULL, NULL};
+  for (uint32_t i = 0; i < ring->npoints; i++)
+  {
+    const double *c = (const double *) getPoint2d_cp(ring, i);
+    WidePoint v;
+    wide_point_scaled(ar, &v, c[axis], c[(axis + 1) % 3], wD);
+    if (i > 0 && wide_point_orient(ar, &u, &v, p) == 0 &&
+        wide_point_between(&u, &v, p))
+      return true;
+    u = v;
+  }
+  return false;
+}
+
+/* Whether the foot of the point P / D on the plane of a face lies inside the
+ * face, @p n being the normal of the plane, D positive and the other arguments
+ * as #point_motion_face_inside reads them. The rings that lie in the plane are
+ * read along its normal, on which the point and its foot are one. Those a plane
+ * is fitted to lie off it, and are read from the foot along the axis nearest
+ * to the normal, as #pt_in_ring_3d reads them, the foot being inside the
+ * exterior ring and outside each hole, or on one of them */
+static bool
+wide_foot_in_rings(DyadicWideArena *ar, DyadicWide *const *n,
+  DyadicWide *const *P, const DyadicWide *wD, const double *a,
+  const double *nrm, int axis, POINTARRAY *const *rings, uint32_t nrings)
+{
+  if (! nrm)
+    return wide_line_in_rings(ar, n, P, wD, axis, rings, nrings, NULL);
+  DyadicWide *w[3], *F[3], *e[3];
+  double unit[3] = { 0.0, 0.0, 0.0 };
+  unit[(axis + 2) % 3] = 1.0;
+  wide_vec_of_double(ar, unit, e, 3);
+  for (int k = 0; k < 3; k++)
+    w[k] = dyadic_wide_sub(ar, P[k],
+      dyadic_wide_mul(ar, dyadic_wide_of_double(ar, a[k]), wD));
+  const DyadicWide *nn = wide_dot(ar, n, n, 3), *h = wide_dot(ar, n, w, 3);
+  wide_foot(ar, P, nn, h, n, F);
+  const DyadicWide *w1 = dyadic_wide_mul(ar, wD, nn);
+  WidePoint p = {F[axis], F[(axis + 1) % 3]};
+  for (uint32_t r = 0; r < nrings; r++)
+    if (wide_line_in_rings(ar, e, F, w1, axis, &rings[r], 1, NULL) !=
+          (r == 0) && ! wide_point_on_ring(ar, &p, w1, axis, rings[r]))
+      return false;
+  return true;
+}
+
+/* Whether the foot of a point moving linearly in 3D from @p c0 along @p dc on
+ * the plane of a face lies inside the face at a fraction, the other arguments
+ * as #wide_foot_in_rings reads them */
+static bool
+motion3d_foot_inside(DyadicWideArena *ar, const double *c0,
+  DyadicWide *const *dc, DyadicWide *const *n, const WideFrac *x,
+  const double *a, const double *nrm, int axis, POINTARRAY *const *rings,
+  uint32_t nrings)
+{
+  DyadicWide *P[3];
+  wide_point_at(ar, c0, dc, x->q, x->p, 3, P);
+  return wide_foot_in_rings(ar, n, P, x->q, a, nrm, axis, rings, nrings);
+}
+
+/**
+ * @brief Return true if a point moving linearly in 3D whose segment crosses the
+ * plane of a face at one fraction is inside the face there, decided exactly
+ * (#motion3d_foot_inside)
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] a,b,c,nrm,axis,rings,nrings Face, as #point_motion_face_inside
+ * reads it
+ */
+bool
+point_motion_face_crossed(const double *c0, const double *c1, const double *a,
+  const double *b, const double *c, const double *nrm, int axis,
+  POINTARRAY *const *rings, uint32_t nrings)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *n[3];
+  const DyadicWide *h0, *h1;
+  point_motion_plane_height(ar, c0, c1, a, b, c, nrm, n, &h0, &h1);
+  bool result = false;
+  if (wide_sign(h1) != 0)
+  {
+    DyadicWide *dc[3];
+    WideFrac x = wide_frac_make(ar, dyadic_wide_neg(ar, h0), h1);
+    wide_diff(ar, c1, c0, dc, 3);
+    result = motion3d_foot_inside(ar, c0, dc, n, &x, a, nrm, axis, rings,
+      nrings);
+  }
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Return true if the foot of a point moving linearly in 3D on the plane
+ * of a face lies inside the face at the microsecond @p m of its segment of
+ * @p D microseconds, decided exactly
+ * @details The point is `P / D` with `P = D c0 + m (c1 - c0)`, a rational
+ * point, so every sign is read on `D u - P` for a vertex `u`. The edges are
+ * counted as #geom_face_inside counts them, against the plane that holds the
+ * normal `n` through the point and the axis @p axis: the side of `u` is the
+ * sign of `det(n, e, u - p)`, and that of an edge `uv` which crosses it the
+ * sign of `det(n, u - p, v - p)`. A foot on the boundary may be read either way.
+ * Where the plane is fitted, `n` is the axis nearest to its normal and `P / D`
+ * the foot (#wide_foot_in_rings)
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] D,m Duration of the segment and microsecond read
+ * @param[in] a,b,c,nrm Plane of the face, as
+ * #point_motion_plane_dwithin_period_exact reads it
+ * @param[in] axis An axis the normal is not parallel to, the one after the axis
+ * nearest to the normal where the plane is fitted
+ * @param[in] rings,nrings Rings of the face, holes included
+ */
+bool
+point_motion_face_inside(const double *c0, const double *c1, int64 D, int64 m,
+  const double *a, const double *b, const double *c, const double *nrm,
+  int axis, POINTARRAY *const *rings, uint32_t nrings)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  WideFrac x = wide_frac_of_int64(ar, m, D);
+  DyadicWide *n[3], *dc[3];
+  plane_normal_wide(ar, a, b, c, nrm, n);
+  wide_diff(ar, c1, c0, dc, 3);
+  bool result = motion3d_foot_inside(ar, c0, dc, n, &x, a, nrm, axis, rings,
+    nrings);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/** Directions of the rays that tell the inside of a solid, none along an
+ * axis */
+const double GEOM_SOLID_RAY[GEOM_SOLID_RAYS][3] = {
+  {1.0, 0.6180339887498949, 0.4142135623730951},
+  {0.4142135623730951, 1.0, 0.7320508075688772},
+  {0.7320508075688772, 0.2360679774997897, 1.0},
+  {-1.0, 0.3819660112501051, 0.5857864376269049},
+  {0.5857864376269049, -1.0, 0.2679491924311228},
+  {0.2679491924311228, 0.7639320225002103, -1.0},
+  {-0.8284271247461901, -0.4641016151377546, 1.0},
+  {1.0, -0.5355339059327378, -0.6457513110645906}};
+
+/* Whether the point P / D, on no face, is inside the solid the faces bound:
+ * it is not outside the box of the solid, its three least coordinates then its
+ * three greatest, and a ray from it crosses an odd number of faces, the side
+ * of the plane of each and the crossing (#wide_line_in_rings) read exactly. A
+ * ray in one plane with an edge of a face it may cross tells nothing, and the
+ * next is read: after the directions of #GEOM_SOLID_RAY, others past them on a
+ * curve no plane holds, of which each edge excludes a finite number */
+static bool
+wide_point_in_solid(DyadicWideArena *ar, DyadicWide *const *P,
+  const DyadicWide *wD, const Motion3DPart *parts, int nparts,
+  const double *box)
+{
+  for (int k = 0; k < 6; k++)
+  {
+    int s = wide_sign(dyadic_wide_sub(ar, P[k % 3],
+      dyadic_wide_mul(ar, dyadic_wide_of_double(ar, box[k]), wD)));
+    if ((k < 3) ? s < 0 : s > 0)
+      return false;
+  }
+  for (int r = 0; ; r++)
+  {
+    double t = (double) (r / GEOM_SOLID_RAYS), dir[3];
+    const double *d = GEOM_SOLID_RAY[r % GEOM_SOLID_RAYS];
+    dir[0] = d[0] + 0x1p-6 * t;
+    dir[1] = d[1] + 0x1p-9 * t * t;
+    dir[2] = d[2] + 0x1p-12 * t * t * t;
+    DyadicWideMark mark = dyadic_wide_arena_mark(ar);
+    DyadicWide *v[3];
+    wide_vec_of_double(ar, dir, v, 3);
+    bool generic = true;
+    int count = 0;
+    for (int i = 0; i < nparts && generic; i++)
+    {
+      const Motion3DPart *f = &parts[i];
+      if (! f->rings)
+        continue;
+      DyadicWide *n[3], *w[3];
+      plane_normal_wide(ar, f->a, f->b, f->c, f->nrm, n);
+      for (int k = 0; k < 3; k++)
+        w[k] = dyadic_wide_sub(ar, P[k],
+          dyadic_wide_mul(ar, dyadic_wide_of_double(ar, f->a[k]), wD));
+      int side = wide_sign(wide_dot(ar, n, w, 3)),
+        along = wide_sign(wide_dot(ar, n, v, 3));
+      /* The ray leaves the plane behind, or never reaches it */
+      if (side * along > 0 || (side != 0 && along == 0) ||
+          (side == 0 && along != 0))
+        continue;
+      if (wide_line_in_rings(ar, v, P, wD, 0, f->rings, f->nrings, &generic))
+        count++;
+    }
+    dyadic_wide_arena_release(ar, mark);
+    if (generic)
+      return (count & 1) != 0;
+  }
+}
+
+/**
+ * @brief Return true if a point moving linearly in 3D is inside a solid at the
+ * microsecond @p m of its segment of @p D microseconds, decided exactly
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] D,m Duration of the segment and microsecond read
+ * @param[in] parts,nparts Segments and faces of the solid
+ * @param[in] box Its three least coordinates, then its three greatest
+ * @pre The point is on no face at the microsecond
+ */
+bool
+point_motion_solid_inside(const double *c0, const double *c1, int64 D, int64 m,
+  const Motion3DPart *parts, int nparts, const double *box)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  const DyadicWide *wD = dyadic_wide_of_int64(ar, D);
+  DyadicWide *dc[3], *P[3];
+  wide_diff(ar, c1, c0, dc, 3);
+  wide_point_at(ar, c0, dc, wD, dyadic_wide_of_int64(ar, m), 3, P);
+  bool result = wide_point_in_solid(ar, P, wD, parts, nparts, box);
+  dyadic_wide_arena_free(ar);
+  return result;
 }
 
 /* Whether the ray to the right of the centre `P / D` crosses the segment
@@ -7349,16 +7609,9 @@ motion_point_inside_segms(const double *c0, const double *c1, int64 D,
     {
       dyadic_wide_arena_init(ar);
       wD = dyadic_wide_of_int64(ar, x ? 1 : D);
-      const DyadicWide *wn = x ? x : dyadic_wide_of_int64(ar, n), *t;
-      DyadicWide *w0[2], *dc[2];
-      wide_vec_of_double(ar, c0, w0, 2);
-      wide_diff_from(ar, c1, w0, dc, 2);
-      for (int i = 0; i < 2; i++)
-      {
-        P[i] = dyadic_wide_mul(ar, w0[i], wD);
-        t = dyadic_wide_mul(ar, dc[i], wn);
-        P[i] = dyadic_wide_add(ar, P[i], t);
-      }
+      DyadicWide *dc[2];
+      wide_diff(ar, c1, c0, dc, 2);
+      wide_point_at(ar, c0, dc, wD, x ? x : dyadic_wide_of_int64(ar, n), 2, P);
       negPy = dyadic_wide_neg(ar, P[1]);
       /* The values of each edge are released at the next */
       m = dyadic_wide_arena_mark(ar);
@@ -15237,6 +15490,15 @@ wide_frac_floor(DyadicWideArena *ar, const WideFrac *x, int64 D)
   return grid_sign_last(&g, wide_frac_grid_sign, 0, D, est);
 }
 
+/* The first n with x <= n / D, for x in [0, 1] (#wide_frac_floor) */
+static int64
+wide_frac_ceil(DyadicWideArena *ar, const WideFrac *x, int64 D)
+{
+  int64 n = wide_frac_floor(ar, x, D);
+  WideFracGrid g = {ar, x, D};
+  return wide_frac_grid_sign(&g, n) < 0 ? n + 1 : n;
+}
+
 /* The sign of `(m + half) / D - x`, a #LinearSignFn on the operands of
  * #wide_frac_grid_sign */
 static int
@@ -16011,10 +16273,7 @@ point_motion_arc_dwithin_periods(const double *c0, const double *c1,
     if (w->empty)
       continue;
     /* The microseconds of [lo, hi]: from the first at or after lo */
-    int64 ka = wide_frac_floor(ar, &w->lo, D);
-    WideFrac gka = wide_frac_of_int64(ar, ka, D);
-    if (wide_frac_cmp(ar, &gka, &w->lo) < 0)
-      ka++;
+    int64 ka = wide_frac_ceil(ar, &w->lo, D);
     int64 kb = wide_frac_floor(ar, &w->hi, D);
     int64 roots[ARC_BAND_ROOTS] = {0};
     int nroots = 0;
@@ -16142,6 +16401,17 @@ wide_poly_sign_at_root(DyadicCtx *ctx, const WidePoly *p,
   return sign;
 }
 
+/* The midpoint of two fractions, whose denominator is twice the product of
+ * theirs */
+static WideFrac
+wide_frac_middle(DyadicWideArena *ar, const WideFrac *a, const WideFrac *b)
+{
+  const DyadicWide *q = dyadic_wide_mul(ar, a->q, b->q);
+  WideFrac r = {dyadic_wide_add(ar, dyadic_wide_mul(ar, a->p, b->q),
+    dyadic_wide_mul(ar, b->p, a->q)), dyadic_wide_add(ar, q, q)};
+  return r;
+}
+
 /* A fraction strictly between two fractions a < b, dyadic where one is at
  * hand, as #wide_root_between halves on dyadic points, so that halving an
  * interval keeps its ends small: the half of their sum where both are
@@ -16172,10 +16442,7 @@ wide_frac_mid(DyadicCtx *ctx, const WideFrac *a, const WideFrac *b)
     if (wide_frac_cmp(ar, a, &r) < 0 && wide_frac_cmp(ar, &r, b) < 0)
       return r;
   }
-  r.p = dyadic_wide_add(ar, dyadic_wide_mul(ar, a->p, b->q),
-    dyadic_wide_mul(ar, b->p, a->q));
-  const DyadicWide *q = dyadic_wide_mul(ar, a->q, b->q);
-  r.q = dyadic_wide_add(ar, q, q);
+  r = wide_frac_middle(ar, a, b);
   WideFrac x = {dyadic_wide_zero(ar), one}, rest = r;
   for (;;)
   {
@@ -16453,18 +16720,19 @@ quadratic_nonpos_spans(DyadicCtx *ctx, const DyadicWide *A,
   return n;
 }
 
-/* Write in @p out the interval of fractions of [0, 1] at which a disc moving
- * linearly over a segment meets the point @p a, and return 1, or 0 where it
- * never does: its distance to the point less its radius is convex */
+/* Write in @p out the interval of fractions of [0, 1] at which a disc, in 3D a
+ * ball, moving linearly over a segment meets the point @p a, and return 1, or
+ * 0 where it never does: its distance to the point less its radius is
+ * convex */
 static int
 point_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
-  double r0, double r1, const double *a, const WideRoot *f0,
+  double r0, double r1, const double *a, int ndims, const WideRoot *f0,
   const WideRoot *f1, RootSpan *out)
 {
   DyadicWideArena *ar = &ctx->warena;
   DyadicWide *A, *B, *C;
-  point_motion_dwithin_coeffs(c0, c1, a, a, 2, r0, r1, 0.0, 0.0, 0.0, 0.0, ar,
-    &A, &B, &C, NULL, NULL);
+  point_motion_dwithin_coeffs(c0, c1, a, a, ndims, r0, r1, 0.0, 0.0, 0.0, 0.0,
+    ar, &A, &B, &C, NULL, NULL);
   return quadratic_nonpos_spans(ctx, A, B, C, f0, f1, out);
 }
 
@@ -16475,21 +16743,22 @@ point_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
  * @details It meets it where it is within a zero distance of an end
  * (#point_contact_spans) or of the line where its foot lies on the segment
  * (#segm_line_coeffs), each quadratic read by #quadratic_nonpos_spans; the
- * distance to each less the radius is convex, so each gives one interval
+ * distance to each less the radius is convex, so each gives one interval. In
+ * 3D, the disc is a ball
  */
 static int
 segm_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
-  double r0, double r1, const double *a, const double *b, const WideRoot *f0,
-  const WideRoot *f1, RootSpan *out)
+  double r0, double r1, const double *a, const double *b, int ndims,
+  const WideRoot *f0, const WideRoot *f1, RootSpan *out)
 {
   DyadicWideArena *ar = &ctx->warena;
-  int n = point_contact_spans(ctx, c0, c1, r0, r1, a, f0, f1, out);
-  if (point_eq(a, b, 2))
+  int n = point_contact_spans(ctx, c0, c1, r0, r1, a, ndims, f0, f1, out);
+  if (point_eq(a, b, ndims))
     return n;
-  n += point_contact_spans(ctx, c0, c1, r0, r1, b, f0, f1, &out[n]);
+  n += point_contact_spans(ctx, c0, c1, r0, r1, b, ndims, f0, f1, &out[n]);
   DyadicWide *A, *B, *C;
   const DyadicWide *s0, *s1, *l2;
-  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, 2, 0.0, &A, &B, &C, &s0, &s1,
+  segm_line_coeffs(ar, c0, c1, r0, r1, a, b, ndims, 0.0, &A, &B, &C, &s0, &s1,
     &l2);
   /* The fractions at which the projection s0 + s1 f lies in [0, l2] */
   WideRoot jl = *f0, jh = *f1;
@@ -16564,8 +16833,8 @@ arc_contact_spans(DyadicCtx *ctx, const double *c0, const double *c1,
 {
   DyadicWideArena *ar = &ctx->warena;
   const double a[2] = {e->x1, e->y1}, b[2] = {e->x2, e->y2};
-  int n = point_contact_spans(ctx, c0, c1, r0, r1, a, f0, f1, out);
-  n += point_contact_spans(ctx, c0, c1, r0, r1, b, f0, f1, &out[n]);
+  int n = point_contact_spans(ctx, c0, c1, r0, r1, a, 2, f0, f1, out);
+  n += point_contact_spans(ctx, c0, c1, r0, r1, b, 2, f0, f1, &out[n]);
   WidePoly S, Ls, G;
   const DyadicWide *R2;
   WideSpan wedge[2];
@@ -16654,19 +16923,39 @@ root_span_cmp(const void *a, const void *b, void *arg)
     &((const RootSpan *) b)->lo);
 }
 
+/* Whether a point moving over a segment is inside a geometry at the fractions
+ * strictly between @p a and @p b, at none of which it is on its boundary; nor
+ * is it at an end of the stretch read, where that end is @p a or @p b */
+typedef bool (*RootGapFn)(DyadicCtx *ctx, const void *arg, const WideRoot *a,
+  const WideRoot *b);
+
+/* The motion #motion_point_inside_between reads, the edges of the area, and
+ * the ends @p f0 and @p f1 of the stretch read, n0 / D and n1 / D */
+typedef struct
+{
+  const double *c0, *c1;
+  const MotionEdges *me;
+  const WideRoot *f0, *f1;
+  int64 D, n0, n1;
+} MotionAreaGap;
+
 /* Whether the centre of a disc moving linearly over a segment lies inside
- * the area of a geometry at a fraction strictly between @p a and @p b, at
- * which it lies on no edge, read at a dyadic fraction (#wide_root_between,
- * #motion_point_inside_segms). The arena is kept, as
+ * the area of a geometry in a gap (#RootGapFn), at which it lies on no edge.
+ * A gap that reaches an end of the stretch read holds that end, which is read
+ * on the filter of #motion_point_inside_segms, and any other is read at a
+ * dyadic fraction of it (#wide_root_between). The arena is kept, as
  * #wide_root_offset_sign keeps it: the ends narrowed by the comparisons live
  * in it, and the walk reads them again */
 static bool
-motion_point_inside_between(DyadicCtx *ctx, const double *c0,
-  const double *c1, const MotionEdges *me, const WideRoot *a,
-  const WideRoot *b)
+motion_point_inside_between(DyadicCtx *ctx, const void *arg,
+  const WideRoot *a, const WideRoot *b)
 {
-  return motion_point_inside_segms(c0, c1, 1, 0, wide_root_between(ctx, a, b),
-    me);
+  const MotionAreaGap *g = (const MotionAreaGap *) arg;
+  if (a == g->f0 || b == g->f1)
+    return motion_point_inside_segms(g->c0, g->c1, g->D,
+      (a == g->f0) ? g->n0 : g->n1, NULL, g->me);
+  return motion_point_inside_segms(g->c0, g->c1, 1, 0,
+    wide_root_between(ctx, a, b), g->me);
 }
 
 /* A fraction of a segment of D microseconds, the operands of the sign
@@ -16730,8 +17019,15 @@ motion_edges_meet_spans(DyadicCtx *ctx, const double *c0, const double *c1,
         ms->st = palloc(sizeof(WideSturm) * ncand);
         ms->pool = palloc(sizeof(PolyRoot) * 8 * ncand);
       }
-      ms->nsp += arc_contact_spans(ctx, c0, c1, r0, r1, e, f0, f1,
-        &ms->st[narcs], &ms->pool[8 * narcs], &ms->sp[ms->nsp]);
+      /* The intervals of an arc are those of the segment whole, of which one
+       * that does not reach the stretch read is left out */
+      RootSpan *sp = &ms->sp[ms->nsp];
+      int n = arc_contact_spans(ctx, c0, c1, r0, r1, e, f0, f1,
+        &ms->st[narcs], &ms->pool[8 * narcs], sp);
+      for (int i = 0; i < n; i++)
+        if (wide_root_cmp(ctx, &sp[i].hi, f0) >= 0 &&
+            wide_root_cmp(ctx, &sp[i].lo, f1) <= 0)
+          ms->sp[ms->nsp++] = sp[i];
       narcs++;
       continue;
     }
@@ -16739,7 +17035,7 @@ motion_edges_meet_spans(DyadicCtx *ctx, const double *c0, const double *c1,
      * radius is never met (#motion_segm_beyond) */
     if (motion_segm_beyond(c0, c1, a, b, 2, Max(r0, r1)))
       continue;
-    ms->nsp += segm_contact_spans(ctx, c0, c1, r0, r1, a, b, f0, f1,
+    ms->nsp += segm_contact_spans(ctx, c0, c1, r0, r1, a, b, 2, f0, f1,
       &ms->sp[ms->nsp]);
   }
   if (ms->nsp > 1)
@@ -16760,43 +17056,43 @@ meet_spans_free(MeetSpans *ms)
   return;
 }
 
-/* The walk over the union of the intervals of #motion_edges_meet_spans and
- * of the stretches the centre spends inside the area of the geometry, which
- * is the set of fractions at which the disc meets the geometry: a gap
+/* The walk over the union of intervals sorted by their start, those of
+ * #motion_edges_meet_spans in 2D or of the parts of a geometry in 3D, and of
+ * the stretches the point spends inside the area or the solid, which is the
+ * set of fractions at which the disc, or the ball, meets the geometry: a gap
  * between two intervals, before the first or after the last, lies wholly
- * inside or wholly outside the area, the centre crossing no edge there, and
- * is read at a fraction of it (#motion_point_inside_between) */
+ * inside or wholly outside, the point crossing no boundary there, and is read
+ * at a fraction of it (#RootGapFn) */
 typedef struct
 {
   DyadicCtx *ctx;
-  const double *c0, *c1;
-  const MotionEdges *me;
-  bool region;           /**< The centre can lie inside the area */
-  const MeetSpans *ms;
-  const WideRoot *f0, *f1;
+  const RootSpan *sp;    /**< The intervals */
+  int nsp;               /**< Their number */
+  RootGapFn inside;      /**< The test of a gap, or NULL with no inside */
+  const void *arg;       /**< Its argument */
+  const WideRoot *f0, *f1; /**< The ends of the stretch read */
   int i;                 /**< The next interval to read */
 } SpanUnion;
 
 /* Set the next interval [lo, hi] of the union, and whether a gap outside the
- * area comes before it (@p open) and after it (@p close), the ends of the
- * segment holding no gap; false where none is left */
+ * area or the solid comes before it (@p open) and after it (@p close), the
+ * ends of the segment holding no gap; false where none is left */
 static bool
 span_union_next(SpanUnion *u, WideRoot *lo, WideRoot *hi, bool *open,
   bool *close)
 {
   DyadicCtx *ctx = u->ctx;
-  const RootSpan *sp = u->ms->sp;
-  int nsp = u->ms->nsp;
+  const RootSpan *sp = u->sp;
+  int nsp = u->nsp;
   if (u->i >= nsp)
     return false;
   *lo = sp[u->i].lo;
   *hi = sp[u->i].hi;
   if (u->i == 0)
   {
-    /* The gap before the first interval, inside the area, joins it */
+    /* The gap before the first interval, where inside, joins it */
     *open = wide_root_cmp(ctx, lo, u->f0) > 0;
-    if (*open && u->region &&
-        motion_point_inside_between(ctx, u->c0, u->c1, u->me, u->f0, lo))
+    if (*open && u->inside && u->inside(ctx, u->arg, u->f0, lo))
       *open = false;
   }
   else
@@ -16809,9 +17105,7 @@ span_union_next(SpanUnion *u, WideRoot *lo, WideRoot *hi, bool *open,
         *hi = sp[u->i].hi;
       continue;
     }
-    if (u->region &&
-        motion_point_inside_between(ctx, u->c0, u->c1, u->me, hi,
-          &sp[u->i].lo))
+    if (u->inside && u->inside(ctx, u->arg, hi, &sp[u->i].lo))
     {
       *hi = sp[u->i].hi;
       continue;
@@ -16821,10 +17115,36 @@ span_union_next(SpanUnion *u, WideRoot *lo, WideRoot *hi, bool *open,
   /* A gap outside after it unless it ends at the end of the segment, or the
    * gap there lies inside */
   *close = wide_root_cmp(ctx, hi, u->f1) < 0;
-  if (u->i == nsp && *close && u->region &&
-      motion_point_inside_between(ctx, u->c0, u->c1, u->me, hi, u->f1))
+  if (u->i == nsp && *close && u->inside &&
+      u->inside(ctx, u->arg, hi, u->f1))
     *close = false;
   return true;
+}
+
+/* Whether the union holds a fraction of the stretch, for ever, or all of
+ * them, for always. An interval is missed by ever only where it is one bound
+ * the segment does not hold: one that starts after the start with no gap
+ * before it goes back to the start inside, and one that ends before the end
+ * with no gap after it goes on to the end inside. The fractions out of the
+ * union form an open set, so a bound alone is never one of them and always
+ * reads neither */
+static bool
+span_union_holds(SpanUnion *u, bool ever, bool lower_inc, bool upper_inc)
+{
+  DyadicCtx *ctx = u->ctx;
+  if (u->nsp == 0)
+    return u->inside && u->inside(ctx, u->arg, u->f0, u->f1);
+  WideRoot lo, hi;
+  bool open, close;
+  if (! ever)
+    return span_union_next(u, &lo, &hi, &open, &close) && ! open && ! close;
+  while (span_union_next(u, &lo, &hi, &open, &close))
+    if ((lower_inc || wide_root_cmp(ctx, &hi, u->f0) > 0 ||
+          (! close && wide_root_cmp(ctx, &hi, u->f1) < 0)) &&
+        (upper_inc || wide_root_cmp(ctx, &lo, u->f1) < 0 ||
+          (! open && wide_root_cmp(ctx, &lo, u->f0) > 0)))
+      return true;
+  return false;
 }
 
 /**
@@ -16881,7 +17201,9 @@ motion_edges_contacts(const double *c0, const double *c1, double r0,
   MeetSpans ms;
   motion_edges_meet_spans(ctx, c0, c1, r0, r1, cand, ncand, box, &f0, &f1,
     &ms);
-  SpanUnion u = {ctx, c0, c1, me, region, &ms, &f0, &f1, 0};
+  MotionAreaGap gap = {c0, c1, me, &f0, &f1, 1, 0, 1};
+  SpanUnion u = {ctx, ms.sp, ms.nsp, region ? &motion_point_inside_between :
+    NULL, &gap, &f0, &f1, 0};
   int count = 0;
   int64 last = 0;
   WideRoot lo, hi;
@@ -16918,28 +17240,30 @@ motion_edges_contacts(const double *c0, const double *c1, double r0,
 }
 
 /**
- * @brief Return 1 if a point moving linearly over a segment meets a geometry
- * at some fraction of it, 0 otherwise, decided exactly
- * @details The point meets the geometry over the union of #span_union_next,
- * read over continuous time: a contact between two microseconds counts as
+ * @brief Return 1 if a point moving linearly over a segment is within a
+ * distance of a geometry at some fraction of it, 0 otherwise, decided exactly
+ * @details The point is within the distance over the union of
+ * #span_union_next, the intervals those of a disc of radius @p d, read over
+ * continuous time: a contact between two microseconds counts as
  * any other, whereas the periods of #motion_edges_dwithin_periods hold whole
  * microseconds alone. A point that meets no edge lies inside or outside the
- * area throughout, and is read at its start
+ * area throughout, and is read at its start (#motion_point_inside_between)
  * @param[in] c0,c1 The point at the start and at the end
  * @param[in] me Edges of the geometry (#motion_edges_init)
  * @param[in] cand,ncand Candidate edges of the segment, holding every edge of
- * @p me whose box meets the box of #motion_edges_reach_box at a zero
- * distance, or NULL to read all the edges
+ * @p me whose box meets the box of #motion_edges_reach_box, or NULL to read
+ * all the edges
+ * @param[in] d Distance, finite and not negative
  * @param[in] lower_inc,upper_inc Whether the segment holds its start and its
  * end; a contact at a bound it does not hold is not one
  */
 int
-motion_edges_ever_meets(const double *c0, const double *c1,
-  const MotionEdges *me, const Edge *const *cand, int ncand, bool lower_inc,
-  bool upper_inc)
+motion_edges_ever_within(const double *c0, const double *c1,
+  const MotionEdges *me, const Edge *const *cand, int ncand, double d,
+  bool lower_inc, bool upper_inc)
 {
   double box[4];
-  bool region = motion_edges_walk_init(c0, c1, 0.0, 0.0, me, 0.0, &cand,
+  bool region = motion_edges_walk_init(c0, c1, d, d, me, 0.0, &cand,
     &ncand, box);
   if (ncand == 0)
     return region && motion_point_inside_segms(c0, c1, 1, 0, NULL, me);
@@ -16951,26 +17275,12 @@ motion_edges_ever_meets(const double *c0, const double *c1,
   WideRoot f0 = wide_root_quot(ctx, dyadic_wide_zero(ar), one),
     f1 = wide_root_quot(ctx, one, one);
   MeetSpans ms;
-  motion_edges_meet_spans(ctx, c0, c1, 0.0, 0.0, cand, ncand, box, &f0, &f1,
+  motion_edges_meet_spans(ctx, c0, c1, d, d, cand, ncand, box, &f0, &f1,
     &ms);
-  int result = 0;
-  if (ms.nsp == 0)
-    result = region && motion_point_inside_segms(c0, c1, 1, 0, NULL, me);
-  else
-  {
-    SpanUnion u = {ctx, c0, c1, me, region, &ms, &f0, &f1, 0};
-    WideRoot lo, hi;
-    bool open, close;
-    /* An interval is missed only where it is one bound the segment does not
-     * hold. An interval that starts after the start with no gap before it
-     * goes back to the start inside the area, and one that ends before the
-     * end with no gap after it goes on to the end inside the area */
-    while (! result && span_union_next(&u, &lo, &hi, &open, &close))
-      result = (lower_inc || wide_root_cmp(ctx, &hi, &f0) > 0 ||
-          (! close && wide_root_cmp(ctx, &hi, &f1) < 0)) &&
-        (upper_inc || wide_root_cmp(ctx, &lo, &f1) < 0 ||
-          (! open && wide_root_cmp(ctx, &lo, &f0) > 0));
-  }
+  MotionAreaGap gap = {c0, c1, me, &f0, &f1, 1, 0, 1};
+  SpanUnion u = {ctx, ms.sp, ms.nsp, region ? &motion_point_inside_between :
+    NULL, &gap, &f0, &f1, 0};
+  int result = span_union_holds(&u, true, lower_inc, upper_inc);
   meet_spans_free(&ms);
   dyadic_ctx_free(&dctx);
   return result;
@@ -17027,8 +17337,8 @@ always_within_stretch(const double *c0, const double *c1, int64 D, int64 n0,
 /* Return 1 if a point moving linearly over a segment is within @p d of a
  * geometry at every fraction of [n0 / D, n1 / D], 0 otherwise, decided
  * exactly: the union of #span_union_next over that stretch, the intervals of
- * a disc of radius @p d (#motion_edges_meet_spans) bounded by its ends, is
- * one interval with no gap outside the area at either end; with no interval,
+ * a disc of radius @p d that reach it (#motion_edges_meet_spans), is one
+ * interval with no gap outside the area at either end; with no interval,
  * the stretch is within only inside the area. The sweep reads the edges the
  * stretch can reach within @p d, in the box of the segment @p box */
 static int
@@ -17048,18 +17358,10 @@ always_within_exact(const double *c0, const double *c1, const MotionEdges *me,
   MeetSpans ms;
   motion_edges_meet_spans(ctx, c0, c1, d, d, cand, ncand, sbox, &f0, &f1,
     &ms);
-  int result;
-  if (ms.nsp == 0)
-    result = region && motion_point_inside_between(ctx, c0, c1, me, &f0,
-      &f1);
-  else
-  {
-    SpanUnion u = {ctx, c0, c1, me, region, &ms, &f0, &f1, 0};
-    WideRoot lo, hi;
-    bool open, close;
-    result = span_union_next(&u, &lo, &hi, &open, &close) && ! open &&
-      ! close;
-  }
+  MotionAreaGap gap = {c0, c1, me, &f0, &f1, D, n0, n1};
+  SpanUnion u = {ctx, ms.sp, ms.nsp, region ? &motion_point_inside_between :
+    NULL, &gap, &f0, &f1, 0};
+  int result = span_union_holds(&u, false, true, true);
   meet_spans_free(&ms);
   dyadic_ctx_free(&dctx);
   return result;
@@ -17164,6 +17466,390 @@ motion_edges_always_within(const double *c0, const double *c1,
   int steps = ALWAYS_WITHIN_STEPS;
   return always_within_cover(c0, c1, me, cand, ncand, box, region, d,
     ALWAYS_WITHIN_D, 0, ALWAYS_WITHIN_D, &steps) != 0;
+}
+
+/* Sort the intervals of an array by their start and return their union
+ * (#SpanUnion) */
+static SpanUnion
+root_spans_union(DyadicCtx *ctx, MeosArray *spans, RootGapFn inside,
+  const void *arg, const WideRoot *f0, const WideRoot *f1)
+{
+  if (spans->count > 1)
+    qsort_arg(spans->elems, spans->count, sizeof(RootSpan), root_span_cmp,
+      ctx);
+  SpanUnion u = {ctx, (const RootSpan *) spans->elems, (int) spans->count,
+    inside, arg, f0, f1, 0};
+  return u;
+}
+
+/* Order fractions, for #qsort_arg on their arena */
+static int
+wide_frac_order(const void *a, const void *b, void *arg)
+{
+  return wide_frac_cmp((DyadicWideArena *) arg, (const WideFrac *) a,
+    (const WideFrac *) b);
+}
+
+/* Return the fractions, two by two the ends of closed intervals in order, during
+ * which the foot of a point moving linearly in 3D on a plane fitted to a face
+ * lies inside the face (#wide_foot_in_rings), @p h0 and @p h1 being the heights
+ * of the point over the plane (#point_motion_plane_height). The foot
+ * `(G0 + f G1) / (n . n)` moves along a line, and crosses the edge uv where
+ * `(v - u) x ((n . n) u - G0) = f (v - u) x G1` on the two axes the rings are
+ * read on, or passes a vertex, so between two of these one fraction tells,
+ * and one of them tells alone where the foot is outside on both sides of it.
+ * The edges lie off the plane, so the point may be far from the edge its foot
+ * crosses, and the intervals at which it is near an edge do not separate
+ * them */
+static MeosArray *
+motion3d_foot_spans(DyadicWideArena *ar, const double *c0,
+  DyadicWide *const *dc, DyadicWide *const *n, const DyadicWide *h0,
+  const DyadicWide *h1, const double *a, const double *nrm, int axis,
+  POINTARRAY *const *rings, uint32_t nrings)
+{
+  assert(nrm);
+  const DyadicWide *nn = wide_dot(ar, n, n, 3);
+  DyadicWide *w0[3], *F0[3], *F1[3];
+  wide_vec_of_double(ar, c0, w0, 3);
+  wide_foot(ar, w0, nn, h0, n, F0);
+  wide_foot(ar, dc, nn, h1, n, F1);
+  int ax[2] = {axis, (axis + 1) % 3};
+  DyadicWide *G0[2] = {F0[ax[0]], F0[ax[1]]};
+  DyadicWide *G1[2] = {F1[ax[0]], F1[ax[1]]};
+  const DyadicWide *g2 = wide_dot(ar, G1, G1, 2);
+  MeosArray *cuts = meos_array_create(sizeof(WideFrac)),
+    *spans = meos_array_create(sizeof(WideFrac));
+  WideFrac lo = wide_frac_of_int64(ar, 0, 1), end = wide_frac_of_int64(ar, 1, 1);
+  /* A foot that stands still crosses nothing */
+  for (uint32_t r = 0; r < nrings && g2->sign != 0; r++)
+  {
+    DyadicWide *u[2] = {NULL, NULL};
+    int su = 0;
+    for (uint32_t i = 0; i < rings[r]->npoints; i++)
+    {
+      const double *p = (const double *) getPoint2d_cp(rings[r], i);
+      DyadicWide *v[2];
+      for (int k = 0; k < 2; k++)
+        v[k] = dyadic_wide_sub(ar,
+          dyadic_wide_mul(ar, dyadic_wide_of_double(ar, p[ax[k]]), nn), G0[k]);
+      /* The side of the line of the foot on which the vertex lies */
+      int sv = dyadic_wide_product_cmp(ar, G1[0], v[1], G1[1], v[0]);
+      WideFrac x = lo;
+      if (sv == 0)
+        /* The vertex is on the line, as is every one of an edge along it */
+        x = wide_frac_make(ar, wide_dot(ar, v, G1, 2), g2);
+      else if (su * sv < 0)
+      {
+        const DyadicWide *e[2];
+        for (int k = 0; k < 2; k++)
+          e[k] = dyadic_wide_sub(ar, v[k], u[k]);
+        x = wide_frac_make(ar,
+          dyadic_wide_sub(ar, dyadic_wide_mul(ar, e[0], u[1]),
+            dyadic_wide_mul(ar, e[1], u[0])),
+          dyadic_wide_sub(ar, dyadic_wide_mul(ar, e[0], G1[1]),
+            dyadic_wide_mul(ar, e[1], G1[0])));
+      }
+      if (wide_frac_inside(ar, &x, &lo, &end))
+        meos_array_add_intl(cuts, &x);
+      u[0] = v[0];
+      u[1] = v[1];
+      su = sv;
+    }
+  }
+  if (cuts->count > 1)
+    qsort_arg(cuts->elems, cuts->count, sizeof(WideFrac), wide_frac_order, ar);
+  meos_array_add_intl(cuts, &end);
+  bool inside = false;
+  for (int i = 0; i <= (int) cuts->count; i++)
+  {
+    /* The stretch from lo, and past the last one the end alone */
+    bool last = (i == (int) cuts->count), before = inside;
+    WideFrac hi = last ? end : ((const WideFrac *) cuts->elems)[i];
+    if (! last && wide_frac_cmp(ar, &lo, &hi) == 0)
+      continue;
+    WideFrac m = wide_frac_middle(ar, &lo, &hi);
+    inside = ! last && motion3d_foot_inside(ar, c0, dc, n, &m, a, nrm, axis,
+      rings, nrings);
+    if (inside || (! before && motion3d_foot_inside(ar, c0, dc, n, &lo, a, nrm,
+          axis, rings, nrings)))
+    {
+      meos_array_add_intl(spans, &lo);
+      meos_array_add_intl(spans, inside ? &hi : &lo);
+    }
+    lo = hi;
+  }
+  meos_array_destroy(cuts);
+  return spans;
+}
+
+/**
+ * @brief Return the whole microseconds of the segment of a point moving
+ * linearly in 3D during which its foot on a plane fitted to a face lies inside
+ * the face, decided exactly (#motion3d_foot_spans)
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] D Duration of the segment in microseconds
+ * @param[in] a,nrm,axis,rings,nrings Face, as #point_motion_face_inside reads
+ * it
+ * @param[out] count Number of periods
+ * @return Pairs of microseconds from the start of the segment, in order, the
+ * second one less than the first one for a period that holds none
+ */
+int64 *
+point_motion_foot_periods(const double *c0, const double *c1, int64 D,
+  const double *a, const double *nrm, int axis, POINTARRAY *const *rings,
+  uint32_t nrings, int *count)
+{
+  assert(D > 0); assert(nrm);
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *n[3], *dc[3];
+  const DyadicWide *h0, *h1;
+  point_motion_plane_height(ar, c0, c1, a, NULL, NULL, nrm, n, &h0, &h1);
+  wide_diff(ar, c1, c0, dc, 3);
+  MeosArray *spans = motion3d_foot_spans(ar, c0, dc, n, h0, h1, a, nrm, axis,
+    rings, nrings);
+  *count = (int) spans->count / 2;
+  int64 *result = palloc(sizeof(int64) * Max(spans->count, 1));
+  for (int i = 0; i < (int) spans->count; i++)
+  {
+    const WideFrac *x = &((const WideFrac *) spans->elems)[i];
+    result[i] = i % 2 == 0 ? wide_frac_ceil(ar, x, D) :
+      wide_frac_floor(ar, x, D);
+  }
+  meos_array_destroy(spans);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/* Add to @p spans the intervals of fractions at which a point moving linearly
+ * in 3D is within @p d of the inside of a face, in the gaps between the
+ * @p nedge intervals @p edges, those at which the point is within of an edge.
+ * The point is within of the plane during one interval, and its foot crosses
+ * no edge in a gap, being within of that edge there, so one fraction of a gap
+ * tells. On a fitted plane, off which the edges lie, the crossings of the foot
+ * give the intervals (#motion3d_foot_spans). The interval is one fraction where
+ * the point crosses the plane at a zero distance, or is as near as the distance
+ * at an end of the segment alone, a quotient each */
+static void
+motion3d_face_spans(DyadicCtx *ctx, const double *c0, const double *c1,
+  DyadicWide *const *dc, const Motion3DPart *f, double d, const WideRoot *f0,
+  const WideRoot *f1, const RootSpan *edges, int nedge, MeosArray *spans)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  DyadicWide *n[3];
+  const DyadicWide *h0, *h1, *A, *B, *C;
+  point_motion_plane_height(ar, c0, c1, f->a, f->b, f->c, f->nrm, n, &h0,
+    &h1);
+  point_motion_plane_coeffs(ar, n, h0, h1, d, &A, &B, &C);
+  RootSpan s[2];
+  /* A square leads the quadratic, so it is not positive on one interval */
+  if (quadratic_nonpos_spans(ctx, A, B, C, f0, f1, s) == 0)
+    return;
+  if (wide_root_cmp(ctx, &s[0].lo, &s[0].hi) == 0)
+  {
+    const WideRoot *r = (s[0].lo.H->sign == 0) ? &s[0].lo : &s[0].hi;
+    assert(r->H->sign == 0);
+    WideFrac x = wide_frac_make(ar, r->P, r->Q);
+    if (motion3d_foot_inside(ar, c0, dc, n, &x, f->a, f->nrm, f->axis,
+          f->rings, f->nrings))
+      meos_array_add_intl(spans, &s[0]);
+    return;
+  }
+  if (f->nrm)
+  {
+    MeosArray *feet = motion3d_foot_spans(ar, c0, dc, n, h0, h1, f->a, f->nrm,
+      f->axis, f->rings, f->nrings);
+    const WideFrac *x = (const WideFrac *) feet->elems;
+    for (int i = 0; i < (int) feet->count; i += 2)
+    {
+      RootSpan in = {wide_root_quot(ctx, x[i].p, x[i].q),
+        wide_root_quot(ctx, x[i + 1].p, x[i + 1].q)};
+      if (wide_root_cmp(ctx, &s[0].lo, &in.lo) > 0)
+        in.lo = s[0].lo;
+      if (wide_root_cmp(ctx, &s[0].hi, &in.hi) < 0)
+        in.hi = s[0].hi;
+      if (wide_root_cmp(ctx, &in.lo, &in.hi) <= 0)
+        meos_array_add_intl(spans, &in);
+    }
+    meos_array_destroy(feet);
+    return;
+  }
+  for (int j = 0; j <= nedge; j++)
+  {
+    RootSpan gap = s[0];
+    if (j > 0 && wide_root_cmp(ctx, &edges[j - 1].hi, &gap.lo) > 0)
+      gap.lo = edges[j - 1].hi;
+    if (j < nedge && wide_root_cmp(ctx, &edges[j].lo, &gap.hi) < 0)
+      gap.hi = edges[j].lo;
+    if (wide_root_cmp(ctx, &gap.lo, &gap.hi) >= 0)
+      continue;
+    WideFrac x = {wide_root_between(ctx, &gap.lo, &gap.hi),
+      dyadic_wide_of_int64(ar, 1)};
+    if (motion3d_foot_inside(ar, c0, dc, n, &x, f->a, f->nrm, f->axis,
+          f->rings, f->nrings))
+      meos_array_add_intl(spans, &gap);
+  }
+  return;
+}
+
+/* The motion #motion3d_solid_between reads, the parts of the solid and its
+ * box */
+typedef struct
+{
+  const double *c0;
+  DyadicWide *const *dc;
+  const Motion3DPart *parts;
+  int nparts;
+  const double *box;
+} MotionSolidGap;
+
+/* Whether a point moving linearly in 3D is inside a solid in a gap
+ * (#RootGapFn), at which it is on no face (#wide_point_in_solid) */
+static bool
+motion3d_solid_between(DyadicCtx *ctx, const void *arg, const WideRoot *a,
+  const WideRoot *b)
+{
+  const MotionSolidGap *g = (const MotionSolidGap *) arg;
+  DyadicWideArena *ar = &ctx->warena;
+  const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
+  DyadicWide *P[3];
+  wide_point_at(ar, g->c0, g->dc, one, wide_root_between(ctx, a, b), 3, P);
+  return wide_point_in_solid(ar, P, one, g->parts, g->nparts, g->box);
+}
+
+/* The side of the plane of a face on which a point lies, -1 or 1, where the
+ * doubles prove it farther than @p d from the plane, and 0 otherwise. The value
+ * `nrm . (p - a)` of a fitted plane lies within 2^-48 of the sum of its
+ * products in magnitude, and the plane of three points is read by
+ * #plane_point_distance_range */
+static int
+motion3d_plane_beyond_side(const Motion3DPart *f, const double *p, double d)
+{
+  if (! f->nrm)
+  {
+    double lo, hi;
+    return (plane_point_distance_range(f->a, f->b, f->c, p, &lo, &hi) &&
+      lo > d) ? vector_triple_sign(f->a, f->b, f->a, f->c, f->a, p) : 0;
+  }
+  double h = 0.0, mag = 0.0, nn = 0.0;
+  for (int k = 0; k < 3; k++)
+  {
+    double v = f->nrm[k] * (p[k] - f->a[k]);
+    h += v;
+    mag += fabs(v);
+    nn += f->nrm[k] * f->nrm[k];
+  }
+  double low = fabs(h) - 0x1p-48 * mag;
+  /* False too where a value is not finite or underflows */
+  if (! (nn >= ARC_FILTER_MIN && nn <= ARC_FILTER_MAX && mag >= ARC_FILTER_MIN &&
+      mag <= ARC_FILTER_MAX && low > d * sqrt(nn) * (1.0 + 0x1p-48)))
+    return 0;
+  return (h > 0.0) ? 1 : -1;
+}
+
+/**
+ * @brief Return true if a point moving linearly in 3D over a segment is ever,
+ * or always, within a distance of a geometry of points, segments and faces,
+ * decided exactly over continuous time
+ * @details The fractions at which the point is within the distance are the
+ * union of closed intervals whose ends are exact roots: one for each segment
+ * near the point (#segm_contact_spans), those of each face between them
+ * (#motion3d_face_spans), and for a solid each gap left between all of these in
+ * which the point is inside it (#motion3d_solid_between). The point is always
+ * within the distance where the union is the segment whole, and ever within it
+ * where the union holds a fraction the segment holds (#span_union_holds)
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] parts,nparts Segments and faces of the geometry, the edges of the
+ * faces among the segments
+ * @param[in] box Where the geometry is the solid the faces bound, its three
+ * least coordinates, then its three greatest, and NULL otherwise
+ * @param[in] d Distance, finite and not negative
+ * @param[in] ever True for ever, false for always
+ * @param[in] lower_inc,upper_inc Whether the segment holds its start and its
+ * end
+ */
+bool
+motion3d_ea_within(const double *c0, const double *c1,
+  const Motion3DPart *parts, int nparts, const double *box, double d, bool ever,
+  bool lower_inc, bool upper_inc)
+{
+  assert(d >= 0.0);
+  /* The parts that may be within the distance, and the answer where the point
+   * is within of one segment at both ends: it is so throughout, the distance
+   * to it being convex. Where the least distance to one is less than the
+   * distance, the point is within of it during a stretch, which holds instants
+   * other than the bounds */
+  const Motion3DPart **reach = palloc(sizeof(Motion3DPart *) * Max(nparts, 1));
+  int nreach = 0;
+  double lo[3], hi[3];
+  memcpy(lo, c0, sizeof(lo));
+  memcpy(hi, c0, sizeof(hi));
+  geom_box_extend(lo, hi, c1, 3);
+  for (int i = 0; i < nparts; i++)
+  {
+    const Motion3DPart *f = &parts[i];
+    if (motion3d_boxes_beyond(lo, hi, f->lo, f->hi, d))
+      continue;
+    /* A plane is as near as at one of the ends, or is crossed */
+    int side = ! f->rings ? motion_segm_reach_side(c0, c1, f->a, f->b, 3, d) :
+      motion3d_plane_beyond_side(f, c0, d) * motion3d_plane_beyond_side(f, c1,
+        d);
+    if (side > 0)
+      continue;
+    if (! f->rings && ((ever && side < 0) ||
+          (point_segment_offset_sign(c0, f->a, f->b, 3, d) <= 0 &&
+          point_segment_offset_sign(c1, f->a, f->b, 3, d) <= 0)))
+    {
+      pfree(reach);
+      return true;
+    }
+    reach[nreach++] = f;
+  }
+  if (nreach == 0 && ! box)
+  {
+    pfree(reach);
+    return false;
+  }
+  DyadicCtx dctx, *ctx = &dctx;
+  dyadic_ctx_init(ctx, true);
+  DyadicWideArena *ar = &dctx.warena;
+  const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
+  WideRoot f0 = wide_root_quot(ctx, dyadic_wide_zero(ar), one),
+    f1 = wide_root_quot(ctx, one, one);
+  DyadicWide *dc[3];
+  wide_diff(ar, c1, c0, dc, 3);
+  /* The intervals of the segments, then their union, whose gaps the faces are
+   * read in */
+  MeosArray *spans = meos_array_create(sizeof(RootSpan)),
+    *edges = meos_array_create(sizeof(RootSpan));
+  for (int i = 0; i < nreach; i++)
+  {
+    const Motion3DPart *f = reach[i];
+    RootSpan s[3];
+    if (f->rings)
+      continue;
+    int n = segm_contact_spans(ctx, c0, c1, d, d, f->a, f->b, 3, &f0, &f1, s);
+    for (int j = 0; j < n; j++)
+      meos_array_add_intl(spans, &s[j]);
+  }
+  SpanUnion u = root_spans_union(ctx, spans, NULL, NULL, &f0, &f1);
+  RootSpan e;
+  bool open, close;
+  while (span_union_next(&u, &e.lo, &e.hi, &open, &close))
+    meos_array_add_intl(edges, &e);
+  for (int i = 0; i < nreach; i++)
+    if (reach[i]->rings)
+      motion3d_face_spans(ctx, c0, c1, dc, reach[i], d, &f0, &f1,
+        (const RootSpan *) edges->elems, (int) edges->count, spans);
+  MotionSolidGap gap = {c0, dc, parts, nparts, box};
+  u = root_spans_union(ctx, spans, box ? &motion3d_solid_between : NULL,
+    &gap, &f0, &f1);
+  bool result = span_union_holds(&u, ever, lower_inc, upper_inc);
+  meos_array_destroy(spans);
+  meos_array_destroy(edges);
+  pfree(reach);
+  dyadic_ctx_free(ctx);
+  return result;
 }
 
 

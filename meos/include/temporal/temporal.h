@@ -546,6 +546,7 @@ pg_nodiscard extern bool ensure_positive_window(const Interval *interv);
 /* General functions */
 
 extern void *temporal_bbox_ptr(const Temporal *temp);
+extern bool temporal_open_bound(const Temporal *temp);
 extern const GSERIALIZED *temporal_geom_p(const Temporal *temp);
 extern Temporal *temporal_strip_geom(const Temporal *temp,
   const GSERIALIZED **geom);

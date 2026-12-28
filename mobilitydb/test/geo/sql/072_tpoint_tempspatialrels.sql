@@ -596,6 +596,16 @@ SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-0
 SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Polygon((0 -1 2.5,0 1 2.5,0 1 5.5,0 -1 5.5,0 -1 2.5))');
 SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry(stbox 'STBOX Z((-1,-1,2.5),(1,1,5.5))'));
 SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry(stbox 'STBOX Z((-1,-1,2.25),(1,1,2.75))'));
+-- The plane fitted to the vertices, which lie in none, passes under all of them
+-- where the point crosses it
+SELECT tIntersects(tgeompoint '[Point(1 1 -20)@2001-01-01, Point(1 1 20)@2001-01-01 00:00:00.00004]', geometry 'Polygon Z((0 0 0,8 0 0,8 8 8,0 8 0,0 0 0))');
+-- The foot on the fitted plane enters the polygon far from the edge it crosses
+SELECT tDwithin(tgeompoint '[Point Z(-5 1.25 0)@2001-01-01, Point Z(7 1.25 0)@2001-01-01 00:00:00.000012]', geometry 'Polygon Z((0 0 1,10 0 -1,10 10 1,0 10 -1,0 0 1))', 0.25);
+-- The foot on the fitted plane is on the boundary of the polygon at the start
+-- alone
+SELECT tDwithin(tgeompoint '[Point Z(7 0 8)@2001-01-01, Point Z(7 -1 8)@2001-01-01 00:00:00.000004]', geometry 'Polygon Z((-2 0 0,0 8 0,7 8 8,9 0 8,-2 0 0))', 0.5);
+-- The foot on the fitted plane follows two edges that double back on its line
+SELECT tDwithin(tgeompoint '[Point Z(0 8 8)@2001-01-01, Point Z(0 0 8)@2001-01-01 00:00:00.000008]', geometry 'Polygon Z((0 0 0,-2 8 0,0 8 8,1.5 2 8,0 6 8,0.5 0 4,0 0 0))', 0.25);
 
 -------------------------------------------------------------------------------
 -- Only the bounds of a sequence are excluded, never the instants between them

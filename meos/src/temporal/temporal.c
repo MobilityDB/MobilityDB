@@ -3471,6 +3471,28 @@ temporal_segments(const Temporal *temp, int *count)
 }
 
 /**
+ * @brief Return true if a sequence of a temporal value does not hold one of its
+ * bounds
+ */
+bool
+temporal_open_bound(const Temporal *temp)
+{
+  assert(temp);
+  if (temp->subtype == TINSTANT)
+    return false;
+  if (temp->subtype == TSEQUENCE)
+  {
+    const TSequence *seq = (const TSequence *) temp;
+    return ! seq->period.lower_inc || ! seq->period.upper_inc;
+  }
+  const TSequenceSet *ss = (const TSequenceSet *) temp;
+  for (int i = 0; i < ss->count; i++)
+    if (temporal_open_bound((const Temporal *) TSEQUENCESET_SEQ_N(ss, i)))
+      return true;
+  return false;
+}
+
+/**
  * @ingroup meos_temporal_accessor
  * @brief Return true if the start instant of a temporal value is inclusive
  * @param[in] temp Temporal value
