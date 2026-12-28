@@ -25668,10 +25668,25 @@ circle_type(const GSERIALIZED *gs)
  * Point classification
  *****************************************************************************/
 
+static bool relate_vertex_on_piece(double x, double y, const Edge *e);
+
+/**
+ * @brief Return true if an input vertex lies on a segment edge, exactly
+ * @details A piece of the boundary of a union is read on the input segment it
+ * is cut from (#relate_vertex_on_piece), since its ends are rounded once and
+ * fall off the line of that segment
+ */
+static inline bool
+relate_vertex_on_segment(double x, double y, const Edge *e)
+{
+  return e->ext->cut ? relate_vertex_on_piece(x, y, e) :
+    point_on_segment_exact(x, y, e->x1, e->y1, e->x2, e->y2);
+}
+
 /**
  * @brief Scan the boundary edges of an array for one that carries a point
  * @details An input vertex lies on a boundary segment or a boundary arc
- * exactly where its coordinates say so (#point_on_segment_exact,
+ * exactly where its coordinates say so (#relate_vertex_on_segment,
  * #point_on_arc_vertex); a constructed point is read within the rounding its
  * edge carries
  * @param[in] x,y Coordinates of the point
@@ -25688,8 +25703,7 @@ relate_point_on_boundary_scan(double x, double y, Edge **edges, int nedges,
     switch (e->etype)
     {
       case EDGE_POLYSEG:
-        if (vertex ?
-            point_on_segment_exact(x, y, e->x1, e->y1, e->x2, e->y2) :
+        if (vertex ? relate_vertex_on_segment(x, y, e) :
             point_on_segment_within(x, y, e->x1, e->y1, e->x2, e->y2,
               e->tol))
           return true;
@@ -25723,25 +25737,6 @@ relate_point_on_boundary(double x, double y, Edge **edges, int nedges,
   return vertex ?
     relate_point_on_boundary_scan(x, y, edges, nedges, true) :
     relate_point_on_boundary_scan(x, y, edges, nedges, false);
-}
-
-/**
- * @brief Classify a point with respect to an areal geometry
- * @details Return:
- *   0 = interior
- *   1 = boundary
- *   2 = exterior
- * @param[in] vertex True if the point is an input vertex
- * (#relate_point_on_boundary)
- */
-int
-relate_point_in_area(double x, double y, Edge **edges, int nedges,
-  bool vertex)
-{
-  if (relate_point_on_boundary(x, y, edges, nedges, vertex))
-    return 1;
-  return (vertex ? point_in_polygon_vertex(x, y, edges, nedges) :
-    point_in_polygon(x, y, edges, nedges)) ? 0 : 2;
 }
 
 /* Indexing one edge array costs one insertion per edge, while walking it once
@@ -26017,6 +26012,9 @@ relate_edges_init(RelateEdges *re, Edge **edges, int nedges, bool index)
   }
   re->index = index ? relate_edges_index(edges, nedges) : NULL;
   re->results = index ? index_result_create() : NULL;
+  re->members = NULL;
+  re->face = NULL;
+  re->par = NULL;
   return;
 }
 
@@ -26094,11 +26092,38 @@ relate_edges_apart(const RelateEdges *re, double xmin, double xmax,
 }
 
 /**
+ * @brief Return true if a point lies in or on a surface an edge array bounds
+ * @details A point is in the union of the members of a geometry exactly where
+ * it is in one of them, so it is read against the edges of the members, which
+ * end at the input vertices, and not against the pieces of the union cut from
+ * them, an end of which no double holds. #point_in_polygon passes over every
+ * edge bounding no surface, so an array mixing dimensions is read correctly
+ * @param[in] x,y Coordinates of the point
+ * @param[in] re Edge array, read through its index where it carries one
+ * @param[in] vertex True if the point is an input vertex
+ */
+static bool
+relate_point_in_surfaces(double x, double y, const RelateEdges *re,
+  bool vertex)
+{
+  if (re->members)
+    re = re->members;
+  if (! re->index && ! re->face)
+    return (vertex ? point_in_polygon_vertex(x, y, re->edges, re->nedges) :
+      point_in_polygon(x, y, re->edges, re->nedges)) != 0;
+  return point_in_polygon_index_into(x, y, re->edges, re->nedges, re->index,
+    re->xmax, re->tol, re->results, vertex, re->face, re->par) != 0;
+}
+
+/**
  * @brief Return where a point stands with respect to the area an edge array
  * bounds, reading the edges each question needs out of an index
- * @details The answer is the one #relate_point_in_area() gives: the index only
- * decides which edges are asked, and one it leaves out neither carries the
- * point nor crosses the ray cast from it
+ * @details The index only decides which edges are asked, and one it leaves out
+ * neither carries the point nor crosses the ray cast from it. An input vertex
+ * is on the boundary of the union of the members of a geometry only where it
+ * is on that of a member, whose edges end at input vertices and state it
+ * exactly
+ * @return 0 for the interior, 1 for the boundary and 2 for the exterior
  */
 int
 relate_point_in_area_index(double x, double y, const RelateEdges *re,
@@ -26108,13 +26133,11 @@ relate_point_in_area_index(double x, double y, const RelateEdges *re,
    * it crosses the closed rings the array draws an even number of times */
   if (relate_edges_apart(re, x, x, y, y, re->tol))
     return 2;
-  if (relate_point_on_boundary_index(x, y, re, vertex))
+  if ((! vertex || ! re->members ||
+        relate_point_on_boundary_index(x, y, re->members, true)) &&
+      relate_point_on_boundary_index(x, y, re, vertex))
     return 1;
-  if (! re->index)
-    return (vertex ? point_in_polygon_vertex(x, y, re->edges, re->nedges) :
-      point_in_polygon(x, y, re->edges, re->nedges)) ? 0 : 2;
-  return point_in_polygon_index_into(x, y, re->edges, re->nedges, re->index,
-    re->xmax, re->tol, re->results, vertex) ? 0 : 2;
+  return relate_point_in_surfaces(x, y, re, vertex) ? 0 : 2;
 }
 
 /**
@@ -26126,7 +26149,7 @@ relate_point_in_area_index(double x, double y, const RelateEdges *re,
  * boundary gets a wrong answer from that test and only a wrong one, so this
  * reads the even-odd parity alone -- the same parity, over the same edges, with
  * the band that cannot apply left out
- * @return 0 for the interior and 2 for the exterior, as #relate_point_in_area
+ * @return 0 for the interior and 2 for the exterior, as #relate_point_in_area_index
  * reports them
  */
 static int
@@ -26134,10 +26157,7 @@ relate_point_in_area_parity(double x, double y, const RelateEdges *re)
 {
   if (relate_edges_apart(re, x, x, y, y, 0.0))
     return 2;
-  if (! re->index)
-    return point_in_polygon(x, y, re->edges, re->nedges) ? 0 : 2;
-  return point_in_polygon_index_into(x, y, re->edges, re->nedges, re->index,
-    re->xmax, re->tol, re->results, false) ? 0 : 2;
+  return relate_point_in_surfaces(x, y, re, false) ? 0 : 2;
 }
 
 /*****************************************************************************
@@ -26362,6 +26382,38 @@ static void relate_input_segment(double x1, double y1, double x2, double y2,
   Edge *out);
 
 /**
+ * @brief The edges of one areal component of a geometry
+ * @details The components are kept apart from one another because the
+ * interior of their union is not the union of their interiors: a point on an
+ * edge two components share is interior to the union, while it lies on the
+ * boundary of each component taken alone
+ */
+typedef struct
+{
+  MeosArray *arr;  /**< Edges of the component, owning their memory */
+  Edge **edges;    /**< Pointers into the array above */
+  int nedges;      /**< Number of edges */
+  RelateEdges re;  /**< The same edges, with what reading them selectively
+                        needs, so a point is located against a component
+                        without walking it whole */
+  double xmin, ymin, xmax, ymax; /**< Extent of the component, read from the
+                        boxes its edges already carry */
+} RelateComp;
+
+/**
+ * @brief The areal members of a geometry and the edges of all of them, which
+ * a point is located against where the members meet (#RelateEdges)
+ */
+typedef struct
+{
+  RelateComp *comps;   /**< Members */
+  int ncomp;           /**< Number of members */
+  RelateEdges re;      /**< Edges of the members, each with the member it
+                            bounds */
+  size_t size;         /**< Bytes it holds, counted once */
+} RelateMembers;
+
+/**
  * @brief One operand of a relationship, together with the edges it draws
  */
 typedef struct
@@ -26383,6 +26435,13 @@ typedef struct
                             context that lends it, so that a copy of the
                             operand reads and fills the same one */
   MeosArray **ownkept; /**< Where #own is kept once read, as #kept keeps
+                            #arr */
+  RelateMembers *memb; /**< The members #arr is the union of, NULL until a
+                            question locates a point against it, and for an
+                            operand whose #arr is its #own; read through
+                            #relate_edges_locate_init, which keeps them in
+                            #membkept */
+  RelateMembers **membkept; /**< Where #memb is kept once read, as #kept keeps
                             #arr */
   EdgeIndex **index;   /**< Where the index over #arr is kept for the calls
                             that follow, NULL for an operand read for one
@@ -26449,6 +26508,11 @@ typedef struct
   RelateOperand op[2];  /**< The two operands, in the order asked about */
 } RelateOperands;
 
+static RelateMembers *relate_members_make(const LWGEOM *geom, bool index);
+static void relate_members_free(RelateMembers *memb);
+static RelateMembers *relate_edges_locate_init(RelateEdges *re,
+  const RelateOperands *ops, const LWGEOM *geom, bool index);
+
 /**
  * @brief Extract the edges of both operands of a relationship
  */
@@ -26466,6 +26530,8 @@ relate_operands_init(RelateOperands *ops, const LWGEOM *g1, const LWGEOM *g2)
     ops->op[k].own = ops->op[k].arr = NULL;
     ops->op[k].ownkept = &ops->op[k].own;
     ops->op[k].kept = &ops->op[k].arr;
+    ops->op[k].memb = NULL;
+    ops->op[k].membkept = &ops->op[k].memb;
     ops->op[k].index = NULL;
     ops->op[k].dim = -1;
     ops->op[k].dimkept = &ops->op[k].dim;
@@ -26487,6 +26553,7 @@ relate_operands_free(RelateOperands *ops)
       edge_array_destroy(ops->op[k].own);
     if (ops->op[k].arr)
       edge_array_destroy(ops->op[k].arr);
+    relate_members_free(ops->op[k].memb);
   }
   return;
 }
@@ -27393,13 +27460,16 @@ relate_point_area(const LWGEOM *point_geom, const LWGEOM *area_geom,
   Edge **edges = palloc(sizeof(Edge *) * (size_t) (nedges + 1));
   for (int i = 0; i < nedges; i++)
     edges[i] = (Edge *) meos_array_get_intl(arr, i);
+  RelateEdges ra;
+  bool index = ((int64) np * (int64) nedges >= RELATE_INDEX_MIN_PAIRS);
+  relate_edges_init(&ra, edges, nedges, index);
+  RelateMembers *memb = relate_edges_locate_init(&ra, ops, area_geom, index);
 
   /* Each point lies in the interior of the area, on its boundary, or outside
    * it. A point geometry has an empty boundary, so its boundary row stays F */
   for (int i = 0; i < np; i++)
   {
-    switch (relate_point_in_area(points[i].x, points[i].y, edges, nedges,
-      true))
+    switch (relate_point_in_area_index(points[i].x, points[i].y, &ra, true))
     {
       case 0:
         de9im_add(&m->ii, 0);
@@ -27419,6 +27489,8 @@ relate_point_area(const LWGEOM *point_geom, const LWGEOM *area_geom,
   de9im_add(&m->eb, 1);
   de9im_add(&m->ee, 2);
 
+  relate_edges_clear(&ra);
+  relate_members_free(memb);
   pfree(points); pfree(edges); relate_return_edges(ops, arr);
   return;
 }
@@ -28060,6 +28132,31 @@ relate_piece_locate(const Edge *piece, const Edge *line, const MeetPoint *m)
   if (t >= 0)
     return t == 0 ? RELATE_PIECE_END : RELATE_PIECE_OUTSIDE;
   return RELATE_PIECE_INSIDE;
+}
+
+/**
+ * @brief Return true if an input vertex lies on a piece of the boundary of a
+ * union, exactly
+ * @details It lies on the input segment the piece is cut from, whose ends are
+ * input vertices, and between the two ends of the piece, ordered exactly
+ * against each (#relate_piece_locate). An order the exact reading leaves
+ * undecided is read on the box of the rounded ends
+ */
+static bool
+relate_vertex_on_piece(double x, double y, const Edge *e)
+{
+  Edge line;
+  relate_input_edge(e, &line);
+  if (! point_on_segment_exact(x, y, line.x1, line.y1, line.x2, line.y2))
+    return false;
+  MeetPoint m;
+  memset(&m, 0, sizeof(MeetPoint));
+  m.kind = MEET_VERTEX;
+  m.x = x; m.y = y;
+  RelatePiecePos pos = relate_piece_locate(e, &line, &m);
+  if (pos == RELATE_PIECE_UNDECIDED)
+    return x >= e->xmin && x <= e->xmax && y >= e->ymin && y <= e->ymax;
+  return pos != RELATE_PIECE_OUTSIDE;
 }
 
 /**
@@ -29008,6 +29105,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
   /* The index is built on the first question it answers, so a linear geometry
    * every edge of which lies apart from the areal extent builds none */
   relate_edges_init(&ra, area_edges, na, false);
+  RelateMembers *memb = relate_edges_locate_init(&ra, ops, area_geom, index);
   bool area_arcs = false;
   for (int j = 0; j < na && ! area_arcs; j++)
     area_arcs = (area_edges[j]->etype == EDGE_POLYARC);
@@ -29310,6 +29408,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
   }
 
   relate_edges_clear(&ra);
+  relate_members_free(memb);
   if (candidates)
     meos_array_destroy(candidates);
   pfree(params); pfree(lines); pfree(area_edges);
@@ -29580,12 +29679,14 @@ relate_area_edge_inside_area(const Edge *edge, const RelateEdges *area)
  * of the other area, a stretch of this boundary lies outside it, however near
  * a meeting is: the start is an input vertex, the end of the edge before it on
  * its ring, located exactly (#relate_point_in_area_index), and the exterior
- * is open. Read while no interval has said so */
+ * is open. The start of an arc cut from another one is constructed
+ * (#relate_arc_ends_defined). Read while no interval has said so */
 static void
 relate_area_edge_start_outside(const Edge *edge, const RelateEdges *other,
   MeosDE9IM *m, bool first)
 {
   if (! edge->ext->cut && (first ? m->be : m->eb) < 1 &&
+      (edge->etype != EDGE_POLYARC || relate_arc_ends_defined(edge)) &&
       relate_point_in_area_index(edge->x1, edge->y1, other, true) == 2)
   {
     if (first)
@@ -30428,7 +30529,7 @@ relate_area_edge_interior_point(const Edge *e, const RelateEdges *self,
 
     /* The witness steps off the edge far enough to leave the band within
      * which an edge of the geometry reads a point as lying on it, since
-     * #relate_point_in_area answers boundary before it answers interior and a
+     * #relate_point_in_area_index answers boundary before it answers interior and a
      * witness inside the band would be taken for a boundary point and the
      * interior would be reported empty. Ten times the widest band of the
      * geometry leaves the margin, and the step is sized from the edge itself,
@@ -30466,7 +30567,7 @@ relate_area_edge_interior_point(const Edge *e, const RelateEdges *self,
  * Every boundary edge therefore contributes its own witness.
  * @param[in] edges,nedges Edges of the geometry the witness comes from
  * @param[in] other,nother Edges of the geometry the witness is located in
- * @param[in] location Location to look for, as #relate_point_in_area reports
+ * @param[in] location Location to look for, as #relate_point_in_area_index reports
  * it: 0 for the interior and 2 for the exterior
  */
 static bool
@@ -30500,7 +30601,7 @@ relate_area_interior_point_located(const RelateEdges *self,
  * @param[in] self Edges of the geometry the witnesses come from
  * @param[in] other Edges of the geometry the witnesses are located in, whose
  * boundary does not meet the interior of @p self
- * @param[in] location Location to look for, as #relate_point_in_area reports
+ * @param[in] location Location to look for, as #relate_point_in_area_index reports
  * it: 0 for the interior and 2 for the exterior
  */
 static bool
@@ -30745,6 +30846,8 @@ relate_area_area(const LWGEOM *g1, const LWGEOM *g2,
   bool index = ((int64) n1 * (int64) n2 >= RELATE_INDEX_MIN_PAIRS);
   bool kept1 = relate_edges_init_kept(&re1, e1, n1, ops, a1, index);
   bool kept2 = relate_edges_init_kept(&re2, e2, n2, ops, a2, index);
+  RelateMembers *memb1 = relate_edges_locate_init(&re1, ops, g1, index);
+  RelateMembers *memb2 = relate_edges_locate_init(&re2, ops, g2, index);
 
   /* Two-dimensional interior/interior intersection. */
   if (relate_area_interiors_intersect(&re1, &re2))
@@ -30846,6 +30949,7 @@ done:
   if (kept2)
     re2.index = NULL;
   relate_edges_clear(&re1); relate_edges_clear(&re2);
+  relate_members_free(memb1); relate_members_free(memb2);
   pfree(e1); pfree(e2);
   relate_return_edges(ops, a1); relate_return_edges(ops, a2);
   return;
@@ -30854,25 +30958,6 @@ done:
 /*****************************************************************************
  * The topology of a collection is that of the union of its components
  *****************************************************************************/
-
-/**
- * @brief The edges of one areal component of a geometry
- * @details The components are kept apart from one another because the
- * interior of their union is not the union of their interiors: a point on an
- * edge two components share is interior to the union, while it lies on the
- * boundary of each component taken alone
- */
-typedef struct
-{
-  MeosArray *arr;  /**< Edges of the component, owning their memory */
-  Edge **edges;    /**< Pointers into the array above */
-  int nedges;      /**< Number of edges */
-  RelateEdges re;  /**< The same edges, with what reading them selectively
-                        needs, so a point is located against a component
-                        without walking it whole */
-  double xmin, ymin, xmax, ymax; /**< Extent of the component, read from the
-                        boxes its edges already carry */
-} RelateComp;
 
 /**
  * @brief Collect the areal components of a geometry, one entry per surface
@@ -30943,6 +31028,103 @@ relate_comps_free(RelateComp *comps, int ncomp)
   }
   pfree(comps);
   return;
+}
+
+/**
+ * @brief Read the areal members of a geometry and the edges of all of them
+ * @param[in] geom Geometry
+ * @param[in] index True to index the edges
+ */
+static RelateMembers *
+relate_members_make(const LWGEOM *geom, bool index)
+{
+  RelateMembers *result = palloc(sizeof(RelateMembers));
+  int maxcomp = 8, nedges = 0;
+  result->ncomp = 0;
+  result->comps = palloc(sizeof(RelateComp) * maxcomp);
+  relate_area_comps_iter(geom, &result->comps, &result->ncomp, &maxcomp,
+    false);
+  for (int i = 0; i < result->ncomp; i++)
+    nedges += result->comps[i].nedges;
+  Edge **edges = palloc(sizeof(Edge *) * Max(nedges, 1));
+  int *face = palloc(sizeof(int) * Max(nedges, 1));
+  for (int i = 0, n = 0; i < result->ncomp; i++)
+    for (int j = 0; j < result->comps[i].nedges; j++, n++)
+    {
+      edges[n] = result->comps[i].edges[j];
+      face[n] = i;
+    }
+  relate_edges_init(&result->re, edges, nedges, index);
+  result->re.face = face;
+  result->re.par = palloc0(Max(result->ncomp, 1));
+  result->size = sizeof(RelateMembers) + result->ncomp + maxcomp *
+    sizeof(RelateComp) + nedges * (2 * sizeof(Edge *) + sizeof(int));
+  for (int i = 0; i < result->ncomp; i++)
+  {
+    const MeosArray *arr = result->comps[i].arr;
+    result->size += sizeof(MeosArray) + arr->capacity * arr->elem_size +
+      edge_array_ext_size(arr);
+  }
+  if (result->re.index)
+    result->size += edge_index_size(result->re.index);
+  return result;
+}
+
+/**
+ * @brief Release the members #relate_members_make read, NULL for none
+ */
+static void
+relate_members_free(RelateMembers *memb)
+{
+  if (! memb)
+    return;
+  relate_edges_clear(&memb->re);
+  pfree(memb->re.edges); pfree(memb->re.face); pfree(memb->re.par);
+  relate_comps_free(memb->comps, memb->ncomp);
+  pfree(memb);
+  return;
+}
+
+/**
+ * @brief Have the edges of a geometry locate a point against its members where
+ * they are those of the union of members that meet
+ * @param[in,out] re Edges #relate_borrow_edges answered for the geometry
+ * @param[in] ops Operands of the relationship, NULL where the caller stands
+ * outside one @nullable
+ * @param[in] geom Geometry
+ * @param[in] index True to index the edges of the members, which a context
+ * always does, its members being read once for every call
+ * @return The members to release after the last question, NULL where there is
+ * none or where the operand keeps them
+ */
+static RelateMembers *
+relate_edges_locate_init(RelateEdges *re, const RelateOperands *ops,
+  const LWGEOM *geom, bool index)
+{
+  if (ops)
+    for (int k = 0; k < 2; k++)
+    {
+      const RelateOperand *op = &ops->op[k];
+      if (op->geom != geom)
+        continue;
+      if (relate_operand_arr(op) == relate_operand_own(op))
+        return NULL;
+      if (! *op->membkept)
+      {
+        /* The members live as long as the context (#relate_operand_own) */
+        MeosMemory *previous = op->index ?
+          meos_memory_switch(relate_ctx_memory()) : NULL;
+        *op->membkept = relate_members_make(geom, op->index || index);
+        meos_memory_switch(previous);
+      }
+      re->members = &(*op->membkept)->re;
+      return NULL;
+    }
+  if (! relate_reads_union(geom) || relate_members_apart(geom))
+    return NULL;
+  RelateMembers *result = relate_members_make(geom, index);
+  re->members = &result->re;
+  return result;
 }
 
 /**
@@ -32757,8 +32939,7 @@ relate_point_on_edge(double x, double y, const Edge *e, bool vertex)
       return vertex ? point_on_arc_vertex(x, y, e) : point_on_arc(x, y, e);
     case EDGE_LINESEG:
     case EDGE_POLYSEG:
-      return vertex ?
-        point_on_segment_exact(x, y, e->x1, e->y1, e->x2, e->y2) :
+      return vertex ? relate_vertex_on_segment(x, y, e) :
         point_on_segment(x, y, e->x1, e->y1, e->x2, e->y2);
   }
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
@@ -32937,12 +33118,7 @@ relate_edge_inside_area(const Edge *e, const RelateEdges *other)
   }
   else
     relate_edge_point(e, 0.5, &x, &y);
-  if (! other->index)
-    return (vertex ?
-      point_in_polygon_vertex(x, y, other->edges, other->nedges) :
-      point_in_polygon(x, y, other->edges, other->nedges)) != 0;
-  return point_in_polygon_index_into(x, y, other->edges, other->nedges,
-    other->index, other->xmax, other->tol, other->results, vertex) != 0;
+  return relate_point_in_surfaces(x, y, other, vertex);
 }
 
 /**
@@ -33129,8 +33305,7 @@ relate_edges_within(const RelateEdges *re1, const RelateEdges *re2,
 /**
  * @brief Return true if a point lies in the point set an edge array draws
  * @details That is, inside a surface the array bounds, or on one of its
- * curves or points. #point_in_polygon passes over every edge bounding no
- * surface, so an array mixing dimensions is read correctly
+ * curves or points (#relate_point_in_surfaces)
  * @param[in] x,y Coordinates of the point
  * @param[in] re Edge array, read through its index where it carries one
  * @param[in] vertex True if the point is an input vertex (#relate_point_on_edge)
@@ -33138,18 +33313,15 @@ relate_edges_within(const RelateEdges *re1, const RelateEdges *re2,
 static bool
 relate_point_in_edges(double x, double y, const RelateEdges *re, bool vertex)
 {
+  if (relate_point_in_surfaces(x, y, re, vertex))
+    return true;
   if (! re->index)
   {
-    if (point_in_polygon(x, y, re->edges, re->nedges) != 0)
-      return true;
     for (int i = 0; i < re->nedges; i++)
       if (relate_point_on_edge(x, y, re->edges[i], vertex))
         return true;
     return false;
   }
-  if (point_in_polygon_index_into(x, y, re->edges, re->nedges, re->index,
-        re->xmax, re->tol, re->results, false))
-    return true;
   int nc = relate_edges_candidates(re, x, x, y, y, re->results);
   for (int c = 0; c < nc; c++)
     if (relate_point_on_edge(x, y, re->edges[INDEX_RESULT_ID_N(re->results, c)],
@@ -33485,6 +33657,7 @@ meos_intersects(const RelateOperands *ops, bool *result)
       {
         ea[k] = relate_edge_pointers(area[k]);
         relate_edges_init(&ra[k], ea[k], (int) area[k]->count, aindex);
+        relate_edges_locate_init(&ra[k], ops, ops->op[k].geom, aindex);
       }
     }
     *result = relate_edges_within(&ro[0], &ro[1], &ra[0], &ra[1]);
@@ -33533,6 +33706,7 @@ meos_covers_possible(const RelateOperands *ops, bool *result)
     RELATE_INDEX_MIN_PAIRS;
   bool kept = relate_edges_init_kept(&re1, e1, (int) a1->count, ops, a1,
     index);
+  relate_edges_locate_init(&re1, ops, ops->op[0].geom, index);
   *result = relate_edges_cover(&re1, e2, (int) a2->count);
 
   /* A kept index belongs to its context and outlives this call */
@@ -33673,6 +33847,8 @@ relate_ctx_make(const LWGEOM *geom)
   ctx->op.own = ctx->op.arr = NULL;
   ctx->op.ownkept = &ctx->op.own;
   ctx->op.kept = &ctx->op.arr;
+  ctx->op.memb = NULL;
+  ctx->op.membkept = &ctx->op.memb;
   ctx->index = NULL;
   for (int k = 0; k < 2; k++)
   {
@@ -34029,6 +34205,8 @@ relate_ctx_entry_size(const RelateCtxCacheEntry *e)
       result += relate_ctx_array_size(ctx, 1, ctx->op.arr);
     if (ctx->index)
       result += edge_index_size(ctx->index);
+    if (ctx->op.memb)
+      result += ctx->op.memb->size;
   }
   return result;
 }
@@ -34420,6 +34598,7 @@ relate_ctx_free(void *ctxv)
     edge_array_destroy(ctx->op.own);
   if (ctx->op.arr)
     edge_array_destroy(ctx->op.arr);
+  relate_members_free(ctx->op.memb);
   pfree(ctx);
   return;
 }
