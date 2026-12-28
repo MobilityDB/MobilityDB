@@ -30035,8 +30035,9 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
    * circular/linear boundary edge is two, and only a candidate meets this
    * one, so the parameters are bounded by the candidates rather than by the
    * whole other boundary: a handful, held on the stack rather than allocated
-   * for every edge */
-  int maxparams = 2 * ncand + 2;
+   * for every edge. An arc shares at most three stretches with another one
+   * (#relate_arc_overlap_ranges), of two bounds each */
+  int maxparams = (edge->etype == EDGE_POLYARC ? 6 : 2) * ncand + 2;
   double pstack[RELATE_INTERVAL_PARAMS], lostack[RELATE_INTERVAL_PARAMS],
     histack[RELATE_INTERVAL_PARAMS];
   bool heap = maxparams > RELATE_INTERVAL_PARAMS;
@@ -30059,6 +30060,22 @@ relate_area_edge_intervals(const Edge *edge, const RelateEdges *other,
     double ix[2], iy[2];
     bool overlap;
     int n = relate_area_edge_intersection(edge, oedge, ix, iy, &overlap);
+    if (overlap && edge->etype == EDGE_POLYARC)
+    {
+      /* Two arcs of one circle share up to two stretches, and an arc holding
+       * this one has both ends past the ends of this one, so the stretches
+       * are read as those of two lines are, on this edge */
+      RelateInterval iv[3];
+      int niv = relate_arc_overlap_ranges(edge, oedge, iv);
+      for (int k = 0; k < niv; k++)
+      {
+        relate_add_parameter(iv[k].t0, params, &nparams, maxparams);
+        relate_add_parameter(iv[k].t1, params, &nparams, maxparams);
+        shlo[nshared] = iv[k].t0;
+        shhi[nshared++] = iv[k].t1;
+      }
+      continue;
+    }
     if (overlap)
     {
       /* The two boundary edges share a one-dimensional portion. Add the
