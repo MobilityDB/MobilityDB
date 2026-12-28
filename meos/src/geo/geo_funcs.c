@@ -16638,6 +16638,65 @@ motion_edges_contacts(const double *c0, const double *c1, double r0,
   return count;
 }
 
+/**
+ * @brief Return 1 if a point moving linearly over a segment meets a geometry
+ * at some fraction of it, 0 otherwise, decided exactly
+ * @details The point meets the geometry over the union of #span_union_next,
+ * read over continuous time: a contact between two microseconds counts as
+ * any other, whereas the periods of #motion_edges_dwithin_periods hold whole
+ * microseconds alone. A point that meets no edge lies inside or outside the
+ * area throughout, and is read at its start
+ * @param[in] c0,c1 The point at the start and at the end
+ * @param[in] me Edges of the geometry (#motion_edges_init)
+ * @param[in] cand,ncand Candidate edges of the segment, holding every edge of
+ * @p me whose box meets the box of #motion_edges_reach_box at a zero
+ * distance, or NULL to read all the edges
+ * @param[in] lower_inc,upper_inc Whether the segment holds its start and its
+ * end; a contact at a bound it does not hold is not one
+ */
+int
+motion_edges_ever_meets(const double *c0, const double *c1,
+  const MotionEdges *me, const Edge *const *cand, int ncand, bool lower_inc,
+  bool upper_inc)
+{
+  double box[4];
+  bool region = motion_edges_walk_init(c0, c1, 0.0, 0.0, me, 0.0, &cand,
+    &ncand, box);
+  if (ncand == 0)
+    return region && motion_point_inside_segms(c0, c1, 1, 0, NULL, me);
+  DyadicCtx dctx;
+  dyadic_ctx_init(&dctx, true);
+  DyadicCtx *ctx = &dctx;
+  DyadicWideArena *ar = &dctx.warena;
+  const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
+  WideRoot f0 = wide_root_quot(ctx, dyadic_wide_zero(ar), one),
+    f1 = wide_root_quot(ctx, one, one);
+  MeetSpans ms;
+  motion_edges_meet_spans(ctx, c0, c1, 0.0, 0.0, cand, ncand, box, &f0, &f1,
+    &ms);
+  int result = 0;
+  if (ms.nsp == 0)
+    result = region && motion_point_inside_segms(c0, c1, 1, 0, NULL, me);
+  else
+  {
+    SpanUnion u = {ctx, c0, c1, me, region, &ms, &f0, &f1, 0};
+    WideRoot lo, hi;
+    bool open, close;
+    /* An interval is missed only where it is one bound the segment does not
+     * hold. An interval that starts after the start with no gap before it
+     * goes back to the start inside the area, and one that ends before the
+     * end with no gap after it goes on to the end inside the area */
+    while (! result && span_union_next(&u, &lo, &hi, &open, &close))
+      result = (lower_inc || wide_root_cmp(ctx, &hi, &f0) > 0 ||
+          (! close && wide_root_cmp(ctx, &hi, &f1) < 0)) &&
+        (upper_inc || wide_root_cmp(ctx, &lo, &f1) < 0 ||
+          (! open && wide_root_cmp(ctx, &lo, &f0) > 0));
+  }
+  meet_spans_free(&ms);
+  dyadic_ctx_free(&dctx);
+  return result;
+}
+
 /* The fractions #always_within_cover reads are n / ALWAYS_WITHIN_D, a power
  * of 2, so that the point at each is read with the bound of
  * #motion_point_scaled and the inside test reads it on its filter */

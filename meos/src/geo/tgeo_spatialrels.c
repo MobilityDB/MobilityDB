@@ -1701,17 +1701,11 @@ ea_intersects_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   }
 
   /* Native fast path for a temporal geometry point with linear interpolation
-   * against a 2D geometry the clip engine supports. The path below builds the
-   * trajectory of the whole temporal point and asks the relationship of that
-   * geometry (#spatialrel_datum_geo_geo), which costs more than the clip
-   * engine spends on the temporal Boolean this projects: the same #tpoint_linear_inter_geom serves #tinterrel_tgeo_geo,
-   * so the projection agrees with the temporal result by construction.
-   * Reducing to the nearest approach instead, as #ea_dwithin_tgeo_geo does for
-   * a strictly positive distance, measures slower here: that reduction earns
-   * its keep from an early exit at the first instant within the distance, and
-   * #nad_tgeo_geo resolves the exact minimum, so at a zero distance it walks
-   * every segment the clip engine walks once. A geometry with a Z dimension
-   * keeps the path below, whose relationship is the 3D one. */
+   * against a 2D geometry the clip engine supports, read over continuous time
+   * and stopping at the first segment that meets the geometry. The temporal
+   * Boolean of #tinterrel_tgeo_geo is not read: it states whole microseconds,
+   * and the point may cross the geometry between two of them. A geometry with
+   * a Z dimension keeps the path below, whose relationship is the 3D one. */
   if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
       MEOS_FLAGS_GET_INTERP(temp->flags) == LINEAR &&
       ! FLAGS_GET_Z(gs->gflags))
@@ -1722,12 +1716,7 @@ ea_intersects_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
     bool supported = geom_meos_coverage(lwgeom) == 1;
     lwgeom_free(lwgeom);
     if (supported)
-    {
-      Temporal *inter = tpoint_linear_inter_geom(temp, gs, false);
-      int result = ever_eq_temporal_base(inter, BoolGetDatum(true));
-      pfree(inter);
-      return result;
-    }
+      return tpoint_linear_ever_inter_geom(temp, gs);
   }
 
   /* A temporal geometry keeps its value from one of its instants to the
