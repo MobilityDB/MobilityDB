@@ -1103,7 +1103,7 @@ extern double segment_distance_exact_bounded(const double *a,
   const double *b, const double *c, const double *d, int ndims, double big);
 extern double point_motion_nad_exact(const double *p0, const double *p1,
   int64 s0, int64 s1, const double *q0, const double *q1, int64 r0, int64 r1,
-  int64 ta, int64 tb);
+  int64 ta, int64 tb, int ndims);
 extern double point_motion_edges_distance_at(const double *p0,
   const double *p1, const MotionAt *at, Edge **edges, int nedges);
 extern bool point_motion_in_polygon_at(const double *p0, const double *p1,
@@ -1124,13 +1124,13 @@ extern int translated_point_in_rings_exact(double px, double py, double tx,
   double ty, POINTARRAY * const *rings, uint32_t nrings);
 extern int point_motion_dwithin_exact(const double *p0, const double *p1,
   int64 s0, int64 s1, const double *q0, const double *q1, int64 r0, int64 r1,
-  int64 ta, int64 tb, double d, bool ever);
+  int64 ta, int64 tb, int ndims, double d, bool ever);
 extern double point_motion_nad_approx(const double *p0, const double *p1,
   int64 s0, int64 s1, const double *q0, const double *q1, int64 r0, int64 r1,
-  int64 ta, int64 tb);
+  int64 ta, int64 tb, int ndims);
 extern bool point_motion_nad_exceeds(const double *p0, const double *p1,
   int64 s0, int64 s1, const double *q0, const double *q1, int64 r0, int64 r1,
-  int64 ta, int64 tb, double d);
+  int64 ta, int64 tb, int ndims, double d);
 /**
  * @brief The sign of a quantity read at the whole microseconds of a segment,
  * -1, 0 or 1, or #GRID_SIGN_UNDECIDED where it is not decided
