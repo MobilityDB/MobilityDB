@@ -302,7 +302,8 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Extend the box of a geography by the great circles of its edges. </p>
-<p >A geography joins its vertices by great circles, which rise above, or fall below, both of their ends, so the box of the vertices alone does not hold the geography, as <a class="el" href="meos_2src_2geo_2tgeo__boxops_8c_a44b86714692ae6ad9fc23804a7c5cbdf.html#a44b86714692ae6ad9fc23804a7c5cbdf" title="Extend a spatiotemporal box by the geodesics a temporal point travels between its instants.">tgeoinstarr_extend_stbox_geodetic</a> extends the box of a temporal geography point by the great circles it travels </p>
+<p >A geography joins its vertices by great circles, which rise above, or fall below, both of their ends, so the box of the vertices alone does not hold the geography, as <a class="el" href="meos_2src_2geo_2tgeo__boxops_8c_a44b86714692ae6ad9fc23804a7c5cbdf.html#a44b86714692ae6ad9fc23804a7c5cbdf" title="Extend a spatiotemporal box by the geodesics a temporal point travels between its instants.">tgeoinstarr_extend_stbox_geodetic</a> extends the box of a temporal geography point by the great circles it travels.</p>
+<p >A polygon that covers a pole (<a class="el" href="postgis__funcs_8h_ad07cd63e7c1c85adedca43aaec5f55f9.html#ad07cd63e7c1c85adedca43aaec5f55f9" title="Return true where a geography polygon covers a position, exactly on its degrees.">geog_poly_covers_lonlat</a>) holds a position of every longitude, the pole, which lies beyond the latitude of every edge when the polygon goes around it, so its box reaches the pole and spans every longitude. A ring around a pole crosses the antimeridian and one through a pole reaches its latitude, so only such a box is asked for the pole </p>
 
 </div>
 </div>
