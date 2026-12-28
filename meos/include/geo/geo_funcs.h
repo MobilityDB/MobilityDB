@@ -467,6 +467,10 @@ exact_arc_chord_side(const ExactArc *arc)
 
 extern LWGEOM *meos_oriented_envelope(const LWGEOM *geom);
 extern LWGEOM *meos_areal_union(const LWGEOM *geom);
+extern bool areal_add_weighted_edges(const LWGEOM *geom, int32_t unit,
+  MeosArray *edges, MeosArray *weights, int32_t *members);
+extern void edges_add_half_circles(MeosArray *edges, const POINT2D *a,
+  const POINT2D *m);
 extern LWGEOM *meos_disc_sweep_union(const POINT2D *centres,
   const double *radii, const bool *link, int count, int32_t srid);
 extern LWGEOM *meos_areal_intersection(const LWGEOM *geom1,
@@ -495,6 +499,7 @@ extern bool meos_spatialrel(const LWGEOM *g1, const LWGEOM *g2, spatialRel rel,
 extern bool relate_is_areal(const LWGEOM *geom);
 extern bool relate_is_one_point(const LWGEOM *geom);
 extern bool relate_members_apart(const LWGEOM *geom);
+extern void arc_edge_input_circle(Edge *e);
 extern bool relate_members_apart_within(const LWGEOM *geom,
   int64 budget);
 extern int offset_x_cmp(double x, double o, double p);
@@ -1168,6 +1173,12 @@ extern int point_motion_segm_dwithin_period_exact(const double *c0,
 extern int point_motion_plane_dwithin_period_exact(const double *c0,
   const double *c1, const double *a, const double *b, const double *c,
   const double *nrm, double d, int64 D, int64 *n1, int64 *n2);
+extern bool point_motion_segm_crossing_nearest(const double *c0,
+  const double *c1, const double *a, const double *b, int64 D,
+  TimestampTz lower, int64 *m);
+extern bool point_motion_plane_crossing_nearest(const double *c0,
+  const double *c1, const double *a, const double *b, const double *c,
+  const double *nrm, int64 D, TimestampTz lower, int64 *m);
 extern bool point_motion_face_inside(const double *c0, const double *c1,
   int64 D, int64 m, const double *a, const double *b, const double *c,
   const double *nrm, int axis, POINTARRAY *const *rings, uint32_t nrings);

@@ -11364,18 +11364,14 @@ buffer_capped_curve_offsets(const BufferWalkElem *w, uint32_t n,
   return true;
 }
 
-/* The circle of an input arc of the walk of a curve as the tower holds it:
- * the offset of the arc by a distance of 0 (#tower_circle_of) */
+/* The circle of an input arc of the walk of a curve (#arc_edge_input_circle) */
 static void
 buffer_arc_circle_edge(const BufferWalkElem *w, Edge *e, EdgeExt *ext)
 {
   memset(e, 0, sizeof(Edge));
   edge_ext_attach(e, ext);
   e->etype = EDGE_POLYARC;
-  e->ext->centred = true;
-  e->ext->offset = true;
-  e->ext->side = 1;
-  e->ext->radius = 0.0;
+  arc_edge_input_circle(e);
   e->ext->sx = w->p[0][0]; e->ext->sy = w->p[0][1];
   e->ext->mx = w->p[1][0]; e->ext->my = w->p[1][1];
   e->ext->ex = w->p[2][0]; e->ext->ey = w->p[2][1];
@@ -11561,6 +11557,106 @@ buffer_curve_ring_sense(const BufferWalkElem *w, uint32_t n)
     return sp;
   /* The sum and the arcs disagree: the sense at the point furthest right */
   return buffer_curve_ring_right_sense(w, n);
+}
+
+/**
+ * @brief Add to an edge array the rings of an areal geometry, each edge
+ * weighted by how much the winding number rises to its left
+ * @details Every surface raises the winding number by @p unit where it lies
+ * and by 0 elsewhere. The rings of segments are turned to do so
+ * (#buffer_ring_add_edges). Those holding arcs keep the way they are given,
+ * and one turning the other way weighs the opposite of @p unit
+ * (#buffer_curve_ring_sense)
+ * @param[in] geom Areal geometry
+ * @param[in] unit Weight of a surface
+ * @param[in,out] edges Edges, appended to
+ * @param[in,out] weights Weight of each edge, appended to
+ * @param[in,out] members Number of surfaces, added to
+ * @return False where a member is no surface or the sense of a ring is not
+ * told, as of one that encloses nothing
+ */
+bool
+areal_add_weighted_edges(const LWGEOM *geom, int32_t unit, MeosArray *edges,
+  MeosArray *weights, int32_t *members)
+{
+  assert(geom); assert(edges); assert(weights); assert(members);
+  if (lwgeom_is_empty(geom))
+    return true;
+  uint32_t nrings;
+  switch (geom->type)
+  {
+    case MULTIPOLYGONTYPE:
+    case MULTISURFACETYPE:
+    case TINTYPE:
+    case POLYHEDRALSURFACETYPE:
+    case COLLECTIONTYPE:
+    {
+      const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
+      for (uint32_t i = 0; i < coll->ngeoms; i++)
+        if (! areal_add_weighted_edges(coll->geoms[i], unit, edges, weights,
+            members))
+          return false;
+      return true;
+    }
+    case TRIANGLETYPE:
+      nrings = 1;
+      break;
+    case POLYGONTYPE:
+      nrings = ((const LWPOLY *) geom)->nrings;
+      break;
+    case CURVEPOLYTYPE:
+      nrings = ((const LWCURVEPOLY *) geom)->nrings;
+      break;
+    default:
+      return false;
+  }
+  (*members)++;
+  for (uint32_t r = 0; r < nrings; r++)
+  {
+    int sense;
+    if (geom->type != CURVEPOLYTYPE)
+    {
+      const POINTARRAY *pa = (geom->type == TRIANGLETYPE) ?
+        ((const LWTRIANGLE *) geom)->points :
+        ((const LWPOLY *) geom)->rings[r];
+      uint32_t before = edges->count;
+      buffer_ring_add_edges(pa, r == 0, edges);
+      sense = (edges->count == before) ? 0 : (r == 0) ? 1 : -1;
+    }
+    else
+    {
+      const LWGEOM *ring = ((const LWCURVEPOLY *) geom)->rings[r];
+      BufferWalkElem *w = palloc(sizeof(BufferWalkElem) * 2 *
+        Max(lwgeom_count_vertices(ring), 1u));
+      uint32_t n = 0;
+      sense = (buffer_curve_elems(ring, w, &n) && n >= 2 &&
+        w[0].p[0][0] == w[n - 1].p[2][0] &&
+        w[0].p[0][1] == w[n - 1].p[2][1]) ? buffer_curve_ring_sense(w, n) : 0;
+      for (uint32_t k = 0; sense != 0 && k < n; k++)
+      {
+        const POINT2D a = {w[k].p[0][0], w[k].p[0][1]};
+        const POINT2D m = {w[k].p[1][0], w[k].p[1][1]};
+        const POINT2D b = {w[k].p[2][0], w[k].p[2][1]};
+        /* The two halves of a whole circle follow each other */
+        if (w[k].half)
+        {
+          edges_add_half_circles(edges, &a, &b);
+          k++;
+        }
+        else if (w[k].arc)
+          edges_add_arc(edges, &a, &m, &b);
+        else
+          edges_add_segment(edges, &a, &b);
+      }
+      pfree(w);
+    }
+    if (sense == 0)
+      return false;
+    int32_t weight = ((sense > 0) == (r == 0)) ? unit : - unit;
+    while (weights->count < edges->count)
+      meos_array_add_intl(weights, &weight);
+  }
+  return true;
 }
 
 /**
