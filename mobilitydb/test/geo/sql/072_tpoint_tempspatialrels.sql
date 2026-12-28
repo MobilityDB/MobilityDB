@@ -50,6 +50,8 @@ SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(5 5)@2001-01-01, Point(20 5)@2001-01-02]');
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '{[Point(2 2)@2001-01-01, Point(8 8)@2001-01-02], [Point(20 20)@2001-01-03, Point(30 30)@2001-01-04]}');
+-- A point beside the pole that the polygon covers
+SELECT tCovers(geography 'Polygon((0 60,90 60,180 60,-90 60,0 60))', tgeogpoint '[Point(10 80)@2001-01-01, Point(20 80)@2001-01-02]');
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(5 5)@2001-01-01, Point(20 5)@2001-01-02]');
 -- The point leaves the square from its edge, covered at its first instant
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(10 5)@2001-01-01, Point(20 5)@2001-01-02]');
