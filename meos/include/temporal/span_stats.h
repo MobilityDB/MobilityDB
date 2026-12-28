@@ -43,7 +43,6 @@
 #include "temporal/meos_catalog.h"
 #include "temporal/temporal.h"
 #include "temporal/type_inout.h"
-#include "temporal/span.h"
 
 /*****************************************************************************
  * Data structures
@@ -103,18 +102,13 @@ extern SpanStats *span_stats_get(meos_wkb_parse_state *reader,
 #endif
 /* Fraction of the values that satisfy another operator with a constant */
 #define DEFAULT_TEMP_SEL 0.0001
+/* Fraction of the pairs of values that satisfy an operator */
+#define DEFAULT_TEMP_JOINSEL 0.001
 
 /*****************************************************************************/
 
 extern double span_sel_default(MeosOper oper);
-extern double span_sel_scalar(const SpanBound *constbound,
-  const SpanBound *hist, int nhist, bool equal);
-extern double span_sel_contained(const SpanBound *const_lower,
-  SpanBound *const_upper, const SpanBound *hist_lower, int hist_nvalues,
-  const double *hist_length, int hist_length_nvalues);
-extern double span_sel_contains(const SpanBound *const_lower,
-  const SpanBound *const_upper, const SpanBound *hist_lower, int hist_nvalues,
-  const double *hist_length, int hist_length_nvalues);
+extern double span_joinsel_default(MeosOper oper);
 
 /*****************************************************************************/
 
