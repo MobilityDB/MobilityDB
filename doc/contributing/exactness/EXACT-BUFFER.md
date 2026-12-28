@@ -58,7 +58,7 @@ ring of the natural areas takes the older piece overlay (note 6 §6.9).
 
 | # | Step | What clears it |
 |---|---|---|
-| 16 | The relationship of two areal operands is read off the noded arrangement of `geo_arrange.c`, the one the buffer reads, so no constructed point is located and no tolerance decides a cell. #4346 (`fix/relate-on-the-arrangement`): two areas whose edges cross at a point no third edge passes read every cell but the one of the two boundaries off the four sectors around it, two whose boundaries share no point locate their vertices, and every other pair is read off the arrangement; the members of a collection that overlap are one union read off the same arrangement | The sliver of note 4 §4.1 reads 212111212 at every L from 10^3 to 10^15, CGAL deciding its cells; every corpus of §4.1 agrees with CGAL on the branch's head; every relationship speed cell at parity or above |
+| 16 | The relationship of two areal operands is read off the noded arrangement of `geo_arrange.c`, the one the buffer reads, so no constructed point is located and no tolerance decides a cell. Merged as #4346 (`7c3606b87a`): two areas whose edges cross at a point no third edge passes read every cell but the one of the two boundaries off the four sectors around it, two whose boundaries share no point locate their vertices, and every other pair is read off the arrangement; the members of a collection that overlap are one union read off the same arrangement | The sliver of note 4 §4.1 reads 212111212 at every L from 10^3 to 10^15, CGAL deciding its cells; every corpus of §4.1 agrees with CGAL on the branch's head; every relationship speed cell at parity or above |
 
 ## The buffer, exact on every input
 
@@ -192,8 +192,8 @@ items).
   `geo/filter-helpers-reuse`, carries its nine commits and one more: the filtered
   products and the circle of a tangent point read once through shared helpers, every answer the
   same and the kernel speed unchanged (0.860, 0.909 and 0.810 with bevel joins, 1.017, 1.114 and
-  1.766 with round joins). **Step 16** is #4346, one
-  commit on master: CGAL agrees with 26004 of 26004 answers of areas that run thin along one
+  1.766 with round joins). **Step 16** is merged as
+  MobilityDB #4346 (`7c3606b87a`): CGAL agrees with 26004 of 26004 answers of areas that run thin along one
   another and with 13500 of 13500 of areas that share arcs. Left: `geom_covers` read off the
   same relationship, and the boundary of the union in exact pieces of the edges of the
   members, which row GO32 of GEODETIC-OPERATIONS.md needs.
