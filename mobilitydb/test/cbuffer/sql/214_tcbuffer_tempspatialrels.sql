@@ -564,5 +564,8 @@ SELECT tTouches(tcbuffer '[Cbuffer(Point(-1e308 0),1)@2001-01-01, Cbuffer(Point(
 SELECT tDwithin(tcbuffer '[Cbuffer(Point(-1e20 0),1)@2001-01-01, Cbuffer(Point(1e20 0),1)@2001-01-03]', geometry 'GeometryCollection(Polygon((-1 3,1 3,1 4,-1 4,-1 3)),Polygon((0 3,2 3,2 4,0 4,0 3)))', 2);
 SELECT tDwithin(tcbuffer '[Cbuffer(Point(-1e20 0),1)@2001-01-01, Cbuffer(Point(1e20 0),1)@2001-01-03]', geometry 'Polygon((-1 3,2 3,2 4,-1 4,-1 3))', 2);
 SELECT tIntersects(tcbuffer '[Cbuffer(Point(-1e20 3.5),1)@2001-01-01, Cbuffer(Point(1e20 3.5),1)@2001-01-03]', geometry 'GeometryCollection(Polygon((-1 3,1 3,1 4,-1 4,-1 3)),Polygon((0 3,2 3,2 4,0 4,0 3)))');
+-- A disc crossing a curve polygon whose arcs leave gaps between its contacts
+SELECT tTouches(tcbuffer '[Cbuffer(Point(19.4 9),0.1)@2001-01-01, Cbuffer(Point(13.6 3.4),0.1)@2001-01-02]', geometry 'CurvePolygon(CircularString(14.6 7.6,12.1 11.4,12.9 9.7,11.4 10.3,14.6 7.6))');
+SELECT eTouches(tcbuffer '[Cbuffer(Point(19.4 9),0.1)@2001-01-01, Cbuffer(Point(13.6 3.4),0.1)@2001-01-02]', geometry 'CurvePolygon(CircularString(14.6 7.6,12.1 11.4,12.9 9.7,11.4 10.3,14.6 7.6))');
 
 -------------------------------------------------------------------------------
