@@ -48,9 +48,12 @@ jobs:
     # Serialize gh-pages deploys across both doc workflows: each merge to
     # master triggers a doc build, and two concurrent runs pushing to the
     # shared gh-pages branch make the loser fail non-fast-forward. A common
-    # concurrency group makes the deploy jobs run one at a time.
+    # concurrency group makes the deploy jobs run one at a time, and its queue
+    # keeps every waiting deploy: by default a new one cancels the one waiting,
+    # whose documentation is then not published.
     concurrency:
       group: gh-pages-deploy
+      queue: max
       cancel-in-progress: false
 
     steps:
