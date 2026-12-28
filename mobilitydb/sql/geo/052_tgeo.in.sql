@@ -674,6 +674,15 @@ CREATE FUNCTION occurrences(tgeography, ref timestamptz, origins tstzset,
  * Unnest Function
  *****************************************************************************/
 
+CREATE TYPE geom_tstzspanset AS (
+  value geometry,
+  time tstzspanset
+);
+CREATE TYPE geog_tstzspanset AS (
+  value geography,
+  time tstzspanset
+);
+
 CREATE FUNCTION unnest(tgeometry)
   RETURNS SETOF geom_tstzspanset
   AS 'MODULE_PATHNAME', 'Temporal_unnest'
