@@ -1471,6 +1471,14 @@ SELECT b, (timeSplit(tfloat '[1@2001-09-01, 3@2001-09-02, 5@2001-09-03)', durati
  f | Sun Sep 02 00:00:00 2001 PDT | [3@Sun Sep 02 00:00:00 2001 PDT, 5@Mon Sep 03 00:00:00 2001 PDT)
 (4 rows)
 
+SELECT b, (timeSplit(tfloat '{[1@2001-09-01, 2@2001-09-02], [3@2001-09-08]}', duration := '1 week', torigin := '2001-09-01', borderInc := b)).* FROM (VALUES (true), (false)) t(b);
+ b |             time             |                                temp                                
+---+------------------------------+--------------------------------------------------------------------
+ t | Sat Sep 01 00:00:00 2001 PDT | {[1@Sat Sep 01 00:00:00 2001 PDT, 2@Sun Sep 02 00:00:00 2001 PDT]}
+ t | Sat Sep 08 00:00:00 2001 PDT | {[3@Sat Sep 08 00:00:00 2001 PDT]}
+ f | Sat Sep 01 00:00:00 2001 PDT | {[1@Sat Sep 01 00:00:00 2001 PDT, 2@Sun Sep 02 00:00:00 2001 PDT]}
+(3 rows)
+
 SELECT b, (valueTimeSplit(tfloat '[1@2001-09-01, 3@2001-09-02, 5@2001-09-03]', 2, '1 day', 1, '2001-09-01', b)).*
   FROM (VALUES (true), (false)) t(b);
  b | number |             time             |                              tnumber                               
