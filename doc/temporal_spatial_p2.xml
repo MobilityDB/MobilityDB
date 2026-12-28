@@ -314,6 +314,7 @@ SELECT expandSpace(tgeompoint 'Point(0 0)@2001-01-01', 2);
 nearestApproachDistance({geography,tgeog,stbox},{geography,tgeog,stbox},
   spheroid boolean=true) → float
 </programlisting>
+				<para>The nearest approach of two temporal geometry points with linear interpolation, in 2D or in 3D, is the smallest distance over continuous time, even where they are nearest each other between two microseconds.</para>
 				<para>For geographies, the operator computes on the WGS 84 spheroid, and the function <varname>nearestApproachDistance</varname> computes on the sphere, faster, if its last argument is false.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tgeompoint '[Point(0 0)@2001-01-02, Point(1 1)@2001-01-04,
@@ -743,6 +744,7 @@ aIntersects({geometry,tgeom},{geometry,tgeom}) → boolean
 eIntersectsPairs(tgeo[],tgeo[]) → setof(i integer,j integer)
 aIntersectsPairs(tgeo[],tgeo[]) → setof(i integer,j integer)
 </programlisting>
+					<para>A temporal point moves continuously, so it intersects a geometry it crosses between two microseconds, although <varname>tIntersects</varname>, whose instants are whole microseconds, may hold no instant at which it does.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT eIntersects(geometry 'Polygon((0 0 0,0 1 0,1 1 0,1 0 0,0 0 0))',
   tgeompoint '[Point(0 0 1)@2001-01-01, Point(1 1 1)@2001-01-03)');

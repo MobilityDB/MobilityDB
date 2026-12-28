@@ -943,6 +943,10 @@ SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(-1e-300 -1e-300)@2
 SELECT minValue(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]' <-> geometry 'Linestring(13 51.5,24 27.5)');
 SELECT getTimestamp(minInstant(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]' <-> geometry 'Linestring(13 51.5,24 27.5)'));
 SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(17.25 35)@2001-01-01 00:00:00, Point(13.75 54.25)@2001-01-01 00:01:00]', geometry 'Linestring(13 51.5,24 27.5)'));
+-- Two points in 3D, nearest each other between two microseconds
+SELECT round(nearestApproachDistance(tgeompoint '[Point(0 0 0)@2001-01-01, Point(3 3 3)@2001-01-01 00:00:00.000001]', tgeompoint '[Point(2 0 1)@2001-01-01, Point(2 0 1)@2001-01-01 00:00:00.000001]'), 6);
+SELECT tgeompoint '[Point(0 0 0)@2001-01-01, Point(3 3 3)@2001-01-01 00:00:00.000001]' |=| tgeompoint '[Point(3 0 3)@2001-01-01, Point(0 3 0)@2001-01-01 00:00:00.000001]';
+SELECT round(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02]' |=| tgeompoint '[Point(2 2 4)@2001-01-01, Point(3 3 5)@2001-01-02]', 6);
 -- A closest approach to a point 666666.667 microseconds in
 SELECT round(tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:01]' <-> geometry 'Point(2 1)', 6);
 SELECT getTimestamp(nearestApproachInstant(tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:01]', geometry 'Point(2 1)'));
@@ -962,5 +966,9 @@ SELECT asText(shortestLine(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@20
 SELECT tDistance(tgeompoint '[Point(0 0)@2001-01-01, Point(3 0)@2001-01-02]', geometry 'PolyhedralSurface Z(((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1)))');
 SELECT round(nearestApproachDistance(tgeompoint '[Point(3 3)@2001-01-01, Point(4 4)@2001-01-02]', geometry 'PolyhedralSurface Z(((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1)))'), 6);
 SELECT round(geometry 'PolyhedralSurface Z(((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1)))' |=| tgeompoint '[Point(3 3)@2001-01-01, Point(4 4)@2001-01-02]', 6);
+
+-- A point that stays in the part two members of a collection share
+SELECT maxValue(tgeompoint '[Point(1.5 1.5)@2001-01-01, Point(1.6 1.6)@2001-01-02]' <-> geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))');
+SELECT maxValue(tgeompoint '[Point(1 0)@2001-01-01, Point(1.5 0)@2001-01-02]' <-> geometry 'GeometryCollection(CurvePolygon(CircularString(2 0,0 2,-2 0,0 -2,2 0)),CurvePolygon(CircularString(3 0,1 2,-1 0,1 -2,3 0)))');
 
 -------------------------------------------------------------------------------

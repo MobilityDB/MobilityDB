@@ -277,6 +277,7 @@ extern TSequenceSet *tstepseq_to_linear(const TSequence *seq);
 
 extern int tsequence_segments_iter(const TSequence *seq, TSequence **result);
 extern int tsequence_timestamps_iter(const TSequence *seq, TimestampTz *times);
+extern bool tsequence_step_inst_period(const TSequence *seq, int n, Span *s);
 
 /* Local Aggregate Functions */
 
