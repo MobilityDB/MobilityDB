@@ -2923,7 +2923,7 @@ tpoint_linear_always_dwithin_geom_ctx(const Temporal *temp,
 {
   MotionEdges me;
   motion_edges_init(&me, (const Edge *const *) ctx->edge_ptrs, ctx->nedges,
-    NULL, 0);
+    ctx->face, ctx->nfaces);
   if (temp->subtype == TSEQUENCE)
     return tpointseq_always_dwithin_edges((const TSequence *) temp, ctx, &me,
       dist);
