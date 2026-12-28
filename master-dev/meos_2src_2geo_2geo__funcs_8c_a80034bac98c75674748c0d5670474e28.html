@@ -1221,7 +1221,7 @@ $(function() {
     <tr><td class="paramdir">[in]</td><td class="paramname">c0,c1</td><td>The point at the start and at the end </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">me</td><td>Edges of the geometry (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_aec7852c514911cad30d74ab7feb334fe.html#aec7852c514911cad30d74ab7feb334fe" title="Describe the edges of a geometry for motion_edges_dwithin_periods.">motion_edges_init</a>) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">cand,ncand</td><td>Candidate edges of the segment, holding every edge of <code>me</code> whose box meets the box of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_ae7fe4e10df36bc3dcb72e3597ea39a92.html#ae7fe4e10df36bc3dcb72e3597ea39a92" title="Write in box the box holding every edge a period of a disc moving linearly over a segment can come fr...">motion_edges_reach_box</a>, or NULL to read all the edges </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">d</td><td>Distance, finite and positive </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">d</td><td>Distance, finite and not negative; at 0 the disc is the point itself, which is within throughout where it stays on the geometry </td></tr>
   </table>
   </dd>
 </dl>
