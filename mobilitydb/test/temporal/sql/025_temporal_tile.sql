@@ -39,6 +39,7 @@ SELECT getBin(date '2001-01-01', '1 week');
 SELECT getBin(date '2001-01-01', '1 week', '2001-01-01');
 SELECT getBin(timestamptz '2001-01-01', '1 week');
 SELECT getBin(timestamptz '2001-01-01', '1 week', '2001-01-01');
+SELECT getBin('2020-01-01', '1 month', timestamptz '2001-06-01');
 SELECT getBin('infinity'::timestamptz, '1 day');
 SELECT getBin('-infinity'::timestamptz, '1 day');
 /* Errors */
@@ -46,7 +47,7 @@ SELECT getBin(3, -2);
 SELECT getBin(3.5, -2.5);
 SELECT getBin(-2147483647, 3, 2);
 SELECT getBin(2147483646, 3, -2);
-SELECT getBin('2020-01-01', '1 month', timestamptz '2001-06-01');
+SELECT getBin('2020-01-01', '1 month 2 days', timestamptz '2001-06-01');
 
 -------------------------------------------------------------------------------
 

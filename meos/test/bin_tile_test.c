@@ -199,6 +199,7 @@ int main(void)
     floatbins, 5);
   meos_free(s);
   Interval *binsize = interval_in("1 week", -1);
+  text *utc = cstring_to_text("UTC");
   s = datespan_in("[2001-01-01, 2001-01-10]");
   const char *datebins[] = {"[2001-01-01, 2001-01-08)",
     "[2001-01-08, 2001-01-15)"};
@@ -210,9 +211,70 @@ int main(void)
   const char *tstzbins[] = {"[2001-01-01, 2001-01-08)",
     "[2001-01-08, 2001-01-15)"};
   check_bins("tstzspan_bins([2001-01-01, 2001-01-10], 1 week, 2001-01-01)",
-    tstzspan_bins(s, binsize, timestamptz_in("2001-01-01", -1), true, &count),
-    &count, tstzspan_in, tstzbins, 2);
+    tstzspan_bins(s, binsize, timestamptz_in("2001-01-01", -1), true, utc,
+      &count), &count, tstzspan_in, tstzbins, 2);
   meos_free(s);
+
+  /* The bins of the calendar, whose origin is the default one: the upper
+   * border on a bound, inclusive, exclusive and left out of the grid */
+  Interval *bmonth = interval_in("1 month", -1);
+  Interval *bday = interval_in("1 day", -1);
+  text *brussels = cstring_to_text("Europe/Brussels");
+  text *kwajalein = cstring_to_text("Pacific/Kwajalein");
+  const DateADT nodate = date_in("-infinity");
+  const TimestampTz notime = timestamptz_in("-infinity", -1);
+  s = datespan_in("[2026-01-31, 2026-03-01]");
+  const char *monthbins[] = {"[2026-01-01, 2026-02-01)",
+    "[2026-02-01, 2026-03-01)", "[2026-03-01, 2026-04-01)"};
+  check_bins("datespan_bins([2026-01-31, 2026-03-01], 1 month)",
+    datespan_bins(s, bmonth, nodate, true, &count), &count, datespan_in,
+    monthbins, 3);
+  check_bins("datespan_bins([2026-01-31, 2026-03-01], 1 month), no border",
+    datespan_bins(s, bmonth, nodate, false, &count), &count, datespan_in,
+    monthbins, 2);
+  meos_free(s);
+  const char *brusselsbins[] = {"[2026-06-01 00:00+02, 2026-07-01 00:00+02)",
+    "[2026-07-01 00:00+02, 2026-08-01 00:00+02)",
+    "[2026-08-01 00:00+02, 2026-09-01 00:00+02)"};
+  s = tstzspan_in("[2026-06-15 00:00+02, 2026-08-01 00:00+02]");
+  check_bins("tstzspan_bins, months of a zone",
+    tstzspan_bins(s, bmonth, notime, true, brussels, &count), &count,
+    tstzspan_in, brusselsbins, 3);
+  check_bins("tstzspan_bins, months of a zone, no border",
+    tstzspan_bins(s, bmonth, notime, false, brussels, &count), &count,
+    tstzspan_in, brusselsbins, 2);
+  meos_free(s);
+  s = tstzspan_in("[2026-06-15 00:00+02, 2026-08-01 00:00+02)");
+  check_bins("tstzspan_bins, months of a zone, exclusive bound",
+    tstzspan_bins(s, bmonth, notime, true, brussels, &count), &count,
+    tstzspan_in, brusselsbins, 2);
+  meos_free(s);
+  s = tstzspan_in("[2026-08-01 00:00+02, 2026-08-01 00:00+02]");
+  check_bins("tstzspan_bins, months of a zone, an instant, no border",
+    tstzspan_bins(s, bmonth, notime, false, brussels, &count), &count,
+    tstzspan_in, &brusselsbins[2], 1);
+  meos_free(s);
+  /* The zone skips 1993-08-21, whose bin is not returned */
+  s = tstzspan_in("[1993-08-20 12:00-12, 1993-08-22 12:00+12]");
+  const char *skipbins[] = {"[1993-08-20 00:00-12, 1993-08-22 00:00+12)",
+    "[1993-08-22 00:00+12, 1993-08-23 00:00+12)"};
+  check_bins("tstzspan_bins, a day that the zone skips",
+    tstzspan_bins(s, bday, notime, true, kwajalein, &count), &count,
+    tstzspan_in, skipbins, 2);
+  meos_free(s);
+  SpanSet *gapss = tstzspanset_in("{[2026-06-15 00:00+02, "
+    "2026-06-20 00:00+02], [2026-08-10 00:00+02, 2026-08-12 00:00+02]}");
+  const char *gapbins[] = {"[2026-06-15 00:00+02, 2026-06-20 00:00+02]",
+    "[2026-08-10 00:00+02, 2026-08-12 00:00+02]"};
+  check_bins("tstzspanset_bins, months of a zone",
+    tstzspanset_bins(gapss, bmonth, notime, true, brussels, &count), &count,
+    tstzspan_in, gapbins, 2);
+  check_refused("tstzspanset_bins, no zone",
+    tstzspanset_bins(gapss, bmonth, notime, true, NULL, &count),
+    MEOS_ERR_INVALID_ARG);
+  meos_free(gapss);
+  meos_free(bmonth); meos_free(bday); meos_free(brussels);
+  meos_free(kwajalein);
 
   SpanSet *ss = intspanset_in("{[1, 10]}");
   const char *intssbins[] = {"[1, 2)", "[2, 4)", "[4, 6)", "[6, 8)",
@@ -246,7 +308,7 @@ int main(void)
     "[2001-01-08, 2001-01-10]"};
   check_bins("tstzspanset_bins({[2001-01-01, 2001-01-10]}, 1 week, "
     "2001-01-01)", tstzspanset_bins(ss, binsize,
-    timestamptz_in("2001-01-01", -1), true, &count), &count, tstzspan_in,
+    timestamptz_in("2001-01-01", -1), true, utc, &count), &count, tstzspan_in,
     tstzssbins, 2);
   meos_free(ss);
   meos_free(binsize);
@@ -272,8 +334,69 @@ int main(void)
     datespan_in("[2001-01-01, 2001-01-08)"));
   check_span("tstzspan_get_bin(2001-01-01 10:20, 1 hour, 2001-01-01)",
     tstzspan_get_bin(timestamptz_in("2001-01-01 10:20:00", -1), hour,
-      timestamptz_in("2001-01-01", -1)),
+      timestamptz_in("2001-01-01", -1), utc),
     tstzspan_in("[2001-01-01 10:00:00, 2001-01-01 11:00:00)"));
+
+  /* The bins of the calendar: the width, the origin, the zone, the timestamp
+   * and the bin. The origin -infinity is the default one of the width */
+  const char *calbins[][5] = {
+    {"1 month", "-infinity", "UTC", "2026-06-30 22:30+00",
+      "[2026-06-01 00:00+00, 2026-07-01 00:00+00)"},
+    {"1 month", "-infinity", "Europe/Brussels", "2026-06-30 22:30+00",
+      "[2026-07-01 00:00+02, 2026-08-01 00:00+02)"},
+    {"3 months", "-infinity", "UTC", "1999-09-30 23:59:59.999999+00",
+      "[1999-07-01 00:00+00, 1999-10-01 00:00+00)"},
+    {"1 year", "-infinity", "UTC", "2024-02-29 12:00+00",
+      "[2024-01-01 00:00+00, 2025-01-01 00:00+00)"},
+    {"1 month", "2026-01-31 00:00+00", "UTC", "2026-02-10 00:00+00",
+      "[2026-01-31 00:00+00, 2026-02-28 00:00+00)"},
+    {"1 month", "2026-01-31 00:00+00", "UTC", "2026-03-10 00:00+00",
+      "[2026-02-28 00:00+00, 2026-03-31 00:00+00)"},
+    {"1 week", "-infinity", "UTC", "2026-07-01 12:00+00",
+      "[2026-06-29 00:00+00, 2026-07-06 00:00+00)"},
+    {"1 day", "-infinity", "Europe/Brussels", "2026-07-01 12:00+02",
+      "[2026-07-01 00:00+02, 2026-07-02 00:00+02)"},
+    {"24 hours", "-infinity", "Europe/Brussels", "2026-07-01 12:00+02",
+      "[2026-07-01 01:00+02, 2026-07-02 01:00+02)"},
+    /* A day of 23 hours, and the first of the two hours read as 02:00 */
+    {"1 day", "-infinity", "Europe/Brussels", "2026-03-29 12:00+02",
+      "[2026-03-29 00:00+01, 2026-03-30 00:00+02)"},
+    {"1 hour", "-infinity", "Europe/Brussels", "2026-10-25 02:30+02",
+      "[2026-10-25 02:00+02, 2026-10-25 02:00+01)"},
+    /* The local time follows the bound of the day while the instant precedes
+     * it */
+    {"3 months", "2010-10-25 02:30+02", "Europe/Brussels",
+      "2054-10-25 02:45+02", "[2054-07-25 02:30+02, 2054-10-25 02:30+01)"},
+    /* The zone skips 1993-08-21, whose bin is empty */
+    {"1 day", "2001-01-03 02:30+12", "Pacific/Kwajalein",
+      "1993-08-22 01:00+12", "[1993-08-20 02:30-12, 1993-08-22 02:30+12)"},
+  };
+  for (size_t i = 0; i < sizeof(calbins) / sizeof(calbins[0]); i++)
+  {
+    char what[160];
+    snprintf(what, sizeof(what), "tstzspan_get_bin(%s, %s, %s, %s)",
+      calbins[i][3], calbins[i][0], calbins[i][1], calbins[i][2]);
+    Interval *width = interval_in(calbins[i][0], -1);
+    text *zone = cstring_to_text(calbins[i][2]);
+    TimestampTz instant = timestamptz_in(calbins[i][3], -1);
+    TimestampTz orig = timestamptz_in(calbins[i][1], -1);
+    Span *expected = tstzspan_in(calbins[i][4]);
+    check("timestamptz_get_bin starts the bin", expected &&
+      timestamptz_get_bin(instant, width, orig, zone) ==
+        tstzspan_lower(expected));
+    check_span(what, tstzspan_get_bin(instant, width, orig, zone), expected);
+    meos_free(width); meos_free(zone);
+  }
+  Interval *month = interval_in("1 month", -1);
+  check_span("datespan_get_bin(2026-02-10, 1 month, 2026-01-31)",
+    datespan_get_bin(date_in("2026-02-10"), month, date_in("2026-01-31")),
+    datespan_in("[2026-01-31, 2026-02-28)"));
+  check_span("datespan_get_bin(1999-11-30, 1 month, -infinity)",
+    datespan_get_bin(date_in("1999-11-30"), month, date_in("-infinity")),
+    datespan_in("[1999-11-01, 1999-12-01)"));
+  check_span("datespan_get_bin(2026-07-01, 1 week, -infinity)",
+    datespan_get_bin(date_in("2026-07-01"), week, date_in("-infinity")),
+    datespan_in("[2026-06-29, 2026-07-06)"));
 
   /* Each bin starts at the initial value of the bin and has the size of the
    * bins */
@@ -318,7 +441,7 @@ int main(void)
   Span *xspan = tile ? tbox_to_floatspan(tile) : NULL;
   Span *tspan = tile ? tbox_to_tstzspan(tile) : NULL;
   Span *xbin = floatspan_get_bin(7.25, 2.5, 1.5);
-  Span *tbin = tstzspan_get_bin(t, hour, torig);
+  Span *tbin = tstzspan_get_bin(t, hour, torig, utc);
   check("tbox_get_value_time_tile is made of the bins",
     xspan && tspan && xbin && tbin && span_eq(xspan, xbin) &&
     span_eq(tspan, tbin));
@@ -386,7 +509,43 @@ int main(void)
   check_refused("floatspan_get_bin, negative size",
     floatspan_get_bin(3.5, -2.5, 0), MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tstzspan_get_bin, duration 0",
-    tstzspan_get_bin(t, zero, torig), MEOS_ERR_INVALID_ARG_VALUE);
+    tstzspan_get_bin(t, zero, torig, utc), MEOS_ERR_INVALID_ARG_VALUE);
+  Interval *mixed = interval_in("1 month 2 days", -1);
+  check_refused("tstzspan_get_bin, months with days",
+    tstzspan_get_bin(t, mixed, torig, utc), MEOS_ERR_INVALID_ARG_VALUE);
+  check_refused("datespan_get_bin, months with days",
+    datespan_get_bin(date_in("2001-01-01"), mixed, date_in("2001-01-01")),
+    MEOS_ERR_INVALID_ARG_VALUE);
+  /* The microseconds of the first width are 2^64 and the ones of the second
+   * exceed 2^63 */
+  Interval *huge = interval_in("213503982 days 08:01:49.551616", -1);
+  check_refused("tstzspan_get_bin, width beyond the integers of 64 bits",
+    tstzspan_get_bin(t, huge, torig, utc), MEOS_ERR_VALUE_OUT_OF_RANGE);
+  check_refused("tbox_get_time_tile, width beyond the integers of 64 bits",
+    tbox_get_time_tile(t, huge, torig), MEOS_ERR_VALUE_OUT_OF_RANGE);
+  meos_free(huge);
+  huge = interval_in("106751992 days", -1);
+  check_refused("datespan_get_bin, width beyond the integers of 64 bits",
+    datespan_get_bin(date_in("2001-01-01"), huge, date_in("2001-01-01")),
+    MEOS_ERR_VALUE_OUT_OF_RANGE);
+  meos_free(huge);
+  /* The last month of the timestamps has a start and no end */
+  TimestampTz lastt = timestamptz_in("294276-12-15 00:00+00", -1);
+  check("timestamptz_get_bin, last month of the timestamps",
+    timestamptz_get_bin(lastt, month, torig, utc) ==
+      timestamptz_in("294276-12-01 00:00+00", -1));
+  check("tstzspan_get_bin, last month of the timestamps",
+    tstzspan_get_bin(lastt, month, torig, utc) == NULL && meos_errno() != 0);
+  Interval *negative = interval_in("-1 month", -1);
+  check_refused("tstzspan_get_bin, negative months",
+    tstzspan_get_bin(t, negative, torig, utc), MEOS_ERR_INVALID_ARG_VALUE);
+  check_refused("tstzspan_get_bin, no zone",
+    tstzspan_get_bin(t, month, torig, NULL), MEOS_ERR_INVALID_ARG);
+  text *nozone = cstring_to_text("Nowhere/Land");
+  check("tstzspan_get_bin, unknown zone",
+    tstzspan_get_bin(t, month, torig, nozone) == NULL && meos_errno() != 0);
+  meos_free(mixed); meos_free(negative); meos_free(nozone);
+  meos_free(month);
   check_refused("datespan_get_bin, no duration",
     datespan_get_bin(date_in("2001-01-01"), NULL, date_in("2001-01-01")),
     MEOS_ERR_INVALID_ARG);
@@ -461,13 +620,13 @@ int main(void)
     tfloat_time_boxes(tfloat1, NULL, torig, true, &count1),
     MEOS_ERR_INVALID_ARG);
   check_refused("tstzspan_bins, no duration",
-    tstzspan_bins(tstzspan1, NULL, torig, true, &count1),
+    tstzspan_bins(tstzspan1, NULL, torig, true, utc, &count1),
     MEOS_ERR_INVALID_ARG);
   check_refused("datespan_bins, no duration",
     datespan_bins(datespan1, NULL, dorig, true, &count1),
     MEOS_ERR_INVALID_ARG);
   check_refused("tstzspanset_bins, no duration",
-    tstzspanset_bins(tstzspanset1, NULL, torig, true, &count1),
+    tstzspanset_bins(tstzspanset1, NULL, torig, true, utc, &count1),
     MEOS_ERR_INVALID_ARG);
   check_refused("datespanset_bins, no duration",
     datespanset_bins(datespanset1, NULL, dorig, true, &count1),
@@ -561,7 +720,8 @@ int main(void)
   check_refused("intspan_bins, negative size",
     intspan_bins(s, -2, 0, true, &count), MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tstzspan_bins, intspan",
-    tstzspan_bins(s, week, torig, true, &count), MEOS_ERR_INVALID_ARG_TYPE);
+    tstzspan_bins(s, week, torig, true, utc, &count),
+    MEOS_ERR_INVALID_ARG_TYPE);
   meos_free(s);
   ss = datespanset_in("{[2001-01-01, 2001-01-10]}");
   check_refused("datespanset_bins, duration 0",
@@ -575,8 +735,9 @@ int main(void)
   check_refused("bigintspan_get_bin, bin past the greatest big integer",
     bigintspan_get_bin(LLONG_MAX, 3, 0), MEOS_ERR_VALUE_OUT_OF_RANGE);
   check_refused("tstzspan_get_bin, infinite timestamp",
-    tstzspan_get_bin(timestamptz_in("infinity", -1), hour, torig),
-    MEOS_ERR_VALUE_OUT_OF_RANGE);
+    tstzspan_get_bin(timestamptz_in("infinity", -1), hour, torig,
+      utc), MEOS_ERR_VALUE_OUT_OF_RANGE);
+  meos_free(utc);
 
   /* The value splits of a continuous sequence over several bins, linear and
    * step, and of a sequence set, whose fragments the caller owns */

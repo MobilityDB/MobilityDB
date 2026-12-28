@@ -82,7 +82,11 @@ int main(void)
         true, &count) :
       stbox_space_tiles(box, 5.0, 5.0, 0.0, sorigin, true, &count);
   else
-    spans = tstzspan_bins(&box->period, interv, torigin, true, &count);
+  {
+    text *zone = cstring_to_text("UTC");
+    spans = tstzspan_bins(&box->period, interv, torigin, true, zone, &count);
+    meos_free(zone);
+  }
 
   /* Print the input value to split */
   char *box_str = stbox_out(box, 3, &size_out);

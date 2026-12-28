@@ -1323,10 +1323,10 @@ extern int32 int_get_bin(int32 value, int32 vsize, int32 vorigin);
 extern Span *intspan_bins(const Span *s, int32 vsize, int32 vorigin, bool border_inc, int *count);
 extern Span *intspan_get_bin(int32 value, int32 vsize, int32 vorigin);
 extern Span *intspanset_bins(const SpanSet *ss, int32 vsize, int32 vorigin, bool border_inc, int *count);
-extern TimestampTz timestamptz_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin);
-extern Span *tstzspan_bins(const Span *s, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
-extern Span *tstzspan_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin);
-extern Span *tstzspanset_bins(const SpanSet *ss, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
+extern TimestampTz timestamptz_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin, const text *zone);
+extern Span *tstzspan_bins(const Span *s, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern Span *tstzspan_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin, const text *zone);
+extern Span *tstzspanset_bins(const SpanSet *ss, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 
 /*===========================================================================*
  * Functions for temporal boxes

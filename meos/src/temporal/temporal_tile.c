@@ -43,6 +43,7 @@
 #include <math.h>
 /* PostgreSQL */
 #include <postgres.h>
+#include <common/int.h>
 #include <utils/date.h>
 #include <utils/datetime.h>
 #include <utils/timestamp.h>
@@ -224,11 +225,250 @@ interval_units(const Interval *interval)
 }
 
 /**
- * @brief To bin by day we get the year and month of a date and convert that to
- * the nth month since origin
- * @details This allows us to treat month bining similar to int bining. During
- * this process we ignore the day component and therefore only support bining by
- * full months.
+ * @brief Return the number of months from the month of a date to the month of
+ * another one
+ */
+static int64
+date_months_diff(DateADT from, DateADT to)
+{
+  int year1, month1, day1, year2, month2, day2;
+  j2date(from + POSTGRES_EPOCH_JDATE, &year1, &month1, &day1);
+  j2date(to + POSTGRES_EPOCH_JDATE, &year2, &month2, &day2);
+  return (year2 - year1) * MONTHS_PER_YEAR + (month2 - month1);
+}
+
+/**
+ * @brief Return in the last argument a local time moved by a number of months
+ * or of days, with #add_timestamp_interval, which reads a day past the end of
+ * its month as the last one of the month
+ * @param[in] local Local time
+ * @param[in] count Number of months or days
+ * @param[in] months True for months, false for days
+ * @param[out] result Result
+ * @errval false
+ */
+static bool
+local_time_add(Timestamp local, int64 count, bool months, Timestamp *result)
+{
+  if (count > PG_INT32_MAX || count < PG_INT32_MIN)
+  {
+    meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE, "timestamp out of range");
+    return false;
+  }
+  Interval interv;
+  memset(&interv, 0, sizeof(Interval));
+  if (months)
+    interv.month = count;
+  else
+    interv.day = count;
+  *result = add_timestamp_interval(local, &interv);
+  return ! TIMESTAMP_NOT_FINITE(*result);
+}
+
+/**
+ * @brief Return in the last argument the first date of a bin of months
+ * @param[in] origin Origin of the bins
+ * @param[in] count Number of months from the origin
+ * @param[out] result Result
+ * @errval false
+ */
+static bool
+date_months_bound(DateADT origin, int64 count, DateADT *result)
+{
+  /* An origin beyond the timestamps raises an error */
+  Timestamp local = date_to_timestamp(origin);
+  if (TIMESTAMP_NOT_FINITE(local) ||
+      ! local_time_add(local, count, true, &local))
+    return false;
+  *result = timestamp_to_date(local);
+  return true;
+}
+
+/**
+ * @brief Return in the last arguments the first date of the bin of months that
+ * contains a date and its number of months from the origin, as
+ * #time_grid_start does for a timestamp
+ * @param[in] d Input date, finite
+ * @param[in] months Number of months of the bins
+ * @param[in] origin Origin of the bins, finite
+ * @param[out] count Number of months from the origin, a multiple of the one of
+ * the bins
+ * @param[out] lower First date of the bin
+ * @errval false
+ */
+static bool
+date_months_start(DateADT d, int32 months, DateADT origin, int64 *count,
+  DateADT *lower)
+{
+  *count = bigint_get_bin(date_months_diff(origin, d), months, 0);
+  if (! date_months_bound(origin, *count, lower))
+    return false;
+  if (d >= *lower)
+    return true;
+  /* The day of the date in its month precedes the one of the origin */
+  *count -= months;
+  return date_months_bound(origin, *count, lower);
+}
+
+/**
+ * @brief Return in the last arguments the bounds of the bin of months that
+ * contains a date, as #time_grid_bin does for a timestamp
+ * @param[in] d Input date, finite
+ * @param[in] months Number of months of the bins
+ * @param[in] origin Origin of the bins, the default one when it is infinite
+ * @param[out] lower,upper Bounds of the bin
+ * @errval false
+ */
+static bool
+date_months_bin(DateADT d, int32 months, DateADT origin, DateADT *lower,
+  DateADT *upper)
+{
+  if (DATE_NOT_FINITE(origin))
+    origin = DEFAULT_MONTH_ORIGIN;
+  int64 count;
+  return date_months_start(d, months, origin, &count, lower) &&
+    date_months_bound(origin, count + months, upper);
+}
+
+/**
+ * @brief Set the bins of time of a width, an origin and a time zone
+ * @param[in] duration Interval defining the size of the bins
+ * @param[in] torigin Origin of the bins; an infinite one is the default origin
+ * of the width at midnight in the zone, `2000-01-01` for the bins of months
+ * and Monday `2000-01-03` for the others
+ * @param[in] zone Time zone in which the months and days are counted
+ * @param[out] grid Result
+ * @errval false
+ */
+bool
+time_grid_set(const Interval *duration, TimestampTz torigin, const text *zone,
+  TimeGrid *grid)
+{
+  assert(duration); assert(zone); assert(grid);
+  if (! ensure_bin_duration(duration))
+    return false;
+  /* Every day of UTC has 24 hours, so its bins are found by division */
+  bool utc = VARSIZE_ANY_EXHDR(zone) == 3 &&
+    pg_strncasecmp(VARDATA_ANY(zone), "UTC", 3) == 0;
+  memset(grid, 0, sizeof(TimeGrid));
+  grid->zone = zone;
+  if (duration->month)
+    grid->months = duration->month;
+  else if (! utc && duration->time == 0)
+    grid->days = duration->day;
+  else
+    grid->tunits = interval_units(duration);
+  bool dflt = TIMESTAMP_NOT_FINITE(torigin);
+  Timestamp local = grid->months ? DEFAULT_MONTH_ORIGIN : DEFAULT_TIME_ORIGIN;
+  if (utc)
+  {
+    grid->origin = grid->local = dflt ? local : torigin;
+    return true;
+  }
+  /* A time zone that is not known raises an error */
+  grid->origin = dflt ? pg_timestamp_zone(local, zone) : torigin;
+  grid->local = dflt ? local : pg_timestamptz_zone(torigin, zone);
+  return ! TIMESTAMP_NOT_FINITE(grid->origin) &&
+    ! TIMESTAMP_NOT_FINITE(grid->local);
+}
+
+/**
+ * @brief Return in the last argument the instant at which a bin of the
+ * calendar starts
+ * @details The start is computed from the origin and not from the bin before,
+ * so that an origin on the 31st gives the last day of a shorter month and the
+ * 31st again after it
+ * @param[in] grid Bins of the calendar
+ * @param[in] count Number of months or days from the origin, a multiple of the
+ * one of the bins
+ * @param[out] result Result
+ * @errval false
+ */
+static bool
+time_grid_bound(const TimeGrid *grid, int64 count, TimestampTz *result)
+{
+  Timestamp local;
+  if (! local_time_add(grid->local, count, grid->months != 0, &local))
+    return false;
+  *result = pg_timestamp_zone(local, grid->zone);
+  return ! TIMESTAMP_NOT_FINITE(*result);
+}
+
+/**
+ * @brief Return in the last arguments the start of the bin of the calendar that
+ * contains a timestamptz and its number of months or days from the origin, as
+ * #date_months_start does for a date
+ * @param[in] grid Bins of the calendar
+ * @param[in] t Input timestamp
+ * @param[out] count Number of months or days from the origin
+ * @param[out] lower Start of the bin
+ * @errval false
+ */
+static bool
+time_grid_start(const TimeGrid *grid, TimestampTz t, int64 *count,
+  TimestampTz *lower)
+{
+  if (TIMESTAMP_NOT_FINITE(t))
+  {
+    meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE, "timestamp out of span");
+    return false;
+  }
+  Timestamp local = pg_timestamptz_zone(t, grid->zone);
+  if (TIMESTAMP_NOT_FINITE(local))
+    return false;
+  int64 from = timestamp_to_date(grid->local);
+  int64 to = timestamp_to_date(local);
+  int32 size = TIME_GRID_SIZE(grid);
+  *count = bigint_get_bin(grid->months ? date_months_diff(from, to) :
+    to - from, size, 0);
+  if (! time_grid_bound(grid, *count, lower))
+    return false;
+  /* The bounds are compared as instants, since local times are not in the
+   * order of the instants where the clock reads an hour twice. The bin before
+   * can be empty, when the zone skips the day it stands for, and then starts
+   * after the timestamp as well */
+  while (t < *lower)
+  {
+    *count -= size;
+    if (! time_grid_bound(grid, *count, lower))
+      return false;
+  }
+  return true;
+}
+
+/**
+ * @brief Return in the last arguments the bounds of the bin that contains a
+ * timestamptz
+ * @param[in] grid Bins
+ * @param[in] t Input timestamp
+ * @param[out] lower,upper Bounds of the bin
+ * @errval false
+ */
+bool
+time_grid_bin(const TimeGrid *grid, TimestampTz t, TimestampTz *lower,
+  TimestampTz *upper)
+{
+  assert(grid); assert(lower); assert(upper);
+  if (grid->tunits)
+  {
+    *lower = timestamptz_bin_start(t, grid->tunits, grid->origin);
+    if (*lower == DT_NOEND)
+      return false;
+    if (pg_add_s64_overflow(*lower, grid->tunits, upper))
+    {
+      meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE, "timestamp out of range");
+      return false;
+    }
+    return true;
+  }
+  int64 count;
+  return time_grid_start(grid, t, &count, lower) &&
+    time_grid_bound(grid, count + TIME_GRID_SIZE(grid), upper);
+}
+
+/**
+ * @brief Return the initial date of the bin of a number of days that contains
+ * a date
  */
 static DateADT
 date_bin_start(DateADT d, int32 ndays, DateADT origin)
@@ -241,20 +481,36 @@ date_bin_start(DateADT d, int32 ndays, DateADT origin)
  * @ingroup meos_setspan_bin
  * @brief Return the initial date of the bin that contains a date
  * @param[in] d Input date
- * @param[in] duration Interval defining the size of the bins
- * @param[in] torigin Origin of the bins
+ * @param[in] duration Interval defining the size of the bins, a number of
+ * months or a whole number of days
+ * @param[in] torigin Origin of the bins; an infinite one is the default
+ * origin, `2000-01-01` for months and Monday `2000-01-03` for days
  * @errval DATEVAL_NOEND
+ * @note The bins are those of #timestamptz_get_bin in UTC. The bins of months
+ * are computed on timestamps, whose range is the one of their dates
  */
 DateADT
 date_get_bin(DateADT d, const Interval *duration, DateADT torigin)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(duration, DATEVAL_NOEND);
-  if (! ensure_valid_day_duration(duration))
+  if (! ensure_date_bin_duration(duration))
     return DATEVAL_NOEND;
 
   if (DATE_NOT_FINITE(d))
     return d;
+
+  if (duration->month)
+  {
+    if (DATE_NOT_FINITE(torigin))
+      torigin = DEFAULT_MONTH_ORIGIN;
+    int64 count;
+    DateADT lower;
+    return date_months_start(d, duration->month, torigin, &count, &lower) ?
+      lower : DATEVAL_NOEND;
+  }
+  if (DATE_NOT_FINITE(torigin))
+    torigin = DEFAULT_DATE_ORIGIN;
 
   int32 ndays = interval_units(duration) / USECS_PER_DAY;
   return date_bin_start(d, ndays, torigin);
@@ -318,20 +574,30 @@ timestamptz_bin_start(TimestampTz t, int64 size, TimestampTz origin)
  * @ingroup meos_setspan_bin
  * @brief Return the initial timestamp of the bin that contains a timestamptz
  * @param[in] t Input timestamp
- * @param[in] duration Interval defining the size of the bins
- * @param[in] torigin Origin of the bins
+ * @param[in] duration Interval defining the size of the bins: months, days of
+ * the calendar of the zone or, when it holds a time, elapsed time
+ * @param[in] torigin Origin of the bins; an infinite one is the default origin
+ * at midnight in the zone, `2000-01-01` for months and Monday `2000-01-03`
+ * otherwise
+ * @param[in] zone Time zone in which the months and days are counted, read as
+ * PostgreSQL reads the zone of `AT TIME ZONE`
  * @errval DT_NOEND
+ * @note The zone is an argument as the one of #dateset_origins_interval
  */
 TimestampTz
 timestamptz_get_bin(TimestampTz t, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(duration, DT_NOEND);
-  if (! ensure_positive_duration(duration))
+  VALIDATE_NOT_NULL(duration, DT_NOEND); VALIDATE_NOT_NULL(zone, DT_NOEND);
+  TimeGrid grid;
+  if (! time_grid_set(duration, torigin, zone, &grid))
     return DT_NOEND;
-  int64 size = interval_units(duration);
-  return timestamptz_bin_start(t, size, torigin);
+  if (grid.tunits)
+    return timestamptz_bin_start(t, grid.tunits, grid.origin);
+  int64 count;
+  TimestampTz lower;
+  return time_grid_start(&grid, t, &count, &lower) ? lower : DT_NOEND;
 }
 
 /*****************************************************************************/
@@ -436,11 +702,20 @@ datespan_get_bin(DateADT d, const Interval *duration, DateADT torigin)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(duration, NULL);
-  if (! ensure_valid_day_duration(duration))
+  if (! ensure_date_bin_duration(duration))
     return NULL;
-  DateADT lower = date_get_bin(d, duration, torigin);
-  int32 ndays = interval_units(duration) / USECS_PER_DAY;
-  DateADT upper = add_date_int(lower, ndays);
+  DateADT lower, upper;
+  if (duration->month && ! DATE_NOT_FINITE(d))
+  {
+    if (! date_months_bin(d, duration->month, torigin, &lower, &upper))
+      return NULL;
+  }
+  else
+  {
+    lower = date_get_bin(d, duration, torigin);
+    int32 ndays = interval_units(duration) / USECS_PER_DAY;
+    upper = add_date_int(lower, ndays);
+  }
   return span_make(DateADTGetDatum(lower), DateADTGetDatum(upper), true,
     false, T_DATE);
 }
@@ -453,21 +728,20 @@ datespan_get_bin(DateADT d, const Interval *duration, DateADT torigin)
  * @param[in] t Input timestamp
  * @param[in] duration Interval defining the size of the bins
  * @param[in] torigin Origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
  * @csqlfn #Timestamptz_bin()
  */
 Span *
-tstzspan_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin)
+tstzspan_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin,
+  const text *zone)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(duration, NULL);
-  if (! ensure_positive_duration(duration))
+  VALIDATE_NOT_NULL(duration, NULL); VALIDATE_NOT_NULL(zone, NULL);
+  TimeGrid grid;
+  TimestampTz lower, upper;
+  if (! time_grid_set(duration, torigin, zone, &grid) ||
+      ! time_grid_bin(&grid, t, &lower, &upper))
     return NULL;
-  TimestampTz lower = timestamptz_get_bin(t, duration, torigin);
-  /* A finite timestamp has a finite bin, so the end of time is the error
-   * value of #timestamptz_get_bin */
-  if (lower == DT_NOEND)
-    return NULL;
-  TimestampTz upper = lower + interval_units(duration);
   return span_make(TimestampTzGetDatum(lower), TimestampTzGetDatum(upper),
     true, false, T_TIMESTAMPTZ);
 }
@@ -712,14 +986,233 @@ tile_count_mult(int *ntiles, double count, int *dimcount)
 /*****************************************************************************/
 
 /**
+ * @brief Return the bins of a span for bins of a fixed size
+ * @param[in] s Span to split
+ * @param[in] size Size of the bins, positive, of the base type of the span or
+ * in microseconds for a timestamptz span
+ * @param[in] origin Origin of the bins
+ * @param[in] border_inc True when the grid contains the upper border of the
+ * extent, as in #span_num_bins
+ * @param[out] count Number of elements in the output array
+ */
+static Span *
+span_bins_fixed(const Span *s, Datum size, Datum origin, bool border_inc,
+  int *count)
+{
+  Datum start_bin, end_bin;
+  int nbins = span_num_bins(s, size, origin, border_inc, &start_bin, &end_bin);
+  Span *bins = palloc0(sizeof(Span) * nbins);
+  /* Iterate for each bin */
+  Datum lower = start_bin;
+  for (int i = 0; i < nbins; i++)
+  {
+    Datum upper = datum_add(lower, size, s->basetype);
+    span_set(lower, upper, true, false, s->basetype, s->spantype, &bins[i]);
+    lower = upper;
+  }
+  *count = nbins;
+  return bins;
+}
+
+/**
+ * @brief Return in the last argument the date or the instant at which a bin of
+ * the calendar starts
+ * @details A date span takes bins of months from the date of the origin, and a
+ * timestamptz span the ones of #time_grid_bound
+ * @param[in] grid Bins of the calendar
+ * @param[in] basetype Type of the start, a date or a timestamptz
+ * @param[in] count Number of months or days from the origin
+ * @param[out] result Result
+ * @errval false
+ */
+static bool
+calendar_bound(const TimeGrid *grid, MeosType basetype, int64 count,
+  Datum *result)
+{
+  if (basetype == T_DATE)
+  {
+    DateADT d;
+    if (! date_months_bound(timestamp_to_date(grid->local), count, &d))
+      return false;
+    *result = DateADTGetDatum(d);
+    return true;
+  }
+  TimestampTz t;
+  if (! time_grid_bound(grid, count, &t))
+    return false;
+  *result = TimestampTzGetDatum(t);
+  return true;
+}
+
+/**
+ * @brief Return in the last arguments the start of the bin of the calendar that
+ * contains a date or an instant and its number of months or days from the
+ * origin, from which #calendar_bound computes that start
+ * @param[in] grid Bins of the calendar
+ * @param[in] basetype Type of the value, a date or a timestamptz
+ * @param[in] value Input value
+ * @param[out] count Number of months or days from the origin
+ * @param[out] lower Start of the bin
+ * @errval false
+ */
+static bool
+calendar_start(const TimeGrid *grid, MeosType basetype, Datum value,
+  int64 *count, Datum *lower)
+{
+  if (basetype == T_DATE)
+  {
+    DateADT d = DatumGetDateADT(value), start;
+    if (DATE_NOT_FINITE(d))
+    {
+      meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE, "date out of range");
+      return false;
+    }
+    if (! date_months_start(d, grid->months, timestamp_to_date(grid->local),
+        count, &start))
+      return false;
+    *lower = DateADTGetDatum(start);
+    return true;
+  }
+  TimestampTz start;
+  if (! time_grid_start(grid, DatumGetTimestampTz(value), count, &start))
+    return false;
+  *lower = TimestampTzGetDatum(start);
+  return true;
+}
+
+/**
+ * @brief Return the bins of a span of time for bins of the calendar, listed
+ * with the border of #span_num_bins
+ * @param[in] s Span to split
+ * @param[in] grid Bins of the calendar
+ * @param[in] border_inc True when the grid contains the upper border of the
+ * extent
+ * @param[out] count Number of elements in the output array
+ * @errval NULL
+ */
+static Span *
+span_bins_calendar(const Span *s, const TimeGrid *grid, bool border_inc,
+  int *count)
+{
+  /* An exclusive upper bound that starts a bin leaves that bin out, and so
+   * does an inclusive one when the grid does not contain the border and the
+   * span extends below it. The upper bound of a date span is exclusive, so
+   * that its greatest value is the date before */
+  Datum last = s->upper;
+  bool last_inc = s->upper_inc;
+  if (s->basetype == T_DATE && ! DATE_NOT_FINITE(DatumGetDateADT(last)))
+  {
+    last = DateADTGetDatum(DatumGetDateADT(last) - 1);
+    last_inc = true;
+  }
+  if (! border_inc && datum_gt(last, s->lower, s->basetype))
+    last_inc = false;
+
+  int64 start, end;
+  Datum lower, end_lower;
+  if (! calendar_start(grid, s->basetype, s->lower, &start, &lower) ||
+      ! calendar_start(grid, s->basetype, last, &end, &end_lower))
+    return NULL;
+  int32 size = TIME_GRID_SIZE(grid);
+  if ((end - start) / size >= INT_MAX)
+  {
+    meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE,
+      "value out of range: too many bins");
+    return NULL;
+  }
+  Span *bins = palloc0(sizeof(Span) * ((end - start) / size + 1));
+  int nbins = 0;
+  for (int64 i = start; i <= end; i += size)
+  {
+    if (! last_inc && datum_eq(lower, last, s->basetype))
+      break;
+    Datum upper;
+    if (! calendar_bound(grid, s->basetype, i + size, &upper))
+    {
+      pfree(bins);
+      return NULL;
+    }
+    /* The bin of a day that the zone skips is empty and is not returned */
+    if (datum_lt(lower, upper, s->basetype))
+      span_set(lower, upper, true, false, s->basetype, s->spantype,
+        &bins[nbins++]);
+    lower = upper;
+  }
+  *count = nbins;
+  return bins;
+}
+
+/**
+ * @brief Return the bins of a date span, as #tstzspan_bins_zone does for a
+ * timestamptz span
+ * @param[in] s Span to split
+ * @param[in] duration Interval defining the size of the bins
+ * @param[in] torigin Origin of the bins; an infinite one is the default origin
+ * of the width
+ * @param[in] border_inc True when the grid contains the upper border of the
+ * extent
+ * @param[out] count Number of elements in the output array
+ * @errval NULL
+ */
+static Span *
+datespan_bins_duration(const Span *s, const Interval *duration,
+  DateADT torigin, bool border_inc, int *count)
+{
+  if (! ensure_date_bin_duration(duration))
+    return NULL;
+  bool dflt = DATE_NOT_FINITE(torigin);
+  if (! duration->month)
+    return span_bins_fixed(s,
+      Int32GetDatum((int32) (interval_units(duration) / USECS_PER_DAY)),
+      DateADTGetDatum(dflt ? DEFAULT_DATE_ORIGIN : torigin), border_inc,
+      count);
+  TimeGrid grid;
+  memset(&grid, 0, sizeof(TimeGrid));
+  grid.months = duration->month;
+  /* An origin beyond the timestamps raises an error */
+  grid.local = dflt ? DEFAULT_MONTH_ORIGIN : date_to_timestamp(torigin);
+  if (TIMESTAMP_NOT_FINITE(grid.local))
+    return NULL;
+  return span_bins_calendar(s, &grid, border_inc, count);
+}
+
+/**
+ * @brief Return the bins of a timestamptz span in a time zone, as
+ * #datespan_bins_duration does for a date span
+ * @param[in] s Span to split
+ * @param[in] duration Interval defining the size of the bins
+ * @param[in] torigin Origin of the bins; an infinite one is the default origin
+ * of the width
+ * @param[in] border_inc True when the grid contains the upper border of the
+ * extent
+ * @param[in] zone Time zone in which the months and days are counted
+ * @param[out] count Number of elements in the output array
+ * @errval NULL
+ */
+static Span *
+tstzspan_bins_zone(const Span *s, const Interval *duration,
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
+{
+  TimeGrid grid;
+  if (! time_grid_set(duration, torigin, zone, &grid))
+    return NULL;
+  return grid.tunits ?
+    span_bins_fixed(s, Int64GetDatum(grid.tunits),
+      TimestampTzGetDatum(grid.origin), border_inc, count) :
+    span_bins_calendar(s, &grid, border_inc, count);
+}
+
+/**
  * @ingroup meos_internal_setspan_bin
  * @brief Return the bins from a span
  * @param[in] s ISpan to split
- * @param[in] vsize Bin size
+ * @param[in] vsize Bin size, an interval for a span of time
  * @param[in] vorigin Origin of the bins
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
  * @param[out] count Number of elements in the output array
+ * @note The months of the bins of a timestamptz span are those of UTC, and
+ * #tstzspan_bins takes a time zone
  */
 Span *
 span_bins(const Span *s, Datum vsize, Datum vorigin, bool border_inc,
@@ -730,35 +1223,41 @@ span_bins(const Span *s, Datum vsize, Datum vorigin, bool border_inc,
   *count = 0;
   assert(numspan_type(s->spantype) || timespan_type(s->spantype));
   /* The size of the time bins is an interval, a date span among them */
-  if (timespan_type(s->spantype) ?
-        ! ensure_positive_duration(DatumGetIntervalP(vsize)) :
-        ! ensure_positive_datum(vsize, s->basetype))
-    return NULL;
-
-  /* Convert an interval into time units */
-  Datum size1;
-  if (timespan_type(s->spantype))
+  if (s->spantype == T_DATESPAN)
+    return datespan_bins_duration(s, DatumGetIntervalP(vsize),
+      DatumGetDateADT(vorigin), border_inc, count);
+  if (s->spantype == T_TSTZSPAN)
   {
-    if (s->spantype == T_DATESPAN)
-      size1 = Int32GetDatum((int32) (interval_units(DatumGetIntervalP(vsize)) /
-        USECS_PER_DAY));
-    else
-      size1 = Int64GetDatum(interval_units(DatumGetIntervalP(vsize)));
+    text *utc = cstring_to_text("UTC");
+    Span *result = tstzspan_bins_zone(s, DatumGetIntervalP(vsize),
+      DatumGetTimestampTz(vorigin), border_inc, utc, count);
+    pfree(utc);
+    return result;
   }
-  else
-    size1 = vsize;
-  /* Get the span bounds of the state */
-  Datum start_bin, end_bin;
-  int nbins = span_num_bins(s, size1, vorigin, border_inc, &start_bin,
-    &end_bin);
-  Span *bins = palloc0(sizeof(Span) * nbins);
-  /* Iterate for each bin */
-  Datum lower = start_bin;
-  for (int i = 0; i < nbins; i++)
+  if (! ensure_positive_datum(vsize, s->basetype))
+    return NULL;
+  return span_bins_fixed(s, vsize, vorigin, border_inc, count);
+}
+
+/**
+ * @brief Keep in an array the bins of the extent of a span set that meet it,
+ * each one reduced to the extent of its #intersection_spanset_span
+ * @param[in] ss Span set
+ * @param[in,out] bins Bins of the extent of the span set, or `NULL`
+ * @param[in,out] count Number of elements of the array
+ */
+static Span *
+spanset_restrict_bins(const SpanSet *ss, Span *bins, int *count)
+{
+  int nbins = 0;
+  for (int i = 0; i < *count; i++)
   {
-    Datum upper = datum_add(lower, size1, s->basetype);
-    span_set(lower, upper, true, false, s->basetype, s->spantype, &bins[i]);
-    lower = upper;
+    SpanSet *atspan = intersection_spanset_span(ss, &bins[i]);
+    if (atspan)
+    {
+      memcpy(&bins[nbins++], &atspan->span, sizeof(Span));
+      pfree(atspan);
+    }
   }
   *count = nbins;
   return bins;
@@ -768,63 +1267,20 @@ span_bins(const Span *s, Datum vsize, Datum vorigin, bool border_inc,
  * @ingroup meos_internal_setspan_bin
  * @brief Return the bins from a span set
  * @param[in] ss Span set to split
- * @param[in] vsize Bin size
+ * @param[in] vsize Bin size, an interval for a span set of time
  * @param[in] vorigin Origin of the bins
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
  * @param[out] count Number of elements in the output array
+ * @note The bins are the ones of #span_bins for the extent of the span set
  */
 Span *
 spanset_bins(const SpanSet *ss, Datum vsize, Datum vorigin, bool border_inc,
   int *count)
 {
   assert(ss); assert(count);
-  /* The out parameter is defined even when a later check fails */
-  *count = 0;
-  assert(numspan_type(ss->spantype) || timespan_type(ss->spantype));
-  /* The size of the time bins is an interval, a date span among them */
-  if (timespan_type(ss->spantype) ?
-        ! ensure_positive_duration(DatumGetIntervalP(vsize)) :
-        ! ensure_positive_datum(vsize, ss->basetype))
-    return NULL;
-
-  /* Convert an interval into time units */
-  Datum size1;
-  if (timespan_type(ss->spantype))
-  {
-    if (ss->spantype == T_DATESPAN)
-      size1 = Int32GetDatum((int32) (interval_units(DatumGetIntervalP(vsize)) /
-        USECS_PER_DAY));
-    else
-      size1 = Int64GetDatum(interval_units(DatumGetIntervalP(vsize)));
-  }
-  else
-    size1 = vsize;
-  /* Get the span bounds of the state */
-  Datum start_bin, end_bin;
-  int nbins = span_num_bins(&ss->span, size1, vorigin, border_inc, &start_bin,
-    &end_bin);
-  Span *bins = palloc0(sizeof(Span) * nbins);
-  /* Set the span of the state */
-  /* Iterate for each bin */
-  Datum lower = start_bin;
-  int count1 = 0;
-  for (int i = 0; i < nbins; i++)
-  {
-    Datum upper = datum_add(lower, size1, ss->basetype);
-    Span span;
-    span_set(lower, upper, true, false, ss->basetype, ss->spantype, &span);
-    /* Restrict the spanset to the span */
-    SpanSet *atspan = intersection_spanset_span(ss, &span);
-    if (atspan)
-    {
-      memcpy(&bins[count1++], &atspan->span, sizeof(Span));
-      pfree(atspan);
-    }
-    lower = upper;
-  }
-  *count = count1;
-  return bins;
+  Span *bins = span_bins(&ss->span, vsize, vorigin, border_inc, count);
+  return spanset_restrict_bins(ss, bins, count);
 }
 
 /*****************************************************************************/
@@ -931,25 +1387,27 @@ datespan_bins(const Span *s, const Interval *duration, DateADT torigin,
  * @ingroup meos_setspan_bin
  * @brief Return the bins of a timestamptz span
  * @param[in] s Input span to split
- * @param[in] duration Interval defining the size of the bins
- * @param[in] torigin Origin of the bins
+ * @param[in] duration Interval defining the size of the bins, as in
+ * #timestamptz_get_bin
+ * @param[in] torigin Origin of the bins; an infinite one is the default origin
+ * of the width
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Span_bins()
  */
 Span *
 tstzspan_bins(const Span *s, const Interval *duration, TimestampTz torigin,
-  bool border_inc, int *count)
+  bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPAN(s, NULL);
-  VALIDATE_NOT_NULL(duration, NULL);
-  return span_bins(s, PointerGetDatum(duration), TimestampTzGetDatum(torigin),
-    border_inc, count);
+  VALIDATE_NOT_NULL(duration, NULL); VALIDATE_NOT_NULL(zone, NULL);
+  return tstzspan_bins_zone(s, duration, torigin, border_inc, zone, count);
 }
 
 /*****************************************************************************/
@@ -1057,25 +1515,29 @@ datespanset_bins(const SpanSet *ss, const Interval *duration,
  * @ingroup meos_setspan_bin
  * @brief Return the bins of a timestamptz span set
  * @param[in] ss Input span to split
- * @param[in] duration Interval defining the size of the bins
- * @param[in] torigin Origin of the bins
+ * @param[in] duration Interval defining the size of the bins, as in
+ * #timestamptz_get_bin
+ * @param[in] torigin Origin of the bins; an infinite one is the default origin
+ * of the width
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Spanset_bins()
  */
 Span *
 tstzspanset_bins(const SpanSet *ss, const Interval *duration,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPANSET(ss, NULL);
-  VALIDATE_NOT_NULL(duration, NULL);
-  return spanset_bins(ss, PointerGetDatum(duration),
-    TimestampTzGetDatum(torigin), border_inc, count);
+  VALIDATE_NOT_NULL(duration, NULL); VALIDATE_NOT_NULL(zone, NULL);
+  Span *bins = tstzspan_bins_zone(&ss->span, duration, torigin, border_inc,
+    zone, count);
+  return spanset_restrict_bins(ss, bins, count);
 }
 
 /*****************************************************************************
@@ -1524,7 +1986,7 @@ tbox_value_time_tile(Datum value, TimestampTz t, Datum vsize,
   if (duration)
   {
     tunits = interval_units(duration);
-    time_bin = timestamptz_get_bin(t, duration, torigin);
+    time_bin = timestamptz_bin_start(t, tunits, torigin);
   }
   TBox *result = palloc(sizeof(TBox));
   if (! tbox_tile_state_set(value_bin, time_bin, vsize, tunits, basetype,
