@@ -101,7 +101,7 @@ spatiotemporal filters.
    with `oid_meosoper`.
 3. **The bytes.** A portable, versioned binary form: a magic `MS`, a version byte, a kind byte
    (span, temporal, spatial) and a byte-order flag as the first byte of WKB carries, then
-   fixed-width fields (`uint16` type of the spans, `uint32` counts, `float64` lengths) and the bounds as span
+   fixed-width fields (`uint32` counts, `float64` lengths) and the bounds as span
    WKB. A reader refuses an unknown magic or a newer version. No text form: none is needed, and
    `<family>_stats_out` is its name when one is.
 4. **SQL access.** MobilityDB offers the statistics computed over any query, as every binding
