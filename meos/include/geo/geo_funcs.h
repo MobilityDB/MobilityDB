@@ -1168,6 +1168,12 @@ extern int point_motion_segm_dwithin_period_exact(const double *c0,
 extern int point_motion_plane_dwithin_period_exact(const double *c0,
   const double *c1, const double *a, const double *b, const double *c,
   const double *nrm, double d, int64 D, int64 *n1, int64 *n2);
+extern bool point_motion_segm_crossing_nearest(const double *c0,
+  const double *c1, const double *a, const double *b, int64 D,
+  TimestampTz lower, int64 *m);
+extern bool point_motion_plane_crossing_nearest(const double *c0,
+  const double *c1, const double *a, const double *b, const double *c,
+  const double *nrm, int64 D, TimestampTz lower, int64 *m);
 extern bool point_motion_face_inside(const double *c0, const double *c1,
   int64 D, int64 m, const double *a, const double *b, const double *c,
   const double *nrm, int axis, POINTARRAY *const *rings, uint32_t nrings);

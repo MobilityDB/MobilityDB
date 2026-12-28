@@ -6959,6 +6959,24 @@ plane_normal_wide(DyadicWideArena *ar, const double *a, const double *b,
   return;
 }
 
+/* The normal n of a plane and the height h(f) = h0 + f h1 over it of a point
+ * moving linearly in 3D, as #point_motion_plane_dwithin_period_exact reads
+ * them */
+static void
+point_motion_plane_height(DyadicWideArena *ar, const double *c0,
+  const double *c1, const double *a, const double *b, const double *c,
+  const double *nrm, DyadicWide **n, const DyadicWide **h0,
+  const DyadicWide **h1)
+{
+  DyadicWide *w0[3], *dc[3];
+  plane_normal_wide(ar, a, b, c, nrm, n);
+  wide_diff(ar, c0, a, w0, 3);
+  wide_diff(ar, c1, c0, dc, 3);
+  *h0 = wide_dot(ar, n, w0, 3);
+  *h1 = wide_dot(ar, n, dc, 3);
+  return;
+}
+
 /**
  * @brief Return 2, 1 or 0 where a point moving linearly in 3D over a segment
  * of @p D microseconds is within a distance of a plane during a period of it,
@@ -6986,18 +7004,108 @@ point_motion_plane_dwithin_period_exact(const double *c0, const double *c1,
   assert(D > 0); assert(d >= 0.0);
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
-  DyadicWide *n[3], *w0[3], *dc[3];
-  plane_normal_wide(ar, a, b, c, nrm, n);
-  wide_diff(ar, c0, a, w0, 3);
-  wide_diff(ar, c1, c0, dc, 3);
-  /* h(f) = h0 + f h1 */
-  const DyadicWide *h0 = wide_dot(ar, n, w0, 3), *h1 = wide_dot(ar, n, dc, 3);
+  DyadicWide *n[3];
+  const DyadicWide *h0, *h1;
+  point_motion_plane_height(ar, c0, c1, a, b, c, nrm, n, &h0, &h1);
   const DyadicWide *wd = dyadic_wide_of_double(ar, d);
   const DyadicWide *nd2 = dyadic_wide_mul(ar, wide_dot(ar, n, n, 3),
     dyadic_wide_mul(ar, wd, wd));
   int result = dwithin_quadratic_segment(ar, dyadic_wide_mul(ar, h1, h1),
     dyadic_wide_mul(ar, h0, h1),
     dyadic_wide_sub(ar, dyadic_wide_mul(ar, h0, h0), nd2), D, n1, n2);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/* Set the microsecond nearest to the fraction p / q of a segment of D
+ * microseconds that starts at lower, and return true where the fraction and
+ * the microsecond are strictly inside the segment (#wide_frac_nearest) */
+static bool
+motion_fraction_nearest(DyadicWideArena *ar, const DyadicWide *p,
+  const DyadicWide *q, int64 D, TimestampTz lower, int64 *m)
+{
+  WideFrac x = wide_frac_make(ar, p, q);
+  TimestampTz t;
+  if (wide_sign(x.p) <= 0 || dyadic_wide_cmp(x.p, x.q) >= 0 ||
+      ! wide_frac_nearest(ar, &x, lower, lower + D, &t))
+    return false;
+  *m = t - lower;
+  return true;
+}
+
+/**
+ * @brief Return true if a point moving linearly in 3D crosses the line of a
+ * segment, or passes a point, at a microsecond strictly inside its own
+ * segment, the nearest one to the instant, a tie going to the even timestamp
+ * @details With `w = a - c0`, `u = c1 - c0` and `e = b - a`, the point is on
+ * the line where `f (u x e) = w x e`. Any coordinate at which the left side is
+ * not 0 states the fraction, and a point moving along the line, or at rest, has
+ * none. A point is passed where the moving point is nearest it
+ * (#point_segment_nearest_microsecond)
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] a,b Ends of the segment, equal for a point
+ * @param[in] D Duration of the segment of the point in microseconds
+ * @param[in] lower Timestamp of its start
+ * @param[out] m Microseconds from the start
+ * @pre The point meets the segment (#point_motion_segm_dwithin_period_exact)
+ */
+bool
+point_motion_segm_crossing_nearest(const double *c0, const double *c1,
+  const double *a, const double *b, int64 D, TimestampTz lower, int64 *m)
+{
+  assert(D > 0);
+  if (point_eq(a, b, 3))
+  {
+    TimestampTz t;
+    if (! point_segment_nearest_microsecond(a, c0, c1, 3, lower, lower + D,
+          &t))
+      return false;
+    *m = t - lower;
+    return true;
+  }
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *w[3], *u[3], *e[3], *p[3], *q[3];
+  wide_diff(ar, a, c0, w, 3);
+  wide_diff(ar, c1, c0, u, 3);
+  wide_diff(ar, b, a, e, 3);
+  wide_cross3(ar, w, e, p);
+  wide_cross3(ar, u, e, q);
+  bool result = false;
+  for (int k = 0; k < 3; k++)
+    if (wide_sign(q[k]) != 0)
+    {
+      result = motion_fraction_nearest(ar, p[k], q[k], D, lower, m);
+      break;
+    }
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Return true if a point moving linearly in 3D crosses a plane at a
+ * microsecond strictly inside its segment, the nearest one to the instant, a
+ * tie going to the even timestamp
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] a,b,c,nrm Plane, as #point_motion_plane_dwithin_period_exact
+ * reads it
+ * @param[in] D Duration of the segment in microseconds
+ * @param[in] lower Timestamp of its start
+ * @param[out] m Microseconds from the start
+ */
+bool
+point_motion_plane_crossing_nearest(const double *c0, const double *c1,
+  const double *a, const double *b, const double *c, const double *nrm,
+  int64 D, TimestampTz lower, int64 *m)
+{
+  assert(D > 0);
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *n[3];
+  const DyadicWide *h0, *h1;
+  point_motion_plane_height(ar, c0, c1, a, b, c, nrm, n, &h0, &h1);
+  bool result = wide_sign(h1) != 0 &&
+    motion_fraction_nearest(ar, dyadic_wide_neg(ar, h0), h1, D, lower, m);
   dyadic_wide_arena_free(ar);
   return result;
 }
