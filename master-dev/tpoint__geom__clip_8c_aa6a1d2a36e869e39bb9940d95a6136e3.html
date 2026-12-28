@@ -119,7 +119,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_ae076bf306a8a48f60cd471a7156c7132.html#ae076bf306a8a48f60cd471a7156c7132">point_geom_dist</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_a510f8313bd5310b2fdacef6db43e7ebe.html#a510f8313bd5310b2fdacef6db43e7ebe">point_in_polygon</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_af150f5c125258a7d8901a5aa0fe66ca1.html#af150f5c125258a7d8901a5aa0fe66ca1">point_in_polygon_impl</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="tpoint__geom__clip_8c_a06aca1beddc0a8c1f092fbd1c8180d09.html#a06aca1beddc0a8c1f092fbd1c8180d09">point_in_polygon_index_into</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="tpoint__geom__clip_8c_aa6a1d2a36e869e39bb9940d95a6136e3.html#aa6a1d2a36e869e39bb9940d95a6136e3">point_in_polygon_index_into</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_a57fdfe5ada50d7d5ba5b1585540ca98d.html#a57fdfe5ada50d7d5ba5b1585540ca98d">point_in_polygon_vertex</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_a2ff43940422a934e45e40eb3a8c13806.html#a2ff43940422a934e45e40eb3a8c13806">point_inter_points_lines</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tpoint__geom__clip_8c_a81fecab8510a75f4ddf23c95f5c98eea.html#a81fecab8510a75f4ddf23c95f5c98eea">point_on_poly_boundary</a></td></tr>
@@ -156,8 +156,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a06aca1beddc0a8c1f092fbd1c8180d09" name="a06aca1beddc0a8c1f092fbd1c8180d09"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a06aca1beddc0a8c1f092fbd1c8180d09">&#9670;&#160;</a></span>point_in_polygon_index_into()</h2>
+<a id="aa6a1d2a36e869e39bb9940d95a6136e3" name="aa6a1d2a36e869e39bb9940d95a6136e3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa6a1d2a36e869e39bb9940d95a6136e3">&#9670;&#160;</a></span>point_in_polygon_index_into()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -214,7 +214,19 @@ $(function() {
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>vertex</em>&#160;</td>
+          <td class="paramname"><em>vertex</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const int *&#160;</td>
+          <td class="paramname"><em>face</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint8 *&#160;</td>
+          <td class="paramname"><em>par</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -234,6 +246,7 @@ $(function() {
     <tr><td class="paramdir">[in]</td><td class="paramname">reach</td><td>Widest distance at which the point is read as lying on an edge, which makes the answer the one the scan gives: the widest rounding of an edge, or of the radius of an arc, the edges carry </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">results</td><td>Array the search collects its ids into, made by <a class="el" href="group__meos__temporal__box__index_ga7bf70c905fcb1f1f1cf6eb5a655f1c2c.html#ga7bf70c905fcb1f1f1cf6eb5a655f1c2c" title="Return an array collecting the ids an in-memory index answers.">index_result_create</a>, or <code>NULL</code> when <code>rtree</code> is <code>NULL</code> (accepts <code>NULL</code>) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">vertex</td><td>True if the point is an input vertex </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">face,par</td><td>Face each edge bounds and the parity of each face, or <code>NULL</code> where the edges bound one face (<a class="el" href="tpoint__geom__clip_8c_af150f5c125258a7d8901a5aa0fe66ca1.html#af150f5c125258a7d8901a5aa0fe66ca1" title="Return true if a point is located in a polygon.">point_in_polygon_impl</a>) (accepts <code>NULL</code>) </td></tr>
   </table>
   </dd>
 </dl>
