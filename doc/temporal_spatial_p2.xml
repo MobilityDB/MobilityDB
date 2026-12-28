@@ -699,6 +699,7 @@ aDwithinPairs(tgeom[],tgeom[],float) → setof(i integer,j integer)
 eDwithinPairs(tgeog[],tgeog[],float,spheroid boolean=true) → setof(i integer,j integer)
 aDwithinPairs(tgeog[],tgeog[],float,spheroid boolean=true) → setof(i integer,j integer)
 </programlisting>
+					<para>A temporal point with linear interpolation is read over continuous time: it is ever within the distance even where it is so between two microseconds only, and always within it only where it never leaves it, not even between two of them. An instant at an exclusive bound is not one of its instants.</para>
 					<para>For geographies, the computation is done on the WGS 84 spheroid by default. If the last argument is false, a faster spherical calculation is used. Geographies are supported as stated in <xref linkend="tgeo_geodetic"/>.</para>
 					<programlisting language="sql" xml:space="preserve">
 SELECT eDwithin(geometry 'Point(1 1 1)',
