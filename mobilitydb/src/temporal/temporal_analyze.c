@@ -168,12 +168,8 @@ temporal_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
       value_lowers[non_null_cnt] = span_lower;
       value_uppers[non_null_cnt] = span_upper;
 
-      if (temporal_extra_data->value_typid == INT4OID)
-        value_lengths[non_null_cnt] = (float8) (DatumGetInt32(span_upper.val) -
-          DatumGetInt32(span_lower.val));
-      else if (temporal_extra_data->value_typid == FLOAT8OID)
-        value_lengths[non_null_cnt] = DatumGetFloat8(span_upper.val) -
-          DatumGetFloat8(span_lower.val);
+      value_lengths[non_null_cnt] = distance_value_value_double(span_upper.val,
+        span_lower.val, span_upper.basetype);
     }
     Span period;
     temporal_set_tstzspan(temp, &period);
