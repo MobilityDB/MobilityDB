@@ -383,6 +383,8 @@ typedef struct
   bool result, flip, used;
   uint32_t chain;    /**< The chain it stands for (#arr_chain), UINT32_MAX
                           for a piece of its edge */
+  int32_t over;      /**< The weight, its way, of the pieces of other arcs
+                          running along it (#arr_pieces_coincide) */
 } ArrPiece;
 
 /* A stretch of the boundary of a region: the part of an input edge between
@@ -518,6 +520,10 @@ typedef struct
                                1 or -1 where the caller fixes it, 0 where the
                                side of the outermost piece away from the
                                outside reads it */
+  int8_t (*cells)[3];     /**< Where the edges bound two operands, the cells
+                               of their matrix (#arrange_relate_areas), NULL
+                               otherwise */
+  int32_t members[2];     /**< The number of surfaces of each operand */
 } Arr;
 
 /* Whether stretches i and j lie on one edge or on edges following each
@@ -1888,7 +1894,10 @@ arr_meet_arcs(Arr *a, uint32_t i, uint32_t j)
    * other and they run along each other, as a centred arc, its whole
    * circle, runs along every other arc of it */
   if (arc_same_circle(p, q))
-    return (inner || p->ext->centred || q->ext->centred) ? ARR_OVERLAP : ARR_ANSWERED;
+    /* The boundaries of two operands are cut at the ends of either, and the
+     * pieces running along each other read as one (#arr_pieces_coincide) */
+    return (! a->cells && (inner || p->ext->centred || q->ext->centred)) ?
+      ARR_OVERLAP : ARR_ANSWERED;
   /* The meetings of the two circles */
   Ival dx = ival_sub(a->ccx[j], a->ccx[i]), dy = ival_sub(a->ccy[j],
     a->ccy[i]);
@@ -3195,7 +3204,7 @@ arr_node_merge(Arr *a, uint32_t v, uint32_t w)
 static inline int32_t
 arr_piece_weight(const Arr *a, const ArrPiece *p)
 {
-  return (p->chain == UINT32_MAX) ? arr_weight(a, p->edge) :
+  return (p->chain == UINT32_MAX) ? arr_weight(a, p->edge) + p->over :
     a->chw[p->chain];
 }
 
@@ -3340,6 +3349,7 @@ arr_chain(Arr *a, uint32_t i)
   p->left = p->right = INT_MIN;
   p->result = p->flip = p->used = false;
   p->chain = c;
+  p->over = 0;
   return k;
 }
 
@@ -3447,6 +3457,7 @@ arr_pieces(Arr *a)
       p->left = p->right = INT_MIN;
       p->result = p->flip = p->used = false;
       p->chain = UINT32_MAX;
+      p->over = 0;
       from = cut->node;
       pfrom = cut->pos;
     }
@@ -3461,10 +3472,87 @@ arr_pieces(Arr *a)
     p->left = p->right = INT_MIN;
     p->result = p->flip = p->used = false;
     p->chain = UINT32_MAX;
+    p->over = 0;
   }
   if (a->pfirst)
     a->pfirst[n] = a->npieces;
   return ARR_ANSWERED;
+}
+
+/* A piece of an arc in the counterclockwise sense, for the pieces running
+ * along each other to follow one another */
+typedef struct
+{
+  uint32_t from, to;   /**< Its nodes in that sense */
+  uint32_t piece;
+} ArrArcPiece;
+
+static int
+arr_arc_piece_cmp(const void *p, const void *q)
+{
+  const ArrArcPiece *a = p, *b = q;
+  if (a->from != b->from)
+    return (a->from < b->from) ? -1 : 1;
+  if (a->to != b->to)
+    return (a->to < b->to) ? -1 : 1;
+  return (a->piece < b->piece) ? -1 : (a->piece > b->piece) ? 1 : 0;
+}
+
+/**
+ * @brief Read the pieces of arcs of one circle running along each other as
+ * one piece carrying the weight of all of them
+ * @details Two arcs of one circle are each cut at the ends of the other that
+ * lie on it (#arr_meet_arcs), and an edge crossing both cuts both at one
+ * node, so the stretch they share is written as pieces between the same
+ * nodes. Counterclockwise from one node to another a circle has one arc, so
+ * two pieces of one circle (#arc_same_circle) from the same node to the same
+ * node in that sense are one stretch
+ */
+static void
+arr_pieces_coincide(Arr *a)
+{
+  ArrArcPiece *ap = palloc(sizeof(ArrArcPiece) * Max(a->npieces, 1u));
+  uint32_t n = 0;
+  for (uint32_t k = 0; k < a->npieces; k++)
+  {
+    const ArrPiece *p = &a->pieces[k];
+    if (! arr_is_arc(&a->e[p->edge]))
+      continue;
+    bool ccw = a->ccw[p->edge];
+    ap[n++] = (ArrArcPiece) {ccw ? p->from : p->to, ccw ? p->to : p->from, k};
+  }
+  if (n > 1)
+    qsort(ap, n, sizeof(ArrArcPiece), arr_arc_piece_cmp);
+  bool *drop = NULL;
+  for (uint32_t i = 0; i < n; i++)
+  {
+    ArrPiece *p = &a->pieces[ap[i].piece];
+    if (drop && drop[ap[i].piece])
+      continue;
+    for (uint32_t j = i + 1; j < n && ap[j].from == ap[i].from &&
+      ap[j].to == ap[i].to; j++)
+    {
+      const ArrPiece *q = &a->pieces[ap[j].piece];
+      if ((drop && drop[ap[j].piece]) ||
+          ! arc_same_circle(&a->e[p->edge], &a->e[q->edge]))
+        continue;
+      if (! drop)
+        drop = palloc0(sizeof(bool) * a->npieces);
+      drop[ap[j].piece] = true;
+      p->over += (a->ccw[p->edge] == a->ccw[q->edge]) ?
+        arr_weight(a, q->edge) : - arr_weight(a, q->edge);
+    }
+  }
+  pfree(ap);
+  if (! drop)
+    return;
+  uint32_t m = 0;
+  for (uint32_t k = 0; k < a->npieces; k++)
+    if (! drop[k])
+      a->pieces[m++] = a->pieces[k];
+  a->npieces = m;
+  pfree(drop);
+  return;
 }
 
 /* The half of piece k leaving its start where @p out, else arriving at its
@@ -4041,7 +4129,7 @@ arr_piece_ray(const Arr *a, const ArrPiece *p, Ival px, double py, int *w,
    * point, keeps clear of it: the box only admits the pieces asked. Nor
    * does linework, which winds around nothing (#arr_weight) */
   const double *b = a->box[p->edge];
-  if (b[3] < py || b[2] > py || b[1] < px.lo || arr_weight(a, p->edge) == 0)
+  if (b[3] < py || b[2] > py || b[1] < px.lo || arr_piece_weight(a, p) == 0)
     return true;
   const Edge *e = &a->e[p->edge];
   if (! arr_is_arc(e))
@@ -4065,7 +4153,7 @@ arr_piece_ray(const Arr *a, const ArrPiece *p, Ival px, double py, int *w,
       return false;
     if (up ? side < 0 : side > 0)
       return true;
-    *w += up ? arr_weight(a, p->edge) : -arr_weight(a, p->edge);
+    *w += up ? arr_piece_weight(a, p) : -arr_piece_weight(a, p);
     (*c)++;
     return true;
   }
@@ -4116,7 +4204,7 @@ arr_piece_ray(const Arr *a, const ArrPiece *p, Ival px, double py, int *w,
     if (e->ext->cx < px.lo)
       return true;
     bool up = (sf == 0);
-    *w += up ? arr_weight(a, p->edge) : -arr_weight(a, p->edge);
+    *w += up ? arr_piece_weight(a, p) : -arr_piece_weight(a, p);
     (*c)++;
     return true;
   }
@@ -4185,7 +4273,7 @@ arr_piece_ray(const Arr *a, const ArrPiece *p, Ival px, double py, int *w,
       return false;
     /* Upward on the right of a counterclockwise circle */
     bool up = (side > 0) == a->ccw[j];
-    *w += up ? arr_weight(a, p->edge) : -arr_weight(a, p->edge);
+    *w += up ? arr_piece_weight(a, p) : -arr_piece_weight(a, p);
     (*c)++;
   }
   return true;
@@ -4557,6 +4645,17 @@ arr_extreme_node(const Arr *a, uint32_t v, uint32_t pc, uint32_t k,
   return true;
 }
 
+/* The circle of an input arc in an edge of its own (#arc_edge_input_circle) */
+static void
+arr_input_circle(const Edge *arc, Edge *circle, EdgeExt *ext)
+{
+  *circle = *arc;
+  *ext = *arc->ext;
+  circle->ext = ext;
+  arc_edge_input_circle(circle);
+  return;
+}
+
 /* Weigh the arc of piece @p p, piece @p piece of the arrangement or a member
  * of that chain running its way where @p agree, for the rightmost point of
  * a component, as #arr_component_extreme weighs its arcs */
@@ -4600,6 +4699,17 @@ arr_extreme_arc(const Arr *a, const ArrPiece *p, uint32_t piece, bool agree,
         holds = (side == 0) ? 0 : (neara ?
           (ccw ? side > 0 : side < 0) : (ccw ? side < 0 : side > 0));
       }
+    }
+    /* An arc ending at R itself holds it at that end alone, which a piece
+     * ending at neither of the two vertices near R does not reach */
+    else if (! neara)
+    {
+      const Edge *e = &a->e[p->edge];
+      if ((e->x1 >= x.lo && e->x1 <= x.hi &&
+            arr_arc_centre_y_side(e, e->y1) == 0) ||
+          (e->x2 >= x.lo && e->x2 <= x.hi &&
+            arr_arc_centre_y_side(e, e->y2) == 0))
+        holds = 0;
     }
   }
   if (holds == 2 && a->sup && a->e[p->edge].ext->centred)
@@ -4694,6 +4804,33 @@ arr_extreme_arc(const Arr *a, const ArrPiece *p, uint32_t piece, bool agree,
     if (s > xn->x || (s == xn->x && err > 0.0))
       arr_extreme_on_arc(ex, piece, p, agree, x);
     return;
+  }
+  if (holds == 1 && ! ae->ext->centred && x.hi >= ex->x.lo &&
+      x.lo <= ex->x.hi)
+  {
+    /* The point of an input arc furthest along x against a vertex, or
+     * against that of another input arc, compared exactly on their
+     * circles: of two at one x either has nothing to its right */
+    int order = 2;
+    EdgeExt ext, xext;
+    Edge circle, xcircle;
+    arr_input_circle(ae, &circle, &ext);
+    if (ex->on_arc && ! a->e[ex->edge].ext->centred)
+    {
+      arr_input_circle(&a->e[ex->edge], &xcircle, &xext);
+      order = arr_centred_right_cmp(&circle, &xcircle);
+    }
+    else if (! ex->on_arc && xn && xn->vertex)
+    {
+      int side = arr_vertex_circle_side(&circle, xn->x, xn->y, true, 1);
+      order = (side == 2) ? 2 : - side;
+    }
+    if (order != 2)
+    {
+      if (order > 0)
+        arr_extreme_on_arc(ex, piece, p, agree, x);
+      return;
+    }
   }
   if (holds == 2 || (x.hi >= ex->x.lo && x.lo <= ex->x.hi))
   {
@@ -5202,7 +5339,7 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
        * turns counterclockwise, so the outside is on its right */
       ArrPiece *p = &a->pieces[ex.piece];
       bool ccw = a->ccw[ex.edge];
-      int32_t we = arr_weight(a, ex.edge);
+      int32_t we = arr_weight(a, ex.edge) + p->over;
       int right = ccw ? outside : outside - we;
       /* A member running against its chain has the chain's left on its
        * right */
@@ -6073,6 +6210,60 @@ typedef struct
 } ArrMerge;
 
 /**
+ * @brief Fill the cells of the matrix of two operands from the pieces of
+ * their boundaries
+ * @details The winding number on a side of a piece holds that of the first
+ * operand and #ARR_SECOND times that of the second, and the union of the
+ * surfaces of an operand covers a side where its own is positive. The
+ * boundary of an operand is where that changes, so a piece across which it
+ * changes for one of them runs in the interior or the exterior of the other,
+ * and in its boundary where it changes for both. Two boundaries that share no
+ * piece at a node both reach meet there in a point. The sides of the pieces
+ * are all the faces of the plane
+ * @return #ARR_DEPTH where a winding number is negative or exceeds the number
+ * of surfaces of its operand, which rings crossing themselves give
+ */
+static ArrangeStatus
+arr_relate_cells(Arr *a)
+{
+  enum { CELL_IN, CELL_BD, CELL_EX };
+  int8_t (*m)[3] = a->cells;
+  uint8_t *ends = palloc0(sizeof(uint8_t) * Max(a->nnodes, 1u));
+  ArrangeStatus st = ARR_ANSWERED;
+  m[CELL_EX][CELL_EX] = 2;
+  for (uint32_t k = 0; k < a->npieces && st == ARR_ANSWERED; k++)
+  {
+    const ArrPiece *p = &a->pieces[k];
+    const int side[2] = {p->left, p->right};
+    bool in[2][2];   /* By operand and side */
+    for (int s = 0; s < 2; s++)
+    {
+      int first = (int16_t) (side[s] & (ARR_SECOND - 1));
+      int second = (side[s] - first) / ARR_SECOND;
+      if (first < 0 || second < 0 || first > a->members[0] ||
+          second > a->members[1])
+        st = ARR_DEPTH;
+      in[0][s] = first > 0;
+      in[1][s] = second > 0;
+      m[in[0][s] ? CELL_IN : CELL_EX][in[1][s] ? CELL_IN : CELL_EX] = 2;
+    }
+    bool bd1 = in[0][0] != in[0][1], bd2 = in[1][0] != in[1][1];
+    if (! bd1 && ! bd2)
+      continue;
+    m[bd1 ? CELL_BD : in[0][0] ? CELL_IN : CELL_EX]
+      [bd2 ? CELL_BD : in[1][0] ? CELL_IN : CELL_EX] = 1;
+    uint8_t reach = (bd1 ? 1 : 0) | (bd2 ? 2 : 0);
+    ends[p->from] |= reach;
+    ends[p->to] |= reach;
+  }
+  for (uint32_t v = 0; v < a->nnodes && m[CELL_BD][CELL_BD] < 0; v++)
+    if (ends[v] == 3)
+      m[CELL_BD][CELL_BD] = 0;
+  pfree(ends);
+  return st;
+}
+
+/**
  * @brief Replace the segments running along each other by the stretches
  * they share, each weighted by the segments running along it
  * @details Two segments run along each other where they lie on one line and
@@ -6089,6 +6280,7 @@ typedef struct
  * whose weight is zero bounds nothing and is left out. The pairs asked are
  * those whose boxes meet (#arr_box_pairs).
  * @param[in] edges The edges of the curves
+ * @param[in] base The weight of each edge, NULL where each is one curve
  * @param[in] pairs,npairs The pairs of edges whose boxes meet
  * @param[out] merged The edges, every class written as its stretches
  * @param[out] weights The weight of each of them
@@ -6097,8 +6289,8 @@ typedef struct
  * the edges as they are
  */
 static bool
-arr_merge_overlaps(const MeosArray *edges, const ArrPair *pairs,
-  uint32_t npairs, MeosArray **merged, int32_t **weights, ArrMerge *mg)
+arr_merge_overlaps(const MeosArray *edges, const int32_t *base,
+  const ArrPair *pairs, uint32_t npairs, MeosArray **merged, int32_t **weights, ArrMerge *mg)
 {
   uint32_t n = edges->count;
   const Edge *e = (const Edge *) edges->elems;
@@ -6164,7 +6356,7 @@ arr_merge_overlaps(const MeosArray *edges, const ArrPair *pairs,
     if (m == 1)
     {
       mg->newof[i] = out->count;
-      w[out->count] = 1;
+      w[out->count] = base ? base[i] : 1;
       /* The copy reads the record of the input edge, which outlives the
        * merged edges, released without their records */
       meos_array_add_intl(out, (void *) &e[i]);
@@ -6195,8 +6387,9 @@ arr_merge_overlaps(const MeosArray *edges, const ArrPair *pairs,
       bool forward = arr_line_cmp(&p1, &p2) < 0;
       uint32_t lo = arr_line_find(pts, nd, forward ? &p1 : &p2);
       uint32_t hi = arr_line_find(pts, nd, forward ? &p2 : &p1);
-      rise[lo] += forward ? 1 : -1;
-      rise[hi] -= forward ? 1 : -1;
+      int32_t up = base ? base[mem[k]] : 1;
+      rise[lo] += forward ? up : - up;
+      rise[hi] -= forward ? up : - up;
     }
     int32_t weight = 0;
     for (uint32_t k = 0; k + 1 < nd; k++)
@@ -7350,12 +7543,16 @@ arr_finish(Arr *a, ArrPair *pairs, uint32_t npairs, MeosArray ***rings,
     pfree(pairs);
   if (st == ARR_ANSWERED)
     st = arr_pieces(a);
+  if (st == ARR_ANSWERED && a->cells)
+    arr_pieces_coincide(a);
   if (st == ARR_ANSWERED)
     st = arr_order_nodes(a);
   uint32_t outer = UINT32_MAX;
   if (st == ARR_ANSWERED)
     st = arr_label_all(a, &outer);
-  if (st == ARR_ANSWERED)
+  if (st == ARR_ANSWERED && a->cells)
+    st = arr_relate_cells(a);
+  else if (st == ARR_ANSWERED)
   {
     /* The sense of the region: the side of the outermost piece away from the
      * outside */
@@ -7657,15 +7854,27 @@ arr_same_exact_ends(Arr *a, const uint32_t *list, uint32_t nlist)
  * around: as #arrange_wound_boundary answers them where @p owner is NULL,
  * as #arrange_wound_surfaces answers them otherwise, the segments running
  * along each other read as the stretches they share where @p merge is true
- * (#arr_merge_overlaps)
+ * (#arr_merge_overlaps). Where @p rel is given, the edges carry the weights
+ * it holds and the cells of its matrix are filled in place of the rings
+ * (#arrange_relate_areas)
  */
+typedef struct
+{
+  const int32_t *base;    /**< The weight of each edge */
+  int32_t members[2];     /**< The number of surfaces of each operand */
+  int8_t (*cells)[3];     /**< The matrix */
+} ArrRelate;
+
 static ArrangeStatus
 arr_arrange_merge(const MeosArray *edges, MeosArray ***rings,
-  uint32_t *nrings, int32_t **owner, bool merge)
+  uint32_t *nrings, int32_t **owner, bool merge, const ArrRelate *rel)
 {
-  assert(edges); assert(rings); assert(nrings);
-  *rings = NULL;
-  *nrings = 0;
+  assert(edges); assert(rel || (rings && nrings));
+  if (! rel)
+  {
+    *rings = NULL;
+    *nrings = 0;
+  }
   uint32_t n = edges->count;
   if (n == 0)
     return ARR_NOT_CLOSED;
@@ -7673,6 +7882,12 @@ arr_arrange_merge(const MeosArray *edges, MeosArray ***rings,
   memset(&a, 0, sizeof(Arr));
   a.e = (const Edge *) edges->elems;
   a.n = n;
+  if (rel)
+  {
+    a.w = (int32_t *) rel->base;
+    a.cells = rel->cells;
+    memcpy(a.members, rel->members, sizeof(a.members));
+  }
   /* Every edge a segment of some length, an arc whose ends are its
    * defining points or a centred arc, its whole circle, and every ring
    * closed on itself */
@@ -7716,7 +7931,8 @@ arr_arrange_merge(const MeosArray *edges, MeosArray ***rings,
    * once with the rise of the winding number they give across it */
   MeosArray *merged = NULL;
   ArrMerge mg;
-  if (merge && arr_merge_overlaps(edges, pairs, npairs, &merged, &a.w, &mg))
+  if (merge && arr_merge_overlaps(edges, rel ? rel->base : NULL,
+        pairs, npairs, &merged, &a.w, &mg))
   {
     pfree(a.box);
     a.box = NULL;
@@ -7849,10 +8065,42 @@ static ArrangeStatus
 arr_arrange(const MeosArray *edges, MeosArray ***rings, uint32_t *nrings,
   int32_t **owner)
 {
-  ArrangeStatus st = arr_arrange_merge(edges, rings, nrings, owner, false);
+  ArrangeStatus st = arr_arrange_merge(edges, rings, nrings, owner, false,
+    NULL);
   if (st != ARR_ANSWERED)
-    st = arr_arrange_merge(edges, rings, nrings, owner, true);
+    st = arr_arrange_merge(edges, rings, nrings, owner, true, NULL);
   return st;
+}
+
+/*****************************************************************************
+ * The matrix of two areal operands
+ *****************************************************************************/
+
+/**
+ * @brief Return the matrix of the relationship of two areal operands, read
+ * off the arrangement of their boundaries
+ * @details Every ring of an operand winds around its surface, a shell
+ * counterclockwise and a hole clockwise, or carries the opposite weight where
+ * it is given the other way, and a ring of the second operand weighs
+ * #ARR_SECOND times one of the first, so that one arrangement places every
+ * piece of both boundaries against both operands (#arr_relate_cells). No point
+ * it constructs is located again: the cells are read off the labels
+ * @param[in] edges Edges of the rings of the two operands
+ * @param[in] weights Weight of each edge
+ * @param[in] members Number of surfaces of each operand
+ * @param[out] cells Dimension of the intersection of the interior, boundary
+ * and exterior of the first operand with those of the second, -1 where empty
+ */
+ArrangeStatus
+arrange_relate_areas(const MeosArray *edges, const int32_t *weights,
+  const int32_t members[2], int8_t cells[3][3])
+{
+  assert(edges); assert(weights); assert(cells);
+  ArrRelate rel = {weights, {members[0], members[1]}, cells};
+  memset(cells, -1, sizeof(int8_t) * 9);
+  /* Two operands mostly share edges where they meet at all, as two parcels
+   * do, so the segments running along each other are merged at once */
+  return arr_arrange_merge(edges, NULL, NULL, NULL, true, &rel);
 }
 
 /*****************************************************************************

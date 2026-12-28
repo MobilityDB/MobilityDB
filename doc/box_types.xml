@@ -424,6 +424,11 @@ SELECT stbox(tgeogpoint '[Point(10 60)@2001-01-01, Point(50 60)@2001-01-02]');
 SELECT stbox(tgeogpoint '[Point(-170 60)@2001-01-01, Point(170 60)@2001-01-02]');
 -- SRID=4326;GEODSTBOX XT(((-180,60),(180,60.378349)),[2001-01-01, 2001-01-02])
 </programlisting>
+				<para>The box of a geography polygon that covers a pole reaches the latitude of the pole and spans every longitude.</para>
+				<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT stbox(geography 'Polygon((0 60,90 60,180 60,-90 60,0 60))');
+-- SRID=4326;GEODSTBOX X((-180,60),(180,90))
+</programlisting>
 			</listitem>
 		</itemizedlist>
 	</sect1>

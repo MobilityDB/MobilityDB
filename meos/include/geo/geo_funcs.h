@@ -467,6 +467,10 @@ exact_arc_chord_side(const ExactArc *arc)
 
 extern LWGEOM *meos_oriented_envelope(const LWGEOM *geom);
 extern LWGEOM *meos_areal_union(const LWGEOM *geom);
+extern bool areal_add_weighted_edges(const LWGEOM *geom, int32_t unit,
+  MeosArray *edges, MeosArray *weights, int32_t *members);
+extern void edges_add_half_circles(MeosArray *edges, const POINT2D *a,
+  const POINT2D *m);
 extern LWGEOM *meos_disc_sweep_union(const POINT2D *centres,
   const double *radii, const bool *link, int count, int32_t srid);
 extern LWGEOM *meos_areal_intersection(const LWGEOM *geom1,
@@ -495,6 +499,7 @@ extern bool meos_spatialrel(const LWGEOM *g1, const LWGEOM *g2, spatialRel rel,
 extern bool relate_is_areal(const LWGEOM *geom);
 extern bool relate_is_one_point(const LWGEOM *geom);
 extern bool relate_members_apart(const LWGEOM *geom);
+extern void arc_edge_input_circle(Edge *e);
 extern bool relate_members_apart_within(const LWGEOM *geom,
   int64 budget);
 extern int offset_x_cmp(double x, double o, double p);
@@ -1160,13 +1165,20 @@ extern int motion_edges_ever_meets(const double *c0, const double *c1,
   bool upper_inc);
 extern int motion_edges_contacts(const double *c0, const double *c1,
   double r0, double r1, const MotionEdges *me, const Edge *const *cand,
-  int ncand, int64 D, TimestampTz lower, bool first, int64 *out);
+  int ncand, int64 D, TimestampTz lower, bool first, bool points,
+  int64 *out);
 extern int point_motion_segm_dwithin_period_exact(const double *c0,
   const double *c1, double r0, double r1, const double *a, const double *b,
   int ndims, double d, int64 D, int64 *n1, int64 *n2);
 extern int point_motion_plane_dwithin_period_exact(const double *c0,
   const double *c1, const double *a, const double *b, const double *c,
   const double *nrm, double d, int64 D, int64 *n1, int64 *n2);
+extern bool point_motion_segm_crossing_nearest(const double *c0,
+  const double *c1, const double *a, const double *b, int64 D,
+  TimestampTz lower, int64 *m);
+extern bool point_motion_plane_crossing_nearest(const double *c0,
+  const double *c1, const double *a, const double *b, const double *c,
+  const double *nrm, int64 D, TimestampTz lower, int64 *m);
 extern bool point_motion_face_inside(const double *c0, const double *c1,
   int64 D, int64 m, const double *a, const double *b, const double *c,
   const double *nrm, int axis, POINTARRAY *const *rings, uint32_t nrings);
@@ -1485,7 +1497,7 @@ extern int point_in_polygon_vertex(double x, double y, Edge **edges,
   int nedges);
 extern int point_in_polygon_index_into(double x, double y, Edge **edges,
   int nedges, const EdgeIndex *index, double xmax, double reach,
-  MeosArray *results, bool vertex);
+  MeosArray *results, bool vertex, const int *face, uint8 *par);
 /**
  * @brief Return true if a polygon ring turns the same way at every vertex,
  * which is what makes it convex
@@ -1524,8 +1536,6 @@ geom_ring_is_convex(const POINTARRAY *pa)
 
 extern bool relate_point_on_boundary(double x, double y, Edge **edges,
   int nedges, bool vertex);
-extern int relate_point_in_area(double x, double y, Edge **edges, int nedges,
-  bool vertex);
 /* Reading a point question out of an index instead of the whole array, which
  * the buffer overlay asks as well: it locates a point per boundary piece
  * against each operand, so the edges are read once and the questions asked
@@ -1540,7 +1550,7 @@ extern int relate_point_in_area(double x, double y, Edge **edges, int nedges,
  * this reads the whole array in that case, so the answer never depends on
  * whether the index was built
  */
-typedef struct
+typedef struct RelateEdges
 {
   Edge **edges;   /**< Edges the array holds */
   int nedges;     /**< Number of edges */
@@ -1552,6 +1562,15 @@ typedef struct
   double ymin;    /**< Least y the edges reach */
   double ymax;    /**< Greatest y the edges reach */
   double tol;     /**< Widest tolerance any of the edges asks for */
+  const struct RelateEdges *members; /**< For the edges of the union of the
+                           members of a geometry, cut where the members meet,
+                           those of the members themselves, which end at the
+                           input vertices and which a point is located
+                           against; NULL for any other array @nullable */
+  int *face;      /**< For the edges of members, the member each one bounds,
+                       NULL for any other array @nullable */
+  uint8 *par;     /**< Parity of each member, zero between two locations of a
+                       point; NULL with @p face @nullable */
 } RelateEdges;
 
 extern void relate_edges_init(RelateEdges *re, Edge **edges, int nedges,

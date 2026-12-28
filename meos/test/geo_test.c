@@ -294,6 +294,32 @@ int main(void)
   }
   meos_errno_reset();
 
+  /* The relationship of two areas depends on their shapes, never on how thin
+   * a part of them is. The triangle below has its base along the bottom side
+   * of the square and runs out of it to x = L, so inside the square it is at
+   * most 1000/L high: 1e-12 at L = 1e15. For every L each boundary crosses
+   * the other's interior and the matrix is 212111212, as CGAL decides it with
+   * exact rational midpoints */
+  for (int e = 3; e <= 15; e++)
+  {
+    char sliver_wkt[128];
+    snprintf(sliver_wkt, sizeof(sliver_wkt),
+      "Polygon((100 100,1e%d 110,1e%d 100,100 100))", e, e);
+    GSERIALIZED *square =
+      geom_in("Polygon((100 100,100 200,200 200,200 100,100 100))", -1);
+    GSERIALIZED *sliver = geom_in(sliver_wkt, -1);
+    assert(square != NULL); assert(sliver != NULL);
+    meos_errno_reset();
+    char *mm = geom_relate(square, sliver, &size_out);
+    printf("geom_relate(square, sliver to 1e%d): %s, errno %d\n", e,
+      mm ? mm : "(NULL)", meos_errno());
+    assert(mm != NULL);
+    assert(strcmp(mm, "212111212") == 0);
+    assert(meos_errno() == 0);
+    meos_free(mm); meos_free(square); meos_free(sliver);
+  }
+  meos_errno_reset();
+
   /* A geometry covers itself, whatever its coordinates are and however short
    * its edges. Both records below answered otherwise: the first is a five
    * metre feature in a projected CRS, where the engine split its own edges at
