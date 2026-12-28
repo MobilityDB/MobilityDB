@@ -2915,7 +2915,7 @@ tpointseq_always_dwithin_edges(const TSequence *seq, const GeoEdgeCtx *ctx,
  * answer false. An exclusive bound changes nothing: the set of the fractions
  * where the point is farther than the distance is open
  * @pre The arguments have the same SRID, are 2D and planar, the distance is
- * positive, the geometry is not empty and is supported by the clip engine,
+ * not negative, the geometry is not empty and is supported by the clip engine,
  * and the box of the point meets the box of the geometry grown by the
  * distance (#tpoint_geom_box_apart). This is verified by the caller
  */
@@ -2948,7 +2948,7 @@ tpoint_linear_always_dwithin_geom_ctx(const Temporal *temp,
  * so the index answers sooner than reading every edge of every segment from
  * about 10^3 segments (#ALWAYS_DWITHIN_INDEX_SEGS)
  * @pre The arguments have the same SRID, are 2D and planar, the distance is
- * positive, and the geometry is not empty and is supported by the clip
+ * not negative, and the geometry is not empty and is supported by the clip
  * engine. This is verified by the caller
  */
 int
@@ -2958,7 +2958,7 @@ tpoint_linear_always_dwithin_geom(const Temporal *temp,
   assert(temp); assert(gs); assert(temp->temptype == T_TGEOMPOINT);
   assert(MEOS_FLAGS_LINEAR_INTERP(temp->flags));
   assert(temp->subtype != TINSTANT);
-  assert(dist > 0.0);
+  assert(dist >= 0.0);
   int apart = tpoint_geom_box_apart(temp, gs, dist);
   if (apart)
     return apart > 0 ? 0 : -1;

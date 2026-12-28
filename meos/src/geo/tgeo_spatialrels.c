@@ -1399,6 +1399,18 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
     return result;
   }
 
+  /* A temporal point with linear interpolation is ever disjoint where it is
+   * not always within a distance of 0, which the walk over its segments
+   * decides exactly against each face of the geometry */
+  if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT &&
+      MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+      gserialized_get_type(gs) != POINTTYPE && geo_meos_coverage(gs) == 1)
+  {
+    result = tpoint_linear_always_dwithin_geom(temp, gs, 0.0);
+    if (result >= 0)
+      return INVERT_RESULT(result);
+  }
+
   /* Temporal point case: "ever disjoint" reduces to "not always covered". */
   if (tpoint_type(temp->temptype))
   {
