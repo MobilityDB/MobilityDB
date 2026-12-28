@@ -39,6 +39,7 @@ set(TEMPORAL_SOURCES
   span_index.c
   span_ops.c
   span_spgist.c
+  span_sel.c
   span_stats.c
   spanset.c
   spanset_ops.c

@@ -964,3 +964,12 @@ SELECT width(fs) FROM tbl_far_lengths;
 DROP TABLE tbl_far_lengths;
 
 -------------------------------------------------------------------------------
+-- The planner estimates the comparison of a column of temporal numbers with a
+-- box of another number type, whose execution raises the error
+
+EXPLAIN (COSTS OFF) SELECT * FROM tbl_tint WHERE temp && tbox 'TBOXFLOAT X([1,50])';
+EXPLAIN (COSTS OFF) SELECT * FROM tbl_tfloat WHERE temp @> tbox 'TBOXINT XT([1,50],[2001-01-01, 2001-01-03])';
+/* Errors */
+SELECT COUNT(*) FROM tbl_tint WHERE temp && tbox 'TBOXFLOAT X([1,50])';
+
+-------------------------------------------------------------------------------
