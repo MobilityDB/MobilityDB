@@ -41,6 +41,7 @@
 #include <liblwgeom.h>
 /* MEOS */
 #include <meos.h>
+#include <meos_internal_geo.h>
 #include "temporal/temporal.h"
 #include "geo/geo_funcs.h"
 #include "temporal/lifting.h"
@@ -48,7 +49,27 @@
 
 /*****************************************************************************/
 
-extern void point_coords_get(Datum point, int ndims, double *c);
+/**
+ * @brief Set the coordinates of a point, as #datum_pt_distance2d and
+ * #datum_pt_distance3d read them
+ * @param[in] point Point
+ * @param[in] ndims Number of coordinates, 2 or 3
+ * @param[out] c Coordinates
+ */
+static inline void
+point_coords_get(Datum point, int ndims, double *c)
+{
+  if (ndims == 3)
+  {
+    const POINT3DZ *p = DATUM_POINT3DZ_P(point);
+    c[0] = p->x; c[1] = p->y; c[2] = p->z;
+    return;
+  }
+  const POINT2D *p = DATUM_POINT2D_P(point);
+  c[0] = p->x; c[1] = p->y;
+  return;
+}
+
 extern bool point3d_min_dist(const POINT3DZ *p1, const POINT3DZ *p2,
   const POINT3DZ *p3, const POINT3DZ *p4, double *fraction);
 

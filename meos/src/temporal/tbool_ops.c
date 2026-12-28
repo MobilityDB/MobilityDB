@@ -258,30 +258,34 @@ tand_tbool_tbool(const Temporal *temp1, const Temporal *temp2)
  * holds states (#tpoint_linear_inter_geom_ctx,
  * #tpoint_linear_dwithin_geom_ctx, #tinterrel_tcbufferseq_from_spanset)
  * @param[in] temp Temporal value
- * @param[in] ss Periods, within the time of @p temp, or NULL for none
+ * @param[in] ss Periods, or NULL for none. They may reach a bound the time of
+ * @p temp excludes, which the result excludes as well
  * @param[in] value Value on the periods
  */
 Temporal *
 tbool_value_on_tstzspanset(const Temporal *temp, const SpanSet *ss,
   bool value)
 {
-  /* The result spans the time of the value, which periods covering all of it
-   * may exceed at a bound the value excludes */
+  /* The result spans the time of the value, which the periods may exceed at a
+   * bound the value excludes */
   SpanSet *time = temporal_time(temp);
-  SpanSet *rest = ss ? minus_spanset_spanset(time, ss) : NULL;
+  SpanSet *held = ss ? intersection_spanset_spanset(time, ss) : NULL;
+  SpanSet *rest = held ? minus_spanset_spanset(time, held) : NULL;
   TSequenceSet *result;
-  if (! ss || ! rest)
-    result = tsequenceset_from_base_tstzspanset(BoolGetDatum(ss ? value :
+  if (! held || ! rest)
+    result = tsequenceset_from_base_tstzspanset(BoolGetDatum(held ? value :
       ! value), T_TBOOL, time, STEP);
   else
   {
     TSequenceSet *on = tsequenceset_from_base_tstzspanset(BoolGetDatum(value),
-      T_TBOOL, ss, STEP);
+      T_TBOOL, held, STEP);
     TSequenceSet *off = tsequenceset_from_base_tstzspanset(
       BoolGetDatum(! value), T_TBOOL, rest, STEP);
     result = tsequenceset_merge(on, off);
     pfree(on); pfree(off); pfree(rest);
   }
+  if (held)
+    pfree(held);
   pfree(time);
   return (Temporal *) result;
 }

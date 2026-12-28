@@ -781,17 +781,7 @@ tspatialrel_tgeo_tpoint_stretch(const Temporal *temp1, const Temporal *temp2,
     {
       const TInstant *inst = TSEQUENCE_INST_N(gseq, k);
       Span s;
-      if (k + 1 < gseq->count)
-        /* The value of the instant holds until the next instant */
-        span_set(TimestampTzGetDatum(inst->t),
-          TimestampTzGetDatum(TSEQUENCE_INST_N(gseq, k + 1)->t),
-          k == 0 ? gseq->period.lower_inc : true, false, T_TIMESTAMPTZ,
-          T_TSTZSPAN, &s);
-      else if (gseq->count == 1 || gseq->period.upper_inc)
-        /* The value of the last instant holds at that instant only */
-        span_set(TimestampTzGetDatum(inst->t), TimestampTzGetDatum(inst->t),
-          true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &s);
-      else
+      if (! tsequence_step_inst_period(gseq, k, &s))
         continue;
       tpointseqs_geo_stretch(pseqs, npseqs,
         DatumGetGserializedP(tinstant_value_p(inst)), &s, rel, pointfirst,
