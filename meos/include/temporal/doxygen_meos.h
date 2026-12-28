@@ -257,6 +257,10 @@
  * @defgroup meos_setspan_bin Bin functions
  * @ingroup meos_setspan
  * @brief Bin functions for set and span types
+ *
+ * @defgroup meos_setspan_stats Statistics functions
+ * @ingroup meos_setspan
+ * @brief Statistics functions for span types
  */
 
 /*****************************************************************************/

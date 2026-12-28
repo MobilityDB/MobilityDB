@@ -346,6 +346,12 @@ typedef struct
 typedef struct SkipList SkipList;
 
 /**
+ * Structure for the statistics of an array of spans, from which the
+ * selectivity of the span operators is estimated
+ */
+typedef struct SpanStats SpanStats;
+
+/**
  * Structure for the state of the reachability filter of a stream of reports
  */
 typedef struct ReachabilityState ReachabilityState;
@@ -1285,6 +1291,17 @@ extern uint8 *spansetstate_serialize(const SpanSet *state, size_t *size_out);
 extern Set *text_union_transfn(Set *state, const text *txt);
 extern Span *timestamptz_extent_transfn(Span *state, TimestampTz t);
 extern Set *timestamptz_union_transfn(Set *state, TimestampTz t);
+
+/*****************************************************************************
+ * Statistics functions for span types
+ *****************************************************************************/
+
+extern Span *span_stats_bounds(const SpanStats *stats, int *count);
+extern SpanStats *span_stats_deserialize(const uint8 *bytes, size_t size);
+extern void span_stats_free(SpanStats *stats);
+extern double *span_stats_lengths(const SpanStats *stats, int *count);
+extern SpanStats *span_stats_make(const Span *spans, int count, int nbins);
+extern uint8 *span_stats_serialize(const SpanStats *stats, size_t *size_out);
 
 /*****************************************************************************
  * Bin functions for span and spanset types
