@@ -1861,14 +1861,14 @@ buffer_locator_free(BufferLocator *loc)
 /**
  * @brief Return where a point stands with respect to a locator's geometry
  * @details 0 interior, 1 boundary, 2 exterior -- what
- * #relate_point_in_area answers, and what a geometry holding no edge answers
+ * #relate_point_in_area_index answers, and what a geometry holding no edge answers
  * for every point
  * @param[in,out] loc Locator, whose edges are read on the first call
  * @param[in] x,y Point to locate
  * @param[in] vertex True if the point is an input vertex, which is on the
  * boundary exactly where its coordinates say so, rather than a point the
  * overlay constructs, which is on it within the rounding of its coordinates,
- * the flag #relate_point_in_area reads
+ * the flag #relate_point_in_area_index reads
  * @return
  *   0 = interior
  *   1 = boundary
@@ -3465,7 +3465,7 @@ buffer_point_is_node(const MeosArray *nodes, POINT2D point)
  * not a node is an input vertex, as every piece is an input edge cut at the
  * nodes alone, and the piece does not cross the other boundary between its
  * ends, so where that vertex stands is where the piece stands: it is located
- * exactly, as #relate_point_in_area locates an input vertex
+ * exactly, as #relate_point_in_area_index locates an input vertex
  * @param[in] piece Piece
  * @param[in] other Locator of the other geometry
  * @param[in] nodes Nodes the boundaries were cut at, as #POINT2D
