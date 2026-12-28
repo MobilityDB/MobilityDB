@@ -3066,14 +3066,34 @@ tpoint_linear_ever_inter_geom(const Temporal *temp, const GSERIALIZED *gs)
  * makes minValue exact.
  *****************************************************************************/
 
+/** The edges of a geometry the temporal distance of a point reads */
+typedef struct
+{
+  Edge **edges;     /**< Edges of the geometry */
+  Edge **cedges;    /**< The same edges scaled by 2^@p k */
+  Edge **cand;      /**< Room for @p nedges edges, the candidates of an instant */
+  double *lower;    /**< Room for @p nedges lower bounds of their distances */
+  int nedges;       /**< Number of edges */
+  const int *face;  /**< Face each edge bounds (#GeoEdgeCtx) */
+  uint8 *par;       /**< Parity of each face (#point_in_polygon_impl) */
+  int *run;         /**< First edge of each run of edges bounding one face, one
+                         past the last after them */
+  int nruns;        /**< Number of runs */
+  int k;            /**< Power of two of the scaling */
+  bool straight;    /**< True for a geometry of points and segments */
+  bool polygon;     /**< True where an edge bounds a polygon */
+} DistGeomCtx;
+
 /**
  * @brief Return the exact distance from a point to the whole geometry
  * @details The distance takes the polygon interior into account: a point
  * inside a filled polygon is at distance zero.
  */
 static double
-point_geom_dist(double px, double py, Edge **edges, int nedges)
+point_geom_dist(double px, double py, const DistGeomCtx *ctx)
 {
+  Edge **edges = ctx->edges;
+  const int nedges = ctx->nedges;
   double best = point_edge_dist2(px, py, edges[0]);
   for (int i = 1; i < nedges; i++)
   {
@@ -3092,9 +3112,10 @@ point_geom_dist(double px, double py, Edge **edges, int nedges)
    * the nudge is far below any real feature size so a strictly interior or
    * strictly exterior point is unaffected */
   const double eps = 1e-9 * Max(1.0, fabs(py));
-  int inside = point_in_polygon(px, py, edges, nedges) +
-    point_in_polygon(px, py + eps, edges, nedges) +
-    point_in_polygon(px, py - eps, edges, nedges);
+  int inside = 0;
+  for (int i = -1; i <= 1; i++)
+    inside += point_in_polygon_impl(px, py + i * eps, edges, nedges, NULL, 0.0,
+      0.0, NULL, false, NULL, ctx->face, ctx->par);
   return (inside >= 2) ? 0.0 : sqrt(best);
 }
 
@@ -3187,19 +3208,6 @@ distance_cands_from_edge(double ax, double ay, double rx, double ry,
   }
 }
 
-/** The edges of a geometry the temporal distance of a point reads */
-typedef struct
-{
-  Edge **edges;     /**< Edges of the geometry */
-  Edge **cedges;    /**< The same edges scaled by 2^@p k */
-  Edge **cand;      /**< Room for @p nedges edges, the candidates of an instant */
-  double *lower;    /**< Room for @p nedges lower bounds of their distances */
-  int nedges;       /**< Number of edges */
-  int k;            /**< Power of two of the scaling */
-  bool straight;    /**< True for a geometry of points and segments */
-  bool polygon;     /**< True where an edge bounds a polygon */
-} DistGeomCtx;
-
 /**
  * @brief Write in the candidates of @p ctx the edges whose distance to the
  * point at the fraction @p f of the segment from @p a to @p b may be the
@@ -3254,7 +3262,7 @@ distance_geom_cands(const POINT2D *a, const POINT2D *b, double f, double ef,
  * two layers. First the point and its distance to each edge in doubles
  * (#distance_geom_cands), and the exact distance of the candidates alone
  * (#point_motion_edges_distance_at). The point is then inside a polygon as
- * the point of doubles is (#point_in_polygon_vertex) where its exact distance
+ * the point of doubles is (#point_in_polygon_impl) where its exact distance
  * to the edges exceeds the error of that point, and otherwise as the exact
  * crossings of its rings say (#point_motion_in_polygon_at)
  */
@@ -3271,11 +3279,15 @@ tpoint_distance_geom_exact(const POINT2D *a, const POINT2D *b, double f,
   /* The exact point and the point of doubles lie on the same side of every
    * ring where the exact distance exceeds the error of the second */
   const int k = ctx->k;
-  bool inside = (best * (1.0 - 2.0 * DBL_EPSILON) > ldexp(ep, -k)) ?
-    point_in_polygon_vertex(ldexp(px, -k), ldexp(py, -k), ctx->edges,
-      ctx->nedges) :
-    point_motion_in_polygon_at(p0, p1, at, ctx->edges, ctx->nedges);
-  return inside ? 0.0 : best;
+  if (best * (1.0 - 2.0 * DBL_EPSILON) > ldexp(ep, -k))
+    return point_in_polygon_impl(ldexp(px, -k), ldexp(py, -k), ctx->edges,
+      ctx->nedges, NULL, 0.0, 0.0, NULL, true, NULL, ctx->face, ctx->par) ?
+      0.0 : best;
+  for (int i = 0; i < ctx->nruns; i++)
+    if (point_motion_in_polygon_at(p0, p1, at, &ctx->edges[ctx->run[i]],
+          ctx->run[i + 1] - ctx->run[i]))
+      return 0.0;
+  return best;
 }
 
 /**
@@ -3293,12 +3305,12 @@ tpoint_distance_geom_at(const POINT2D *a, const POINT2D *b, TimestampTz s0,
   if (! ctx->straight)
   {
     if (t <= s0)
-      return point_geom_dist(a->x, a->y, ctx->edges, ctx->nedges);
+      return point_geom_dist(a->x, a->y, ctx);
     if (t >= s1)
-      return point_geom_dist(b->x, b->y, ctx->edges, ctx->nedges);
+      return point_geom_dist(b->x, b->y, ctx);
     const double p = (double) (t - s0) / (double) (s1 - s0);
     return point_geom_dist(a->x + p * (b->x - a->x),
-      a->y + p * (b->y - a->y), ctx->edges, ctx->nedges);
+      a->y + p * (b->y - a->y), ctx);
   }
   /* A point at rest at a single instant is read over one microsecond */
   if (s1 <= s0)
@@ -3530,15 +3542,12 @@ tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs)
   assert(! MEOS_FLAGS_GET_GEODETIC(temp->flags));
   assert(! gserialized_is_empty(gs));
 
-  /* Extract the edges */
-  LWGEOM *geom = lwgeom_from_gserialized(gs);
-  if (! geom)
+  /* Extract the edges, each with the face it bounds */
+  GeoEdgeCtx *gctx = geo_edge_ctx_build(gs, false);
+  if (! gctx)
     return NULL;
-  MeosArray *edges = geom_extract_edges(geom);
-  lwgeom_free(geom);
-  Edge **edge_ptrs = palloc(sizeof(Edge *) * edges->count);
-  for (int i = 0; i < (int) edges->count; i++)
-    edge_ptrs[i] = (Edge *) meos_array_get_intl(edges, i);
+  const MeosArray *edges = gctx->edges;
+  Edge **edge_ptrs = gctx->edge_ptrs;
 
   /* A geometry of points and segments is read exactly at every instant */
   bool straight = true;
@@ -3561,7 +3570,7 @@ tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs)
   if (! straight && mag >= 0x1p510)
   {
     meos_array_destroy(events);
-    edge_array_destroy(edges); pfree(edge_ptrs);
+    geo_edge_ctx_free(gctx);
     meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
       "The temporal distance of a temporal point to a geometry with an arc "
       "and a coordinate of magnitude 2^510 or more is not supported");
@@ -3594,6 +3603,17 @@ tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs)
   ctx.nedges = (int) edges->count;
   ctx.k = k;
   ctx.straight = straight;
+  ctx.face = gctx->face;
+  ctx.par = gctx->par;
+  /* The rings of a surface follow one another (#dist_geom_collect), so a run
+   * holds whole surfaces, those of a face the members of a multipolygon, which
+   * share no interior */
+  ctx.run = palloc(sizeof(int) * (edges->count + 1));
+  ctx.nruns = 0;
+  for (int i = 0; i < ctx.nedges; i++)
+    if (i == 0 || (gctx->face && gctx->face[i] != gctx->face[i - 1]))
+      ctx.run[ctx.nruns++] = i;
+  ctx.run[ctx.nruns] = ctx.nedges;
   ctx.polygon = false;
   for (int i = 0; i < (int) edges->count; i++)
     ctx.polygon |= (edge_ptrs[i]->etype == EDGE_POLYSEG);
@@ -3616,12 +3636,12 @@ tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs)
 
   /* Clean up and return */
   meos_array_destroy(events);
-  pfree(ctx.cand); pfree(ctx.lower);
+  pfree(ctx.cand); pfree(ctx.lower); pfree(ctx.run);
   if (cedges)
   {
     pfree(cedges); pfree(cedge_ptrs);
   }
-  edge_array_destroy(edges); pfree(edge_ptrs);
+  geo_edge_ctx_free(gctx);
   return result;
 }
 
