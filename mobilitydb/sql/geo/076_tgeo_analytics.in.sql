@@ -166,7 +166,8 @@ AS 'MODULE_PATHNAME', 'Temporal_douglas_peucker_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 -- CREATE FUNCTION asMVTGeom(tgeo tgeometry, bounds stbox,
-  -- extent integer DEFAULT 4096, buffer integer DEFAULT 256, clip boolean DEFAULT TRUE)
+  -- extent integer DEFAULT 4096, buffer integer DEFAULT 256, clip boolean DEFAULT TRUE,
+  -- syncdist boolean DEFAULT TRUE)
 -- RETURNS geom_times
 -- AS 'MODULE_PATHNAME','Tpoint_as_mvtgeom'
 -- LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

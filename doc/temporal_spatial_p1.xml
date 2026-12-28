@@ -1656,7 +1656,7 @@ SELECT ST_AsEWKT(translate(geometry 'Point(1 1)', 0, 0, 5));
 				<para>Transform a temporal geometric point into the coordinate space of a Mapbox Vector Tile &Z_support;</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 asMVTGeom(tpoint,bounds stbox,extent integer=4096,buffer integer=256,
-  clip boolean=true) → (geom,times)
+  clip boolean=true,syncdist boolean=true) → (geom,times)
 </programlisting>
 				<para>The result is a couple composed of a <varname>geometry</varname> value and an array of associated timestamp values encoded as Unix epoch. The parameters are as follows:</para>
 				<itemizedlist>
@@ -1665,8 +1665,10 @@ asMVTGeom(tpoint,bounds stbox,extent integer=4096,buffer integer=256,
 					<listitem><para><varname>extent</varname> is the tile extent in tile coordinate space</para></listitem>
 					<listitem><para><varname>buffer</varname> is the buffer distance in tile coordinate space</para></listitem>
 					<listitem><para><varname>clip</varname> is a Boolean that determines if the resulting geometries and timestamps should be clipped or not</para></listitem>
+					<listitem><para><varname>syncdist</varname> is a Boolean that determines if the temporal point is simplified to the resolution of the tile with the synchronized or with the spatial distance, as in <xref linkend="ttype_douglasPeuckerSimplify" />. The synchronized distance keeps the position of the point at every time, which an animated map needs. The spatial distance keeps the path alone with fewer points, which suits a static map</para></listitem>
 				</itemizedlist>
-				<para>As in PostGIS <varname>ST_AsMVTGeom</varname>, the coordinates of the result are snapped to integers, consecutive points snapped to the same position are kept once with the timestamp of the first one, and a point on the border of the clipping box is kept.</para>
+				<para>As in PostGIS <varname>ST_AsMVTGeom</varname>, the coordinates of the result are snapped to integers, consecutive points snapped to the same position are kept once, and a point on the border of the clipping box is kept.</para>
+				<para>With discrete or step interpolation, the point kept has the timestamp at which the temporal point reaches the position. With linear interpolation and the synchronized distance, a stop separates two lines, since a vector tile cannot repeat a point in a line: the first line ends at the timestamp at which the point stops and the second one starts at the timestamp at which it moves on. The spatial distance does not keep the stops.</para>
 				<para>Since a vector tile cannot encode a geometry collection, the result keeps the parts of the highest dimension: the sequences reduced to one point are left out, together with their timestamps, when other sequences give lines.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT ST_AsText((mvt).geom),
@@ -1677,6 +1679,13 @@ SELECT ST_AsText((mvt).geom), (mvt).times
 FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01, Point(100 100)@2001-01-02]',
   stbox 'STBOX X((40,40),(60,60))', clip:=false) AS mvt ) AS t;
 -- LINESTRING(-8192 12288,12288 -8192) | {946681200,946767600}
+-- A stop of one minute
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00,
+  Point(50 50)@2001-01-01 00:00:10+00, Point(50 50)@2001-01-01 00:01:10+00,
+  Point(100 0)@2001-01-01 00:01:20+00]', stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+-- MULTILINESTRING((0 4096,2048 2048),(2048 2048,4096 4096)) |
+-- {978307200,978307210,978307270,978307280}
 </programlisting>
 			</listitem>
 
