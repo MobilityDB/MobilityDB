@@ -347,6 +347,7 @@ SELECT b, (timeSplit(tfloat '[1@2001-09-01, 3@2001-09-02, 5@2001-09-03]', durati
 SELECT b, (timeSplit(tint '[1@2001-09-01, 3@2001-09-02, 5@2001-09-03]', duration := '1 day', torigin := '2001-09-01', borderInc := b)).* FROM (VALUES (true), (false)) t(b);
 SELECT b, (timeSplit(tint '{1@2001-09-01, 3@2001-09-02, 5@2001-09-03}', duration := '1 day', torigin := '2001-09-01', borderInc := b)).* FROM (VALUES (true), (false)) t(b);
 SELECT b, (timeSplit(tfloat '[1@2001-09-01, 3@2001-09-02, 5@2001-09-03)', duration := '1 day', torigin := '2001-09-01', borderInc := b)).* FROM (VALUES (true), (false)) t(b);
+SELECT b, (timeSplit(tfloat '{[1@2001-09-01, 2@2001-09-02], [3@2001-09-08]}', duration := '1 week', torigin := '2001-09-01', borderInc := b)).* FROM (VALUES (true), (false)) t(b);
 SELECT b, (valueTimeSplit(tfloat '[1@2001-09-01, 3@2001-09-02, 5@2001-09-03]', 2, '1 day', 1, '2001-09-01', b)).*
   FROM (VALUES (true), (false)) t(b);
 

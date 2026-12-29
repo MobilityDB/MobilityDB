@@ -2412,4 +2412,30 @@ SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00
  {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000008 2001 PST], (f@Mon Jan 01 00:00:00.000008 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
 (1 row)
 
+-- A bound that a sequence excludes holds nothing at the instant at which
+-- another sequence starts, or ends, at another position
+SELECT tIntersects(tgeompoint '{[Point(2.5 1)@2001-01-01, Point(2.5 1)@2001-01-03), [Point(9 9)@2001-01-03]}', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))');
+                            tintersects                             
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '{[Point(9 9)@2001-01-01, Point(9 9)@2001-01-03], (Point(4 1)@2001-01-03, Point(4 1)@2001-01-05]}', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))', 1);
+                                                               tdwithin                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST], (t@Wed Jan 03 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '{[Point(2.5 1 0)@2001-01-01, Point(2.5 1 0)@2001-01-03), [Point(9 9 0)@2001-01-03]}', geometry 'Polygon((1 0 0,3 0 0,3 2 0,1 2 0,1 0 0))');
+                            tintersects                             
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tCovers(geography 'Polygon((1 0,3 0,3 2,1 2,1 0))', tgeogpoint '{[Point(9 9)@2001-01-01, Point(9 9)@2001-01-03], (Point(2.5 1)@2001-01-03, Point(2.5 1)@2001-01-05]}');
+                                                               tcovers                                                                
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST], (t@Wed Jan 03 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
 -------------------------------------------------------------------------------

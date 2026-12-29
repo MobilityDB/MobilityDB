@@ -127,6 +127,7 @@ pg_nodiscard extern bool ensure_span_bound_has_next(Datum value, MeosType basety
 pg_nodiscard extern bool ensure_finite_span_value(Datum value, MeosType basetype);
 extern Datum span_decr_bound(Datum upper, MeosType basetype);
 extern Datum span_incr_bound(Datum upper, MeosType basetype);
+extern int spanarr_clip(Span *spans, int from, int count, const Span *s);
 extern Span *spanarr_normalize(Span *spans, int count, bool sort,
   int *newcount);
 extern void span_bounds_shift_scale_value(Datum shift, Datum width,
