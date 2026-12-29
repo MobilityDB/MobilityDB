@@ -526,6 +526,10 @@ typedef struct
                                of their matrix (#arrange_relate_areas), NULL
                                otherwise */
   int32_t members[2];     /**< The number of surfaces of each operand */
+  ArrStretchFn fn;        /**< What is handed the stretches of the boundary
+                               of the first operand (#arr_region_stretches),
+                               or NULL */
+  void *state;            /**< Its first argument */
 } Arr;
 
 /* Whether stretches i and j lie on one edge or on edges following each
@@ -6456,6 +6460,59 @@ typedef struct
   uint32_t *scount;
 } ArrMerge;
 
+static ArrMeet arr_node_end(const Arr *a, uint32_t v, bool last);
+
+/* An end of a stretch, as #meets_order_exact reads it, at the coordinates its
+ * node is written at: the crossing of an edge with an arc carries the root it
+ * is */
+static MeetPoint
+arr_stretch_end(const Arr *a, uint32_t v, bool last)
+{
+  const ArrNode *nd = &a->nodes[v];
+  ArrMeet m = (! nd->vertex && ! nd->origin && arr_node_arc_crossing(nd)) ?
+    nd->meet : arr_node_end(a, v, last);
+  MeetPoint result = arr_meet_point(&m);
+  result.x = a->nodes[v].x;
+  result.y = a->nodes[v].y;
+  return result;
+}
+
+/* The last of the pieces from k on that are one stretch: those of one edge
+ * that follow each other along it, each bounding the region (result) and with
+ * it on the same side (flip) */
+static uint32_t
+arr_stretch_last(const Arr *a, uint32_t k)
+{
+  const ArrPiece *p = &a->pieces[k];
+  for (; k + 1 < a->npieces; k++)
+  {
+    const ArrPiece *q = &a->pieces[k + 1];
+    if (q->edge != p->edge || ! q->result || q->flip != p->flip ||
+        q->from != a->pieces[k].to)
+      break;
+  }
+  return k;
+}
+
+/* Hand over the stretches of the boundary of the first operand, on one side
+ * alone of each of their pieces */
+static void
+arr_region_stretches(Arr *a)
+{
+  for (uint32_t k = 0, last; k < a->npieces; k = last + 1)
+  {
+    last = k;
+    const ArrPiece *p = &a->pieces[k];
+    if (! p->result)
+      continue;
+    last = arr_stretch_last(a, k);
+    MeetPoint from = arr_stretch_end(a, p->from, false);
+    MeetPoint to = arr_stretch_end(a, a->pieces[last].to, true);
+    a->fn(a->state, &a->e[p->edge], &from, &to);
+  }
+  return;
+}
+
 /**
  * @brief Fill the cells of the matrix of two operands from the pieces of
  * their boundaries
@@ -6480,7 +6537,7 @@ arr_relate_cells(Arr *a)
   m[CELL_EX][CELL_EX] = 2;
   for (uint32_t k = 0; k < a->npieces && st == ARR_ANSWERED; k++)
   {
-    const ArrPiece *p = &a->pieces[k];
+    ArrPiece *p = &a->pieces[k];
     const int side[2] = {p->left, p->right};
     bool in[2][2];   /* By operand and side */
     for (int s = 0; s < 2; s++)
@@ -6495,6 +6552,9 @@ arr_relate_cells(Arr *a)
       m[in[0][s] ? CELL_IN : CELL_EX][in[1][s] ? CELL_IN : CELL_EX] = 2;
     }
     bool bd1 = in[0][0] != in[0][1], bd2 = in[1][0] != in[1][1];
+    /* Read by #arr_region_stretches */
+    p->result = bd1;
+    p->flip = in[0][1];
     if (! bd1 && ! bd2)
       continue;
     m[bd1 ? CELL_BD : in[0][0] ? CELL_IN : CELL_EX]
@@ -6507,6 +6567,8 @@ arr_relate_cells(Arr *a)
     if (ends[v] == 3)
       m[CELL_BD][CELL_BD] = 0;
   pfree(ends);
+  if (st == ARR_ANSWERED && a->fn)
+    arr_region_stretches(a);
   return st;
 }
 
@@ -8110,6 +8172,9 @@ typedef struct
   const int32_t *base;    /**< The weight of each edge */
   int32_t members[2];     /**< The number of surfaces of each operand */
   int8_t (*cells)[3];     /**< The matrix */
+  ArrStretchFn fn;        /**< What is handed the stretches of the boundary
+                               of the first operand, or NULL */
+  void *state;            /**< Its first argument */
 } ArrRelate;
 
 static ArrangeStatus
@@ -8134,6 +8199,8 @@ arr_arrange_merge(const MeosArray *edges, MeosArray ***rings,
     a.w = (int32_t *) rel->base;
     a.cells = rel->cells;
     memcpy(a.members, rel->members, sizeof(a.members));
+    a.fn = rel->fn;
+    a.state = rel->state;
   }
   /* Every edge a segment of some length, an arc whose ends are its
    * defining points or a centred arc, its whole circle, and every ring
@@ -8343,10 +8410,38 @@ arrange_relate_areas(const MeosArray *edges, const int32_t *weights,
   const int32_t members[2], int8_t cells[3][3])
 {
   assert(edges); assert(weights); assert(cells);
-  ArrRelate rel = {weights, {members[0], members[1]}, cells};
+  ArrRelate rel = {weights, {members[0], members[1]}, cells, NULL, NULL};
   memset(cells, -1, sizeof(int8_t) * 9);
   /* Two operands mostly share edges where they meet at all, as two parcels
    * do, so the segments running along each other are merged at once */
+  return arr_arrange_merge(edges, NULL, NULL, NULL, true, &rel);
+}
+
+/**
+ * @brief Hand the boundary of the union of surfaces over as the stretches of
+ * their edges it is made of, each with the two meetings that end it
+ * @details The rings of the surfaces are weighted as those of the first
+ * operand of a matrix are (#arrange_relate_areas), and a stretch bounds the
+ * union where one of its sides lies in a surface and the other in none. Every
+ * end is an input vertex or the meeting of two edges, exact. Segments running
+ * along each other are read as the stretches they share, each an edge between
+ * two input vertices
+ * @param[in] edges Edges of the rings of the surfaces
+ * @param[in] weights Weight of each edge
+ * @param[in] members Number of surfaces
+ * @param[in] fn,state What is handed each stretch, and its first argument; the
+ * edge and those its ends name last until it returns
+ * @return #ARR_ANSWERED, or the question left unanswered, no stretch then
+ * handed over
+ */
+ArrangeStatus
+arrange_region_stretches(const MeosArray *edges, const int32_t *weights,
+  int32_t members, ArrStretchFn fn, void *state)
+{
+  assert(edges); assert(weights); assert(fn);
+  int8_t cells[3][3];
+  memset(cells, -1, sizeof(cells));
+  ArrRelate rel = {weights, {members, 0}, cells, fn, state};
   return arr_arrange_merge(edges, NULL, NULL, NULL, true, &rel);
 }
 
@@ -8947,15 +9042,7 @@ arr_stretches_write(Arr *a, int sgn, uint32_t outer, ArrStretch **out,
       k++;
       continue;
     }
-    uint32_t last = k;
-    while (last + 1 < a->npieces)
-    {
-      const ArrPiece *q = &a->pieces[last + 1];
-      if (q->edge != p->edge || ! q->result || q->flip != p->flip ||
-          q->from != a->pieces[last].to)
-        break;
-      last++;
-    }
+    uint32_t last = arr_stretch_last(a, k);
     /* A stretch of a circle or of a segment between tangent points is
      * walked in the sense of its edge, the region on the left of every
      * surface bounded by them; one walked against it is not answered */
