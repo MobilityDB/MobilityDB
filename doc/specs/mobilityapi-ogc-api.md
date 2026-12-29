@@ -12,9 +12,9 @@
 
 | | |
 |---|---|
-| Version | v2.3.0 |
+| Version | v2.1.0 |
 | Scope | The OGC API conformance classes MobilityAPI declares, what it answers and refuses under each, the points the standards leave open and the resolution it applies, and the routes it serves beyond them |
-| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for section 9 at commit [`d6fcf9d`](https://github.com/MobilityDB/MobilityAPI/tree/d6fcf9d): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_gen.go` |
+| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for section 9 at commit [`687b7c1`](https://github.com/MobilityDB/MobilityAPI/tree/687b7c1): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_gen.go` |
 
 ## 1. Scope and intent
 
@@ -167,6 +167,39 @@ names a broker (topic `mfapi/<collectionId>/<mFeatureId>/<tPropertyName>`), or
 from Kafka. Queries run on MEOS in the service by default, or as Flink or
 Kafka Streams jobs when `MFAPI_STREAM_ENGINE` is `flink` or `kafka`.
 
+Each result has a member `watermark`, a MobilityAPI extension: the greatest time
+among the records the query reads before it makes the result.
+
+| records | `watermark` |
+|---|---|
+| in time order | the time of the record the result is made from; for a window, that of the record that closes it, or the last record of a replay |
+| one that arrives late | the greatest time read before it |
+| one whose time cannot be read | the greatest time read before it; absent when none is |
+| the first of a replay that starts again | the time of that record |
+
+A client that draws a stream needs the watermark to tell a time without results
+from a time whose results have not come: no record of an earlier time is
+left to read, save one that arrives late. A Flink job answers the watermark of its stream
+and a Kafka Streams job its stream time, so the three engines answer the same.
+The watermark of a runtime never moves back, so the service gives a job the times
+of each pass of a replay after those of the passes before, and takes the
+difference off the answer.
+
+The alternatives are rejected for these reasons:
+
+- **The client takes the greatest `datetime` it receives.** A window has no
+  `datetime`, and a subscriber that joins late or skips results reads less than
+  the query has.
+- **The watermark in the control plane alone, from the times it sends.** It
+  answers what the service has sent and not what the job has read, which is the
+  question a client asks of a job that falls behind.
+- **The watermark in events of its own.** Each client then reads a second kind of
+  event, and a client that does not know it draws it as a result; a member is
+  ignored by a client that does not read it.
+- **One bound for lateness, as a delay taken off the watermark.** The instants of
+  a temporal value are in time order, so a delay holds back every result for a
+  case that a stored value does not have.
+
 ## 6. Common
 
 `GET /`, `GET /api` and `GET /conformance` are the operations of `landing-page`.
@@ -310,7 +343,7 @@ same document. The class `covjson` of EDR 1.1 is declared.
 The moving features are also read as the entities of OGC SensorThings API 2.0,
 under `/v2.0/`. The service declares its class Core Data Model (A.4). It is
 read-only, and declares neither the class of the reads (A.6) nor that of the
-HTTP binding (A.1), which ask for the query options.
+HTTP binding (A.1), which ask for the `$filter` query option as well.
 
 | operation | what it answers |
 |---|---|
@@ -325,6 +358,26 @@ HTTP binding (A.1), which ask for the query options.
 
 A path that leaves the relations of the entities it names is answered with 404.
 Each document names its context, the part of `$metadata` that describes it.
+
+| query option | what it asks for |
+|---|---|
+| `$select` | the attributes, their members and the relations named; `distinct:` before them answers each set of values once |
+| `$expand` | the related entities inline, to any depth, each relation with options of its own in parentheses |
+| `$orderby` | an order by attributes of the entity and of the single entities it leads to, `asc` or `desc`; a null comes first when ascending and last when descending |
+| `$top`, `$skip` | a part of the set |
+| `$count` | the number of entities of the whole set, as `@count` |
+| `$format` | JSON, with the metadata `full`, `minimal` or `none` |
+
+- A set is served in pages of 100 entities (`MFAPI_DEFAULT_LIMIT`), and
+  `@nextLink` leads to the next page. A `$top` of up to 10000
+  (`MFAPI_MAX_LIMIT`) is answered whole; a larger one is discarded and the set
+  served in pages of that size.
+- `$orderby` takes attributes and not the functions of the standard, so the
+  service document does not declare its requirement.
+- Identifiers order as text. The results of a set that mixes types order text
+  first, then truth values, then numbers.
+- An option on a path it does not apply to, such as `$top` on one entity, is
+  answered with 400, and so is `$expand` beside `$select=distinct:`.
 
 | entity | what it is in the store |
 |---|---|
@@ -349,8 +402,8 @@ differs from the tables.
   GeoJSON does not hold, and a GeoPose for a geodetic pose. The place of a
   rigid geometry is its geometry where its pose moves it. The features of a
   type MobilityDB casts to no geometry are Things without a Location.
-- A system query option (`$filter`, `$top` and the others) is refused with 501,
-  since an answer leaving it out is not the one asked for.
+- `$filter` is refused with 501, since an answer leaving it out is not the one
+  asked for.
 
 The suite reads the entities over MobilityDB. It does not read them over
 MobilityDuck or MobilitySpark, where the service declares the class as well.
@@ -419,9 +472,9 @@ also the box and span types.
 
 ## 12. Versioning and stability
 
-The version is raised at its minor number when the service declares a class,
-answers an operation or applies a resolution this document does not state, and
-at its major number when an answer stated here changes.
+The document keeps its version between releases, however much it changes, and
+takes the version of the MEOS release it is published with, as every part of the
+ecosystem does.
 
 ## 13. Out of scope
 
