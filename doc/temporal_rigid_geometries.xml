@@ -1221,11 +1221,11 @@ SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01,
 spaceBoxes(trgeometry,xsize float [, ysize float [, zsize float]],
   sorigin geometry='Point(0 0 0)',bitmatrix boolean=true,
   borderInc boolean=true) → stbox[]
-timeBoxes(trgeometry,duration interval,torigin timestamptz='2000-01-03',
-  bitmatrix boolean=true,borderInc boolean=true) → stbox[]
+timeBoxes(trgeometry,duration interval,torigin timestamptz='-infinity',
+  bitmatrix boolean=true,borderInc boolean=true,zone text='UTC') → stbox[]
 spaceTimeBoxes(trgeometry,xsize float [, ysize float [, zsize float]],duration interval,
-  sorigin geometry='Point(0 0 0)',torigin timestamptz='2000-01-03',
-  bitmatrix boolean=true,borderInc boolean=true) → stbox[]
+  sorigin geometry='Point(0 0 0)',torigin timestamptz='-infinity',
+  bitmatrix boolean=true,borderInc boolean=true,zone text='UTC') → stbox[]
 </programlisting>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT array_length(spaceBoxes( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));

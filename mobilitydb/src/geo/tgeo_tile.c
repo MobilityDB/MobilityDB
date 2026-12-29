@@ -80,13 +80,11 @@ static void
 Stbox_tiles_start(FunctionCallInfo fcinfo, FuncCallContext *funcctx,
   const STBox *bounds, double xsize, double ysize, double zsize,
   const Interval *duration, const GSERIALIZED *sorigin, TimestampTz torigin,
-  bool border_inc, bool hasx, bool hast)
+  bool border_inc, const text *zone, bool hasx, bool hast)
 {
   int ntiles;
-  text *utc = cstring_to_text("UTC");
   funcctx->user_fctx = stbox_space_time_tile_init(bounds, xsize, ysize, zsize,
-    duration, sorigin, torigin, border_inc, utc, hasx, hast, &ntiles);
-  pfree(utc);
+    duration, sorigin, torigin, border_inc, zone, hasx, hast, &ntiles);
   get_call_result_type(fcinfo, 0, &funcctx->tuple_desc);
   BlessTupleDesc(funcctx->tuple_desc);
   return;
@@ -151,7 +149,7 @@ Stbox_space_tiles(PG_FUNCTION_ARGS)
     GSERIALIZED *sorigin = PG_GETARG_GSERIALIZED_P(i++);
     bool border_inc = PG_GETARG_BOOL(i++);
     Stbox_tiles_start(fcinfo, funcctx, bounds, xsize, ysize, zsize, NULL,
-      sorigin, 0, border_inc, true, false);
+      sorigin, 0, border_inc, NULL, true, false);
     MemoryContextSwitchTo(oldcontext);
   }
   return Stbox_tiles_next(fcinfo);
@@ -176,8 +174,9 @@ Stbox_time_tiles(PG_FUNCTION_ARGS)
     Interval *duration = PG_GETARG_INTERVAL_P(1);
     TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(2);
     bool border_inc = PG_GETARG_BOOL(3);
+    text *zone = PG_GETARG_TEXT_P(4);
     Stbox_tiles_start(fcinfo, funcctx, bounds, 0.0, 0.0, 0.0, duration, NULL,
-      torigin, border_inc, false, true);
+      torigin, border_inc, zone, false, true);
     MemoryContextSwitchTo(oldcontext);
   }
   return Stbox_tiles_next(fcinfo);
@@ -203,16 +202,17 @@ Stbox_space_time_tiles(PG_FUNCTION_ARGS)
     double ysize = 0;
     double zsize = 0;
     int i = 2;
-    if (PG_NARGS() > 6)
-      ysize = PG_GETARG_FLOAT8(i++);
     if (PG_NARGS() > 7)
+      ysize = PG_GETARG_FLOAT8(i++);
+    if (PG_NARGS() > 8)
       zsize = PG_GETARG_FLOAT8(i++);
     Interval *duration = PG_GETARG_INTERVAL_P(i++);
     GSERIALIZED *sorigin = PG_GETARG_GSERIALIZED_P(i++);
     TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(i++);
     bool border_inc = PG_GETARG_BOOL(i++);
+    text *zone = PG_GETARG_TEXT_P(i++);
     Stbox_tiles_start(fcinfo, funcctx, bounds, xsize, ysize, zsize, duration,
-      sorigin, torigin, border_inc, true, true);
+      sorigin, torigin, border_inc, zone, true, true);
     MemoryContextSwitchTo(oldcontext);
   }
   return Stbox_tiles_next(fcinfo);
@@ -259,9 +259,8 @@ Stbox_get_time_tile(PG_FUNCTION_ARGS)
   TimestampTz t = PG_GETARG_TIMESTAMPTZ(0);
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(2);
-  text *utc = cstring_to_text("UTC");
-  STBox *result = stbox_get_time_tile(t, duration, torigin, utc);
-  pfree(utc);
+  text *zone = PG_GETARG_TEXT_P(3);
+  STBox *result = stbox_get_time_tile(t, duration, torigin, zone);
   PG_RETURN_STBOX_P(result);
 }
 
@@ -281,17 +280,16 @@ Stbox_get_space_time_tile(PG_FUNCTION_ARGS)
   double ysize = 0;
   double zsize = 0;
   int i = 3;
-  if (PG_NARGS() > 6)
-    ysize = PG_GETARG_FLOAT8(i++);
   if (PG_NARGS() > 7)
+    ysize = PG_GETARG_FLOAT8(i++);
+  if (PG_NARGS() > 8)
     zsize = PG_GETARG_FLOAT8(i++);
   Interval *duration = PG_GETARG_INTERVAL_P(i++);
   GSERIALIZED *sorigin = PG_GETARG_GSERIALIZED_P(i++);
   TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(i++);
-  text *utc = cstring_to_text("UTC");
+  text *zone = PG_GETARG_TEXT_P(i++);
   STBox *result = stbox_get_space_time_tile(point, t, xsize, ysize, zsize,
-    duration, sorigin, torigin, utc);
-  pfree(utc);
+    duration, sorigin, torigin, zone);
   if (! result)
     PG_RETURN_NULL();
   PG_RETURN_STBOX_P(result);
@@ -358,11 +356,10 @@ Tgeo_time_boxes(PG_FUNCTION_ARGS)
   TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(2);
   bool bitmatrix = PG_GETARG_BOOL(3);
   bool border_inc = PG_GETARG_BOOL(4);
+  text *zone = PG_GETARG_TEXT_P(5);
   int count;
-  text *utc = cstring_to_text("UTC");
   STBox *boxes = tgeo_time_boxes(temp, duration, torigin, bitmatrix,
-    border_inc, utc, &count);
-  pfree(utc);
+    border_inc, zone, &count);
   PG_FREE_IF_COPY(temp, 0);
   return Stbox_boxes_array(boxes, count);
 }
@@ -383,20 +380,19 @@ Tgeo_space_time_boxes(PG_FUNCTION_ARGS)
   double ysize = 0;
   double zsize = 0;
   int i = 2;
-  if (PG_NARGS() > 7)
-    ysize = PG_GETARG_FLOAT8(i++);
   if (PG_NARGS() > 8)
+    ysize = PG_GETARG_FLOAT8(i++);
+  if (PG_NARGS() > 9)
     zsize = PG_GETARG_FLOAT8(i++);
   Interval *duration = PG_GETARG_INTERVAL_P(i++);
   GSERIALIZED *sorigin = PG_GETARG_GSERIALIZED_P(i++);
   TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(i++);
   bool bitmatrix = PG_GETARG_BOOL(i++);
   bool border_inc = PG_GETARG_BOOL(i++);
+  text *zone = PG_GETARG_TEXT_P(i++);
   int count;
-  text *utc = cstring_to_text("UTC");
   STBox *boxes = tgeo_space_time_boxes(temp, xsize, ysize, zsize, duration,
-    sorigin, torigin, bitmatrix, border_inc, utc, &count);
-  pfree(utc);
+    sorigin, torigin, bitmatrix, border_inc, zone, &count);
   PG_FREE_IF_COPY(temp, 0);
   return Stbox_boxes_array(boxes, count);
 }
@@ -415,13 +411,11 @@ static void
 Tgeo_split_start(FunctionCallInfo fcinfo, FuncCallContext *funcctx,
   const Temporal *temp, double xsize, double ysize, double zsize,
   const Interval *duration, const GSERIALIZED *sorigin, TimestampTz torigin,
-  bool bitmatrix, bool border_inc)
+  bool bitmatrix, bool border_inc, const text *zone)
 {
   int ntiles;
-  text *utc = cstring_to_text("UTC");
   funcctx->user_fctx = tgeo_space_time_split_init(temp, xsize, ysize, zsize,
-    duration, sorigin, torigin, bitmatrix, border_inc, utc, &ntiles);
-  pfree(utc);
+    duration, sorigin, torigin, bitmatrix, border_inc, zone, &ntiles);
   get_call_result_type(fcinfo, 0, &funcctx->tuple_desc);
   BlessTupleDesc(funcctx->tuple_desc);
   return;
@@ -499,7 +493,7 @@ Tgeo_space_split(PG_FUNCTION_ARGS)
     bool bitmatrix = PG_GETARG_BOOL(i++);
     bool border_inc = PG_GETARG_BOOL(i++);
     Tgeo_split_start(fcinfo, funcctx, temp, xsize, ysize, zsize, NULL,
-      sorigin, 0, bitmatrix, border_inc);
+      sorigin, 0, bitmatrix, border_inc, NULL);
     MemoryContextSwitchTo(oldcontext);
   }
   return Tgeo_split_next(fcinfo);
@@ -525,17 +519,18 @@ Tgeo_space_time_split(PG_FUNCTION_ARGS)
     double ysize = 0;
     double zsize = 0;
     int i = 2;
-    if (PG_NARGS() > 7)
-      ysize = PG_GETARG_FLOAT8(i++);
     if (PG_NARGS() > 8)
+      ysize = PG_GETARG_FLOAT8(i++);
+    if (PG_NARGS() > 9)
       zsize = PG_GETARG_FLOAT8(i++);
     Interval *duration = PG_GETARG_INTERVAL_P(i++);
     GSERIALIZED *sorigin = PG_GETARG_GSERIALIZED_P(i++);
     TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(i++);
     bool bitmatrix = PG_GETARG_BOOL(i++);
     bool border_inc = PG_GETARG_BOOL(i++);
+    text *zone = PG_GETARG_TEXT_P(i++);
     Tgeo_split_start(fcinfo, funcctx, temp, xsize, ysize, zsize, duration,
-      sorigin, torigin, bitmatrix, border_inc);
+      sorigin, torigin, bitmatrix, border_inc, zone);
     MemoryContextSwitchTo(oldcontext);
   }
   return Tgeo_split_next(fcinfo);

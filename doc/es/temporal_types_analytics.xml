@@ -100,10 +100,10 @@ SELECT asText(douglasPeuckerSimplify(tgeompoint '[Point(1 1)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>tsample</varname></primary></indexterm>
 				<para>Muestrea un valor temporal con respecto a un intervalo</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
-tsample(ttype,duration interval,torigin timestamptz='2000-01-03',
-  interp text='discrete') → ttype
+tsample(ttype,duration interval,torigin timestamptz='-infinity',
+  interp text='discrete',zone text='UTC') → ttype
 </programlisting>
-				<para>Si el origen no se especifica, su valor se establece por defecto en lunes 3 de enero de 2000. El intervalo dado debe ser estrictamente mayor que cero.</para>
+				<para>Si el origen no se especifica, su valor se establece por defecto en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>). El intervalo dado debe ser estrictamente mayor que cero.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tsample(tbool '[true@2001-01-01,false@2001-01-02]', '12 hours', '2001-01-01',
   'step');
@@ -144,9 +144,10 @@ SELECT asText(tsample(tgeompoint '{[Point(1 1)@2001-01-01, Point(5 5)@2001-01-05
 				<para>Reduce la precisión temporal de un valor temporal con respecto a un intervalo calculando el promedio/centroide ponderado por el tiempo en cada intervalo de tiempo</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 tprecision({tnumber,tgeompoint,tcbuffer,tpose,tgeo,trgeometry},duration interval,
-  torigin timestamptz='2000-01-03') → {tfloat,tpoint,tcbuffer,tpose,tgeo,trgeometry}
+  torigin timestamptz='-infinity',
+  zone text='UTC') → {tfloat,tpoint,tcbuffer,tpose,tgeo,trgeometry}
 </programlisting>
-				<para>Si el origen no se especifica, su valor se establece por defecto en lunes 3 de enero de 2000. El intervalo dado debe ser estrictamente mayor que cero. Un número temporal da un flotante temporal, ya que el promedio ponderado por el tiempo de los valores de un intervalo no es necesariamente un entero, como <varname>twAvg</varname> da un flotante.</para>
+				<para>Si el origen no se especifica, su valor se establece por defecto en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>). El intervalo dado debe ser estrictamente mayor que cero. Un número temporal da un flotante temporal, ya que el promedio ponderado por el tiempo de los valores de un intervalo no es necesariamente un entero, como <varname>twAvg</varname> da un flotante.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tprecision(tint '[1@2001-01-01,5@2001-01-05,1@2001-01-09]','1 day', '2001-01-01');
 -- Interp=Step;[1@2001-01-01, 5@2001-01-05, 1@2001-01-09]
@@ -896,6 +897,30 @@ SELECT mergeQueryStboxes(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 
 		<para>Cada intervalo, mosaico y caja contiene su límite inferior y excluye el superior, de modo que una posición en el borde entre dos de ellos pertenece al que comienza allí. Un mosaico contiene exactamente los instantes en los que la posición de una trayectoria se encuentra en él, de modo que cada instante pertenece a un fragmento de una división, y la restricción de la trayectoria a un mosaico responde los instantes que contiene su fragmento. Un cruce entre dos microsegundos se fecha truncando su instante exacto al microsegundo; ese microsegundo delimita los dos fragmentos y pertenece a aquel cuyo mosaico contiene la posición allí, que es el mosaico que se abandona. La extensión de un valor o de una caja contiene su límite superior, de modo que cuando ese límite cae en un borde de la malla, el intervalo o mosaico que comienza allí no contiene de la extensión más que su borde superior. El argumento opcional <varname>borderInc</varname>, verdadero por defecto, indica si ese intervalo o mosaico forma parte de la malla. Cuando es verdadero, el borde tiene su propio intervalo, mosaico, caja o fragmento, de modo que los fragmentos de una división cubren todo el valor; cuando es falso, el borde se omite, como para una extensión leída sin su límite superior. Un valor cuya extensión excluye su límite superior no tiene borde que omitir y responde igual. Una celda H3 es la región que delimitan sus vértices, unidos por líneas rectas en longitud y latitud para una geometría y por arcos de círculo máximo para una geografía, y contiene sus lados norte y oeste: una posición sobre una arista pertenece a la celda al sur de ella, o al este de ella cuando la arista corre de norte a sur, y un vértice a la celda cuya esquina allí se abre hacia el sur, o hacia el este cuando una arista corre exactamente hacia el sur. La malla de celdas S2 asigna una posición en el borde de una celda a una de las celdas que se encuentran allí. Estas mallas no tienen un eje alineado con la extensión, y la celda en la que una trayectoria entra en su último instante es la única celda que contiene solo el borde superior de su extensión: <varname>borderInc</varname> indica si esa celda forma parte del resultado.</para>
 
+		<sect2 xml:id="time_bins">
+			<title>Intervalos de tiempo</title>
+			<para>Los intervalos de tiempo están dados por una duración, un origen y una zona horaria. La duración indica lo que se cuenta.</para>
+			<itemizedlist>
+				<listitem><para>Los meses y los años, como <literal>'1 month'</literal>, <literal>'3 months'</literal> o <literal>'1 year'</literal>, se cuentan en el calendario: los intervalos de <literal>'1 month'</literal> son los meses, de 28 a 31 días. Cada intervalo comienza ese número de meses después del origen, el último día del mes cuando el mes es demasiado corto, de modo que por <literal>'1 month'</literal> desde el 31 de enero los intervalos comienzan el 31 de enero, el 28 de febrero y el 31 de marzo.</para></listitem>
+				<listitem><para>Los días y las semanas, como <literal>'1 day'</literal> o <literal>'2 weeks'</literal>, se cuentan en el calendario de la zona horaria: el día en que cambia la hora tiene 23 o 25 horas.</para></listitem>
+				<listitem><para>Una duración que contiene horas, minutos o segundos, como <literal>'1 hour'</literal>, <literal>'24 hours'</literal> o <literal>'1 day 12 hours'</literal>, es un tiempo transcurrido, donde un día son 24 horas.</para></listitem>
+			</itemizedlist>
+			<para>La duración debe ser estrictamente positiva, y se rechaza una duración que contiene meses junto con días o con un tiempo. El origen por defecto, escrito <literal>'-infinity'</literal>, es el 1 de enero de 2000 para los meses y los años y el lunes 3 de enero de 2000 en los demás casos, a medianoche en la zona horaria, de modo que los intervalos de <literal>'1 week'</literal> comienzan el lunes y los de <literal>'3 months'</literal> son los trimestres.</para>
+			<para>El último argumento <varname>zone</varname> de las funciones sobre marcas de tiempo nombra la zona horaria, <literal>'UTC'</literal> por defecto. La respuesta depende de ella y nunca de la zona horaria de la sesión. Las funciones sobre fechas no toman ninguna zona horaria.</para>
+			<programlisting language="sql" xml:space="preserve" format="linespecific">
+SET timezone = 'UTC';
+SELECT getBin(timestamptz '2026-06-30 22:30', '1 month');
+-- [2026-06-01, 2026-07-01)
+SELECT getBin(timestamptz '2026-06-30 22:30', '1 month', zone := 'Europe/Brussels');
+-- [2026-06-30 22:00:00, 2026-07-31 22:00:00)
+SELECT getBin(timestamptz '2026-03-29 10:00', '1 day', zone := 'Europe/Brussels');
+-- [2026-03-28 23:00:00, 2026-03-29 22:00:00)
+SELECT getBin(date '2026-02-28', '1 month', '2026-01-31');
+-- [2026-02-28, 2026-03-31)
+</programlisting>
+			<para>En la segunda consulta el instante cae el 1 de julio a las 00:30 en Bruselas y, por lo tanto, en el intervalo de julio; el intervalo de la tercera consulta tiene 23 horas.</para>
+		</sect2>
+
 		<sect2 xml:id="bin_functions">
 			<title>Operaciones de intervalos</title>
 
@@ -905,12 +930,12 @@ SELECT mergeQueryStboxes(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 					<para>Devuelve una matriz de intervalos que cubre el rango de valores o de tiempo con intervalos de la misma amplitud o duración</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 bins(numspans,vsize number,vorigin number=0,borderInc boolean=true) → span[]
-bins(datespans,duration interval,torigin date='2000-01-03',
+bins(datespans,duration interval,torigin date='-infinity',
   borderInc boolean=true) → span[]
-bins(tstzspans,duration interval,torigin timestamptz='2000-01-03',
-  borderInc boolean=true) → span[]
+bins(tstzspans,duration interval,torigin timestamptz='-infinity',
+  borderInc boolean=true,zone text='UTC') → span[]
 </programlisting>
-					<para>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en lunes 3 de enero de 2000 para rangos de fechas y de marcas de tiempo. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior del rango y, por lo tanto, se genera el intervalo que comienza en ese borde y solo lo contiene.</para>
+					<para>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>) para rangos de fechas y de marcas de tiempo. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior del rango y, por lo tanto, se genera el intervalo que comienza en ese borde y solo lo contiene.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT bins(floatspan '[-10, -1]', 2.5, -7);
 -- {"[-12, -9.5)","[-9.5, -7)","[-7, -4.5)","[-4.5, -2)","[-2, 0.5)"}
@@ -937,17 +962,18 @@ FROM unnest(bins(tstzspanset '{[2001-01-15, 2001-01-17],[2001-01-22, 2001-01-25]
 					<para>Devuelve el rango que contiene un número o una marca de tiempo</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 getBin(number,vsize number,vorigin number=0) → span
-getBin(date,duration interval,torigin date='2000-01-03') → datespan
-getBin(timestamptz,duration interval,torigin timestamptz='2000-01-03') → tstzspan
+getBin(date,duration interval,torigin date='-infinity') → datespan
+getBin(timestamptz,duration interval,torigin timestamptz='-infinity',
+  zone text='UTC') → tstzspan
 </programlisting>
-					<para>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en lunes 3 de enero de 2000 para rangos de tiempo.</para>
+					<para>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>) para rangos de tiempo.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT getBin(2, 2);
 -- [2, 4)
 SELECT getBin(2, 2.5, 1.5);
 -- [1.5, 4)
 SELECT getBin('2001-01-04', interval '1 week');
--- [2001-01-01 08:00:00, 2001-01-08 08:00:00)
+-- [2001-01-01, 2001-01-08)
 SELECT getBin('2001-01-04', interval '1 week', '2001-01-07');
 -- [2000-12-31, 2001-01-07)
 </programlisting>
@@ -966,12 +992,13 @@ SELECT getBin('2001-01-04', interval '1 week', '2001-01-07');
 					<para>Devuelve el conjunto de mosaicos que cubre un cuadro delimitador temporal con mosaicos del mismo tamaño y/o duración &SRF;</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 valueTiles(tbox,vsize number,vorigin number=0,borderInc boolean=true) → {(index,tile)}
-timeTiles(tbox,duration interval,torigin timestamptz='2000-01-03',
-  borderInc boolean=true) → {(index,tile)}
+timeTiles(tbox,duration interval,torigin timestamptz='-infinity',
+  borderInc boolean=true,zone text='UTC') → {(index,tile)}
 valueTimeTiles(tbox,vsize number,duration interval,vorigin number=0,
-  torigin timestamptz='2000-01-03',borderInc boolean=true) → {(index,tile)}
+  torigin timestamptz='-infinity',borderInc boolean=true,
+  zone text='UTC') → {(index,tile)}
 </programlisting>
-					<para>El resultado es un conjunto de pares <varname>(index,tile)</varname>. Si el origen de la dimensión de valores y/o de tiempo no se especifica, su valor se establece por defecto en 0 y en el lunes 3 de enero de 2000, respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El tamaño y el origen de los valores tienen el tipo base de los valores de la caja, y una caja de flotantes también acepta valores enteros. Los mosaicos de tiempo de una caja con dimensión de valores conservan el intervalo de valores de la caja, con sus límites. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la caja y, por lo tanto, se generan mosaicos adicionales que contienen el borde.</para>
+					<para>El resultado es un conjunto de pares <varname>(index,tile)</varname>. Si el origen de la dimensión de valores y/o de tiempo no se especifica, su valor se establece por defecto en 0 y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El tamaño y el origen de los valores tienen el tipo base de los valores de la caja, y una caja de flotantes también acepta valores enteros. Los mosaicos de tiempo de una caja con dimensión de valores conservan el intervalo de valores de la caja, con sus límites. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la caja y, por lo tanto, se generan mosaicos adicionales que contienen el borde.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT (gr).index, (gr).tile
 FROM (SELECT valueTiles(tfloat '[15@2001-01-15, 25@2001-01-25]'::tbox, 2.0) AS gr) t;
@@ -988,8 +1015,8 @@ FROM (SELECT timeTiles(tfloat '[15@2001-01-15, 25@2001-01-25]'::tbox, '2 days') 
 SELECT (gr).index,
   (gr).tile FROM (SELECT valueTimeTiles(tfloat '[15@2001-01-15, 25@2001-01-25]'::tbox,
   2.0, '2 days') AS gr) t;
--- 1 | TBOX XT([14,16),[2001-01-15,2001-01-17))
--- 2 | TBOX XT([16,18),[2001-01-15,2001-01-17))
+-- 1 | TBOXFLOAT XT([14, 16),[2001-01-15, 2001-01-17))
+-- 2 | TBOXFLOAT XT([16, 18),[2001-01-15, 2001-01-17))
 -- 3 | TBOX XT([18,20),[2001-01-15,2001-01-17))
 -- ...
 SELECT valueTiles(tbox 'TBOXINT XT([15, 25],[2001-01-15, 2001-01-25])', 2, 15);
@@ -1013,13 +1040,13 @@ SELECT valueTimeTiles(tfloat '[15@2001-01-15,25@2001-01-25]'::tbox, 2.0, '2 days
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 spaceTiles({stbox,tgeompoint},xsize float,[ysize float,zsize float,]
   sorigin geompoint='Point(0 0 0)',borderInc boolean=true) → {(index,tile)}
-timeTiles({stbox,tgeompoint},duration interval,torigin timestamptz='2000-01-03',
-  borderInc boolean=true) → {(index,tile)}
+timeTiles({stbox,tgeompoint},duration interval,torigin timestamptz='-infinity',
+  borderInc boolean=true,zone text='UTC') → {(index,tile)}
 spaceTimeTiles({stbox,tgeompoint},xsize float,[ysize float,zsize float,]duration interval,
-  sorigin geompoint='Point(0 0 0)',torigin timestamptz='2000-01-03',
-  borderInc boolean=true) → {(index,tile)}
+  sorigin geompoint='Point(0 0 0)',torigin timestamptz='-infinity',
+  borderInc boolean=true,zone text='UTC') → {(index,tile)}
 </programlisting>
-					<para>Si el origen de las dimensiones espacial y/o de tiempo no se especifican, su valor se establece por defecto en <varname>'Point (0 0 0)'</varname> y en el lunes 3 de enero de 2000, respectivamente. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde. En el caso de una malla espacio-temporal, <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas de los mosaicos está determinado por el del cuadro de entrada y el tamaño se da en las unidades del SRID. Si se especifica el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales al del cuadro delimitador, de lo contrario se genera un error.</para>
+					<para>Si el origen de las dimensiones espacial y/o de tiempo no se especifican, su valor se establece por defecto en <varname>'Point (0 0 0)'</varname> y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde. En el caso de una malla espacio-temporal, <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas de los mosaicos está determinado por el del cuadro de entrada y el tamaño se da en las unidades del SRID. Si se especifica el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales al del cuadro delimitador, de lo contrario se genera un error.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT spaceTiles(tgeompoint '[Point(3 3)@2001-01-15, Point(15 15)@2001-01-25]', 2.0);
 -- (1,"STBOX X((2,2),(4,4))")
@@ -1027,9 +1054,9 @@ SELECT spaceTiles(tgeompoint '[Point(3 3)@2001-01-15, Point(15 15)@2001-01-25]',
 -- (3,"STBOX X((6,2),(8,4))")
 -- ...
 SELECT timeTiles(tgeompoint '[Point(3 3)@2001-01-15, Point(15 15)@2001-01-25]', '2 days');
--- (1,"STBOX T([2001-01-15, 2001-01-17))")
--- (2,"STBOX T([2001-01-17, 2001-01-19))")
--- (3,"STBOX T([2001-01-19, 2001-01-21))")
+-- (1,"STBOX XT(((3,3),(15,15)),[2001-01-15, 2001-01-17))")
+-- (2,"STBOX XT(((3,3),(15,15)),[2001-01-17, 2001-01-19))")
+-- (3,"STBOX XT(((3,3),(15,15)),[2001-01-19, 2001-01-21))")
 -- ...
 SELECT spaceTiles(tgeompoint 'SRID=3812;
   [Point(3 3)@2001-01-15, Point(15 15)@2001-01-25]'::stbox, 2.0, geometry 'Point(3 3)');
@@ -1067,18 +1094,18 @@ SELECT spaceTimeTiles(tgeompoint '[Point(3 3 3)@2001-01-15,
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 getValueTile(v float,vsize float,vorigin float=0.0) &#8594; tbox
 getTboxTimeTile(time timestamptz,duration interval,
-  torigin timestamptz='2000-01-03') &#8594; tbox
+  torigin timestamptz='-infinity',zone text='UTC') → tbox
 getValueTimeTile(v float,t timestamptz,vsize float,duration interval,
-  vorigin float=0.0,torigin timestamptz='2000-01-03') &#8594; tbox
+  vorigin float=0.0,torigin timestamptz='-infinity',zone text='UTC') → tbox
 </programlisting>
-					<para>Si el origen de las dimensiones de valores y/o de tiempo no se especifica, su valor se establece por defecto en 0 y en el lunes 3 de enero de 2000, respectivamente.</para>
+					<para>Si el origen de las dimensiones de valores y/o de tiempo no se especifica, su valor se establece por defecto en 0 y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT getValueTile(15, 2);
 -- TBOXFLOAT X([14, 16))
 SELECT getTboxTimeTile('2001-01-15', interval '2 days');
--- TBOX T([2001-01-13 08:00:00, 2001-01-15 08:00:00))
+-- TBOX T([2001-01-15, 2001-01-17))
 SELECT getValueTimeTile(15, '2001-01-15', 2, interval '2 days');
--- TBOXFLOAT XT([14, 16),[2001-01-13 08:00:00, 2001-01-15 08:00:00))
+-- TBOXFLOAT XT([14, 16),[2001-01-15, 2001-01-17))
 SELECT getValueTimeTile(15, '2001-01-15', 2, interval '2 days', 1, '2001-01-02');
 -- TBOXFLOAT XT([15, 17),[2001-01-14, 2001-01-16))
 </programlisting>
@@ -1093,19 +1120,19 @@ SELECT getValueTimeTile(15, '2001-01-15', 2, interval '2 days', 1, '2001-01-02')
 getSpaceTile(point geometry,xsize float,[ysize float,zsize float],
   sorigin geompoint='Point(0 0 0)') → stbox
 getStboxTimeTile(time timestamptz,duration interval,
-  torigin timestamptz='2000-01-03') → stbox
+  torigin timestamptz='-infinity',zone text='UTC') → stbox
 getSpaceTimeTile(point geometry,time timestamptz,xsize float,
   [ysize float,zsize float,]duration interval,sorigin geompoint='Point(0 0 0)',
-  torigin timestamptz='2000-01-03') → stbox
+  torigin timestamptz='-infinity',zone text='UTC') → stbox
 </programlisting>
-					<para>Si el origen de la dimensión espacial y/o de tiempo no se especifica, su valor se establece por defecto en <varname>'Point(0 0 0)'</varname> y en el lunes 3 de enero de 2000, respectivamente. En el caso de una malla espacio-temporal, <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas de los mosaicos está determinado por el del cuadro de entrada y el tamaño se da en las unidades del SRID. Si se especifica el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales al del cuadro delimitador, de lo contrario se genera un error.</para>
+					<para>Si el origen de la dimensión espacial y/o de tiempo no se especifica, su valor se establece por defecto en <varname>'Point(0 0 0)'</varname> y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. En el caso de una malla espacio-temporal, <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas de los mosaicos está determinado por el del cuadro de entrada y el tamaño se da en las unidades del SRID. Si se especifica el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales al del cuadro delimitador, de lo contrario se genera un error.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT getSpaceTile(geometry 'Point(1 1 1)', 2.0);
 -- STBOX Z((0,0,0),(2,2,2))
 SELECT getStboxTimeTile(timestamptz '2001-01-01', interval '2 days');
--- STBOX T([2000-12-30 08:00:00, 2001-01-01 08:00:00))
+-- STBOX T([2001-01-01, 2001-01-03))
 SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2001-01-01', 2.0, interval '2 days');
--- STBOX XT(((0,0),(2,2)),[2000-12-30 08:00:00, 2001-01-01 08:00:00))
+-- STBOX XT(((0,0),(2,2)),[2001-01-01, 2001-01-03))
 SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2001-01-01', 2.0, interval '2 days',
   'Point(1 1)', '2001-01-02');
 -- STBOX XT(((1,1),(3,3)),[2000-12-31, 2001-01-02))
@@ -1124,10 +1151,10 @@ SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2001-01-01', 2.0, interval '2 da
 					<para>Devuelve una matriz de rangos de valores o de tiempo obtenidos a partir de los instantes o segmentos de un número temporal con respecto a un mosaico de valores o de tiempo</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 valueBins(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → numspan[]
-timeBins(ttype,duration interval,torigin timestamptz='2000-01-03',
-  borderInc boolean=true) → tstzspan[]
+timeBins(ttype,duration interval,torigin timestamptz='-infinity',
+  borderInc boolean=true,zone text='UTC') → tstzspan[]
 </programlisting>
-					<para>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Si no se especifica el origen de los valores, se establece por defecto en 0 para los rangos de valores y en el lunes 3 de enero de 2000 para los rangos de tiempo. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se genera el rango que comienza en ese borde y solo lo contiene.</para>
+					<para>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Si no se especifica el origen de los valores, se establece por defecto en 0 para los rangos de valores y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>) para los rangos de tiempo. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se genera el rango que comienza en ese borde y solo lo contiene.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT valueBins(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 3);
@@ -1139,8 +1166,7 @@ SELECT valueBins(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT timeBins(ttext '{AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03, CCC@2001-01-04,
   AAA@2001-01-05}', '3 days');
-/* {"[1999-12-31 08:00:00, 2001-01-03 08:00:00)","[2001-01-03 08:00:00, 2001-01-06
-   08:00:00)"} */
+-- {"[2000-12-31, 2001-01-03)","[2001-01-03, 2001-01-06)"}
 SELECT timeBins(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05]', '3 days', '2001-01-01');
 -- {"[2001-01-01, 2001-01-04)","[2001-01-04, 2001-01-07)"}
@@ -1154,12 +1180,12 @@ SELECT timeBins(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
 					<para>Devuelve una matriz de cuadros temporales obtenidos a partir de los instantes o segmentos de un número temporal con respecto a un mosaico de valores y/o tiempo</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 valueBoxes(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → tbox[]
-timeBoxes(tnumber,duration interval,torigin timestamptz='2000-01-03',
-  borderInc boolean=true) → tbox[]
+timeBoxes(tnumber,duration interval,torigin timestamptz='-infinity',
+  borderInc boolean=true,zone text='UTC') → tbox[]
 valueTimeBoxes(tnumber,vsize number,duration interval,vorigin number=0,
-  torigin timestamptz='2000-01-03',borderInc boolean=true) → tbox[]
+  torigin timestamptz='-infinity',borderInc boolean=true,zone text='UTC') → tbox[]
 </programlisting>
-					<para>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Si el origen de la dimensión de valores y/o de tiempo no se especifica, se establece por defecto en 0 y en el lunes 3 de enero de 2000, respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan las cajas que comienzan en ese borde y solo lo contienen.</para>
+					<para>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Si el origen de la dimensión de valores y/o de tiempo no se especifica, se establece por defecto en 0 y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan las cajas que comienzan en ese borde y solo lo contienen.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT valueBoxes(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 3);
@@ -1167,11 +1193,11 @@ SELECT valueBoxes(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
    2001-01-04])"} */
 SELECT timeBoxes(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', '3 days');
-/* {"TBOXINT XT([1, 3),[2001-01-01, 2001-01-03])","TBOXINT XT([1, 5),[2001-01-04,
+/* {"TBOXINT XT([1, 3),[2001-01-01, 2001-01-02])","TBOXINT XT([1, 5),[2001-01-03,
    2001-01-05])"} */
 SELECT valueTimeBoxes(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 3, '3 days');
-/* {"TBOXINT XT([1, 3),[2001-01-01, 2001-01-03])","TBOXINT XT([1, 2),[2001-01-05,
+/* {"TBOXINT XT([1, 3),[2001-01-01, 2001-01-02])","TBOXINT XT([1, 2),[2001-01-03,
    2001-01-05])","TBOXINT XT([4, 5),[2001-01-04, 2001-01-04])"} */
 SELECT valueTimeBoxes(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05]', 3, '3 days', 1, '2001-01-01');
@@ -1190,14 +1216,14 @@ spaceBoxes({tgeompoint,tgeometry,tpose,tpcpoint,trgeometry},xsize float,
   [ysize float,zsize float,] 
   sorigin geompoint='Point(0 0 0)',borderInc boolean=true) → stbox[]
 timeBoxes({tgeompoint,tgeometry,tpose,tpcpoint,trgeometry},duration interval,
-  torigin timestamptz='2000-01-03',
-  borderInc boolean=true) → stbox[]
+  torigin timestamptz='-infinity',
+  borderInc boolean=true,zone text='UTC') → stbox[]
 spaceTimeBoxes({tgeompoint,tgeometry,tpose,tpcpoint,trgeometry},xsize float,
   [ysize float,zsize float,]duration interval,
-  sorigin geompoint='Point(0 0 0)',torigin timestamptz='2000-01-03',
-  borderInc boolean=true) → stbox[]
+  sorigin geompoint='Point(0 0 0)',torigin timestamptz='-infinity',
+  borderInc boolean=true,zone text='UTC') → stbox[]
 </programlisting>
-					<para>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Los argumentos <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas del mosaico se determina por el punto temporal y los tamaños se dan en las unidades del SRID. Si se proporciona el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales a los del punto temporal, de lo contrario se genera un error. Si el origen de la dimensión espacial y/o el tiempo no se especifica, su valor se establece por defecto en <varname>'Point(0 0 0)'</varname> y en el lunes 3 de enero de 2000, respectivamente. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde. Una pose temporal y un punto de nube de puntos temporal responden a estas funciones en el punto geométrico temporal al que se resuelve su posición, de modo que un valor con interpolación lineal se divide en mosaicos a lo largo de su trayectoria y no solo en sus instantes.</para>
+					<para>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Los argumentos <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas del mosaico se determina por el punto temporal y los tamaños se dan en las unidades del SRID. Si se proporciona el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales a los del punto temporal, de lo contrario se genera un error. Si el origen de la dimensión espacial y/o el tiempo no se especifica, su valor se establece por defecto en <varname>'Point(0 0 0)'</varname> y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde. Una pose temporal y un punto de nube de puntos temporal responden a estas funciones en el punto geométrico temporal al que se resuelve su posición, de modo que un valor con interpolación lineal se divide en mosaicos a lo largo de su trayectoria y no solo en sus instantes.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT spaceBoxes(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(1 1)@2001-01-03, Point(4 4)@2001-01-04, Point(1 1)@2001-01-05}', 3);
@@ -1211,8 +1237,8 @@ SELECT timeBoxes(tgeompoint '{Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02,
    ZT(((1,1,1),(1,1,1)),[2001-01-05, 2001-01-05])"} */
 SELECT spaceTimeBoxes(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(1 1)@2001-01-03, Point(4 4)@2001-01-04, Point(1 1)@2001-01-05}', 3, '3 days');
-/* {"STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-03])","STBOX
-   XT(((1,1),(1,1)),[2001-01-05, 2001-01-05])","STBOX XT(((4,4),(4,4)),[2001-01-04,
+/* {"STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-02])","STBOX
+   XT(((1,1),(1,1)),[2001-01-03, 2001-01-05])","STBOX XT(((4,4),(4,4)),[2001-01-04,
    2001-01-04])"} */
 SELECT spaceTimeBoxes(tgeompoint '[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02,
   Point(1 1 1)@2001-01-03, Point(4 4 4)@2001-01-04, Point(1 1 1)@2001-01-05]', 3,
@@ -1241,12 +1267,13 @@ SELECT spaceBoxes(tpose '[Pose(Point(1 1),0.1)@2001-01-01,
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 valueSplit(tnumber,vsize number,vorigin number=0,
   borderInc boolean=true) → {(number,tnumber)}
-timeSplit(ttype,duration interval,torigin timestamptz='2000-01-03',
-  borderInc boolean=true) → {(time,temp)}
+timeSplit(ttype,duration interval,torigin timestamptz='-infinity',
+  borderInc boolean=true,zone text='UTC') → {(time,temp)}
 valueTimeSplit(tnumber,vsize number,duration interval,vorigin number=0,
-  torigin timestamptz='2000-01-03',borderInc boolean=true) → {(number,time,tnumber)}
+  torigin timestamptz='-infinity',borderInc boolean=true,
+  zone text='UTC') → {(number,time,tnumber)}
 </programlisting>
-					<para>El resultado es un conjunto de pares o un conjunto de triples. Si no se especifica el origen de la dimensión de valores o temporal, se establecen por defecto en 0 y en el lunes 3 de enero de 2000, respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan los fragmentos que comienzan en ese borde y solo lo contienen.</para>
+					<para>El resultado es un conjunto de pares o un conjunto de triples. Si no se especifica el origen de la dimensión de valores o temporal, se establecen por defecto en 0 y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan los fragmentos que comienzan en ese borde y solo lo contienen.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT (sp).number,
   (sp).tnumber FROM (SELECT valueSplit(tint '[1@2001-01-01, 2@2001-01-02, 5@2001-01-05,
@@ -1316,8 +1343,8 @@ SELECT (sp).number, (sp).time,
 SELECT (sp).number, (sp).time,
   (sp).tnumber FROM (SELECT valueTimeSplit(tfloat '[1@2001-02-01, 10@2001-02-10)', 5.0,
   '5 days', 1.0, '2001-02-01') AS sp) t;
--- 1 | 2001-01-01 | [1@2001-01-01, 6@2001-01-06)
--- 6 | 2001-01-06 | [6@2001-01-06, 10@2001-01-10)
+-- 1 | 2001-02-01 | {[1@2001-02-01, 6@2001-02-06)}
+-- 6 | 2001-02-06 | {[6@2001-02-06, 10@2001-02-10)}
 </programlisting>
 				</listitem>
 
@@ -1332,15 +1359,15 @@ spaceSplit({tgeompoint,tgeogpoint,tgeometry,tpose,tpcpoint},xsize float,
   [ysize float,zsize float,]
   origin point='Point(0 0 0)',bitmatrix boolean=true,
   borderInc boolean=true) → {(point,tpoint)}
-timeSplit(tpoint,duration interval,torigin timestamptz='2000-01-03',
-  borderInc boolean=true) → {(time,tpoint)}
+timeSplit(tpoint,duration interval,torigin timestamptz='-infinity',
+  borderInc boolean=true,zone text='UTC') → {(time,tpoint)}
 spaceTimeSplit({tgeompoint,tgeogpoint,tgeometry,tpose,tpcpoint},xsize float,
   [ysize float,zsize float,]
   duration interval,sorigin point='Point(0 0 0)',
-  torigin timestamptz='2000-01-03',bitmatrix boolean=true,
-  borderInc boolean=true) → {(point,time,tpoint)}
+  torigin timestamptz='-infinity',bitmatrix boolean=true,
+  borderInc boolean=true,zone text='UTC') → {(point,time,tpoint)}
 </programlisting>
-					<para>Una pose temporal y un punto de nube de puntos temporal responden a estas funciones en el punto geométrico temporal al que se resuelve su posición, de modo que un valor con interpolación lineal se divide en mosaicos a lo largo de su trayectoria y no solo en sus instantes. La segunda columna de una división lleva el tipo del primer argumento, de modo que dividir una pose temporal devuelve poses temporales. El resultado es un conjunto de pares o un conjunto de triples. Si el origen de la dimensión espacial y/o el tiempo no se especifica, su valor se establece por defecto en <varname>'Point(0 0 0)'</varname> y en el lunes 3 de enero de 2000, respectivamente. Los argumentos <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. Si no se especifica el argumento <varname>bitmatrix</varname>, el cálculo utilizará una matriz de bits para acelerar el proceso. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde.</para>
+					<para>Una pose temporal y un punto de nube de puntos temporal responden a estas funciones en el punto geométrico temporal al que se resuelve su posición, de modo que un valor con interpolación lineal se divide en mosaicos a lo largo de su trayectoria y no solo en sus instantes. La segunda columna de una división lleva el tipo del primer argumento, de modo que dividir una pose temporal devuelve poses temporales. El resultado es un conjunto de pares o un conjunto de triples. Si el origen de la dimensión espacial y/o el tiempo no se especifica, su valor se establece por defecto en <varname>'Point(0 0 0)'</varname> y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. Los argumentos <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. Si no se especifica el argumento <varname>bitmatrix</varname>, el cálculo utilizará una matriz de bits para acelerar el proceso. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde.</para>
 					<para>Un punto temporal geodésico recorre el círculo máximo entre dos posiciones, de modo que se divide en los mosaicos que ese círculo cruza y no en los de la línea recta en longitud y latitud: un viaje cuyas dos posiciones están en la latitud 61 alcanza la latitud 62.485889 y entra en la fila de mosaicos al norte de aquella en la que esa línea permanece. La cuadrícula que se aplica a un valor geodésico toma un origen de tipo geografía y sus mosaicos son geodésicos, de modo que un mosaico y el valor restringido a él expresan coordenadas de una misma clase. La matriz de bits se rellena a partir de la línea recta entre dos posiciones, que un círculo máximo abandona, de modo que un valor geodésico se divide sin ella y en su lugar se lee cada mosaico de su caja delimitadora.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT ST_AsText((sp).point) AS point, astext((sp).tpoint) AS tpoint

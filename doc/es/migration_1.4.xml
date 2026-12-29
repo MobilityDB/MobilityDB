@@ -246,6 +246,13 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 		</para>
 	</sect1>
 
+	<sect1 xml:id="migrating_1.4_time_bins">
+		<title>Intervalos de tiempo</title>
+		<para>
+			Las funciones que dividen el tiempo en intervalos o mosaicos, fragmentan, muestrean o reducen la precisión temporal aceptan duraciones de meses y años, que la versión 1.3 rechaza, y toman una zona horaria como último argumento, <literal>'UTC'</literal> por defecto (véase la <xref linkend="time_bins"/>). El origen por defecto es la medianoche en esa zona horaria, mientras que la versión 1.3 toma la medianoche en la zona horaria de la sesión. Una consulta de la versión 1.3 con una duración de días o semanas y sin origen conserva sus intervalos nombrando la zona horaria de la sesión, como en <literal>getBin(t, '1 day', zone := 'Europe/Brussels')</literal>; sus intervalos comienzan entonces a la medianoche local también en verano, mientras que los de la versión 1.3 comienzan a la una. Una duración de horas conserva sus intervalos cuando el desfase de la zona horaria el 3 de enero de 2000 es un múltiplo de la duración.
+		</para>
+	</sect1>
+
 	<sect1 xml:id="migrating_1.4_operators">
 		<title>Funciones de los operadores</title>
 		<informaltable frame="all" colsep="1" rowsep="1">

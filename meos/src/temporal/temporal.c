@@ -482,7 +482,6 @@ ensure_positive_datum(Datum d, MeosType basetype)
 
 /**
  * @brief Ensure that an interval does not have a month component
- * @note Binning by months is currently not supported
  */
 bool
 ensure_not_month_duration(const Interval *duration)

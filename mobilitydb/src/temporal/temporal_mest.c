@@ -80,7 +80,7 @@
 /** Largest size of a tile in the value dimension */
 #define MEST_VSIZE_MAX        1000000.0
 /** Origin of the time bins of a tile, the default of the tiling functions */
-#define MEST_TORIGIN          "2000-01-03"
+#define MEST_TORIGIN          DT_NOBEGIN
 
 /**
  * @brief Options of a split into a number of boxes or of elements per box
@@ -587,7 +587,7 @@ Tnumber_mest_tilesplit(PG_FUNCTION_ARGS)
       duration = pg_interval_in(str, -1);
   }
   MeosType basetype = temptype_basetype(temp->temptype);
-  TimestampTz torigin = duration ? pg_timestamptz_in(MEST_TORIGIN, -1) : 0;
+  TimestampTz torigin = duration ? MEST_TORIGIN : 0;
   int count;
   text *utc = cstring_to_text("UTC");
   TBox *boxes = tnumber_value_time_boxes(temp, double_datum(vsize, basetype),
@@ -622,7 +622,7 @@ Temporal_mest_binsplit(PG_FUNCTION_ARGS)
   int count;
   text *utc = cstring_to_text("UTC");
   Span *bins = temporal_time_bins_intl(temp, duration,
-    pg_timestamptz_in(MEST_TORIGIN, -1), true, utc, &count);
+    MEST_TORIGIN, true, utc, &count);
   pfree(utc);
   /* Each key is a bin trimmed to the period of the value, so the keys lie in
    * the box of the value and a predicate holding on every key holds on the
