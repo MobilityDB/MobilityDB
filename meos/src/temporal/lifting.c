@@ -1560,6 +1560,7 @@ tfunc_tlinearseq_base_discfn(const TSequence *seq, Datum value,
   {
     instants[0] = tinstant_make_free(startresult, lfinfo->restype, start->t);
     result[0] = lifting_tinstant_to_tsequence_free(instants[0], STEP);
+    pfree(instants);
     return 1;
   }
 
@@ -1633,10 +1634,12 @@ tfunc_tlinearseq_base_discfn(const TSequence *seq, Datum value,
       }
       else /* ! lower_eq => upper_eq */
       {
-        /* Close the current sequence at the start */
+        /* Close the current sequence at the start instant, which alone and
+         * excluded leaves no instant to write */
         instants[ninsts++] = tinstant_make(startresult, restype, start->t);
-        result[nseqs++] = lifting_tsequence_make(instants, ninsts, lower_inc,
-          true, STEP, NORMALIZE);
+        if (ninsts > 1 || lower_inc)
+          result[nseqs++] = lifting_tsequence_make(instants, ninsts,
+            lower_inc, true, STEP, NORMALIZE);
         for (int j = 0; j < ninsts; j++)
           pfree(instants[j]);
         ninsts = 0;
@@ -2084,6 +2087,9 @@ tfunc_tsequenceset_tdiscseq(const TSequenceSet *ss, const TSequence *seq,
     }
     int cmp = timestamptz_cmp_internal(DatumGetTimestampTz(seq1->period.upper),
       inst->t);
+    /* The next sequence may start at an instant the current one excludes */
+    if (cmp == 0 && ! seq1->period.upper_inc)
+      cmp = -1;
     if (cmp == 0)
     {
       i++; j++;
@@ -2514,7 +2520,7 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
       tpvalue2 = tsegment_value_at_timestamptz(startvalue2, endvalue2,
         start1->temptype, start1->t, end1->t, tpt1);
       tpresult = tfunc_base_base(tpvalue1, tpvalue2, lfinfo);
-      // DATUM_FREE(tpvalue1, basetype);  DATUM_FREE(tpvalue1, basetype); 
+      DATUM_FREE(tpvalue1, basetype); DATUM_FREE(tpvalue2, basetype);
       lower_eq = datum_eq(startresult, tpresult, resbasetype);
       if (lower_eq)
       {
@@ -2523,10 +2529,12 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
       }
       else /* ! lower_eq => upper_eq */
       {
-        /* Close the current sequence at the start instant */
+        /* Close the current sequence at the start instant, which alone and
+         * excluded leaves no instant to write */
         instants[ninsts++] = tinstant_make(startresult, restype, start1->t);
-        result[nseqs++] = lifting_tsequence_make(instants, ninsts, lower_inc,
-          true, interp, NORMALIZE);
+        if (ninsts > 1 || lower_inc)
+          result[nseqs++] = lifting_tsequence_make(instants, ninsts,
+            lower_inc, true, interp, NORMALIZE);
         for (int k = 0; k < ninsts; k++)
           pfree(instants[k]);
         ninsts = 0;
@@ -3805,6 +3813,9 @@ eafunc_tsequenceset_tdiscseq(const TSequenceSet *ss, const TSequence *seq,
     }
     int cmp = timestamptz_cmp_internal(DatumGetTimestampTz(seq1->period.upper),
       inst->t);
+    /* The next sequence may start at an instant the current one excludes */
+    if (cmp == 0 && ! seq1->period.upper_inc)
+      cmp = -1;
     if (cmp == 0)
     {
       i++; j++;

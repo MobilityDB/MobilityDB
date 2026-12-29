@@ -881,9 +881,34 @@ SELECT eContains(geometry 'GeometryCollection(CurvePolygon(CircularString(2 1,5 
 -- A point that goes from one polygon to another it overlaps is always in the
 -- collection of both, and one that leaves both is not
 SELECT aIntersects(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(2.5 1.5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
+-- The same on the two polygons stated as a multipolygon
+SELECT aIntersects(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(2.5 1.5)@2001-01-02]', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 0,3 0,3 2,1 2,1 0)))');
 SELECT eDisjoint(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(2.5 1.5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
 SELECT aIntersects(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(3.5 1.5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
 SELECT aIntersects(tgeompoint '[Point(-3 2.75)@2001-01-01, Point(-1.25 1.25)@2001-01-02]', geometry 'GeometryCollection(CurvePolygon(CircularString(1 1.5,-9 1.5,1 1.5)),CurvePolygon(CompoundCurve(CircularString(0 5,-1 4,7 4),(7 4,0 5))))');
 -- A point one rounding step off a line is not on it, whatever the distance
 SELECT aIntersects(tgeompoint '[Point(0.9309602777964059 -0.12767626674514143)@2001-01-01, Point(-0.08790145203732469 -0.39688170054471317)@2001-01-02]', geometry 'Linestring(-0.7280622795986622 -0.5660261175337253,0.9309602777964059 -0.12767626674514143)');
 SELECT aDwithin(tgeompoint '[Point(0.9309602777964059 -0.12767626674514143)@2001-01-01, Point(-0.08790145203732469 -0.39688170054471317)@2001-01-02]', geometry 'Linestring(-0.7280622795986622 -0.5660261175337253,0.9309602777964059 -0.12767626674514143)', 1e-300);
+-- The boundary of several areas is that of their union: an edge within another
+-- area, or shared by two, is not on it
+SELECT eTouches(tgeompoint '[Point(0.5 1.5)@2001-01-01, Point(2.5 1.5)@2001-01-03]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))');
+SELECT eTouches(tgeompoint '[Point(0.5 1.5)@2001-01-01, Point(3.5 1.5)@2001-01-03]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))');
+SELECT aTouches(tgeompoint '[Point(2 0.5)@2001-01-01, Point(2 1.5)@2001-01-03]', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))');
+SELECT aTouches(tgeompoint '[Point(1 0)@2001-01-01, Point(3 0)@2001-01-03]', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))');
+SELECT aTouches(tgeompoint '[Point(3 1)@2001-01-01, Point(6 2)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,6 2,0 6,0 0)),Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1)))');
+-- A point on the boundary at a bound the sequence excludes alone never touches it
+SELECT eTouches(tgeompoint '(Point(2 1)@2001-01-01, Point(1 1)@2001-01-02]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+SELECT aContains(geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', tgeompoint '(Point(2 1)@2001-01-01, Point(1 1)@2001-01-02]');
+SELECT aContains(geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', tgeompoint '[Point(2 1)@2001-01-01, Point(1 1)@2001-01-02]');
+-- A member enclosing no area is on the boundary of a multipolygon where no other
+-- one holds it
+SELECT eTouches(tgeompoint '[Point(1 0)@2001-01-01, Point(2 0)@2001-01-02]', geometry 'MultiPolygon(((0 0,2 0,4 0,0 0)),((3 -1,6 -1,6 1,3 1,3 -1)))');
+SELECT eTouches(tgeompoint '[Point(3.5 0)@2001-01-01, Point(5 0)@2001-01-02]', geometry 'MultiPolygon(((0 0,2 0,4 0,0 0)),((3 -1,6 -1,6 1,3 1,3 -1)))');
+SELECT aTouches(tgeompoint '[Point(7 0)@2001-01-01, Point(1 0)@2001-01-07]', geometry 'MultiSurface(Polygon((0 0,4 0,8 0,0 0)))');
+SELECT eTouches(tgeompoint '[Point(26 18)@2001-01-01, Point(32 26)@2001-01-02]', geometry 'MultiSurface(CurvePolygon(CircularString(13 34,-17 -6,13 34)),Polygon((23 14,29 22,35 30,23 14)))');
+-- The point is on it between two microseconds
+SELECT eTouches(tgeompoint '[Point(6 1)@2001-01-01, Point(6 101)@2001-01-01 00:00:00.00001]', geometry 'MultiPolygon(((0 0,4 0,4 4,0 4,0 0)),((2 2,5 2,8 2,2 2)))');
+SELECT eTouches(tgeompoint '[Point(3 1)@2001-01-01, Point(3 101)@2001-01-01 00:00:00.00001]', geometry 'MultiPolygon(((0 0,4 0,4 200,0 200,0 0)),((2 2,5 2,8 2,2 2)))');
+SELECT eTouches(tgeompoint '(Point(8 3)@2001-01-01, Point(9 12)@2001-01-02)', geometry 'MultiPolygon(((0 0,4 0,4 4,0 4,0 0)),((2 1,12 6,2 1,2 1)))');
+-- A trip of one microsecond through an area is not always on its boundary
+SELECT aTouches(tgeompoint '[Point(0 1)@2001-01-01, Point(4 3)@2001-01-01 00:00:00.000001]', geometry 'GeometryCollection(Polygon((0 0,4 0,4 4,0 4,0 0)),Linestring(90 0,92 0))');

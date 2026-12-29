@@ -490,15 +490,26 @@ span_sel_contained(SpanBound *const_lower, SpanBound *const_upper,
     false);
 
   /*
+   * If the upper bound is below the lower limit of the histogram, there are
+   * no matches.
+   */
+  if (upper_index < 0)
+    return 0.0;
+
+  /*
+   * If the upper bound is at or beyond the upper limit of the histogram,
+   * start the loop at the last bin, as though the upper bound were within that
+   * bin; span_position clamps its result to 1.0.
+   */
+  upper_index = Min(upper_index, hist_nvalues - 2);
+
+  /*
    * Calculate upper_bin_width, i.e., the fraction of the (upper_index,
-   * upper_index + 1) bin which is greater than constant upper bound
+   * upper_index + 1) bin which is less than constant upper bound
    * using linear interpolation of distance function.
    */
-  if (upper_index >= 0 && upper_index < hist_nvalues - 1)
-    upper_bin_width = span_position(const_upper, &hist_lower[upper_index],
-      &hist_lower[upper_index + 1]);
-  else
-    upper_bin_width = 0.0;
+  upper_bin_width = span_position(const_upper, &hist_lower[upper_index],
+    &hist_lower[upper_index + 1]);
 
   /*
    * In the loop, dist and prev_dist are the distance of the "current" bin's
@@ -513,7 +524,7 @@ span_sel_contained(SpanBound *const_lower, SpanBound *const_upper,
   bin_width = upper_bin_width;
 
   sum_frac = 0.0;
-  for (i = upper_index - 1; i >= 0; i--)
+  for (i = upper_index; i >= 0; i--)
   {
     double dist, hist_length_frac;
     bool final_bin = false;
@@ -1217,6 +1228,10 @@ span_joinsel_scalar(const SpanBound *hist1, int nhist1, const SpanBound *hist2,
 /**
  * @brief Look up the fraction of values in the first histogram that satisfy an
  * operator with respect to a value in the second histogram
+ * @details For `@>` and `<@`, each entry of the first histogram is a constant
+ * on the left of the operator, so the spans of the second column that a
+ * constant contains are those estimated by #span_sel_contained, and those that
+ * contain it by #span_sel_contains. The lengths are those of the second column.
  */
 static Selectivity
 span_joinsel_oper(SpanBound *lower1, SpanBound *upper1, int nhist1,
@@ -1238,14 +1253,14 @@ span_joinsel_oper(SpanBound *lower1, SpanBound *upper1, int nhist1,
   else if (oper == CONTAINS_OP)
   {
     for (int i = 0; i < nhist1 - 1; ++i)
-      selec += span_sel_contains(&lower1[i], &upper1[i], lower2, nhist2,
+      selec += span_sel_contained(&lower1[i], &upper1[i], lower2, nhist2,
         length, length_nvalues);
     selec /= (nhist1 - 1);
   }
   else if (oper == CONTAINED_OP)
   {
     for (int i = 0; i < nhist1 - 1; ++i)
-      selec += span_sel_contained(&lower1[i], &upper1[i], lower2, nhist2,
+      selec += span_sel_contains(&lower1[i], &upper1[i], lower2, nhist2,
         length, length_nvalues);
     selec /= (nhist1 - 1);
   }
@@ -1315,10 +1330,10 @@ span_joinsel_hist1(AttStatsSlot *hslot1, AttStatsSlot *hslot2,
     selec = span_joinsel_scalar(upper1, nhist1, upper2, nhist2, true);
   else if (oper == RIGHT_OP)
     /* var1 >> var2 when lower(var1) > upper(var2) */
-    selec = 1.0 - span_joinsel_scalar(upper2, nhist2, lower1, nhist1, true);
+    selec = span_joinsel_scalar(upper2, nhist2, lower1, nhist1, false);
   else if (oper == OVERRIGHT_OP)
     /* var1 &> var2 when lower(var1) >= lower(var2) */
-    selec = 1.0 - span_joinsel_scalar(lower2, nhist2, lower1, nhist1, false);
+    selec = span_joinsel_scalar(lower2, nhist2, lower1, nhist1, true);
   else if (oper == BEFORE_OP)
     /* var1 <<# var2 when upper(var1) < lower(var2)*/
     selec = span_joinsel_scalar(upper1, nhist1, lower2, nhist2, false);
@@ -1327,10 +1342,10 @@ span_joinsel_hist1(AttStatsSlot *hslot1, AttStatsSlot *hslot2,
     selec = span_joinsel_scalar(upper1, nhist1, upper2, nhist2, true);
   else if (oper == AFTER_OP)
     /* var1 #>> var2 when lower(var1) > upper(var2) */
-    selec = 1.0 - span_joinsel_scalar(upper2, nhist2, lower1, nhist1, true);
+    selec = span_joinsel_scalar(upper2, nhist2, lower1, nhist1, false);
   else if (oper == OVERAFTER_OP)
     /* var1 #&> var2 when lower(var1) >= lower(var2) */
-    selec = 1.0 - span_joinsel_scalar(lower2, nhist2, lower1, nhist1, false);
+    selec = span_joinsel_scalar(lower2, nhist2, lower1, nhist1, true);
   else if (oper == OVERLAPS_OP || oper == CONTAINS_OP || oper == CONTAINED_OP)
     /* specific function for these operators */
     selec = span_joinsel_oper(lower1, upper1, nhist1, lower2, upper2, nhist2,
@@ -1439,14 +1454,14 @@ span_joinsel_hist(VariableStatData *vardata1, VariableStatData *vardata2,
   /* @> and @< also need a histogram of span lengths */
   if (oper == CONTAINS_OP || oper == CONTAINED_OP)
   {
-    /* We only get histograms for vardata2 since for computing the join
+    /* We only get the lengths of vardata2 since for computing the join
      * selectivity we loop over values of the first histogram assuming
      * they are constant and call the restriction selectivity over the
      * second histogram */
     memset(&lslot, 0, sizeof(lslot));
 
     if (!(HeapTupleIsValid(vardata2->statsTuple) &&
-        get_attstatsslot(&lslot, vardata1->statsTuple,
+        get_attstatsslot(&lslot, vardata2->statsTuple,
           lengths_hist, InvalidOid, // TODO
           ATTSTATSSLOT_VALUES)))
     {

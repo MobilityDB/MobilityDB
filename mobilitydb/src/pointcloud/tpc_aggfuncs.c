@@ -188,9 +188,8 @@ Tpcpatch_tnum_points_transfn(PG_FUNCTION_ARGS)
  * pcpatch's inline PCBOUNDS (xmin/xmax/ymin/ymax). Composes with sum to
  * give a running per-timestamp density across multiple tpcpatch rows.
  *
- * Edge cases: a 1-point or co-linear patch has zero-area bbox; we emit
- * +Infinity for that instant (IEEE 1.0/0.0). Callers can filter with
- * isfinite() / IS NOT NAN if they want to drop those.
+ * A patch whose XY bounds have no area, a single point or points on a line,
+ * has no density: the division by zero raises an error.
  *****************************************************************************/
 
 PGDLLEXPORT Datum Tpcpatch_tdensity_transfn(PG_FUNCTION_ARGS);

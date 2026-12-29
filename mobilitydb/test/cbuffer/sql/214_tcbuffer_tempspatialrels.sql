@@ -523,6 +523,12 @@ SELECT tTouches(tcbuffer 'Cbuffer(Point(0 0),1)@2001-01-01', geometry 'Linestrin
 -- A disc moving inside the overlap of two polygons is within their union
 -- throughout
 SELECT tDwithin(tcbuffer '[Cbuffer(Point(1.5 1),0.1)@2001-01-01, Cbuffer(Point(1.6 1),0.1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))', 0.1);
+-- The same on the two polygons stated as a multipolygon
+SELECT tDwithin(tcbuffer '[Cbuffer(Point(1.5 1),0.1)@2001-01-01, Cbuffer(Point(1.6 1),0.1)@2001-01-06]', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 0,3 0,3 2,1 2,1 0)))', 0.1);
+-- A disc is within two squares sharing an edge as it passes it, and enters the
+-- first of two that stand apart
+SELECT tContains(geometry 'MultiPolygon(((0 0,4 0,4 4,0 4,0 0)),((4 0,8 0,8 4,4 4,4 0)))', tcbuffer '[Cbuffer(Point(1 2),0.5)@2001-01-01, Cbuffer(Point(7 2),0.5)@2001-01-05]');
+SELECT tContains(geometry 'MultiPolygon(((0 0,4 0,4 4,0 4,0 0)),((10 0,14 0,14 4,10 4,10 0)))', tcbuffer '[Cbuffer(Point(-2 2),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-05]');
 SELECT tDwithin(tcbuffer '[Cbuffer(Point(0.5 3),0.1)@2001-01-01, Cbuffer(Point(0.6 3),0.1)@2001-01-03]', geometry 'GeometryCollection(Polygon((-1 3,1 3,1 4,-1 4,-1 3)),Polygon((0 3,2 3,2 4,0 4,0 3)))', 0);
 
 -------------------------------------------------------------------------------
@@ -582,5 +588,9 @@ SELECT tDwithin(tcbuffer '(Cbuffer(Point(-5 1),1)@2001-01-01, Cbuffer(Point(-2 1
 SELECT tIntersects(tcbuffer 'Interp=Step;[Cbuffer(Point(1 1),1)@2001-01-01, Cbuffer(Point(9 1),1)@2001-01-02, Cbuffer(Point(1 1),1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
 SELECT tDwithin(tcbuffer 'Interp=Step;(Cbuffer(Point(1 1),1)@2001-01-01, Cbuffer(Point(4 1),1)@2001-01-02, Cbuffer(Point(9 1),1)@2001-01-03, Cbuffer(Point(9 1),1)@2001-01-04)', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', 1);
 SELECT tTouches(tcbuffer 'Interp=Step;[Cbuffer(Point(-1 1),1)@2001-01-01, Cbuffer(Point(9 1),1)@2001-01-02, Cbuffer(Point(-1 1),1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+-- The instants at which the disc touches the circle and the edges are ordered by
+-- halving the intervals of their roots past the digits of a double
+SELECT tTouches(geometry 'GeometryCollection(CurvePolygon(CircularString(2 5.5,5 5.5,2 5.5)),Polygon((4 4,8 4,8 6,4 6,4 4)))',
+  tcbuffer '[Cbuffer(Point(5.5 9.5),0.5)@2001-01-01, Cbuffer(Point(8.5 1.5),0.5)@2001-01-05, Cbuffer(Point(-0.5 7.5),0.5)@2001-01-09)');
 
 -------------------------------------------------------------------------------

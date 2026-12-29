@@ -841,11 +841,9 @@ geo_edge_ctx_build(const GSERIALIZED *gs, bool index)
     pfree(ctx);
     return NULL;
   }
-  /* A member of a collection, a triangle of a TIN and a face of a polyhedral
-   * surface may overlap another, so the face each edge bounds is kept, and a
+  /* Two surfaces may overlap, so the face each edge bounds is kept, and a
    * point is located against each face apart (#dist_geom_collect) */
-  if (geom->type == COLLECTIONTYPE || geom->type == TINTYPE ||
-      geom->type == POLYHEDRALSURFACETYPE)
+  if (relate_reads_union(geom))
   {
     ctx->edges = meos_array_create(sizeof(Edge));
     MeosArray *faces = meos_array_create(sizeof(int));
@@ -2386,6 +2384,10 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
       span_set(TimestampTzGetDatum(inst1->t + exact_lo[j]),
         TimestampTzGetDatum(inst1->t + exact_hi[j]), true, true,
         T_TIMESTAMPTZ, T_TSTZSPAN, &s);
+      /* A bound the sequence excludes may be an instant of another sequence at
+       * another position */
+      if (! inter_span_span(&s, &seq->period, &s))
+        continue;
       meos_array_add_intl(pds, &s);
     }
     int nsel = use_index && contacts ?
@@ -2415,6 +2417,120 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
   pfree(exact_lo);
   pfree(exact_hi);
   return;
+}
+
+static int tpoint_geom_box_apart(const Temporal *temp, const GSERIALIZED *gs,
+  double dist);
+
+/**
+ * @brief Return a temporal Boolean that states whether a temporal geometric
+ * point with linear interpolation is on the boundary of a 2D collection, read
+ * as the union of its members, or NULL where the point reaches the box of the
+ * collection and #geom_union_boundary_edges returns none
+ * @details The dates are those of #tpoint_linear_inter_geom_ctx on the pieces
+ * of the boundary (#union_pieces_motion_periods)
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ * @param[in] flat Polygons enclosing no area, read as part of the boundary of
+ * the areas @p gs, or NULL. The point must then reach the box of either
+ */
+Temporal *
+tpoint_linear_union_boundary(const Temporal *temp, const GSERIALIZED *gs,
+  const GSERIALIZED *flat)
+{
+  assert(temp); assert(gs); assert(temp->temptype == T_TGEOMPOINT);
+  assert(MEOS_FLAGS_LINEAR_INTERP(temp->flags));
+  assert(temp->subtype != TINSTANT);
+  /* A point that never reaches the box of the geometry is never on it */
+  if (tpoint_geom_box_apart(temp, gs, 0.0) == 1 &&
+      (! flat || tpoint_geom_box_apart(temp, flat, 0.0) == 1))
+    return tbool_value_on_tstzspanset(temp, NULL, true);
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
+  LWGEOM *sides = flat ? lwgeom_from_gserialized(flat) : NULL;
+  MeosArray *pieces = geom_union_boundary_edges(geom, sides);
+  lwgeom_free(geom);
+  if (sides)
+    lwgeom_free(sides);
+  if (! pieces)
+    return NULL;
+  int npieces = (int) pieces->count, ncand = npieces;
+  Edge **edges = palloc(sizeof(Edge *) * Max(npieces, 1));
+  Edge **cand = NULL, **sel = edges;
+  /* The end of a piece is rounded once, by less than its tolerance */
+  double reach = 0.0;
+  for (int i = 0; i < npieces; i++)
+  {
+    edges[i] = (Edge *) meos_array_get_intl(pieces, i);
+    reach = Max(reach, edges[i]->tol);
+  }
+  int32_t srid = gserialized_get_srid(gs);
+  RTree *rtree = (npieces > RTREE_MIN_NUMBER_ELEMS) ?
+    build_edge_rtree(pieces->elems, npieces, srid) : NULL;
+  MeosArray *found = rtree ? index_result_create() : NULL;
+  if (rtree)
+    cand = palloc(sizeof(Edge *) * npieces);
+
+  MeosArray *spans = meos_array_create(sizeof(Span));
+  /* The periods of a segment, in microseconds from its start */
+  MeosArray *offsets = meos_array_create(2 * sizeof(int64));
+  int nseqs = (temp->subtype == TSEQUENCE) ? 1 :
+    ((const TSequenceSet *) temp)->count;
+  for (int i = 0; i < nseqs; i++)
+  {
+    const TSequence *seq = (temp->subtype == TSEQUENCE) ?
+      (const TSequence *) temp :
+      TSEQUENCESET_SEQ_N((const TSequenceSet *) temp, i);
+    /* A sequence of one instant is the point at rest over one microsecond,
+     * read at the first */
+    int nsegs = Max(seq->count - 1, 1);
+    for (int j = 0; j < nsegs; j++)
+    {
+      /* A bound the sequence excludes may be an instant of another one */
+      bool lower_inc = j > 0 || seq->period.lower_inc;
+      bool upper_inc = j < nsegs - 1 || seq->period.upper_inc;
+      const TInstant *inst1 = TSEQUENCE_INST_N(seq, j);
+      const TInstant *inst2 = (seq->count == 1) ? inst1 :
+        TSEQUENCE_INST_N(seq, j + 1);
+      const POINT2D *a = tpointinst_point2d(inst1);
+      const POINT2D *b = tpointinst_point2d(inst2);
+      const double c0[2] = {a->x, a->y}, c1[2] = {b->x, b->y};
+      int64 D = (seq->count == 1) ? 1 : inst2->t - inst1->t;
+      if (rtree)
+        sel = segm_cand_edges(rtree, found, edges, cand, srid, c0, c1, reach,
+          &ncand);
+      meos_array_reset(offsets);
+      union_pieces_motion_periods(c0, c1, sel, ncand, D, inst1->t, offsets);
+      for (int k = 0; k < (int) offsets->count; k++)
+      {
+        const int64 *period = (const int64 *) meos_array_get_intl(offsets, k);
+        int64 lo = period[0], hi = (seq->count == 1) ? lo : period[1];
+        bool linc = lo > 0 || lower_inc, uinc = hi < D || upper_inc;
+        if (lo == hi && ! (linc && uinc))
+          continue;
+        Span s;
+        span_set(TimestampTzGetDatum(inst1->t + lo),
+          TimestampTzGetDatum(inst1->t + hi), linc, uinc, T_TIMESTAMPTZ,
+          T_TSTZSPAN, &s);
+        meos_array_add_intl(spans, &s);
+      }
+    }
+  }
+  SpanSet *ss = spans->count ? spanset_make_exp(spans->elems, spans->count,
+    spans->count, NORMALIZE, ORDER) : NULL;
+  Temporal *result = tbool_value_on_tstzspanset(temp, ss, true);
+  if (ss)
+    pfree(ss);
+  meos_array_destroy(spans);
+  if (rtree)
+  {
+    rtree_free(rtree); meos_array_destroy(found); pfree(cand);
+  }
+  meos_array_destroy(offsets);
+  pfree(edges);
+  edge_array_destroy(pieces);
+  return result;
 }
 
 /**
@@ -2560,14 +2676,12 @@ tpointseq_dwithin_geom3d(const TSequence *seq, const void *ctx, double dist,
   MeosArray *spans)
 {
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  bool lower_inc = seq->period.lower_inc;
   /* A sequence of one instant is the point at rest over one microsecond, whose
    * start is read */
   for (int i = 1; i <= Max(seq->count - 1, 1); i++)
   {
     const TInstant *inst2 = (seq->count == 1) ? inst1 :
       TSEQUENCE_INST_N(seq, i);
-    bool upper_inc = (i < seq->count - 1) ? true : seq->period.upper_inc;
     const POINT3DZ *a = DATUM_POINT3DZ_P(tinstant_value_p(inst1));
     const POINT3DZ *b = DATUM_POINT3DZ_P(tinstant_value_p(inst2));
     int64 D = (seq->count == 1) ? 1 : inst2->t - inst1->t;
@@ -2583,19 +2697,19 @@ tpointseq_dwithin_geom3d(const TSequence *seq, const void *ctx, double dist,
           continue;
         hi = 0;
       }
-      /* A single instant on an exclusive bound is not in the sequence */
-      if (lo == hi && ((lo == 0 && ! lower_inc) || (hi == D && ! upper_inc)))
-        continue;
       Span s;
       span_set(TimestampTzGetDatum(inst1->t + lo),
         TimestampTzGetDatum(inst1->t + hi), true, true, T_TIMESTAMPTZ,
         T_TSTZSPAN, &s);
+      /* A bound the sequence excludes may be an instant of another sequence at
+       * another position */
+      if (! inter_span_span(&s, &seq->period, &s))
+        continue;
       meos_array_add_intl(spans, &s);
     }
     if (periods)
       pfree(periods);
     inst1 = inst2;
-    lower_inc = true;
   }
   return;
 }
@@ -3385,8 +3499,7 @@ tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs)
   ctx.face = gctx->face;
   ctx.par = gctx->par;
   /* The rings of a surface follow one another (#dist_geom_collect), so a run
-   * holds whole surfaces, those of a face the members of a multipolygon, which
-   * share no interior */
+   * holds the rings of one surface */
   ctx.run = palloc(sizeof(int) * (edges->count + 1));
   ctx.nruns = 0;
   for (int i = 0; i < ctx.nedges; i++)

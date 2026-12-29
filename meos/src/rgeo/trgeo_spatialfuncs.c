@@ -671,6 +671,7 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
     for (int s = 0; s < nseqs; s++)
     {
       const TSequence *seq = seqs[s];
+      int nspans0 = nspans;
       if (seq->count == 1)
       {
         const TInstant *inst = TSEQUENCE_INST_N(seq, 0);
@@ -704,6 +705,9 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
             true, upper_inc, T_TIMESTAMPTZ, T_TSTZSPAN, &spans[nspans]);
           nspans++;
         }
+        /* A bound the sequence excludes may be an instant of another sequence
+         * at another pose */
+        nspans = spanarr_clip(spans, nspans0, nspans, &seq->period);
         continue;
       }
       for (int i = 0; i + 1 < seq->count; i++)
@@ -754,6 +758,7 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
           return NULL;
         }
       }
+      nspans = spanarr_clip(spans, nspans0, nspans, &seq->period);
     }
     if (temp->subtype == TSEQUENCESET)
       pfree(seqs);

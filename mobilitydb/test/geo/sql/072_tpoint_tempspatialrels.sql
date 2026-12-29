@@ -199,6 +199,8 @@ SELECT tIntersects(geometry 'MultiSurface(CurvePolygon(CircularString(5 0, 0 5, 
 -- Two polygons of a collection that overlap: the point is in their union
 -- from where it enters the first to where it leaves the second
 SELECT tIntersects(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
+-- The same on the two polygons stated as a multipolygon
+SELECT tIntersects(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 0,3 0,3 2,1 2,1 0)))');
 -- The point enters the area between two microseconds: it is in the area from
 -- the first microsecond whose position lies in it, the third, to the fourth
 SELECT tIntersects(tgeompoint '[Point(-1 0.5)@2001-01-01 00:00:00, Point(2 0.5)@2001-01-01 00:00:00.000007]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))');
@@ -344,6 +346,8 @@ SELECT tDwithin(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Poin
 -- Two polygons of a collection that overlap: a point in their overlap is
 -- within any distance of them, and the union is grown by the distance
 SELECT tDwithin(tgeompoint '[Point(1.5 1)@2001-01-01, Point(1.6 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))', 0.1);
+-- The same on the two polygons stated as a multipolygon
+SELECT tDwithin(tgeompoint '[Point(1.5 1)@2001-01-01, Point(1.6 1)@2001-01-06]', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 0,3 0,3 2,1 2,1 0)))', 0.1);
 SELECT tDwithin(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))', 0.5);
 
 --3D
@@ -632,5 +636,52 @@ SELECT whenTrue(tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001
 -- nearest one
 SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Polygon((2.25 0,3 1,2 1,2.25 0))');
 SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'GeometryCollection(Polygon((2.25 0,3 1,2 1,2.25 0)),Linestring(7.75 -1,7.75 1))');
+-- A bound that a sequence excludes holds nothing at the instant at which
+-- another sequence starts, or ends, at another position
+SELECT tIntersects(tgeompoint '{[Point(2.5 1)@2001-01-01, Point(2.5 1)@2001-01-03), [Point(9 9)@2001-01-03]}', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))');
+SELECT tDwithin(tgeompoint '{[Point(9 9)@2001-01-01, Point(9 9)@2001-01-03], (Point(4 1)@2001-01-03, Point(4 1)@2001-01-05]}', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))', 1);
+SELECT tIntersects(tgeompoint '{[Point(2.5 1 0)@2001-01-01, Point(2.5 1 0)@2001-01-03), [Point(9 9 0)@2001-01-03]}', geometry 'Polygon((1 0 0,3 0 0,3 2 0,1 2 0,1 0 0))');
+SELECT tCovers(geography 'Polygon((1 0,3 0,3 2,1 2,1 0))', tgeogpoint '{[Point(9 9)@2001-01-01, Point(9 9)@2001-01-03], (Point(2.5 1)@2001-01-03, Point(2.5 1)@2001-01-05]}');
+-- The boundary of several areas is that of their union: an edge within another
+-- area, or shared by two, is not on it
+SELECT tContains(geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))', tgeompoint '[Point(0.5 1.5)@2001-01-01, Point(3.5 1.5)@2001-01-04]');
+SELECT tTouches(tgeompoint '[Point(0.5 1.5)@2001-01-01, Point(3.5 1.5)@2001-01-04]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))');
+SELECT tTouches(tgeompoint '[Point(2 0)@2001-01-01, Point(2 3)@2001-01-04]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))');
+SELECT tContains(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))', tgeompoint '[Point(1 1)@2001-01-01, Point(3 1)@2001-01-03]');
+SELECT tTouches(tgeompoint '{Point(2 1)@2001-01-01, Point(2 2)@2001-01-02}', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))');
+-- So for areas bounded by arcs
+SELECT tTouches(tgeompoint '[Point(0 0)@2001-01-01, Point(12 0)@2001-01-13]', geometry 'GeometryCollection(CurvePolygon(CircularString(0 0,5 5,10 0,5 -5,0 0)),Polygon((8 -2,12 -2,12 2,8 2,8 -2)))');
+SELECT tTouches(tgeompoint '[Point(13 4)@2001-01-01, Point(-11 -8)@2001-01-13]', geometry 'GeometryCollection(CurvePolygon(CircularString(5 0,-5 0,5 0)))');
+SELECT tContains(geometry 'GeometryCollection(CurvePolygon(CircularString(5 0,-5 0,5 0)))', tgeompoint '[Point(13 4)@2001-01-01, Point(-11 -8)@2001-01-13]');
+SELECT tTouches(tgeompoint '[Point(500279.59 6000346.44)@2001-01-01, Point(500291.59 6000346.35)@2001-01-01 01:00:00]', geometry 'GeometryCollection(CurvePolygon(CircularString(500292 6000349,500287 6000354,500282 6000349,500287 6000344,500292 6000349)))');
+SELECT tTouches(tgeompoint '[Point(5 0)@2001-01-01, Point(1 8)@2001-01-01 00:00:00.0002]', geometry 'GeometryCollection(CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0)),Polygon((5 0,1 8,1 -2,5 0)))');
+SELECT tContains(geometry 'GeometryCollection(CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0)),Polygon((5 0,1 8,1 -2,5 0)))', tgeompoint '[Point(5 0)@2001-01-01, Point(1 8)@2001-01-01 00:00:00.0002]');
+SELECT tTouches(tgeompoint '[Point(-50 0)@2001-01-01, Point(31 0)@2001-01-01 00:00:01]', geometry 'GeometryCollection(Polygon((-50 0,50 0,0 50,-50 0)),CurvePolygon(CircularString(5 1,-5 1,5 1)))');
+SELECT tContains(geometry 'GeometryCollection(Polygon((-50 0,50 0,0 50,-50 0)),CurvePolygon(CircularString(5 1,-5 1,5 1)))', tgeompoint '[Point(-50 0)@2001-01-01, Point(31 0)@2001-01-01 00:00:01]');
+SELECT tTouches(tgeompoint '[Point(-2 4)@2001-01-01, Point(16 -2)@2001-01-01 00:00:00.001001)', geometry 'GeometryCollection(CurvePolygon(CompoundCurve(CircularString(2 -1,5 -2,5 8),(5 8,2 -1))),CurvePolygon(CompoundCurve(CircularString(10 0,5 5,1 3),(1 3,10 0))))');
+-- The boundary of lines is the points at which an odd number of them end
+SELECT tTouches(tgeompoint '[Point(0 0)@2001-01-01, Point(4 0)@2001-01-05]', geometry 'GeometryCollection(Linestring(0 0,2 0),Linestring(2 0,3 0),Linestring(3 -1,3 1))');
+SELECT tContains(geometry 'GeometryCollection(Linestring(0 0,2 0),Linestring(2 0,3 0),Linestring(3 -1,3 1))', tgeompoint '[Point(0 0)@2001-01-01, Point(4 0)@2001-01-05]');
+-- A point in the interior of the areas or of the lines is in that of a
+-- collection of both
+SELECT tTouches(tgeompoint '[Point(-1 1)@2001-01-01, Point(5 1)@2001-01-07]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Linestring(1 1,4 1))');
+SELECT tContains(geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Linestring(1 1,4 1))', tgeompoint '[Point(-1 1)@2001-01-01, Point(5 1)@2001-01-07]');
+-- A member enclosing no area is on the boundary of a multipolygon where no other
+-- one holds it, and is a line of a collection
+SELECT tTouches(tgeompoint '[Point(-1 0)@2001-01-01, Point(7 0)@2001-01-09]', geometry 'MultiPolygon(((0 0,2 0,4 0,0 0)),((3 -1,6 -1,6 1,3 1,3 -1)))');
+SELECT tTouches(tgeompoint '[Point(-1 0)@2001-01-01, Point(4 5)@2001-01-01 00:00:01.000002]', geometry 'MultiPolygon(((2 2,3 2,3 5,2 5,2 2)),((2 3,4 5,3 4,2 3)))');
+SELECT tTouches(tgeompoint '[Point(3 0)@2001-01-01, Point(6 0)@2001-01-01 00:00:00.001001]', geometry 'MultiSurface(CurvePolygon(CircularString(5 0,-5 0,5 0)),Polygon((5 0,7 0,9 0,5 0)))');
+SELECT tTouches(tgeompoint '[Point(0 6000084)@2001-01-01, Point(0 6000094)@2001-01-01 23:59:59.999999]', geometry 'GeometryCollection(Polygon((0 5998000,0 6002000,2000 6000000,0 5998000)),CurvePolygon(CircularString(2 6000099,2 6000089,2 6000099)))');
+SELECT tTouches(tgeompoint '[Point(499998 5999996)@2001-01-01, Point(500002 6000000)@2001-01-01 00:00:02]', geometry 'GeometryCollection(CurvePolygon(CircularString(500006 6000006,499999 6000004,500005 5999998,500007 6000005,500006 6000006)),CurvePolygon(CircularString(499994 6000004,500000 5999991,499994 6000004)))');
+SELECT tContains(geometry 'GeometryCollection(CurvePolygon(CircularString(500006 6000006,499999 6000004,500005 5999998,500007 6000005,500006 6000006)),CurvePolygon(CircularString(499994 6000004,500000 5999991,499994 6000004)))', tgeompoint '[Point(499998 5999996)@2001-01-01, Point(500002 6000000)@2001-01-01 00:00:02]');
+SELECT tTouches(tgeompoint '[Point(7 0)@2001-01-01, Point(1 0)@2001-01-07]', geometry 'MultiSurface(Polygon((0 0,4 0,8 0,0 0)))');
+SELECT tContains(geometry 'MultiSurface(CurvePolygon(CircularString(13 34,-17 -6,13 34)),Polygon((23 14,29 22,35 30,23 14)))', tgeompoint '[Point(26 18)@2001-01-01, Point(32 26)@2001-01-02]');
+SELECT tTouches(tgeompoint '[Point(26 18)@2001-01-01, Point(32 26)@2001-01-02]', geometry 'MultiSurface(CurvePolygon(CircularString(13 34,-17 -6,13 34)),Polygon((23 14,29 22,35 30,23 14)))');
+SELECT tTouches(tgeompoint '[Point(-1 0)@2001-01-01, Point(7 0)@2001-01-09]', geometry 'GeometryCollection(Polygon((0 0,2 0,4 0,0 0)),Polygon((3 -1,6 -1,6 1,3 1,3 -1)))');
+-- A run along two edges is one, whether or not a microsecond is at their end
+SELECT tTouches(tgeompoint '[Point(9 4)@2001-01-01, Point(4 4)@2001-01-01 00:00:10.000001]', geometry 'MultiPolygon(((3 4,6 4,6 6,3 6,3 4)),((6 4,9 4,9 6,6 6,6 4)))');
+SELECT tTouches(tgeompoint '(Point(0 0)@2001-01-01, Point(9 0)@2001-01-01 00:00:00.000002]', geometry 'MultiPolygon(((0 0,4 0,4 4,0 4,0 0)),((4 0,9 0,9 4,4 4,4 0)))');
+SELECT tContains(geometry 'MultiPolygon(((0 0,4 0,4 4,0 4,0 0)),((4 0,9 0,9 4,4 4,4 0)))', tgeompoint '[Point(0 0)@2001-01-01, Point(9 0)@2001-01-01 00:00:00.000001]');
+SELECT tTouches(tgeompoint '[Point(4 3)@2001-01-01, Point(4 10)@2001-01-01 00:00:00.0001]', geometry 'MultiPolygon(((2 3,4 3,4 7,2 7,2 3)),((4 7,4 8,4 10,4 7)))');
 
 -------------------------------------------------------------------------------

@@ -2063,6 +2063,19 @@ SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]' #= geometry '
  {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, f@Thu Jan 04 00:00:00 2001 PST]}
 (1 row)
 
+-- A point passed only at a start the sequence excludes is passed at no instant
+SELECT tgeompoint '(Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]' #= geometry 'Point(0 0)';
+                              ?column?                              
+--------------------------------------------------------------------
+ {(f@Mon Jan 01 00:00:00 2001 PST, f@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tgeompoint '(Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]' #<> tgeompoint '(Point(0 0)@2001-01-01, Point(3 0)@2001-01-04]';
+                             ?column?                             
+------------------------------------------------------------------
+ (t@Mon Jan 01 00:00:00 2001 PST, t@Thu Jan 04 00:00:00 2001 PST]
+(1 row)
+
 SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]' ?= geometry 'Point(1 1.0000000000000002)';
  ?column? 
 ----------

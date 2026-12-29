@@ -66,6 +66,7 @@
 
 /* C */
 #include <assert.h>
+#include <math.h>
 /* PostgreSQL */
 #include <postgres.h>
 #include <fmgr.h>
@@ -113,7 +114,7 @@ static void
 temporal_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
   int samplerows, double totalrows UNUSED)
 {
-  int null_cnt = 0, non_null_cnt = 0, slot_idx = 0;
+  int null_cnt = 0, non_null_cnt = 0, nspans = 0, slot_idx = 0;
   float8 *value_lengths = NULL, *time_lengths; /* make compiler quiet */
   SpanBound *value_lowers = NULL, *value_uppers = NULL; /* make compiler quiet */
   SpanBound *time_lowers, *time_uppers;
@@ -165,15 +166,16 @@ temporal_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
       Span *span = tnumber_to_span(temp);
       SpanBound span_lower, span_upper;
       span_deserialize(span, &span_lower, &span_upper);
-      value_lowers[non_null_cnt] = span_lower;
-      value_uppers[non_null_cnt] = span_upper;
-
-      if (temporal_extra_data->value_typid == INT4OID)
-        value_lengths[non_null_cnt] = (float8) (DatumGetInt32(span_upper.val) -
-          DatumGetInt32(span_lower.val));
-      else if (temporal_extra_data->value_typid == FLOAT8OID)
-        value_lengths[non_null_cnt] = DatumGetFloat8(span_upper.val) -
-          DatumGetFloat8(span_lower.val);
+      /* A span of floats longer than the largest double has no length and is
+       * left out */
+      double length = distance_value_value_double(span_upper.val,
+        span_lower.val, span_upper.basetype);
+      if (isfinite(length))
+      {
+        value_lowers[nspans] = span_lower;
+        value_uppers[nspans] = span_upper;
+        value_lengths[nspans++] = length;
+      }
     }
     Span period;
     temporal_set_tstzspan(temp, &period);
@@ -202,7 +204,7 @@ temporal_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     if (tnumber)
     {
       /* The last argument determines the slot for number/time statistics */
-      span_compute_stats_generic(stats, non_null_cnt, &slot_idx, value_lowers,
+      span_compute_stats_generic(stats, nspans, &slot_idx, value_lowers,
         value_uppers, value_lengths, true);
     }
 
