@@ -1526,6 +1526,22 @@ SELECT intersects(geometry 'Polygon((0.5 5e-10,1.5 5e-10,1.5 1,0.5 1,0.5 5e-10))
     geometry 'Circularstring(0 0,1 1e-9,2 0)'),
   intersects(geometry 'Polygon((0.5 1.0000000000000003e-09,1.5 1.0000000000000003e-09,1.5 1,0.5 1,0.5 1.0000000000000003e-09))',
     geometry 'Curvepolygon(Compoundcurve(Circularstring(0 0,1 1e-9,2 0),(2 0,0 0)))');
+-- The sense of a ring holding arcs, told at its point furthest right: the arc
+-- from (2,-6) to (6,4) turns away from the vertical of its circle, the second
+-- area ends in a cusp of an arc and a segment, a ring of the third runs through
+-- a vertex at which its arcs are vertical, and two arcs of a ring of the fourth
+-- reach one x at two heights
+SELECT relate(a, b), relate(b, a), contains(a, b), covers(a, b)
+FROM (VALUES
+  (geometry 'CurvePolygon(CompoundCurve((-8 -2,2 -6),CircularString(2 -6,1.5 0,6 4),CircularString(6 4,3 7,0 4),(0 4,-8 -2)))',
+    geometry 'Polygon((-5.506700864815852 -0.13002564861188937,-8 -2,1.5 0,0 4,-5.506700864815852 -0.13002564861188937))'),
+  (geometry 'CurvePolygon(CompoundCurve(CircularString(3000000000000000 -3000000000000001,3000000000000002 -3000000000000001.5,3000000000000004 -3000000000000000),CircularString(3000000000000004 -3000000000000000,3000000000000002 -2999999999999999.5,3000000000000000 -3000000000000001)))',
+    geometry 'CurvePolygon(CompoundCurve((3000000000000001 -3000000000000001,3000000000000002.5 -3000000000000000.5),CircularString(3000000000000002.5 -3000000000000000.5,3000000000000002 -3000000000000000,3000000000000002.5 -2999999999999999.5),(3000000000000002.5 -2999999999999999.5,3000000000000002 -2999999999999999.5),(3000000000000002 -2999999999999999.5,3000000000000001 -3000000000000001)))'),
+  (geometry 'Polygon((-4 3,2.5 -2.5,-3 -6,-4 3))',
+    geometry 'MultiSurface(CurvePolygon(CircularString(0 -5,3 -4,5 0,4 3,-4 3,2 2,0 -5)),CurvePolygon(CompoundCurve((3 -14,4 -7),(4 -7,3 -6),CircularString(3 -6,-3 -6,-4 -7),CircularString(-4 -7,-4 -13,3 -14))))'),
+  (geometry 'Polygon((-4 3,2.5 -2.5,-3 -6,-4 3))',
+    geometry 'MultiSurface(CurvePolygon(CompoundCurve((0 -5,4 -5),CircularString(4 -5,6 -3,4 -1),CircularString(4 -1,6 1,4 3),CircularString(4 3,0 5,-4 3),CircularString(-4 3,2 2,0 -5))),CurvePolygon(CompoundCurve((3 -14,4 -7),(4 -7,3 -6),CircularString(3 -6,-3 -6,-4 -7),CircularString(-4 -7,-4 -13,3 -14))))')
+) AS t(a, b);
 -- One arc of the circle of radius 1105 / 2^20 centred at (0, -1071 / 2^20),
 -- spelled by its top and by a point near its end, equals itself, and not the
 -- arc whose end is moved

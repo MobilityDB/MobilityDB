@@ -11364,19 +11364,65 @@ buffer_capped_curve_offsets(const BufferWalkElem *w, uint32_t n,
   return true;
 }
 
-/* The circle of an input arc of the walk of a curve (#arc_edge_input_circle) */
+/* The edge of an element of the walk of a curve */
 static void
-buffer_arc_circle_edge(const BufferWalkElem *w, Edge *e, EdgeExt *ext)
+buffer_walk_elem_edge(const BufferWalkElem *w, Edge *e, EdgeExt *ext)
 {
   memset(e, 0, sizeof(Edge));
   edge_ext_attach(e, ext);
-  e->etype = EDGE_POLYARC;
-  arc_edge_input_circle(e);
+  e->etype = w->arc ? EDGE_POLYARC : EDGE_POLYSEG;
+  e->x1 = w->p[0][0]; e->y1 = w->p[0][1];
+  e->x2 = w->p[2][0]; e->y2 = w->p[2][1];
+  if (! w->arc)
+    return;
   e->ext->sx = w->p[0][0]; e->ext->sy = w->p[0][1];
   e->ext->mx = w->p[1][0]; e->ext->my = w->p[1][1];
   e->ext->ex = w->p[2][0]; e->ext->ey = w->p[2][1];
   e->ext->diameter = w->half != 0;
   return;
+}
+
+/* The circle of an input arc of the walk of a curve (#arc_edge_input_circle) */
+static void
+buffer_arc_circle_edge(const BufferWalkElem *w, Edge *e, EdgeExt *ext)
+{
+  buffer_walk_elem_edge(w, e, ext);
+  arc_edge_input_circle(e);
+  return;
+}
+
+/* Whether the point E of its circle furthest along x lies within an arc from
+ * a to b, 1 or 0, or 2 where it is not told, decided exactly. The angle of
+ * an end about the centre, from E on counterclockwise, is ordered by the
+ * side of the horizontal line through the centre the end lies on, and on one
+ * side by its x (#meet_point_circle_side): counterclockwise an arc passes E
+ * where it ends at a smaller angle than it starts at. An end at E is a
+ * vertex of the ring, and E is not within the arc */
+static int
+buffer_arc_passes_right(const Edge *circ, const double *a, const double *b,
+  bool ccw)
+{
+  const double *v[2] = {ccw ? a : b, ccw ? b : a};
+  int quad[2];    /* E, the upper half, the point opposite E, the lower half */
+  for (int i = 0; i < 2; i++)
+  {
+    MeetPoint m = {MEET_VERTEX, NULL, NULL, 0, v[i][0], v[i][1], NULL};
+    int side = meet_point_circle_side(&m, circ, false, 0);
+    if (side == 0)
+    {
+      side = meet_point_circle_side(&m, circ, true, 0);
+      quad[i] = side > 0 ? 0 : 2;
+    }
+    else
+      quad[i] = side > 0 ? 1 : 3;
+    if (side == 2)
+      return 2;
+  }
+  if (quad[0] == 0 || quad[1] == 0)
+    return 0;
+  if (quad[0] != quad[1])
+    return quad[0] > quad[1] ? 1 : 0;
+  return (quad[0] == 1 ? v[0][0] < v[1][0] : v[0][0] > v[1][0]) ? 1 : 0;
 }
 
 /**
@@ -11392,9 +11438,17 @@ buffer_arc_circle_edge(const BufferWalkElem *w, Edge *e, EdgeExt *ext)
  * points by #tower_circles_right_cmp, every comparison exact. Whether E lies
  * within its arc is whether it lies on the side of the chord the middle
  * point does, read on the circle in doubles and its bound
- * (#exact_arc_bound), and not told within that bound. At E the ring turns
- * as its arc; at a vertex, as the walk turns there (#walk_turn_sign), a
- * straight turn or a tie not told
+ * (#exact_arc_bound), and by the order of the ends of the arc about the
+ * centre within that bound (#buffer_arc_passes_right). At E the ring turns
+ * as its arc; at a vertex, as the walk turns there (#walk_turn_sign), and
+ * where it turns back on one tangent, by how the two elements bend from it
+ * (#edges_turn_cmp_exact): the interior lies between them, to the left of the
+ * one leaving where the one arriving comes after it counterclockwise. Where it
+ * runs on along one tangent, that tangent is vertical and the ring turns as an
+ * arc ending there. Two arcs that hold their points E at one x and two
+ * heights (#tower_circles_cmp) turn alike, as the ring turns one way at each
+ * of its points furthest along x. A vertex the ring passes twice and one
+ * point E of two arcs are not told
  */
 static int
 buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
@@ -11454,9 +11508,12 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
     double bound = 2.0 * ea.err * (fabs(dx) + fabs(dy)) +
       8.0 * DBL_EPSILON * (fabs(dx) + fabs(dy)) *
       (fabs(ex - a[0]) + fabs(ey - a[1]) + ea.r);
-    if (fabs(crs) <= bound)
+    int passes = (fabs(crs) > bound) ?
+      ((crs > 0.0 ? 1 : -1) == within ? 1 : 0) :
+      buffer_arc_passes_right(&circ[k], a, b, within < 0);
+    if (passes == 2)
       goto done;
-    if ((crs > 0.0 ? 1 : -1) != within)
+    if (passes == 0)
       continue;
     if (best < 0)
       c = 1;
@@ -11464,7 +11521,13 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
     {
       c = tower_circles_right_cmp(&circ[k], &circ[best]);
       if (c == 0)
+      {
+        /* At two heights, the ring turns alike at both */
+        c = tower_circles_cmp(&circ[k], &circ[best], false);
+        if (c == 1 || c == -1)
+          continue;
         goto done;
+      }
     }
     else
     {
@@ -11501,6 +11564,22 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
     int kout = w[out].arc ? (w[out].half ? 2 * w[out].half : 1) : 0;
     int dot;
     int turn = walk_turn_sign(pin, kin, pout, kout, &dot);
+    if (turn == 0 && dot < 0)
+    {
+      Edge ein, eout;
+      EdgeExt extin, extout;
+      buffer_walk_elem_edge(&w[in], &ein, &extin);
+      buffer_walk_elem_edge(&w[out], &eout, &extout);
+      turn = edges_turn_cmp_exact(&ein,
+        w[in].arc && buffer_walk_arc_sense(&w[in]) > 0, false, &eout,
+        w[out].arc && buffer_walk_arc_sense(&w[out]) > 0, true,
+        w[out].p[0][0], w[out].p[0][1]);
+    }
+    else if (turn == 0 && dot > 0)
+      /* The ring runs through the vertex along the vertical line there, up or
+       * down as an arc turns whose circle has it furthest along x */
+      turn = w[in].arc ? buffer_walk_arc_sense(&w[in]) :
+        (w[out].arc ? buffer_walk_arc_sense(&w[out]) : 0);
     result = (turn == 1 || turn == -1) ? turn : 0;
   }
 done:
