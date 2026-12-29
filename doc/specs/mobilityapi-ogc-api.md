@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v2.4.0 |
+| Version | v2.1.0 |
 | Scope | The OGC API conformance classes MobilityAPI declares, what it answers and refuses under each, the points the standards leave open and the resolution it applies, and the routes it serves beyond them |
 | Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for section 9 at commit [`687b7c1`](https://github.com/MobilityDB/MobilityAPI/tree/687b7c1): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_gen.go` |
 
@@ -472,9 +472,9 @@ also the box and span types.
 
 ## 12. Versioning and stability
 
-The version is raised at its minor number when the service declares a class,
-answers an operation or applies a resolution this document does not state, and
-at its major number when an answer stated here changes.
+The document keeps its version between releases, however much it changes, and
+takes the version of the MEOS release it is published with, as every part of the
+ecosystem does.
 
 ## 13. Out of scope
 
