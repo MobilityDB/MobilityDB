@@ -789,3 +789,28 @@ SELECT extent(temp) = extent(temp::stbox) FROM (VALUES
 
 SELECT asEWKT(tcbuffer 'Cbuffer(Point(1 2),1)@2001-01-01'::tgeogpoint);
 SELECT tcbuffer 'SRID=3857;Cbuffer(Point(1 2),1)@2001-01-01'::tgeogpoint;
+
+-------------------------------------------------------------------------------
+-- An expanded radius that is negative or beyond the largest double raises an
+-- error, and the relationships within a distance answer at every distance
+-------------------------------------------------------------------------------
+
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', 1.5));
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', -1));
+SELECT expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', -1.5);
+SELECT expand(tcbuffer 'Cbuffer(Point(1 1), 1e308)@2001-01-01', 1.5e308);
+SELECT expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 1e308)@2001-01-02]', 1.5e308);
+SELECT aDwithin(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 1e308)@2001-01-02]', geometry 'Linestring(0 0,5 5)', 1.5e308);
+-- An index does not change the answer
+CREATE TEMP TABLE tbl_tcbuffer_far AS
+SELECT k, tcbuffer(cbuffer(ST_Point(k, k), 1), timestamptz '2001-01-01') AS temp
+FROM generate_series(1, 100) k;
+CREATE INDEX tbl_tcbuffer_far_idx ON tbl_tcbuffer_far USING gist(temp);
+SET enable_seqscan = off;
+SELECT COUNT(*) FROM tbl_tcbuffer_far WHERE eDwithin(temp, cbuffer 'Cbuffer(Point(1 1),1e308)', 1.5e308);
+SELECT COUNT(*) FROM tbl_tcbuffer_far WHERE eDwithin(temp, cbuffer 'Cbuffer(Point(1 1),1)', 10);
+EXPLAIN (COSTS OFF) SELECT COUNT(*) FROM tbl_tcbuffer_far WHERE eDwithin(temp, cbuffer 'Cbuffer(Point(1 1),1)', 10);
+/* Errors */
+SELECT COUNT(*) FROM tbl_tcbuffer_far WHERE eDwithin(temp, cbuffer 'Cbuffer(Point(1 1),1)', -5);
+RESET enable_seqscan;
+DROP TABLE tbl_tcbuffer_far;

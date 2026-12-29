@@ -2115,6 +2115,21 @@ SELECT asEWKT(tcbuffer 'Cbuffer(Point(1 2),1)@2001-01-01'::tgeogpoint);
  SRID=4326;POINT(1 2)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', 1.5));
+                                                    astext                                                    
+--------------------------------------------------------------------------------------------------------------
+ [Cbuffer(POINT(1 1),2.5)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(2 2),3.5)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', -1));
+                                                  astext                                                  
+----------------------------------------------------------------------------------------------------------
+ [Cbuffer(POINT(1 1),0)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(2 2),1)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SET enable_seqscan = off;
+RESET enable_seqscan;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from cbuffer/sql/205_tcbuffer_spatialfuncs.sql
 -------------------------------------------------------------------------------
