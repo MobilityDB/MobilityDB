@@ -1431,6 +1431,8 @@ datespan_bins(const Span *s, const Interval *duration, DateADT torigin,
   /* Ensure the validity of the arguments */
   VALIDATE_DATESPAN(s, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(duration))
+    return NULL;
   return span_bins(s, PointerGetDatum(duration), DateADTGetDatum(torigin),
     border_inc, count);
 }
@@ -1559,6 +1561,8 @@ datespanset_bins(const SpanSet *ss, const Interval *duration,
   /* Ensure the validity of the arguments */
   VALIDATE_DATESPANSET(ss, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(duration))
+    return NULL;
   return spanset_bins(ss, PointerGetDatum(duration), DateADTGetDatum(torigin),
     border_inc, count);
 }

@@ -116,6 +116,8 @@ SELECT wsum(temp, interval '1 day') FROM (VALUES (tint '[1@2001-01-01, 1@2001-01
 
 /* Errors */
 SELECT wsum(temp, interval '1 day') FROM (VALUES (tfloat '[1@2001-01-01, 1@2001-01-02]'),('[1@2001-01-03, 1@2001-01-04]')) t(temp);
+SELECT wmax(temp, interval '-1 day') FROM (VALUES (tint '1@2001-01-01')) t(temp);
+SELECT wavg(temp, interval '0 days') FROM (VALUES (tint '1@2001-01-01')) t(temp);
 
 -------------------------------------------------------------------------------
 

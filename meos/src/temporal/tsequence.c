@@ -2785,6 +2785,7 @@ tsequence_shift_scale_time(const TSequence *seq, const Interval *shift,
   const Interval *duration)
 {
   assert(seq); assert(shift || duration);
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
 
   /* Copy the input sequence to the result */
   TSequence *result = tsequence_copy(seq);

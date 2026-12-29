@@ -30,7 +30,8 @@
 /**
  * @file
  * @brief A program that tests that a span, a set and a temporal value hold
- * finite timestamps and dates only
+ * finite timestamps and dates only, and that a function refuses an infinite
+ * interval
  * @details `infinity` and `-infinity` have no position on the time line a
  * span, a set or a temporal value bounds and interpolates over, so MEOS
  * refuses them where a timestamp or a date enters such a value
@@ -47,11 +48,13 @@
  * - the MF-JSON reader of a temporal float, its sentinel instant overwritten
  *   with an infinite one;
  * - the constructors, conversions and set operations taking a timestamp or a
- *   date.
+ *   date;
+ * - the functions taking an interval, which an infinite one would move out of
+ *   the time line (#ensure_finite_interval).
  *
  * Its controls verify that a finite input is still answered, that a malformed
  * timestamp reports its own error only, and that a predicate over an infinite
- * timestamp answers without an error. Each case runs in a child process, so a
+ * timestamp and its shift, a bare timestamp, answer without an error. Each case runs in a child process, so a
  * case that crashes is reported as such and the others still run.
  *
  * The program can be build as follows
@@ -69,6 +72,7 @@
 #include <unistd.h>
 #include <meos.h>
 #include <meos_geo.h>
+#include <pg_timestamp.h>
 
 static int failures = 0, cases = 0;
 
@@ -303,6 +307,93 @@ minus_span_inf(void)
   return r;
 }
 
+/* The functions taking an interval, called with each infinite one */
+#define INTERVAL_CASES(name, type, setup, call) \
+  static int name##_iv(const char *str) \
+  { \
+    type *v = (setup); \
+    Interval *interv = interval_in(str, -1); \
+    void *r = (void *) (call); \
+    meos_free(interv); meos_free(v); \
+    return result(r); \
+  } \
+  static int name##_iv_pinf(void) { return name##_iv("infinity"); } \
+  static int name##_iv_ninf(void) { return name##_iv("-infinity"); }
+
+#define TSTZSET_IN tstzset_in("{2001-01-01, 2001-01-02, 2001-01-03}")
+#define TSTZSPAN_IN tstzspan_in("[2001-01-01, 2001-01-02]")
+#define TSTZSPANSET_IN \
+  tstzspanset_in("{[2001-01-01, 2001-01-02], [2001-01-03, 2001-01-04]}")
+#define TBOX_IN tbox_in("TBOXFLOAT XT([1, 2],[2001-01-01, 2001-01-02])")
+#define STBOX_IN stbox_in("STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-02])")
+#define TFLOAT_IN tfloat_in("[1@2001-01-01, 2@2001-01-02, 1@2001-01-03]")
+#define TFLOATSET_IN \
+  tfloat_in("{[1@2001-01-01, 2@2001-01-02], [1@2001-01-03, 2@2001-01-04]}")
+#define TINT_IN tint_in("[1@2001-01-01, 2@2001-01-03]")
+
+static Interval day = { .day = 1 };
+/* Arguments of several cases, made once and freed at the end */
+static TInstant *next;
+static text *utc;
+static int count;
+static TimestampTz *bins;
+
+INTERVAL_CASES(tstzset_shift, Set, TSTZSET_IN, tstzset_shift(v, interv))
+INTERVAL_CASES(tstzset_shift_scale, Set, TSTZSET_IN,
+  tstzset_shift_scale(v, interv, &day))
+INTERVAL_CASES(tstzset_scale, Set, TSTZSET_IN, tstzset_scale(v, interv))
+INTERVAL_CASES(tstzspan_shift, Span, TSTZSPAN_IN, tstzspan_shift(v, interv))
+INTERVAL_CASES(tstzspan_shift_scale, Span, TSTZSPAN_IN,
+  tstzspan_shift_scale(v, interv, &day))
+INTERVAL_CASES(tstzspan_expand, Span, TSTZSPAN_IN, tstzspan_expand(v, interv))
+INTERVAL_CASES(tstzspanset_shift, SpanSet, TSTZSPANSET_IN,
+  tstzspanset_shift(v, interv))
+INTERVAL_CASES(tstzspanset_shift_scale, SpanSet, TSTZSPANSET_IN,
+  tstzspanset_shift_scale(v, interv, &day))
+INTERVAL_CASES(tbox_shift_time, TBox, TBOX_IN, tbox_shift_time(v, interv))
+INTERVAL_CASES(tbox_shift_scale_time, TBox, TBOX_IN,
+  tbox_shift_scale_time(v, interv, &day))
+INTERVAL_CASES(tbox_expand_time, TBox, TBOX_IN, tbox_expand_time(v, interv))
+INTERVAL_CASES(stbox_shift_time, STBox, STBOX_IN, stbox_shift_time(v, interv))
+INTERVAL_CASES(stbox_shift_scale_time, STBox, STBOX_IN,
+  stbox_shift_scale_time(v, interv, &day))
+INTERVAL_CASES(stbox_expand_time, STBox, STBOX_IN,
+  stbox_expand_time(v, interv))
+INTERVAL_CASES(inst_shift_time, Temporal, tfloat_in("1@2001-01-01"),
+  temporal_shift_time(v, interv))
+INTERVAL_CASES(seq_shift_time, Temporal, TFLOAT_IN,
+  temporal_shift_time(v, interv))
+INTERVAL_CASES(seqset_shift_time, Temporal, TFLOATSET_IN,
+  temporal_shift_time(v, interv))
+INTERVAL_CASES(shift_scale_time, Temporal, TFLOAT_IN,
+  temporal_shift_scale_time(v, interv, &day))
+INTERVAL_CASES(append_tinstant, Temporal, TFLOAT_IN,
+  temporal_append_tinstant(v, next, LINEAR, 0.0, interv, false))
+INTERVAL_CASES(app_tinst_transfn, Temporal, tfloat_in("1@2001-01-01"),
+  temporal_app_tinst_transfn(NULL, (TInstant *) v, LINEAR, 0.0, interv))
+INTERVAL_CASES(make_gaps, Temporal, tfloat_in("1@2001-01-01"),
+  tsequenceset_make_gaps((TInstant **) &v, 1, LINEAR, interv, 0.0))
+INTERVAL_CASES(stops, Temporal, TFLOAT_IN, temporal_stops(v, 10.0, interv))
+INTERVAL_CASES(min_duration, Temporal, TFLOAT_IN,
+  temporal_segment_min_duration(v, interv, false))
+INTERVAL_CASES(tint_wmin, Temporal, TINT_IN,
+  tint_wmin_transfn(NULL, v, interv))
+INTERVAL_CASES(tint_wsum, Temporal, TINT_IN,
+  tint_wsum_transfn(NULL, v, interv))
+INTERVAL_CASES(tfloat_wmax, Temporal, TFLOAT_IN,
+  tfloat_wmax_transfn(NULL, v, interv))
+INTERVAL_CASES(wcount, Temporal, TINT_IN,
+  temporal_wcount_transfn(NULL, v, interv))
+INTERVAL_CASES(wavg, Temporal, TINT_IN, tnumber_wavg_transfn(NULL, v, interv))
+INTERVAL_CASES(tprecision, Temporal, TFLOAT_IN,
+  temporal_tprecision(v, interv, sentinel(), utc))
+INTERVAL_CASES(time_split, Temporal, TFLOAT_IN,
+  temporal_time_split(v, interv, sentinel(), true, utc, &bins, &count))
+INTERVAL_CASES(datespan_bins, Span, datespan_in("[2001-01-01, 2001-01-05)"),
+  datespan_bins(v, interv, date_in("2001-01-01"), true, &count))
+INTERVAL_CASES(dateset_origins, Set, dateset_in("{2001-01-01}"),
+  dateset_origins_interval(v, utc, interv))
+
 /* Controls: a finite input is answered, a malformed one reports its error */
 static int
 answered(void *v)
@@ -314,6 +405,22 @@ static int finite_tstzspan(void) { return answered(tstzspan_in("[2001-01-01, 200
 static int finite_tfloat(void) { return answered(tfloat_in("[1@2001-01-01, 2@2001-01-02]")); }
 static int finite_to_span(void) { return answered(timestamptz_to_span(sentinel())); }
 static int finite_datespan(void) { return answered(datespan_make(date_in("2001-01-01"), date_in("2001-01-05"), true, false)); }
+static int
+finite_shift(void)
+{
+  Temporal *t = TFLOAT_IN;
+  Temporal *r = temporal_shift_time(t, &day);
+  meos_free(t);
+  return answered(r);
+}
+static int
+bare_shift(void)
+{
+  Interval *interv = interval_in("infinity", -1);
+  TimestampTz t = timestamptz_shift(sentinel(), interv);
+  meos_free(interv);
+  return t == pinf() ? 5 : 1;
+}
 static int malformed_tfloat(void) { return result(tfloat_in("1@garbage")); }
 static int
 predicate_inf(void)
@@ -350,6 +457,8 @@ main(void)
   meos_initialize();
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
+  next = (TInstant *) tfloat_in("5@2001-01-05");
+  utc = cstring_to_text("UTC");
 
   printf("Text readers:\n");
   check("tstzspan_in, -infinity lower bound", tstzspan_lower_text);
@@ -404,16 +513,55 @@ main(void)
   check("geo_timestamptz_to_stbox", geo_tstz_to_stbox);
   check("union_set_timestamptz", union_set_inf);
   check("minus_timestamptz_span", minus_span_inf);
+  printf("Functions taking an interval:\n");
+#define CHECK_INTERVAL(name, what) \
+  check(what ", interval infinity", name##_iv_pinf); \
+  check(what ", interval -infinity", name##_iv_ninf);
+  CHECK_INTERVAL(tstzset_shift, "tstzset_shift")
+  CHECK_INTERVAL(tstzset_shift_scale, "tstzset_shift_scale")
+  CHECK_INTERVAL(tstzset_scale, "tstzset_scale")
+  CHECK_INTERVAL(tstzspan_shift, "tstzspan_shift")
+  CHECK_INTERVAL(tstzspan_shift_scale, "tstzspan_shift_scale")
+  CHECK_INTERVAL(tstzspan_expand, "tstzspan_expand")
+  CHECK_INTERVAL(tstzspanset_shift, "tstzspanset_shift")
+  CHECK_INTERVAL(tstzspanset_shift_scale, "tstzspanset_shift_scale")
+  CHECK_INTERVAL(tbox_shift_time, "tbox_shift_time")
+  CHECK_INTERVAL(tbox_shift_scale_time, "tbox_shift_scale_time")
+  CHECK_INTERVAL(tbox_expand_time, "tbox_expand_time")
+  CHECK_INTERVAL(stbox_shift_time, "stbox_shift_time")
+  CHECK_INTERVAL(stbox_shift_scale_time, "stbox_shift_scale_time")
+  CHECK_INTERVAL(stbox_expand_time, "stbox_expand_time")
+  CHECK_INTERVAL(inst_shift_time, "temporal_shift_time of an instant")
+  CHECK_INTERVAL(seq_shift_time, "temporal_shift_time of a sequence")
+  CHECK_INTERVAL(seqset_shift_time, "temporal_shift_time of a sequence set")
+  CHECK_INTERVAL(shift_scale_time, "temporal_shift_scale_time")
+  CHECK_INTERVAL(append_tinstant, "temporal_append_tinstant")
+  CHECK_INTERVAL(app_tinst_transfn, "temporal_app_tinst_transfn")
+  CHECK_INTERVAL(make_gaps, "tsequenceset_make_gaps")
+  CHECK_INTERVAL(stops, "temporal_stops")
+  CHECK_INTERVAL(min_duration, "temporal_segment_min_duration")
+  CHECK_INTERVAL(tint_wmin, "tint_wmin_transfn")
+  CHECK_INTERVAL(tint_wsum, "tint_wsum_transfn")
+  CHECK_INTERVAL(tfloat_wmax, "tfloat_wmax_transfn")
+  CHECK_INTERVAL(wcount, "temporal_wcount_transfn")
+  CHECK_INTERVAL(wavg, "tnumber_wavg_transfn")
+  CHECK_INTERVAL(tprecision, "temporal_tprecision")
+  CHECK_INTERVAL(time_split, "temporal_time_split")
+  CHECK_INTERVAL(datespan_bins, "datespan_bins")
+  CHECK_INTERVAL(dateset_origins, "dateset_origins_interval")
   printf("Controls:\n");
   check("tstzspan_in, finite", finite_tstzspan);
   check("tfloat_in, finite", finite_tfloat);
   check("timestamptz_to_span, finite", finite_to_span);
   check("datespan_make, finite", finite_datespan);
+  check("temporal_shift_time, finite", finite_shift);
+  check("timestamptz_shift, interval infinity", bare_shift);
   check("tfloat_in, malformed timestamp", malformed_tfloat);
   check("tfloat_in, malformed timestamp, its own message", malformed_message);
   check("contains_span_timestamptz, infinity", predicate_inf);
 
   printf("%d of %d case(s) failed\n", failures, cases);
+  free(next); free(utc);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }
