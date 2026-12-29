@@ -48,9 +48,9 @@ The service document also carries the landing page of OGC API — Common Part 1
 - One row is one MobilityAPI pull request, with its tests in the service's
   suite; a MEOS or MobilityDB change a row needs is its own MobilityDB pull
   request, merged first.
-- Each merged row raises the minor version of `doc/specs/mobilityapi-ogc-api.md`
-  in a MobilityDB pull request; the document states only what MobilityAPI
-  master answers.
+- Each merged row is stated in `doc/specs/mobilityapi-ogc-api.md` in a
+  MobilityDB pull request; the document states only what MobilityAPI master
+  answers, and its version is set with a release alone.
 - A point the standard leaves open is resolved by the stance of the wiki page
   [Standards conformance in MobilityDB](https://github.com/MobilityDB/MobilityDB/wiki/Standards-Conformance-in-MobilityDB),
   and its candidate resolution is filed with OGC only once every implementing
@@ -61,5 +61,5 @@ The service document also carries the landing page of OGC API — Common Part 1
 Every row merged or held with its reason stated; every abstract test of A.1,
 A.4 and A.6 carries a test of the MobilityAPI suite; the user document states
 the SensorThings classes MobilityAPI declares; the wiki ledger row states the
-claim. The plan closes unmerged, its last comment naming the version of the
+claim. The plan closes unmerged, its last comment naming the commit of the
 user document that carries its insights.
