@@ -95,7 +95,7 @@ typedef struct TimeGrid
   int64 tunits;         /**< Number of microseconds of a bin, or 0 */
   TimestampTz origin;   /**< Origin of the bins */
   Timestamp local;      /**< Local time of the origin in the zone */
-  const text *zone;     /**< Time zone */
+  const text *zone;     /**< Time zone, NULL for UTC */
 } TimeGrid;
 
 /** Number of months or of days of a bin of the calendar */
@@ -103,8 +103,19 @@ typedef struct TimeGrid
 
 extern bool time_grid_set(const Interval *duration, TimestampTz torigin,
   const text *zone, TimeGrid *grid);
+extern bool time_grid_lower(const TimeGrid *grid, TimestampTz t,
+  TimestampTz *lower);
 extern bool time_grid_bin(const TimeGrid *grid, TimestampTz t,
   TimestampTz *lower, TimestampTz *upper);
+extern Span *tstzspan_bins_zone(const Span *s, const Interval *duration,
+  TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern int tstzspan_time_grid(const Span *s, const Interval *duration,
+  TimestampTz torigin, bool border_inc, const text *zone, int *ntiles,
+  int64 *tunits, TimestampTz **bounds, TimestampTz *start, TimestampTz *last,
+  TimestampTz *end);
+extern TimestampTz *tstzspan_bin_bounds(const Span *s,
+  const Interval *duration, TimestampTz torigin, bool border_inc,
+  const text *zone, int *ntiles, int *count);
 
 extern int64 interval_units(const Interval *interval);
 extern TimestampTz timestamptz_bin_start(TimestampTz timestamp, int64 tunits,

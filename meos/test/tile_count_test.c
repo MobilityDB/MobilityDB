@@ -144,7 +144,7 @@ int main(void)
   check_refused("tgeo_space_boxes, 1e5 by 1e5 with a bit matrix", r, count);
   GSERIALIZED **space_bins;
   TimestampTz *time_bins;
-  r = tgeo_space_time_split(tpt, 1, 1, 1, day, o2, torig, false, true,
+  r = tgeo_space_time_split(tpt, 1, 1, 1, day, o2, torig, false, true, utc,
     &space_bins, &time_bins, &count);
   check_refused("tgeo_space_time_split, 1e5 by 1e5", r, count);
   /* The split writes a fragment per tile the value enters, past an array
@@ -167,6 +167,28 @@ int main(void)
   STBox *smallbox = stbox_in("STBOX X((0,0),(10,10))");
   r = stbox_space_tiles(smallbox, 3, 3, 3, o2, true, &count);
   check_count("stbox_space_tiles, 0..10 by 3", r, count, 16);
+  /* The tile starting at an upper bound the box excludes is no part of the
+   * grid, whether the days are counted by division or on the calendar */
+  STBox *openbox = stbox_in("STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-03))");
+  STBox *closedbox =
+    stbox_in("STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-03])");
+  text *etcutc = cstring_to_text("Etc/UTC");
+  const text *zones[] = {utc, etcutc};
+  for (int i = 0; i < 2; i++)
+  {
+    r = stbox_time_tiles(openbox, day, torig, true, zones[i], &count);
+    check_count("stbox_time_tiles, exclusive bound", r, count, 2);
+    r = stbox_time_tiles(openbox, day, torig, false, zones[i], &count);
+    check_count("stbox_time_tiles, exclusive bound, no border", r, count, 2);
+    r = stbox_time_tiles(closedbox, day, torig, true, zones[i], &count);
+    check_count("stbox_time_tiles, inclusive bound", r, count, 3);
+    r = stbox_time_tiles(closedbox, day, torig, false, zones[i], &count);
+    check_count("stbox_time_tiles, inclusive bound, no border", r, count, 2);
+    r = stbox_space_time_tiles(openbox, 5, 5, 5, day, o2, torig, true,
+      zones[i], &count);
+    check_count("stbox_space_time_tiles, exclusive bound", r, count, 2);
+  }
+  meos_free(openbox); meos_free(closedbox); meos_free(etcutc);
   Temporal *smallpt = tgeompoint_in(
     "[Point(0 0)@2001-01-01, Point(10 10)@2001-01-02]");
   r = tgeo_space_boxes(smallpt, 1, 1, 1, o2, true, true, &count);

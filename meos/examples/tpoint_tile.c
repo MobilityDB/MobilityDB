@@ -74,7 +74,7 @@ int main(void)
   int count;
   if (spacesplit && timesplit)
     result = tgeo_space_time_split(tpoint, 2.0, 2.0, 2.0, interv, sorigin,
-      torigin, bitmatrix, border_inc, &space_bins, &time_bins, &count);
+      torigin, bitmatrix, border_inc, utc, &space_bins, &time_bins, &count);
   else if (spacesplit)
     result = tgeo_space_split(tpoint, 2.0, 2.0, 2.0, sorigin, bitmatrix,
       border_inc, &space_bins, &count);
