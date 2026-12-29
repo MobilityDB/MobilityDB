@@ -1945,8 +1945,13 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
     }
   }
 
-  /* Take into account the maximum distance and/or the maximum interval */
-  if (maxdist > 0.0 || maxt)
+  /* Take into account the maximum distance and/or the maximum interval. There
+   * is no gap to introduce between the instants of a discrete sequence, which
+   * holds no value between them, nor where a step sequence that excludes its
+   * end continues at that very timestamp */
+  if ((maxdist > 0.0 || maxt) && interp != DISCRETE &&
+      ! (interp == STEP && last->t == inst->t &&
+        tinstant_same_sequence(last, inst)))
   {
     bool split = false;
     if (maxdist > 0.0 && ! datum_eq(value1, value, basetype))
