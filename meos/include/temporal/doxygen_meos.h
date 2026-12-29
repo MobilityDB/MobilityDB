@@ -394,6 +394,10 @@
  * @ingroup meos_temporal
  * @brief Aggregate functions for temporal types
  *
+ * @defgroup meos_temporal_stats Statistics functions
+ * @ingroup meos_temporal
+ * @brief Statistics functions for temporal types
+ *
  * @defgroup meos_temporal_analytics Analytics functions
  * @ingroup meos_temporal
  * @brief Analytics functions for temporal types
