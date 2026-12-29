@@ -12435,12 +12435,19 @@ arcarc_crossing_terms(const Edge *p, const Edge *q,
   return ok;
 }
 
+static void edge_extent(const Edge *e, double box[4]);
+static bool edge_scale(const Edge *e, double f1, double f2, double g1,
+  double g2, Edge *out, EdgeExt *outext);
+
 /**
  * @brief Return in intervals the two points where the circles of two arcs
  * cross, read from the terms of #arcarc_crossing_terms
  * @details P = M1 + N1 / D1 + (G d' + sigma sqrt(H) rot(d')) / (2 Q L), for
  * sigma = -1 in the first place and 1 in the second, as #arcarc_meet_exact
- * orders them; it holds however near the two centres lie
+ * orders them; it holds however near the two centres lie. The terms are of a
+ * degree up to 20 in the coordinates, so where one leaves the range of doubles
+ * the arcs are read scaled by the power of two that brings their extent into
+ * [1, 2), as #meets_order_exact reads them, and the points scaled back
  * @param[in] p,q Arcs of two distinct circles whose circles cross
  * @param[out] px,py The intervals of the two points
  * @return False where #arcarc_crossing_terms cannot read the terms
@@ -12450,8 +12457,26 @@ arcarc_crossings_ival(const Edge *p, const Edge *q, Ival px[2], Ival py[2])
 {
   assert(p); assert(q); assert(px); assert(py);
   double t[ARCARC_NTERMS][2];
-  if (! arcarc_crossing_terms(p, q, t))
-    return false;
+  double g1 = 1.0, g2 = 1.0;
+  bool scaled = ! arcarc_crossing_terms(p, q, t);
+  if (scaled)
+  {
+    double box[4] = {INFINITY, -INFINITY, INFINITY, -INFINITY};
+    edge_extent(p, box);
+    edge_extent(q, box);
+    double extent = Max(box[1] - box[0], box[3] - box[2]);
+    if (! (extent > 0.0) || ! isfinite(extent))
+      return false;
+    int k;
+    double f1, f2;
+    point_distance_scale(extent, &k, &f1, &f2, &g1, &g2);
+    Edge sp, sq;
+    EdgeExt spext, sqext;
+    if (! edge_scale(p, f1, f2, g1, g2, &sp, &spext) ||
+        ! edge_scale(q, f1, f2, g1, g2, &sq, &sqext) ||
+        ! arcarc_crossing_terms(&sp, &sq, t))
+      return false;
+  }
   Ival v[ARCARC_NTERMS];
   for (int k = 0; k < ARCARC_NTERMS; k++)
   {
@@ -12470,6 +12495,11 @@ arcarc_crossings_ival(const Edge *p, const Edge *q, Ival px[2], Ival py[2])
       ival_mul(sigma, ival_mul(eh, ey))), eden));
     py[r] = ival_add(c1y, ival_div(ival_add(ival_mul(eg, ey),
       ival_mul(sigma, ival_mul(eh, ex))), eden));
+    if (scaled)
+    {
+      px[r] = ival_mul(ival_mul(px[r], ival(g1)), ival(g2));
+      py[r] = ival_mul(ival_mul(py[r], ival(g1)), ival(g2));
+    }
   }
   return true;
 }
@@ -25885,6 +25915,7 @@ circle_type(const GSERIALIZED *gs)
  *****************************************************************************/
 
 static bool relate_vertex_on_piece(double x, double y, const Edge *e);
+static bool relate_vertex_on_arc_piece(double x, double y, const Edge *e);
 
 /**
  * @brief Return true if an input vertex lies on a segment edge, exactly
@@ -27934,8 +27965,9 @@ relate_arc_point_side(const Edge *e, double qx, double qy)
  * so (#point_on_arc_circle). On an arc ending at the points it is defined by
  * (#relate_arc_ends_defined), a point of its circle lies on the arc where it
  * is an end or stands on the side of the chord the arc bulges to
- * (#relate_arc_point_side). An arc whose ends are constructed, cut from an
- * input one or centred, reads the angular span its ends were rounded into
+ * (#relate_arc_point_side). A piece of the boundary of a union is read on the
+ * input arc it is cut from (#relate_vertex_on_arc_piece). Any other arc whose
+ * ends are constructed reads the angular span its ends were rounded into
  * (#arc_contains_angle). A point the engine constructs is read within the
  * rounding of its coordinates instead (#point_on_arc)
  * @param[in] x,y Coordinates of an input vertex
@@ -27948,6 +27980,9 @@ point_on_arc_vertex(double x, double y, const Edge *e)
     return false;
   if (! e->ext->centred && relate_arc_ends_defined(e))
     return relate_arc_point_side(e, x, y) >= 0;
+  if (e->ext->met[0].kind != EDGE_CUT_ROUNDED ||
+      e->ext->met[1].kind != EDGE_CUT_ROUNDED)
+    return relate_vertex_on_arc_piece(x, y, e);
   return arc_contains_angle(e, atan2(y - e->ext->cy, x - e->ext->cx));
 }
 
@@ -32541,10 +32576,15 @@ relate_union_piece_end(const Edge *e, const RelateCut *cut, int end,
   switch (cut->kind)
   {
     case RELATE_CUT_VERTEX1:
-      *x = cut->by->x1; *y = cut->by->y1;
-      return;
     case RELATE_CUT_VERTEX2:
-      *x = cut->by->x2; *y = cut->by->y2;
+      *x = (cut->kind == RELATE_CUT_VERTEX1) ? cut->by->x1 : cut->by->x2;
+      *y = (cut->kind == RELATE_CUT_VERTEX1) ? cut->by->y1 : cut->by->y2;
+      if (e->etype == EDGE_POLYARC)
+      {
+        piece->ext->met[end].kind = EDGE_CUT_VERTEX;
+        piece->ext->met[end].p[0] = *x;
+        piece->ext->met[end].p[1] = *y;
+      }
       return;
     case RELATE_CUT_CROSSING:
       piece->ext->crossed[end] = true;
@@ -33164,6 +33204,28 @@ union_piece_holds(const Edge *piece, const Edge *input, const MeetPoint *m)
   return meets_order_exact(input, ccw, m, &end) != 1;
 }
 
+/**
+ * @brief Return true if an input vertex lies on a piece of an arc of the
+ * boundary of a union, exactly
+ * @details The twin of #relate_vertex_on_piece for an arc: the vertex lies on
+ * the input arc the piece is cut from (#union_input_arc), whose ends are input
+ * vertices, and between the two ends of the piece (#union_piece_holds)
+ */
+static bool
+relate_vertex_on_arc_piece(double x, double y, const Edge *e)
+{
+  Edge arc;
+  EdgeExt store;
+  union_input_arc(e, &arc, &store);
+  if (! point_on_arc_vertex(x, y, &arc))
+    return false;
+  MeetPoint m;
+  memset(&m, 0, sizeof(MeetPoint));
+  m.kind = MEET_VERTEX;
+  m.x = x; m.y = y;
+  return union_piece_holds(e, &arc, &m);
+}
+
 /* The fraction at which a point moving linearly meets the circle of an arc,
  * the first of the two where @p first is set: a root of the squared distance
  * to its centre less that of its radius, S - R2 of #arc_band_poly */
@@ -33483,14 +33545,7 @@ union_piece_motion_periods(const double *c0, const double *c1,
   if (piece->etype == EDGE_POLYARC)
   {
     assert(rest);
-    EdgeExt store;
-    union_input_arc(piece, &input, &store);
-    MeetPoint m;
-    memset(&m, 0, sizeof(MeetPoint));
-    m.kind = MEET_VERTEX;
-    m.x = c0[0]; m.y = c0[1];
-    if (! point_on_arc_vertex(c0[0], c0[1], &input) ||
-        ! union_piece_holds(piece, &input, &m))
+    if (! relate_vertex_on_arc_piece(c0[0], c0[1], piece))
       return 0;
     lo[0] = 0; hi[0] = D;
     return 1;
