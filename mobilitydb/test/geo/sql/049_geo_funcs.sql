@@ -651,6 +651,13 @@ SELECT n FROM (VALUES
     geometry 'Circularstring(65970697666570 21990232555515,57174604644363 39582418599934,39582418599934 57174604644363)', '1010F0102')
 ) AS t(n, a, b, m)
 WHERE relate(a, b) <> m;
+-- A triangle within a box, a vertex of it a rounding step from a side
+SELECT relate(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
+    geometry 'Polygon((-36 4,9.999999999999998 5,-36 6,-36 4))'),
+  contains(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
+    geometry 'Polygon((-36 4,9.999999999999998 5,-36 6,-36 4))'),
+  covers(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
+    geometry 'Polygon((-36 4,9.999999999999998 5,-36 6,-36 4))');
 -- An input vertex of the circle of an arc a few units past its end, on a
 -- radius up to 7e13, against the arc and the curve polygon it closes with
 -- its chord, both ways round: the pairs whose matrix differs from the exact one
