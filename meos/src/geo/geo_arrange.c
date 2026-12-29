@@ -886,25 +886,25 @@ arr_tangent_node_at(Arr *a, const TangentPoint *tp, const ArrMeet *end,
 }
 
 /* The node of a tangent point at the coordinates a segment between tangent
- * points carries it at, where #tangent_point_box bounds it there, as
- * #arr_tangent_node places it otherwise */
-static void
+ * points carries it at, where #tangent_point_box bounds it there, UINT32_MAX
+ * where it does not, which leaves it to #arr_tangent_node */
+static uint32_t
 arr_tangent_node_xy(Arr *a, const TangentPoint *tp, double x, double y)
 {
   uint32_t h = arr_hash_ptr(tp) & a->tpmask;
   while (a->tptab[h])
   {
     if (a->tptab[h] == tp)
-      return;
+      return a->tpnode[h];
     h = (h + 1) & a->tpmask;
   }
   double box[4];
   if (! tangent_point_box(tp, x, y, box))
-    return;
+    return UINT32_MAX;
   ArrMeet m = {MEET_TANGENT, NULL, NULL, 0, x, y, tp};
   a->tptab[h] = tp;
   a->tpnode[h] = arr_tower_node_at(a, &m, x, y, box);
-  return;
+  return a->tpnode[h];
 }
 
 /* The position of a node of the tower along an edge, from the box holding
@@ -9395,12 +9395,10 @@ arr_arrange_stretches(const ArrStretch *st, uint32_t n, uint32_t split,
   if (! cv)
   {
     a.vtab = palloc(sizeof(int32_t) * a.vmask);
-    for (uint32_t h = 0; h < a.vmask; h++)
-      a.vtab[h] = -1;
+    memset(a.vtab, 0xff, sizeof(int32_t) * a.vmask);
   }
   a.xtab = palloc(sizeof(int32_t) * a.vmask);
-  for (uint32_t h = 0; h < a.vmask; h++)
-    a.xtab[h] = -1;
+  memset(a.xtab, 0xff, sizeof(int32_t) * a.vmask);
   a.tptab = palloc0(sizeof(TangentPoint *) * a.vmask);
   a.tpnode = palloc(sizeof(uint32_t) * a.vmask);
   a.vmask -= 1;
@@ -9416,20 +9414,23 @@ arr_arrange_stretches(const ArrStretch *st, uint32_t n, uint32_t split,
   bool tangent = false;
   /* Along curves, the tangent points ending segments first, at the
    * coordinates the segments carry them at (#tangent_point_box) */
-  for (uint32_t i = 0; cv && i < n; i++)
+  for (uint32_t i = 0; i < n; i++)
   {
+    a.start[i] = a.end[i] = UINT32_MAX;
     const Edge *s = st[i].s;
-    if (s->ext->centred || ! s->ext->from)
+    if (! cv || s->ext->centred || ! s->ext->from)
       continue;
     if (st[i].from.kind == MEET_TANGENT && st[i].from.tp == s->ext->from)
-      arr_tangent_node_xy(&a, s->ext->from, s->x1, s->y1);
+      a.start[i] = arr_tangent_node_xy(&a, s->ext->from, s->x1, s->y1);
     if (st[i].to.kind == MEET_TANGENT && st[i].to.tp == s->ext->to)
-      arr_tangent_node_xy(&a, s->ext->to, s->x2, s->y2);
+      a.end[i] = arr_tangent_node_xy(&a, s->ext->to, s->x2, s->y2);
   }
   for (uint32_t i = 0; i < n && status == ARR_ANSWERED; i++)
   {
-    a.start[i] = arr_end_node(&a, &st[i].from, st[i].fbox);
-    a.end[i] = arr_end_node(&a, &st[i].to, st[i].tbox);
+    if (a.start[i] == UINT32_MAX)
+      a.start[i] = arr_end_node(&a, &st[i].from, st[i].fbox);
+    if (a.end[i] == UINT32_MAX)
+      a.end[i] = arr_end_node(&a, &st[i].to, st[i].tbox);
     if (a.start[i] == UINT32_MAX || a.end[i] == UINT32_MAX)
     {
       status = ARR_MEETING;
@@ -9507,35 +9508,35 @@ arr_arrange_stretches(const ArrStretch *st, uint32_t n, uint32_t split,
       if (! arr_curve_neighbours(&a, cv, pairs[k].i, pairs[k].j))
         pairs[kept++] = pairs[k];
     npairs = kept;
-    /* The positions of the ends of the segments meeting another */
+    /* The positions of the ends of the segments meeting another, and the
+     * nodes of one point, of the ends of stretches whose boxes meet
+     * (#arr_same_tangents, #arr_same_exact_ends), each listed once */
     bool *placed = palloc0(sizeof(bool) * n);
+    bool *listed = palloc0(sizeof(bool) * Max(a.nnodes, 1u));
+    uint32_t *list = palloc(sizeof(uint32_t) * Max(a.nnodes, 1u));
+    uint32_t nlist = 0;
     for (uint32_t k = 0; k < npairs; k++)
       for (int l = 0; l < 2; l++)
       {
         uint32_t i = l ? pairs[k].j : pairs[k].i;
-        if (placed[i] || a.e[i].ext->centred)
+        if (placed[i])
           continue;
         placed[i] = true;
+        for (int m = 0; m < 2; m++)
+        {
+          uint32_t node = m ? a.end[i] : a.start[i];
+          if (! listed[node])
+          {
+            listed[node] = true;
+            list[nlist++] = node;
+          }
+        }
+        if (a.e[i].ext->centred)
+          continue;
         a.tfrom[i] = arr_end_position(&a, i, a.start[i], &a.mfrom[i]);
         a.tto[i] = arr_end_position(&a, i, a.end[i], &a.mto[i]);
       }
     pfree(placed);
-    /* The nodes of one point, of the ends of stretches whose boxes meet
-     * (#arr_same_tangents, #arr_same_exact_ends), each listed once */
-    bool *listed = palloc0(sizeof(bool) * Max(a.nnodes, 1u));
-    uint32_t *list = palloc(sizeof(uint32_t) * Max(4 * npairs, 1u));
-    uint32_t nlist = 0;
-    for (uint32_t k = 0; k < npairs; k++)
-    {
-      const uint32_t ends[4] = {a.start[pairs[k].i], a.end[pairs[k].i],
-        a.start[pairs[k].j], a.end[pairs[k].j]};
-      for (int l = 0; l < 4; l++)
-        if (! listed[ends[l]])
-        {
-          listed[ends[l]] = true;
-          list[nlist++] = ends[l];
-        }
-    }
     pfree(listed);
     if (tangent)
       status = arr_same_tangents(&a, list, nlist);
@@ -9982,10 +9983,9 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
   uint32_t cmask = 1;
   while (cmask < 2 * n)
     cmask <<= 1;
-  int32_t *ctab = palloc(sizeof(int32_t) * cmask);
-  for (uint32_t h = 0; h < cmask; h++)
-    ctab[h] = -1;
   cmask -= 1;
+  /* Made at the first circle, which the bevel joins hold none of */
+  int32_t *ctab = NULL;
   ArrStretch *st = palloc(sizeof(ArrStretch) * Max(2 * n, 1u));
   int32_t *w = palloc(sizeof(int32_t) * Max(2 * n, 1u));
   uint32_t *src = palloc(sizeof(uint32_t) * Max(2 * n, 1u));
@@ -9993,16 +9993,11 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
    * the segment before or after it about a vertex where the boundary turns
    * right and the clockwise arc between them is dropped (#arr_offsets_trim):
    * the arc about a vertex follows the segment arriving there, and the one
-   * leaving it follows the arc, or starts the curve for its last arc */
-  ArrMeet *mfrom = palloc(sizeof(ArrMeet) * Max(n, 1u));
-  ArrMeet *mto = palloc(sizeof(ArrMeet) * Max(n, 1u));
+   * leaving it follows the arc, or starts the curve for its last arc. The
+   * segment each starts and ends at the crossing with, or NULL */
+  const Edge **xfrom = palloc0(sizeof(const Edge *) * Max(n, 1u));
+  const Edge **xto = palloc0(sizeof(const Edge *) * Max(n, 1u));
   bool *drop = palloc0(sizeof(bool) * Max(n, 1u));
-  for (uint32_t i = 0; i < n; i++)
-  {
-    const EdgeExt *x = e[i].ext;
-    mfrom[i] = (ArrMeet) {MEET_TANGENT, NULL, NULL, 0, 0.0, 0.0, x->from};
-    mto[i] = (ArrMeet) {MEET_TANGENT, NULL, NULL, 0, 0.0, 0.0, x->to};
-  }
   uint32_t cstart = 0;
   for (uint32_t i = 0; i < n; i++)
   {
@@ -10028,9 +10023,8 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
           arr_bevel_trim(p, q))
       {
         drop[i] = drop[k] = true;
-        ArrMeet x = {MEET_LINES, p, q, 0, 0.0, 0.0, NULL};
-        mto[i - 1] = x;
-        mfrom[j] = x;
+        xto[i - 1] = q;
+        xfrom[j] = p;
       }
       continue;
     }
@@ -10044,9 +10038,8 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
         s->radius != px->to->r2 || ! arr_offsets_trim(p, q))
       continue;
     drop[i] = true;
-    ArrMeet x = {MEET_LINES, p, q, 0, 0.0, 0.0, NULL};
-    mto[i - 1] = x;
-    mfrom[j] = x;
+    xto[i - 1] = q;
+    xfrom[j] = p;
   }
   uint32_t m = 0;
   ArrangeStatus status = ARR_ANSWERED;
@@ -10061,12 +10054,21 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
     {
       w[m] = 1;
       src[m] = i;
-      arr_stretch_set(&st[m++], s, &mfrom[i], &mto[i]);
+      ArrMeet from = xfrom[i] ?
+        (ArrMeet) {MEET_LINES, xfrom[i], s, 0, 0.0, 0.0, NULL} :
+        (ArrMeet) {MEET_TANGENT, NULL, NULL, 0, 0.0, 0.0, sx->from};
+      ArrMeet to = xto[i] ?
+        (ArrMeet) {MEET_LINES, s, xto[i], 0, 0.0, 0.0, NULL} :
+        (ArrMeet) {MEET_TANGENT, NULL, NULL, 0, 0.0, 0.0, sx->to};
+      arr_stretch_set(&st[m++], s, &from, &to);
       continue;
     }
-    if (drop[i])
-      continue;
     /* The circle of its centre and radius, made once */
+    if (! ctab)
+    {
+      ctab = palloc(sizeof(int32_t) * (cmask + 1));
+      memset(ctab, 0xff, sizeof(int32_t) * (cmask + 1));
+    }
     uint32_t h = (arr_hash(sx->cx, sx->cy) ^ arr_hash(sx->radius, 0.0)) &
       cmask;
     while (ctab[h] >= 0 && ! arr_same_circle(&circ[ctab[h]], s))
@@ -10172,8 +10174,10 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
       owner, NULL, NULL, cert, sense);
   }
   pfree(next); pfree(src);
-  pfree(w); pfree(ctab);
+  pfree(w);
+  if (ctab)
+    pfree(ctab);
   pfree(st); pfree(circ); pfree(circext);
-  pfree(mfrom); pfree(mto); pfree(drop);
+  pfree(xfrom); pfree(xto); pfree(drop);
   return status;
 }
