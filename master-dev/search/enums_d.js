@@ -7,5 +7,6 @@ var searchData=
   ['temporalfamily_4',['TemporalFamily',['../meos_2include_2temporal_2temporal_8h_ac8403a67349a4b7270327a29cf9c250b.html#ac8403a67349a4b7270327a29cf9c250b',1,'temporal.h']]],
   ['tempsubtype_5',['tempSubtype',['../meos_8h_aa2bf13c44256043c322e235fd55b00c6.html#aa2bf13c44256043c322e235fd55b00c6',1,'meos.h']]],
   ['tgeorel_6',['tgeoRel',['../tgeo__tempspatialrels_8h_ae564c8043364c7b9f74efc1f7a13468e.html#ae564c8043364c7b9f74efc1f7a13468e',1,'tgeo_tempspatialrels.h']]],
-  ['trgeobodies_7',['TrgeoBodies',['../trgeo__utils_8h_a689c5e96a82ebf9ad8bef93042db15d2.html#a689c5e96a82ebf9ad8bef93042db15d2',1,'trgeo_utils.h']]]
+  ['timeside_7',['TimeSide',['../tgeo__distance_8h_acd38e4908027ec064b936b0620a92c25.html#acd38e4908027ec064b936b0620a92c25',1,'tgeo_distance.h']]],
+  ['trgeobodies_8',['TrgeoBodies',['../trgeo__utils_8h_a689c5e96a82ebf9ad8bef93042db15d2.html#a689c5e96a82ebf9ad8bef93042db15d2',1,'trgeo_utils.h']]]
 ];
