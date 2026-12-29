@@ -194,6 +194,8 @@ extern bool tsequence_norm_test(Datum value1, Datum value2, Datum value3,
   TimestampTz t3);
 extern TSequence *tsequence_drop_junctions(const TSequence *seq,
   const TimestampTz *junctions, int njunctions);
+extern bool tinstant_same_sequence(const TInstant *inst1,
+  const TInstant *inst2);
 extern bool tsequence_join_test(const TSequence *seq1, const TSequence *seq2,
   bool *removelast, bool *removefirst);
 extern TSequence *tsequence_join(const TSequence *seq1, const TSequence *seq2,

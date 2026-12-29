@@ -1138,7 +1138,7 @@ tsequence_drop_junctions(const TSequence *seq, const TimestampTz *junctions,
  * (#ensure_same_rid_tnpointinst)
  * @param[in] inst1,inst2 Temporal instants
  */
-static bool
+bool
 tinstant_same_sequence(const TInstant *inst1 UNUSED,
   const TInstant *inst2 UNUSED)
 {
