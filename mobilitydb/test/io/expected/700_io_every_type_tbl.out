@@ -24530,6 +24530,18 @@ SELECT asText(minDistSimplify(tpose '{[Pose(Point(0 0), 0.1)@2001-01-01, Pose(Po
  {[Pose(POINT(0 0),0.1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(4 0),0.3)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(9 0),0.4)@Fri Jan 05 00:00:00 2001 PST, Pose(POINT(20 0),0.5)@Sat Jan 06 00:00:00 2001 PST]}
 (1 row)
 
+SELECT asText(minTimeDeltaSimplify(tpose '[GeodPose(Point(1 1),0.1)@2001-01-01, GeodPose(Point(2 2),0.2)@2001-01-02, GeodPose(Point(3 1),0.3)@2001-01-03, GeodPose(Point(4 4),0.4)@2001-01-04]', interval '2 days'));
+                                                     astext                                                     
+----------------------------------------------------------------------------------------------------------------
+ [GeodPose(POINT(1 1),0.1)@Mon Jan 01 00:00:00 2001 PST, GeodPose(POINT(4 4),0.4)@Thu Jan 04 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(minTimeDeltaSimplify(tpose '[Pose(Point(1 1),0.1)@2001-01-01, Pose(Point(1 1),0.3)@2001-01-02, Pose(Point(1 1),0.9)@2001-01-04, Pose(Point(1 1),0.2)@2001-01-07]', interval '2 days'));
+                                                                          astext                                                                           
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ [Pose(POINT(1 1),0.1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(1 1),0.9)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(1 1),0.2)@Sun Jan 07 00:00:00 2001 PST]
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Extracted from posechain/sql/550_posechain.sql
 -------------------------------------------------------------------------------
