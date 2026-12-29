@@ -10,7 +10,8 @@
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
-minDistSimplify({tfloat,tgeo},mindist float) → {tfloat,tgeo}
+minDistSimplify({tfloat,tgeompoint,tgeometry},mindist float) →
+  {tfloat,tgeompoint,tgeometry}
 minTimeDeltaSimplify({tfloat,tgeo},mint interval) → {tfloat,tgeo}
 </pre>
 				<p>En el caso de puntos temporales la distancia se especifica en las unidades del sistema de coordenadas. Las distancias se comparan exactamente. Para un punto temporal geográfico <code class="varname">minDistSimplify</code> genera un error, ya que la distancia sobre el esferoide no tiene una respuesta exacta: el punto se transforma a un sistema de coordenadas plano antes de simplificarlo. Observe que la simplificación se aplica sólo a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del punto temporal dado.</p>
