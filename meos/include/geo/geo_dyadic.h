@@ -1256,6 +1256,62 @@ two_sum(double a, double b, double *x, double *y)
   *y = (a - av) + (b - bv);
 }
 
+/** Relative slack of the bound of #sum_point_orient_filter, above the relative
+ * error of the few roundings that form it, about 2^-50 */
+#define SUM_FILTER_SLACK 0x1p-40
+/** Absolute margin of the bound of #sum_point_orient_filter, above the error a
+ * gradual underflow adds to it */
+#define SUM_FILTER_TINY 0x1p-1000
+
+/**
+ * @brief A point of the plane held by rounded coordinates and their errors:
+ * each coordinate is the exact sum of the two doubles (#two_sum), or lies no
+ * further than the error from the rounded one, as the middle of an interval
+ * holds it
+ */
+typedef struct
+{
+  double x, y;               /**< Rounded coordinates */
+  double ex, ey;             /**< Errors of the rounding */
+} SumPoint;
+
+/**
+ * @brief Return the sign of the cross product `(b - a) x (c - a)` where
+ * doubles tell it, 0 where they do not
+ * @details The cross product is read in doubles on the rounded coordinates
+ * and answered where its magnitude exceeds a bound on its error.
+ * With `u = 2^-53`, rounding to the nearest:
+ * - A difference `d` of two rounded coordinates is within `2u |d|` of their
+ *   exact difference, so within `e_d = 2u |d| + |e1| + |e2|` of the
+ *   difference of the exact coordinates, `e1` and `e2` their errors.
+ * - A product `d d'` is then within `|d| e_d' + |d'| e_d + e_d e_d'` of the
+ *   exact one, and its rounding within `2u` of its magnitude.
+ * - The difference of the two products rounds within `2u` of its magnitude.
+ * The bound, the sum of these, is widened by #SUM_FILTER_SLACK and
+ * #SUM_FILTER_TINY for the roundings that form it and for underflow. A
+ * coordinate or an error that is not finite, and a product that overflows,
+ * make the bound infinite or undefined, which tells nothing
+ */
+static inline int
+sum_point_orient_filter(const SumPoint *a, const SumPoint *b,
+  const SumPoint *c)
+{
+  const double u2 = 0x1p-52;
+  double ux = b->x - a->x, uy = b->y - a->y;
+  double vx = c->x - a->x, vy = c->y - a->y;
+  double eux = u2 * fabs(ux) + fabs(a->ex) + fabs(b->ex);
+  double euy = u2 * fabs(uy) + fabs(a->ey) + fabs(b->ey);
+  double evx = u2 * fabs(vx) + fabs(a->ex) + fabs(c->ex);
+  double evy = u2 * fabs(vy) + fabs(a->ey) + fabs(c->ey);
+  double l = ux * vy, r = uy * vx, o = l - r;
+  double bound = fabs(ux) * evy + fabs(vy) * eux + eux * evy +
+    fabs(uy) * evx + fabs(vx) * euy + euy * evx +
+    u2 * (fabs(l) + fabs(r) + fabs(o));
+  if (fabs(o) > bound * (1.0 + SUM_FILTER_SLACK) + SUM_FILTER_TINY)
+    return (o > 0.0) ? 1 : -1;
+  return 0;
+}
+
 /**
  * @brief Return the rounded sum of the squares of values each held as `d + e`,
  * its rounded value and the error of that rounding, and set the terms that

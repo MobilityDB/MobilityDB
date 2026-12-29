@@ -283,13 +283,6 @@ typedef struct
                                       to (ex,ey), a point no double holds;
                                       false where that end is the point its
                                       coordinates hold */
-  double crosser[2][4];          /**< The input segment crossing a segment
-                                      @p cut at an end @p crossed, as x1, y1,
-                                      x2, y2 */
-  EdgeCut met[2];                /**< What fixes the start and the end of a
-                                      piece of an edge of a union that an arc
-                                      cuts, or that is one of an arc
-                                      (#relate_union_end_cut) */
   bool second;                   /**< The piece of an arc of a whole circle is
                                       one of its second half, from (ex,ey) to
                                       (sx,sy) */
@@ -297,6 +290,15 @@ typedef struct
                                       (#arc_hull_box), set where the arc is
                                       built from its input points
                                       (#emit_arc_edge) */
+  /* The members from here on hold what another one states they hold, and an
+   * edge is given a record without them set (#edge_ext_attach) */
+  double crosser[2][4];          /**< The input segment crossing a segment
+                                      @p cut at an end @p crossed, as x1, y1,
+                                      x2, y2 */
+  EdgeCut met[2];                /**< What fixes the start and the end of a
+                                      piece of an edge of a union that an arc
+                                      cuts, or that is one of an arc
+                                      (#relate_union_end_cut) */
   double hull[4];                /**< Where @p hulled, a box holding every
                                       point of the arc, its bounds rounded
                                       outwards: xmin, ymin, xmax, ymax */
@@ -1435,18 +1437,21 @@ extern void edge_array_reserve(MeosArray *edges, size_t n);
 
 /**
  * @brief Give an edge the record of the fields a plain segment does not hold
- * in @p store, every one of them zero
+ * in @p store, every one of them zero but those that hold what another one
+ * states: @p crosser where @p crossed is set, @p met beyond its kind, and
+ * @p hull where @p hulled is set
  */
 static inline void
 edge_ext_attach(Edge *e, EdgeExt *store)
 {
-  *store = (EdgeExt) {0};
+  memset(store, 0, offsetof(EdgeExt, crosser));
+  store->met[0].kind = store->met[1].kind = EDGE_CUT_ROUNDED;
   e->ext = store;
 }
 
 /**
  * @brief Give an edge a record of the fields a plain segment does not hold,
- * every one of them zero, and return it
+ * set as #edge_ext_attach sets them, and return it
  * @param[in,out] e Edge
  * @param[out] store Record of a block the caller keeps until the edges are
  * released, or NULL for a record the edge owns @nullable

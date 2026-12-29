@@ -4132,23 +4132,6 @@ convex_motion_nad_exact(const double *b, int nb, const double *p0,
 /** Greatest magnitude of a coordinate #convex_motion_meet_exact reads in
  * doubles, so that no sum or product of its filter overflows */
 #define SUM_FILTER_MAXMAG 0x1p500
-/** Relative slack of the bound of #sum_point_orient, above the relative error
- * of the few roundings that form it, about 2^-50 */
-#define SUM_FILTER_SLACK 0x1p-40
-/** Absolute margin of the bound of #sum_point_orient, above the error a
- * gradual underflow adds to it */
-#define SUM_FILTER_TINY 0x1p-1000
-
-/**
- * @brief A point of the plane whose coordinates are each the exact sum of two
- * doubles, the rounded value and its error, see #two_sum
- */
-typedef struct
-{
-  double x, y;               /**< Rounded coordinates */
-  double ex, ey;             /**< Errors of the rounding */
-} SumPoint;
-
 /**
  * @brief Set @p p to the point (@p ax, @p ay) plus @p sign times the point
  * (@p bx, @p by), exactly
@@ -4173,35 +4156,16 @@ sum_point_wide(DyadicWideArena *ar, const SumPoint *p, WidePoint *w)
 
 /**
  * @brief Return the sign of the cross product `(b - a) x (c - a)`, exactly
- * @details The cross product is read in doubles on the rounded coordinates
- * and answered where its magnitude exceeds a bound on its error, else by
- * #wide_point_orient.  With `u = 2^-53`, rounding to the nearest:
- * - A difference `d` of two rounded coordinates is within `2u |d|` of their
- *   exact difference, so within `e_d = 2u |d| + |e1| + |e2|` of the
- *   difference of the exact coordinates, `e1` and `e2` their errors.
- * - A product `d d'` is then within `|d| e_d' + |d'| e_d + e_d e_d'` of the
- *   exact one, and its rounding within `2u` of its magnitude.
- * - The difference of the two products rounds within `2u` of its magnitude.
- * The bound, the sum of these, is widened by #SUM_FILTER_SLACK and
- * #SUM_FILTER_TINY for the roundings that form it and for underflow.
+ * @details Read in doubles by #sum_point_orient_filter, else by
+ * #wide_point_orient
  * @pre The coordinates are of magnitude at most #SUM_FILTER_MAXMAG
  */
 static int
 sum_point_orient(const SumPoint *a, const SumPoint *b, const SumPoint *c)
 {
-  const double u2 = 0x1p-52;
-  double ux = b->x - a->x, uy = b->y - a->y;
-  double vx = c->x - a->x, vy = c->y - a->y;
-  double eux = u2 * fabs(ux) + fabs(a->ex) + fabs(b->ex);
-  double euy = u2 * fabs(uy) + fabs(a->ey) + fabs(b->ey);
-  double evx = u2 * fabs(vx) + fabs(a->ex) + fabs(c->ex);
-  double evy = u2 * fabs(vy) + fabs(a->ey) + fabs(c->ey);
-  double l = ux * vy, r = uy * vx, o = l - r;
-  double bound = fabs(ux) * evy + fabs(vy) * eux + eux * evy +
-    fabs(uy) * evx + fabs(vx) * euy + euy * evx +
-    u2 * (fabs(l) + fabs(r) + fabs(o));
-  if (fabs(o) > bound * (1.0 + SUM_FILTER_SLACK) + SUM_FILTER_TINY)
-    return (o > 0.0) ? 1 : -1;
+  int sign = sum_point_orient_filter(a, b, c);
+  if (sign != 0)
+    return sign;
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   WidePoint wa, wb, wc;
