@@ -1560,6 +1560,7 @@ tfunc_tlinearseq_base_discfn(const TSequence *seq, Datum value,
   {
     instants[0] = tinstant_make_free(startresult, lfinfo->restype, start->t);
     result[0] = lifting_tinstant_to_tsequence_free(instants[0], STEP);
+    pfree(instants);
     return 1;
   }
 
@@ -2516,7 +2517,7 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
       tpvalue2 = tsegment_value_at_timestamptz(startvalue2, endvalue2,
         start1->temptype, start1->t, end1->t, tpt1);
       tpresult = tfunc_base_base(tpvalue1, tpvalue2, lfinfo);
-      // DATUM_FREE(tpvalue1, basetype);  DATUM_FREE(tpvalue1, basetype); 
+      DATUM_FREE(tpvalue1, basetype); DATUM_FREE(tpvalue2, basetype);
       lower_eq = datum_eq(startresult, tpresult, resbasetype);
       if (lower_eq)
       {
