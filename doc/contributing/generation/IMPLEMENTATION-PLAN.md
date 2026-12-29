@@ -261,7 +261,7 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 | SF3 | A call that leaves a geometry or a geography argument to its SQL default, the space origin 'Point(0 0 0)' of the boxes, splits and tiles, answers in Spark and Flink: 78 overloads over 8 functions | Merged: JMEOS #307 (`ad287fa2a3`) |
 | SF4 | An array element MEOS writes as the value standing for NULL (`arrayShape.nullElement`, MEOS-API #358) answers NULL in Spark and Flink: the noise point of `clusterDBSCAN`, read as -1 without it | Merged: JMEOS #309 (`5b5315507`) |
 | SP1 | MobilitySpark runs `codegen_jvm.py` with `--gaps`, as JMEOS's CI does | MERGED as MobilitySpark #108 (`07d3833f4c`): the pom passes `--gaps tools/sql-surface-gaps.txt`, the ledger CI copies from JMEOS, so a function the SQL surface drops unlisted fails the build |
-| FL1 | The benchmark module of MobilityFlink calls the generated `flink-sql` surface: the 1943 lines of hand UDFs and types and the 1387 duplicated lines leave | open |
+| FL1 | The benchmark module of MobilityFlink calls the generated `flink-sql` surface: the 1943 lines of hand UDFs and types and the 1387 duplicated lines leave | MobilityFlink #126 (`6916f85b16`) |
 | KA1 | MobilityKafka's second, hand-written `MeosOpsRuntime` leaves for the generated one; `GENERATION.md` names the hand classes there are | MERGED as MobilityKafka #45 (`6cfd5f466`, `GENERATION.md` names the hand classes) and #46 (`362a1c754`: the wirings operators and the demo topology read `MEOS_AVAILABLE` from the generated `org.mobilitydb.meos.MeosOpsRuntime`, the hand-written class of that name removed) |
 
 ## Part IV — Python: PyMEOS-CFFI, PyMEOS, MobilityAPI-Python
