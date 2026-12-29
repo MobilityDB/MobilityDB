@@ -2102,4 +2102,24 @@ WHERE pg_temp.span_rows(q, false) >= 20
 ORDER BY o.op, w.c;
 DROP TABLE tbl_span_lengths;
 
+-- The estimate of <@ counts the bin of the lower bounds that holds the upper
+-- bound of the constant, and the last bin when the constant ends after every
+-- lower bound. A statistics target of 10 makes a bin five weeks wide.
+CREATE TEMP TABLE tbl_span_bins AS
+SELECT span(t, t + interval '1 hour' * (1 + (g * 7919) % 72)) AS s
+FROM (SELECT g, timestamptz '2001-01-01' + interval '1 hour' * ((g * 3571) % 8760)
+  AS t FROM generate_series(1, 3000) g) x;
+ALTER TABLE tbl_span_bins ALTER COLUMN s SET STATISTICS 10;
+ANALYZE tbl_span_bins;
+SELECT w.c,
+  pg_temp.span_rows(q, true) BETWEEN 0.5 * pg_temp.span_rows(q, false)
+    AND 2 * pg_temp.span_rows(q, false) AS within_a_factor_of_two
+FROM (VALUES (tstzspan '[2001-06-01, 2001-06-08]'),
+    (tstzspan '[2001-06-01, 2001-07-01]'), (tstzspan '[2001-04-01, 2001-07-01]'),
+    (tstzspan '[2001-12-01, 2002-03-01]'), (tstzspan '[2001-01-01, 2002-03-01]')) w(c),
+  LATERAL (SELECT format('SELECT * FROM tbl_span_bins WHERE s <@ %L::tstzspan',
+    w.c) AS q) f
+ORDER BY w.c;
+DROP TABLE tbl_span_bins;
+
 -------------------------------------------------------------------------------

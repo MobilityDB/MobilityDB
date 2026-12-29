@@ -1849,6 +1849,25 @@ intersection_value_span(Datum value, const Span *s)
 }
 
 /**
+ * @brief Clip the spans of an array from a position on to a span, those that
+ * leave nothing taken away (#inter_span_span), and return the number of spans
+ * left in the array
+ * @param[in,out] spans Array of spans
+ * @param[in] from,count First position clipped, and number of spans
+ * @param[in] s Span
+ */
+int
+spanarr_clip(Span *spans, int from, int count, const Span *s)
+{
+  assert(spans); assert(s);
+  int result = from;
+  for (int i = from; i < count; i++)
+    if (inter_span_span(&spans[i], s, &spans[result]))
+      result++;
+  return result;
+}
+
+/**
  * @ingroup meos_internal_setspan_set
  * @brief Return in the last argument the intersection of two spans
  * @param[in] s1,s2 Spans

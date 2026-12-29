@@ -2528,6 +2528,7 @@ tdiscseq_time_split(const TSequence *seq, TimestampTz start, int64 tunits,
  * @param[in] count Number of bins
  * @param[out] result Output array of fragments of the temporal value
  * @param[out] times Output array of bin lower bounds
+ * @return Number of fragments, 0 when the sequence is past the last bin
  * @note This function is called for each sequence of a temporal sequence set
  */
 static int
@@ -2552,6 +2553,10 @@ tcontseq_time_split_iter(const TSequence *seq, const Temporal *orig,
     lower = upper;
     upper += tunits;
   }
+  /* A sequence past the last bin is the upper border of a sequence set, which
+   * the grid does not contain */
+  if (lower >= end)
+    return 0;
 
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count * count);
   TInstant **tofree = palloc(sizeof(TInstant *) * seq->count * count);
@@ -2723,6 +2728,9 @@ tsequenceset_time_split(const TSequenceSet *ss, const Temporal *orig,
     /* Number of time bins of the current sequence */
     int l = tcontseq_time_split_iter(seq, orig, lower, end, tunits, count,
       sequences, &times[nbucks]);
+    /* The sequence is the upper border, which the grid does not contain */
+    if (l == 0)
+      break;
     /* If the current sequence has produced more than two time bins */
     if (l > 1)
     {

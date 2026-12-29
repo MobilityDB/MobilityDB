@@ -592,6 +592,27 @@ int main(void)
   int64 *bbins;
   TimestampTz *tbins;
   int nsplit;
+  /* The time splits of a sequence set whose last sequence is the instant at
+   * the upper border, on the bound of a bin */
+  Temporal *tfborder = tfloat_in("{[1@2001-01-01, 2@2001-01-02], "
+    "[3@2001-01-08]}");
+  Temporal **tfrags = temporal_time_split(tfborder, week, torig, false, &tbins,
+    &nsplit);
+  check("temporal_time_split, instant at the border left out of the grid",
+    tfrags && nsplit == 1 && tbins[0] == torig &&
+    temporal_num_instants(tfrags[0]) == 2);
+  free_frags(tfrags, nsplit, tbins);
+  tfrags = temporal_time_split(tfborder, week, torig, true, &tbins, &nsplit);
+  check("temporal_time_split, instant at the border in the grid",
+    tfrags && nsplit == 2 && temporal_num_instants(tfrags[1]) == 1);
+  free_frags(tfrags, nsplit, tbins);
+  tfrags = tfloat_value_time_split(tfborder, 5.0, week, 0.0, torig, false,
+    &fbins, &tbins, &nsplit);
+  check("tfloat_value_time_split, instant at the border left out of the grid",
+    tfrags && nsplit == 1);
+  meos_free(fbins);
+  free_frags(tfrags, nsplit, tbins);
+  meos_free(tfborder);
   Temporal **frags = tfloat_value_split(tfseq, 2.0, 0.0, true, &fbins, &nsplit);
   check("tfloat_value_split, linear sequence over 3 bins",
     frags && nsplit == 3);

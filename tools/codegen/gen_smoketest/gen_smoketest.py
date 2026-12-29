@@ -2146,7 +2146,7 @@ TGEOMETRY_CONFIG = dict(
     int64 *mvt_times = NULL;
     int mvt_count = 0;
     GSERIALIZED *mvt_geom = tpoint_as_mvtgeom(tpoint1, stbox1, 4096, 256,
-      true, &mvt_times, &mvt_count);
+      true, true, &mvt_times, &mvt_count);
     printf("tpoint_as_mvtgeom: %d n=%d\\n", (int) (mvt_geom != NULL), mvt_count);
     if (mvt_geom) free(mvt_geom);
     if (mvt_times) free(mvt_times);
