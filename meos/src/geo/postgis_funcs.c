@@ -13684,6 +13684,24 @@ geo_from_geojson(const char *geojson)
 }
 
 /**
+ * @brief Return the text liblwgeom answers as a string, and free the text
+ * @details The data of a length-prefixed `lwvarlena_t` is not null-terminated,
+ * so exactly its length is copied, which reads nothing past its end
+ * @param[in] txt Text, which the function frees
+ * @param[out] size_out Size of the result, the terminating null character
+ * included
+ */
+static char *
+lwvarlena_to_cstring(lwvarlena_t *txt, size_t *size_out)
+{
+  size_t len = LWSIZE_GET(txt->size) - LWVARHDRSZ;
+  char *result = pnstrdup(VARDATA(txt), len);
+  *size_out = len + 1;
+  pfree(txt);
+  return result;
+}
+
+/**
  * @ingroup meos_geo_base_inout
  * @brief Return the GeoJSON representation of a geometry/geography
  * @details The option is the sum of 1 for the bounding box, 2 for the short
@@ -13741,14 +13759,47 @@ geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd,
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   if (! geom)
     return NULL;
-  lwvarlena_t *txt = lwgeom_to_geojson(geom, srs, maxdd, output_bbox);
-  /* The result of lwgeom_to_geojson is a length-prefixed lwvarlena_t whose data
-   * is not null-terminated; copy exactly its length so the string does not read
-   * past the end into adjacent memory */
-  size_t len = LWSIZE_GET(txt->size) - LWVARHDRSZ;
-  char *result = pnstrdup(VARDATA(txt), len);
-  *size_out = len + 1;
-  lwgeom_free(geom); pfree(txt);
+  char *result = lwvarlena_to_cstring(
+    lwgeom_to_geojson(geom, srs, maxdd, output_bbox), size_out);
+  lwgeom_free(geom);
+  return result;
+}
+
+/**
+ * @ingroup meos_geo_base_inout
+ * @brief Return the Scalable Vector Graphics (SVG) path data of a
+ * geometry/geography
+ * @details The y axis of SVG goes down, so each y coordinate is written with
+ * its sign changed. A line or an area is the data of the attribute `d` of a
+ * `path` element. A point is the attributes `cx` and `cy` of a `circle`
+ * element or, where the coordinates are relative, the attributes `x` and `y`
+ * of a `text` or `use` element. The points of a multipoint are separated by
+ * commas and the elements of a collection by semicolons. An empty geometry is
+ * the empty string
+ * @param[in] gs Geometry/geography
+ * @param[in] relative True to write each vertex of a path relative to the
+ * previous one, false to write its coordinates
+ * @param[in] maxdd Maximum number of decimal digits
+ * @param[out] size_out Size of the result, the terminating null character
+ * included
+ * @errval NULL
+ * @note PostGIS function: @p LWGEOM_asSVG(PG_FUNCTION_ARGS)
+ */
+char *
+geo_as_svg(const GSERIALIZED *gs, bool relative, int maxdd, size_t *size_out)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(size_out, NULL);
+  VALIDATE_NOT_NULL(gs, NULL);
+  if (! ensure_not_negative(maxdd))
+    return NULL;
+
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
+  char *result = lwvarlena_to_cstring(
+    lwgeom_to_svg(geom, maxdd, relative ? 1 : 0), size_out);
+  lwgeom_free(geom);
   return result;
 }
 
