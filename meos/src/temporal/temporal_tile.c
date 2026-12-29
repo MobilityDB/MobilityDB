@@ -453,6 +453,12 @@ time_grid_bin(const TimeGrid *grid, TimestampTz t, TimestampTz *lower,
       meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE, "timestamp out of range");
       return false;
     }
+    /* The last bin can end past the timestamps, as in #bin_end_in_range */
+    if (! IS_VALID_TIMESTAMP(*upper))
+    {
+      meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE, "timestamp out of range");
+      return false;
+    }
     return true;
   }
   int64 count;
