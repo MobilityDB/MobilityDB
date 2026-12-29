@@ -594,12 +594,17 @@ geo_sel(VariableStatData *vardata, const STBox *box, MeosOper oper)
   /* Determine the cells to traverse */
   memset(&search_ibox, 0, sizeof(ND_IBOX));
   if (bboxop)
+  {
     /* Traverse only the cells that overlap the box */
     for (d = 0; d < ndims; d++)
     {
       search_ibox.min[d] = nd_ibox.min[d];
       search_ibox.max[d] = nd_ibox.max[d];
     }
+    /* and all the cells of a dimension the box does not have */
+    for (d = ndims; d < nd_stats->ndims; d++)
+      search_ibox.max[d] = (int) (nd_stats->size[d] - 1);
+  }
   else
   {
     /* Initialize to traverse all the cells */
@@ -639,7 +644,7 @@ geo_sel(VariableStatData *vardata, const STBox *box, MeosOper oper)
 
   /* Initialize the counter */
   memset(at, 0, sizeof(int) * ND_DIMS);
-  for (d = 0; d < ndims; d++)
+  for (d = 0; d < nd_stats->ndims; d++)
     at[d] = search_ibox.min[d];
 
   /* Move through all the overlap values and sum them */
@@ -665,7 +670,7 @@ geo_sel(VariableStatData *vardata, const STBox *box, MeosOper oper)
     /* Add the pro-rated count for this cell to the overall total */
     total_count += (double) cell_count * ratio;
   }
-  while (nd_increment(&search_ibox, (int) ndims, at));
+  while (nd_increment(&search_ibox, (int) nd_stats->ndims, at));
 
   /* Scale by the number of features in our histogram to get the proportion */
   selec = total_count / nd_stats->histogram_features;
