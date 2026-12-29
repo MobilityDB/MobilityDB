@@ -2806,6 +2806,9 @@ tpointseqset_to_geomeas_segm(const TSequenceSet *ss, const TSequenceSet *meas)
  * the float values. Otherwise, the M coordinates encode the time information
  * of the temporal point in Unix time, that is, the number of seconds since
  * '1970-01-01'
+ * @note A float with step interpolation over a point with linear
+ * interpolation holds its value while the point moves: the result starts a
+ * new component where the float changes
  * @param[in] tpoint Temporal point
  * @param[in] meas Temporal float, NULL for none
  * @param[in] segmentize When true, in the general case the resulting geometry
@@ -2823,10 +2826,8 @@ tpoint_tfloat_to_geomeas_intl(const Temporal *tpoint, const Temporal *meas,
   Temporal *sync1, *sync2;
   if (meas)
   {
-    /* Return false if the temporal values do not intersect in time
-     * The operation is synchronization without adding crossings */
-    if (! intersection_temporal_temporal(tpoint, meas, SYNCHRONIZE_NOCROSS,
-        &sync1, &sync2))
+    /* Return false if the temporal values do not intersect in time */
+    if (! synchronize_tpoint_tfloat(tpoint, meas, &sync1, &sync2))
       return false;
   }
   else

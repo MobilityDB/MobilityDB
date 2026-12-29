@@ -12,9 +12,9 @@
 
 | | |
 |---|---|
-| Version | v1.0.0 |
-| Scope | The interpolation of a temporal pose and of a temporal circular buffer built from a temporal point and a temporal float |
-| Reference | `meos/src/pose/tpose.c` (`tpose_make`), `meos/src/cbuffer/tcbuffer.c` (`tcbuffer_make`) |
+| Version | v1.1.0 |
+| Scope | The interpolation of a temporal pose, of a temporal circular buffer and of a geometry with measures, each built from a temporal point and a temporal float |
+| Reference | `meos/src/pose/tpose.c` (`tpose_make`), `meos/src/cbuffer/tcbuffer.c` (`tcbuffer_make`), `meos/src/geo/tpoint_spatialfuncs.c` (`tpoint_tfloat_to_geomeas`) |
 
 ## 1. Scope and intent
 
@@ -28,8 +28,9 @@ the combination of the two answers between the instants. It is prescriptive.
 ## 2. Notation
 
 *Point* and *float* are the operands: the float is the rotation of a
-temporal pose or the radius of a temporal circular buffer. *Linear* and
-*step* are the interpolations of an operand between two instants.
+temporal pose, the radius of a temporal circular buffer or the M coordinate
+of a geometry with measures. *Linear* and *step* are the interpolations of
+an operand between two instants.
 
 ## 3. The rule
 
@@ -55,6 +56,17 @@ linear interpolation `tpose(point, float)` and
 `tpose(point, setInterp(float, 'linear'))` are the same value. The function
 `synchronize_tpoint_tfloat` holds the rule for every constructor that
 combines a point and a float.
+
+The geometry with measures (SQL `geoMeasure`) states the synchronized pair of
+a point with linear interpolation. In the second row it has a component for
+each sequence of the result: a line where the point moves, and a point where
+it stands still or where the sequence has one instant. The two components
+that meet where the float changes give the position there both values. With
+`segmentize` each segment of a sequence is a line of its own. The measure
+along a line is then a value of the float at each position, as for the speed
+of a trip, which is one value for each of its segments. The third and fourth
+rows do not apply to this geometry, since no type of geometry states that a
+point holds its position between two instants.
 
 ## 4. Rejected alternatives
 

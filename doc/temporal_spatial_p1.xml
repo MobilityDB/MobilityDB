@@ -1403,7 +1403,7 @@ SELECT asText(makeSimple(tgeompoint '{[Point(0 0 0)@2001-01-01, Point(1 1 1)@200
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 geoMeasure(tpoint,tfloat,segmentize boolean=false) → geo
 </programlisting>
-				<para>The last argument <varname>segmentize</varname> states whether the resulting value is a either <varname>Linestring M</varname> or a <varname>MultiLinestring M</varname> where each component is a segment of two points.</para>
+				<para>The last argument <varname>segmentize</varname> states whether the resulting value is a either <varname>Linestring M</varname> or a <varname>MultiLinestring M</varname> where each component is a segment of two points. A temporal float with step interpolation keeps its value while the point moves, so the result starts a new component where the float changes. Without <varname>segmentize</varname>, a component where the point stands still is a point</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT ST_AsText(geoMeasure(tgeompoint '{Point(1 1 1)@2001-01-01,
   Point(2 2 2)@2001-01-02}', '{5@2001-01-01, 5@2001-01-02}'));
@@ -1414,7 +1414,10 @@ SELECT ST_AsText(geoMeasure(tgeogpoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001
 -- GEOMETRYCOLLECTION M (POINT M (1 1 7),LINESTRING M (1 1 5,2 2 5))
 SELECT ST_AsText(geoMeasure(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(1 1)@2001-01-03]', '[5@2001-01-01, 7@2001-01-02, 5@2001-01-03]', true));
--- MULTILINESTRING M ((1 1 5,2 2 5),(2 2 7,1 1 7))
+-- MULTILINESTRING M ((1 1 5,2 2 7),(2 2 7,1 1 5))
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
+-- MULTILINESTRING M ((0 0 1,2 2 1),(2 2 2,4 4 2))
 </programlisting>
 				<para>A typical visualization for mobility data is to show on a map the trajectory of the moving object using different colors according to the speed. <xref linkend="figspeed"/> shows the result of the query below using a color ramp in QGIS.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
