@@ -675,11 +675,11 @@ int main(void)
       "(1 1,3 1,3 3,1 3,1 1));[Pose(Point(0 0),0)@2001-01-01, "
       "Pose(Point(10 0),0)@2001-01-02]";
     Temporal *lin = trgeometry_in(holed), *step = trgeometry_in(holed_step);
-    GSERIALIZED *small = geom_in("Polygon((2 2,2.5 2,2.5 2.5,2 2.5,2 2))", -1);
+    GSERIALIZED *inner = geom_in("Polygon((2 2,2.5 2,2.5 2.5,2 2.5,2 2))", -1);
     GSERIALIZED *hole = geom_in("Point(2 2)", -1);
     GSERIALIZED *past = geom_in("Point(15 2)", -1);
     meos_errno_reset();
-    Temporal *at = trgeometry_at_geom(lin, small);
+    Temporal *at = trgeometry_at_geom(lin, inner);
     bool read = at && meos_errno() == 0 &&
       temporal_start_timestamptz(at) ==
         timestamptz_in("2001-01-01 02:24:00", -1) &&
@@ -696,7 +696,7 @@ int main(void)
         "exterior ring alone, or its united traversed area is not its sweep\n");
       result = 1;
     }
-    meos_free(lin); meos_free(step); meos_free(small); meos_free(hole); meos_free(past); meos_free(at);
+    meos_free(lin); meos_free(step); meos_free(inner); meos_free(hole); meos_free(past); meos_free(at);
     meos_free(area); meos_free(area_step);
     meos_errno_reset();
   }

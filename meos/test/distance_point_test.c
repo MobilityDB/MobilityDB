@@ -489,16 +489,16 @@ int main(void)
    * infinity, and the second is not zero, where a squared form answers that
    * the points coincide. The constants are 1.414213562373095e+200 and
    * 1.414213562373095e-200 */
-  const double far = 0x1.d8f9811335b57p+664;
-  const double near = 0x1.151f68876f410p-664;
-  assert(isfinite(far) && far > 1.0e200);
-  assert(near > 0.0 && near < 1.0e-199);
+  const double longest = 0x1.d8f9811335b57p+664;
+  const double shortest = 0x1.151f68876f410p-664;
+  assert(isfinite(longest) && longest > 1.0e200);
+  assert(shortest > 0.0 && shortest < 1.0e-199);
   /* the squared form really does lose both */
   assert(! isfinite(sqrt(1e200 * 1e200 + 1e200 * 1e200)));
   assert(sqrt(1e-200 * 1e-200 + 1e-200 * 1e-200) == 0.0);
 
-  every_entry(0, 0, 1e200, 1e200, far);
-  every_entry(0, 0, 1e-200, 1e-200, near);
+  every_entry(0, 0, 1e200, 1e200, longest);
+  every_entry(0, 0, 1e-200, 1e-200, shortest);
   /* and with one coordinate alone, where the square overflows just as surely */
   every_entry(0, 0, 1e200, 0, 1e200);
   every_entry(0, 0, 1e-200, 0, 1e-200);
