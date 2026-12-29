@@ -3296,9 +3296,9 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
@@ -3320,9 +3320,9 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03],[Point(3 3 3)@2001-01-04, Point(3 3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
@@ -3348,6 +3348,15 @@ FROM (VALUES (true), (false)) AS m(bitmatrix),
     '[Point(-135 10)@2001-01-01, Point(-45 -10)@2001-01-03]',
     90.0, bitmatrix := m.bitmatrix) s
 GROUP BY bitmatrix ORDER BY bitmatrix;
+SET timezone = 'UTC';
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, '1 month', zone := 'Europe/Brussels');
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, 5, '1 month', zone := 'Europe/Brussels');
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1 1)@2026-01-15, Point(1 1 1)@2026-02-15]', 5, 5, 5, '1 month', zone := 'Europe/Brussels');
+RESET timezone;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/064_tgeo_distance.sql
 -------------------------------------------------------------------------------

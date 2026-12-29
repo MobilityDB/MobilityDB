@@ -65,7 +65,7 @@
 /** Largest size of a tile, or extent of a query, in the space dimensions */
 #define MEST_SIZE_MAX         1.0e9
 /** Origin of the time bins of a tile, the default of the tiling functions */
-#define MEST_TORIGIN          "2000-01-03"
+#define MEST_TORIGIN          DT_NOBEGIN
 
 /**
  * @brief Options of a split of a temporal geometry by extents: the sizes of
@@ -173,7 +173,7 @@ Tgeo_mest_tilesplit(PG_FUNCTION_ARGS)
   int32 *nkeys = (int32 *) PG_GETARG_POINTER(1);
   double xsize, ysize, zsize;
   Interval *duration = mest_stbox_extents(fcinfo, &xsize, &ysize, &zsize);
-  TimestampTz torigin = duration ? pg_timestamptz_in(MEST_TORIGIN, -1) : 0;
+  TimestampTz torigin = duration ? MEST_TORIGIN : 0;
   int count;
   /* Every tile of the box of the value is read, the restriction to each
    * stating whether the value enters it */
@@ -206,7 +206,7 @@ Tgeo_mest_linearsplit(PG_FUNCTION_ARGS)
   Span *period = NULL;
   if (duration)
   {
-    TimestampTz t = pg_timestamptz_in(MEST_TORIGIN, -1);
+    TimestampTz t = 0;
     period = tstzspan_make(t, add_timestamptz_interval(t, duration), true,
       true);
   }

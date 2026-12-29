@@ -14626,50 +14626,55 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry 'Point(1 1)@2001-01-01', 2.0, interval '2 days', bitmatrix:=false) AS sp) t;
    point    |             time             |                  tgeo                   
 ------------+------------------------------+-----------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry 'Point(1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                  tgeo                   
 ------------+------------------------------+-----------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                                        tgeo                                        
 ------------+------------------------------+------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT(2 0) | Mon Jan 01 00:00:00 2001 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT(0 2) | Mon Jan 01 00:00:00 2001 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT(2 0) | Sun Dec 31 16:00:00 2000 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT(0 2) | Sun Dec 31 16:00:00 2000 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
 (5 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                                                             tgeo                                                              
 ------------+------------------------------+-------------------------------------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
-(5 rows)
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(2 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+ POINT(0 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+ POINT(2 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+(8 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
-   point    |             time             |                                                             tgeo                                                              
-------------+------------------------------+-------------------------------------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
- POINT(2 2) | Wed Jan 03 00:00:00 2001 PST | {[POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST)}
- POINT(2 2) | Fri Jan 05 00:00:00 2001 PST | {[POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
-(7 rows)
+   point    |             time             |                                                                                   tgeo                                                                                   
+------------+------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(2 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+ POINT(0 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+ POINT(2 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST), [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Thu Jan 04 16:00:00 2001 PST)}
+ POINT(2 2) | Thu Jan 04 16:00:00 2001 PST | {[POINT(3 3)@Thu Jan 04 16:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+(9 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tgeo) AS tgeo
 FROM (SELECT spaceTimeSplit(tgeometry 'Point(1 1)@2001-01-01', 2.0, interval '2 days', 'Point(0.5 0.5)', '2001-01-15') AS sp) t;
@@ -14903,63 +14908,64 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1)@2001-01-01', 2.0, interval '2 days', bitmatrix:=false) AS sp) t;
    point    |             time             |                 tpoint                  
 ------------+------------------------------+-----------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                 tpoint                  
 ------------+------------------------------+-----------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | POINT(1 1)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                  tpoint                   
 ------------+------------------------------+-------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {POINT(1 1)@Wed Jan 03 00:00:00 2001 PST}
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {POINT(1 1)@Mon Jan 01 00:00:00 2001 PST}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {POINT(2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {POINT(1 1)@Wed Jan 03 00:00:00 2001 PST}
 (3 rows)
 
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
-   point    |             time             |                                                                                  tpoint                                                                                  
-------------+------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST]}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+   point    |             time             |                                                                                         tpoint                                                                                         
+------------+------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST]}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
 (3 rows)
 
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
-   point    |             time             |                                                                                  tpoint                                                                                  
-------------+------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST]}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
- POINT(2 2) | Wed Jan 03 00:00:00 2001 PST | {[POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST)}
- POINT(2 2) | Fri Jan 05 00:00:00 2001 PST | {[POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+   point    |             time             |                                                                                         tpoint                                                                                         
+------------+------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST]}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT(1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(2 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Thu Jan 04 16:00:00 2001 PST)}
+ POINT(2 2) | Thu Jan 04 16:00:00 2001 PST | {[POINT(3 3)@Thu Jan 04 16:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (5 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
    point    |             time             |                                              tpoint                                              
 ------------+------------------------------+--------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(1 1)@Tue Jan 02 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
-(3 rows)
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(1 1)@Tue Jan 02 00:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(2 2) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
+(4 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
-   point    |             time             |                                              tpoint                                              
-------------+------------------------------+--------------------------------------------------------------------------------------------------
- POINT(0 0) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(1 1)@Tue Jan 02 00:00:00 2001 PST)}
- POINT(2 2) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT(0 0) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
- POINT(2 2) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST)}
- POINT(2 2) | Fri Jan 05 00:00:00 2001 PST | Interp=Step;{[POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+   point    |             time             |                                                                                        tpoint                                                                                        
+------------+------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT(0 0) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT(1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(1 1)@Tue Jan 02 00:00:00 2001 PST)}
+ POINT(2 2) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT(0 0) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT(2 2) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT(2 2)@Tue Jan 02 16:00:00 2001 PST, POINT(2 2)@Wed Jan 03 00:00:00 2001 PST), [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Thu Jan 04 16:00:00 2001 PST)}
+ POINT(2 2) | Thu Jan 04 16:00:00 2001 PST | Interp=Step;{[POINT(3 3)@Thu Jan 04 16:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (5 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
@@ -15017,56 +15023,57 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
       point      |             time             |                    tpoint                    
 -----------------+------------------------------+----------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
       point      |             time             |                     tpoint                     
 -----------------+------------------------------+------------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | {POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST}
- POINT Z (2 2 2) | Mon Jan 01 00:00:00 2001 PST | {POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST}
- POINT Z (0 0 0) | Wed Jan 03 00:00:00 2001 PST | {POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST}
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | {POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST}
+ POINT Z (2 2 2) | Sun Dec 31 16:00:00 2000 PST | {POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST}
+ POINT Z (0 0 0) | Tue Jan 02 16:00:00 2001 PST | {POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST}
 (3 rows)
 
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
-      point      |             time             |                                                                                            tpoint                                                                                            
------------------+------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST]}
- POINT Z (0 0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
+      point      |             time             |                                                                                                      tpoint                                                                                                       
+-----------------+------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (1.333333 1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT Z (2 2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST]}
+ POINT Z (0 0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT Z (1.333333 1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST, POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
 (3 rows)
 
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03],[Point(3 3 3)@2001-01-04, Point(3 3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
-      point      |             time             |                                                                                            tpoint                                                                                            
------------------+------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | {[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Mon Jan 01 00:00:00 2001 PST | {[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST]}
- POINT Z (0 0 0) | Wed Jan 03 00:00:00 2001 PST | {[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
- POINT Z (2 2 2) | Wed Jan 03 00:00:00 2001 PST | {[POINT Z (3 3 3)@Thu Jan 04 00:00:00 2001 PST, POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Fri Jan 05 00:00:00 2001 PST | {[POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST]}
+      point      |             time             |                                                                                                      tpoint                                                                                                       
+-----------------+------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | {[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST), (POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (1.333333 1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT Z (2 2 2) | Sun Dec 31 16:00:00 2000 PST | {[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST]}
+ POINT Z (0 0 0) | Tue Jan 02 16:00:00 2001 PST | {[POINT Z (1.333333 1.333333 1.333333)@Tue Jan 02 16:00:00 2001 PST, POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT Z (2 2 2) | Tue Jan 02 16:00:00 2001 PST | {[POINT Z (3 3 3)@Thu Jan 04 00:00:00 2001 PST, POINT Z (3 3 3)@Thu Jan 04 16:00:00 2001 PST)}
+ POINT Z (2 2 2) | Thu Jan 04 16:00:00 2001 PST | {[POINT Z (3 3 3)@Thu Jan 04 16:00:00 2001 PST, POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (5 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
       point      |             time             |                                                   tpoint                                                   
 -----------------+------------------------------+------------------------------------------------------------------------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (1 1 1)@Tue Jan 02 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (2 2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT Z (0 0 0) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
-(3 rows)
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (1 1 1)@Tue Jan 02 00:00:00 2001 PST)}
+ POINT Z (2 2 2) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT Z (0 0 0) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT Z (2 2 2) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 16:00:00 2001 PST, POINT Z (2 2 2)@Wed Jan 03 00:00:00 2001 PST)}
+(4 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03],[Point(3 3 3)@2001-01-04, Point(3 3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
-      point      |             time             |                                                   tpoint                                                   
------------------+------------------------------+------------------------------------------------------------------------------------------------------------
- POINT Z (0 0 0) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (1 1 1)@Tue Jan 02 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Mon Jan 01 00:00:00 2001 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (2 2 2)@Wed Jan 03 00:00:00 2001 PST)}
- POINT Z (0 0 0) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
- POINT Z (2 2 2) | Wed Jan 03 00:00:00 2001 PST | Interp=Step;{[POINT Z (3 3 3)@Thu Jan 04 00:00:00 2001 PST, POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST)}
- POINT Z (2 2 2) | Fri Jan 05 00:00:00 2001 PST | Interp=Step;{[POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST]}
+      point      |             time             |                                                                                                  tpoint                                                                                                  
+-----------------+------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ POINT Z (0 0 0) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT Z (1 1 1)@Mon Jan 01 00:00:00 2001 PST, POINT Z (1 1 1)@Tue Jan 02 00:00:00 2001 PST)}
+ POINT Z (2 2 2) | Sun Dec 31 16:00:00 2000 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 00:00:00 2001 PST, POINT Z (2 2 2)@Tue Jan 02 16:00:00 2001 PST)}
+ POINT Z (0 0 0) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT Z (1 1 1)@Wed Jan 03 00:00:00 2001 PST]}
+ POINT Z (2 2 2) | Tue Jan 02 16:00:00 2001 PST | Interp=Step;{[POINT Z (2 2 2)@Tue Jan 02 16:00:00 2001 PST, POINT Z (2 2 2)@Wed Jan 03 00:00:00 2001 PST), [POINT Z (3 3 3)@Thu Jan 04 00:00:00 2001 PST, POINT Z (3 3 3)@Thu Jan 04 16:00:00 2001 PST)}
+ POINT Z (2 2 2) | Thu Jan 04 16:00:00 2001 PST | Interp=Step;{[POINT Z (3 3 3)@Thu Jan 04 16:00:00 2001 PST, POINT Z (3 3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (5 rows)
 
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
@@ -15134,6 +15141,33 @@ GROUP BY bitmatrix ORDER BY bitmatrix;
  t         |         3 | {"POINT(-180 0) {[POINT(-135 10)@Mon Jan 01 00:00:00 2001 PST, POINT(-90 0)@Tue Jan 02 00:00:00 2001 PST)}","POINT(-90 -90) {(POINT(-90 0)@Tue Jan 02 00:00:00 2001 PST, POINT(-45 -10)@Wed Jan 03 00:00:00 2001 PST]}","POINT(-90 0) {[POINT(-90 0)@Tue Jan 02 00:00:00 2001 PST]}"}
 (2 rows)
 
+SET timezone = 'UTC';
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, '1 month', zone := 'Europe/Brussels');
+   point    |             time             |                                        tpoint                                        
+------------+------------------------------+--------------------------------------------------------------------------------------
+ POINT(0 0) | Wed Dec 31 23:00:00 2025 UTC | {[POINT(1 1)@Thu Jan 15 00:00:00 2026 UTC, POINT(1 1)@Sat Jan 31 23:00:00 2026 UTC)}
+ POINT(0 0) | Sat Jan 31 23:00:00 2026 UTC | {[POINT(1 1)@Sat Jan 31 23:00:00 2026 UTC, POINT(1 1)@Sun Feb 15 00:00:00 2026 UTC]}
+(2 rows)
+
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, 5, '1 month', zone := 'Europe/Brussels');
+   point    |             time             |                                        tpoint                                        
+------------+------------------------------+--------------------------------------------------------------------------------------
+ POINT(0 0) | Wed Dec 31 23:00:00 2025 UTC | {[POINT(1 1)@Thu Jan 15 00:00:00 2026 UTC, POINT(1 1)@Sat Jan 31 23:00:00 2026 UTC)}
+ POINT(0 0) | Sat Jan 31 23:00:00 2026 UTC | {[POINT(1 1)@Sat Jan 31 23:00:00 2026 UTC, POINT(1 1)@Sun Feb 15 00:00:00 2026 UTC]}
+(2 rows)
+
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1 1)@2026-01-15, Point(1 1 1)@2026-02-15]', 5, 5, 5, '1 month', zone := 'Europe/Brussels');
+      point      |             time             |                                             tpoint                                             
+-----------------+------------------------------+------------------------------------------------------------------------------------------------
+ POINT Z (0 0 0) | Wed Dec 31 23:00:00 2025 UTC | {[POINT Z (1 1 1)@Thu Jan 15 00:00:00 2026 UTC, POINT Z (1 1 1)@Sat Jan 31 23:00:00 2026 UTC)}
+ POINT Z (0 0 0) | Sat Jan 31 23:00:00 2026 UTC | {[POINT Z (1 1 1)@Sat Jan 31 23:00:00 2026 UTC, POINT Z (1 1 1)@Sun Feb 15 00:00:00 2026 UTC]}
+(2 rows)
+
+RESET timezone;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/064_tgeo_distance.sql
 -------------------------------------------------------------------------------

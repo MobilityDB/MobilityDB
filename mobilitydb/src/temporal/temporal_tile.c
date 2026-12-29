@@ -95,13 +95,9 @@ Span_bins(PG_FUNCTION_ARGS)
         border_inc, &count);
       break;
     case T_TSTZSPAN:
-    {
-      text *utc = cstring_to_text("UTC");
       spans = tstzspan_bins(s, PG_GETARG_INTERVAL_P(1),
-        PG_GETARG_TIMESTAMPTZ(2), border_inc, utc, &count);
-      pfree(utc);
+        PG_GETARG_TIMESTAMPTZ(2), border_inc, PG_GETARG_TEXT_P(4), &count);
       break;
-    }
     default:
       meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE, "Unknown span type: %s",
         meostype_name(s->spantype));
@@ -149,13 +145,9 @@ Spanset_bins(PG_FUNCTION_ARGS)
         PG_GETARG_DATEADT(2), border_inc, &count);
       break;
     case T_TSTZSPAN:
-    {
-      text *utc = cstring_to_text("UTC");
       spans = tstzspanset_bins(ss, PG_GETARG_INTERVAL_P(1),
-        PG_GETARG_TIMESTAMPTZ(2), border_inc, utc, &count);
-      pfree(utc);
+        PG_GETARG_TIMESTAMPTZ(2), border_inc, PG_GETARG_TEXT_P(4), &count);
       break;
-    }
     default:
       meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE, "Unknown span type: %s",
         meostype_name(ss->spantype));
@@ -223,9 +215,8 @@ Timestamptz_bin(PG_FUNCTION_ARGS)
   TimestampTz t = PG_GETARG_TIMESTAMPTZ(0);
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   TimestampTz origin = PG_GETARG_TIMESTAMPTZ(2);
-  text *zone = cstring_to_text("UTC");
+  text *zone = PG_GETARG_TEXT_P(3);
   Span *result = tstzspan_get_bin(t, duration, origin, zone);
-  pfree(zone);
   PG_RETURN_SPAN_P(result);
 }
 
@@ -246,12 +237,11 @@ Temporal_time_bins(PG_FUNCTION_ARGS)
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(2);
   bool border_inc = PG_GETARG_BOOL(3);
+  text *zone = PG_GETARG_TEXT_P(4);
   /* Get the spans */
   int count;
-  text *utc = cstring_to_text("UTC");
-  Span *spans = temporal_time_bins(temp, duration, torigin, border_inc, utc,
+  Span *spans = temporal_time_bins(temp, duration, torigin, border_inc, zone,
     &count);
-  pfree(utc);
   ArrayType *result = spanarr_to_array(spans, count);
   /* Clean up and return */
   pfree(spans);
@@ -321,6 +311,7 @@ Tbox_value_time_tiles_common(FunctionCallInfo fcinfo, bool valuetiles,
     if (timetiles)
       torigin = PG_GETARG_TIMESTAMPTZ(i++);
     bool border_inc = PG_GETARG_BOOL(i++);
+    text *zone = timetiles ? PG_GETARG_TEXT_P(i++) : NULL;
 
     /* Initialize the FuncCallContext */
     funcctx = SRF_FIRSTCALL_INIT();
@@ -328,10 +319,8 @@ Tbox_value_time_tiles_common(FunctionCallInfo fcinfo, bool valuetiles,
     MemoryContext oldcontext = MemoryContextSwitchTo(funcctx->multi_call_memory_ctx);
     /* Create function state */
     int ntiles;
-    text *utc = cstring_to_text("UTC");
     funcctx->user_fctx = tbox_value_time_tile_init(bounds, vsize, duration,
-      vorigin, torigin, basetype, border_inc, utc, &ntiles);
-    pfree(utc);
+      vorigin, torigin, basetype, border_inc, zone, &ntiles);
     /* Build a tuple description for the function output */
     get_call_result_type(fcinfo, 0, &funcctx->tuple_desc);
     BlessTupleDesc(funcctx->tuple_desc);
@@ -440,9 +429,8 @@ Tbox_get_time_tile(PG_FUNCTION_ARGS)
   TimestampTz t = PG_GETARG_TIMESTAMPTZ(0);
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(2);
-  text *utc = cstring_to_text("UTC");
-  TBox *result = tbox_get_time_tile(t, duration, torigin, utc);
-  pfree(utc);
+  text *zone = PG_GETARG_TEXT_P(3);
+  TBox *result = tbox_get_time_tile(t, duration, torigin, zone);
   PG_RETURN_TBOX_P(result);
 }
 
@@ -462,10 +450,9 @@ Tbox_get_value_time_tile(PG_FUNCTION_ARGS)
   Interval *duration = PG_GETARG_INTERVAL_P(3);
   double vorigin = PG_GETARG_FLOAT8(4);
   TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(5);
-  text *utc = cstring_to_text("UTC");
+  text *zone = PG_GETARG_TEXT_P(6);
   TBox *result = tbox_get_value_time_tile(value, t, vsize, duration, vorigin,
-    torigin, utc);
-  pfree(utc);
+    torigin, zone);
   PG_RETURN_TBOX_P(result);
 }
 
@@ -499,12 +486,11 @@ Tnumber_value_time_boxes_common(FunctionCallInfo fcinfo, bool valueboxes,
   if (timeboxes)
     torigin = PG_GETARG_TIMESTAMPTZ(i++);
   bool border_inc = PG_GETARG_BOOL(i++);
+  text *zone = timeboxes ? PG_GETARG_TEXT_P(i++) : NULL;
   /* Get the tiles */
   int count;
-  text *utc = cstring_to_text("UTC");
   TBox *boxes = tnumber_value_time_boxes(temp, vsize, duration, vorigin,
-    torigin, border_inc, utc, &count);
-  pfree(utc);
+    torigin, border_inc, zone, &count);
   ArrayType *result = tboxarr_to_array(boxes, count);
   /* Clean up and return */
   pfree(boxes);
@@ -555,23 +541,23 @@ Tnumber_value_time_boxes(PG_FUNCTION_ARGS)
   Interval *duration = PG_GETARG_INTERVAL_P(2);
   TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(4);
   bool border_inc = PG_GETARG_BOOL(5);
+  text *zone = PG_GETARG_TEXT_P(6);
   /* Get the boxes */
   int count;
   TBox *boxes;
-  text *utc = cstring_to_text("UTC");
   switch (temp->temptype)
   {
     case T_TINT:
       boxes = tint_value_time_boxes(temp, PG_GETARG_INT32(1), duration,
-        PG_GETARG_INT32(3), torigin, border_inc, utc, &count);
+        PG_GETARG_INT32(3), torigin, border_inc, zone, &count);
       break;
     case T_TBIGINT:
       boxes = tbigint_value_time_boxes(temp, PG_GETARG_INT64(1), duration,
-        PG_GETARG_INT64(3), torigin, border_inc, utc, &count);
+        PG_GETARG_INT64(3), torigin, border_inc, zone, &count);
       break;
     case T_TFLOAT:
       boxes = tfloat_value_time_boxes(temp, PG_GETARG_FLOAT8(1), duration,
-        PG_GETARG_FLOAT8(3), torigin, border_inc, utc, &count);
+        PG_GETARG_FLOAT8(3), torigin, border_inc, zone, &count);
       break;
     default:
       meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
@@ -580,7 +566,7 @@ Tnumber_value_time_boxes(PG_FUNCTION_ARGS)
   }
   ArrayType *result = tboxarr_to_array(boxes, count);
   /* Clean up and return */
-  pfree(boxes); pfree(utc);
+  pfree(boxes);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_ARRAYTYPE_P(result);
 }
@@ -613,12 +599,11 @@ Temporal_time_split(PG_FUNCTION_ARGS)
     Interval *duration = PG_GETARG_INTERVAL_P(1);
     TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(2);
     bool border_inc = PG_GETARG_BOOL(3);
+    text *zone = PG_GETARG_TEXT_P(4);
     TimestampTz *bins;
     int count;
-    text *utc = cstring_to_text("UTC");
     Temporal **frags = temporal_time_split(temp, duration, torigin,
-      border_inc, utc, &bins, &count);
-    pfree(utc);
+      border_inc, zone, &bins, &count);
     Datum *state = palloc(sizeof(Datum) * 2);
     state[0] = PointerGetDatum(bins);
     state[1] = PointerGetDatum(frags);
@@ -681,13 +666,12 @@ Tnumber_value_time_split_common(FunctionCallInfo fcinfo, bool valuesplit,
     if (timesplit)
       torigin = PG_GETARG_TIMESTAMPTZ(i++);
     bool border_inc = PG_GETARG_BOOL(i++);
+    text *zone = timesplit ? PG_GETARG_TEXT_P(i++) : NULL;
 
     /* Initialize state and verify parameter validity */
     int ntiles;
-    text *utc = cstring_to_text("UTC");
     TboxGridState *state = tnumber_value_time_split_init(temp, vsize,
-      duration, vorigin, torigin, border_inc, utc, &ntiles);
-    pfree(utc);
+      duration, vorigin, torigin, border_inc, zone, &ntiles);
 
     /* Create function state */
     funcctx->user_fctx = state;

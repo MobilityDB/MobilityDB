@@ -876,7 +876,8 @@ grid_origin_point(const GSERIALIZED *sorigin, POINT3DZ *pt)
  * false
  * @param[in] torigin Origin for the time dimension
  * @param[in] border_inc True when the box contains the upper border
- * @param[in] zone Time zone in which the months and days are counted @nullable
+ * @param[in] zone Time zone in which the months and days are counted, NULL when
+ * @p hast is false
  * @param[in] hasx True when the grid lays the space dimension, which then
  * takes a positive `xsize`
  * @param[in] hast True when the grid lays the time dimension, which then
@@ -894,7 +895,9 @@ stbox_space_time_tile_init(const STBox *bounds, double xsize, double ysize,
   *ntiles = 0;
   /* Ensure the validity of the arguments */
   if (hast)
-    VALIDATE_NOT_NULL(duration, NULL);
+  {
+    VALIDATE_NOT_NULL(duration, NULL); VALIDATE_NOT_NULL(zone, NULL);
+  }
   if ((hasx && ! ensure_positive_datum(Float8GetDatum(xsize), T_FLOAT8)) ||
       ! ensure_valid_stbox_grid(bounds, xsize, ysize, zsize, duration,
         sorigin))

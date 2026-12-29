@@ -65,38 +65,38 @@ CREATE FUNCTION spaceBoxes(tpcpoint, xsize float, ysize float,
   $$;
 
 CREATE FUNCTION timeBoxes(tpcpoint, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $$
     SELECT @extschema@.timeBoxes(
-      $1::@extschema@.tgeompoint, $2, $3, $4, $5)
+      $1::@extschema@.tgeompoint, $2, $3, $4, $5, $6)
   $$;
 
 CREATE FUNCTION spaceTimeBoxes(tpcpoint, xsize float, ysize float,
     zsize float, duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $$
     SELECT @extschema@.spaceTimeBoxes(
-      $1::@extschema@.tgeompoint, $2, $3, $4, $5, $6, $7, $8, $9)
+      $1::@extschema@.tgeompoint, $2, $3, $4, $5, $6, $7, $8, $9, $10)
   $$;
 CREATE FUNCTION spaceTimeBoxes(tpcpoint, xsize float, duration interval,
     sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $$
-    SELECT @extschema@.spaceTimeBoxes($1, $2, 0, 0, $3, $4, $5, $6, $7)
+    SELECT @extschema@.spaceTimeBoxes($1, $2, 0, 0, $3, $4, $5, $6, $7, $8)
   $$;
 CREATE FUNCTION spaceTimeBoxes(tpcpoint, xsize float, ysize float, duration interval,
     sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $$
-    SELECT @extschema@.spaceTimeBoxes($1, $2, $3, 0, $4, $5, $6, $7, $8)
+    SELECT @extschema@.spaceTimeBoxes($1, $2, $3, 0, $4, $5, $6, $7, $8, $9)
   $$;
 
 /******************************************************************************
@@ -140,29 +140,29 @@ CREATE TYPE point_time_tpcpoint AS (
 
 CREATE FUNCTION spaceTimeSplit(tpcpoint, xsize float, ysize float,
     zsize float, duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF point_time_tpcpoint
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $$
     SELECT r.point, r.time, @extschema@.atTime($1, @extschema@.getTime(r.tpoint))
     FROM @extschema@.spaceTimeSplit(
-      $1::@extschema@.tgeompoint, $2, $3, $4, $5, $6, $7, $8, $9) AS r
+      $1::@extschema@.tgeompoint, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS r
   $$;
 CREATE FUNCTION spaceTimeSplit(tpcpoint, xsize float, duration interval,
     sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF point_time_tpcpoint
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $$
-    SELECT @extschema@.spaceTimeSplit($1, $2, 0, 0, $3, $4, $5, $6, $7)
+    SELECT @extschema@.spaceTimeSplit($1, $2, 0, 0, $3, $4, $5, $6, $7, $8)
   $$;
 CREATE FUNCTION spaceTimeSplit(tpcpoint, xsize float, ysize float, duration interval,
     sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF point_time_tpcpoint
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $$
-    SELECT @extschema@.spaceTimeSplit($1, $2, $3, 0, $4, $5, $6, $7, $8)
+    SELECT @extschema@.spaceTimeSplit($1, $2, $3, 0, $4, $5, $6, $7, $8, $9)
   $$;
 
 /*****************************************************************************/
