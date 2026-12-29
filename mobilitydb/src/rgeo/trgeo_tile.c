@@ -39,6 +39,7 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_rgeo.h>
+#include <pgtypes.h>
 #include "geo/stbox.h"
 /* MobilityDB */
 #include "pg_temporal/type_util.h"
@@ -108,8 +109,10 @@ Trgeometry_time_boxes(PG_FUNCTION_ARGS)
   bool bitmatrix = PG_GETARG_BOOL(3);
   bool border_inc = PG_GETARG_BOOL(4);
   int count;
+  text *utc = cstring_to_text("UTC");
   STBox *boxes = trgeometry_time_boxes(temp, duration, torigin, bitmatrix,
-    border_inc, &count);
+    border_inc, utc, &count);
+  pfree(utc);
   PG_FREE_IF_COPY(temp, 0);
   return Trgeometry_boxes_array(boxes, count);
 }
@@ -142,8 +145,10 @@ Trgeometry_space_time_boxes(PG_FUNCTION_ARGS)
   bool bitmatrix = PG_GETARG_BOOL(i++);
   bool border_inc = PG_GETARG_BOOL(i++);
   int count;
+  text *utc = cstring_to_text("UTC");
   STBox *boxes = trgeometry_space_time_boxes(temp, xsize, ysize, zsize,
-    duration, sorigin, torigin, bitmatrix, border_inc, &count);
+    duration, sorigin, torigin, bitmatrix, border_inc, utc, &count);
+  pfree(utc);
   PG_FREE_IF_COPY(temp, 0);
   return Trgeometry_boxes_array(boxes, count);
 }

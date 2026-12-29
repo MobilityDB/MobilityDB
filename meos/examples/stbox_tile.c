@@ -58,6 +58,7 @@ int main(void)
 
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
 
   if (! spacesplit && ! timesplit)
   {
@@ -79,7 +80,7 @@ int main(void)
   if (spacesplit)
     boxes = timesplit ?
       stbox_space_time_tiles(box, 5.0, 5.0, 0.0, interv, sorigin, torigin,
-        true, &count) :
+        true, utc, &count) :
       stbox_space_tiles(box, 5.0, 5.0, 0.0, sorigin, true, &count);
   else
   {
@@ -120,6 +121,7 @@ int main(void)
     meos_free(spans);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   return EXIT_SUCCESS;

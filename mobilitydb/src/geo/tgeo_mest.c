@@ -178,8 +178,10 @@ Tgeo_mest_tilesplit(PG_FUNCTION_ARGS)
   /* Every tile of the box of the value is read, the restriction to each
    * stating whether the value enters it */
   GSERIALIZED *sorigin = mest_space_origin(temp);
+  text *utc = cstring_to_text("UTC");
   STBox *boxes = tgeo_space_time_boxes_intl(temp, xsize, ysize, zsize,
-    duration, sorigin, torigin, false, true, &count);
+    duration, sorigin, torigin, false, true, utc, &count);
+  pfree(utc);
   pfree(sorigin);
   *nkeys = count;
   PG_RETURN_POINTER(count > 0 ? mest_keys_whole(temp, boxes, sizeof(STBox), nkeys) :
