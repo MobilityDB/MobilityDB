@@ -106,10 +106,11 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return a temporal box from its Well-Known Text (WKT) representation. </p>
-<p >Examples of input: </p><div class="fragment"><div class="line">TBOX X([1.0, 4.0)) -&gt; only <a class="code hl_variable" href="delete__timestamptz__test_8c_a8556878012feffc9e0beb86cd78f424d.html#a8556878012feffc9e0beb86cd78f424d">value</a></div>
-<div class="line">TBOX XT([1.0, 4.0),[2001-01-01, 2001-01-02]) -&gt; <a class="code hl_variable" href="delete__timestamptz__test_8c_a8556878012feffc9e0beb86cd78f424d.html#a8556878012feffc9e0beb86cd78f424d">value</a> and time</div>
-<div class="line">TBOX T([2001-01-01, 2001-01-02]) -&gt; only time</div>
+<p >Examples of input: </p><div class="fragment"><div class="line"><a class="code hl_define" href="scale__test_8c_a6e786e0a7156926760756aa89bed276c.html#a6e786e0a7156926760756aa89bed276c">TBOX</a> X([1.0, 4.0)) -&gt; only <a class="code hl_variable" href="delete__timestamptz__test_8c_a8556878012feffc9e0beb86cd78f424d.html#a8556878012feffc9e0beb86cd78f424d">value</a></div>
+<div class="line"><a class="code hl_define" href="scale__test_8c_a6e786e0a7156926760756aa89bed276c.html#a6e786e0a7156926760756aa89bed276c">TBOX</a> XT([1.0, 4.0),[2001-01-01, 2001-01-02]) -&gt; <a class="code hl_variable" href="delete__timestamptz__test_8c_a8556878012feffc9e0beb86cd78f424d.html#a8556878012feffc9e0beb86cd78f424d">value</a> and time</div>
+<div class="line"><a class="code hl_define" href="scale__test_8c_a6e786e0a7156926760756aa89bed276c.html#a6e786e0a7156926760756aa89bed276c">TBOX</a> T([2001-01-01, 2001-01-02]) -&gt; only time</div>
 <div class="ttc" id="adelete__timestamptz__test_8c_a8556878012feffc9e0beb86cd78f424d_html_a8556878012feffc9e0beb86cd78f424d"><div class="ttname"><a href="delete__timestamptz__test_8c_a8556878012feffc9e0beb86cd78f424d.html#a8556878012feffc9e0beb86cd78f424d">value</a></div><div class="ttdeci">const char * value</div><div class="ttdef"><b>Definition:</b> delete_timestamptz_test.c:71</div></div>
+<div class="ttc" id="ascale__test_8c_a6e786e0a7156926760756aa89bed276c_html_a6e786e0a7156926760756aa89bed276c"><div class="ttname"><a href="scale__test_8c_a6e786e0a7156926760756aa89bed276c.html#a6e786e0a7156926760756aa89bed276c">TBOX</a></div><div class="ttdeci">#define TBOX(text, width, expected)</div><div class="ttdef"><b>Definition:</b> scale_test.c:104</div></div>
 </div><!-- fragment --><p> where the commas are optional. </p><dl class="section return"><dt>Returns</dt><dd>On error return NULL </dd></dl>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">

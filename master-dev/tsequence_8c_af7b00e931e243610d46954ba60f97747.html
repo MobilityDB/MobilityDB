@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: tnumberseq_shift_scale_value_iter</title>
+<title>MobilityDB: tsequence_normalize</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -141,7 +141,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__temporal__accessor_ga2066b0ef5ed751eef47b76804092099a.html#ga2066b0ef5ed751eef47b76804092099a">tnumberseq_integral</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tsequence_8c_a4b2b68fe43340e9ca726b8e7517085b3.html#a4b2b68fe43340e9ca726b8e7517085b3">tnumberseq_integral_scaled</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__temporal__transf_ga95ca54e64a1a4d74a81a19157dd3cde0.html#ga95ca54e64a1a4d74a81a19157dd3cde0">tnumberseq_shift_scale_value</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="tsequence_8c_a4d8a31c1801459f50328f253c747901c.html#a4d8a31c1801459f50328f253c747901c">tnumberseq_shift_scale_value_iter</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="tsequence_8c_ad396fcbeb23fe38e6086ca309ec8c37d.html#ad396fcbeb23fe38e6086ca309ec8c37d">tnumberseq_shift_scale_value_iter</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__temporal__accessor_ga7c3cf460980388a3c5e7b9ff52b0b888.html#ga7c3cf460980388a3c5e7b9ff52b0b888">tnumberseq_twavg</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__temporal__accessor_ga4531b099ab1b7a3384b6aa76e43f04d8.html#ga4531b099ab1b7a3384b6aa76e43f04d8">tnumberseq_valuespans</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__constructor_ga534701d5eac78a2053e6d687114e5071.html#ga534701d5eac78a2053e6d687114e5071">tpointseq_make_coords</a></td></tr>
@@ -178,6 +178,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__temporal__accessor_ga0a00cd24b1bacb96769b6dd67ad4429f.html#ga0a00cd24b1bacb96769b6dd67ad4429f">tsequence_min_val</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tsequence_8c_a6fd806078e5fc8512fa7dd2bd1859731.html#a6fd806078e5fc8512fa7dd2bd1859731">tsequence_minmax_inst_p</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tsequence_8c_a2a17826a8478a38c88f0469c245ae8af.html#a2a17826a8478a38c88f0469c245ae8af">tsequence_norm_test</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="tsequence_8c_af7b00e931e243610d46954ba60f97747.html#af7b00e931e243610d46954ba60f97747">tsequence_normalize</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__temporal__inout_gabff83ea85d2be66eee09167ea9b9284c.html#gabff83ea85d2be66eee09167ea9b9284c">tsequence_out</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__temporal__transf_ga7284ba335aa95147044deeecd57178f9.html#ga7284ba335aa95147044deeecd57178f9">tsequence_restart</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__temporal__accessor_ga2ff4e36e6c236e45d6d1c32896205dee.html#ga2ff4e36e6c236e45d6d1c32896205dee">tsequence_segments</a></td></tr>
@@ -205,59 +206,29 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a4d8a31c1801459f50328f253c747901c" name="a4d8a31c1801459f50328f253c747901c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4d8a31c1801459f50328f253c747901c">&#9670;&#160;</a></span>tnumberseq_shift_scale_value_iter()</h2>
+<a id="af7b00e931e243610d46954ba60f97747" name="af7b00e931e243610d46954ba60f97747"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af7b00e931e243610d46954ba60f97747">&#9670;&#160;</a></span>tsequence_normalize()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">bool tnumberseq_shift_scale_value_iter </td>
+          <td class="memname"><a class="el" href="structTSequence.html">TSequence</a> * tsequence_normalize </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="structTSequence.html">TSequence</a> *&#160;</td>
-          <td class="paramname"><em>seq</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
+          <td class="paramtype">const <a class="el" href="structTSequence.html">TSequence</a> *&#160;</td>
+          <td class="paramname"><em>seq</em></td><td>)</td>
           <td></td>
-          <td class="paramtype">Datum&#160;</td>
-          <td class="paramname"><em>origin</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">Datum&#160;</td>
-          <td class="paramname"><em>last</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">Datum&#160;</td>
-          <td class="paramname"><em>delta</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>hasdelta</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>scale</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p>Shift and/or scale the values of the instants of a temporal sequence (iterator function) </p>
-<dl class="section note"><dt>Note</dt><dd>This function is called for each sequence of a temporal sequence set. </dd></dl>
-<dl class="section return"><dt>Returns</dt><dd>False when a value is the maximum of an integer type, which a temporal integer cannot hold, as <a class="el" href="group__meos__internal__temporal__constructor_ga2afbcce7cee894ca0a4a953479f3f2d8.html#ga2afbcce7cee894ca0a4a953479f3f2d8" title="Return a temporal instant from the arguments.">tinstant_make</a> refuses it </dd></dl>
+<p>Return a temporal sequence normalized. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">seq</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> sequence </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
