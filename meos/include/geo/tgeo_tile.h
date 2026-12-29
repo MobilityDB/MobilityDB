@@ -69,7 +69,9 @@ typedef struct STboxGridState
   double xsize;            /**< Size of the x dimension */
   double ysize;            /**< Size of the y dimension */
   double zsize;            /**< Size of the z dimension, 0 for 2D */
-  int64 tunits;            /**< Size of the time dimension, 0 for spatial only */
+  int64 tunits;            /**< Size of the time dimension, 0 for spatial only
+                              and for bins of the calendar */
+  TimestampTz *bounds;     /**< Bounds of the bins of the calendar, or NULL */
   STBox box;               /**< Bounding box of the grid */
   const Temporal *temp;    /**< Optional temporal point to be split */
   BitMatrix *bm;           /**< Optional bit matrix for speeding up the
@@ -89,13 +91,14 @@ extern BitMatrix *bitmatrix_make(const int *count, int ndims);
 extern int tpoint_set_tiles(const Temporal *temp, const STboxGridState *state,
   BitMatrix *bm);
 
-extern void stbox_tile_state_set(double x, double y, double z, TimestampTz t,
-  double xsize, double ysize, double zsize, int64 tunits, bool hasx, bool hasz,
-  bool hast, bool geodetic, int32 srid, STBox *result);
+extern void stbox_tile_state_set(double x, double y, double z, double xsize,
+  double ysize, double zsize, TimestampTz lower, TimestampTz upper, bool hasx,
+  bool hasz, bool hast, bool geodetic, int32 srid, STBox *result);
 extern STboxGridState *stbox_tile_state_make(const Temporal *temp,
   const STBox *box, double xsize, double ysize, double zsize, 
   const Interval *duration, POINT3DZ sorigin, TimestampTz torigin, 
-  bool border_inc);
+  bool border_inc, const text *zone);
+extern void stbox_tile_state_free(STboxGridState *state);
 extern void stbox_tile_state_next(STboxGridState *state);
 extern bool stbox_tile_state_get(STboxGridState *state, STBox *box);
 
@@ -109,29 +112,30 @@ typedef Temporal *(*TileRestrictFn)(const Temporal *temp, const STBox *box,
 extern STBox *tspatial_space_time_boxes(const Temporal *temp, double xsize,
   double ysize, double zsize, const Interval *duration,
   const GSERIALIZED *sorigin, TimestampTz torigin, bool bitmatrix,
-  bool border_inc, TileRestrictFn restrfn, int *count);
+  bool border_inc, const text *zone, TileRestrictFn restrfn, int *count);
 extern STBox *tgeo_space_time_boxes_intl(const Temporal *temp, double xsize,
   double ysize, double zsize, const Interval *duration,
   const GSERIALIZED *sorigin, TimestampTz torigin, bool bitmatrix,
-  bool border_inc, int *count);
+  bool border_inc, const text *zone, int *count);
 
 extern STboxGridState *tgeo_space_time_tile_init(const Temporal *temp,
   double xsize, double ysize, double zsize, const Interval *duration,
   const GSERIALIZED *sorigin, TimestampTz torigin, bool bitmatrix, 
-  bool border_inc, int *ntiles);
+  bool border_inc, const text *zone, int *ntiles);
 
 extern STBox *stbox_space_time_tile(const GSERIALIZED *point, TimestampTz t,
   double xsize, double ysize, double zsize, const Interval *duration,
-  const GSERIALIZED *sorigin, TimestampTz torigin, bool hasx, bool hast);
+  const GSERIALIZED *sorigin, TimestampTz torigin, const text *zone,
+  bool hasx, bool hast);
 
 extern STboxGridState *stbox_space_time_tile_init(const STBox *bounds,
   double xsize, double ysize, double zsize, const Interval *duration,
   const GSERIALIZED *sorigin, TimestampTz torigin, bool border_inc,
-  bool hasx, bool hast, int *ntiles);
+  const text *zone, bool hasx, bool hast, int *ntiles);
 extern STboxGridState *tgeo_space_time_split_init(const Temporal *temp,
   double xsize, double ysize, double zsize, const Interval *duration,
   const GSERIALIZED *sorigin, TimestampTz torigin, bool bitmatrix,
-  bool border_inc, int *ntiles);
+  bool border_inc, const text *zone, int *ntiles);
 
 /*****************************************************************************/
 

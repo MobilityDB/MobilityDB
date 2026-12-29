@@ -47,6 +47,7 @@
 #include "temporal/spanset.h"
 #include "temporal/temporal_boxops.h"
 #include "temporal/tsequence.h"
+#include "temporal/type_parser.h"
 #include "temporal/type_util.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/tspatial_parser.h"
@@ -215,6 +216,37 @@ tnpointsegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
     upper, t);
 }
 
+/**
+ * @brief Return 1 if two temporal network point segments over periods of their
+ * own meet strictly inside a period both hold, 0 otherwise
+ * @details The twin of #tnpointsegm_crossing for segments that are not
+ * synchronized: the positions on one route are decided as those of two points
+ * of one coordinate (#pointsegms_meet), and the difference of two segments on
+ * two routes has the sign of the one of their routes
+ * @param[in] values Start and end of the first segment, and of the second
+ * @param[in] t Timestamps of these ends
+ * @param[in] lower,upper Period, one instant where they are equal
+ * @param[out] slower,supper,at Set as #pointsegms_meet does
+ */
+int
+tnpointsegms_meet(const Datum values[4], const TimestampTz t[4],
+  TimestampTz lower, TimestampTz upper, int *slower, int *supper,
+  TimestampTz *at)
+{
+  const Npoint *np[4];
+  for (int i = 0; i < 4; i++)
+    np[i] = DatumGetNpointP(values[i]);
+  assert(np[0]->rid == np[1]->rid); assert(np[2]->rid == np[3]->rid);
+  if (np[0]->rid != np[2]->rid)
+  {
+    *slower = *supper = (np[0]->rid > np[2]->rid) ? 1 : -1;
+    return 0;
+  }
+  const double *const v[4] = { &np[0]->pos, &np[1]->pos, &np[2]->pos,
+    &np[3]->pos };
+  return pointsegms_meet(v, t, 1, lower, upper, slower, supper, at) ? 1 : 0;
+}
+
 /*****************************************************************************
  * Input/output functions
  *****************************************************************************/
@@ -254,14 +286,12 @@ tnpoint_from_mfjson(const char *mfjson)
  * @brief Return a temporal network point instant from its Well-Known Text 
  * (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TInstant *
 tnpointinst_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tnpoint_in(str);
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tnpoint_in(str), TINSTANT);
 }
 
 /**
@@ -270,14 +300,12 @@ tnpointinst_in(const char *str)
  * (WKT) representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 TSequence *
 tnpointseq_in(const char *str, interpType interp UNUSED)
 {
-  /* Call the superclass function */
-  Temporal *temp = tnpoint_in(str);
-  assert (temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tnpoint_in(str), TSEQUENCE);
 }
 
 /**
@@ -285,14 +313,12 @@ tnpointseq_in(const char *str, interpType interp UNUSED)
  * @brief Return a temporal network point sequence set from its Well-Known
  * Text (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tnpointseqset_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tnpoint_in(str);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tnpoint_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************

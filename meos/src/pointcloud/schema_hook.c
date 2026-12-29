@@ -331,8 +331,34 @@ pcschema_registrable(uint32_t pcid, const PCSCHEMA *schema)
 }
 
 /**
+ * @brief Return true if the cache does not hold a schema under another pcid
+ * @details The cache owns each schema it holds and frees it once for each
+ *   entry, so one schema held by two entries would be freed twice
+ */
+static bool
+pcschema_not_held(uint32_t pcid, const PCSCHEMA *schema)
+{
+  for (int i = 0; i < cache_count; i++)
+  {
+    if (cache_buf[i].schema == schema && cache_buf[i].pcid != pcid)
+    {
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+        "The schema of pcid %u is already registered under pcid %u: each pcid "
+        "takes a schema of its own", pcid, cache_buf[i].pcid);
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * @ingroup meos_pointcloud_schema_cache
  * @brief Register a parsed PCSCHEMA in the MEOS-owned cache
+ * @param[in] pcid Identifier the schema is registered under
+ * @param[in] schema Schema
+ * @note The cache owns the schema it takes: it frees the schema when another
+ *   one is registered under the same pcid and when #meos_pc_schema_clear
+ *   empties it. A schema registered under one pcid is refused under another.
  */
 void
 meos_pc_schema_register(uint32 pcid, PCSCHEMA *schema)
@@ -509,7 +535,8 @@ schema_register(uint32_t pcid, PCSCHEMA *schema, const char *xml_text)
   /* If already present, replace; preserve previously-cached XML when
    * the new call passes NULL for xml_text (so a parse-only re-register
    * doesn't accidentally drop a prior XML registration). */
-  if (! pcschema_registrable(pcid, schema))
+  if (! pcschema_registrable(pcid, schema) ||
+      ! pcschema_not_held(pcid, schema))
     return false;
   int32_t srid = (int32_t) schema->srid;
   for (int i = 0; i < cache_count; i++)
@@ -685,11 +712,27 @@ meos_pc_schema_register_embedded(uint32_t pcid, PCSCHEMA *schema,
 }
 
 /**
+ * @brief Append an element of a dimension holding a text, its special
+ * characters written as the entities the parser reads back
+ */
+static void
+pc_schema_append_text(stringbuffer_t *sb, const char *element,
+  const char *text)
+{
+  xmlChar *encoded = xmlEncodeSpecialChars(NULL, (const xmlChar *) text);
+  stringbuffer_aprintf(sb, "    <pc:%s>%s</pc:%s>\n", element,
+    (const char *) encoded, element);
+  xmlFree(encoded);
+  return;
+}
+
+/**
  * @brief Return the pgPointCloud document describing a schema
  * @details The element set is the one @c pc_schema_from_xml reads and the
  *   layout is the one the library's own documents carry: a @c pc:dimension
- *   per dimension holding its position, size, name, interpretation, scale,
- *   offset and active flag, and a @c pc:metadata naming the compression.
+ *   per dimension holding its position, size, description when it states one,
+ *   name, interpretation, scale, offset and active flag, and a
+ *   @c pc:metadata naming the compression.
  *   @c pc_interpretation_string and @c pc_compression_number are the
  *   library's, so the spelling of an interpretation and of a compression is
  *   the library's too.
@@ -722,7 +765,9 @@ pc_schema_as_xml(const PCSCHEMA *schema)
     stringbuffer_aprintf(sb, "    <pc:position>%u</pc:position>\n",
       d->position + 1);
     stringbuffer_aprintf(sb, "    <pc:size>%u</pc:size>\n", d->size);
-    stringbuffer_aprintf(sb, "    <pc:name>%s</pc:name>\n", d->name);
+    if (d->description)
+      pc_schema_append_text(sb, "description", d->description);
+    pc_schema_append_text(sb, "name", d->name);
     stringbuffer_aprintf(sb,
       "    <pc:interpretation>%s</pc:interpretation>\n",
       pc_interpretation_string(d->interpretation));
@@ -940,6 +985,8 @@ char *POINTCLOUD_SCHEMAS_XML = NULL;
 /**
  * @ingroup meos_pointcloud_schema_cache
  * @brief Set the file the point cloud schemas are read from
+ * @details The function keeps a copy of the path and frees the copy it kept
+ * for an earlier call, as #meos_set_spatial_ref_sys_csv does.
  * @param[in] path Location of the document @nullable
  */
 void
@@ -951,6 +998,7 @@ meos_set_pointcloud_schemas_xml(const char *path)
   if (! copy)
     return;
   strcpy(copy, path);
+  free(POINTCLOUD_SCHEMAS_XML);
   POINTCLOUD_SCHEMAS_XML = copy;
   /* A path named after a lookup already missed is still read */
   schemas_xml_read = false;
@@ -1080,6 +1128,8 @@ meos_pc_schema_lookup(uint32_t pcid)
  * error. A hook that answers @p NULL has looked the pcid up and not found it,
  * which the caller reads as the miss it is; no hook at all means the pcid
  * could not be looked up at all, and a caller needing the schema is stuck.
+ * @param[in] pcid Identifier the schema is registered under
+ * @return The schema, which the cache of the schemas keeps @borrowed
  */
 PCSCHEMA *
 meos_pc_schema(uint32 pcid)
@@ -1125,8 +1175,11 @@ meos_pcinfo_handler(const char *fmt, va_list ap)
  *   @c pc_set_handlers (palloc-based). A standalone MEOS program has no
  *   such entry point, so the first libpc call that allocates or reports
  *   (@c pc_schema_from_xml, @c pc_point_get_x, …) dereferences a NULL
- *   handler and crashes. The allocators are the library's defaults, and
- *   its messages reach the MEOS error channel, as #meos_initialize_raster
+ *   handler and crashes. The library allocates with palloc, repalloc and
+ *   pfree, as liblwgeom does (#meos_initialize) and as @c mobilitydb_init
+ *   installs them in a backend, so the blocks it builds and the blocks MEOS
+ *   hands it come from the allocator of the program; its messages reach the
+ *   MEOS error channel, as #meos_initialize_raster
  *   routes those of the raster core: errors and warnings through
  *   #meos_lwerror_handler and #meos_lwnotice_handler, the handlers MEOS
  *   installs for liblwgeom, and information messages at level INFO. The
@@ -1138,7 +1191,8 @@ void
 meos_initialize_pointcloud(void)
 {
   pc_install_default_handlers();
-  pc_set_handlers(NULL, NULL, NULL, meos_lwerror_handler, meos_pcinfo_handler,
+  pc_set_handlers((pc_allocator) palloc, (pc_reallocator) repalloc,
+    (pc_deallocator) pfree, meos_lwerror_handler, meos_pcinfo_handler,
     meos_lwnotice_handler);
 }
 

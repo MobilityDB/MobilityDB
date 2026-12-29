@@ -197,6 +197,13 @@ SELECT aCovers(tgeometry '[Polygon((1 1,1 3,3 3,3 1,1 1))@2001-01-01, Polygon((1
  t
 (1 row)
 
+-- The arc goes through the hole over a small part of its turn
+SELECT eCovers(geometry 'Polygon((-1 -1,3 -1,3 2,-1 2,-1 -1),(1.98 0.08,2.02 0.08,2 0.12,1.98 0.08))', tgeometry 'CircularString(0 0,1 1,2 0)@2001-01-01');
+ ecovers 
+---------
+ f
+(1 row)
+
 SELECT eCovers(geometry 'Point empty', tgeometry 'Point(1 1)@2001-01-01');
  ecovers 
 ---------
@@ -2677,5 +2684,18 @@ SELECT aDwithin(tgeometry 'Linestring(0 0,1 0)@2001-01-01', geometry 'Point(0.5 
  adwithin 
 ----------
  f
+(1 row)
+
+-- A disc contains itself and a part of it, wherever the arcs of the two are cut on their circle
+SELECT eContains(geometry 'CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0))', tgeometry 'CurvePolygon(CircularString(3 4,-4 3,-3 -4,4 -3,3 4))@2001-01-01');
+ econtains 
+-----------
+ t
+(1 row)
+
+SELECT eContains(geometry 'CurvePolygon(CircularString(25 0,-24 7,-7 24,20 15,25 0))', tgeometry 'CurvePolygon(CompoundCurve(CircularString(0 25,7 24,0 -25),(0 -25,0 25)))@2001-01-01');
+ econtains 
+-----------
+ t
 (1 row)
 

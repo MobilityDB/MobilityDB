@@ -228,7 +228,7 @@ meos_array_get_intl(const MeosArray *array, int n)
  * @param[in] array Array
  * @param[in] n Index
  * @return For fixed-size arrays, a pointer to the element in the internal
- * buffer. For varlength arrays, the stored pointer
+ * buffer. For varlength arrays, the stored pointer @borrowed
  * @errval NULL
  */
 void *

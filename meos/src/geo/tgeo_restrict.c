@@ -2558,9 +2558,8 @@ tgeogpointsegm_geog_boundary(const TInstant *inst1, const TInstant *inst2,
  * them. A segment of a sequence that does not interpolate holds the position
  * of its first instant up to the next instant, and an instant of a sequence
  * of discrete interpolation holds it at its instant alone, each position
- * located once (#geog_polys_locate_lonlat). The boundary is clipped to the
- * time of the value by the caller, whose bounds the spans of its segments do
- * not state
+ * located once (#geog_polys_locate_lonlat). The periods are clipped to the one
+ * of the sequence, whose bounds the spans of its segments do not state
  * @param[in] seq Temporal point sequence
  * @param[in] polys,npolys Polygons the geography states
  * @param[in] covers The polygons read for the positions they cover
@@ -2576,6 +2575,7 @@ tgeogpointseq_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
   int *nbound)
 {
   bool linear = MEOS_FLAGS_LINEAR_INTERP(seq->flags);
+  int npieces0 = *npieces, nbound0 = *nbound;
   /* The instants of a sequence with discrete interpolation state positions of
    * their own and no path between them, so each one answers for itself */
   if (MEOS_FLAGS_DISCRETE_INTERP(seq->flags) || seq->count == 1)
@@ -2673,6 +2673,10 @@ tgeogpointseq_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
     inst1 = inst2;
   }
   pfree(tin); pfree(tout); pfree(nspan);
+  /* A bound the sequence excludes may be an instant of another sequence at
+   * another position */
+  *npieces = spanarr_clip(pieces, npieces0, *npieces, &seq->period);
+  *nbound = spanarr_clip(bound, nbound0, *nbound, &seq->period);
   return ok;
 }
 
@@ -2690,8 +2694,7 @@ tgeogpointseq_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
  * the restriction, the covers, the contains and the touches. The point is covered on the union of the two: a piece of
  * a path read halfway along it misses a boundary it meets only at an end, at
  * a vertex it grazes, or along an edge it runs on, whose position the half
- * way rounds to either side. The boundary is clipped to the time of the
- * value, whose bounds the spans of its segments do not state.
+ * way rounds to either side.
  *
  * A region on the sphere is bounded by great-circle edges, which only a
  * polygonal geography states; a point lies on any other geography only where
@@ -2805,11 +2808,7 @@ tgeogpoint_geog_periods(const Temporal *temp, const GSERIALIZED *gs,
   SpanSet *boundary = NULL;
   if (nbound > 0)
   {
-    SpanSet *all = spanset_make_free(bound, nbound, NORMALIZE, ORDER);
-    SpanSet *time = temporal_time(temp);
-    boundary = intersection_spanset_spanset(all, time);
-    pfree(all);
-    pfree(time);
+    boundary = spanset_make_free(bound, nbound, NORMALIZE, ORDER);
   }
   else
     pfree(bound);

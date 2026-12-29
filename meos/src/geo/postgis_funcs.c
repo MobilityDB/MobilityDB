@@ -271,7 +271,7 @@ box3d_out(const BOX3D *bbox, int maxdd, size_t *size_out)
   len += lwprint_double(bbox->zmax, maxdd, buf + len);
   buf[len++] = ')';
   buf[len] = '\0';
-  return cstring_size(strdup(buf), size_out);
+  return cstring_size(pstrdup(buf), size_out);
 }
 
 /**
@@ -334,17 +334,169 @@ box3d_in(const char *str)
  *****************************************************************************/
 
 /**
+ * @brief Return the side of a point relative to a segment, 1 on its left, -1
+ * on its right and 0 on its line, read exactly (#cross_product_sign)
+ * @details The PostGIS function @p itree_segment_side computes the same
+ * cross product in doubles, whose rounding can turn its sign for a point a few
+ * units in the last place off the segment
+ */
+static inline int
+pip_segment_side(const POINT2D *seg1, const POINT2D *seg2,
+  const POINT2D *point)
+{
+  return cross_product_sign(seg1->x, seg1->y, seg2->x, seg2->y, seg1->x,
+    seg1->y, point->x, point->y);
+}
+
+/**
+ * @brief Return 1 if a point on the line of a segment lies within its
+ * bounds, as the PostGIS function @p itree_point_on_segment tests it
+ */
+static inline int
+pip_point_on_segment(const POINT2D *seg1, const POINT2D *seg2,
+  const POINT2D *point)
+{
+  double maxX = FP_MAX(seg1->x, seg2->x);
+  double maxY = FP_MAX(seg1->y, seg2->y);
+  double minX = FP_MIN(seg1->x, seg2->x);
+  double minY = FP_MIN(seg1->y, seg2->y);
+  return point->x >= minX && point->x <= maxX &&
+    point->y >= minY && point->y <= maxY;
+}
+
+/**
+ * @brief Return true if a point lies on a segment of a ring, and otherwise add
+ * to the winding number of the ring around the point what the segment adds
+ * @details The rule is that of the PostGIS function
+ * @p itree_point_in_ring_recursive at a leaf of the tree, with the side read
+ * exactly (#pip_segment_side)
+ */
+static inline bool
+pip_segment_wind(const POINT2D *seg1, const POINT2D *seg2,
+  const POINT2D *point, int *winding_number)
+{
+  int side = pip_segment_side(seg1, seg2, point);
+  /* A point on the boundary of a ring is not contained */
+  if (side == 0 && pip_point_on_segment(seg1, seg2, point) == 1)
+    return true;
+  if ((seg1->y <= point->y) && (point->y < seg2->y) && (side > 0))
+    (*winding_number)++;
+  else if ((seg2->y <= point->y) && (point->y < seg1->y) && (side < 0))
+    (*winding_number)--;
+  return false;
+}
+
+/**
+ * @brief Return true if a point lies on a segment below a node of an interval
+ * tree, and otherwise add to the winding number of the ring around the point
+ * what those segments add
+ * @details The walk is that of the PostGIS function
+ * @p itree_point_in_ring_recursive, the segments tested by #pip_segment_wind
+ */
+static bool
+pip_tree_wind(const IntervalTreeNode *node, const POINTARRAY *pa,
+  const POINT2D *point, int *winding_number)
+{
+  /* A node whose range of y does not hold the point tells nothing of it */
+  if (! FP_CONTAINS_INCL(node->min, point->y, node->max))
+    return false;
+  if (node->numChildren == 0)
+    return pip_segment_wind(getPoint2d_cp(pa, node->edgeIndex),
+      getPoint2d_cp(pa, node->edgeIndex + 1), point, winding_number);
+  for (uint32_t i = 0; i < node->numChildren; i++)
+  {
+    if (pip_tree_wind(node->children[i], pa, point, winding_number))
+      return true;
+  }
+  return false;
+}
+
+/**
+ * @brief Return the location of a point relative to a ring of an interval tree
+ */
+static IntervalTreeResult
+pip_point_in_tree_ring(const IntervalTree *itree, uint32_t ring,
+  const POINT2D *point)
+{
+  int winding_number = 0;
+  const IntervalTreeNode *node = itree->indexes[ring];
+  if (node && pip_tree_wind(node, itree->indexArrays[ring], point,
+      &winding_number))
+    return ITREE_BOUNDARY;
+  return (winding_number == 0) ? ITREE_OUTSIDE : ITREE_INSIDE;
+}
+
+/**
+ * @brief Return the location of a point relative to the polygons of an
+ * interval tree, exact at every scale
+ * @details The PostGIS function @p itree_point_in_multipolygon answers the
+ * same question with the sides of the point read in doubles
+ * @param[in] itree Interval tree
+ * @param[in] lwpoint Point
+ * @param[in,out] shared True where the point is on the boundary of several
+ * polygons and inside none: around it they may leave no part of the plane
+ * out, which puts it in the interior of their union, or NULL. A polygon
+ * enclosing no area holds no part of the plane and is not one of them
+ */
+static IntervalTreeResult
+pip_point_in_tree(const IntervalTree *itree, const LWPOINT *lwpoint,
+  bool *shared)
+{
+  /* An empty or a nonfinite point is within nothing */
+  if (lwpoint_is_empty(lwpoint))
+    return ITREE_OUTSIDE;
+  const POINT2D *point = getPoint2d_cp(lwpoint->point, 0);
+  if (! (isfinite(point->x) && isfinite(point->y)))
+    return ITREE_OUTSIDE;
+
+  /* The rings are indexed polygon after polygon, the exterior ring first */
+  uint32_t first = 0, nbound = 0;
+  bool bound = false;
+  for (uint32_t p = 0; p < itree->numPolys; p++)
+  {
+    uint32_t nrings = itree->ringCounts[p];
+    IntervalTreeResult loc = ITREE_OUTSIDE;
+    /* Outside the exterior ring or inside a hole, the point is outside this
+     * polygon, and may be inside another; an empty polygon holds nothing */
+    bool inside = nrings > 0;
+    for (uint32_t r = 0; r < nrings && inside; r++)
+    {
+      loc = pip_point_in_tree_ring(itree, first + r, point);
+      /* A point on a ring is on the boundary of this polygon, and may be
+       * inside another */
+      if (loc == ITREE_BOUNDARY)
+      {
+        bound = true;
+        if (itree->numPolys > 1 && (r > 0 ||
+            ! ring_encloses_no_area(itree->indexArrays[first])))
+          nbound++;
+        break;
+      }
+      inside = (loc == ITREE_INSIDE) == (r == 0);
+    }
+    if (inside && loc != ITREE_BOUNDARY)
+      return ITREE_INSIDE;
+    first += nrings;
+  }
+  if (shared && nbound > 1)
+    *shared = true;
+  return bound ? ITREE_BOUNDARY : ITREE_OUTSIDE;
+}
+
+/**
  * @brief A point must be fully inside (not on boundary) of a polygon to be
  * contained
  * @details A multipoint must have at least one fully contained member and no
  * members outside the polygon to be contained.
  */
 bool
-itree_pip_contains(const IntervalTree *itree, const LWGEOM *lwpoints)
+itree_pip_contains(const IntervalTree *itree, const LWGEOM *lwpoints,
+  bool *shared)
 {
   if (lwgeom_get_type(lwpoints) == POINTTYPE)
   {
-    return itree_point_in_multipolygon(itree, lwgeom_as_lwpoint(lwpoints)) == ITREE_INSIDE;
+    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints), shared) ==
+      ITREE_INSIDE;
   }
   else if (lwgeom_get_type(lwpoints) == MULTIPOINTTYPE)
   {
@@ -363,13 +515,17 @@ itree_pip_contains(const IntervalTree *itree, const LWGEOM *lwpoints)
        * completely inside, we can have as many as we want on the boundary
        * itself. (pip_result == 0)
        */
-      pip_result = itree_point_in_multipolygon(itree, pt);
+      pip_result = pip_point_in_tree(itree, pt, shared);
 
       if (pip_result == ITREE_INSIDE)
         found_completely_inside = true;
 
+      /* No union of the polygons holds the point */
       if (pip_result == ITREE_OUTSIDE)
+      {
+        *shared = false;
         return false;
+      }
     }
     return found_completely_inside;
   }
@@ -390,7 +546,8 @@ itree_pip_covers(const IntervalTree *itree, const LWGEOM *lwpoints)
 {
   if (lwgeom_get_type(lwpoints) == POINTTYPE)
   {
-    return itree_point_in_multipolygon(itree, lwgeom_as_lwpoint(lwpoints)) != ITREE_OUTSIDE;
+    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints), NULL) !=
+      ITREE_OUTSIDE;
   }
   else if (lwgeom_get_type(lwpoints) == MULTIPOINTTYPE)
   {
@@ -402,7 +559,7 @@ itree_pip_covers(const IntervalTree *itree, const LWGEOM *lwpoints)
       if (lwpoint_is_empty(pt))
         continue;
 
-      if (itree_point_in_multipolygon(itree, pt) == ITREE_OUTSIDE)
+      if (pip_point_in_tree(itree, pt, NULL) == ITREE_OUTSIDE)
         return false;
     }
     return true;
@@ -423,11 +580,12 @@ itree_pip_covers(const IntervalTree *itree, const LWGEOM *lwpoints)
  * lies on the boundary and none inside.
  */
 bool
-itree_pip_touches(const IntervalTree *itree, const LWGEOM *lwpoints)
+itree_pip_touches(const IntervalTree *itree, const LWGEOM *lwpoints,
+  bool *shared)
 {
   if (lwgeom_get_type(lwpoints) == POINTTYPE)
   {
-    return itree_point_in_multipolygon(itree, lwgeom_as_lwpoint(lwpoints)) ==
+    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints), shared) ==
       ITREE_BOUNDARY;
   }
   else if (lwgeom_get_type(lwpoints) == MULTIPOINTTYPE)
@@ -446,7 +604,7 @@ itree_pip_touches(const IntervalTree *itree, const LWGEOM *lwpoints)
        * member can undo, so the answer is settled. A member on the boundary
        * supplies the required contact, and one outside contributes nothing.
        */
-      IntervalTreeResult pip_result = itree_point_in_multipolygon(itree, pt);
+      IntervalTreeResult pip_result = pip_point_in_tree(itree, pt, shared);
 
       if (pip_result == ITREE_INSIDE)
         return false;
@@ -473,7 +631,8 @@ itree_pip_intersects(const IntervalTree *itree, const LWGEOM *lwpoints)
 {
   if (lwgeom_get_type(lwpoints) == POINTTYPE)
   {
-    return itree_point_in_multipolygon(itree, lwgeom_as_lwpoint(lwpoints)) != ITREE_OUTSIDE;
+    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints), NULL) !=
+      ITREE_OUTSIDE;
   }
   else if (lwgeom_get_type(lwpoints) == MULTIPOINTTYPE)
   {
@@ -485,7 +644,7 @@ itree_pip_intersects(const IntervalTree *itree, const LWGEOM *lwpoints)
       if (lwpoint_is_empty(pt))
         continue;
 
-      if (itree_point_in_multipolygon(itree, pt) != ITREE_OUTSIDE)
+      if (pip_point_in_tree(itree, pt, NULL) != ITREE_OUTSIDE)
         return true;
     }
     return false;
@@ -4946,6 +5105,13 @@ geom_face_point_within(const GeomFace *f, const double *p, double dist)
   return s <= 0 && geom_face_inside(f, p, NULL);
 }
 
+/* The side of the plane of a face on which a point lies: -1, 0 or 1 */
+static inline int
+geom_face_side(const GeomFace *f, const double *p)
+{
+  return vector_triple_sign(f->a, f->b, f->a, f->c, f->a, p);
+}
+
 /**
  * @brief Return true if a segment crosses the plane of a face strictly inside
  * the face
@@ -4960,9 +5126,8 @@ geom_face_segment_cross(const GeomFace *f, const double *p, const double *q)
   for (int k = 0; k < 3; k++)
     if (Max(p[k], q[k]) < f->lo[k] || Min(p[k], q[k]) > f->hi[k])
       return false;
-  int sp = vector_triple_sign(f->a, f->b, f->a, f->c, f->a, p);
-  int sq = vector_triple_sign(f->a, f->b, f->a, f->c, f->a, q);
-  return sp * sq < 0 && geom_face_inside(f, p, q);
+  return geom_face_side(f, p) * geom_face_side(f, q) < 0 &&
+    geom_face_inside(f, p, q);
 }
 
 /**
@@ -5762,6 +5927,17 @@ typedef struct
   double lo[3], hi[3];       /**< Box of the vertices */
 } MotionFace;
 
+/* The side of the plane a moving point reads of a face on which a point lies:
+ * -1, 0 or 1 */
+static int
+motion_face_side(const MotionFace *f, const double *p)
+{
+  const double zero[3] = { 0.0, 0.0, 0.0 };
+  return f->fitted ?
+    point_segment_dot_sign_inputs(p, f->point, zero, f->nrm, 3) :
+    geom_face_side(f->face, p);
+}
+
 /**
  * @brief Geometry in 3D that a moving point is read against
  * (#geom_motion3d_make)
@@ -5772,6 +5948,8 @@ typedef struct
   GeomFaces gf;              /**< Its points, segments and faces */
   MotionFace *faces;         /**< Its faces, those on a line left out */
   uint32_t nfaces;           /**< Their number */
+  uint32_t *owner;           /**< For each point array of @p gf, the number of
+                                  the face it is a ring of, from 1, or 0 */
 } GeomMotion3D;
 
 /* A list of periods in microseconds, growing as they are added */
@@ -5853,6 +6031,8 @@ geom_motion3d_free(void *ctx)
   geom_faces_free(&g->gf);
   if (g->faces)
     pfree(g->faces);
+  if (g->owner)
+    pfree(g->owner);
   pfree(g);
   return;
 }
@@ -5877,7 +6057,10 @@ geom_motion3d_make(const GSERIALIZED *gs)
     return NULL;
   }
   if (g->gf.nfaces)
+  {
     g->faces = palloc(sizeof(MotionFace) * g->gf.nfaces);
+    g->owner = palloc0(sizeof(uint32_t) * g->gf.npas);
+  }
   for (uint32_t i = 0; i < g->gf.nfaces; i++)
   {
     GeomFace *face = &g->gf.faces[i];
@@ -5911,6 +6094,7 @@ geom_motion3d_make(const GSERIALIZED *gs)
     for (uint32_t r = 0; r < face->nrings; r++)
     {
       size_t st = geom_pa_stride(face->rings[r]);
+      g->owner[face->rings[r] - g->gf.pas] = g->nfaces + 1;
       for (uint32_t v = 0; v < face->rings[r]->npoints; v++)
       {
         const double *p = geom_pa_point(face->rings[r], st, v);
@@ -5960,14 +6144,19 @@ motion3d_solid_within(const GeomMotion3D *g, const double *c0,
  * A solid also holds its inside. In a gap that is left, the point does not
  * cross the surface, and one microsecond tells here as well.
  *
- * At a distance of zero, the point meets the geometry, often at one instant
- * between two microseconds. It is dated at the first of the two, as
- * #tpoint_linear_inter_geom does in 2D. At any other distance, such an instant
- * is left out, as #motion_edges_dwithin_periods does in 2D.
+ * A period is the whole microseconds it holds, and one that holds none is left
+ * out. At a distance of zero, a line the point crosses, a point it passes and
+ * a face it goes through are met at one instant, dated to the nearest
+ * microsecond (#point_motion_segm_crossing_nearest,
+ * #point_motion_plane_crossing_nearest), one dated at a bound belonging to the
+ * bound. The edges of a face in whose plane the point moves, and the surface
+ * of a solid, bound what the point is in during a period and give no such
+ * instant, as the edges of a polygon in 2D (#tpointseq_dwithin_edges).
  * @param[in] ctx Geometry (#geom_motion3d_make)
  * @param[in] c0,c1 Point at the start and at the end
  * @param[in] dist Distance
  * @param[in] D Duration of the segment in microseconds
+ * @param[in] lower Timestamp of the start of the segment
  * @param[out] count Number of periods
  * @return Pairs of microseconds from the start of the segment, in order and
  * apart from each other, or NULL where there is none
@@ -5978,12 +6167,14 @@ motion3d_solid_within(const GeomMotion3D *g, const double *c0,
  */
 int64 *
 geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
-  const double *c1, double dist, int64 D, int *count)
+  const double *c1, double dist, int64 D, TimestampTz lower, int *count)
 {
   assert(ctx); assert(dist >= 0.0); assert(D > 0);
   const GeomMotion3D *g = (const GeomMotion3D *) ctx;
-  PeriodList list = {NULL, 0, 0};
-  int64 n1, n2;
+  /* The periods, and the instants at which the point crosses a part */
+  PeriodList list = {NULL, 0, 0}, crossings = {NULL, 0, 0};
+  bool solid = geom_is_solid(g->gs), dated = (dist == 0.0 && ! solid);
+  int64 n1, n2, m;
   double lo[3], hi[3];
   for (int k = 0; k < 3; k++)
   {
@@ -5996,6 +6187,9 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
   {
     const POINTARRAY *pa = g->gf.arrs[i];
     size_t st = geom_pa_stride(pa);
+    /* Whether the edges are crossed, not known before one is met */
+    uint32_t owner = (dated && g->owner) ? g->owner[pa - g->gf.pas] : 0;
+    int crossed = dated ? (owner ? -1 : 1) : 0;
     for (uint32_t v = (pa->npoints == 1) ? 0 : 1; v < pa->npoints; v++)
     {
       const double *b = geom_pa_point(pa, st, v);
@@ -6009,7 +6203,18 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
       if (! motion3d_boxes_beyond(lo, hi, elo, ehi, dist) &&
           point_motion_segm_dwithin_period_exact(c0, c1, 0.0, 0.0, a, b, 3,
             dist, D, &n1, &n2) > 0)
+      {
         period_list_add(&list, n1, n2);
+        if (crossed < 0)
+        {
+          const MotionFace *f = &g->faces[owner - 1];
+          crossed = motion_face_side(f, c0) != 0 ||
+            motion_face_side(f, c1) != 0;
+        }
+        if (crossed && point_motion_segm_crossing_nearest(c0, c1, a, b, D,
+              lower, &m))
+          period_list_add(&crossings, m, m);
+      }
     }
   }
   period_list_merge(&list);
@@ -6036,7 +6241,12 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
             point_motion_face_inside(c0, c1, D, n2, a, NULL, NULL, nrm,
               f->axis, f->face->rings, f->face->nrings) :
             geom_face_inside(f->face, c0, c1))
+      {
         period_list_add(&list, n1, n2);
+        if (dated && point_motion_plane_crossing_nearest(c0, c1, a,
+              f->face->b, f->face->c, nrm, D, lower, &m))
+          period_list_add(&crossings, m, m);
+      }
       continue;
     }
     /* The period holds no whole microsecond, so it is left out in the end, but
@@ -6063,7 +6273,7 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
   period_list_merge(&list);
 
   /* The inside of a solid, in the gaps that are left */
-  if (geom_is_solid(g->gs))
+  if (solid)
   {
     int nsurf = list.count;
     int64 start = 0;
@@ -6079,15 +6289,20 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
     period_list_merge(&list);
   }
 
-  /* Date the periods that hold no whole microsecond or leave them out */
+  /* Leave out the periods that hold no whole microsecond and add the
+   * instants of the crossings */
   int n = 0;
   for (int i = 0; i < list.count; i++)
-    if (dist == 0.0 || list.p[i][0] <= list.p[i][1])
+    if (list.p[i][0] <= list.p[i][1])
     {
-      list.p[n][0] = Min(list.p[i][0], list.p[i][1]);
+      list.p[n][0] = list.p[i][0];
       list.p[n++][1] = list.p[i][1];
     }
   list.count = n;
+  for (int i = 0; i < crossings.count; i++)
+    period_list_add(&list, crossings.p[i][0], crossings.p[i][1]);
+  if (crossings.p)
+    pfree(crossings.p);
   period_list_merge(&list);
   *count = list.count;
   return (int64 *) list.p;
@@ -6709,37 +6924,6 @@ gserialized_is_poly(const GSERIALIZED* gs)
 }
 
 /**
- * @brief Return the side of a point relative to a segment, 1 on its left, -1
- * on its right and 0 on its line, read exactly (#cross_product_sign)
- * @details The PostGIS function @p itree_segment_side computes the same
- * cross product in doubles, whose rounding can turn its sign for a point a few
- * units in the last place off the segment
- */
-static inline int
-pip_segment_side(const POINT2D *seg1, const POINT2D *seg2,
-  const POINT2D *point)
-{
-  return cross_product_sign(seg1->x, seg1->y, seg2->x, seg2->y, seg1->x,
-    seg1->y, point->x, point->y);
-}
-
-/**
- * @brief Return 1 if a point on the line of a segment lies within its
- * bounds, as the PostGIS function @p itree_point_on_segment tests it
- */
-static inline int
-pip_point_on_segment(const POINT2D *seg1, const POINT2D *seg2,
-  const POINT2D *point)
-{
-  double maxX = FP_MAX(seg1->x, seg2->x);
-  double maxY = FP_MAX(seg1->y, seg2->y);
-  double minX = FP_MIN(seg1->x, seg2->x);
-  double minY = FP_MIN(seg1->y, seg2->y);
-  return point->x >= minX && point->x <= maxX &&
-    point->y >= minY && point->y <= maxY;
-}
-
-/**
  * @brief Return the location of a point relative to a ring, as the interval
  * tree of PostGIS locates it
  * @details The tree tests each segment of nonzero length and finite
@@ -6747,8 +6931,7 @@ pip_point_on_segment(const POINT2D *seg1, const POINT2D *seg2,
  * outside that range contributing neither a boundary nor a winding; the
  * segments are tested here in turn, which a single location does not pay for
  * building the tree for. The side of the point is read exactly
- * (#pip_segment_side), where the tree reads it in doubles, so the location is
- * the exact one at every scale
+ * (#pip_segment_wind), so the location is the exact one at every scale
  */
 static IntervalTreeResult
 pip_point_in_ring(const POINTARRAY *pa, const POINT2D *pt)
@@ -6766,14 +6949,8 @@ pip_point_in_ring(const POINTARRAY *pa, const POINT2D *pt)
     if (! FP_CONTAINS_INCL(FP_MIN(seg1->y, seg2->y), pt->y,
           FP_MAX(seg1->y, seg2->y)))
       continue;
-    int side = pip_segment_side(seg1, seg2, pt);
-    /* A point on the boundary of a ring is not contained */
-    if (side == 0 && pip_point_on_segment(seg1, seg2, pt) == 1)
+    if (pip_segment_wind(seg1, seg2, pt, &winding_number))
       return ITREE_BOUNDARY;
-    if ((seg1->y <= pt->y) && (pt->y < seg2->y) && (side > 0))
-      winding_number++;
-    else if ((seg2->y <= pt->y) && (pt->y < seg1->y) && (side < 0))
-      winding_number--;
   }
   return (winding_number == 0) ? ITREE_OUTSIDE : ITREE_INSIDE;
 }
@@ -6782,12 +6959,17 @@ pip_point_in_ring(const POINTARRAY *pa, const POINT2D *pt)
  * @brief Return in the last argument the location of a point relative to the
  * (multi)polygon, read on its serialized form, as the PostGIS function
  * @p itree_point_in_multipolygon locates it
- * @return False where a ring has fewer than 4 points, on which the interval
- * tree raises an error
+ * @param[in] gpoly (Multi)polygon
+ * @param[in] pt Point
+ * @param[out] result Location
+ * @param[in,out] shared True where the point is on the boundary of several
+ * polygons and inside none, as #pip_point_in_tree sets it
+ * @return False where a ring has fewer than 4 points, which the interval tree
+ * leaves out
  */
 static bool
 pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
-  IntervalTreeResult *result)
+  IntervalTreeResult *result, bool *shared)
 {
   lwflags_t flags = gserialized_get_lwflags(gpoly);
   FLAGS_SET_BBOX(flags, 0);
@@ -6823,6 +7005,8 @@ pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
 
   POINTARRAY pa;
   pa.flags = flags;
+  uint32_t nbound = 0;
+  bool bound = false;
   for (uint32_t k = 0; k < npolys; k++)
   {
     uint32_t nrings;
@@ -6837,13 +7021,15 @@ pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
       {
         gs_ptarray_view(&pa, pts, n, flags);
         IntervalTreeResult loc = pip_point_in_ring(&pa, pt);
-        /* The boundary of any ring is a hard stop */
+        /* On a ring, the point is on the boundary of this polygon, and may be
+         * inside another */
         if (loc == ITREE_BOUNDARY)
         {
-          *result = ITREE_BOUNDARY;
-          return true;
+          bound = done = true;
+          if (npolys > 1 && (r > 0 || ! ring_encloses_no_area(&pa)))
+            nbound++;
         }
-        if (r == 0)
+        else if (r == 0)
         {
           /* Outside the exterior ring, the holes are not read */
           if (loc == ITREE_OUTSIDE)
@@ -6863,7 +7049,9 @@ pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
     }
     p = pts;
   }
-  *result = ITREE_OUTSIDE;
+  if (nbound > 1)
+    *shared = true;
+  *result = bound ? ITREE_BOUNDARY : ITREE_OUTSIDE;
   return true;
 }
 
@@ -6875,7 +7063,10 @@ pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
  * polygon: whether the polygon intersects, contains, or covers the point. That
  * is the relationship asked for @p INTERSECTS, which is symmetric, in either
  * order. For @p CONTAINS and @p COVERS the caller must place the polygon
- * first, since the reverse direction is a different question
+ * first, since the reverse direction is a different question. A point on the
+ * boundary of several polygons and inside none is in the interior of their
+ * union or on its boundary, which the interiors of the two geometries tell,
+ * the polygons holding every point asked for
  * @note This function is based PostGIS function @p pip_short_circuit bypassing
  * the cache
  */
@@ -6888,6 +7079,8 @@ meos_point_in_polygon(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     rel == TOUCHES);
   const GSERIALIZED *gpoly = gserialized_is_poly(gs1) ? gs1 : gs2;
   const GSERIALIZED *gpoint = gserialized_is_point(gs1) ? gs1 : gs2;
+  const char *patt = (rel == CONTAINS) ? "T********" : "F********";
+  bool shared = false;
   /* A single point is located on the serialized polygon, read in place */
   if (gserialized_get_type(gpoint) == POINTTYPE)
   {
@@ -6896,11 +7089,13 @@ meos_point_in_polygon(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     /* An empty or a nonfinite point is within nothing */
     bool located = gserialized_is_empty(gpoint) ||
       ! (isfinite(pt->x) && isfinite(pt->y)) ||
-      pip_point_in_mpoly(gpoly, pt, &loc);
+      pip_point_in_mpoly(gpoly, pt, &loc, &shared);
     if (located)
     {
       if (rel == INTERSECTS || rel == COVERS)
         return loc != ITREE_OUTSIDE;
+      if (shared)
+        return geom_relate_pattern(gpoly, gpoint, patt);
       if (rel == CONTAINS)
         return loc == ITREE_INSIDE;
       return loc == ITREE_BOUNDARY;
@@ -6920,14 +7115,17 @@ meos_point_in_polygon(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   if (rel == INTERSECTS)
     result = itree_pip_intersects(itree, point);
   else if (rel == CONTAINS)
-    result = itree_pip_contains(itree, point);
+    result = itree_pip_contains(itree, point, &shared);
   else if (rel == COVERS)
     result = itree_pip_covers(itree, point);
   else /* rel == TOUCHES */
-    result = itree_pip_touches(itree, point);
+    result = itree_pip_touches(itree, point, &shared);
   itree_free(itree);
   lwgeom_free(point);
   lwgeom_free(poly);
+  /* A point inside a polygon settles both */
+  if (shared && result == (rel == TOUCHES))
+    return geom_relate_pattern(gpoly, gpoint, patt);
   return result;
 }
 
@@ -9171,7 +9369,7 @@ geo_part_bounds_area(const LWGEOM *part)
       if (edge->etype != EDGE_POLYSEG && edge->etype != EDGE_POLYARC)
         result = false;
     }
-    meos_array_destroy(edges);
+    edge_array_destroy(edges);
   }
   return result;
 }
@@ -11948,6 +12146,16 @@ geog_poly_covers_lonlat(const LWPOLY *poly, double lon, double lat)
   return geog_locate_covers(geog_poly_locate_in(poly, &box, &grown, &q)) == 1;
 }
 
+/* The size in bytes of the block of a cover (#geog_poly_cover_make_box), but
+ * for the closing vertex of each ring, which only the block has room for */
+static size_t
+geog_poly_cover_size(const GeogPolyCover *pc)
+{
+  size_t n = (size_t) pc->start[pc->nrings];
+  return sizeof(GeogPolyCover) + n * (10 * sizeof(double) + sizeof(POINT2D) +
+    1) + ((size_t) pc->nrings + 1) * sizeof(int);
+}
+
 /* The release of a cover an entry of the relate cache keeps */
 static void
 geog_poly_cover_release(void *pc)
@@ -12097,7 +12305,8 @@ geog_gs_locate_lonlat(const GSERIALIZED *gs, double lon, double lat)
       pc = geog_poly_cover_make_box(poly, &box, &grown);
       meos_memory_switch(previous);
       if (pc)
-        relate_ctx_keep_cover(ent, pc, geog_poly_cover_release);
+        relate_ctx_keep_cover(ent, pc, geog_poly_cover_size(pc),
+          geog_poly_cover_release);
     }
     if (pc)
       result = geog_poly_locate_at(pc, &q);

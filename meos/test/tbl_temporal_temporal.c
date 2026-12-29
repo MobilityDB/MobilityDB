@@ -190,7 +190,7 @@ int main(void)
           // if (temp2->subtype != TINSTANT)
           // if (temp2->subtype != TSEQUENCE)
           // {
-            // free(temp2);
+            // meos_free(temp2);
             // continue;
           // }
 
@@ -202,7 +202,7 @@ int main(void)
           // TimestampTz shift = add_timestamptz_interval(t, interv);
           // Datum value = tinstant_value_p((TInstant *) temp2);
           // TInstant *inst = tinstant_make(value, temp2->temptype, shift);
-          // free(interv);
+          // meos_free(interv);
 
           /* Processing for appendSequence */
           // TimestampTz end = temporal_end_timestamptz(temp1);
@@ -214,7 +214,7 @@ int main(void)
           // interpType interp2 = MEOS_FLAGS_GET_INTERP(temp2->flags);
           // if (interp1 != INTERP_NONE && interp1 != interp2)
           // {
-            // free(temp2);
+            // meos_free(temp2);
             // continue;
           // }
           // /* If the sequence starts before the end of the temporal value */
@@ -223,11 +223,11 @@ int main(void)
           // {
             // Interval *delta = minus_timestamptz_timestamptz(shift, start);
             // seq = (TSequence *) temporal_shift_time(temp2, delta);
-            // free(delta);
+            // meos_free(delta);
           // }
           // else
             // seq = (TSequence *) temp2;
-          // free(interv);
+          // meos_free(interv);
 
           /* Result is a temporal value */
 
@@ -252,7 +252,7 @@ int main(void)
             // nrows++;
             // /* Get the number of instants of the result */
             // int count = temporal_num_instants(rest);
-            // free(rest);
+            // meos_free(rest);
             // printf("k1: %d, k2: %d: Number of instants of the result: %d\n",
               // k1, k2, count);
           // }
@@ -281,16 +281,16 @@ int main(void)
             printf("k1: %d, k2: %d: Number of matches of the result: %d\n",
               k1, k2, count);
           }
-          free(result);
+          meos_free(result);
 
-          // free(inst);
+          // meos_free(inst);
           /* append_sequence: Free if the sequence was shifted */
-          // if (temp2 != (Temporal *) seq) free(seq);
-          free(temp2);
+          // if (temp2 != (Temporal *) seq) meos_free(seq);
+          meos_free(temp2);
         }
       } while (! feof(file)); /* Inner loop */
       /* Clean up for the next iteration */
-      free(temp1);
+      meos_free(temp1);
     }
     
     /* Increment the key value to be found for the outer loop and rewind the

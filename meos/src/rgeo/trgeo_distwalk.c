@@ -759,15 +759,15 @@ distevents_insert_zero(DistEvents *events, double t)
 }
 
 /**
- * @brief Settle the events of a walk at a distance of at most @p near on the
+ * @brief Settle the events of a walk at a distance of at most @p reach on the
  * two bodies placed by their poses, exactly
  * @details The walk reads its functions in doubles, so that where a body
  * turns past the other within a few units in the last place, the distance
  * it reads may be 0 while they are apart, or a few units in the last place
  * while they meet, at a change of feature as at an extremum or an entry.
- * The bound @p near is the one below which the doubles of the walk do not
+ * The bound @p reach is the one below which the doubles of the walk do not
  * separate a distance from 0.  A run of events at a distance of at most
- * @p near, with the overlaps between them, is decided on the bodies placed by
+ * @p reach, with the overlaps between them, is decided on the bodies placed by
  * their poses (#rigid_convex_apart) over the time from the event before the
  * run to the event after it.  Where the bodies are apart over that time, each
  * event of the run takes the double nearest the distance at its time
@@ -776,7 +776,7 @@ distevents_insert_zero(DistEvents *events, double t)
  * they meet joins the events.  Where the precision decides neither, the run
  * keeps the values of the walk.
  * @param[in,out] events Events of a walk of a segment
- * @param[in] near Distance at or below which an event is settled
+ * @param[in] reach Distance at or below which an event is settled
  * @param[in] axy,na Vertices of body A in its own frame, see
  * #distrefpoly_xy()
  * @param[in] apose0,apose1 Poses of A at the ends of the segment, x, y and
@@ -784,21 +784,21 @@ distevents_insert_zero(DistEvents *events, double t)
  * @param[in] bxy,nb,bpose0,bpose1 The same for body B
  */
 void
-distevents_settle(DistEvents *events, double near, const double *axy, int na,
+distevents_settle(DistEvents *events, double reach, const double *axy, int na,
   const double *apose0, const double *apose1, const double *bxy, int nb,
   const double *bpose0, const double *bpose1)
 {
-  assert(events); assert(axy); assert(bxy); assert(near >= 0.0);
+  assert(events); assert(axy); assert(bxy); assert(reach >= 0.0);
   int i = 0;
   while (i < events->count)
   {
-    if (events->ev[i].dist > near)
+    if (events->ev[i].dist > reach)
     {
       i++;
       continue;
     }
     int j = i;
-    while (j + 1 < events->count && events->ev[j + 1].dist <= near)
+    while (j + 1 < events->count && events->ev[j + 1].dist <= reach)
       j++;
     double t0 = events->ev[(i > 0) ? i - 1 : i].t;
     double t1 = events->ev[(j + 1 < events->count) ? j + 1 : j].t;
@@ -1493,15 +1493,6 @@ distwalk_segm(const DistSegm *seg, const DistRefPoly *ra,
  *****************************************************************************/
 
 /**
- * @brief Return true if @p b is strictly between @p a and @p c
- */
-static bool
-refring_between(double a, double b, double c)
-{
-  return (a < b && b < c) || (a > b && b > c);
-}
-
-/**
  * @brief Remove the repeated vertices and the vertices on the line between
  * their neighbors, orient the ring counterclockwise, and return the number of
  * vertices
@@ -1541,10 +1532,13 @@ refring_canonicalize(double *px, double *py, int n)
     for (int i = 0; i < m; i++)
     {
       int p = (i + m - 1) % m, q = (i + 1) % m;
-      if (cross_product_sign(px[p], py[p], px[i], py[i], px[i], py[i],
-            px[q], py[q]) == 0 &&
-          (refring_between(px[p], px[i], px[q]) ||
-           refring_between(py[p], py[i], py[q])))
+      /* On the line between its neighbors where the walk runs on there
+       * (#walk_turn_sign) */
+      const double w0[2] = {px[p], py[p]}, w1[2] = {px[i], py[i]},
+        w2[2] = {px[q], py[q]};
+      const double *const in[3] = {w0, w1, w1}, *const out[3] = {w1, w1, w2};
+      int dot;
+      if (walk_turn_sign(in, 0, out, 0, &dot) == 0 && dot > 0)
         continue;
       px[w] = px[i]; py[w] = py[i]; w++;
     }

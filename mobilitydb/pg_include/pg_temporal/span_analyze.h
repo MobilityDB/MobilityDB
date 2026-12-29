@@ -56,9 +56,8 @@
 
 /*****************************************************************************/
 
-extern void span_compute_stats_generic(VacAttrStats *stats, int non_null_cnt,
-  int *slot_idx, SpanBound *lowers, SpanBound *uppers, float8 *lengths,
-  bool valuedim);
+extern void span_compute_stats_generic(VacAttrStats *stats, const Span *spans,
+  int count, int *slot_idx, bool valuedim);
 extern Datum set_analyze(FunctionCallInfo fcinfo,
   void (*func)(VacAttrStats *, AnalyzeAttrFetchFunc, int, double));
 

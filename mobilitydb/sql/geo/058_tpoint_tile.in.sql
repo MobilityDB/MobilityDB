@@ -58,26 +58,30 @@ CREATE FUNCTION spaceTiles(bounds stbox, xsize float, ysize float,
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION timeTiles(bounds stbox, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03', borderInc boolean DEFAULT TRUE)
+  torigin timestamptz DEFAULT '-infinity', borderInc boolean DEFAULT TRUE,
+  zone text DEFAULT 'UTC')
   RETURNS SETOF index_stbox
   AS 'MODULE_PATHNAME', 'Stbox_time_tiles'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION spaceTimeTiles(bounds stbox, xsize float, ysize float, zsize float,
   duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-  torigin timestamptz DEFAULT '2000-01-03', borderInc boolean DEFAULT TRUE)
+  torigin timestamptz DEFAULT '-infinity', borderInc boolean DEFAULT TRUE,
+  zone text DEFAULT 'UTC')
   RETURNS SETOF index_stbox
   AS 'MODULE_PATHNAME', 'Stbox_space_time_tiles'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeTiles(bounds stbox, xsize float,
   duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-  torigin timestamptz DEFAULT '2000-01-03', borderInc boolean DEFAULT TRUE)
+  torigin timestamptz DEFAULT '-infinity', borderInc boolean DEFAULT TRUE,
+  zone text DEFAULT 'UTC')
   RETURNS SETOF index_stbox
   AS 'MODULE_PATHNAME', 'Stbox_space_time_tiles'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeTiles(bounds stbox, xsize float, ysize float,
   duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-  torigin timestamptz DEFAULT '2000-01-03', borderInc boolean DEFAULT TRUE)
+  torigin timestamptz DEFAULT '-infinity', borderInc boolean DEFAULT TRUE,
+  zone text DEFAULT 'UTC')
   RETURNS SETOF index_stbox
   AS 'MODULE_PATHNAME', 'Stbox_space_time_tiles'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -105,33 +109,38 @@ CREATE FUNCTION spaceTiles(tgeompoint, xsize float, ysize float,
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION timeTiles(tgeompoint, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03', borderInc boolean DEFAULT TRUE)
+  torigin timestamptz DEFAULT '-infinity', borderInc boolean DEFAULT TRUE,
+  zone text DEFAULT 'UTC')
   RETURNS SETOF index_stbox
-  AS 'SELECT @extschema@.timeTiles(@extschema@.stbox($1), $2, $3, $4)'
+  AS 'SELECT @extschema@.timeTiles(@extschema@.stbox($1), $2, $3, $4, $5)'
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeTiles(tgeogpoint, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03', borderInc boolean DEFAULT TRUE)
+  torigin timestamptz DEFAULT '-infinity', borderInc boolean DEFAULT TRUE,
+  zone text DEFAULT 'UTC')
   RETURNS SETOF index_stbox
-  AS 'SELECT @extschema@.timeTiles(@extschema@.stbox($1), $2, $3, $4)'
+  AS 'SELECT @extschema@.timeTiles(@extschema@.stbox($1), $2, $3, $4, $5)'
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION spaceTimeTiles(tgeompoint, xsize float, ysize float,
   zsize float, duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-  torigin timestamptz DEFAULT '2000-01-03', borderInc boolean DEFAULT TRUE)
+  torigin timestamptz DEFAULT '-infinity', borderInc boolean DEFAULT TRUE,
+  zone text DEFAULT 'UTC')
   RETURNS SETOF index_stbox
-  AS 'SELECT @extschema@.spaceTimeTiles(@extschema@.stbox($1), $2, $3, $4, $5, $6, $7, $8)'
+  AS 'SELECT @extschema@.spaceTimeTiles(@extschema@.stbox($1), $2, $3, $4, $5, $6, $7, $8, $9)'
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeTiles(tgeompoint, xsize float,
   duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-  torigin timestamptz DEFAULT '2000-01-03', borderInc boolean DEFAULT TRUE)
+  torigin timestamptz DEFAULT '-infinity', borderInc boolean DEFAULT TRUE,
+  zone text DEFAULT 'UTC')
   RETURNS SETOF index_stbox
-  AS 'SELECT @extschema@.spaceTimeTiles(@extschema@.stbox($1), $2, 0, 0, $3, $4, $5, $6)'
+  AS 'SELECT @extschema@.spaceTimeTiles(@extschema@.stbox($1), $2, 0, 0, $3, $4, $5, $6, $7)'
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeTiles(tgeompoint, xsize float, ysize float,
   duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-  torigin timestamptz DEFAULT '2000-01-03', borderInc boolean DEFAULT TRUE)
+  torigin timestamptz DEFAULT '-infinity', borderInc boolean DEFAULT TRUE,
+  zone text DEFAULT 'UTC')
   RETURNS SETOF index_stbox
-  AS 'SELECT @extschema@.spaceTimeTiles(@extschema@.stbox($1), $2, $3, 0, $4, $5, $6, $7)'
+  AS 'SELECT @extschema@.spaceTimeTiles(@extschema@.stbox($1), $2, $3, 0, $4, $5, $6, $7, $8)'
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
 
 /******************************************************************************/
@@ -153,7 +162,7 @@ CREATE FUNCTION getSpaceTile(point geometry, xsize float, ysize float,
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION getStboxTimeTile(t timestamptz, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03')
+    torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS stbox
   AS 'MODULE_PATHNAME', 'Stbox_get_time_tile'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -161,19 +170,19 @@ CREATE FUNCTION getStboxTimeTile(t timestamptz, duration interval,
 CREATE FUNCTION getSpaceTimeTile(point geometry, t timestamptz, xsize float,
     ysize float, zsize float, duration interval,
     sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03')
+    torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS stbox
   AS 'MODULE_PATHNAME', 'Stbox_get_space_time_tile'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION getSpaceTimeTile(point geometry, t timestamptz, xsize float,
     duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03')
+    torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS stbox
   AS 'MODULE_PATHNAME', 'Stbox_get_space_time_tile'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION getSpaceTimeTile(point geometry, t timestamptz, xsize float,
     ysize float, duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03')
+    torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS stbox
   AS 'MODULE_PATHNAME', 'Stbox_get_space_time_tile'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -200,30 +209,30 @@ CREATE FUNCTION spaceBoxes(tgeompoint, xsize float, ysize float,
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION timeBoxes(tgeompoint, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   AS 'MODULE_PATHNAME', 'Tgeo_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION spaceTimeBoxes(tgeompoint, xsize float, ysize float,
     zsize float, duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   AS 'MODULE_PATHNAME', 'Tgeo_space_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeBoxes(tgeompoint, xsize float, duration interval,
     sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   AS 'MODULE_PATHNAME', 'Tgeo_space_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeBoxes(tgeompoint, xsize float, ysize float, duration interval,
     sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   AS 'MODULE_PATHNAME', 'Tgeo_space_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -286,22 +295,22 @@ CREATE TYPE point_time_tpoint AS (
 
 CREATE FUNCTION spaceTimeSplit(tgeompoint, xsize float, ysize float,
     zsize float, duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF point_time_tpoint
   AS 'MODULE_PATHNAME', 'Tgeo_space_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeSplit(tgeompoint, xsize float, duration interval,
     sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF point_time_tpoint
   AS 'MODULE_PATHNAME', 'Tgeo_space_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeSplit(tgeompoint, xsize float, ysize float, duration interval,
     sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF point_time_tpoint
   AS 'MODULE_PATHNAME', 'Tgeo_space_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -314,22 +323,22 @@ CREATE TYPE point_time_tgeogpoint AS (
 
 CREATE FUNCTION spaceTimeSplit(tgeogpoint, xsize float, ysize float,
     zsize float, duration interval, sorigin geography DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF point_time_tgeogpoint
   AS 'MODULE_PATHNAME', 'Tgeo_space_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeSplit(tgeogpoint, xsize float, duration interval,
     sorigin geography DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF point_time_tgeogpoint
   AS 'MODULE_PATHNAME', 'Tgeo_space_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeSplit(tgeogpoint, xsize float, ysize float, duration interval,
     sorigin geography DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF point_time_tgeogpoint
   AS 'MODULE_PATHNAME', 'Tgeo_space_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

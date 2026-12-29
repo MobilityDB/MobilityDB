@@ -86,7 +86,7 @@
 #include <meos_internal.h>
 
 /* Number of instants to send in batch to the database */
-#define NUM_INSTS_KEEP 1000
+#define NUM_INSTS_BATCH 1000
 /* Number of instants to keep when restarting a sequence, should keep at least one */
 #define NUM_INSTS_KEEP 2
 /* Maximum length in characters of a header record in the input CSV file */
@@ -226,7 +226,7 @@ main(int argc, char **argv)
    ***************************************************************************/
 
   printf("Accumulating %d instants before sending them to the database\n"
-    "(one '*' marker every database update)\n", NUM_INSTS_KEEP);
+    "(one '*' marker every database update)\n", NUM_INSTS_BATCH);
 
   /* Read the first line of the file with the headers */
   fscanf(file, "%1023s\n", text_buffer);
@@ -278,7 +278,7 @@ main(int argc, char **argv)
     }
 
     /* Send the trip to the database when its size reaches the maximum size */
-    if (trips[j].trip && trips[j].trip->count == NUM_INSTS_KEEP)
+    if (trips[j].trip && trips[j].trip->count == NUM_INSTS_BATCH)
     {
       /* Construct the query to be sent to the database */
       char *temp_out = tsequence_out(trips[j].trip, 15, NULL);
@@ -297,7 +297,7 @@ main(int argc, char **argv)
       }
 
       /* Free memory */
-      free(temp_out);
+      meos_free(temp_out);
       free(query_buffer);
       num_writes++;
       printf("*");
@@ -312,13 +312,13 @@ main(int argc, char **argv)
      * - The timestamps are given in GMT time zone */
     GSERIALIZED *gs = geogpoint_make2d(4326, rec.Longitude, rec.Latitude);
     TInstant *inst = tpointinst_make(gs, rec.T);
-    free(gs);
+    meos_free(gs);
     if (! trips[j].trip)
-      trips[j].trip = tsequence_make_exp(&inst, 1, NUM_INSTS_KEEP, true,
+      trips[j].trip = tsequence_make_exp(&inst, 1, NUM_INSTS_BATCH, true,
         true, LINEAR, false);
     else
       tsequence_append_tinstant(trips[j].trip, inst, 0.0, NULL, true);
-    free(inst);
+    meos_free(inst);
   } while (! feof(file));
 
   /* Close the file */
@@ -359,7 +359,7 @@ cleanup:
 
  /* Free memory */
   for (i = 0; i < num_ships; i++)
-    free(trips[i].trip);
+    meos_free(trips[i].trip);
 
   /* Close the connection to the database and cleanup */
   PQfinish(conn);

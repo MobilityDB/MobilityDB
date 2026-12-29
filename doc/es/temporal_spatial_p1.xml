@@ -1402,7 +1402,7 @@ SELECT asText(makeSimple(tgeompoint '{[Point(0 0 0)@2001-01-01, Point(1 1 1)@200
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 geoMeasure(tpoint,tfloat,segmentize boolean=false) → geo
 </programlisting>
-				<para>El último argumento <varname>segmentize</varname> establece si el valor resultado ya sea es un <varname>Linestring M</varname> o un <varname>MultiLinestring M</varname> donde cada componente es un segmento de dos puntos.</para>
+				<para>El último argumento <varname>segmentize</varname> establece si el valor resultado ya sea es un <varname>Linestring M</varname> o un <varname>MultiLinestring M</varname> donde cada componente es un segmento de dos puntos. Un flotante temporal con interpolación escalonada mantiene su valor mientras el punto se mueve, por lo que el resultado comienza un nuevo componente donde cambia el flotante. Sin <varname>segmentize</varname>, un componente donde el punto no se mueve es un punto</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT ST_AsText(geoMeasure(tgeompoint '{Point(1 1 1)@2001-01-01,
   Point(2 2 2)@2001-01-02}', '{5@2001-01-01, 5@2001-01-02}'));
@@ -1413,7 +1413,10 @@ SELECT ST_AsText(geoMeasure(tgeogpoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001
 -- GEOMETRYCOLLECTION M (POINT M (1 1 7),LINESTRING M (1 1 5,2 2 5))
 SELECT ST_AsText(geoMeasure(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(1 1)@2001-01-03]', '[5@2001-01-01, 7@2001-01-02, 5@2001-01-03]', true));
--- MULTILINESTRING M ((1 1 5,2 2 5),(2 2 7,1 1 7))
+-- MULTILINESTRING M ((1 1 5,2 2 7),(2 2 7,1 1 5))
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
+-- MULTILINESTRING M ((0 0 1,2 2 1),(2 2 2,4 4 2))
 </programlisting>
 				<para>Una visualización típica de los datos de movilidad es mostrar en un mapa la trayectoria del objeto móvil utilizando diferentes colores según la velocidad. La <xref linkend="figspeed" /> muestra el resultado de la consulta a continuación usando una rampa de color en QGIS.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -1655,7 +1658,7 @@ SELECT ST_AsEWKT(translate(geometry 'Point(1 1)', 0, 0, 5));
 				<para>Transforma un punto geométrico temporal en el espacio de coordenadas de un Mapbox Vector Tile &Z_support;</para>
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 asMVTGeom(tpoint,bounds stbox,extent integer=4096,buffer integer=256,
-  clip boolean=true) → (geom,times)
+  clip boolean=true,syncdist boolean=true) → (geom,times)
 </programlisting>
 				<para>El resultado es un par compuesto de un valor <varname>geometry</varname> y una matriz de valores de marca de tiempo asociados codificados como época de Unix. Los parámetros son los siguientes:</para>
 				<itemizedlist>
@@ -1664,9 +1667,11 @@ asMVTGeom(tpoint,bounds stbox,extent integer=4096,buffer integer=256,
 					<listitem><para><varname>extent</varname> es la extensión del mosaico en el espacio de coordenadas del mosaico</para></listitem>
 					<listitem><para><varname>buffer</varname> es la distancia del búfer en el espacio de coordenadas de mosaico</para></listitem>
 					<listitem><para><varname>clip</varname> es un booleano que determina si las geometrías resultantes y las marcas de tiempo deben recortarse o no</para></listitem>
+					<listitem><para><varname>syncdist</varname> es un booleano que determina si el punto temporal se simplifica a la resolución del mosaico con la distancia sincronizada o con la distancia espacial, como en <xref linkend="ttype_douglasPeuckerSimplify" />. La distancia sincronizada conserva la posición del punto en cada instante, lo que necesita un mapa animado. La distancia espacial conserva solo el recorrido con menos puntos, lo que conviene a un mapa estático</para></listitem>
 				</itemizedlist>
-				<para>Como en PostGIS <varname>ST_AsMVTGeom</varname>, las coordenadas del resultado se redondean a enteros, los puntos consecutivos redondeados a la misma posición se conservan una sola vez con la marca de tiempo del primero, y un punto en el borde de la caja de recorte se conserva.</para>
-				<para>Como una tesela vectorial no puede codificar una colección de geometrías, el resultado conserva las partes de mayor dimensión: las secuencias reducidas a un punto se descartan, junto con sus marcas de tiempo, cuando otras secuencias dan líneas.</para>
+				<para>Como en PostGIS <varname>ST_AsMVTGeom</varname>, las coordenadas del resultado se redondean a enteros, los puntos consecutivos redondeados a la misma posición se conservan una sola vez, y un punto en el borde de la caja de recorte se conserva.</para>
+				<para>Con interpolación discreta o escalonada, el punto conservado tiene la marca de tiempo en que el punto temporal alcanza la posición. Con interpolación lineal y la distancia sincronizada, una parada separa dos líneas, ya que un mosaico vectorial no puede repetir un punto en una línea: la primera línea termina en la marca de tiempo en que el punto se detiene y la segunda comienza en la marca de tiempo en que vuelve a moverse. La distancia espacial no conserva las paradas.</para>
+				<para>Como un mosaico vectorial no puede codificar una colección de geometrías, el resultado conserva las partes de mayor dimensión: las secuencias reducidas a un punto se descartan, junto con sus marcas de tiempo, cuando otras secuencias dan líneas.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT ST_AsText((mvt).geom),
   (mvt).times FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01,
@@ -1676,6 +1681,13 @@ SELECT ST_AsText((mvt).geom), (mvt).times
 FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01, Point(100 100)@2001-01-02]',
   stbox 'STBOX X((40,40),(60,60))', clip:=false) AS mvt ) AS t;
 -- LINESTRING(-8192 12288,12288 -8192) | {946681200,946767600}
+-- A stop of one minute
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00,
+  Point(50 50)@2001-01-01 00:00:10+00, Point(50 50)@2001-01-01 00:01:10+00,
+  Point(100 0)@2001-01-01 00:01:20+00]', stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+-- MULTILINESTRING((0 4096,2048 2048),(2048 2048,4096 4096)) |
+-- {978307200,978307210,978307270,978307280}
 </programlisting>
 			</listitem>
 

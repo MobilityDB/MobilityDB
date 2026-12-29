@@ -129,3 +129,8 @@ SELECT tcbuffer '{[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(0 0),1)@2001-
 SELECT tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(0 0),1)@2001-01-02]' ?&& tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-03, Cbuffer(Point(0 0),1)@2001-01-04]';
 /* Errors */
 SELECT tcbuffer 'Cbuffer(Point(0 0),1)@2001-01-01' ?&& tcbuffer 'SRID=3812;Cbuffer(Point(0 0),1)@2001-01-01';
+
+-- Two values are one where their input segments are, whichever of them starts first
+SELECT tcbuffer '[Cbuffer(Point(2 2),2)@2001-01-01 00:00:01, Cbuffer(Point(2 2),2)@2001-01-01 00:00:10]' #= tcbuffer '[Cbuffer(Point(1 3),1)@2001-01-01 00:00:00, Cbuffer(Point(3 1),3)@2001-01-01 00:00:06]';
+SELECT tcbuffer '[Cbuffer(Point(2 2),2)@2001-01-01 00:00:01, Cbuffer(Point(2 2),2)@2001-01-01 00:00:10]' ?= tcbuffer '[Cbuffer(Point(1 3),1)@2001-01-01 00:00:00, Cbuffer(Point(3 1),3)@2001-01-01 00:00:06]', tcbuffer '[Cbuffer(Point(2 2),2)@2001-01-01 00:00:01, Cbuffer(Point(2 2),2)@2001-01-01 00:00:10]' %<> tcbuffer '[Cbuffer(Point(1 3),1)@2001-01-01 00:00:00, Cbuffer(Point(3 1),3)@2001-01-01 00:00:06]';
+SELECT tcbuffer '[Cbuffer(Point(0 0),0)@2001-01-01 00:00:00.000000, Cbuffer(Point(0 0),1)@2001-01-01 00:00:00.000001]' ?= tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00:00.000000, Cbuffer(Point(0 0),0)@2001-01-01 00:00:00.000001]', tcbuffer '[Cbuffer(Point(0 0),0)@2001-01-01 00:00:00.000000, Cbuffer(Point(0 0),1)@2001-01-01 00:00:00.000001]' %<> tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01 00:00:00.000000, Cbuffer(Point(0 0),0)@2001-01-01 00:00:00.000001]';

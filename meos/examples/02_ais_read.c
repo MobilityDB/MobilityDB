@@ -121,7 +121,7 @@ int main(void)
       /* See above the assumptions made wrt the input data in the file */
       GSERIALIZED *gs = geogpoint_make2d(4326, rec.Longitude, rec.Latitude);
       TInstant *inst1 = tpointinst_make(gs, rec.T);
-      free(gs);
+      meos_free(gs);
       char *inst1_out = tspatial_as_text((Temporal *) inst1, 2, &size_out);
 
       TInstant *inst2 = tfloatinst_make(rec.SOG, rec.T);
@@ -129,8 +129,8 @@ int main(void)
       printf("MMSI: %ld, Location: %s SOG : %s\n",
         rec.MMSI, inst1_out, inst2_out);
 
-      free(inst1); free(inst1_out);
-      free(inst2); free(inst2_out);
+      meos_free(inst1); meos_free(inst1_out);
+      meos_free(inst2); meos_free(inst2_out);
     }
 
   } while (!feof(file));

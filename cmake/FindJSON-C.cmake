@@ -26,10 +26,10 @@
 #
 
 # - Find json-c
-# Find the PostgreSQL includes and client library
+# Find the includes and the library of json-c
 # This module defines
-#  JSONC_INCLUDE_DIR
-#  JSONC_LIBRARIES
+#  JSON-C_INCLUDE_DIRS
+#  JSON-C_LIBRARIES
 #
 # Copyright (c) 2021, Vicky Vergara <vicky@georepublic.org>
 

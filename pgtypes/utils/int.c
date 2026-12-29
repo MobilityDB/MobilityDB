@@ -34,6 +34,7 @@
 #include "postgres.h"
 #include "common/int.h"
 #include "utils/builtins.h"
+#include "base/meos_ensure.h"
 
 /*****************************************************************************
  *   USER I/O ROUTINES                             *
@@ -89,11 +90,8 @@ int32_in(const char *str)
 char *
 int32_out(int32 num, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = (char *) palloc(12);  /* sign, 10 digits, '\0' */
   pg_ltoa(num, result);
   if (result)

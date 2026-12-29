@@ -4406,7 +4406,7 @@ SELECT op, no_idx FROM test_tcbuffer_mest ORDER BY op;
  #>> tcbuffer          | 133098
  #>> tstzspan          | 252363
  #>> tstzspanset       | 142644
- %&& stbox             | 229
+ %&& stbox             | 260
  && stbox              | 591
  && stbox x            | 282369
  && tcbuffer           | 87

@@ -45,6 +45,7 @@
 /* PostgreSQL */
 /* MEOS */
 #include <meos.h>
+#include "base/meos_alloc_internal.h"
 #include "base/meos_array_internal.h"
 #include "temporal/meos_catalog.h" /* For MeosType */
 
@@ -924,7 +925,6 @@ extern bool contained_value_spanset(Datum value, const SpanSet *ss);
 extern bool contains_set_value(const Set *s, Datum value);
 extern bool contains_span_value(const Span *s, Datum value);
 extern bool contains_spanset_value(const SpanSet *ss, Datum value);
-extern bool ovadj_span_span(const Span *s1, const Span *s2);
 
 /*****************************************************************************/
 
@@ -936,7 +936,6 @@ extern bool left_spanset_value(const SpanSet *ss, Datum value);
 extern bool left_value_set(Datum value, const Set *s);
 extern bool left_value_span(Datum value, const Span *s);
 extern bool left_value_spanset(Datum value, const SpanSet *ss);
-extern bool lfnadj_span_span(const Span *s1, const Span *s2);
 extern bool overleft_set_value(const Set *s, Datum value);
 extern bool overleft_span_value(const Span *s, Datum value);
 extern bool overleft_spanset_value(const SpanSet *ss, Datum value);
@@ -970,6 +969,8 @@ extern int temporal_bbox_cmp(const void *box1, const void *box2,
 extern bool ensure_bbox_temporal_compatible(MeosType bboxtype,
   const Temporal *temp);
 extern bool ensure_same_index_bboxtype(MeosType bboxtype1, MeosType bboxtype2);
+extern bool ensure_index_spans_type(MeosType bboxtype, const Span *spans,
+  int count);
 extern bool ensure_index_join_op(IndexSearchOp op);
 extern bool bbox_same_structure(MeosType bboxtype, const void *box1,
   const void *box2);
@@ -989,6 +990,14 @@ extern RTree *rtree_create(MeosType bboxtype);
 extern SPTree *sptree_create(MeosType bboxtype, SPTreeKind kind);
 extern int rtree_search_intl(const RTree *rtree, IndexSearchOp op, const void *query, MeosArray *result);
 extern int sptree_search_intl(const SPTree *sptree, IndexSearchOp op, const void *query, MeosArray *result);
+extern bool rtree_insert(RTree *rtree, void *bbox, int64 id);
+extern bool rtree_load(RTree *rtree, const void *boxes, const int64 *ids, int count);
+extern int rtree_search(const RTree *rtree, IndexSearchOp op, const void *query, MeosArray *result);
+extern RTreeNNCursor *rtree_nn_cursor_open(const RTree *rtree, const void *query);
+extern bool sptree_insert(SPTree *sptree, void *bbox, int64 id);
+extern bool sptree_load(SPTree *sptree, const void *boxes, const int64 *ids, int count);
+extern int sptree_search(const SPTree *sptree, IndexSearchOp op, const void *query, MeosArray *result);
+extern SPNNCursor *sptree_nn_cursor_open(const SPTree *sptree, const void *query);
 extern void *bbox_temporal_split_boxes(MeosType bboxtype, size_t boxsize,
   const Temporal *temp, int maxboxes, int *count);
 
@@ -1001,7 +1010,9 @@ extern bool span_contained(const Span *s1, const Span *s2);
 extern bool span_overlaps(const Span *s1, const Span *s2);
 extern bool span_same(const Span *s1, const Span *s2);
 extern bool span_adjacent(const Span *s1, const Span *s2);
+extern bool span_contiguous(const Span *s1, const Span *s2);
 extern bool span_left(const Span *s1, const Span *s2);
+extern bool span_left_gap(const Span *s1, const Span *s2);
 extern bool span_right(const Span *s1, const Span *s2);
 extern bool span_overleft(const Span *s1, const Span *s2);
 extern bool span_overright(const Span *s1, const Span *s2);
@@ -1103,6 +1114,7 @@ extern bool tbox_contained(const TBox *box1, const TBox *box2);
 extern bool tbox_overlaps(const TBox *box1, const TBox *box2);
 extern bool tbox_same(const TBox *box1, const TBox *box2);
 extern bool tbox_adjacent(const TBox *box1, const TBox *box2);
+extern bool tbox_contiguous(const TBox *box1, const TBox *box2);
 extern bool tbox_left(const TBox *box1, const TBox *box2);
 extern bool tbox_right(const TBox *box1, const TBox *box2);
 extern bool tbox_overleft(const TBox *box1, const TBox *box2);
@@ -1539,13 +1551,13 @@ extern SkipList *skiplist_copy(const SkipList *list);
 
 extern Span *span_bins(const Span *s, Datum vsize, Datum vorigin, bool border_inc, int *count);
 extern Span *spanset_bins(const SpanSet *ss, Datum vsize, Datum vorigin, bool border_inc, int *count);
-extern Span *temporal_time_bins_intl(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
+extern Span *temporal_time_bins_intl(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 extern Span *tnumber_value_bins(const Temporal *temp, Datum vsize, Datum vorigin, bool border_inc, int *count);
-extern TBox *tnumber_value_time_boxes(const Temporal *temp, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, int *count);
+extern TBox *tnumber_value_time_boxes(const Temporal *temp, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 extern Temporal **tnumber_value_split(const Temporal *temp, Datum vsize, Datum vorigin, bool border_inc, Datum **bins, int *count);
-extern TBox *tbox_value_time_tile(Datum value, TimestampTz t, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, MeosType basetype, MeosType spantype);
-extern TBox *tbox_value_time_tiles(const TBox *bbox, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, int *count);
-extern Temporal **tnumber_value_time_split(const Temporal *temp, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, Datum **value_bins, TimestampTz **time_bins, int *count);
+extern TBox *tbox_value_time_tile(Datum value, TimestampTz t, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, MeosType basetype, MeosType spantype, const text *zone);
+extern TBox *tbox_value_time_tiles(const TBox *bbox, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern Temporal **tnumber_value_time_split(const Temporal *temp, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, const text *zone, Datum **value_bins, TimestampTz **time_bins, int *count);
 
 /*****************************************************************************/
 

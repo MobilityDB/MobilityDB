@@ -113,24 +113,26 @@ LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 /*****************************************************************************/
 
 CREATE FUNCTION tsample(tgeometry, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03', interp text DEFAULT 'discrete')
+  torigin timestamptz DEFAULT '-infinity', interp text DEFAULT 'discrete',
+  zone text DEFAULT 'UTC')
   RETURNS tgeometry
   AS 'MODULE_PATHNAME', 'Temporal_tsample'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tprecision(tgeometry, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03')
+  torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS tgeometry
   AS 'MODULE_PATHNAME', 'Temporal_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tsample(tgeography, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03', interp text DEFAULT 'discrete')
+  torigin timestamptz DEFAULT '-infinity', interp text DEFAULT 'discrete',
+  zone text DEFAULT 'UTC')
   RETURNS tgeography
   AS 'MODULE_PATHNAME', 'Temporal_tsample'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tprecision(tgeography, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03')
+  torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS tgeography
   AS 'MODULE_PATHNAME', 'Temporal_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -166,7 +168,8 @@ AS 'MODULE_PATHNAME', 'Temporal_douglas_peucker_simplify'
 LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 -- CREATE FUNCTION asMVTGeom(tgeo tgeometry, bounds stbox,
-  -- extent integer DEFAULT 4096, buffer integer DEFAULT 256, clip boolean DEFAULT TRUE)
+  -- extent integer DEFAULT 4096, buffer integer DEFAULT 256, clip boolean DEFAULT TRUE,
+  -- syncdist boolean DEFAULT TRUE)
 -- RETURNS geom_times
 -- AS 'MODULE_PATHNAME','Tpoint_as_mvtgeom'
 -- LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

@@ -27,7 +27,12 @@
 > derivation through the same `target_path` the emit loop calls, so the files the
 > subtypes track writes count as governed and may not sit on the exception list; a
 > `reference: true` subtype is excluded, matching emit mode, which skips it — that
-> file stays hand-owned under `--validate`. Then `--classes` (the manifest's
+> file stays hand-owned under `--validate`. The GiST and SP-GiST files a box
+> type's `opclasses` partners name in `files:` count as governed the same way,
+> since emit mode splices each partner's operator classes into them (`043`/`044`
+> of the temporal types, `073`/`074` of the temporal geos, `466`/`467` of
+> `tjsonb`), the support functions beside those classes staying hand-written.
+> Then `--classes` (the manifest's
 > `classes:` block matches the live catalog
 > class predicates — **18** classes, the temporal ones plus the value-domain `set`,
 > `span`, `spanset` and their catalog sub-predicates), and `--gaps` (per behaviour
@@ -283,6 +288,15 @@ into CI (`check-codegen.yml`, `--validate`/`--check`). It has **two output modes
   `temporal_rtree.c` and `templates/sptree_create.c.tmpl` the 8
   `sptree_create_<box>(SPTreeKind)` of `temporal_sptree.c`, over the five span
   types, `tbox`, `stbox` and `tpcbox`, the last under `POINTCLOUD`.
+  The typed entry points of each tree -- `<tree>_insert_<box>`,
+  `<tree>_load_<box>`, `<tree>_search_<box>` and
+  `<tree>_nn_cursor_open_<box>` -- render from
+  `templates/indextree_typed.c.tmpl`, one set per C type of box of `ctypes`
+  (`span`, `tbox`, `stbox` and `tpcbox`, the last under `POINTCLOUD`), into
+  the region between the tree's `GENERATED-INDEXTYPED-BEGIN/END` markers. Each
+  refuses a box of a type other than the one its tree holds, a span by the span
+  type it carries, and delegates to the generic entry point of the tree, which
+  takes the box untyped and is internal.
   The GiST support functions of a box type -- consistent, union, penalty,
   picksplit, same, distance and sort support -- take their bodies from the
   `boxgist:` axis (`manifest.d/boxgist.yaml`): each box renders
@@ -451,7 +465,7 @@ no subtype currently routes `aggfuncs` through the `subtypes:` track. Live templ
 | posops | `posops.sql.tmpl` | **GENERATED** |
 | spatialrels | `spatialrels.c.tmpl` + `spatialrels.sql.tmpl` | **GENERATED** (ever/always) |
 | boxops (C) | `boxops.c.tmpl` | **GENERATED** (box-type axis) |
-| indextrees (C) | `rtree_create.c.tmpl` + `sptree_create.c.tmpl` | **GENERATED** (the constructors of the in-memory trees, one per box type) |
+| indextrees (C) | `rtree_create.c.tmpl` + `sptree_create.c.tmpl` + `indextree_typed.c.tmpl` | **GENERATED** (the constructors of the in-memory trees, one per box type, and their typed insert, load, search and nearest-neighbour scan, one set per C type of box) |
 | boxgist (C) | `boxgist.c.tmpl` | **GENERATED** (the GiST support functions of `tbox`, `stbox` and `tpcbox`, one set per box type) |
 | boxspgist (C) | `boxspgist.c.tmpl` | **GENERATED** (the SP-GiST support functions of `tbox` and `stbox`, one set per box type; `tpcbox` is indexed by those of `stbox`) |
 | boxsplit (C) | `boxsplit.c.tmpl` | **GENERATED** (the box splitters of `temporal`, `tnumber`, `tgeo`, `trgeometry` and `tpointcloud` and their merge twins, one set per row) |
@@ -652,13 +666,14 @@ tgeometry (`172_trgeo_tempspatialrels`).
 
 ### 4a. `TNumber<T>` and the talpha types — the base/number reference surface
 
-`TNumber<T>` (**tint / tbigint / tfloat**) and the talpha types (**tbool / ttext /
-tjsonb**) are **not family folders** — their whole surface lives in
-`mobilitydb/sql/temporal/` and is the **hand-written reference** the generator
-templates derive from (the number-side analogue of `geo/` for TSpatial). They
-are **not in the generator's `subtypes:` list**, so their SQL is not re-emitted; only
-the **C boxops regions** inside their source files are generated. TNumber ops are
-documented inline in `temporal_types_p1/p2` (no separate number chapter).
+`TNumber<T>` (**tint / tbigint / tfloat**) and the talpha types **tbool / ttext**
+are **not family folders** — their surface lives in `mobilitydb/sql/temporal/`,
+the reference the generator templates derive from (the number-side analogue of
+`geo/` for TSpatial). They are **not in the generator's `subtypes:` list**: their
+files are governed by the `*_families` axes, as the table below states file by
+file. The talpha type **tjsonb** has its own folder, `mobilitydb/sql/json/`, and
+its `subtypes:` entry emits its comparisons file `458_tjsonb_compops`. TNumber ops
+are documented inline in `temporal_types_p1/p2` (no separate number chapter).
 
 | behaviour (file in `sql/temporal/`) | class | generated? | notes |
 |---|---|---|---|

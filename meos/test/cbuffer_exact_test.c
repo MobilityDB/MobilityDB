@@ -123,8 +123,8 @@ main(void)
           assert(dwithin_cbuffer_cbuffer(cb1, cb2, (double) d) ==
             (gap <= (r1 + r2 + d) * (r1 + r2 + d) ? 1 : 0));
 
-        free(cb1);
-        free(cb2);
+        meos_free(cb1);
+        meos_free(cb2);
         cases++;
       }
 
@@ -137,8 +137,8 @@ main(void)
   assert(touches_cbuffer_cbuffer(a, b) == 0);
   assert(intersects_cbuffer_cbuffer(a, b) == 1);
   assert(disjoint_cbuffer_cbuffer(a, b) == 0);
-  free(a);
-  free(b);
+  meos_free(a);
+  meos_free(b);
 
   printf("%d whole-number cases, %d of them tangent and %d nested, and the "
     "rounded-root pair answers overlap\n", cases, tangent, nested);

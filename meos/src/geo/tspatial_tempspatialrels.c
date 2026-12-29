@@ -781,17 +781,7 @@ tspatialrel_tgeo_tpoint_stretch(const Temporal *temp1, const Temporal *temp2,
     {
       const TInstant *inst = TSEQUENCE_INST_N(gseq, k);
       Span s;
-      if (k + 1 < gseq->count)
-        /* The value of the instant holds until the next instant */
-        span_set(TimestampTzGetDatum(inst->t),
-          TimestampTzGetDatum(TSEQUENCE_INST_N(gseq, k + 1)->t),
-          k == 0 ? gseq->period.lower_inc : true, false, T_TIMESTAMPTZ,
-          T_TSTZSPAN, &s);
-      else if (gseq->count == 1 || gseq->period.upper_inc)
-        /* The value of the last instant holds at that instant only */
-        span_set(TimestampTzGetDatum(inst->t), TimestampTzGetDatum(inst->t),
-          true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &s);
-      else
+      if (! tsequence_step_inst_period(gseq, k, &s))
         continue;
       tpointseqs_geo_stretch(pseqs, npseqs,
         DatumGetGserializedP(tinstant_value_p(inst)), &s, rel, pointfirst,
@@ -987,6 +977,11 @@ tspatialrel_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
     return NULL;
   if (tgeo_tgeo_moving_point(temp1, temp2))
     return tspatialrel_tgeo_tpoint_stretch(temp1, temp2, rel);
+  /* A temporal point covers and contains another exactly where they are
+   * equal */
+  if ((rel == TGEOREL_COVERS || rel == TGEOREL_CONTAINS) &&
+      tpoint_type(temp1->temptype) && tpoint_type(temp2->temptype))
+    return tcomp_temporal_temporal(temp1, temp2, &datum2_eq);
   return tspatialrel_tspatial_tspatial(temp1, temp2, NULL, func, 0,
     INVERT_NO);
 }
@@ -1048,6 +1043,196 @@ trelate_geog_tgeogpoint(const Temporal *temp, const GSERIALIZED *gs,
   return lifting_result(result, last_errno);
 }
 
+static Temporal *tpoint_boundary_geo(const Temporal *temp,
+  const GSERIALIZED *gs);
+
+/* The disjunction of two temporal Booleans, either of which may be NULL, and
+ * which are freed */
+static Temporal *
+tor_tbool_free(Temporal *temp1, Temporal *temp2)
+{
+  if (! temp1 || ! temp2)
+    return temp1 ? temp1 : temp2;
+  Temporal *result = boolop_tbool_tbool(temp1, temp2, &datum_or);
+  pfree(temp1); pfree(temp2);
+  return result;
+}
+
+/**
+ * @brief Return true if the position of a temporal point at a bound its
+ * sequence excludes, which is one of those of a period, is in the interior of
+ * a geometry
+ * @details The bounds are told as the ever touches tells them
+ * (#tpointseq_held_touches_geo)
+ */
+static bool
+tpoint_excluded_bound_inside(const Temporal *temp, const GSERIALIZED *gs,
+  const Span *s)
+{
+  int count = (temp->subtype == TSEQUENCE) ? 1 :
+    ((const TSequenceSet *) temp)->count;
+  for (int i = 0; i < count; i++)
+  {
+    const TSequence *seq = (temp->subtype == TSEQUENCE) ?
+      (const TSequence *) temp :
+      TSEQUENCESET_SEQ_N((const TSequenceSet *) temp, i);
+    /* A sequence that holds no microsecond is read whole */
+    if (! seq->period.lower_inc && ! seq->period.upper_inc &&
+        seq->period.lower == s->lower && seq->period.upper == s->upper)
+    {
+      GSERIALIZED *traj = tpointseq_linear_trajectory(seq, UNARY_UNION_NO);
+      bool result = geom_relate_pattern(gs, traj, "T********");
+      pfree(traj);
+      return result;
+    }
+    if ((! seq->period.lower_inc && seq->period.lower == s->lower &&
+          geom_contains(gs, DatumGetGserializedP(
+            tinstant_value_p(TSEQUENCE_INST_N(seq, 0))))) ||
+        (! seq->period.upper_inc && seq->period.upper == s->upper &&
+          geom_contains(gs, DatumGetGserializedP(
+            tinstant_value_p(TSEQUENCE_INST_N(seq, seq->count - 1))))))
+      return true;
+  }
+  return false;
+}
+
+/**
+ * @brief Return a temporal Boolean that states whether a temporal point is in
+ * the interior of a geometry, from the ones that state whether it is on the
+ * geometry, which is freed, and on its boundary, as #tor_tbool_free returns
+ * the disjunction of two
+ * @details Two microseconds next to each other at which the point is on the
+ * boundary leave between them no instant at which it is in the interior,
+ * whether it leaves the geometry there or runs along another part of it, and
+ * so does one of them beside a bound its sequence excludes, unless the
+ * position there is in the interior
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ * @param[in] inter,touch Temporal Booleans
+ */
+static Temporal *
+tpoint_interior_free(const Temporal *temp, const GSERIALIZED *gs,
+  Temporal *inter, const Temporal *touch)
+{
+  Temporal *off = tnot_tbool(touch);
+  Temporal *result = boolop_tbool_tbool(inter, off, &datum_and);
+  pfree(inter); pfree(off);
+  if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
+    return result;
+  SpanSet *ss = tbool_when_true(result);
+  if (! ss)
+    return result;
+  Span *spans = palloc(sizeof(Span) * ss->count);
+  int count = 0;
+  for (int i = 0; i < ss->count; i++)
+  {
+    const Span *s = SPANSET_SP_N(ss, i);
+    if (s->lower_inc || s->upper_inc || DatumGetTimestampTz(s->upper) -
+          DatumGetTimestampTz(s->lower) > 1 ||
+        tpoint_excluded_bound_inside(temp, gs, s))
+      spans[count++] = *s;
+  }
+  if (count < ss->count)
+  {
+    SpanSet *kept = count ? spanset_make(spans, count) : NULL;
+    pfree(result);
+    result = tbool_value_on_tstzspanset(temp, kept, true);
+    if (kept)
+      pfree(kept);
+  }
+  pfree(spans); pfree(ss);
+  return result;
+}
+
+/**
+ * @brief Return a temporal Boolean that states whether a temporal point with
+ * linear interpolation is on the boundary of a collection of lines and areas
+ * @details As for the static relationships, a point in the interior of the
+ * areas or of the lines is in that of the collection, and not on its boundary:
+ * an end of a line within an area, a point at which a line crosses the
+ * boundary of an area. The polygons enclosing no area of a multipolygon have
+ * no interior, and are read with the boundary of its areas, as the point may
+ * run from one to the other between two microseconds
+ * @param[in] temp Temporal point
+ * @param[in] strata,count The areas, and the lines the areas do not cover
+ * @param[in] flat True where the lines are such polygons
+ */
+static Temporal *
+tpoint_boundary_strata(const Temporal *temp, GSERIALIZED **strata, int count,
+  bool flat)
+{
+  Temporal *bound = flat ?
+    tpoint_linear_union_boundary(temp, strata[0], strata[1]) : NULL;
+  Temporal *inner = NULL;
+  count = flat ? 1 : count;
+  for (int i = 0; i < count; i++)
+  {
+    Temporal *inter = tinterrel_tgeo_geo(temp, strata[i], TINTERSECTS);
+    Temporal *touch = tpoint_boundary_geo(temp, strata[i]);
+    if (touch && inter)
+      inter = tpoint_interior_free(temp, strata[i], inter, touch);
+    if (! flat)
+      bound = tor_tbool_free(bound, touch);
+    else if (touch)
+      pfree(touch);
+    inner = tor_tbool_free(inner, inter);
+  }
+  if (! bound || ! inner)
+  {
+    if (inner)
+      pfree(inner);
+    return bound;
+  }
+  Temporal *off = tnot_tbool(inner);
+  Temporal *result = boolop_tbool_tbool(bound, off, &datum_and);
+  pfree(bound); pfree(inner); pfree(off);
+  return result;
+}
+
+/**
+ * @brief Return a temporal Boolean that states whether a temporal point is on
+ * the boundary of a geometry, or NULL where that boundary, read as the one of
+ * its members apart, is empty
+ * @details The boundary of several areas is the one of their union, as for the
+ * static relationships: an edge of an area within another one, or shared by
+ * two on either side of it, is not on it. That of lines and areas is read from
+ * the two apart (#tpoint_boundary_strata). A point that does not move between
+ * its instants is read at each of them
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ */
+static Temporal *
+tpoint_boundary_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  if (temp->temptype == T_TGEOMPOINT &&
+      ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
+    return tspatialrel_tspatial_base(temp, PointerGetDatum(gs), NULL,
+      (varfunc) &datum_geom_touches, 0, INVERT_NO);
+  if (temp->temptype == T_TGEOMPOINT && temp->subtype != TINSTANT)
+  {
+    GSERIALIZED *strata[2];
+    if (geom_area_line_strata(gs, &strata[0], &strata[1]))
+    {
+      int count = strata[1] ? 2 : 1;
+      Temporal *touch = tpoint_boundary_strata(temp, strata, count,
+        gserialized_get_type(gs) != COLLECTIONTYPE);
+      for (int i = 0; i < count; i++)
+        pfree(strata[i]);
+      return touch;
+    }
+    Temporal *res = tpoint_linear_union_boundary(temp, gs, NULL);
+    if (res)
+      return res;
+  }
+  Temporal *result = NULL;
+  GSERIALIZED *gsbound = geom_boundary(gs);
+  if (gsbound && ! gserialized_is_empty(gsbound))
+    result = tinterrel_tgeo_geo(temp, gsbound, TINTERSECTS);
+  if (gsbound)
+    pfree(gsbound);
+  return result;
+}
+
 /**
  * @ingroup meos_geo_rel_temp
  * @brief Return a temporal Boolean that states whether a geometry contains a
@@ -1098,23 +1283,11 @@ tcontains_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp)
     Temporal *inter = tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
     if (! inter)
       return NULL;
-    GSERIALIZED *gsbound = geom_boundary(gs);
-    if (gsbound && ! gserialized_is_empty(gsbound))
-    {
-      Temporal *inter_bound = tinterrel_tgeo_geo(temp, gsbound, TINTERSECTS);
-      if (! inter_bound)
-      {
-        pfree(gsbound);
-        return inter;
-      }
-      Temporal *not_inter_bound = tnot_tbool(inter_bound);
-      result = boolop_tbool_tbool(inter, not_inter_bound, &datum_and);
-      pfree(inter); pfree(inter_bound); pfree(not_inter_bound);
-    }
-    else
-      result = inter;
-    if (gsbound)
-      pfree(gsbound);
+    Temporal *touch = tpoint_boundary_geo(temp, gs);
+    if (! touch)
+      return inter;
+    result = tpoint_interior_free(temp, gs, inter, touch);
+    pfree(touch);
   }
   else
   /* Temporal geometry case */
@@ -1210,7 +1383,7 @@ tcovers_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp)
    * consistent with `tIntersects` and `~ tDisjoint`. */
   if (tpoint_type(temp->temptype))
     return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
-  return tspatialrel_tgeo_geo(temp, gs, (varfunc) datum_geo_covers2d,
+  return tspatialrel_tgeo_geo(temp, gs, (varfunc) datum_geom_covers,
     INVERT);
 }
 
@@ -1229,7 +1402,7 @@ tcovers_geo_tgeo(const GSERIALIZED *gs, const Temporal *temp)
 Temporal *
 tcovers_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs)
 {
-  return tspatialrel_tgeo_geo(temp, gs, (varfunc) datum_geo_covers2d,
+  return tspatialrel_tgeo_geo(temp, gs, (varfunc) datum_geom_covers,
     INVERT_NO);
 }
 
@@ -1247,7 +1420,7 @@ tcovers_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs)
 Temporal *
 tcovers_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
 {
-  return tspatialrel_tgeo_tgeo(temp1, temp2, (varfunc) &datum_geo_covers2d,
+  return tspatialrel_tgeo_tgeo(temp1, temp2, (varfunc) &datum_geom_covers,
     TGEOREL_COVERS);
 }
 
@@ -1391,13 +1564,9 @@ ttouches_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs)
      * over a clip-supported (possibly curved) boundary, and falls back to the
      * general path otherwise (see #tinterrel_tgeo_geo). When the geometry has
      * an empty boundary (a point or multipoint) the result is false. */
-    GSERIALIZED *gsbound = geom_boundary(gs);
-    if (gsbound && ! gserialized_is_empty(gsbound))
-      result = tinterrel_tgeo_geo(temp, gsbound, TINTERSECTS);
-    else
+    result = tpoint_boundary_geo(temp, gs);
+    if (! result)
       result = temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp);
-    if (gsbound)
-      pfree(gsbound);
   }
   /* Temporal geometry, temporal cbuffer case */
   else
@@ -2808,16 +2977,6 @@ geogsegm_sinusoid_extrema(double a, double b, double om, double *frac,
 }
 
 /**
- * @brief Comparator of two doubles for qsort
- */
-static int
-geog_double_cmp(const void *a, const void *b)
-{
-  double x = *(const double *) a, y = *(const double *) b;
-  return (x > y) - (x < y);
-}
-
-/**
  * @brief Return the number of fractions #geogsegmgeog_fractions can set
  * @details Each sinusoid adds at most two roots, each tried over three
  * periods; a vertex has two sinusoids and an edge six
@@ -2873,7 +3032,7 @@ geogsegmgeog_fractions(const GeogSegmGeog *sg, double dist, double *frac)
     geogsegm_sinusoid_roots(geog3d_dot(&sg->A, &sg->lune2[i]),
       geog3d_dot(&sg->C, &sg->lune2[i]), 0.0, sg->om, frac, &nfrac);
   }
-  qsort(frac, nfrac, sizeof(double), &geog_double_cmp);
+  qsort(frac, nfrac, sizeof(double), &float8_qsort_cmp);
   int n = 0;
   for (int i = 0; i < nfrac; i++)
     if (n == 0 || frac[i] > frac[n - 1])
@@ -2938,7 +3097,7 @@ geogsegmgeog_spheroid_extrema(const GeogSegmGeog *sg, double dist,
   for (int i = 0; i < sg->nedge; i++)
     geogsegm_sinusoid_near_extrema(geog3d_dot(&sg->A, &sg->pole[i]),
       geog3d_dot(&sg->C, &sg->pole[i]), sg->om, true, ang, band, ext, &next);
-  qsort(ext, next, sizeof(double), &geog_double_cmp);
+  qsort(ext, next, sizeof(double), &float8_qsort_cmp);
   return next;
 }
 
@@ -3007,7 +3166,7 @@ geogsegmgeog_touches(const GeogSegmGeog *sg, double *touch)
     geogsegm_sinusoid_roots(geog3d_dot(&sg->A, &sg->pole[i]),
       geog3d_dot(&sg->C, &sg->pole[i]), 0.0, sg->om, touch, &ntouch);
   }
-  qsort(touch, ntouch, sizeof(double), &geog_double_cmp);
+  qsort(touch, ntouch, sizeof(double), &float8_qsort_cmp);
   return ntouch;
 }
 
@@ -3355,6 +3514,13 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
     return (dist == 0.0) ?
       tcomp_temporal_base(temp, PointerGetDatum(gs), &datum2_eq) :
       tdwithin_tgeogpoint_geogpoint(temp, NULL, gs, dist, spheroid);
+
+  /* A temporal geometry point passes a point at one instant, which the
+   * intersection dates to the nearest microsecond */
+  if (dist == 0.0 && temp->temptype == T_TGEOMPOINT &&
+      temp->subtype != TINSTANT && MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+      gserialized_get_type(gs) == POINTTYPE)
+    return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
 
   /* A temporal geometry point against a geometry that is not a point */
   if (tpoint_type(temp->temptype) && gserialized_get_type(gs) != POINTTYPE &&

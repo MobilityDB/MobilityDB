@@ -311,11 +311,12 @@ tile_dim_count(double lower, double upper, double binmin, double binmax,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the box contains the upper border, otherwise
  * the upper border is assumed as outside of the box
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  */
 STboxGridState *
 stbox_tile_state_make(const Temporal *temp, const STBox *box, double xsize,
   double ysize, double zsize, const Interval *duration, POINT3DZ sorigin,
-  TimestampTz torigin, bool border_inc)
+  TimestampTz torigin, bool border_inc, const text *zone)
 {
   assert(box); assert(xsize > 0 || duration);
   assert(xsize <= 0 || (MEOS_FLAGS_GET_X(box->flags) && ysize > 0));
@@ -324,7 +325,7 @@ stbox_tile_state_make(const Temporal *temp, const STBox *box, double xsize,
   assert(xsize <= 0 || ! MEOS_FLAGS_GET_Z(box->flags) || zsize > 0);
   assert(zsize <= 0 || MEOS_FLAGS_GET_Z(box->flags));
   /* When the interval is not NULL, the box must have T dimension */
-  assert(! duration || MEOS_FLAGS_GET_T(box->flags));
+  assert(! duration || (zone && MEOS_FLAGS_GET_T(box->flags)));
   /* palloc0 to initialize the missing dimensions to 0 */
   STboxGridState *state = palloc0(sizeof(STboxGridState));
   /* Fill in state */
@@ -412,21 +413,19 @@ stbox_tile_state_make(const Temporal *temp, const STBox *box, double xsize,
     if (duration)
     {
       state->hast = true;
-      state->tunits = interval_units(duration);
-      state->box.period.lower = TimestampTzGetDatum(timestamptz_bin_start(
-        DatumGetTimestampTz(box->period.lower), state->tunits, torigin));
-      state->box.period.upper = TimestampTzGetDatum(timestamptz_bin_start(
-        DatumGetTimestampTz(box->period.upper), state->tunits, torigin));
-      if (! tile_count_mult(&state->ntiles, tile_dim_count(
-            (double) DatumGetTimestampTz(box->period.lower),
-            (double) DatumGetTimestampTz(box->period.upper),
-            (double) DatumGetTimestampTz(state->box.period.lower),
-            (double) DatumGetTimestampTz(state->box.period.upper),
-            (double) state->tunits, border_inc), &state->max_coords[dim]))
+      /* The period of a box can exclude its upper bound, contrary to its
+       * spatial dimensions, and has no tile starting at a bound it excludes */
+      TimestampTz start, last, end;
+      state->max_coords[dim] = tstzspan_time_grid(&box->period, duration,
+        torigin, border_inc, zone, &state->ntiles, &state->tunits,
+        &state->bounds, &start, &last, &end);
+      if (state->max_coords[dim] < 0)
       {
         pfree(state);
         return NULL;
       }
+      state->box.period.lower = TimestampTzGetDatum(start);
+      state->box.period.upper = TimestampTzGetDatum(last);
       state->t = DatumGetTimestampTz(state->box.period.lower);
     }
     else
@@ -437,14 +436,38 @@ stbox_tile_state_make(const Temporal *temp, const STBox *box, double xsize,
 }
 
 /**
+ * @brief Free the state of #stbox_tile_state_make, with its bit matrix, if any
+ */
+void
+stbox_tile_state_free(STboxGridState *state)
+{
+  if (state->bm)
+    pfree(state->bm);
+  if (state->bounds)
+    pfree(state->bounds);
+  pfree(state);
+  return;
+}
+
+/**
+ * @brief Return the end of the current bin of time, the start of the next one
+ * that #stbox_tile_state_next moves to
+ * @details The time dimension follows the spatial dimensions the grid divides
+ */
+static TimestampTz
+stbox_tile_state_upper(const STboxGridState *state)
+{
+  return state->bounds ? state->bounds[state->coords[state->hasz ? 3 : 2] + 1] :
+    state->t + state->tunits;
+}
+
+/**
  * @brief Generate a tile from the current state of the multidimensional grid
  * @param[in] x,y,z Start coordinates of the tile to output
- * @param[in] t Start timestamp of the tile to output
- * units of the SRID, may be 0 for an only time grid
  * @param[in] xsize,ysize,zsize Tile sizes for the spatial dimensions in the
  * units of the SRID, may be 0 for a time only grid
- * @param[in] tunits Time size of the tiles in PostgreSQL time units, may be 0
- * for a space only grid
+ * @param[in] lower,upper Start and end timestamps of the tile to output, read
+ * only for a tile with T dimension
  * @param[in] hasx True when the tile has spatial dimension
  * @param[in] hasz True when the tile has Z dimension
  * @param[in] hast True when the tile has T dimension
@@ -452,9 +475,9 @@ stbox_tile_state_make(const Temporal *temp, const STBox *box, double xsize,
  * @param[out] result Box representing the tile
  */
 void
-stbox_tile_state_set(double x, double y, double z, TimestampTz t, double xsize,
-  double ysize, double zsize, int64 tunits, bool hasx, bool hasz, bool hast,
-  bool geodetic, int32_t srid, STBox *result)
+stbox_tile_state_set(double x, double y, double z, double xsize, double ysize,
+  double zsize, TimestampTz lower, TimestampTz upper, bool hasx, bool hasz,
+  bool hast, bool geodetic, int32_t srid, STBox *result)
 {
   assert(hasx || hast);
 
@@ -475,7 +498,7 @@ stbox_tile_state_set(double x, double y, double z, TimestampTz t, double xsize,
   }
   if (hast)
   {
-    span_set(TimestampTzGetDatum(t), TimestampTzGetDatum(t + tunits), true,
+    span_set(TimestampTzGetDatum(lower), TimestampTzGetDatum(upper), true,
       false, T_TIMESTAMPTZ, T_TSTZSPAN, &p);
   }
   /* A tile of a grid laid on a geodetic value is itself geodetic, so that the
@@ -527,7 +550,7 @@ stbox_tile_state_next(STboxGridState *state)
             /* has Z and has T */
             state->z = state->box.zmin;
             state->coords[2] = 0;
-            state->t += state->tunits;
+            state->t = stbox_tile_state_upper(state);
             state->coords[3]++;
             if (state->coords[3] >= state->max_coords[3])
             {
@@ -550,7 +573,7 @@ stbox_tile_state_next(STboxGridState *state)
           /* does not have Z and has T */
           state->y = state->box.ymin;
           state->coords[1] = 0;
-          state->t += state->tunits;
+          state->t = stbox_tile_state_upper(state);
           state->coords[2]++;
           if (state->coords[2] >= state->max_coords[2])
           {
@@ -592,18 +615,18 @@ stbox_tile_state_get(STboxGridState *state, STBox *box)
         return false;
     }
   }
+  TimestampTz upper = state->hast ? stbox_tile_state_upper(state) : 0;
   /* A grid laid over a box with no space dimension keeps the spatial extent
    * of the box in every tile, Z included */
   if (! state->spacegrid && ! state->temp)
     stbox_tile_state_set(state->box.xmin, state->box.ymin, state->box.zmin,
-      state->t, state->box.xmax - state->box.xmin,
-      state->box.ymax - state->box.ymin, state->box.zmax - state->box.zmin,
-      state->tunits, state->hasx, MEOS_FLAGS_GET_Z(state->box.flags),
-      state->hast, MEOS_FLAGS_GET_GEODETIC(state->box.flags), state->box.srid,
-      box);
+      state->box.xmax - state->box.xmin, state->box.ymax - state->box.ymin,
+      state->box.zmax - state->box.zmin, state->t, upper, state->hasx,
+      MEOS_FLAGS_GET_Z(state->box.flags), state->hast,
+      MEOS_FLAGS_GET_GEODETIC(state->box.flags), state->box.srid, box);
   else
-    stbox_tile_state_set(state->x, state->y, state->z, state->t, state->xsize,
-      state->ysize, state->zsize, state->tunits, state->hasx, state->hasz,
+    stbox_tile_state_set(state->x, state->y, state->z, state->xsize,
+      state->ysize, state->zsize, state->t, upper, state->hasx, state->hasz,
       state->hast, MEOS_FLAGS_GET_GEODETIC(state->box.flags), state->box.srid,
       box);
   return true;
@@ -611,7 +634,7 @@ stbox_tile_state_get(STboxGridState *state, STBox *box)
 
 /**
  * @brief Ensure that a grid size is a finite number that is not negative
- * @details The size check #ensure_positive_duration states for the time
+ * @details The size check #ensure_bin_duration states for the time
  * dimension, stated for a spatial one, whose 0 is a size left out
  * @param[in] size Size
  * @param[in] name Name of the argument, for the message
@@ -648,7 +671,7 @@ ensure_valid_grid_sizes(double xsize, double ysize, double zsize,
       "At least one of the arguments xsize or duration must be given");
     return false;
   }
-  if (duration && ! ensure_positive_duration(duration))
+  if (duration && ! ensure_bin_duration(duration))
     return false;
   return true;
 }
@@ -853,6 +876,8 @@ grid_origin_point(const GSERIALIZED *sorigin, POINT3DZ *pt)
  * false
  * @param[in] torigin Origin for the time dimension
  * @param[in] border_inc True when the box contains the upper border
+ * @param[in] zone Time zone in which the months and days are counted, NULL when
+ * @p hast is false
  * @param[in] hasx True when the grid lays the space dimension, which then
  * takes a positive `xsize`
  * @param[in] hast True when the grid lays the time dimension, which then
@@ -862,14 +887,17 @@ grid_origin_point(const GSERIALIZED *sorigin, POINT3DZ *pt)
 STboxGridState *
 stbox_space_time_tile_init(const STBox *bounds, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin,
-  TimestampTz torigin, bool border_inc, bool hasx, bool hast, int *ntiles)
+  TimestampTz torigin, bool border_inc, const text *zone, bool hasx, bool hast,
+  int *ntiles)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(ntiles, NULL);
   *ntiles = 0;
   /* Ensure the validity of the arguments */
   if (hast)
-    VALIDATE_NOT_NULL(duration, NULL);
+  {
+    VALIDATE_NOT_NULL(duration, NULL); VALIDATE_NOT_NULL(zone, NULL);
+  }
   if ((hasx && ! ensure_positive_datum(Float8GetDatum(xsize), T_FLOAT8)) ||
       ! ensure_valid_stbox_grid(bounds, xsize, ysize, zsize, duration,
         sorigin))
@@ -878,7 +906,7 @@ stbox_space_time_tile_init(const STBox *bounds, double xsize, double ysize,
   POINT3DZ pt;
   grid_origin_point(sorigin, &pt);
   STboxGridState *result = stbox_tile_state_make(NULL, bounds, xsize, ysize,
-    zsize, duration, pt, torigin, border_inc);
+    zsize, duration, pt, torigin, border_inc, zone);
   if (! result)
     return NULL;
   *ntiles = result->ntiles;
@@ -897,6 +925,7 @@ stbox_space_time_tile_init(const STBox *bounds, double xsize, double ysize,
  * @param[in] torigin Origin for the time dimension
  * @param[in] border_inc True when the box contains the upper border, otherwise
  * the upper border is assumed as outside of the box.
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[in] spacegrid True when the grid lays the space dimension
  * @param[in] timegrid True when the grid lays the time dimension
  * @param[out] count Number of values in the output array
@@ -904,8 +933,8 @@ stbox_space_time_tile_init(const STBox *bounds, double xsize, double ysize,
 static STBox *
 stbox_space_time_tiles_intl(const STBox *bounds, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin,
-  TimestampTz torigin, bool border_inc, bool spacegrid, bool timegrid,
-  int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, bool spacegrid,
+  bool timegrid, int *count)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(count, NULL);
@@ -913,8 +942,8 @@ stbox_space_time_tiles_intl(const STBox *bounds, double xsize, double ysize,
   *count = 0;
   int ntiles;
   STboxGridState *state = stbox_space_time_tile_init(bounds, xsize, ysize,
-    zsize, duration, sorigin, torigin, border_inc, spacegrid, timegrid,
-    &ntiles);
+    zsize, duration, sorigin, torigin, border_inc, zone, spacegrid,
+    timegrid, &ntiles);
   if (! state)
     return NULL;
   bool hasx = MEOS_FLAGS_GET_X(state->box.flags);
@@ -931,24 +960,22 @@ stbox_space_time_tiles_intl(const STBox *bounds, double xsize, double ysize,
     /* A grid with no space dimension keeps the spatial extent of the box in
      * every tile, from the lower to the upper bound of each spatial
      * dimension */
+    TimestampTz upper = hast ? stbox_tile_state_upper(state) : 0;
     if (state->spacegrid)
-      stbox_tile_state_set(state->x, state->y, state->z, state->t,
-        state->xsize, state->ysize, state->zsize, state->tunits, hasx, hasz,
-        hast, MEOS_FLAGS_GET_GEODETIC(state->box.flags), state->box.srid,
+      stbox_tile_state_set(state->x, state->y, state->z, state->xsize,
+        state->ysize, state->zsize, state->t, upper, hasx, hasz, hast,
+        MEOS_FLAGS_GET_GEODETIC(state->box.flags), state->box.srid,
         &result[i]);
     else
       stbox_tile_state_set(state->box.xmin, state->box.ymin, state->box.zmin,
-        state->t, state->box.xmax - state->box.xmin,
-        state->box.ymax - state->box.ymin, state->box.zmax - state->box.zmin,
-        state->tunits, hasx, hasz, hast,
+        state->box.xmax - state->box.xmin, state->box.ymax - state->box.ymin,
+        state->box.zmax - state->box.zmin, state->t, upper, hasx, hasz, hast,
         MEOS_FLAGS_GET_GEODETIC(state->box.flags), state->box.srid,
         &result[i]);
     stbox_tile_state_next(state);
   }
   *count = count1;
-  if (state->bm)
-    pfree(state->bm);
-  pfree(state);
+  stbox_tile_state_free(state);
   return result;
 }
 
@@ -965,13 +992,14 @@ stbox_space_time_tiles_intl(const STBox *bounds, double xsize, double ysize,
  * @param[in] torigin Origin for the time dimension
  * @param[in] border_inc True when the box contains the upper border, otherwise
  * the upper border is assumed as outside of the box.
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of values in the output array
  * @csqlfn #Stbox_space_time_tiles()
  */
 STBox *
 stbox_space_time_tiles(const STBox *bounds, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -982,10 +1010,11 @@ stbox_space_time_tiles(const STBox *bounds, double xsize, double ysize,
     return NULL;
   *count = 0;
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_positive_datum(Float8GetDatum(xsize), T_FLOAT8))
     return NULL;
   return stbox_space_time_tiles_intl(bounds, xsize, ysize, zsize, duration,
-    sorigin, torigin, border_inc, true, true, count);
+    sorigin, torigin, border_inc, zone, true, true, count);
 }
 
 /**
@@ -1014,7 +1043,7 @@ stbox_space_tiles(const STBox *bounds, double xsize, double ysize, double zsize,
   if (! ensure_positive_datum(Float8GetDatum(xsize), T_FLOAT8))
     return NULL;
   return stbox_space_time_tiles_intl(bounds, xsize, ysize, zsize, NULL,
-    sorigin, 0, border_inc, true, false, count);
+    sorigin, 0, border_inc, NULL, true, false, count);
 }
 
 /**
@@ -1025,20 +1054,22 @@ stbox_space_tiles(const STBox *bounds, double xsize, double ysize, double zsize,
  * @param[in] torigin Origin for the time dimension
  * @param[in] border_inc True when the box contains the upper border, otherwise
  * the upper border is assumed as outside of the box.
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of values in the output array
  * @csqlfn #Stbox_time_tiles()
  */
 STBox *
 stbox_time_tiles(const STBox *bounds, const Interval *duration,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   return stbox_space_time_tiles_intl(bounds, 0.0, 0.0, 0.0, duration, NULL,
-    torigin, border_inc, false, true, count);
+    torigin, border_inc, zone, false, true, count);
 }
 
 /**
@@ -1049,25 +1080,31 @@ stbox_time_tiles(const STBox *bounds, const Interval *duration,
  * @param[in] duration Size of the time dimension as an interval
  * @param[in] sorigin Origin for the space dimension @nullable
  * @param[in] torigin Origin for the time dimension @nullable
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[in] hasx True when spliting by space
  * @param[in] hast True when spliting by time
  */
 STBox *
-stbox_space_time_tile(const GSERIALIZED *point, TimestampTz t,
-  double xsize, double ysize, double zsize, const Interval *duration,
-  const GSERIALIZED *sorigin, TimestampTz torigin, bool hasx, bool hast)
+stbox_space_time_tile(const GSERIALIZED *point, TimestampTz t, double xsize,
+  double ysize, double zsize, const Interval *duration,
+  const GSERIALIZED *sorigin, TimestampTz torigin, const text *zone, bool hasx,
+  bool hast)
 {
   /* The external functions validated the arguments and resolved the sizes
    * (#ensure_valid_geo_grid, #grid_sizes_resolve) */
   assert(! hasx || (point && sorigin && xsize > 0 && ysize > 0));
   assert(! hasx || ! FLAGS_GET_Z(point->gflags) ||
     (zsize > 0 && FLAGS_GET_Z(sorigin->gflags)));
-  assert(! hast || duration);
+  assert(! hast || (duration && zone));
 
   /* Initialize to 0 missing dimensions */
   double xmin = 0, ymin = 0, zmin = 0;
   bool hasz = false;
-  int64 tunits = hast ? interval_units(duration) : 0;
+  TimestampTz lower = 0, upper = 0;
+  TimeGrid grid;
+  if (hast && (! time_grid_set(duration, torigin, zone, &grid) ||
+      ! time_grid_bin(&grid, t, &lower, &upper)))
+    return NULL;
   int32_t srid = hasx ? gserialized_get_srid(point) : SRID_UNKNOWN;
   POINT3DZ pt, ptorig;
   if (hasx)
@@ -1100,11 +1137,10 @@ stbox_space_time_tile(const GSERIALIZED *point, TimestampTz t,
     if (hasz)
       zmin = float_get_bin(pt.z, zsize, ptorig.z);
   }
-  TimestampTz tmin = hast ? timestamptz_bin_start(t, tunits, torigin) : 0;
   STBox *result = palloc0(sizeof(STBox));
   /* A time only tile is given no point, so it states planar coordinates as it
    * states no coordinate at all */
-  stbox_tile_state_set(xmin, ymin, zmin, tmin, xsize, ysize, zsize, tunits,
+  stbox_tile_state_set(xmin, ymin, zmin, xsize, ysize, zsize, lower, upper,
     hasx, hasz, hast,
     hasx ? (bool) FLAGS_GET_GEODETIC(point->gflags) : false, srid, result);
   return result;
@@ -1121,15 +1157,17 @@ stbox_space_time_tile(const GSERIALIZED *point, TimestampTz t,
  * @param[in] duration Size of the time dimension as an interval
  * @param[in] sorigin Origin for the space dimension
  * @param[in] torigin Origin for the time dimension
+ * @param[in] zone Time zone in which the months and days are counted
  * @csqlfn #Stbox_get_space_time_tile()
  */
 STBox *
 stbox_get_space_time_tile(const GSERIALIZED *point, TimestampTz t,
   double xsize, double ysize, double zsize, const Interval *duration,
-  const GSERIALIZED *sorigin, TimestampTz torigin)
+  const GSERIALIZED *sorigin, TimestampTz torigin, const text *zone)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_finite(xsize) || ! ensure_finite(ysize) ||
       ! ensure_finite(zsize))
     return NULL;
@@ -1141,7 +1179,7 @@ stbox_get_space_time_tile(const GSERIALIZED *point, TimestampTz t,
     return NULL;
   grid_sizes_resolve(xsize, &ysize, &zsize, (bool) FLAGS_GET_Z(point->gflags));
   return stbox_space_time_tile(point, t, xsize, ysize, zsize, duration,
-    sorigin, torigin, true, true);
+    sorigin, torigin, zone, true, true);
 }
 
 /**
@@ -1170,7 +1208,7 @@ stbox_get_space_tile(const GSERIALIZED *point, double xsize, double ysize,
     return NULL;
   grid_sizes_resolve(xsize, &ysize, &zsize, (bool) FLAGS_GET_Z(point->gflags));
   return stbox_space_time_tile(point, 0, xsize, ysize, zsize, NULL, sorigin,
-    0, true, false);
+    0, NULL, true, false);
 }
 
 /**
@@ -1181,18 +1219,20 @@ stbox_get_space_tile(const GSERIALIZED *point, double xsize, double ysize,
  * @param[in] t Timestamp
  * @param[in] duration Size of the time dimension as an interval
  * @param[in] torigin Origin for the time dimension
+ * @param[in] zone Time zone in which the months and days are counted
  * @csqlfn #Stbox_get_time_tile()
  */
 STBox *
 stbox_get_time_tile(TimestampTz t, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_valid_geo_grid(NULL, 0, 0, 0, duration, NULL))
     return NULL;
   return stbox_space_time_tile(NULL, t, 0, 0, 0, duration, NULL, torigin,
-    false, true);
+    zone, false, true);
 }
 
 /*****************************************************************************
@@ -1215,13 +1255,14 @@ stbox_get_time_tile(TimestampTz t, const Interval *duration,
  * @param[in] torigin Origin for the time dimension
  * @param[in] bitmatrix True when using a bitmatrix to speed up the computation
  * @param[in] border_inc True when the box contains the upper border
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[in] restrfn Restriction of the value to one tile
  * @param[out] count Number of elements in the output array
  */
 STBox *
 tspatial_space_time_boxes(const Temporal *temp, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin,
-  TimestampTz torigin, bool bitmatrix, bool border_inc,
+  TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone,
   TileRestrictFn restrfn, int *count)
 {
   assert(temp); assert(restrfn); assert(count);
@@ -1229,7 +1270,8 @@ tspatial_space_time_boxes(const Temporal *temp, double xsize, double ysize,
   /* Initialize state */
   int ntiles;
   STboxGridState *state = tgeo_space_time_tile_init(temp, xsize, ysize,
-    zsize, duration, sorigin, torigin, bitmatrix, border_inc, &ntiles);
+    zsize, duration, sorigin, torigin, bitmatrix, border_inc, zone,
+    &ntiles);
   if (! state)
     return NULL;
 
@@ -1241,9 +1283,7 @@ tspatial_space_time_boxes(const Temporal *temp, double xsize, double ysize,
     /* Stop when we have used up all the grid tiles */
     if (state->done)
     {
-      if (state->bm)
-        pfree(state->bm);
-      pfree(state);
+      stbox_tile_state_free(state);
       break;
     }
 
@@ -1254,9 +1294,7 @@ tspatial_space_time_boxes(const Temporal *temp, double xsize, double ysize,
     bool found = stbox_tile_state_get(state, &box);
     if (! found)
     {
-      if (state->bm)
-        pfree(state->bm);
-      pfree(state);
+      stbox_tile_state_free(state);
       break;
     }
     stbox_tile_state_next(state);
@@ -1289,17 +1327,20 @@ tspatial_space_time_boxes(const Temporal *temp, double xsize, double ysize,
  * @param[in] torigin Origin for the time dimension
  * @param[in] bitmatrix True when using a bitmatrix to speed up the computation
  * @param[in] border_inc True when the box contains the upper border
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[out] count Number of elements in the output array
  */
 STBox *
 tgeo_space_time_boxes_intl(const Temporal *temp, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin,
-  TimestampTz torigin, bool bitmatrix, bool border_inc, int *count)
+  TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone,
+  int *count)
 {
   assert(temp); assert(count); assert(tgeo_type_all(temp->temptype));
   assert(xsize > 0);
   return tspatial_space_time_boxes(temp, xsize, ysize, zsize, duration,
-    sorigin, torigin, bitmatrix, border_inc, &tgeo_restrict_stbox, count);
+    sorigin, torigin, bitmatrix, border_inc, zone, &tgeo_restrict_stbox,
+    count);
 }
 
 /**
@@ -1317,13 +1358,15 @@ tgeo_space_time_boxes_intl(const Temporal *temp, double xsize, double ysize,
  * @param[in] bitmatrix True when using a bitmatrix to speed up the computation
  * @param[in] border_inc True when the box contains the upper border, otherwise
  * the upper border is assumed as outside of the box.
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tgeo_space_time_boxes()
  */
 STBox *
 tgeo_space_time_boxes(const Temporal *temp, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin,
-  TimestampTz torigin, bool bitmatrix, bool border_inc, int *count)
+  TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone,
+  int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -1334,10 +1377,11 @@ tgeo_space_time_boxes(const Temporal *temp, double xsize, double ysize,
     return NULL;
   *count = 0;
   VALIDATE_TGEO(temp, NULL); VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_positive_datum(Float8GetDatum(xsize), T_FLOAT8))
     return NULL;
   return tgeo_space_time_boxes_intl(temp, xsize, ysize, zsize, duration,
-    sorigin, torigin, bitmatrix, border_inc, count);
+    sorigin, torigin, bitmatrix, border_inc, zone, count);
 }
 
 /**
@@ -1371,7 +1415,7 @@ tgeo_space_boxes(const Temporal *temp, double xsize, double ysize,
   if (! ensure_positive_datum(Float8GetDatum(xsize), T_FLOAT8))
     return NULL;
   return tgeo_space_time_boxes_intl(temp, xsize, ysize, zsize, NULL, sorigin,
-    0, bitmatrix, border_inc, count);
+    0, bitmatrix, border_inc, NULL, count);
 }
 
 /**
@@ -1385,12 +1429,14 @@ tgeo_space_boxes(const Temporal *temp, double xsize, double ysize,
  * @param[in] bitmatrix True when using a bitmatrix to speed up the computation
  * @param[in] border_inc True when the box contains the upper border, otherwise
  * the upper border is assumed as outside of the box.
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tgeo_time_boxes()
  */
 STBox *
 tgeo_time_boxes(const Temporal *temp, const Interval *duration,
-  TimestampTz torigin, bool bitmatrix, bool border_inc, int *count)
+  TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone,
+  int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -1398,8 +1444,9 @@ tgeo_time_boxes(const Temporal *temp, const Interval *duration,
   /* Ensure the validity of the arguments */
   *count = 0;
   VALIDATE_TGEO(temp, NULL); VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   return tspatial_space_time_boxes(temp, 0.0, 0.0, 0.0, duration, NULL,
-    torigin, bitmatrix, border_inc, &tgeo_restrict_stbox, count);
+    torigin, bitmatrix, border_inc, zone, &tgeo_restrict_stbox, count);
 }
 
 /*****************************************************************************
@@ -1425,6 +1472,8 @@ typedef struct
   double *bounds[3];        /**< Bounds of the spatial dimensions, count + 1 */
   TimestampTz tlower;       /**< Lower bound of the time dimension */
   int64 tunits;             /**< Size of the time dimension */
+  const TimestampTz *tbounds; /**< Bounds of the bins of the calendar of the
+                              state of the grid, or NULL for a fixed size */
 } TileBounds;
 
 /**
@@ -1450,6 +1499,7 @@ tile_bounds_set(const STboxGridState *state, bool hasz, bool hast,
   }
   tb->tlower = hast ? DatumGetTimestampTz(state->box.period.lower) : 0;
   tb->tunits = state->tunits;
+  tb->tbounds = state->bounds;
   return;
 }
 
@@ -1490,6 +1540,19 @@ tile_bounds_index(const TileBounds *tb, int k, double v)
 static int
 tile_bounds_tindex(const TileBounds *tb, TimestampTz t)
 {
+  if (tb->tbounds)
+  {
+    int lo = 0, hi = tb->count[tb->nspace] - 1;
+    while (lo < hi)
+    {
+      int mid = (lo + hi + 1) / 2;
+      if (tb->tbounds[mid] <= t)
+        lo = mid;
+      else
+        hi = mid - 1;
+    }
+    return lo;
+  }
   int i = (int) ((t - tb->tlower) / tb->tunits);
   return Min(Max(i, 0), tb->count[tb->nspace] - 1);
 }
@@ -1602,8 +1665,9 @@ tpointsegm_set_tiles(const TInstant *inst1, const TInstant *inst2,
     }
     if (tb->hast && coords[tb->nspace] + 1 < tb->count[tb->nspace])
     {
-      TimestampTz toff = tb->tlower +
-        (TimestampTz) (coords[tb->nspace] + 1) * tb->tunits - inst1->t;
+      int to = coords[tb->nspace] + 1;
+      TimestampTz toff = (tb->tbounds ? tb->tbounds[to] :
+        tb->tlower + (TimestampTz) to * tb->tunits) - inst1->t;
       if (toff <= duration)
       {
         TilePlane pl = {tb->nspace, 0.0, toff};
@@ -1757,7 +1821,7 @@ tpoint_set_tiles(const Temporal *temp, const STboxGridState *state,
   assert(temp->subtype == TSEQUENCE || temp->subtype == TSEQUENCESET);
   TileBounds tb;
   tile_bounds_set(state, MEOS_FLAGS_GET_Z(state->box.flags),
-    state->tunits > 0, &tb);
+    state->hast, &tb);
   int result = 0;
   if (temp->subtype == TSEQUENCE)
     result = tpointseq_set_tiles((TSequence *) temp, &tb, bm);
@@ -1788,12 +1852,14 @@ tpoint_set_tiles(const Temporal *temp, const STboxGridState *state,
  * @param[in] bitmatrix True when using a bitmatrix to speed up the computation
  * @param[in] border_inc True when the box contains the upper border, otherwise
  * the upper border is assumed as outside of the box.
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[out] ntiles Number of tiles
  */
 STboxGridState *
 tgeo_space_time_tile_init(const Temporal *temp, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin,
-  TimestampTz torigin, bool bitmatrix, bool border_inc, int *ntiles)
+  TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone,
+  int *ntiles)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(ntiles, NULL);
@@ -1821,16 +1887,14 @@ tgeo_space_time_tile_init(const Temporal *temp, double xsize, double ysize,
   if (xsize && duration && MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
       temporal_num_instants(temp) > 1)
   {
-    int64 tunits = interval_units(duration);
-    TimestampTz upper = DatumGetTimestampTz(bounds.period.upper);
-    for (TimestampTz t = timestamptz_bin_start(
-           DatumGetTimestampTz(bounds.period.lower), tunits, torigin);
-         t <= upper; t += tunits)
+    int nbins;
+    Span *bins = tstzspan_bins_zone(&bounds.period, duration, torigin, true,
+      zone, &nbins);
+    if (! bins)
+      return NULL;
+    for (int i = 0; i < nbins; i++)
     {
-      Span p;
-      span_set(TimestampTzGetDatum(t), TimestampTzGetDatum(t + tunits), true,
-        false, T_TIMESTAMPTZ, T_TSTZSPAN, &p);
-      Temporal *part = temporal_restrict_tstzspan(temp, &p, REST_AT);
+      Temporal *part = temporal_restrict_tstzspan(temp, &bins[i], REST_AT);
       if (! part)
         continue;
       STBox b;
@@ -1838,6 +1902,7 @@ tgeo_space_time_tile_init(const Temporal *temp, double xsize, double ysize,
       stbox_expand(&b, &bounds);
       pfree(part);
     }
+    pfree(bins);
   }
 
   /* Disable the usage of bitmatrix for instantaneous temporal values, for
@@ -1865,7 +1930,7 @@ tgeo_space_time_tile_init(const Temporal *temp, double xsize, double ysize,
 
   /* Create function state */
   STboxGridState *state = stbox_tile_state_make(temp, &bounds, xsize, ysize,
-    zsize, duration, pt, torigin, border_inc);
+    zsize, duration, pt, torigin, border_inc, zone);
   if (! state)
     return NULL;
   /* If a bit matrix is used to speed up the process
@@ -1896,12 +1961,14 @@ tgeo_space_time_tile_init(const Temporal *temp, double xsize, double ysize,
  * @param[in] torigin Origin for the time dimension
  * @param[in] bitmatrix True when using a bitmatrix to speed up the computation
  * @param[in] border_inc True when the box contains the upper border
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[out] ntiles Number of tiles
  */
 STboxGridState *
 tgeo_space_time_split_init(const Temporal *temp, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin,
-  TimestampTz torigin, bool bitmatrix, bool border_inc, int *ntiles)
+  TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone,
+  int *ntiles)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(ntiles, NULL);
@@ -1911,7 +1978,7 @@ tgeo_space_time_split_init(const Temporal *temp, double xsize, double ysize,
   if (duration && ! ensure_positive_datum(Float8GetDatum(xsize), T_FLOAT8))
     return NULL;
   return tgeo_space_time_tile_init(temp, xsize, ysize, zsize, duration,
-    sorigin, torigin, bitmatrix, border_inc, ntiles);
+    sorigin, torigin, bitmatrix, border_inc, zone, ntiles);
 }
 
 /**
@@ -1926,6 +1993,7 @@ tgeo_space_time_split_init(const Temporal *temp, double xsize, double ysize,
  * @param[in] bitmatrix True when using a bitmatrix to speed up the computation
  * @param[in] border_inc True when the box contains the upper border, otherwise
  * the upper border is assumed as outside of the box.
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[out] space_bins Array of space bins, parallel to the fragments @nullable
  * @param[out] time_bins Array of time bins, parallel to the fragments, `NULL`
  * when no duration is given @nullable
@@ -1937,7 +2005,7 @@ tgeo_space_time_split_init(const Temporal *temp, double xsize, double ysize,
 static Temporal **
 tgeo_space_time_split_intl(const Temporal *temp, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin,
-  TimestampTz torigin, bool bitmatrix, bool border_inc,
+  TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone,
   GSERIALIZED ***space_bins, TimestampTz **time_bins, int *count)
 {
   /* Ensure the validity of the arguments */
@@ -1949,7 +2017,8 @@ tgeo_space_time_split_intl(const Temporal *temp, double xsize, double ysize,
   /* Initialize state */
   int ntiles;
   STboxGridState *state = tgeo_space_time_split_init(temp, xsize, ysize,
-    zsize, duration, sorigin, torigin, bitmatrix, border_inc, &ntiles);
+    zsize, duration, sorigin, torigin, bitmatrix, border_inc, zone,
+    &ntiles);
   if (! state)
     return NULL;
 
@@ -1969,9 +2038,7 @@ tgeo_space_time_split_intl(const Temporal *temp, double xsize, double ysize,
     /* Stop when we have used up all the grid tiles */
     if (state->done)
     {
-      if (state->bm)
-        pfree(state->bm);
-      pfree(state);
+      stbox_tile_state_free(state);
       break;
     }
 
@@ -1982,9 +2049,7 @@ tgeo_space_time_split_intl(const Temporal *temp, double xsize, double ysize,
     bool found = stbox_tile_state_get(state, &box);
     if (! found)
     {
-      if (state->bm)
-        pfree(state->bm);
-      pfree(state);
+      stbox_tile_state_free(state);
       break;
     }
     stbox_tile_state_next(state);
@@ -2026,6 +2091,7 @@ tgeo_space_time_split_intl(const Temporal *temp, double xsize, double ysize,
  * @param[in] bitmatrix True when using a bitmatrix to speed up the computation
  * @param[in] border_inc True when the box contains the upper border, otherwise
  * the upper border is assumed as outside of the box.
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] space_bins Array of space bins, parallel to the fragments @nullable
  * @param[out] time_bins Array of time bins, parallel to the fragments @nullable
  * @param[out] count Number of elements in the output arrays
@@ -2037,7 +2103,7 @@ tgeo_space_time_split_intl(const Temporal *temp, double xsize, double ysize,
 Temporal **
 tgeo_space_time_split(const Temporal *temp, double xsize, double ysize,
   double zsize, const Interval *duration, const GSERIALIZED *sorigin,
-  TimestampTz torigin, bool bitmatrix, bool border_inc,
+  TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone,
   GSERIALIZED ***space_bins, TimestampTz **time_bins, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -2049,10 +2115,12 @@ tgeo_space_time_split(const Temporal *temp, double xsize, double ysize,
     return NULL;
   *count = 0;
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_positive_datum(Float8GetDatum(xsize), T_FLOAT8))
     return NULL;
   return tgeo_space_time_split_intl(temp, xsize, ysize, zsize, duration,
-    sorigin, torigin, bitmatrix, border_inc, space_bins, time_bins, count);
+    sorigin, torigin, bitmatrix, border_inc, zone, space_bins, time_bins,
+    count);
 }
 
 /**
@@ -2086,7 +2154,7 @@ tgeo_space_split(const Temporal *temp, double xsize, double ysize,
   if (! ensure_positive_datum(Float8GetDatum(xsize), T_FLOAT8))
     return NULL;
   return tgeo_space_time_split_intl(temp, xsize, ysize, zsize, NULL, sorigin,
-    0, bitmatrix, border_inc, space_bins, NULL, count);
+    0, bitmatrix, border_inc, NULL, space_bins, NULL, count);
 }
 
 /*****************************************************************************/

@@ -90,7 +90,7 @@ check(const char *what, input_fn in, const char *str, bool accept)
       accept ? "a value" : "an error", value ? "a value" : "an error");
     failures++;
   }
-  free(value);
+  meos_free(value);
   meos_errno_reset();
 }
 
@@ -118,7 +118,7 @@ check_reader(const char *what, input_fn in, char *hex)
     failures++;
   }
   meos_errno_reset();
-  free(odd); free(nothex); free(hex);
+  free(odd); free(nothex); meos_free(hex);
 }
 
 /* Main program */
@@ -149,8 +149,8 @@ int main(void)
   check_reader("npoint", npoint_v, npoint_as_hexwkb(np, 0, &size));
   Pose *pose = pose_in("Pose(Point(1 1), 0.5)");
   check_reader("pose", pose_v, pose_as_hexwkb(pose, 0, &size));
-  free(s); free(sp); free(ss); free(box); free(temp); free(sbox); free(cb);
-  free(np); free(pose);
+  meos_free(s); meos_free(sp); meos_free(ss); meos_free(box); meos_free(temp); meos_free(sbox); meos_free(cb);
+  meos_free(np); meos_free(pose);
 
   printf("%d check(s) failed\n", failures);
   meos_finalize();

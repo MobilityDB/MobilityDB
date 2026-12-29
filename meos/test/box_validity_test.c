@@ -130,7 +130,7 @@ int main(void)
     MEOS_ERR_INVALID_ARG_VALUE);
   check("above_tspatial_tspatial(east, west)",
     above_tspatial_tspatial(east, west), true, 0);
-  free(east); free(west);
+  meos_free(east); meos_free(west);
 
   /* A null temporal point cloud is reported rather than read */
   check("overlaps_tpcbox_tpointcloud(box, NULL)",
@@ -145,7 +145,7 @@ int main(void)
   check("overlaps_tspatial_tspatial(tpt, tpt)",
     overlaps_tspatial_tspatial(tpt, tpt), true, 0);
 
-  free(tpt); free(tpt3857); free(tint); free(box);
+  meos_free(tpt); meos_free(tpt3857); meos_free(tint); meos_free(box);
 
   /* A point cloud box states its time dimension by its period, as the span of
    * stbox_make does */
@@ -161,7 +161,7 @@ int main(void)
     MEOS_ERR_INVALID_ARG_TYPE);
   pcbox = tpcbox_make(false, false, false, 0, 0, 0, 0, 0, 0, 0, period);
   check("tpcbox_make(period)", pcbox != NULL && tpcbox_hast(pcbox), true, 0);
-  free(pcbox); free(period); free(ints);
+  meos_free(pcbox); meos_free(period); meos_free(ints);
 
   /* Finalize MEOS */
   meos_finalize();

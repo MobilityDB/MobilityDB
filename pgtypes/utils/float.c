@@ -31,6 +31,7 @@
 
 #include "pgtypes.h"
 #include "meos_error.h"
+#include "base/meos_ensure.h"
 
 /*****************************************************************************
  * Definitions taken from the file liblwgeom_internal.h
@@ -631,11 +632,8 @@ char *
 float8_out(double num, int maxdd, size_t *size_out)
 {
   assert(maxdd >= 0);
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *str = palloc(OUT_DOUBLE_BUFFER_SIZE);
   lwprint_double(num, maxdd, str);
   if (str)

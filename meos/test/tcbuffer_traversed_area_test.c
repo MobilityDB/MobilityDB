@@ -73,7 +73,7 @@ holds(const GSERIALIZED *ta, double x, double y)
   GSERIALIZED *p = geom_in(wkt, -1);
   assert(p != NULL);
   bool result = geom_intersects2d(ta, p);
-  free(p);
+  meos_free(p);
   return result;
 }
 
@@ -85,7 +85,7 @@ area(const char *tcbuffer)
   assert(temp != NULL);
   GSERIALIZED *ta = tcbuffer_traversed_area(temp, true);
   assert(ta != NULL);
-  free(temp);
+  meos_free(temp);
   return ta;
 }
 
@@ -101,12 +101,12 @@ main(void)
   assert(holds(ta, 1.0, 1.0));
   assert(holds(ta, 1.0, 1.25));
   assert(! holds(ta, 1.625, 1.0));
-  free(ta);
+  meos_free(ta);
   ta = area("[Cbuffer(Point(6300000.25 6300000.5),1.5)@2001-01-01, "
     "Cbuffer(Point(6300000.25 6300000.5),1.5)@2001-01-02]");
   assert(holds(ta, 6300000.25, 6300000.5));
   assert(! holds(ta, 6300002.0, 6300000.5));
-  free(ta);
+  meos_free(ta);
 
   /* A buffer moving along x: the band |y| <= 1 between its two ends and the
    * two half discs at them */
@@ -116,7 +116,7 @@ main(void)
   assert(! holds(ta, 5.0, 1.125));
   assert(holds(ta, 10.5, 0.0));
   assert(! holds(ta, -1.125, 0.0));
-  free(ta);
+  meos_free(ta);
 
   /* A buffer growing from a point: at x = 5 the half width is
    * 5 * 5 / sqrt(100 - 25) = 2.8867..., inside below and outside above */
@@ -124,14 +124,14 @@ main(void)
     "Cbuffer(Point(10 0),5)@2001-01-02]");
   assert(holds(ta, 5.0, 2.875));
   assert(! holds(ta, 5.0, 2.90625));
-  free(ta);
+  meos_free(ta);
 
   /* A buffer of radius zero draws a line, which holds its own points */
   ta = area("[Cbuffer(Point(0 0),0)@2001-01-01, "
     "Cbuffer(Point(2 2),0)@2001-01-02]");
   assert(holds(ta, 1.0, 1.0));
   assert(! holds(ta, 1.0, 1.125));
-  free(ta);
+  meos_free(ta);
 
   /* A line drawn back over itself through the point it started from, then a
    * buffer growing from its end to radius 0.75 at (0.5, 2.5): the disc holds
@@ -152,7 +152,7 @@ main(void)
     assert(holds(ta, 0.75, 2.75));
     assert(holds(ta, 2.125, 1.875));
     assert(! holds(ta, 2.0, 2.5));
-    free(ta);
+    meos_free(ta);
   }
 
   meos_finalize();

@@ -237,6 +237,14 @@ extern void meos_initialize_pointcloud(void);
 
 extern RTree *rtree_create_tpcbox(void);
 extern SPTree *sptree_create_tpcbox(SPTreeKind kind);
+extern bool rtree_insert_tpcbox(RTree *rtree, const TPCBox *bbox, int64 id);
+extern bool rtree_load_tpcbox(RTree *rtree, const TPCBox *boxes, const int64 *ids, int count);
+extern int rtree_search_tpcbox(const RTree *rtree, IndexSearchOp op, const TPCBox *query, MeosArray *result);
+extern RTreeNNCursor *rtree_nn_cursor_open_tpcbox(const RTree *rtree, const TPCBox *query);
+extern bool sptree_insert_tpcbox(SPTree *sptree, const TPCBox *bbox, int64 id);
+extern bool sptree_load_tpcbox(SPTree *sptree, const TPCBox *boxes, const int64 *ids, int count);
+extern int sptree_search_tpcbox(const SPTree *sptree, IndexSearchOp op, const TPCBox *query, MeosArray *result);
+extern SPNNCursor *sptree_nn_cursor_open_tpcbox(const SPTree *sptree, const TPCBox *query);
 
 /* Comparison */
 

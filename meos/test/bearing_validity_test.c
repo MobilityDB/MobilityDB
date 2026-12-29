@@ -79,8 +79,8 @@ int main(void)
     found ? "true" : "false", bearing, meos_errno());
   assert(found); assert(bearing == 0.0); assert(meos_errno() == 0);
 
-  free(north);
-  free(origin);
+  meos_free(north);
+  meos_free(origin);
 
   /* Finalize MEOS */
   meos_finalize();

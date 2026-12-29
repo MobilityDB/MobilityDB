@@ -358,6 +358,42 @@ FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
  tgeompoint(Instant,PointZ,5676)
 (1 row)
 
+-- Each modifier is written, whichever others the column leaves open
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring 'SequenceSet','Point','4326']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+            format_type             
+------------------------------------
+ tgeompoint(SequenceSet,Point,4326)
+(1 row)
+
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring 'Sequence','5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+        format_type        
+---------------------------
+ tgeompoint(Sequence,5676)
+(1 row)
+
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring '5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+   format_type    
+------------------
+ tgeompoint(5676)
+(1 row)
+
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring 'Sequence']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+     format_type      
+----------------------
+ tgeompoint(Sequence)
+(1 row)
+
+SELECT format_type(oid, tgeogpoint_typmod_in(ARRAY[cstring 'Instant']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeogpoint') t;
+       format_type        
+--------------------------
+ tgeogpoint(Instant,4326)
+(1 row)
+
 /* Errors */
 SELECT tgeometry_typmod_in(ARRAY[cstring 'Instant', NULL,'5676']);
 ERROR:  typmod array must not contain nulls

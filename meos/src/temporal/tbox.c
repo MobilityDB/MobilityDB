@@ -1330,13 +1330,13 @@ tbox_shift_scale_value(const TBox *bbox, Datum shift, Datum width,
       (haswidth && ! ensure_positive_datum(width, bbox->span.basetype)))
     return NULL;
 
-  /* Copy the input box to the result */
-  TBox *result = tbox_copy(bbox);
-  /* Shift and/or scale the span of the resulting box */
+  /* Shift and/or scale the span of the box */
   Datum lower = bbox->span.lower;
   Datum upper = bbox->span.upper;
-  span_bounds_shift_scale_value(shift, width, bbox->span.basetype, hasshift,
-    haswidth, &lower, &upper);
+  if (! span_bounds_shift_scale_value(shift, width, bbox->span.basetype,
+        hasshift, haswidth, &lower, &upper))
+    return NULL;
+  TBox *result = tbox_copy(bbox);
   result->span.lower = lower;
   result->span.upper = upper;
   /* An infinite bound of a float span can give a bound with no value, see
@@ -1529,12 +1529,12 @@ tbox_shift_scale_time_intl(const TBox *bbox, const Interval *shift,
 {
   assert(bbox); assert(MEOS_FLAGS_GET_T(bbox->flags)); assert(shift || duration);
   assert(! duration || positive_duration(duration));
-  /* Copy the input period to the result */
-  TBox *result = tbox_copy(bbox);
-  /* Shift and/or scale the resulting period */
+  /* Shift and/or scale the period */
   TimestampTz lower = DatumGetTimestampTz(bbox->period.lower);
   TimestampTz upper = DatumGetTimestampTz(bbox->period.upper);
-  span_bounds_shift_scale_time(shift, duration, &lower, &upper);
+  if (! span_bounds_shift_scale_time(shift, duration, &lower, &upper))
+    return NULL;
+  TBox *result = tbox_copy(bbox);
   result->period.lower = TimestampTzGetDatum(lower);
   result->period.upper = TimestampTzGetDatum(upper);
   return result;
@@ -1630,16 +1630,12 @@ tbigintbox_expand(const TBox *bbox, const int64 i)
   if (! ensure_has_X(T_TBOX, bbox->flags) ||
       ! ensure_span_isof_type(&bbox->span, T_BIGINTSPAN))
     return NULL;
-  /* When the value is negative, ensure that its absolute value is less than
-   * the width of the span */
-  if (i < 0 && llabs(i) >=
-        /* Integer spans are always canonicalized */
-        (DatumGetInt64(bbox->span.upper) - DatumGetInt64(bbox->span.lower) - 1))
+  Span *s = numspan_expand(&bbox->span, Int64GetDatum(i));
+  if (! s)
     return NULL;
-
   TBox *result = tbox_copy(bbox);
-  result->span.lower = Int64GetDatum(DatumGetInt64(result->span.lower) - i);
-  result->span.upper = Int64GetDatum(DatumGetInt64(result->span.upper) + i);
+  result->span = *s;
+  pfree(s);
   return result;
 }
 
@@ -1659,16 +1655,12 @@ tintbox_expand(const TBox *bbox, const int i)
   if (! ensure_has_X(T_TBOX, bbox->flags) || 
       ! ensure_span_isof_type(&bbox->span, T_INTSPAN))
     return NULL;
-  /* When the value is negative, ensure that its absolute value is less than
-   * the width of the span */ 
-  if (i < 0 && abs(i) >=
-        /* Integer spans are always canonicalized */
-        (DatumGetInt32(bbox->span.upper) - DatumGetInt32(bbox->span.lower) - 1))
+  Span *s = numspan_expand(&bbox->span, Int32GetDatum(i));
+  if (! s)
     return NULL;
-
   TBox *result = tbox_copy(bbox);
-  result->span.lower = Int32GetDatum(DatumGetInt32(result->span.lower) - i);
-  result->span.upper = Int32GetDatum(DatumGetInt32(result->span.upper) + i);
+  result->span = *s;
+  pfree(s);
   return result;
 }
 
@@ -1688,22 +1680,12 @@ tfloatbox_expand(const TBox *bbox, const double d)
   if (! ensure_has_X(T_TBOX, bbox->flags) ||
       ! ensure_span_isof_type(&bbox->span, T_FLOATSPAN) || ! ensure_finite(d))
     return NULL;
-  /* When the value is negative, ensure that its absolute value is less than
-   * the width of the span */ 
-  if (d < 0.0 && fabs(d) >=
-        (DatumGetFloat8(bbox->span.upper) - DatumGetFloat8(bbox->span.lower)))
+  Span *s = numspan_expand(&bbox->span, Float8GetDatum(d));
+  if (! s)
     return NULL;
-
   TBox *result = tbox_copy(bbox);
-  result->span.lower = Float8GetDatum(DatumGetFloat8(result->span.lower) - d);
-  result->span.upper = Float8GetDatum(DatumGetFloat8(result->span.upper) + d);
-  /* A bound beyond the largest double raises an error, as #numspan_expand
-   * raises it */
-  if (! ensure_finite_span_bounds(&result->span))
-  {
-    pfree(result);
-    return NULL;
-  }
+  result->span = *s;
+  pfree(s);
   return result;
 }
 
@@ -2060,6 +2042,30 @@ adjacent_tbox_tbox(const TBox *box1, const TBox *box2)
       ! ensure_common_dimension(box1->flags, box2->flags))
     return false;
   return tbox_adjacent(box1, box2);
+}
+
+/**
+ * @ingroup meos_internal_box_bbox_topo
+ * @brief Return true if the union of two temporal boxes is contiguous
+ * @param[in] box1,box2 Temporal boxes
+ * @note In every common dimension the boxes must overlap or meet at a value
+ * that at least one of them includes. The second case is not the one of
+ * #tbox_adjacent, which does not read the inclusive flags: the boxes (1,2) and
+ * (2,3) are adjacent, but their union leaves out the value 2
+ */
+bool
+tbox_contiguous(const TBox *box1, const TBox *box2)
+{
+  assert(box1); assert(box2);
+  assert(ensure_valid_tbox_tbox(box1, box2));
+  assert(ensure_common_dimension(box1->flags, box2->flags));
+  bool hasx, hast;
+  tbox_tbox_flags(box1, box2, &hasx, &hast);
+  if (hasx && ! span_contiguous(&box1->span, &box2->span))
+    return false;
+  if (hast && ! span_contiguous(&box1->period, &box2->period))
+    return false;
+  return true;
 }
 
 
@@ -3341,7 +3347,7 @@ overbefore_tbox_tstzspanset(const TBox *bbox, const SpanSet *ss)
  * @ingroup meos_box_set
  * @brief Return the union of two temporal boxes
  * @param[in] box1,box2 Temporal boxes
- * @param[in] strict True when the boxes must overlap
+ * @param[in] strict True when the union must be contiguous
  * @csqlfn #Union_tbox_tbox()
  */
 TBox *
@@ -3354,8 +3360,8 @@ union_tbox_tbox(const TBox *box1, const TBox *box2, bool strict)
         ! ensure_same_span_type(&box1->span, &box2->span)))
     return NULL;
 
-  /* The union of boxes that do not intersect cannot be represented by a box */
-  if (strict && ! overlaps_tbox_tbox(box1, box2))
+  /* A union that is not contiguous cannot be represented by a box */
+  if (strict && ! tbox_contiguous(box1, box2))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "Result of box union would not be contiguous");

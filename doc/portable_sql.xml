@@ -47,6 +47,8 @@
 
 	<para>The chapter has four parts. The sections up to <xref linkend="portable_sql_host_rasters"/> give what every engine answers alike: the function of each operator, the aggregates, the versions, the casts and the additional parameters, and the rasters. <xref linkend="portable_sql_porting"/> describes the few more changes Spark and Flink ask for besides the functions. The next sections give the functions each engine has of its own, one section per engine, each opening with the version of the engine, and <xref linkend="portable_sql_bindings"/> closes the chapter with the names the programming-language bindings give the same functions.</para>
 
+	<para>Among the first, <xref linkend="portable_sql_host_geometries"/> gives who provides the geometries and geographies of each engine and how a query writes them.</para>
+
 	<sect1 xml:id="portable_sql_set_operations">
 		<title>Set Operations</title>
 
@@ -505,9 +507,64 @@ SELECT meosVersion();
 
 		<para>A cast from a type to another is a function named after the target type, which every engine calls: the cast of a <varname>tint</varname> to a <varname>tfloat</varname> is <varname>tfloat(tint)</varname>. PostgreSQL and DuckDB also write it <literal>CAST(v AS tfloat)</literal> or <literal>v::tfloat</literal>, and run, for a cast from <varname>text</varname>, the input function of the target type, as a typed literal does. Spark and Flink, which call no input function, read a text with the functions of <xref linkend="portable_sql_porting_io"/>.</para>
 
-		<para>An additional parameter is a trailing argument with a default, which a call leaves out to take its default, in every engine; PostgreSQL also lets a call name it, as in <literal>asText(trip, maxdecimaldigits =&gt; 3)</literal>. Its name is the same in every function that takes it: the byte order of a WKB output is <literal>endian</literal>, the number of decimal digits of a text output <literal>maxdecimaldigits</literal>, whether a tile or a box includes its border <literal>borderInc</literal>, the origin of a time grid <literal>torigin</literal>, and the earth model <literal>spheroid</literal>.</para>
+		<para>An additional parameter is a trailing argument with a default, which a call leaves out to take its default, in every engine; PostgreSQL also lets a call name it, as in <literal>asText(trip, maxdecimaldigits =&gt; 3)</literal>. Its name is the same in every function that takes it: the byte order of a WKB output is <literal>endian</literal>, the number of decimal digits of a text output <literal>maxdecimaldigits</literal>, whether a tile or a box includes its border <literal>borderInc</literal>, the origin of a time grid <literal>torigin</literal>, its time zone <literal>zone</literal>, and the earth model <literal>spheroid</literal>.</para>
 
 		<para>A measure, a distance or a distance test over geography or over a temporal geographic value takes the earth model as its last argument, <literal>spheroid boolean DEFAULT true</literal>: <literal>true</literal> computes on the spheroid and <literal>false</literal> on the sphere, as the argument <literal>use_spheroid</literal> of PostGIS does. It is the last argument of <varname>distance</varname>, <varname>dwithin</varname>, <varname>length</varname>, <varname>cumulativeLength</varname>, <varname>speed</varname>, <varname>area</varname>, <varname>perimeter</varname>, <varname>centroid</varname>, <varname>shortestLine</varname>, <varname>tDistance</varname>, <varname>nearestApproachDistance</varname>, <varname>nearestApproachInstant</varname>, <varname>setDistance</varname>, <varname>eDwithin</varname>, <varname>aDwithin</varname>, <varname>tDwithin</varname> and <varname>spaceTimeVolume</varname>, among others, and of the similarity distances such as <varname>frechetDistance</varname>. An operator over geography, as <literal>&lt;-&gt;</literal>, computes on the spheroid; a query wanting the sphere calls the function of the operator with <literal>false</literal>. The topological relationships, such as <varname>eIntersects</varname>, take no such argument.</para>
+	</sect1>
+
+	<sect1 xml:id="portable_sql_host_geometries">
+		<title>The Geometries and Geographies of the Engines</title>
+
+		<para>The types <type>geometry</type> and <type>geography</type> have the same name in every engine, and MobilityDB adds a prefix to neither. A <type>geometry</type> lies on a plane, and its lengths and distances are in the unit of its reference system. A <type>geography</type> lies on the earth, in longitude and latitude, and its lengths and distances are in meters. The functions of MobilityDB answer the same for them in every engine, since MEOS computes them all, whichever engine holds the value.</para>
+
+		<para>What differs is who provides the type. An engine that has the type keeps it, so a value also goes to the functions of the engine without a conversion. An engine that has none receives the type from MobilityDB, except DuckDB for <type>geography</type>, as stated below. The query is written in the same way in both cases, and stays the same when a later version of an engine brings a type it had not.</para>
+
+		<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
+			<tgroup cols="4" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="2*"/>
+				<colspec colnum="2" colname="col2" colwidth="2*"/>
+				<colspec colnum="3" colname="col3" colwidth="2*"/>
+				<colspec colnum="4" colname="col4" colwidth="5*"/>
+				<thead>
+					<row>
+						<entry>Engine</entry>
+						<entry>geometry</entry>
+						<entry>geography</entry>
+						<entry>A value written in a query</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row><entry>PostgreSQL</entry><entry>of PostGIS</entry><entry>of PostGIS</entry><entry>geography 'Point(4.35 50.85)'</entry></row>
+					<row><entry>DuckDB</entry><entry>of DuckDB</entry><entry>none</entry><entry>geometry 'Point(4.35 50.85)'</entry></row>
+					<row><entry>Spark</entry><entry>of MobilitySpark</entry><entry>of MobilitySpark</entry><entry>geographyFromText('Point(4.35 50.85)')</entry></row>
+					<row><entry>Flink</entry><entry>of MobilityFlink</entry><entry>of MobilityFlink</entry><entry>geographyFromText('Point(4.35 50.85)')</entry></row>
+					<row><entry>NebulaStream</entry><entry>of MobilityNebula</entry><entry>of MobilityNebula</entry><entry>geographyFromText(VARSIZED('Point(4.35 50.85)'))</entry></row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+
+		<para>The vehicles that were at some time within 5 kilometers of a point, for a column <varname>trip</varname> of type <type>tgeogpoint</type>, are in PostgreSQL</para>
+
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT vehicle FROM Trips
+WHERE eDwithin(trip, geography 'Point(4.35 50.85)', 5000);
+</programlisting>
+		<para>and in Spark and Flink, which read no typed literal,</para>
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT vehicle FROM Trips
+WHERE eDwithin(trip, geographyFromText('Point(4.35 50.85)'), 5000);
+</programlisting>
+
+		<para>The version of DuckDB for which MobilityDuck is built has no <type>geography</type>. A later version brings it, so MobilityDuck adds none. Until then a <type>geometry</type> takes its place beside a value that lies on the earth. In the query below the distance is in meters, since <varname>trip</varname> is a <type>tgeogpoint</type>.</para>
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT vehicle FROM Trips
+WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
+</programlisting>
+		<para>A function that answers a <type>geography</type>, such as <varname>trajectory</varname> of a <type>tgeogpoint</type>, answers a <type>geometry</type> in DuckDB. The functions over geographies alone, such as the area of a <type>geography</type>, are not in DuckDB, and the ones over a <type>geometry</type> compute on the plane.</para>
+
+		<para>A <type>geography</type> is of SRID 4326 where the value states none, and refuses an SRID that is not a longitude and latitude system. PostgreSQL and the engines whose type comes from MobilityDB keep the SRID in the value, and DuckDB keeps the one of a <type>geometry</type> in the type of the column (<xref linkend="portable_sql_duckdb_srid"/>).</para>
+
+		<para>A library beside the engine can have a type of its own, and a query converts its values through WKB or EWKT. In Spark with Apache Sedona, <literal>ST_GeogFromWKB(asBinary(g))</literal> gives a <type>geography</type> of MobilityDB to Sedona, and <literal>geographyFromEWKT(ST_AsEWKT(g))</literal> takes one back. The community extension of DuckDB whose type is also named <type>geography</type> is such a library, and its type is not one that the functions of MobilityDB read.</para>
 	</sect1>
 
 	<sect1 xml:id="portable_sql_host_rasters">
@@ -616,7 +673,7 @@ SELECT meosVersion();
 						<row><entry>lowerInc, upperInc</entry><entry>temporal</entry><entry>temporalLowerInc, temporalUpperInc</entry></row>
 						<row><entry>round</entry><entry>float and its set, span, span set and temporal types</entry><entry>floatRound</entry></row>
 						<row><entry></entry><entry>geometry and geography, their sets and temporal types, trgeometry</entry><entry>geoRound</entry></row>
-						<row><entry></entry><entry>cbuffer, cbufferset, tcbuffer; npoint, npointset, tnpoint; nsegment; pose, poseset, tpose; posechain, posechainset, tposechain; tbox; stbox; tpcbox</entry><entry>cbufferRound, npointRound, nsegmentRound, poseRound, posechainRound, tboxRound, stboxRound, tpcboxRound</entry></row>
+						<row><entry></entry><entry>cbuffer, cbuffer[], cbufferset, tcbuffer; npoint, npointset, tnpoint; nsegment; pose, pose[], poseset, tpose; posechain, posechainset, tposechain; tbox; stbox; tpcbox</entry><entry>cbufferRound, npointRound, nsegmentRound, poseRound, posechainRound, tboxRound, stboxRound, tpcboxRound</entry></row>
 						<row><entry>abs</entry><entry>tint, tbigint, tfloat</entry><entry>intAbs, bigintAbs, floatAbs</entry></row>
 						<row><entry>ceil, floor, degrees, radians, cos, sin, tan, exp, ln, log10</entry><entry>float and its set, span, span set and temporal types</entry><entry>floatCeil, floatFloor, floatDegrees, floatRadians, floatCos, floatSin, floatTan, floatExp, floatLn, floatLog10</entry></row>
 						<row><entry>transform</entry><entry>the sets and temporal types of geometry and geography, trgeometry</entry><entry>geoTransform</entry></row>
@@ -727,6 +784,16 @@ SELECT mobilitydbVersion();
 		<para>DuckDB tells functions apart by their argument types, so MobilityDuck calls every function by its MobilityDB name, beside DuckDB's own functions of the same name, with three exceptions: the aggregates of <xref linkend="portable_sql_aggregates"/> that take <varname>Agg</varname>, <varname>setUnnest</varname> and <varname>temporalUnnest</varname> for <varname>unnest</varname> (<xref linkend="portable_sql_porting_rows"/>), and the operators containing <literal>#</literal> or <literal>?</literal>, written with their functions.</para>
 
 		<para><varname>temporalFooter(map)</varname> takes a map from the name of each temporal column to the name of its MobilityDB type and answers the JSON the footer of a Parquet file holds under the TemporalParquet 2.0.0 specification, so that a file DuckDB writes names the type of each of its temporal columns. <varname>pointCloudSchemaRegister(pcid, srid, compression, dimensions)</varname> registers the schema a pcid names, its SRID, its compression and the list of its dimensions, so that a point cloud value of that pcid answers about its coordinates; it answers <literal>true</literal> once registered, and registering a pcid again replaces the schema it named. <varname>mobilityduckOpenSSLVersion(text)</varname> answers the text it is given within a sentence naming the version of OpenSSL MobilityDuck links.</para>
+
+		<sect2 xml:id="portable_sql_duckdb_srid">
+			<title>The SRID of a Column</title>
+
+			<para>A DuckDB value carries no coordinate reference system: DuckDB states it on the type, as in <literal>GEOMETRY('EPSG:4326')</literal>. A spatial type of MobilityDuck therefore takes the SRID of its values as the modifier of its type, written as a reference system or as its EPSG code: <literal>TGEOMPOINT('EPSG:25832')</literal>, <literal>TGEOMPOINT(25832)</literal>, <literal>TGEOMPOINT('OGC:CRS84')</literal>. Every type whose values carry an SRID in MobilityDB takes one: the temporal points, geometries and geographies, the spatial sets, <type>stbox</type>, and the network, pose, circular buffer, cell, point cloud and rigid geometry types. A type without a modifier holds values of any SRID, as a column of MobilityDB does.</para>
+
+			<para>A function answering a geometry from an argument of such a type answers a <type>GEOMETRY</type> of the same reference system, so that <literal>trajectory(trip)</literal> over a column of type <literal>TGEOMPOINT('EPSG:25832')</literal> is a <literal>GEOMETRY('EPSG:25832')</literal>, whose reference system DuckDB's spatial functions read. Two arguments whose types state different SRIDs raise the error any mix of SRIDs raises, before the query runs. A cast into a type with a modifier raises on a value of another SRID, and <literal>TRY_CAST</literal> answers <literal>NULL</literal>. DuckDB holds a type without a modifier equal to the same type with any modifier, so a computed value stored into a column of a type with a modifier is not checked when it is stored; a geometry answered from it raises.</para>
+
+			<para>DuckDB's <varname>ST_AsGeoJSON</varname> writes no <literal>crs</literal> member, after RFC 7946; <varname>asGeoJSON</varname> writes the member of a geometry whose type states a reference system, as MobilityDB writes it for a geometry with an SRID. The boundary is specified in <ulink url="https://github.com/MobilityDB/MobilityDuck/blob/main/doc/srid-boundary.md">MobilityDuck's <filename>doc/srid-boundary.md</filename></ulink>.</para>
+		</sect2>
 
 		<sect2 xml:id="portable_sql_host_rasters_duckdb">
 			<title>DuckDB and Its Raster Extension</title>

@@ -76,9 +76,31 @@
     assert(bins != NULL); \
     assert(count == (nbins)); \
     assert(meos_errno() == 0); \
-    free(bins); \
-    free(value); \
+    meos_free(bins); \
+    meos_free(value); \
   } while (0)
+
+/* The bins of #tstzspan_bins in UTC, with the arguments of the other bins */
+static Span *
+tstzspan_bins_utc(const Span *s, const Interval *duration, TimestampTz torigin,
+  bool border_inc, int *count)
+{
+  text *utc = cstring_to_text("UTC");
+  Span *result = tstzspan_bins(s, duration, torigin, border_inc, utc, count);
+  meos_free(utc);
+  return result;
+}
+
+/* The bins of #tstzspanset_bins in UTC, with the arguments of the other bins */
+static Span *
+tstzspanset_bins_utc(const SpanSet *ss, const Interval *duration, TimestampTz torigin,
+  bool border_inc, int *count)
+{
+  text *utc = cstring_to_text("UTC");
+  Span *result = tstzspanset_bins(ss, duration, torigin, border_inc, utc, count);
+  meos_free(utc);
+  return result;
+}
 
 /* Main program */
 int main(void)
@@ -86,6 +108,7 @@ int main(void)
   /* Initialize MEOS and install the error handler that reports through
    * meos_errno instead of exiting */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
 
@@ -97,40 +120,42 @@ int main(void)
   CHECK_BINS(floatspan_bins, floatspan_in, "[0, 4)", 2.0, 0.0, 2);
   CHECK_BINS(datespan_bins, datespan_in, "[2001-01-01, 2001-01-03)", day, 0,
     2);
-  CHECK_BINS(tstzspan_bins, tstzspan_in, "[2001-01-01, 2001-01-03)", day, 0,
+  CHECK_BINS(tstzspan_bins_utc, tstzspan_in, "[2001-01-01, 2001-01-03)", day, 0,
     2);
   CHECK_BINS(intspanset_bins, intspanset_in, "{[0, 4)}", 2, 0, 2);
   CHECK_BINS(bigintspanset_bins, bigintspanset_in, "{[0, 4)}", 2, 0, 2);
   CHECK_BINS(floatspanset_bins, floatspanset_in, "{[0, 4)}", 2.0, 0.0, 2);
   CHECK_BINS(datespanset_bins, datespanset_in, "{[2001-01-01, 2001-01-03)}",
     day, 0, 2);
-  CHECK_BINS(tstzspanset_bins, tstzspanset_in, "{[2001-01-01, 2001-01-03)}",
-    day, 0, 2);
+  CHECK_BINS(tstzspanset_bins_utc, tstzspanset_in,
+    "{[2001-01-01, 2001-01-03)}", day, 0, 2);
 
   /* The time split reports null bins and leaves its count defined */
   Temporal *temp = tint_in("[1@2001-01-01, 2@2001-01-02, 2@2001-01-03)");
   assert(temp);
   int count = -1;
-  Temporal **none = temporal_time_split(temp, day, 0, true, NULL, &count);
+  Temporal **none = temporal_time_split(temp, day, 0, true, utc, NULL, &count);
   printf("temporal_time_split(..., NULL, &count): %s, count %d, errno %d\n",
     none ? "fragments" : "NULL", count, meos_errno());
   assert(none == NULL); assert(count == 0);
   assert(meos_errno() == MEOS_ERR_INVALID_ARG);
   meos_errno_reset();
   TimestampTz *bins = NULL;
-  Temporal **frags = temporal_time_split(temp, day, 0, true, &bins, &count);
+  Temporal **frags = temporal_time_split(temp, day, 0, true, utc,
+    &bins, &count);
   printf("temporal_time_split(..., &bins, &count): %d fragments, errno %d\n",
     count, meos_errno());
   assert(frags != NULL); assert(bins != NULL); assert(count == 2);
   assert(meos_errno() == 0);
   for (int i = 0; i < count; i++)
-    free(frags[i]);
-  free(frags);
-  free(bins);
-  free(temp);
-  free(day);
+    meos_free(frags[i]);
+  meos_free(frags);
+  meos_free(bins);
+  meos_free(temp);
+  meos_free(day);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
   return EXIT_SUCCESS;
 }

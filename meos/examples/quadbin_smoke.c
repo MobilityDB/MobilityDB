@@ -83,14 +83,14 @@ int main(void)
   printf("cellToQuadkey:    %s\n", tqk_str);
 
   /* Clean up */
-  free(tqb_str);
-  free(tres_str);
-  free(tpt_str);
-  free(tqk_str);
-  free(tqb);
-  free(tres);
-  free(tpt);
-  free(tqk);
+  meos_free(tqb_str);
+  meos_free(tres_str);
+  meos_free(tpt_str);
+  meos_free(tqk_str);
+  meos_free(tqb);
+  meos_free(tres);
+  meos_free(tpt);
+  meos_free(tqk);
 
   /* Finalize MEOS */
   meos_finalize();

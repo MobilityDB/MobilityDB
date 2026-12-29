@@ -91,8 +91,8 @@ check_valid_geom(const char *wkt)
   }
   char *out = geo_out(g, &size_out);
   CHECK(out != NULL && out[0] != '\0', wkt);
-  free(out);
-  free(g);
+  meos_free(out);
+  meos_free(g);
 }
 
 /**
@@ -108,7 +108,7 @@ check_valid_geog(const char *wkt)
     failures++;
     return;
   }
-  free(g);
+  meos_free(g);
 }
 
 /**
@@ -123,7 +123,7 @@ check_invalid_geom(const char *wkt)
   {
     printf("[FAIL] geom_in accepted invalid WKT: %s\n", wkt);
     failures++;
-    free(g);
+    meos_free(g);
   }
   meos_errno_reset();
 }

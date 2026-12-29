@@ -99,15 +99,15 @@ walk(Temporal **reports, int serialize_after, int *decided, int *counts)
       size_t size;
       uint8_t *bytes = reachabilitystate_serialize(state, &size);
       ReachabilityState *copy = reachabilitystate_deserialize(bytes, size);
-      free(bytes);
-      free(temporal_reachability_filter_finalfn(state));
+      meos_free(bytes);
+      meos_free(temporal_reachability_filter_finalfn(state));
       state = copy;
     }
     int count;
     TInstant **insts = reachabilitystate_instants(state, &count);
     for (int j = 0; j < count; j++)
-      free(insts[j]);
-    free(insts);
+      meos_free(insts[j]);
+    meos_free(insts);
     decided[i] = count;
   }
   counts[0] = reachabilitystate_reports(state);
@@ -116,7 +116,7 @@ walk(Temporal **reports, int serialize_after, int *decided, int *counts)
   /* Every kept report has been handed back, so the final function has none */
   Temporal *rest = temporal_reachability_filter_finalfn(state);
   check_int("reports left to the final function", rest ? 1 : 0, 0);
-  free(rest);
+  meos_free(rest);
 }
 
 int
@@ -181,7 +181,7 @@ main(void)
       (TInstant *) short_reports[i], 100);
     int count;
     TInstant **insts = reachabilitystate_instants(walked, &count);
-    free(insts);
+    meos_free(insts);
     check_int("reports decided before the head is full", count, 0);
   }
   int nclosed;
@@ -193,9 +193,9 @@ main(void)
   {
     check_int("time of a report handed back by the close",
       (int) ((closed[i]->t - first) / 1000000), 2 * i);
-    free(closed[i]);
+    meos_free(closed[i]);
   }
-  free(closed);
+  meos_free(closed);
   check_int("reports of the closed session",
     reachabilitystate_reports(walked), 5);
   check_int("unreachable reports of the closed session",
@@ -206,10 +206,10 @@ main(void)
   Temporal *dropped = temporal_reachability_filter_finalfn(finished);
   check_int("reports the final function keeps of the session",
     dropped ? 1 : 0, 0);
-  free(dropped);
+  meos_free(dropped);
   reachabilitystate_free(NULL);
   for (int i = 0; i < 5; i++)
-    free(short_reports[i]);
+    meos_free(short_reports[i]);
 
   /* Each report given twice: a report at the time of the report before is the
    * same report, walked once, so the walk answers as without the repeats */
@@ -224,8 +224,8 @@ main(void)
       int count;
       TInstant **insts = reachabilitystate_instants(repeated, &count);
       for (int j = 0; j < count; j++)
-        free(insts[j]);
-      free(insts);
+        meos_free(insts[j]);
+      meos_free(insts);
       nrepeated += count;
     }
   }
@@ -261,12 +261,12 @@ main(void)
   check_error("a report of another SRID",
     temporal_reachability_filter_transfn(state, (TInstant *) other, 100) ==
       NULL, MEOS_ERR_INVALID_ARG_VALUE);
-  free(other);
+  meos_free(other);
   Temporal *integer = tint_in("1@2001-01-01");
   check_error("a temporal integer",
     temporal_reachability_filter_transfn(NULL, (TInstant *) integer, 100) ==
       NULL, MEOS_ERR_INVALID_ARG_TYPE);
-  free(integer);
+  meos_free(integer);
   check_error("a speed of zero",
     temporal_reachability_filter_transfn(NULL, (TInstant *) reports[0], 0) ==
       NULL, MEOS_ERR_INVALID_ARG_VALUE);
@@ -274,10 +274,10 @@ main(void)
   check_error("bytes of no state",
     reachabilitystate_deserialize(bytes, sizeof(bytes)) == NULL,
     MEOS_ERR_INVALID_ARG_VALUE);
-  free(temporal_reachability_filter_finalfn(state));
+  meos_free(temporal_reachability_filter_finalfn(state));
 
   for (int i = 0; i < NREPORTS; i++)
-    free(reports[i]);
+    meos_free(reports[i]);
   printf("%s\n", failures == 0 ? "All tests passed" : "Some tests failed");
   meos_finalize();
   return failures == 0 ? 0 : 1;

@@ -942,7 +942,13 @@ ptarray_extend_lonlat_box(const POINTARRAY *pa, STBox *box)
  * @details A geography joins its vertices by great circles, which rise above,
  * or fall below, both of their ends, so the box of the vertices alone does not
  * hold the geography, as #tgeoinstarr_extend_stbox_geodetic extends the box of
- * a temporal geography point by the great circles it travels
+ * a temporal geography point by the great circles it travels.
+ *
+ * A polygon that covers a pole (#geog_poly_covers_lonlat) holds a position of
+ * every longitude, the pole, which lies beyond the latitude of every edge when
+ * the polygon goes around it, so its box reaches the pole and spans every
+ * longitude. A ring around a pole crosses the antimeridian and one through a
+ * pole reaches its latitude, so only such a box is asked for the pole
  */
 static void
 lwgeom_extend_lonlat_box(const LWGEOM *geom, STBox *box)
@@ -959,6 +965,20 @@ lwgeom_extend_lonlat_box(const LWGEOM *geom, STBox *box)
       const LWPOLY *poly = (const LWPOLY *) geom;
       for (uint32_t i = 0; i < poly->nrings; i++)
         ptarray_extend_lonlat_box(poly->rings[i], box);
+      bool wide = box->xmin <= -180.0 && box->xmax >= 180.0;
+      bool north = (wide || box->ymax >= 90.0) &&
+        geog_poly_covers_lonlat(poly, 0.0, 90.0);
+      bool south = (wide || box->ymin <= -90.0) &&
+        geog_poly_covers_lonlat(poly, 0.0, -90.0);
+      if (north)
+        box->ymax = 90.0;
+      if (south)
+        box->ymin = -90.0;
+      if (north || south)
+      {
+        box->xmin = -180.0;
+        box->xmax = 180.0;
+      }
       return;
     }
     default:
@@ -1895,12 +1915,12 @@ stbox_shift_scale_time_intl(const STBox *bbox, const Interval *shift,
 {
   assert(bbox); assert(MEOS_FLAGS_GET_T(bbox->flags)); assert(shift || duration);
   assert(! duration || positive_duration(duration));
-  /* Copy the input period to the result */
-  STBox *result = stbox_copy(bbox);
-  /* Shift and/or scale the resulting period */
+  /* Shift and/or scale the period */
   TimestampTz lower = DatumGetTimestampTz(bbox->period.lower);
   TimestampTz upper = DatumGetTimestampTz(bbox->period.upper);
-  span_bounds_shift_scale_time(shift, duration, &lower, &upper);
+  if (! span_bounds_shift_scale_time(shift, duration, &lower, &upper))
+    return NULL;
+  STBox *result = stbox_copy(bbox);
   result->period.lower = TimestampTzGetDatum(lower);
   result->period.upper = TimestampTzGetDatum(upper);
   return result;
@@ -2477,6 +2497,33 @@ adjacent_stbox_stbox(const STBox *box1, const STBox *box2)
       ! ensure_common_dimension(box1->flags, box2->flags))
     return false;
   return stbox_adjacent(box1, box2);
+}
+
+/**
+ * @ingroup meos_internal_geo_box_topo
+ * @brief Return true if the union of two spatiotemporal boxes is contiguous
+ * @param[in] box1,box2 Spatiotemporal boxes
+ * @note The boxes must overlap in space, where their bounds are always
+ * inclusive, and in time overlap or meet at an instant that at least one of them
+ * includes. The second case is not the one of #stbox_adjacent, which does not
+ * read the inclusive flags, as #tbox_contiguous states
+ */
+bool
+stbox_contiguous(const STBox *box1, const STBox *box2)
+{
+  assert(box1); assert(box2);
+  assert(ensure_valid_stbox_stbox(box1, box2));
+  assert(ensure_common_dimension(box1->flags, box2->flags));
+  bool hasx, hasz, hast, geodetic;
+  stbox_stbox_flags(box1, box2, &hasx, &hasz, &hast, &geodetic);
+  if (hasx && (box1->xmax < box2->xmin || box1->xmin > box2->xmax ||
+    box1->ymax < box2->ymin || box1->ymin > box2->ymax))
+    return false;
+  if (hasz && (box1->zmax < box2->zmin || box1->zmin > box2->zmax))
+    return false;
+  if (hast && ! span_contiguous(&box1->period, &box2->period))
+    return false;
+  return true;
 }
 
 
@@ -3782,7 +3829,7 @@ overbefore_stbox_tstzspanset(const STBox *bbox, const SpanSet *ss)
  * @ingroup meos_geo_box_set
  * @brief Return the union of the spatiotemporal boxes
  * @param[in] box1,box2 Spatiotemporal boxes
- * @param[in] strict True when the boxes must overlap
+ * @param[in] strict True when the union must be contiguous
  * @csqlfn #Union_stbox_stbox()
  */
 STBox *
@@ -3792,9 +3839,8 @@ union_stbox_stbox(const STBox *box1, const STBox *box2, bool strict)
   if (! ensure_valid_stbox_stbox(box1, box2) ||
       ! ensure_same_dimensionality(box1->flags, box2->flags))
     return NULL;
-  /* If the strict parameter is true, we need to ensure that the boxes
-   * intersect, otherwise their union cannot be represented by a box */
-  if (strict && ! overlaps_stbox_stbox(box1, box2))
+  /* A union that is not contiguous cannot be represented by a box */
+  if (strict && ! stbox_contiguous(box1, box2))
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "Result of box union would not be contiguous");

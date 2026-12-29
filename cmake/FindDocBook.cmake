@@ -56,6 +56,6 @@ find_package_handle_standard_args(DOCBOOK
   FOUND_VAR DOCBOOK_FOUND
   REQUIRED_VARS DOCBOOK_DTD DOCBOOK_XSL )
 
-if (POSTGRESQL_FOUND)
+if(DOCBOOK_FOUND)
   mark_as_advanced(DOCBOOK_DTD DOCBOOK_XSL)
 endif()

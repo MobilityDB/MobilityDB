@@ -8611,13 +8611,13 @@ SELECT tprecision(tint '{54@2001-02-27 16:21:00, 52@2001-02-27 16:29:00}', '15 m
 SELECT tprecision(tint '[-4@2001-01-01, -4@2001-01-03]', interval '1 day');
                                    tprecision                                   
 --------------------------------------------------------------------------------
- Interp=Step;[-4@Mon Jan 01 00:00:00 2001 PST, -4@Wed Jan 03 00:00:00 2001 PST]
+ Interp=Step;[-4@Sun Dec 31 16:00:00 2000 PST, -4@Tue Jan 02 16:00:00 2001 PST]
 (1 row)
 
 SELECT tprecision(tbigint '[-4@2001-01-01, -4@2001-01-03]', interval '1 day');
                                    tprecision                                   
 --------------------------------------------------------------------------------
- Interp=Step;[-4@Mon Jan 01 00:00:00 2001 PST, -4@Wed Jan 03 00:00:00 2001 PST]
+ Interp=Step;[-4@Sun Dec 31 16:00:00 2000 PST, -4@Tue Jan 02 16:00:00 2001 PST]
 (1 row)
 
 SELECT tprecision(tbigint '{54@2001-02-27 16:21:00, 52@2001-02-27 16:29:00}', '15 minutes', '2001-01-01');

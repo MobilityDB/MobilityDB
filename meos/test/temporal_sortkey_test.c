@@ -112,14 +112,14 @@ tempcorpus_check(const char *name)
       if (sortkey_order(ka, na, kb, nb) != c ||
           (c == 0) != temporal_eq(values[i], values[j]))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %d values, %ld pairs, %ld ordered or equated otherwise than "
     "temporal_cmp\n", name, nvalues, pairs, bad);
   failures += bad;
   for (int i = 0; i < nvalues; i++)
-    free(values[i]);
+    meos_free(values[i]);
   nvalues = 0;
 }
 
@@ -169,7 +169,7 @@ tempcorpus_shapes(tempcorpus_in in, const char *prefix, const char *a,
 
 /** Whether MEOS_TEST_SMALL is set, as a run under valgrind sets it, read as
  * cellcover_test.c reads it for its #nsegments */
-static bool small = false;
+static bool reduced = false;
 
 /* Build the corpus of a temporal type over every triple of its values and
  * check it; where MEOS_TEST_SMALL is set, over its first two values only,
@@ -179,7 +179,7 @@ static void
 tempcorpus_family(const char *name, tempcorpus_in in, const char *prefix,
   const char **vals, int nv, bool linear, bool step)
 {
-  if (small && nv > 2)
+  if (reduced && nv > 2)
     nv = 2;
   for (int a = 0; a < nv; a++)
     for (int b = 0; b < nv; b++)
@@ -198,7 +198,7 @@ int main(void)
   meos_initialize();
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
-  small = (getenv("MEOS_TEST_SMALL") != NULL);
+  reduced = (getenv("MEOS_TEST_SMALL") != NULL);
 
   const char *bools[] = {"f", "t"};
   tempcorpus_family("tbool", tbool_in, "", bools, 2, false, true);
@@ -255,19 +255,19 @@ int main(void)
   printf("temporal_sortkey(trgeometry, size): %s, errno %d\n",
     key ? "a key" : "NULL", meos_errno());
   assert(key != NULL && meos_errno() == 0);
-  free(key);
+  meos_free(key);
   meos_errno_reset();
   key = temporal_sortkey(geom, &size);
   printf("temporal_sortkey(tgeometry, size): %s, errno %d\n",
     key ? "a key" : "NULL", meos_errno());
   assert(key != NULL && meos_errno() == 0);
-  free(key);
+  meos_free(key);
   meos_errno_reset();
   key = temporal_sortkey(temp, &size);
   printf("temporal_sortkey(tint, size): %s of %zu bytes, errno %d\n",
     key ? "a key" : "NULL", size, meos_errno());
   assert(key != NULL && meos_errno() == 0);
-  free(key); free(rigid); free(geom); free(temp);
+  meos_free(key); meos_free(rigid); meos_free(geom); meos_free(temp);
 
   printf("%ld pair(s) ordered or equated otherwise than their comparison\n",
     failures);

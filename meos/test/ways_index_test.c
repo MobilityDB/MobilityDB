@@ -139,8 +139,8 @@ write_route(FILE *file, int gid, int length, int srid)
   size_t size_out;
   char *hex = geo_as_hexewkb(gs, WKB_NDR, &size_out);
   fprintf(file, "%d,%s\n", gid, hex);
-  free(hex);
-  free(gs);
+  meos_free(hex);
+  meos_free(gs);
 }
 
 /* Write a file of one route with #write_route, as #write_file writes the

@@ -716,6 +716,8 @@ typedef struct
                          as #ArcsegFilter reads them: one component and
                          the bound in its @p err, so a sign the bound cannot
                          tell marks the arena unsafe */
+  int keep;         /**< Where positive, the components an expansion keeps:
+                         the largest, the others folded into its bound */
   DyadicWideArena *warena; /**< The values of a wide arena, NULL otherwise @nullable */
 } ArcsegArena;
 
@@ -1077,6 +1079,8 @@ extern void
 arcseg_arena_init(ArcsegArena *arena, bool wide);
 extern void
 arcseg_arena_init_filter(ArcsegArena *arena);
+extern void
+arcseg_arena_init_keep(ArcsegArena *arena, int keep);
 extern ArcsegExact
 arcseg_x_diff(ArcsegArena *arena, double a, double b);
 extern ArcsegExact

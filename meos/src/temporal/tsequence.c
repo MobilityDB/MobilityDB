@@ -2638,23 +2638,16 @@ tsequence_set_interp(const TSequence *seq, interpType interp)
  * temporal integer cannot hold, as #tinstant_make refuses it
  */
 bool
-tnumberseq_shift_scale_value_iter(TSequence *seq, Datum origin, Datum delta,
-  bool hasdelta, double scale)
+tnumberseq_shift_scale_value_iter(TSequence *seq, Datum origin, Datum last,
+  Datum delta, bool hasdelta, double scale)
 {
   MeosType basetype = temptype_basetype(seq->temptype);
   for (int i = 0; i < seq->count; i++)
   {
     TInstant *inst = (TInstant *) TSEQUENCE_INST_N(seq, i);
-    Datum value = tinstant_value_p(inst);
-    /* The default value when there is not shift is 0 */
-    if (hasdelta)
-      value = datum_add(value, delta, basetype);
     /* The default value when there is not scale is 1.0 */
-    if (scale != 1.0)
-      /* The potential shift has been already taken care in the previous if */
-      value = datum_add(origin, double_datum(
-        datum_double(datum_sub(value, origin, basetype), basetype) * scale,
-          basetype), basetype);
+    Datum value = datum_shift_scale(tinstant_value_p(inst), origin, last,
+      delta, hasdelta, scale != 1.0, scale, basetype);
     if (! ensure_span_bound_has_next(value, basetype))
       return false;
     tinstant_set(inst, value, inst->t);
@@ -2721,13 +2714,18 @@ tnumberseq_shift_scale_value(const TSequence *seq, Datum shift, Datum width,
   Datum delta;
   double scale;
   TBox *box = TSEQUENCE_BBOX_PTR(result);
-  numspan_shift_scale_iter(&box->span, shift, width, hasshift, haswidth,
-    &delta, &scale);
+  if (! numspan_shift_scale_iter(&box->span, shift, width, hasshift, haswidth,
+        &delta, &scale))
+  {
+    pfree(result);
+    return NULL;
+  }
   Datum origin = box->span.lower;
+  Datum last = span_decr_bound(box->span.upper, box->span.basetype);
 
   /* Shift and/or scale the result */
-  if (! tnumberseq_shift_scale_value_iter(result, origin, delta, hasshift,
-      scale))
+  if (! tnumberseq_shift_scale_value_iter(result, origin, last, delta,
+      hasshift, scale))
   {
     pfree(result);
     return NULL;
@@ -2757,7 +2755,12 @@ tsequence_shift_scale_time(const TSequence *seq, const Interval *shift,
   /* Shift and/or scale the bounding period */
   TimestampTz delta;
   double scale;
-  tstzspan_shift_scale1(&result->period, shift, duration, &delta, &scale);
+  if (! tstzspan_shift_scale1(&result->period, shift, duration, &delta,
+        &scale))
+  {
+    pfree(result);
+    return NULL;
+  }
 
   /* Shift and/or scale the result */
   tsequence_shift_scale_time_iter(result, delta, scale);
@@ -3180,6 +3183,32 @@ tsequence_timestamps_iter(const TSequence *seq, TimestampTz *times)
   for (int i = 0; i < seq->count; i++)
     times[i] = TSEQUENCE_INST_N(seq, i)->t;
   return seq->count;
+}
+
+/**
+ * @brief Return true if a temporal sequence with step interpolation keeps the
+ * value of its n-th instant over a period, which is written in @p s
+ * @details The value holds from the instant to the next one excluded, and the
+ * value of the last instant holds at the instant alone, where the sequence
+ * includes it. Only the ends of the sequence may be excluded, as its bounds
+ * state. The timestamps alone are those of #tsequence_timestamps_iter
+ * @param[in] seq Temporal sequence
+ * @param[in] n Index of the instant
+ * @param[out] s Period
+ */
+bool
+tsequence_step_inst_period(const TSequence *seq, int n, Span *s)
+{
+  assert(seq); assert(s); assert(n >= 0 && n < seq->count);
+  bool last = (n == seq->count - 1);
+  bool lower_inc = (n > 0) || seq->period.lower_inc;
+  bool upper_inc = last && seq->period.upper_inc;
+  if (last && ! (lower_inc && upper_inc))
+    return false;
+  span_set(TimestampTzGetDatum(TSEQUENCE_INST_N(seq, n)->t),
+    TimestampTzGetDatum(TSEQUENCE_INST_N(seq, last ? n : n + 1)->t),
+    lower_inc, upper_inc, T_TIMESTAMPTZ, T_TSTZSPAN, s);
+  return true;
 }
 
 /**
@@ -3831,6 +3860,57 @@ tsegment_meet_decided(MeosType temptype)
     return true;
 #endif
   return false;
+}
+
+/**
+ * @brief Return 1 if two segments of a temporal type over periods of their own
+ * take one value strictly inside a period both hold, 0 if they do not, and -1
+ * for a type whose values do not move linearly in every coordinate
+ * @details The twin of #tsegment_intersection for segments that are not
+ * synchronized, decided on the doubles of their ends (#pointsegms_meet): a
+ * float, the position of a geometry point, the centre and the radius of a
+ * circular buffer, the position on its route of a network point, and the
+ * dimensions of a point cloud point. A geography point, a pose and a pose
+ * chain turn along their segments and are not answered
+ * @param[in] values Start and end of the first segment, and of the second; a
+ * segment standing still has its two ends equal
+ * @param[in] t Timestamps of these ends
+ * @param[in] temptype Temporal type
+ * @param[in] lower,upper Period, one instant where they are equal
+ * @param[out] slower,supper Sign of the difference of the segments at the
+ * bounds, 0 where they take one value there, set where the answer is not -1
+ * @param[out] at Microsecond nearest to the instant of the common value, a
+ * bound where it belongs to it, set where the answer is 1
+ */
+int
+tsegments_meet(const Datum values[4], const TimestampTz t[4],
+  MeosType temptype, TimestampTz lower, TimestampTz upper, int *slower,
+  int *supper, TimestampTz *at)
+{
+  assert(values); assert(t); assert(slower); assert(supper); assert(at);
+  if (temptype == T_TFLOAT)
+  {
+    double x[4];
+    for (int i = 0; i < 4; i++)
+      x[i] = DatumGetFloat8(values[i]);
+    const double *const v[4] = { &x[0], &x[1], &x[2], &x[3] };
+    return pointsegms_meet(v, t, 1, lower, upper, slower, supper, at) ? 1 : 0;
+  }
+  if (temptype == T_TGEOMPOINT)
+    return tgeompointsegms_meet(values, t, lower, upper, slower, supper, at);
+#if CBUFFER
+  if (temptype == T_TCBUFFER)
+    return tcbuffersegms_meet(values, t, lower, upper, slower, supper, at);
+#endif /* CBUFFER */
+#if NPOINT
+  if (temptype == T_TNPOINT)
+    return tnpointsegms_meet(values, t, lower, upper, slower, supper, at);
+#endif /* NPOINT */
+#if POINTCLOUD
+  if (temptype == T_TPCPOINT)
+    return tpcpointsegms_meet(values, t, lower, upper, slower, supper, at);
+#endif /* POINTCLOUD */
+  return -1;
 }
 
 /**

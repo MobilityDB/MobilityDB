@@ -118,7 +118,7 @@ check(const char *what, Temporal *result, const char *expected)
       expected ? expected : "NULL");
   else
     printf("OK: %s: %s\n", what, out ? out : "refused");
-  free(out); free(result);
+  meos_free(out); meos_free(result);
   meos_errno_reset();
   return failed;
 }
@@ -142,7 +142,7 @@ main(void)
     failures += check(what, temporal_insert(ss1, ss2, INSERTS[i].connect),
       INSERTS[i].expected);
     count++;
-    free(ss1); free(ss2);
+    meos_free(ss1); meos_free(ss2);
   }
 
   meos_finalize();

@@ -246,6 +246,13 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 		</para>
 	</sect1>
 
+	<sect1 xml:id="migrating_1.4_time_bins">
+		<title>Bins of Time</title>
+		<para>
+			The functions that bin, tile, split, sample or reduce the precision of time accept durations of months and years, which version 1.3 refuses, and take a time zone as their last argument, <literal>'UTC'</literal> by default (see <xref linkend="time_bins"/>). The default origin is midnight in that time zone, where version 1.3 takes midnight in the time zone of the session. A query of version 1.3 with a duration of days or weeks and no origin keeps its bins by naming the time zone of the session, as in <literal>getBin(t, '1 day', zone := 'Europe/Brussels')</literal>; its bins then start at local midnight also in summer, where those of version 1.3 start at one o'clock. A duration of hours keeps its bins when the offset of the time zone on January 3, 2000 is a multiple of the duration.
+		</para>
+	</sect1>
+
 	<sect1 xml:id="migrating_1.4_operators">
 		<title>Functions of the Operators</title>
 		<informaltable frame="all" colsep="1" rowsep="1">

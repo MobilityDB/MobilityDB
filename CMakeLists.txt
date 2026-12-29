@@ -109,9 +109,9 @@ if(MEOS)
   if(NOT BUILD_SHARED_LIBS)
     # The static libmeos exists to be linked into someone else's shared module,
     # so every object it carries must be position-independent. The individual
-    # object libraries set this only case by case (liblwgeom, ryu, geo),
-    #, which is enough for a shared build that links them directly but not
-    # for an archive that is relocated into a downstream .so/.dylib.
+    # object libraries set this only case by case (liblwgeom, ryu, geo), which
+    # is enough for a shared build that links them directly but not for an
+    # archive that is relocated into a downstream .so/.dylib.
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
   endif()
 else()
@@ -175,7 +175,7 @@ set(SRID_USR_MAX "998999")
 # same convention as the documentation build's LANG_ALL). Families that need an
 # external library (H3 requires libh3, POINTCLOUD requires pgpointcloud) still
 # require that library on the build path when ALL=ON.
-option(ALL "Set ON|OFF (default=OFF) to include all the optional families" OFF)
+option(ALL "Set ON|OFF (default=OFF) to include all the optional families, whatever their own options say" OFF)
 option(CBUFFER "Set ON|OFF (default=OFF) to include circular buffers" OFF)
 option(H3 "Set ON|OFF (default=OFF) to include the temporal H3 index type (th3index). Requires libh3 on the build path." OFF)
 option(JSON "Set ON|OFF (default=ON) to include json types" ON)
@@ -215,7 +215,9 @@ endif()
 foreach(_family CBUFFER H3 JSON NPOINT POINTCLOUD POSE QUADBIN RASTER RGEO S2CELL)
   list(APPEND ALL_FAMILIES ${_family})
   if(ALL)
-    set(${_family} ON CACHE BOOL "Enabled by ALL=ON" FORCE)
+    # Not in the cache, so that each option has its own value again when ALL is
+    # turned off
+    set(${_family} ON)
   endif()
 endforeach()
 
@@ -260,6 +262,7 @@ endif()
 
 # Get the MobilityDB major/minor/micro versions from the text file
 file(READ mobdb_version.txt ver)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS mobdb_version.txt)
 string(REGEX MATCH "MOBILITYDB_MAJOR_VERSION=([0-9]+)" _ ${ver})
 set(MOBILITYDB_MAJOR_VERSION ${CMAKE_MATCH_1})
 string(REGEX MATCH "MOBILITYDB_MINOR_VERSION=([0-9]+)" _ ${ver})

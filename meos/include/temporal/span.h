@@ -127,22 +127,27 @@ pg_nodiscard extern bool ensure_span_bound_has_next(Datum value, MeosType basety
 pg_nodiscard extern bool ensure_finite_span_value(Datum value, MeosType basetype);
 extern Datum span_decr_bound(Datum upper, MeosType basetype);
 extern Datum span_incr_bound(Datum upper, MeosType basetype);
+extern int spanarr_clip(Span *spans, int from, int count, const Span *s);
 extern Span *spanarr_normalize(Span *spans, int count, bool sort,
   int *newcount);
-extern void span_bounds_shift_scale_value(Datum shift, Datum width,
+pg_nodiscard extern bool span_bounds_shift_scale_value(Datum shift,
+  Datum width,
   MeosType type, bool hasshift, bool haswidth, Datum *lower, Datum *upper);
-extern void span_bounds_shift_scale_time(const Interval *shift,
+pg_nodiscard extern bool span_bounds_shift_scale_time(const Interval *shift,
   const Interval *duration, TimestampTz *lower, TimestampTz *upper);
 extern void floatspan_floor_ceil_iter(Span *s, datum_func1 func);
-extern void numspan_delta_scale_iter(Span *s, Datum origin, Datum delta,
-  bool hasdelta, double scale);
+extern Datum datum_shift_scale(Datum value, Datum origin, Datum last,
+  Datum delta, bool hasdelta, bool hasscale, double scale, MeosType type);
+extern void numspan_delta_scale_iter(Span *s, Datum origin, Datum last,
+  Datum delta, bool hasdelta, double scale);
 extern bool tstz_bounds_whole_us(TimestampTz lower, TimestampTz upper,
   bool lower_inc, bool upper_inc, TimestampTz *first, TimestampTz *last);
 extern void tstzspan_delta_scale_iter(Span *s, TimestampTz origin,
   TimestampTz delta, double scale);
-extern void numspan_shift_scale_iter(Span *s, Datum shift, Datum width,
+pg_nodiscard extern bool numspan_shift_scale_iter(Span *s, Datum shift,
+  Datum width,
   bool hasshift, bool haswidth, Datum *delta, double *scale);
-extern void tstzspan_shift_scale1(Span *s, const Interval *shift,
+pg_nodiscard extern bool tstzspan_shift_scale1(Span *s, const Interval *shift,
   const Interval *duration, TimestampTz *delta, double *scale);
 
 extern int mi_span_span(const Span *s1, const Span *s2, Span *result);

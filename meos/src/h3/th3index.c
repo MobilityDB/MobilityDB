@@ -156,17 +156,12 @@ th3index_from_mfjson(const char *mfjson)
  * @ingroup meos_internal_h3_inout
  * @brief Parse a temporal H3 cell instant from its Well-Known Text
  * representation
+ * @errval NULL
  */
 TInstant *
 th3indexinst_in(const char *str)
 {
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(str, NULL);
-  Temporal *temp = th3index_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(th3index_in(str), TINSTANT);
 }
 
 /**
@@ -176,37 +171,25 @@ th3indexinst_in(const char *str)
  * @details th3index sequences always carry step interpolation (h3 cells are
  * discrete); the `interp` argument is accepted for signature
  * parity with the generic API and discarded.
+ * @errval NULL
  */
 TSequence *
 th3indexseq_in(const char *str, interpType interp)
 {
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(str, NULL);
-
   (void) interp;
-  Temporal *temp = th3index_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(th3index_in(str), TSEQUENCE);
 }
 
 /**
  * @ingroup meos_internal_h3_inout
  * @brief Parse a temporal H3 cell sequence set from its Well-Known Text
  * representation
+ * @errval NULL
  */
 TSequenceSet *
 th3indexseqset_in(const char *str)
 {
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(str, NULL);
-
-  Temporal *temp = th3index_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(th3index_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************

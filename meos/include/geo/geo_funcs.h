@@ -188,19 +188,42 @@ extern void tower_mul_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x,
 extern void tower_pow_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x,
   int64 n, int k, DyadicX *out);
 
+/* What fixes an end of a piece of an edge of a union, that no double holds
+ * where another edge cuts the edge there (#MeetPoint) */
+typedef enum
+{
+  EDGE_CUT_ROUNDED,     /**< The coordinates of the piece alone */
+  EDGE_CUT_VERTEX,      /**< An input vertex, in p[0] and p[1] */
+  EDGE_CUT_SEGARC,      /**< The meeting of a segment and an arc
+                             (#MEET_SEGARC) */
+  EDGE_CUT_ARCARC       /**< The meeting of two arcs (#MEET_ARCARC) */
+} EdgeCutKind;
+
+typedef struct
+{
+  EdgeCutKind kind;
+  int sigma;            /**< The root the meeting is */
+  bool smaller;         /**< Whether it is the first of the two along the
+                             segment */
+  bool diameter;        /**< The arc cutting the edge is one of the circle on
+                             the diameter of its ends */
+  double p[6];          /**< The edge cutting the other one: the ends of a
+                             segment, or the start, the middle and the end
+                             of an arc */
+} EdgeCut;
+
 /**
- * @brief Structure keeping a geometry edge
+ * @brief Structure keeping the fields of an edge that a segment does not hold
  */
 typedef struct
 {
-  double x1, y1, x2, y2;         /**< Coordinates of the start/end 2D points */
-  double xmin, ymin, xmax, ymax; /**< Precomputed bounding box of the edge */
-  double dx, dy, length;         /**< Precomputed dx, dy, and length */
-  double tol;                    /**< Precomputed #coordinate_rounding of the
-                                      edge, which its own coordinates fix */
   double cx, cy, radius;         /**< Arc center and radius (an arc only) */
   double theta0, theta1;         /**< Arc start/end angles (an arc only) */
   bool ccw;                      /**< Arc traversed counterclockwise */
+  bool kept;                     /**< The record lies in a block its caller
+                                      keeps until the edges are released
+                                      (#edge_ext_new), so an edge does not
+                                      release it */
   double sx, sy, mx, my, ex, ey; /**< Input points fixing the circle of an arc
                                       (an arc only): its start, middle and end,
                                       or the ends of its diameter in (sx,sy)
@@ -263,6 +286,13 @@ typedef struct
   double crosser[2][4];          /**< The input segment crossing a segment
                                       @p cut at an end @p crossed, as x1, y1,
                                       x2, y2 */
+  EdgeCut met[2];                /**< What fixes the start and the end of a
+                                      piece of an edge of a union that an arc
+                                      cuts, or that is one of an arc
+                                      (#relate_union_end_cut) */
+  bool second;                   /**< The piece of an arc of a whole circle is
+                                      one of its second half, from (ex,ey) to
+                                      (sx,sy) */
   bool hulled;                   /**< @p hull holds every point of the arc
                                       (#arc_hull_box), set where the arc is
                                       built from its input points
@@ -270,8 +300,30 @@ typedef struct
   double hull[4];                /**< Where @p hulled, a box holding every
                                       point of the arc, its bounds rounded
                                       outwards: xmin, ymin, xmax, ymax */
+} EdgeExt;
+
+/**
+ * @brief Structure keeping a geometry edge
+ */
+typedef struct
+{
+  double x1, y1, x2, y2;         /**< Coordinates of the start/end 2D points */
+  double xmin, ymin, xmax, ymax; /**< Precomputed bounding box of the edge */
+  double dx, dy, length;         /**< Precomputed dx, dy, and length */
+  double tol;                    /**< Precomputed #coordinate_rounding of the
+                                      edge, which its own coordinates fix */
+  EdgeExt *ext;                  /**< #EDGE_NO_EXT for a segment whose
+                                      fields are all above */
   EdgeType etype;                /**< Edge type */
 } Edge;
+
+/* The record of a plain segment: one shared, read-only record whose fields
+ * are all zero, which a segment points to rather than holding its own */
+extern const EdgeExt EDGE_EXT_NONE;
+#define EDGE_NO_EXT ((EdgeExt *) &EDGE_EXT_NONE)
+/* The initializer of an edge that is a plain segment until a record is
+ * attached to it, every field zero but its record, the shared one */
+#define EDGE_SEGMENT_INIT {.ext = EDGE_NO_EXT}
 
 /**
  * @brief The events of the distance of a point moving along a segment to an
@@ -372,6 +424,7 @@ typedef struct
 } EdgeIndex;
 
 extern EdgeIndex *edge_index_make(Edge **edges, int nedges);
+extern size_t edge_index_size(const EdgeIndex *index);
 extern void edge_index_free(EdgeIndex *index);
 extern int edge_index_query(const EdgeIndex *index, Edge **edges,
   double xmin, double xmax, double ymin, double ymax, MeosArray *result);
@@ -390,10 +443,65 @@ angle_normalize(double a)
   return r;
 }
 
+/**
+ * @brief Return the side of its chord from (sx,sy) to (ex,ey) an arc bulges
+ * to, decided exactly: 1 on the left, -1 on the right
+ * @details An arc given by three points bulges to the side its middle stands
+ * on (#cross_product_sign); half of a whole circle, to the right of its
+ * diameter turning counterclockwise and to the left turning clockwise. The
+ * second half of a whole circle is read from its own start
+ * (#arcseg_answered_arc). A point of the circle other than an end lies on
+ * the arc exactly where it stands on this side of the chord
+ * @param[in] e Arc edge, not centred
+ */
+static inline int
+arc_chord_side(const Edge *e)
+{
+  if (e->ext->diameter)
+    return e->ext->ccw ? -1 : 1;
+  return cross_product_sign(e->ext->sx, e->ext->sy, e->ext->ex, e->ext->ey, e->ext->sx, e->ext->sy, e->ext->mx,
+    e->ext->my);
+}
+
+/**
+ * @brief Return true where an arc turns counterclockwise, decided exactly
+ * @details An arc turns counterclockwise exactly where it bulges to the
+ * right of its chord (#arc_chord_side); a centred arc, the whole circle,
+ * carries its sense
+ * @param[in] e Arc edge
+ */
+static inline bool
+arc_turns_ccw(const Edge *e)
+{
+  return e->ext->centred ? e->ext->ccw : arc_chord_side(e) < 0;
+}
+
+/**
+ * @brief Return the side of its chord from its start to its end an arc of
+ * doubles bulges to, decided exactly: 1 on the left, -1 on the right
+ * @details As #arc_chord_side reads it for an arc edge: an arc given by three
+ * points bulges to the side its middle stands on (#cross_product_sign), and
+ * a half circle, which runs counterclockwise, to the right of its chord
+ * @param[in] arc Arc: a half circle, or three points; 0 where these lie on
+ * one line
+ */
+static inline int
+exact_arc_chord_side(const ExactArc *arc)
+{
+  if (arc->half)
+    return -1;
+  return cross_product_sign(arc->s[0], arc->s[1], arc->e[0], arc->e[1],
+    arc->s[0], arc->s[1], arc->m[0], arc->m[1]);
+}
+
 /*****************************************************************************/
 
 extern LWGEOM *meos_oriented_envelope(const LWGEOM *geom);
 extern LWGEOM *meos_areal_union(const LWGEOM *geom);
+extern bool areal_add_weighted_edges(const LWGEOM *geom, int32_t unit,
+  MeosArray *edges, MeosArray *weights, int32_t *members);
+extern void edges_add_half_circles(MeosArray *edges, const POINT2D *a,
+  const POINT2D *m);
 extern LWGEOM *meos_disc_sweep_union(const POINT2D *centres,
   const double *radii, const bool *link, int count, int32_t srid);
 extern LWGEOM *meos_areal_intersection(const LWGEOM *geom1,
@@ -421,7 +529,17 @@ extern bool meos_spatialrel(const LWGEOM *g1, const LWGEOM *g2, spatialRel rel,
   bool *result);
 extern bool relate_is_areal(const LWGEOM *geom);
 extern bool relate_is_one_point(const LWGEOM *geom);
+extern bool relate_reads_union(const LWGEOM *geom);
 extern bool relate_members_apart(const LWGEOM *geom);
+extern bool geom_boundary_own(const LWGEOM *geom);
+extern bool geom_area_line_strata(const GSERIALIZED *gs, GSERIALIZED **area,
+  GSERIALIZED **line);
+extern MeosArray *geom_union_boundary_edges(const LWGEOM *geom,
+  const LWGEOM *flat);
+extern void union_pieces_motion_periods(const double *c0, const double *c1,
+  Edge *const *pieces, int count, int64 D, TimestampTz lower,
+  MeosArray *periods);
+extern void arc_edge_input_circle(Edge *e);
 extern bool relate_members_apart_within(const LWGEOM *geom,
   int64 budget);
 extern int offset_x_cmp(double x, double o, double p);
@@ -1030,7 +1148,7 @@ extern double segment_distance_exact_bounded(const double *a,
   const double *b, const double *c, const double *d, int ndims, double big);
 extern double point_motion_nad_exact(const double *p0, const double *p1,
   int64 s0, int64 s1, const double *q0, const double *q1, int64 r0, int64 r1,
-  int64 ta, int64 tb);
+  int64 ta, int64 tb, int ndims);
 extern double point_motion_edges_distance_at(const double *p0,
   const double *p1, const MotionAt *at, Edge **edges, int nedges);
 extern bool point_motion_in_polygon_at(const double *p0, const double *p1,
@@ -1051,13 +1169,13 @@ extern int translated_point_in_rings_exact(double px, double py, double tx,
   double ty, POINTARRAY * const *rings, uint32_t nrings);
 extern int point_motion_dwithin_exact(const double *p0, const double *p1,
   int64 s0, int64 s1, const double *q0, const double *q1, int64 r0, int64 r1,
-  int64 ta, int64 tb, double d, bool ever);
+  int64 ta, int64 tb, int ndims, double d, bool ever);
 extern double point_motion_nad_approx(const double *p0, const double *p1,
   int64 s0, int64 s1, const double *q0, const double *q1, int64 r0, int64 r1,
-  int64 ta, int64 tb);
+  int64 ta, int64 tb, int ndims);
 extern bool point_motion_nad_exceeds(const double *p0, const double *p1,
   int64 s0, int64 s1, const double *q0, const double *q1, int64 r0, int64 r1,
-  int64 ta, int64 tb, double d);
+  int64 ta, int64 tb, int ndims, double d);
 /**
  * @brief The sign of a quantity read at the whole microseconds of a segment,
  * -1, 0 or 1, or #GRID_SIGN_UNDECIDED where it is not decided
@@ -1082,15 +1200,25 @@ extern int motion_edges_dwithin_periods(const double *c0, const double *c1,
   int ncand, double d, int64 D, int64 *lo, int64 *hi);
 extern int motion_edges_always_within(const double *c0, const double *c1,
   const MotionEdges *me, const Edge *const *cand, int ncand, double d);
+extern int motion_edges_ever_meets(const double *c0, const double *c1,
+  const MotionEdges *me, const Edge *const *cand, int ncand, bool lower_inc,
+  bool upper_inc);
 extern int motion_edges_contacts(const double *c0, const double *c1,
   double r0, double r1, const MotionEdges *me, const Edge *const *cand,
-  int ncand, int64 D, TimestampTz lower, bool first, int64 *out);
+  int ncand, int64 D, TimestampTz lower, bool first, bool points,
+  int64 *out);
 extern int point_motion_segm_dwithin_period_exact(const double *c0,
   const double *c1, double r0, double r1, const double *a, const double *b,
   int ndims, double d, int64 D, int64 *n1, int64 *n2);
 extern int point_motion_plane_dwithin_period_exact(const double *c0,
   const double *c1, const double *a, const double *b, const double *c,
   const double *nrm, double d, int64 D, int64 *n1, int64 *n2);
+extern bool point_motion_segm_crossing_nearest(const double *c0,
+  const double *c1, const double *a, const double *b, int64 D,
+  TimestampTz lower, int64 *m);
+extern bool point_motion_plane_crossing_nearest(const double *c0,
+  const double *c1, const double *a, const double *b, const double *c,
+  const double *nrm, int64 D, TimestampTz lower, int64 *m);
 extern bool point_motion_face_inside(const double *c0, const double *c1,
   int64 D, int64 m, const double *a, const double *b, const double *c,
   const double *nrm, int axis, POINTARRAY *const *rings, uint32_t nrings);
@@ -1142,6 +1270,7 @@ extern int point_motion_gap_zero_exact(const double *a0, const double *a1,
   double rb0, double rb1, int *s0, int *s1);
 
 extern bool point_on_arc_circle(const Edge *e, double qx, double qy);
+extern bool point_on_arc_vertex(double x, double y, const Edge *e);
 extern int arc_circle_side(const Edge *e, double qx, double qy);
 extern bool arc_same_circle(const Edge *a, const Edge *b);
 extern void arc_circle_filter(const Edge *e, double *ox, double *oy,
@@ -1189,15 +1318,74 @@ typedef enum
 
 extern bool arcarc_crossing_terms(const Edge *p, const Edge *q,
   double terms[ARCARC_NTERMS][2]);
+extern bool arcarc_crossings_ival(const Edge *p, const Edge *q, Ival px[2],
+  Ival py[2]);
 extern int edges_turn_cmp_exact(const Edge *e1, bool ccw1, bool out1,
   const Edge *e2, bool ccw2, bool out2, double vx, double vy);
 extern void edge_array_reserve(MeosArray *edges, size_t n);
+
+/**
+ * @brief Give an edge the record of the fields a plain segment does not hold
+ * in @p store, every one of them zero
+ */
+static inline void
+edge_ext_attach(Edge *e, EdgeExt *store)
+{
+  *store = (EdgeExt) {0};
+  e->ext = store;
+}
+
+/**
+ * @brief Give an edge a record of the fields a plain segment does not hold,
+ * every one of them zero, and return it
+ * @param[in,out] e Edge
+ * @param[out] store Record of a block the caller keeps until the edges are
+ * released, or NULL for a record the edge owns @nullable
+ */
+static inline EdgeExt *
+edge_ext_new(Edge *e, EdgeExt *store)
+{
+  if (store)
+  {
+    edge_ext_attach(e, store);
+    store->kept = true;
+  }
+  else
+    e->ext = palloc0(sizeof(EdgeExt));
+  return e->ext;
+}
+
+extern void edge_ext_own(Edge *e);
+
+/**
+ * @brief Give an edge copied from another one its own copy, in @p store, of
+ * the record of the fields a plain segment does not hold, so that it changes
+ * the record without changing the other one's, the record of a plain segment
+ * (#EDGE_EXT_NONE) being shared rather than copied
+ */
+static inline void
+edge_ext_copy_into(Edge *e, EdgeExt *store)
+{
+  if (e->ext != EDGE_NO_EXT)
+  {
+    *store = *e->ext;
+    store->kept = false;
+    e->ext = store;
+  }
+}
+
+extern void edge_ext_free(Edge *e);
+extern void edges_ext_free(Edge *edges, size_t count);
+extern void edge_array_add(MeosArray *edges, const Edge *e);
+extern void edge_array_clear(MeosArray *edges);
+extern void edge_array_destroy(MeosArray *edges);
+extern size_t edge_array_ext_size(const MeosArray *edges);
 extern void edges_add_segment(MeosArray *edges, const POINT2D *a,
   const POINT2D *b);
 extern void edges_add_arc(MeosArray *edges, const POINT2D *a,
   const POINT2D *m, const POINT2D *b);
 extern void edges_add_circle(MeosArray *edges, double cx, double cy,
-  double radius, bool ccw);
+  double radius, bool ccw, EdgeExt *store);
 extern int ring_area_sign(const POINTARRAY *pa);
 extern bool ring_encloses_no_area(const POINTARRAY *pa);
 
@@ -1283,9 +1471,10 @@ typedef struct
 } TowerMeet;
 
 extern void edges_add_tangent_segment(MeosArray *edges,
-  const TangentPoint *from, const TangentPoint *to);
+  const TangentPoint *from, const TangentPoint *to, EdgeExt *store);
 extern void edges_add_tangent_arc(MeosArray *edges, double cx, double cy,
-  double radius, bool ccw, const TangentPoint *from, const TangentPoint *to);
+  double radius, bool ccw, const TangentPoint *from, const TangentPoint *to,
+  EdgeExt *store);
 extern void edges_add_offset_arc(MeosArray *edges, bool ccw,
   const TangentPoint *from, const TangentPoint *to);
 extern int towerseg_meet(const Edge *p, const Edge *q, TowerMeet out[2]);
@@ -1333,7 +1522,7 @@ extern void relate_ctx_return_geom(void *entry);
 extern int sum_sign_exact(const double *t, int k);
 extern void *relate_ctx_borrow_held(const GSERIALIZED *gs);
 extern void *relate_ctx_cover(const void *entry);
-extern void relate_ctx_keep_cover(void *entry, void *cover,
+extern void relate_ctx_keep_cover(void *entry, void *cover, size_t size,
   void (*cover_free)(void *));
 extern bool meos_spatialrel_ctx(const void *ctx1, const void *ctx2,
   spatialRel rel, bool *result);
@@ -1348,7 +1537,7 @@ extern int point_in_polygon_vertex(double x, double y, Edge **edges,
   int nedges);
 extern int point_in_polygon_index_into(double x, double y, Edge **edges,
   int nedges, const EdgeIndex *index, double xmax, double reach,
-  MeosArray *results, bool vertex);
+  MeosArray *results, bool vertex, const int *face, uint8 *par);
 /**
  * @brief Return true if a polygon ring turns the same way at every vertex,
  * which is what makes it convex
@@ -1387,8 +1576,6 @@ geom_ring_is_convex(const POINTARRAY *pa)
 
 extern bool relate_point_on_boundary(double x, double y, Edge **edges,
   int nedges, bool vertex);
-extern int relate_point_in_area(double x, double y, Edge **edges, int nedges,
-  bool vertex);
 /* Reading a point question out of an index instead of the whole array, which
  * the buffer overlay asks as well: it locates a point per boundary piece
  * against each operand, so the edges are read once and the questions asked
@@ -1403,7 +1590,7 @@ extern int relate_point_in_area(double x, double y, Edge **edges, int nedges,
  * this reads the whole array in that case, so the answer never depends on
  * whether the index was built
  */
-typedef struct
+typedef struct RelateEdges
 {
   Edge **edges;   /**< Edges the array holds */
   int nedges;     /**< Number of edges */
@@ -1415,6 +1602,15 @@ typedef struct
   double ymin;    /**< Least y the edges reach */
   double ymax;    /**< Greatest y the edges reach */
   double tol;     /**< Widest tolerance any of the edges asks for */
+  const struct RelateEdges *members; /**< For the edges of the union of the
+                           members of a geometry, cut where the members meet,
+                           those of the members themselves, which end at the
+                           input vertices and which a point is located
+                           against; NULL for any other array @nullable */
+  int *face;      /**< For the edges of members, the member each one bounds,
+                       NULL for any other array @nullable */
+  uint8 *par;     /**< Parity of each member, zero between two locations of a
+                       point; NULL with @p face @nullable */
 } RelateEdges;
 
 extern void relate_edges_init(RelateEdges *re, Edge **edges, int nedges,
@@ -1533,6 +1729,7 @@ extern LWGEOM *lwcircle_make(double x, double y, double radius,
   int32_t srid);
 extern GSERIALIZED *geocircle_make(double x, double y, double radius,
   int32_t srid);
+extern void geom_add_edges(const LWGEOM *geom, MeosArray *edges);
 extern MeosArray *geom_extract_edges(const LWGEOM *geom);
 extern bool geom_every_part_bounds_area(const LWGEOM *geom);
 extern RTree *build_edge_rtree(const Edge *edges, int nedges, int32_t srid);
@@ -1824,7 +2021,7 @@ arc_span_contains(double theta0, double theta1, bool ccw, double phi)
 static inline bool
 arc_contains_angle(const Edge *e, double phi)
 {
-  return arc_span_contains(e->theta0, e->theta1, e->ccw, phi);
+  return arc_span_contains(e->ext->theta0, e->ext->theta1, e->ext->ccw, phi);
 }
 
 /**
@@ -1868,13 +2065,13 @@ static inline void
 arc_turn_read(const Edge *e, ArcTurn *t)
 {
   /* Where each end stands from the centre along each axis, exactly */
-  int ux = (e->x1 > e->cx) - (e->x1 < e->cx);
-  int uy = (e->y1 > e->cy) - (e->y1 < e->cy);
-  int vx = (e->x2 > e->cx) - (e->x2 < e->cx);
-  int vy = (e->y2 > e->cy) - (e->y2 < e->cy);
-  int turn = cross_product_sign(e->cx, e->cy, e->x1, e->y1, e->cx, e->cy,
+  int ux = (e->x1 > e->ext->cx) - (e->x1 < e->ext->cx);
+  int uy = (e->y1 > e->ext->cy) - (e->y1 < e->ext->cy);
+  int vx = (e->x2 > e->ext->cx) - (e->x2 < e->ext->cx);
+  int vy = (e->y2 > e->ext->cy) - (e->y2 < e->ext->cy);
+  int turn = cross_product_sign(e->ext->cx, e->ext->cy, e->x1, e->y1, e->ext->cx, e->ext->cy,
     e->x2, e->y2);
-  if (e->ccw)
+  if (e->ext->ccw)
   {
     t->ux = ux; t->uy = uy; t->vx = vx; t->vy = vy; t->turn = turn;
   }
@@ -1927,8 +2124,8 @@ arc_set_bbox(Edge *e)
   double ymin = Min(e->y1, e->y2), ymax = Max(e->y1, e->y2);
   const int wx[4] = {1, 0, -1, 0};
   const int wy[4] = {0, 1, 0, -1};
-  const double ex[4] = {e->cx + e->radius, e->cx, e->cx - e->radius, e->cx};
-  const double ey[4] = {e->cy, e->cy + e->radius, e->cy, e->cy - e->radius};
+  const double ex[4] = {e->ext->cx + e->ext->radius, e->ext->cx, e->ext->cx - e->ext->radius, e->ext->cx};
+  const double ey[4] = {e->ext->cy, e->ext->cy + e->ext->radius, e->ext->cy, e->ext->cy - e->ext->radius};
   ArcTurn turn;
   arc_turn_read(e, &turn);
   for (int k = 0; k < 4; k++)
@@ -1957,10 +2154,10 @@ point_on_arc(double px, double py, const Edge *e)
    * itself places on the arc then reads as lying off it. The edge carries the
    * tolerance its own coordinates call for -- the same quantity
    * #point_on_segment reads for a straight edge */
-  double d = hypot(px - e->cx, py - e->cy);
-  if (fabs(d - e->radius) > e->tol)
+  double d = hypot(px - e->ext->cx, py - e->ext->cy);
+  if (fabs(d - e->ext->radius) > e->tol)
     return false;
-  return arc_contains_angle(e, atan2(py - e->cy, px - e->cx));
+  return arc_contains_angle(e, atan2(py - e->ext->cy, px - e->ext->cx));
 }
 
 /**
@@ -1995,8 +2192,8 @@ arcsegm_end_crossing(double ax, double ay, double rx, double ry, const Edge *e,
     return -1;
   /* The tangent in the sense the arc is traversed, turned around at its end,
    * where the arc is left by walking it backwards */
-  double tx = - (sy - e->cy), ty = sx - e->cx;
-  if (! e->ccw)
+  double tx = - (sy - e->ext->cy), ty = sx - e->ext->cx;
+  if (! e->ext->ccw)
   {
     tx = - tx; ty = - ty;
   }
@@ -2035,9 +2232,9 @@ arcsegm_intersect(double ax, double ay, double rx, double ry, const Edge *e,
     return 0;
   double aa = rx * rx + ry * ry;
 
-  double wx = ax - e->cx, wy = ay - e->cy;
+  double wx = ax - e->ext->cx, wy = ay - e->ext->cy;
   double bb = 2 * (wx * rx + wy * ry);
-  double cc = wx * wx + wy * wy - e->radius * e->radius;
+  double cc = wx * wx + wy * wy - e->ext->radius * e->ext->radius;
   double disc = bb * bb - 4 * aa * cc;
   /* The discriminant is the difference of two quantities of like size, so a
    * segment touching the circle reaches zero only to their rounding. Reading
@@ -2052,7 +2249,7 @@ arcsegm_intersect(double ax, double ay, double rx, double ry, const Edge *e,
    * differences OF do not vanish: cc subtracts two of size radius squared, and
    * bb is twice a product of size w by the segment direction */
   double eps = 1e-14 * (fabs(bb * bb) + fabs(4 * aa * cc) +
-    aa * (wx * wx + wy * wy + e->radius * e->radius));
+    aa * (wx * wx + wy * wy + e->ext->radius * e->ext->radius));
   if (disc < -eps)
     return 0;
   if (disc <= eps)
@@ -2084,7 +2281,7 @@ arcsegm_intersect(double ax, double ay, double rx, double ry, const Edge *e,
     else if (fabs(px - e->x2) <= e->tol && fabs(py - e->y2) <= e->tol)
       at_end = arcsegm_end_crossing(ax, ay, rx, ry, e, false);
     if (at_end >= 0 ? at_end == 1 :
-        arc_contains_angle(e, atan2(py - e->cy, px - e->cx)))
+        arc_contains_angle(e, atan2(py - e->ext->cy, px - e->ext->cx)))
       out[n++] = t;
   }
   return n;
@@ -2095,17 +2292,25 @@ arcsegm_intersect(double ax, double ay, double rx, double ry, const Edge *e,
  * arc's span
  * @details An arc is walked by its ANGLE, so the parameter of a point is how
  * far its direction from the centre has turned from the arc's start, over how
- * far the arc turns in all. The turn is read in the arc's own sense, so a
- * clockwise arc grows its parameter clockwise
+ * far the arc turns in all (#arc_span_sweep, #arc_span_offset). The turn is
+ * read in the arc's own sense, so a clockwise arc grows its parameter
+ * clockwise. It is the inverse of #arc_parameter_point. The ends of the arc
+ * are input vertices: compared exactly, they answer 0 and 1 whatever angles
+ * the arc holds, and a closed arc, whose ends are one point, reads its start
+ * as 0
  */
 static inline double
 arc_point_parameter(const Edge *e, double x, double y)
 {
-  double phi = atan2(y - e->cy, x - e->cx);
-  double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
+  if (x == e->x1 && y == e->y1)
+    return 0.0;
+  if (x == e->x2 && y == e->y2)
+    return 1.0;
+  double phi = atan2(y - e->ext->cy, x - e->ext->cx);
+  double sweep = arc_span_sweep(e->ext->theta0, e->ext->theta1, e->ext->ccw);
   if (sweep < MEOS_GEOM_TOLERANCE)
     return 0.0;
-  double off = arc_span_offset(e->theta0, e->ccw, phi);
+  double off = arc_span_offset(e->ext->theta0, e->ext->ccw, phi);
   double t = off / sweep;
   /* A point the arithmetic puts just OUTSIDE the span belongs to whichever end
    * it stands nearer, and one a rounding step BEFORE the start has turned
@@ -2200,10 +2405,10 @@ arcarc_cross(const Edge *a, const Edge *b)
 static inline void
 arc_parameter_point(const Edge *e, double t, double *x, double *y)
 {
-  double sweep = arc_span_sweep(e->theta0, e->theta1, e->ccw);
-  double phi = e->ccw ? e->theta0 + t * sweep : e->theta0 - t * sweep;
-  *x = e->cx + e->radius * cos(phi);
-  *y = e->cy + e->radius * sin(phi);
+  double sweep = arc_span_sweep(e->ext->theta0, e->ext->theta1, e->ext->ccw);
+  double phi = e->ext->ccw ? e->ext->theta0 + t * sweep : e->ext->theta0 - t * sweep;
+  *x = e->ext->cx + e->ext->radius * cos(phi);
+  *y = e->ext->cy + e->ext->radius * sin(phi);
   return;
 }
 
@@ -2282,6 +2487,7 @@ static inline void
 edge_set_point(Edge *e, double x, double y)
 {
   memset(e, 0, sizeof(Edge));
+  e->ext = EDGE_NO_EXT;
   e->x1 = e->x2 = e->xmin = e->xmax = x;
   e->y1 = e->y2 = e->ymin = e->ymax = y;
   e->etype = EDGE_POINT;

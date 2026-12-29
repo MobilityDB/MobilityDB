@@ -154,10 +154,10 @@ int main(void)
 
   for (int i = 0; i < 3; i++)
   {
-    free(temp[i]);
-    free(own[i]);
+    meos_free(temp[i]);
+    meos_free(own[i]);
   }
-  free(timeonly);
+  meos_free(timeonly);
 
   printf("%d failures\n", failures);
   meos_finalize();

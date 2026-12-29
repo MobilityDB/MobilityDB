@@ -64,7 +64,7 @@ count_free(Set *s)
   if (! s)
     return 0;
   int n = set_num_values(s);
-  free(s);
+  meos_free(s);
   return n;
 }
 
@@ -120,8 +120,8 @@ int main(void)
   qagg = quadbin_union_transfn(qagg, qb);
   qagg = set_union_finalfn(qagg);
   assert(qagg && set_eq(qagg, qtwo));
-  free(qagg);
-  free(qone); free(qtwo);
+  meos_free(qagg);
+  meos_free(qone); meos_free(qtwo);
 
   /* S2 */
   S2CellId sa = s2cell_in("47c3c3");
@@ -134,8 +134,8 @@ int main(void)
   sagg = s2cell_union_transfn(sagg, sb);
   sagg = set_union_finalfn(sagg);
   assert(sagg && set_eq(sagg, stwo));
-  free(sagg);
-  free(sone); free(stwo);
+  meos_free(sagg);
+  meos_free(sone); meos_free(stwo);
 
   /* H3: the cells are the values of the set that reads them */
   Set *htwo = h3indexset_in("{880326b885fffff, 880326b88dfffff}");
@@ -148,11 +148,11 @@ int main(void)
   hagg = h3index_union_transfn(hagg, hv[0]);
   hagg = set_union_finalfn(hagg);
   assert(hagg && set_eq(hagg, htwo));
-  free(hagg);
+  meos_free(hagg);
   printf("the union aggregates of quadbin, S2 and H3 cells answer their sets\n");
-  free(hone); free(htwo); free(hv);
+  meos_free(hone); meos_free(htwo); meos_free(hv);
 
-  free(intset);
+  meos_free(intset);
 
   /* Finalize MEOS */
   meos_finalize();

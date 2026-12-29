@@ -315,6 +315,7 @@ SELECT expandSpace(tgeompoint 'Point(0 0)@2001-01-01', 2);
 nearestApproachDistance({geography,tgeog,stbox},{geography,tgeog,stbox},
   spheroid boolean=true) → float
 </programlisting>
+				<para>El mayor acercamiento de dos puntos geométricos temporales con interpolación lineal, en 2D o en 3D, es la distancia mínima en tiempo continuo, incluso cuando la alcanzan entre dos microsegundos.</para>
 				<para>Para geografías, el operador calcula en el esferoide WGS 84, y la función <varname>nearestApproachDistance</varname> calcula en la esfera, más rápido, si su último argumento es falso.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tgeompoint '[Point(0 0)@2001-01-02, Point(1 1)@2001-01-04,
@@ -744,6 +745,7 @@ aIntersects({geometry,tgeom},{geometry,tgeom}) → boolean
 eIntersectsPairs(tgeo[],tgeo[]) → setof(i integer,j integer)
 aIntersectsPairs(tgeo[],tgeo[]) → setof(i integer,j integer)
 </programlisting>
+					<para>Un punto temporal se mueve de forma continua, por lo que intersecta una geometría que cruza entre dos microsegundos, aunque <varname>tIntersects</varname>, cuyos instantes son microsegundos enteros, puede no contener ningún instante en el que lo haga.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT eIntersects(geometry 'Polygon((0 0 0,0 1 0,1 1 0,1 0 0,0 0 0))',
   tgeompoint '[Point(0 0 1)@2001-01-01, Point(1 1 1)@2001-01-03)');
@@ -970,7 +972,7 @@ SELECT i, j, periods FROM tDwithinPairs(
 tIntersects({geo,tgeo},{geo,tgeo}) → tbool
 tIntersectsPairs(tgeo[],tgeo[]) → setof(i integer,j integer,periods tstzspanset)
 </programlisting>
-					<para>Dos puntos temporales se intersecan en los instantes en que son iguales. Dos geometrías o geografías temporales, cuyos valores son constantes entre sus instantes, se intersecan en los instantes en que sus valores se intersecan, y dos geografías se intersecan donde su distancia es cero. Las geografías se admiten según lo indicado en <xref linkend="tgeo_geodetic"/>.</para>
+					<para>Dos puntos temporales se intersecan en los instantes en que son iguales. Un punto geométrico temporal interseca una línea que cruza, un punto por el que pasa o, en 3D, un polígono que atraviesa, en el microsegundo más próximo a ese instante, e interseca una línea que sigue, un polígono en cuyo plano se mueve, o un sólido, durante los microsegundos enteros en los que está sobre ellos. Dos geometrías o geografías temporales, cuyos valores son constantes entre sus instantes, se intersecan en los instantes en que sus valores se intersecan, y dos geografías se intersecan donde su distancia es cero. Las geografías se admiten según lo indicado en <xref linkend="tgeo_geodetic"/>.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT tIntersects(geometry 'MultiPoint(1 1,2 2)',
   tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04)');

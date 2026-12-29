@@ -14,7 +14,7 @@
 |---|---|
 | Version | v0.7.0 |
 | Scope | The values a binding of MEOS holds, the functions it calls on them, and the casts that connect them to the types of its host language |
-| Reference | `meos/include/meos.h` (`timestamptz_to_unix_us`, `timestamptz_to_unix_ms`, `timestamp_to_unix_us`, `date_to_unix_days`, `interval_to_parts` and their inverses), `pgtypes/pg_time.h` (`time_to_parts`, `timetz_to_parts` and their inverses), `meos/src/temporal/span.c`, `meos/test/unix_epoch_test.c`; the MEOS-API catalog (`typeEncodings`, `bindingScope`) |
+| Reference | `meos/include/meos.h` (`timestamptz_to_unix_us`, `timestamptz_to_unix_ms`, `timestamp_to_unix_us`, `date_to_unix_days`, `interval_to_parts` and their inverses), `pgtypes/pg_time.h` (`time_to_parts`, `timetz_to_parts` and their inverses), `meos/src/temporal/span.c`, `meos/test/unix_epoch_test.c`, `meos/include/meos_geo.h` (`geo_from_ewkb`, `geog_from_ewkb`, `geo_as_wkb`, `geo_as_ewkb`, `geo_srid`); the MEOS-API catalog (`typeEncodings`, `bindingScope`) |
 
 ## 1. Scope and intent
 
@@ -341,6 +341,86 @@ at one time: `tbool '[true@2001-01-01 08:00:00, true@2001-01-01 08:00:00)'`
 raises "Timestamps for temporal value must be increasing". The cast carries
 every microsecond the host holds, or refuses the time (rule 3).
 
+### 5.11 `geometry` and `geography`
+
+A geometry and a geography are MEOS values in every binding, and MEOS computes
+their operations. Hosts differ in one thing, whether they have a type of the
+same kind, and five rules give one answer over all of them. "The type" below is
+either of the two, each decided on its own, so a host can have one and receive
+the other:
+
+1. **One name.** The types are `geometry` and `geography` in the SQL of every
+   engine, and `Geometry` and `Geography` in every object layer. No binding adds
+   a prefix to either.
+2. **MEOS computes.** A function of MobilityDB over the type calls MEOS. A
+   function of the host never answers in its place: Google S2, which several
+   hosts use, measures on the sphere, and MEOS on the spheroid unless the
+   query asks for the sphere.
+3. **A host that has the type keeps it.** Where the engine has the type itself,
+   that type is the one a column, an argument and a result have. The binding
+   registers none, converts the value to its MEOS value before the call, and
+   converts the result back.
+4. **A host that has none receives it.** Where the engine does not have the
+   type, the binding registers the type under that name. Its bytes are the EWKB
+   `geo_as_ewkb` writes, never the serialization of MEOS. When a later version
+   of the engine brings the type, rule 3 applies and the text of a query stays
+   the same. DuckDB is no such host. Its `geometry` is under rule 3, and its
+   `geography` is the one its main branch has, so MobilityDuck registers
+   neither. Until it is built for a version that has the type, a `GEOMETRY`
+   stands for a geography beside an operand that is geodetic, such as a
+   `tgeogpoint`, and as the result of a function answering a geography. A
+   function whose operands do not state it, as the area of a geography, is
+   absent and listed in `tools/sql-surface-gaps.txt`, since its geometry form
+   answers on the plane.
+5. **The type of another library is reached by a cast.** A type of an
+   extension or a library beside the engine is a host type, and the user casts
+   it. Where that type has the same name too, the engine cannot tell the
+   two apart, and the binding raises an error naming both instead of reading
+   the bytes of one as the other.
+
+The hosts, by the version a binding is built for and the version that brings the
+type:
+
+| Host | Built for | Its own `geometry` | Its own `geography` | Rule |
+|---|---|---|---|---|
+| PostgreSQL (MobilityDB) | 16 to 19 | PostGIS's, whose value is the one MEOS holds | the same | 3 for both |
+| DuckDB (MobilityDuck) | 1.5.6 | yes | none; its main branch has one, for 2.1 | 3 for both; a `GEOMETRY` beside a geodetic operand until then |
+| Spark (MobilitySpark) | 4.0.1 | none; 4.1 has one, off by default, and 4.2 has it on | the same | 4, then 3 |
+| Flink (MobilityFlink) | 2.1.3 | none | none | 4 |
+| NebulaStream (MobilityNebula) | its main branch | none | none | 4 |
+| Python, Java, Go, .NET, JavaScript, Rust | | none in the language | none in the language | the classes of the object layer |
+
+Two libraries have a geography beside the engine, both over S2, and rule 5
+applies to each: the community extension `geography` of DuckDB, whose type is
+named `GEOGRAPHY`, and Apache Sedona on Spark, whose type is `GeographyUDT`.
+Sedona also has a geometry, to which rule 5 applies in the same way.
+
+A conversion passes the standard WKB and the SRID:
+
+| Direction | MEOS function |
+|---|---|
+| host to MEOS | `geo_from_ewkb` for a geometry, which takes the SRID of the host, and `geog_from_ewkb` for a geography |
+| MEOS to host | `geo_as_wkb` with `geo_srid`, or `geo_as_ewkb` where the host reads the SRID from the bytes |
+
+The bytes do not state that a value is geodetic: a geography and the geometry of
+the same coordinates and SRID have the same EWKB. The type of the column states
+it, so a binding reads the bytes of a `geography` with `geog_from_ewkb`, never
+with `geo_from_ewkb`. A geography stating no SRID has the SRID 4326, and one
+whose SRID is not a longitude and latitude system is refused. A host that keeps
+the reference system on the type of a column, as DuckDB does, states the SRID
+there, as `doc/portable_sql.xml` describes for the other spatial types.
+
+A cast to a type of another library follows rule 3 of section 5 as far as that
+library keeps the coordinates. S2 holds a position as a unit vector, so a
+geography cast to it and back can differ in the last digit. DuckDB 1.5.6 with
+its extension `geography` answers:
+
+| Statement | Result |
+|---|---|
+| `s2_astext(s2_geogfromwkb(` WKB of `LINESTRING(0 0,10 10)` `))` | `LINESTRING (0 0, 10 10.000000000000002)` |
+
+A binding therefore never stores a geography in the form of such a library.
+
 ## 6. Types out of binding scope
 
 `numeric`, `box2d` and `box3d` are no class of any object layer.
@@ -354,7 +434,66 @@ boxes. The catalog states it on their classes of `typeEncodings`,
 `bindingScope: host` on the six time types, which a binding casts to the time
 types of its host.
 
-## 7. Versioning and stability
+## 7. The layer a binding writes beside the catalog
+
+A binding's generator projects the catalog. What no MEOS function states, a
+binding writes in a thin layer beside the generated code, and that layer
+follows the same rules in every binding.
+
+1. **Every error of MEOS reaches the caller in the idiom of its language.**
+   A call MEOS refuses, a reader of text, WKB or MF-JSON given input it cannot
+   read included, reports the error of MEOS and its message as section 5.9
+   states for a cast: Rust answers the `Err` of the error type section 12.3 of
+   the [naming specification](meos-naming.md) names, Go the `error` of
+   `(value, error)`, and the other languages raise it. No call ends the
+   process and no method panics in place of an error. An operator of a
+   language that cannot answer an error (Rust's `a - b`) panics, beside the
+   checked method that answers the error, as section 12.2 of the naming
+   specification states.
+2. **The binding initializes MEOS.** A program calls no function of MEOS to
+   use a binding. The binding installs its error handler and calls
+   `meos_initialize` once for the process before its first call into MEOS.
+   A thread needs no call of its own: MEOS builds the collation and takes
+   the time zone of a thread on its first call that reads them, as section 3
+   of the [caches specification](meos-caches.md) states. A program that
+   calls `meos_initialize` itself keeps the handler of the binding, since
+   `meos_initialize` keeps the handler a program installs.
+3. **A value read from its text is the value written.** The reading of a
+   value from a string the language offers (Rust's `FromStr`, a constructor
+   from a string in the other languages) reads it through the `<type>_in`
+   of its type, so the text section 4 states reads back as the value.
+4. **A value moves between threads.** A MEOS value is memory the allocator
+   served, tied to no thread, so a binding lets it move to another thread
+   (Rust's `Send`). MEOS states no guarantee for two threads calling it on
+   one value at once, so no binding declares a value shared between threads
+   (Rust's `Sync`).
+5. **The object layer answers no pointer.** No method takes or answers a
+   pointer the caller frees or reads. A property of a class that a pointer
+   would carry is a member of the class: whether a spatial class is
+   geodetic is Rust's associated constant `GEODETIC`.
+6. **Every method calls MEOS.** A method of the object layer calls the MEOS
+   function it projects. No method answers a not-implemented error of the
+   binding's own, panics in its place, or computes in the binding; an
+   operation MEOS does not state for a type is no method of its class.
+7. **A method takes its operand of any subtype.** A method whose MEOS
+   function takes a temporal value takes an instant, a sequence or a
+   sequence set of the type alike, and Rust takes it by reference
+   (`&impl Temporal`), never by value nor through a conversion the caller
+   writes.
+8. **A class is present where MEOS builds its family.** The classes of a
+   family MEOS builds optionally (H3, QUADBIN, S2CELL) are present when the
+   MEOS the binding is built against carries the family, and the
+   documentation of the binding names, for each such family, the build
+   option of MEOS that carries it.
+9. **The documentation of a method states its prefix.** The documentation of
+   a method whose SQL name carries the letter `e`, `a` or `t` of section 6.3
+   of the naming specification states in one line what the letter answers:
+   `e` whether the comparison ever holds, `a` whether it always holds, `t`
+   the comparison at each instant, as a temporal Boolean. The documentation
+   of the binding has a table giving, for each such method, its chapter 18
+   SQL name, its readable name and its C name.
+
+## 8. Versioning and stability
 
 | Version | Content |
 |---|---|
@@ -364,22 +503,26 @@ types of its host.
 | v0.4.0 | The host types of .NET and JavaScript, the integers of 64 bits of a host whose number holds 2^53 |
 | v0.5.0 | The infinities of a host, refused where they enter a value; the error of a cast under any handler |
 | v0.6.0 | A value built from a host time by a constructor over the cast, never through the host's text of the time |
+| v0.7.0 | A host timestamp counting milliseconds cast through `timestamptz_to_unix_ms` and `unix_ms_to_timestamptz`; the layer a binding writes beside the catalog: errors, initialization, text read back, values moved between threads, no pointer, every method calling MEOS, operands of any subtype, optional families, the documentation of a prefix; `geometry` and `geography` over a host with types of its own and one without |
 
 A minor version adds what MEOS and the catalog newly guarantee; a major
 version changes a rule a binding follows.
 
-## 8. Out of scope
+## 9. Out of scope
 
 Future: the casts between a geometry and the geometry types of a host's
-libraries.
+libraries beyond the rule of section 5.11: which class of which library each
+binding offers.
 
-## 9. References
+## 10. References
 
 - `doc/specs/meos-finite-values.md`: the numbers a MEOS value holds, which a
   cast to a host number keeps.
+- `doc/specs/meos-geodetic-ops.md`: what the operations of a geography answer.
+- `doc/specs/meos-srid.md`: the SRID of a value, and values of different SRIDs.
 - `doc/specs/meos-wkb-0.9.md`: the binary form a binding reads and writes.
 
-## 10. References to the implementation
+## 11. References to the implementation
 
 The source of truth is the C of MEOS (`meos/src/temporal/span.c` for the
 casts of the time types) and the MEOS-API catalog it is parsed into, whose

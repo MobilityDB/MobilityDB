@@ -33,22 +33,22 @@
  */
 
 CREATE FUNCTION tprecision(timestamptz, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03')
+    torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS timestamptz
   AS 'MODULE_PATHNAME', 'Timestamptz_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tprecision(tstzset, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03')
+    torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS tstzset
   AS 'MODULE_PATHNAME', 'Tstzset_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tprecision(tstzspan, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03')
+    torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS tstzspan
   AS 'MODULE_PATHNAME', 'Tstzspan_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tprecision(tstzspanset, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03')
+    torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS tstzspanset
   AS 'MODULE_PATHNAME', 'Tstzspanset_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

@@ -169,7 +169,7 @@ int main(void)
   assert(seq != NULL);
   assert(temporal_num_instants((Temporal *) seq) == 2);
   assert(meos_errno() == 0);
-  free(seq);
+  meos_free(seq);
 
   /* A geodetic sequence stating no SRID is in WGS84, as a geography read from
    * its text is, a geodetic one keeps the SRID it states, and a planar one
@@ -185,12 +185,12 @@ int main(void)
     printf("tpointseq_make_coords(..., srid %d, geodetic %s, ...): SRID %d\n",
       srids[i].srid, srids[i].geodetic ? "true" : "false", srid);
     assert(srid == srids[i].expected);
-    free(seq);
+    meos_free(seq);
   }
   Temporal *geog = tgeogpoint_in("[POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-02]");
   printf("tgeogpoint_in(...): SRID %d\n", tspatial_srid(geog));
   assert(tspatial_srid(geog) == 4326);
-  free(geog);
+  meos_free(geog);
   meos_errno_reset();
 
   /* An empty geometry is reported by every constructor of a temporal value,
@@ -221,7 +221,7 @@ int main(void)
     assert(seq == NULL);
     assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
     meos_errno_reset();
-    free(empty);
+    meos_free(empty);
   }
   /* The point variant also refuses a geometry that is not a point */
   GSERIALIZED *line = geom_in("LINESTRING(1 1,2 2)", -1);
@@ -231,7 +231,7 @@ int main(void)
   assert(seq == NULL);
   assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  free(line);
+  meos_free(line);
   GSERIALIZED *point = geom_in("POINT(1 1)", -1);
   TInstant *inst = tpointinst_make(point, ts[0]);
   seq = tpointseq_from_base_tstzspan(point, period, LINEAR);
@@ -240,7 +240,7 @@ int main(void)
     inst ? "a value" : "NULL", seq ? "a value" : "NULL", meos_errno());
   assert(inst != NULL && seq != NULL);
   assert(meos_errno() == 0);
-  free(inst); free(seq); free(point); free(period);
+  meos_free(inst); meos_free(seq); meos_free(point); meos_free(period);
 
   /* A geometry cannot vary linearly between samples, so a temporal geometry
    * built over a span set with linear interpolation is refused for every
@@ -258,7 +258,7 @@ int main(void)
   seqset = tgeoseqset_from_base_tstzspanset(geo, periods, STEP);
   assert(seqset != NULL);
   assert(meos_errno() == 0);
-  free(seqset); free(periods); free(geo);
+  meos_free(seqset); meos_free(periods); meos_free(geo);
 
   /* The elevation restriction reads the Z coordinate of a point, so it
    * refuses a temporal geometry whose values are polygons, and restricts a
@@ -279,7 +279,7 @@ int main(void)
     elev ? "a value" : "NULL", meos_errno());
   assert(elev != NULL);
   assert(meos_errno() == 0);
-  free(elev); free(tpt); free(tpoly); free(zspan);
+  meos_free(elev); meos_free(tpt); meos_free(tpoly); meos_free(zspan);
 
   /* A geography holds points, lines, polygons, their multi variants and
    * collections of these, so a curve is refused whether it is the value or a
@@ -320,7 +320,7 @@ int main(void)
   printf("geog_in(collection of a point and a line): %s, errno %d\n",
     gcoll ? "a value" : "NULL", meos_errno());
   assert(gcoll != NULL && meos_errno() == 0);
-  free(mcurve); free(gcoll);
+  meos_free(mcurve); meos_free(gcoll);
 
   /* The geometry with M measure of a temporal point, one function encoding
    * its time and one encoding a temporal float */
@@ -344,14 +344,14 @@ int main(void)
   printf("tpoint_to_geomeas(trip): %s, errno %d\n", gm_text, meos_errno());
   assert(strcmp(gm_text, "LINESTRING M (1 1 978307200,2 2 978393600)") == 0 &&
     meos_errno() == 0);
-  free(gm_text); free(gm);
+  meos_free(gm_text); meos_free(gm);
   found = tpoint_tfloat_to_geomeas(trip, meas, false, &gm);
   gm_text = geo_as_text(gm, 6, &size_out);
   printf("tpoint_tfloat_to_geomeas(trip, meas): %s, errno %d\n", gm_text,
     meos_errno());
   assert(found && strcmp(gm_text, "LINESTRING M (1 1 10,2 2 20)") == 0 &&
     meos_errno() == 0);
-  free(gm_text); free(gm); free(trip); free(meas);
+  meos_free(gm_text); meos_free(gm); meos_free(trip); meos_free(meas);
 
   /* Touches is planar, so it refuses two temporal geographies as contains
    * does, and answers two temporal geometries */
@@ -374,7 +374,7 @@ int main(void)
   printf("etouches_tgeo_tgeo(two temporal geometries): %d, errno %d\n",
     rtouches, meos_errno());
   assert(rtouches == 1 && meos_errno() == 0);
-  free(tgg1); free(tgg2); free(tgm1); free(tgm2);
+  meos_free(tgg1); meos_free(tgg2); meos_free(tgm1); meos_free(tgm2);
 
   /* An empty line or point has no position to locate: the location answers
    * -1.0 and raises nothing, while a line and a point locate the fraction */
@@ -394,7 +394,7 @@ int main(void)
   printf("line_locate_point(line, Point(4 4)): %g, errno %d\n", frac,
     meos_errno());
   assert(frac == 1.0 && meos_errno() == 0);
-  free(lline); free(lpoint); free(eline); free(epoint);
+  meos_free(lline); meos_free(lpoint); meos_free(eline); meos_free(epoint);
 
   /* The functions splitting a line into boxes report a null count rather
    * than write through it */
@@ -427,7 +427,7 @@ int main(void)
   printf("geo_stboxes(line, &count): %s, count %d, errno %d\n",
     boxes ? "a value" : "NULL", count, meos_errno());
   assert(boxes != NULL && count == 2 && meos_errno() == 0);
-  free(boxes); free(bline);
+  meos_free(boxes); meos_free(bline);
 
   /* A member whose type word is 260 states no geometry type, though the low
    * byte of the word is the one of a multipoint: the readers refuse it with
@@ -463,7 +463,7 @@ int main(void)
   assert(meos_errno() != 0);
   assert(strcmp(first_error, "Unknown geometry type: 260 - Invalid type") == 0);
   meos_errno_reset();
-  free(badbox); free(badtemp); free(badgeo);
+  meos_free(badbox); meos_free(badtemp); meos_free(badgeo);
   meos_initialize_noexit_error_handler();
 
   /* Finalize MEOS */

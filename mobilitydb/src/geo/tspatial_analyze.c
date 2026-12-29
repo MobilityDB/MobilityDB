@@ -254,6 +254,15 @@ nd_box_ratio_overlaps(const ND_BOX *b1, const ND_BOX *b2, int ndims)
 
   for (d = 0; d < ndims; d++)
   {
+    /* A box without width in a dimension, such as the box of a point, is in
+     * the boxes that reach its position */
+    if (b2->min[d] == b2->max[d])
+    {
+      if (b1->max[d] < b2->min[d] || b1->min[d] > b2->max[d])
+        return 0.0; /* Disjoint */
+      continue;
+    }
+
     if (b1->max[d] <= b2->min[d] || b1->min[d] >= b2->max[d])
       return 0.0; /* Disjoint */
 
@@ -268,6 +277,10 @@ nd_box_ratio_overlaps(const ND_BOX *b1, const ND_BOX *b2, int ndims)
   {
     double width2 = b2->max[d] - b2->min[d];
     double imin, imax, iwidth;
+
+    /* The dimensions without width have no share in the proportion */
+    if (width2 == 0.0)
+      continue;
 
     vol2 *= width2;
 
@@ -300,12 +313,6 @@ nd_box_from_gbox(const GBOX *gbox, ND_BOX *nd_box)
   nd_box->min[d] = (float4) gbox->ymin;
   nd_box->max[d] = (float4) gbox->ymax;
   d++;
-  if (FLAGS_GET_GEODETIC(gbox->flags))
-  {
-    nd_box->min[d] = (float4) gbox->zmin;
-    nd_box->max[d] = (float4) gbox->zmax;
-    return;
-  }
   if (FLAGS_GET_Z(gbox->flags))
   {
     nd_box->min[d] = (float4) gbox->zmin;
@@ -355,6 +362,19 @@ nd_increment(ND_IBOX *ibox, int ndims, int *counter)
     return false;
 
   /* Increment complete! */
+  return true;
+}
+
+/**
+ * @brief Return true if every bound of an #ND_BOX is finite
+ * @details A bound beyond the largest `float4` is stored as an infinity.
+ */
+static bool
+nd_box_is_finite(const ND_BOX *nd_box)
+{
+  for (int d = 0; d < ND_DIMS; d++)
+    if (! isfinite(nd_box->min[d]) || ! isfinite(nd_box->max[d]))
+      return false;
   return true;
 }
 
@@ -487,16 +507,14 @@ nd_box_array_distribution(const ND_BOX **nd_boxes, int num_boxes,
 
 /**
  * @brief Return the number of dimensions of a box
- * @details Geodetic boxes are X/Y/Z regardless of the underlying geometry
- * dimensionality, and other boxes are guided by HAS_Z/HAS_M in their
- * dimensionality.
+ * @details The boxes are guided by HAS_Z/HAS_M in their dimensionality. The
+ * box of a geography is no exception, since it holds longitudes and latitudes
+ * and not the geocentric coordinates of the geodetic boxes of PostGIS.
  */
 static int
 gbox_ndims(const GBOX* gbox)
 {
   int dims = 2;
-  if (FLAGS_GET_GEODETIC(gbox->flags))
-    return 3;
   if (FLAGS_GET_Z(gbox->flags))
     dims++;
   if (FLAGS_GET_M(gbox->flags))
@@ -656,16 +674,22 @@ gserialized_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
       continue;
     }
 
+    /* Convert gbox to n-d box. The bounds of the histogram are float4 values,
+     * so a box beyond the largest one is left out as an infinite box is */
+    nd_box = palloc(sizeof(ND_BOX));
+    nd_box_from_gbox(&gbox, nd_box);
+    if (! nd_box_is_finite(nd_box))
+    {
+      pfree(nd_box);
+      continue;
+    }
+
     /*
      * In N-D mode, set the ndims to the maximum dimensionality found
      * in the sample. Otherwise, leave at ndims == 2.
      */
     if (mode != 2)
       ndims = Max(gbox_ndims(&gbox), ndims);
-
-    /* Convert gbox to n-d box */
-    nd_box = palloc(sizeof(ND_BOX));
-    nd_box_from_gbox(&gbox, nd_box);
 
     /* Cache n-d bounding box */
     sample_boxes[notnull_cnt] = nd_box;
@@ -702,15 +726,17 @@ gserialized_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
    * Also, if we're sampling a relatively small table, we'll try to ensure that
    * we have an average of 5 features for each cell so the histogram isn't
    * so sparse.
+   * The power may exceed the largest integer, so the minimum is taken on
+   * doubles.
    */
 #if POSTGRESQL_VERSION_NUMBER >= 170000
-  histo_cells_target = (int) pow((double) (stats->attstattarget),
+  double cells_target = pow((double) (stats->attstattarget),
 #else
-  histo_cells_target = (int) pow((double) (stats->attr->attstattarget),
+  double cells_target = pow((double) (stats->attr->attstattarget),
 #endif
     (double) ndims);
-  histo_cells_target = Min(histo_cells_target, ndims * 10000);
-  histo_cells_target = Min(histo_cells_target, (int)(total_rows/5));
+  cells_target = Min(cells_target, ndims * 10000.0);
+  histo_cells_target = (int) Min(cells_target, total_rows / 5);
 
   /*
    * Second scan:
@@ -761,7 +787,11 @@ gserialized_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
    * with objects that are on the boundary
    */
   nd_box_expand(&histo_extent_new, (float4) 0.01);
-  histo_extent = histo_extent_new;
+  /* The expansion of an extent reaching the largest float4 is infinite */
+  if (nd_box_is_finite(&histo_extent_new))
+    histo_extent = histo_extent_new;
+  else
+    histo_extent = sample_extent;
 
   /*
    * How should we allocate our histogram cells to the
@@ -1086,9 +1116,7 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
   int slot_idx = 2;         /* Starting slot for storing temporal statistics */
   double total_width = 0;   /* # of bytes used by sample */
 
-  SpanBound *time_lowers = palloc(sizeof(SpanBound) * sample_rows);
-  SpanBound *time_uppers = palloc(sizeof(SpanBound) * sample_rows);
-  float8 *time_lengths = palloc(sizeof(float8) * sample_rows);
+  Span *periods = palloc(sizeof(Span) * sample_rows);
 
   /*
    * First scan for obtaining the number of nulls and not nulls, the total
@@ -1112,17 +1140,8 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     /* How many bytes does this sample use? */
     total_width += VARSIZE(temp);
 
-    /* Get period from temporal point */
-    Span period;
-    temporal_set_tstzspan(temp, &period);
-
-    /* Remember time bounds and length for further usage in histograms */
-    SpanBound tstzspan_lower, tstzspan_upper;
-    span_deserialize((Span *) &period, &tstzspan_lower, &tstzspan_upper);
-    time_lowers[notnull_cnt] = tstzspan_lower;
-    time_uppers[notnull_cnt] = tstzspan_upper;
-    time_lengths[notnull_cnt] = distance_value_value_double(tstzspan_upper.val,
-      tstzspan_lower.val, T_TIMESTAMPTZ);
+    /* Remember the period for further usage in histograms */
+    temporal_set_tstzspan(temp, &periods[notnull_cnt]);
 
     /* Increment our "good feature" count */
     notnull_cnt++;
@@ -1157,8 +1176,7 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     gserialized_compute_stats(stats, fetchfunc, sample_rows, total_rows, 0);
 
     /* Last argument is false to compute statistics for time dimension */
-    span_compute_stats_generic(stats, notnull_cnt, &slot_idx, time_lowers,
-      time_uppers, time_lengths, false);
+    span_compute_stats_generic(stats, periods, notnull_cnt, &slot_idx, false);
   }
   else if (null_cnt > 0)
   {
@@ -1169,9 +1187,7 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     stats->stadistinct = 0.0;  /* unknown */
   }
 
-  pfree(time_lowers);
-  pfree(time_uppers);
-  pfree(time_lengths);
+  pfree(periods);
   return;
 }
 

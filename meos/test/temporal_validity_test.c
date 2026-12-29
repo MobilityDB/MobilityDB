@@ -80,6 +80,7 @@ int main(void)
   /* Initialize MEOS and install the error handler that reports through
    * meos_errno instead of exiting */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
 
@@ -124,7 +125,7 @@ int main(void)
     meos_errno());
   assert(res != NULL);
   assert(meos_errno() == 0);
-  free(res);
+  meos_free(res);
 
   res = temporal_after_timestamptz(temp, t, false);
   printf("temporal_after_timestamptz([1@2001-01-01, 2@2001-01-03], "
@@ -132,7 +133,7 @@ int main(void)
     meos_errno());
   assert(res != NULL);
   assert(meos_errno() == 0);
-  free(res);
+  meos_free(res);
 
   overlaps = temporal_time_overlaps(temp, temp);
   printf("temporal_time_overlaps([1@2001-01-01, 2@2001-01-03], "
@@ -161,7 +162,7 @@ int main(void)
   printf("tinstant_timestamptz(1@2001-01-02): errno %d\n", meos_errno());
   assert(ts == temporal_start_timestamptz(inst));
   assert(meos_errno() == 0);
-  free(inst);
+  meos_free(inst);
 
   /* The value and time boxes of a temporal integer or float are computed from
    * a value of that type alone: a null value, a null count and a value of the
@@ -188,7 +189,7 @@ int main(void)
   assert(meos_errno() == MEOS_ERR_INVALID_ARG_TYPE);
   meos_errno_reset();
   Interval *day = interval_in("1 day", -1);
-  boxes = tfloat_time_boxes(temp, day, t, true, &count);
+  boxes = tfloat_time_boxes(temp, day, t, true, utc, &count);
   printf("tfloat_time_boxes(tint, true): %s, errno %d\n",
     boxes ? "boxes" : "NULL", meos_errno());
   assert(boxes == NULL);
@@ -199,13 +200,13 @@ int main(void)
     "errno %d\n", boxes ? count : 0, meos_errno());
   assert(boxes != NULL && count == 2);
   assert(meos_errno() == 0);
-  free(boxes);
-  boxes = tfloat_time_boxes(tfloat, day, t, true, &count);
+  meos_free(boxes);
+  boxes = tfloat_time_boxes(tfloat, day, t, true, utc, &count);
   printf("tfloat_time_boxes([1.5@2001-01-01, 2.5@2001-01-03], 1 day, true): "
     "%d boxes, errno %d\n", boxes ? count : 0, meos_errno());
   assert(boxes != NULL && count == 3);
   assert(meos_errno() == 0);
-  free(boxes); free(day); free(tfloat);
+  meos_free(boxes); meos_free(day); meos_free(tfloat);
 
   /* The interpolation a binding passes as text is read from its name in any
    * case: a null name and an unknown one are reported with the error value
@@ -266,21 +267,22 @@ int main(void)
   printf("temporal_shift_scale_time(1 day, 4 days): %s, errno %d\n", out,
     meos_errno());
   assert(meos_errno() == 0);
-  free(out); free(res);
+  meos_free(out); meos_free(res);
   res = temporal_shift_time(temp, shift);
   out = temporal_out(res, 0, &size_out);
   printf("temporal_shift_time(1 day): %s, errno %d\n", out, meos_errno());
   assert(meos_errno() == 0);
-  free(out); free(res);
+  meos_free(out); meos_free(res);
   res = temporal_scale_time(temp, duration);
   out = temporal_out(res, 0, &size_out);
   printf("temporal_scale_time(4 days): %s, errno %d\n", out, meos_errno());
   assert(meos_errno() == 0);
-  free(out); free(res); free(shift); free(duration);
+  meos_free(out); meos_free(res); meos_free(shift); meos_free(duration);
 
-  free(temp);
+  meos_free(temp);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
   return EXIT_SUCCESS;
 }

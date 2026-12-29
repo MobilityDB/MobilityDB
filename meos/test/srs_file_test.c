@@ -103,8 +103,8 @@ check_name(const char *what, const char *name)
   if (! ok)
     failures++;
   printf("%s %s: %s\n", ok ? "ok  " : "FAIL", what, s ? s : "(none)");
-  free(s);
-  free(gs);
+  meos_free(s);
+  meos_free(gs);
 }
 
 /* Check the x of the point (10, 10) of SRID 4326 transformed to SRID
@@ -123,9 +123,9 @@ check_x(const char *what, double want)
   if (! ok)
     failures++;
   printf("%s %s: %s\n", ok ? "ok  " : "FAIL", what, text ? text : "(none)");
-  free(text);
-  free(res);
-  free(gs);
+  meos_free(text);
+  meos_free(res);
+  meos_free(gs);
 }
 
 int

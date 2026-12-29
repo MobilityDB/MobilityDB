@@ -39,7 +39,10 @@
  * reads, for a schema compressed by dimension, the Well-Known Binary of a
  * patch of no point, which the library cannot compress, and of a patch whose
  * run-length dimensions cover one of its three points, which the reading
- * refuses; a patch whose runs cover its three points is read.
+ * refuses; a patch whose runs cover its three points is read. It finally
+ * registers under a second identifier a schema the cache holds, one it built
+ * and one the cache answered: each is refused, the schema stays registered
+ * under its own identifier, and the cache is emptied.
  *
  * The program can be build as follows
  * @code
@@ -157,9 +160,36 @@ main(void)
   check("SRID of no box is SRID_INVALID", tpcbox_srid(NULL) == SRID_INVALID &&
     meos_errno_reset() == MEOS_ERR_INVALID_ARG);
 
-  free((void *) laz[0]); free((void *) laz[1]);
-  free((void *) none[0]); free((void *) none[1]);
-  free(pb); free(pc);
+  /* The cache frees each schema it holds once for each pcid, so a schema is
+   * registered under one pcid */
+  PCSCHEMA *own = meos_pc_schema_from_dims(5, 4326, "none", dims, 3);
+  meos_pc_schema_register(5, own);
+  check("schema built registered", meos_errno_reset() == 0 &&
+    meos_pc_schema(5) == own);
+  meos_pc_schema_register(5, own);
+  check("schema registered again under its pcid", meos_errno_reset() == 0 &&
+    meos_pc_schema(5) == own);
+  meos_pc_schema_register(6, own);
+  check("schema built refused under a second pcid",
+    meos_errno_reset() == MEOS_ERR_INVALID_ARG_VALUE);
+  meos_pc_schema_register_xml(6, meos_pc_schema(2), NULL);
+  check("schema of the cache refused under a second pcid",
+    meos_errno_reset() == MEOS_ERR_INVALID_ARG_VALUE);
+  meos_pc_schema_register(2, own);
+  check("schema refused under a pcid holding another one",
+    meos_errno_reset() == MEOS_ERR_INVALID_ARG_VALUE &&
+    meos_pc_schema(2) != NULL && meos_pc_schema(2) != own);
+  check("each schema stays under its pcid", meos_pc_schema(5) == own &&
+    meos_pc_schema_ndims(2) == 3 && meos_errno_reset() == 0);
+  check("the second pcid names no schema", meos_pc_schema(6) == NULL &&
+    meos_errno_reset() != 0);
+  meos_pc_schema_clear();
+  check("the cache is emptied", meos_pc_schema(5) == NULL &&
+    meos_errno_reset() != 0);
+
+  meos_free((void *) laz[0]); meos_free((void *) laz[1]);
+  meos_free((void *) none[0]); meos_free((void *) none[1]);
+  meos_free(pb); meos_free(pc);
   meos_finalize();
   printf("%d failure(s)\n", failures);
   return failures ? 1 : 0;

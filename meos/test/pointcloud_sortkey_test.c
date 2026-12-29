@@ -202,7 +202,7 @@ set_check(const char *name, Set **sets, int n)
         refused++;
       else if (sortkey_order(ka, na, kb, nb) != order_sign(c))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %ld set pairs, %ld without a key, %ld ordered or equated "
@@ -234,7 +234,7 @@ temporal_check(const char *name, Temporal **temps, int n)
         mixed++;
       else if (sortkey_order(ka, na, kb, nb) != order_sign(c))
         bad++;
-      free(ka); free(kb);
+      meos_free(ka); meos_free(kb);
       pairs++;
     }
   printf("%s: %ld temporal pairs, %ld without a key, %ld of mixed 2D and 3D "
@@ -273,7 +273,7 @@ temporal_make(Temporal **temps, void **v, int n, instfn inst)
     TInstant *inst2 = inst(v[(i * 7 + 5) % n], t2);
     if (! inst1 || ! inst2)
     {
-      free(inst1); free(inst2);
+      meos_free(inst1); meos_free(inst2);
       meos_errno_reset();
       continue;
     }
@@ -283,7 +283,7 @@ temporal_make(Temporal **temps, void **v, int n, instfn inst)
     if (seq)
       temps[ntemps++] = (Temporal *) seq;
     meos_errno_reset();
-    free(inst2);
+    meos_free(inst2);
   }
   return ntemps;
 }
@@ -385,7 +385,7 @@ main(void)
   }
   set_check("pcpointset", sets, nsets);
   for (int i = 0; i < nsets; i++)
-    free(sets[i]);
+    meos_free(sets[i]);
   nsets = 0;
   for (int i = 0; i < npatches && nsets < MAXV - 1; i += 2)
   {
@@ -400,23 +400,23 @@ main(void)
   }
   set_check("pcpatchset", sets, nsets);
   for (int i = 0; i < nsets; i++)
-    free(sets[i]);
+    meos_free(sets[i]);
 
   /* Temporal values of one and of two instants */
   Temporal *temps[MAXV];
   int ntemps = temporal_make(temps, points, npoints, tpcpointinst_v);
   temporal_check("tpcpoint", temps, ntemps);
   for (int i = 0; i < ntemps; i++)
-    free(temps[i]);
+    meos_free(temps[i]);
   ntemps = temporal_make(temps, patches, npatches, tpcpatchinst_v);
   temporal_check("tpcpatch", temps, ntemps);
   for (int i = 0; i < ntemps; i++)
-    free(temps[i]);
+    meos_free(temps[i]);
 
   for (int i = 0; i < npoints; i++)
-    free(points[i]);
+    meos_free(points[i]);
   for (int i = 0; i < npatches; i++)
-    free(patches[i]);
+    meos_free(patches[i]);
   meos_pc_schema_clear();
   meos_finalize();
   printf("%ld failure(s)\n", failures);

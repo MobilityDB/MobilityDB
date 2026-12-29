@@ -1900,9 +1900,14 @@ tnumberseqset_shift_scale_value(const TSequenceSet *ss, Datum shift,
   Datum delta;
   double scale;
   TBox *box = TSEQUENCESET_BBOX_PTR(result);
-  numspan_shift_scale_iter(&box->span, shift, width, hasshift, haswidth, 
-    &delta, &scale);
+  if (! numspan_shift_scale_iter(&box->span, shift, width, hasshift, haswidth,
+        &delta, &scale))
+  {
+    pfree(result);
+    return NULL;
+  }
   Datum origin = box->span.lower;
+  Datum last = span_decr_bound(box->span.upper, box->span.basetype);
 
   /* Shift and/or scale each composing sequence */
   for (int i = 0; i < result->count; i++)
@@ -1910,9 +1915,9 @@ tnumberseqset_shift_scale_value(const TSequenceSet *ss, Datum shift,
     TSequence *seq = (TSequence *) TSEQUENCESET_SEQ_N(result, i);
     /* Shift and/or scale the bounding span of the sequence */
     box = TSEQUENCE_BBOX_PTR(seq);
-    numspan_delta_scale_iter(&box->span, origin, delta, hasshift, scale);
+    numspan_delta_scale_iter(&box->span, origin, last, delta, hasshift, scale);
     /* Shift and/or scale each instant of the composing sequence */
-    if (! tnumberseq_shift_scale_value_iter(seq, origin, delta, hasshift,
+    if (! tnumberseq_shift_scale_value_iter(seq, origin, last, delta, hasshift,
         scale))
     {
       pfree(result);
@@ -1945,7 +1950,12 @@ tsequenceset_shift_scale_time(const TSequenceSet *ss, const Interval *shift,
   /* Shift and/or scale the bounding period */
   TimestampTz delta;
   double scale;
-  tstzspan_shift_scale1(&result->period, shift, duration, &delta, &scale);
+  if (! tstzspan_shift_scale1(&result->period, shift, duration, &delta,
+        &scale))
+  {
+    pfree(result);
+    return NULL;
+  }
   TimestampTz origin = DatumGetTimestampTz(result->period.lower);
 
   /* Shift and/or scale each composing sequence */
@@ -2141,6 +2151,9 @@ intersection_tsequenceset_tdiscseq(const TSequenceSet *ss,
     }
     int cmp = timestamptz_cmp_internal(DatumGetTimestampTz(seq1->period.upper),
       inst->t);
+    /* The next sequence may start at an instant the current one excludes */
+    if (cmp == 0 && ! seq1->period.upper_inc)
+      cmp = -1;
     if (cmp == 0)
     {
       i++; j++;
@@ -2262,12 +2275,12 @@ tsequenceset_out(const TSequenceSet *ss, int maxdd, size_t *size_out)
  * @brief Return a temporal boolean sequence set from its Well-Known Text (WKT)
  * representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tboolseqset_in(const char *str)
 {
-  assert(str);
-  return tsequenceset_parse(&str, T_TBOOL, true);
+  return (TSequenceSet *) temporal_in_subtype(tbool_in(str), TSEQUENCESET);
 }
 
 /**
@@ -2275,12 +2288,12 @@ tboolseqset_in(const char *str)
  * @brief Return a temporal integer sequence set from its Well-Known Text (WKT)
  * representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tintseqset_in(const char *str)
 {
-  assert(str);
-  return tsequenceset_parse(&str, T_TINT, true);
+  return (TSequenceSet *) temporal_in_subtype(tint_in(str), TSEQUENCESET);
 }
 
 /**
@@ -2288,12 +2301,12 @@ tintseqset_in(const char *str)
  * @brief Return a temporal big integer sequence set from its Well-Known Text
  * (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tbigintseqset_in(const char *str)
 {
-  assert(str);
-  return tsequenceset_parse(&str, T_TBIGINT, true);
+  return (TSequenceSet *) temporal_in_subtype(tbigint_in(str), TSEQUENCESET);
 }
 
 /**
@@ -2301,15 +2314,12 @@ tbigintseqset_in(const char *str)
  * @brief Return a temporal float sequence set from its Well-Known Text (WKT)
  * representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tfloatseqset_in(const char *str)
 {
-  assert(str);
-  /* Call the superclass function to read the interpolation at the beginning (if any) */
-  Temporal *temp = temporal_parse(&str, T_TFLOAT);
-  assert(temp->subtype == TSEQUENCE);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tfloat_in(str), TSEQUENCESET);
 }
 
 /**
@@ -2317,12 +2327,12 @@ tfloatseqset_in(const char *str)
  * @brief Return a temporal text sequence set from its Well-Known Text (WKT)
  * representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 ttextseqset_in(const char *str)
 {
-  assert(str);
-  return tsequenceset_parse(&str, T_TTEXT, true);
+  return (TSequenceSet *) temporal_in_subtype(ttext_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************

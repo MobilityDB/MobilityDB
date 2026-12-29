@@ -127,22 +127,22 @@ int main(void)
   /* A valid call answers its elements, and the guards leave no error */
   spans = set_spans(set, &count);
   assert(spans && count == 3 && meos_errno() == 0);
-  free(spans);
+  meos_free(spans);
   spans = spanset_spans(ss, &count);
   assert(spans && count == 2 && meos_errno() == 0);
-  free(spans);
+  meos_free(spans);
   values = tint_values(tint, &count);
   assert(values && count == 2 && meos_errno() == 0);
-  free(values);
+  meos_free(values);
   /* Tiles of 5 over [0, 10] with the upper border included: 10 starts a
    * third tile along each axis */
   tiles = stbox_space_tiles(box, 5.0, 5.0, 5.0, NULL, true, &count);
   printf("stbox_space_tiles(box, 5, ...): %d tiles, errno %d\n", count,
     meos_errno());
   assert(tiles && count == 9 && meos_errno() == 0);
-  free(tiles);
+  meos_free(tiles);
 
-  free(set); free(ss); free(tint); free(box);
+  meos_free(set); meos_free(ss); meos_free(tint); meos_free(box);
 
   /* Finalize MEOS */
   meos_finalize();

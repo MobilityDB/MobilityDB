@@ -149,14 +149,14 @@ int main(void)
     pos = line_locate_point(rec.the_geom, point);
     if (pos < 0)
     {
-      free(rec.the_geom);
+      meos_free(rec.the_geom);
       continue;
     }
 
     dist = geo_distance(rec.the_geom, point, true);
     if (dist < min_dist)
       min_dist = dist;
-    free(rec.the_geom);
+    meos_free(rec.the_geom);
   } while (! feof(file));
 
   /* Close the input file */
@@ -175,7 +175,7 @@ int main(void)
   Npoint *np = npoint_make(rec.gid, pos);
   char *np_str = npoint_out(np, 3, &size_out);
   printf("Network point: %s\n", np_str);
-  free(np); free(np_str);
+  meos_free(np); meos_free(np_str);
   
   /* Calculate the elapsed time */
   t = clock() - t;
@@ -188,7 +188,7 @@ int main(void)
 cleanup:
 
   /* Free memory */
-  free(point);
+  meos_free(point);
 
   /* Finalize MEOS */
   meos_finalize();

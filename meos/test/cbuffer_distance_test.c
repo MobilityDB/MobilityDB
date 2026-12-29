@@ -71,7 +71,7 @@ check(double r1, double r2, double expected)
   assert(distance_cbuffer_cbuffer(cb1, cb2) == expected);
   /* Apart by a positive distance is disjoint */
   assert(disjoint_cbuffer_cbuffer(cb1, cb2) == (expected > 0.0 ? 1 : 0));
-  free(cb1); free(cb2);
+  meos_free(cb1); meos_free(cb2);
 }
 
 int

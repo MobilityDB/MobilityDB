@@ -60,7 +60,8 @@
 static int failures = 0;
 static int checks = 0;
 
-/* The first edge of a circular string of three points, scaled by s */
+/* The first edge of a circular string of three points, scaled by s, which
+ * owns the record of its fields (#edge_ext_free) */
 static Edge
 arc_edge(double s, double x1, double y1, double x2, double y2, double x3,
   double y3)
@@ -76,7 +77,8 @@ arc_edge(double s, double x1, double y1, double x2, double y2, double x3,
     exit(EXIT_FAILURE);
   }
   Edge e = ((Edge *) edges->elems)[0];
-  meos_array_destroy(edges);
+  edge_ext_own(&e);
+  edge_array_destroy(edges);
   lwgeom_free(geom);
   return e;
 }
@@ -121,6 +123,7 @@ segment_cases(double s)
     check(cases[i].name, s, arcsegm_cross(s * cases[i].ax, s * cases[i].ay,
       s * (cases[i].ax + cases[i].rx), s * (cases[i].ay + cases[i].ry), &arc),
       cases[i].expected);
+  edge_ext_free(&arc);
   return;
 }
 
@@ -156,7 +159,10 @@ arc_cases(double s)
     Edge left = arc_edge(s, c, 5, c - 5, 0, c, -5);
     check(cases[i].name, s, arcarc_cross(cases[i].a, &left),
       cases[i].expected);
+    edge_ext_free(&left);
   }
+  edge_ext_free(&right);
+  edge_ext_free(&corner);
   return;
 }
 
@@ -191,7 +197,7 @@ circle_cases(double s)
         &((Edge *) edges->elems)[j]);
     check(cases[i].name, s, ncross == 1, true);
   }
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
   lwgeom_free(geom);
   return;
 }
@@ -213,7 +219,8 @@ circle_arc_cases(double s)
     check(j == 0 ? "half circle from (3, 0) crosses the arc" :
       "half circle back to (3, 0) crosses the arc", s,
       arcarc_cross(&right, &((Edge *) edges->elems)[j]), true);
-  meos_array_destroy(edges);
+  edge_array_destroy(edges);
+  edge_ext_free(&right);
   lwgeom_free(geom);
   return;
 }

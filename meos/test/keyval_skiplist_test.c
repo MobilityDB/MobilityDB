@@ -96,11 +96,12 @@ record_merge_in_place(void *left, void *right)
   return left;
 }
 
-/* Return a new value whose count is the sum of the counts of both values */
+/* Return a new value whose count is the sum of the counts of both values,
+ * allocated with meos_alloc since the list frees the values a merge builds */
 static void *
 record_merge_new(void *left, void *right)
 {
-  Record *result = malloc(sizeof(Record));
+  Record *result = meos_alloc(sizeof(Record));
   result->key = ((Record *) left)->key;
   result->count = ((Record *) left)->count + ((Record *) right)->count;
   return result;

@@ -46,7 +46,8 @@ typedef struct TboxGridState
   bool valuegrid;       /**< True when a grid divides the value dimension */
   Datum vsize;          /**< Value size, 0 when the value dimension is not
                          * divided */
-  int64 tunits;         /**< Time size */
+  int64 tunits;         /**< Time size, 0 for bins of the calendar */
+  TimestampTz *bounds;  /**< Bounds of the bins of the calendar, or NULL */
   TBox box;             /**< Bounding box */
   const Temporal *temp; /**< Optional temporal number to be split */
   Datum value;          /**< Current value */
@@ -66,17 +67,55 @@ extern Span *span_bins(const Span *s, Datum vsize, Datum vorigin, bool border_in
 extern Span *spanset_bins(const SpanSet *ss, Datum vsize, Datum vorigin, bool border_inc, int *count);
 
 extern Temporal **temporal_time_split_intl(const Temporal *temp,
-  const Temporal *orig, TimestampTz start, TimestampTz end, int64 tunits,
-  TimestampTz torigin, int count, TimestampTz **bins, int *newcount);
+  const Temporal *orig, const TimestampTz *bounds, int count,
+  TimestampTz **bins, int *newcount);
 
 extern TboxGridState *tbox_tile_state_make(const Temporal *temp,
   const TBox *box, Datum vsize, const Interval *duration, Datum xorigin,
-  TimestampTz torigin, bool border_inc);
+  TimestampTz torigin, bool border_inc, const text *zone);
+extern void tbox_tile_state_free(TboxGridState *state);
 extern void tbox_tile_state_next(TboxGridState *state);
-extern bool tbox_tile_state_set(Datum value, TimestampTz t, Datum vsize,
-  int64 tunits, MeosType basetype, MeosType spantype, TBox *box);
+extern bool tbox_tile_state_set(Datum value, Datum vsize, bool hast,
+  TimestampTz lower, TimestampTz upper, MeosType basetype, MeosType spantype,
+  TBox *box);
 
 /*****************************************************************************/
+
+/**
+ * @brief Struct for storing the bins of time of a width, an origin and a time
+ * zone
+ * @details One of the three sizes is not 0. The bins of months, and of days in
+ * a zone other than UTC, are those of the calendar of the zone, numbered from
+ * the origin; the others last a fixed number of microseconds
+ */
+typedef struct TimeGrid
+{
+  int32 months;         /**< Number of months of a bin, or 0 */
+  int32 days;           /**< Number of days of the calendar of a bin, or 0 */
+  int64 tunits;         /**< Number of microseconds of a bin, or 0 */
+  TimestampTz origin;   /**< Origin of the bins */
+  Timestamp local;      /**< Local time of the origin in the zone */
+  const text *zone;     /**< Time zone, NULL for UTC */
+} TimeGrid;
+
+/** Number of months or of days of a bin of the calendar */
+#define TIME_GRID_SIZE(grid) ((grid)->months ? (grid)->months : (grid)->days)
+
+extern bool time_grid_set(const Interval *duration, TimestampTz torigin,
+  const text *zone, TimeGrid *grid);
+extern bool time_grid_lower(const TimeGrid *grid, TimestampTz t,
+  TimestampTz *lower);
+extern bool time_grid_bin(const TimeGrid *grid, TimestampTz t,
+  TimestampTz *lower, TimestampTz *upper);
+extern Span *tstzspan_bins_zone(const Span *s, const Interval *duration,
+  TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern int tstzspan_time_grid(const Span *s, const Interval *duration,
+  TimestampTz torigin, bool border_inc, const text *zone, int *ntiles,
+  int64 *tunits, TimestampTz **bounds, TimestampTz *start, TimestampTz *last,
+  TimestampTz *end);
+extern TimestampTz *tstzspan_bin_bounds(const Span *s,
+  const Interval *duration, TimestampTz torigin, bool border_inc,
+  const text *zone, int *ntiles, int *count);
 
 extern int64 interval_units(const Interval *interval);
 extern TimestampTz timestamptz_bin_start(TimestampTz timestamp, int64 tunits,
@@ -86,13 +125,13 @@ extern Datum datum_bin(Datum value, Datum size, Datum offset,
 
 extern TboxGridState *tnumber_value_time_tile_init(const Temporal *temp,
   Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin,
-  bool border_inc, int *ntiles);
+  bool border_inc, const text *zone, int *ntiles);
 extern TboxGridState *tnumber_value_time_split_init(const Temporal *temp,
   Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin,
-  bool border_inc, int *ntiles);
+  bool border_inc, const text *zone, int *ntiles);
 extern TboxGridState *tbox_value_time_tile_init(const TBox *box, Datum vsize,
   const Interval *duration, Datum vorigin, TimestampTz torigin,
-  MeosType basetype, bool border_inc, int *ntiles);
+  MeosType basetype, bool border_inc, const text *zone, int *ntiles);
 extern bool tbox_tile_state_get(TboxGridState *state, TBox *box);
 
 /*****************************************************************************/

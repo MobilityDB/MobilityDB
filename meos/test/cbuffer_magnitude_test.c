@@ -62,7 +62,7 @@ apart(Cbuffer *cb1, Cbuffer *cb2)
   assert(touches_cbuffer_cbuffer(cb1, cb2) == 0);
   assert(covers_cbuffer_cbuffer(cb1, cb2) == 0);
   assert(contains_cbuffer_cbuffer(cb1, cb2) == 0);
-  free(cb1); free(cb2);
+  meos_free(cb1); meos_free(cb2);
 }
 
 int
@@ -81,7 +81,7 @@ main(void)
   assert(a != NULL && b != NULL);
   assert(touches_cbuffer_cbuffer(a, b) == 1);
   assert(intersects_cbuffer_cbuffer(a, b) == 1);
-  free(a); free(b);
+  meos_free(a); meos_free(b);
 
   /* In units of 2^1016: centres (-96 0) and (96 0), radii 80 and 88, so the
    * centres stand 192 apart against a sum of 168 */
@@ -93,7 +93,7 @@ main(void)
   assert(a != NULL && b != NULL);
   assert(touches_cbuffer_cbuffer(a, b) == 1);
   assert(intersects_cbuffer_cbuffer(a, b) == 1);
-  free(a); free(b);
+  meos_free(a); meos_free(b);
 
   printf("cbuffer_magnitude_test: every relationship answered as the whole "
     "numbers decide it\n");

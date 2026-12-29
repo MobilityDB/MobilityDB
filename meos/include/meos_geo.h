@@ -734,7 +734,7 @@ extern Temporal *tgeogpoint_to_tgeompoint(const Temporal *temp);
 extern Temporal *tgeompoint_to_tgeogpoint(const Temporal *temp);
 extern Temporal *tgeometry_to_tgeompoint(const Temporal *temp);
 extern Temporal *tgeompoint_to_tgeometry(const Temporal *temp);
-extern GSERIALIZED *tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32 extent, int32 buffer, bool clip_geom, int64 **timesarr, int *count);
+extern GSERIALIZED *tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32 extent, int32 buffer, bool clip_geom, bool syncdist, int64 **timesarr, int *count);
 extern bool tpoint_tfloat_to_geomeas(const Temporal *tpoint, const Temporal *measure, bool segmentize, GSERIALIZED **result);
 extern GSERIALIZED *tpoint_to_geomeas(const Temporal *tpoint, bool segmentize);
 extern STBox *tspatial_to_stbox(const Temporal *temp);
@@ -837,8 +837,8 @@ extern Temporal *tne_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs);
 
 extern STBox *tgeo_stboxes(const Temporal *temp, int *count);
 extern STBox *tgeo_space_boxes(const Temporal *temp, double xsize, double ysize, double zsize, const GSERIALIZED *sorigin, bool bitmatrix, bool border_inc, int *count);
-extern STBox *tgeo_time_boxes(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool bitmatrix, bool border_inc, int *count);
-extern STBox *tgeo_space_time_boxes(const Temporal *temp, double xsize, double ysize, double zsize, const Interval *duration, const GSERIALIZED *sorigin, TimestampTz torigin, bool bitmatrix, bool border_inc, int *count);
+extern STBox *tgeo_time_boxes(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone, int *count);
+extern STBox *tgeo_space_time_boxes(const Temporal *temp, double xsize, double ysize, double zsize, const Interval *duration, const GSERIALIZED *sorigin, TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone, int *count);
 extern STBox *tgeo_merge_each_n_stboxes(const Temporal *temp, int elem_count, int *count);
 extern STBox *tgeo_merge_n_stboxes(const Temporal *temp, int box_count, int *count);
 extern STBox *tgeo_merge_query_stboxes(const Temporal *temp, const STBox *query, int *count);
@@ -1028,13 +1028,13 @@ extern STBox *tspatial_extent_transfn(STBox *state, const Temporal *temp);
 /* Tile functions */
 
 extern STBox *stbox_get_space_tile(const GSERIALIZED *point, double xsize, double ysize, double zsize, const GSERIALIZED *sorigin);
-extern STBox *stbox_get_space_time_tile(const GSERIALIZED *point, TimestampTz t, double xsize, double ysize, double zsize, const Interval *duration, const GSERIALIZED *sorigin, TimestampTz torigin);
-extern STBox *stbox_get_time_tile(TimestampTz t, const Interval *duration, TimestampTz torigin);
+extern STBox *stbox_get_space_time_tile(const GSERIALIZED *point, TimestampTz t, double xsize, double ysize, double zsize, const Interval *duration, const GSERIALIZED *sorigin, TimestampTz torigin, const text *zone);
+extern STBox *stbox_get_time_tile(TimestampTz t, const Interval *duration, TimestampTz torigin, const text *zone);
 extern STBox *stbox_space_tiles(const STBox *bounds, double xsize, double ysize, double zsize, const GSERIALIZED *sorigin, bool border_inc, int *count);
-extern STBox *stbox_space_time_tiles(const STBox *bounds, double xsize, double ysize, double zsize, const Interval *duration, const GSERIALIZED *sorigin, TimestampTz torigin, bool border_inc, int *count);
-extern STBox *stbox_time_tiles(const STBox *bounds, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
+extern STBox *stbox_space_time_tiles(const STBox *bounds, double xsize, double ysize, double zsize, const Interval *duration, const GSERIALIZED *sorigin, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern STBox *stbox_time_tiles(const STBox *bounds, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 extern Temporal **tgeo_space_split(const Temporal *temp, double xsize, double ysize, double zsize, const GSERIALIZED *sorigin, bool bitmatrix, bool border_inc, GSERIALIZED ***space_bins, int *count);
-extern Temporal **tgeo_space_time_split(const Temporal *temp, double xsize, double ysize, double zsize, const Interval *duration, const GSERIALIZED *sorigin, TimestampTz torigin, bool bitmatrix, bool border_inc, GSERIALIZED ***space_bins, TimestampTz **time_bins, int *count);
+extern Temporal **tgeo_space_time_split(const Temporal *temp, double xsize, double ysize, double zsize, const Interval *duration, const GSERIALIZED *sorigin, TimestampTz torigin, bool bitmatrix, bool border_inc, const text *zone, GSERIALIZED ***space_bins, TimestampTz **time_bins, int *count);
 
 /* Clustering functions */
 

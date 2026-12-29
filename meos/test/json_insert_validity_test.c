@@ -70,7 +70,7 @@
       meos_errno()); \
     assert(some != NULL); \
     assert(meos_errno() == 0); \
-    free((void *) some); \
+    meos_free((void *) some); \
   } while (0)
 
 /* Main program */
@@ -93,10 +93,10 @@ int main(void)
   CHECK_INSERT(jsonbset_insert(set, &key, 1, NULL, false),
     jsonbset_insert(set, &key, 1, jb, false));
 
-  free(key);
-  free(jb);
-  free(set);
-  free(temp);
+  meos_free(key);
+  meos_free(jb);
+  meos_free(set);
+  meos_free(temp);
 
   /* Finalize MEOS */
   meos_finalize();

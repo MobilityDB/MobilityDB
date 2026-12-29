@@ -78,7 +78,7 @@ check_ts(const char *what, bool known, TimestampTz value, const char *expected)
       known ? "known" : "unknown", known ? out : "", errors, err);
     failures++;
   }
-  free(out);
+  meos_free(out);
   errors = 0;
   meos_errno_reset();
 }
@@ -129,7 +129,7 @@ main(void)
         known ? "known" : "unknown", errors, err);
       failures++;
     }
-    free(out);
+    meos_free(out);
     errors = 0;
     meos_errno_reset();
 
@@ -144,13 +144,13 @@ main(void)
         err);
       failures++;
     }
-    free(ttz_res);
+    meos_free(ttz_res);
     errors = 0;
     meos_errno_reset();
   }
 
   printf("%d of %d case(s) failed\n", failures, cases);
-  free(zones[0]); free(zones[1]); free(units); free(day); free(ttz);
+  meos_free(zones[0]); meos_free(zones[1]); meos_free(units); meos_free(day); meos_free(ttz);
   meos_finalize();
   return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }

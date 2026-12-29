@@ -157,19 +157,16 @@ subtypes:
     setmetric: true
     files: [compops, posops, topops, gist, spgist]
 
-  # ---- reference families (validate self-regeneration == committed; not new) ----
-  # tjsonb's compops surface (base jsonb, eq/ne only, tspatial_supportfn/_sel) is
-  # byte-identical in shape to this template's single-pair output, so it converges
-  # here from the compops_families items/lit axis rather than staying a second
-  # hand-transcribed mechanism for the same behaviour. Not tspatial (no `category`;
-  # the field is unused by the generator, so no value fits).
+  # ---- temporal JSONB: its comparisons file is generated ----
+  # A JSONB value has no order, so tjsonb takes the equal and not equal alone, and
+  # the ever and always overlaps with its box, a tstzspan, as tbool and ttext do.
+  # Not tspatial (no `category`), so it takes temporal_sel and temporal_joinsel.
   - temp:  tjsonb
     base:  jsonb
     fam:   json
     brief: "temporal JSONB"
     overlaps: true
     bin:   454
-    reference: true
     files: [compops]
 
   # ---- converted families: the GiST and SP-GiST opclass files are generated ----

@@ -43,9 +43,10 @@ preference.
 
 WHAT IS NOT A FIXTURE DATE, and is therefore not reported:
 
-  the bin origin      mobilitydb/sql/ declares `torigin DEFAULT '2000-01-03'`.
-                      That is the first Monday of 2000 and the ISO week origin
-                      TimescaleDB uses for the same reason; it is published API
+  the bin origin      the default origin of the bins, `'-infinity'` in the
+                      signatures, is 2000-01-03, the first Monday of 2000 and
+                      the ISO week origin TimescaleDB uses for the same reason,
+                      and 2000-01-01 for a width of months; it is published API
                       surface, not test data.
   a year range        a copyright span names two years, not a date.  The
                       pattern requires a complete YYYY-MM-DD, so a range never

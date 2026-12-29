@@ -129,7 +129,7 @@ int main(void)
   printf("geo_set_srid(geom, 0): %s, errno %d\n", geom0 ? "a value" : "NULL",
     meos_errno());
   assert(geom0 && meos_errno() == 0);
-  free(geom0); free(geom);
+  meos_free(geom0); meos_free(geom);
 
   /* A geography refuses a coordinate system that is not lon/lat, whether it
    * is read from text or converted from a geometry */
@@ -189,21 +189,21 @@ int main(void)
     GSERIALIZED *ref = geo_set_srid(pt, srid);
     assert(ref);
     int32_t expected = geo_srid(ref);
-    free(ref);
+    meos_free(ref);
     printf("SRID %d reads as %d\n", srid, expected);
 
     STBox *b = stbox_set_srid(box2, srid);
     assert(b && stbox_srid(b) == expected);
-    free(b);
+    meos_free(b);
     Cbuffer *c = cbuffer_set_srid(cb, srid);
     assert(c && cbuffer_srid(c) == expected);
-    free(c);
+    meos_free(c);
     Pose *p = pose_set_srid(pose, srid);
     assert(p && pose_srid(p) == expected);
-    free(p);
+    meos_free(p);
     PoseChain *q = posechain_set_srid(pc, srid);
     assert(q && posechain_srid(q) == expected);
-    free(q);
+    meos_free(q);
     meos_errno_reset();
 
     /* The components and the bounding box of a spatiotemporal value and of a
@@ -216,25 +216,25 @@ int main(void)
       assert(t && tspatial_srid(t) == expected);
       STBox *tb = tspatial_to_stbox(t);
       assert(stbox_srid(tb) == expected);
-      free(tb); free(t);
+      meos_free(tb); meos_free(t);
     }
     Temporal *t = tspatial_set_srid(tss, srid);
     GSERIALIZED *last = tgeo_end_value(t);
     assert(geo_srid(last) == expected);
-    free(last); free(t);
+    meos_free(last); meos_free(t);
     Set *s = spatialset_set_srid(gset, srid);
     assert(s && spatialset_srid(s) == expected);
     STBox *sb = spatialset_to_stbox(s);
     assert(stbox_srid(sb) == expected);
     GSERIALIZED *elem = geoset_end_value(s);
     assert(geo_srid(elem) == expected);
-    free(elem); free(sb); free(s);
+    meos_free(elem); meos_free(sb); meos_free(s);
     meos_errno_reset();
   }
 
-  free(box2); free(tseq); free(tss); free(tcb); free(gset); free(pt);
-  free(gs); free(box); free(pose2); free(planar);
-  free(cb); free(pose); free(pc); free(ispan);
+  meos_free(box2); meos_free(tseq); meos_free(tss); meos_free(tcb); meos_free(gset); meos_free(pt);
+  meos_free(gs); meos_free(box); meos_free(pose2); meos_free(planar);
+  meos_free(cb); meos_free(pose); meos_free(pc); meos_free(ispan);
 
   /* Finalize MEOS */
   meos_finalize();

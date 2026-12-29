@@ -157,15 +157,15 @@ int main(void)
             nrows++;
             /* Get the number of instants of the result */
             int count = temporal_num_instants(rest);
-            free(rest);
+            meos_free(rest);
             printf("k1: %d, k2: %d: Number of instants of the result: %d\n",
               k1, k2, count);
           }
-          free(temp2);
+          meos_free(temp2);
         }
       } while (! feof(file)); /* Inner loop */
       /* Clean up for the next iteration */
-      free(temp1);
+      meos_free(temp1);
     }
     
     /* Increment the key value to be found for the outer loop and rewind the

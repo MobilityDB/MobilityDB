@@ -85,7 +85,7 @@ expect_text(text *res, const char *want, const char *call)
   assert(out != NULL);
   assert(strcmp(out, want) == 0);
   assert(meos_errno() == 0);
-  free(out); free(res);
+  meos_free(out); meos_free(res);
 }
 
 /**
@@ -102,7 +102,7 @@ expect_ttext(Temporal *res, const char *want, const char *call)
   assert(out != NULL);
   assert(strcmp(out, want) == 0);
   assert(meos_errno() == 0);
-  free(out); free(res);
+  meos_free(out); meos_free(res);
 }
 
 /* Main program */
@@ -151,7 +151,7 @@ int main(void)
     "{\"hello World!\"@2001-01-01 00:00:00+00, \"ab?\"@2001-01-02 00:00:00+00}",
     "textcat_ttext_ttext(ttxt, tother)");
 
-  free(txt); free(other); free(ttxt); free(tother);
+  meos_free(txt); meos_free(other); meos_free(ttxt); meos_free(tother);
 
   /* Finalize MEOS */
   meos_finalize();

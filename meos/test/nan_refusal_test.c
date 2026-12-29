@@ -166,7 +166,7 @@ patch_json(char **doc, const char *token)
 static int
 result(void *v)
 {
-  free(v);
+  meos_free(v);
   return v ? 4 : 0;
 }
 
@@ -215,7 +215,7 @@ static int tfloat_big_text(void) { return result(tfloat_in("-1e400@2001-01-01"))
     char *hex = writer; \
     freefn(v); \
     int r = patch_hex(hex, bytes) ? result(reader(hex)) : 3; \
-    free(hex); \
+    meos_free(hex); \
     return r; \
   } \
   static int name##_wkb_nan(void) { return name##_wkb(HEX_NAN); } \
@@ -228,9 +228,9 @@ geom_wkb(const char *bytes)
   size_t size_out;
   GSERIALIZED *gs = geom_in("Linestring(1 1, 1234.5 2)", -1);
   char *hex = geo_as_hexewkb(gs, WKB_NDR, &size_out);
-  free(gs);
+  meos_free(gs);
   int r = patch_hex(hex, bytes) ? result(geom_from_hexewkb(hex)) : 3;
-  free(hex);
+  meos_free(hex);
   return r;
 }
 static int geom_wkb_nan(void) { return geom_wkb(HEX_NAN); }
@@ -238,19 +238,19 @@ static int geom_wkb_pinf(void) { return geom_wkb(HEX_PINF); }
 static int geom_wkb_ninf(void) { return geom_wkb(HEX_NINF); }
 
 WKB_CASES(cbuffer, cbuffer_in("Cbuffer(Point(1234.5 1), 0.5)"),
-  cbuffer_as_hexwkb(v, 0x08 | 0x04, &size), cbuffer_from_hexwkb, free)
+  cbuffer_as_hexwkb(v, 0x08 | 0x04, &size), cbuffer_from_hexwkb, meos_free)
 WKB_CASES(pose, pose_in("Pose(Point(1234.5 1), 0.5)"),
-  pose_as_hexwkb(v, 0x08 | 0x04, &size), pose_from_hexwkb, free)
+  pose_as_hexwkb(v, 0x08 | 0x04, &size), pose_from_hexwkb, meos_free)
 WKB_CASES(tbox, tbox_in("TBOXFLOAT XT([1234.5, 2000],[2001-01-01, 2001-01-02])"),
-  tbox_as_hexwkb(v, 0x08 | 0x04, &size), tbox_from_hexwkb, free)
+  tbox_as_hexwkb(v, 0x08 | 0x04, &size), tbox_from_hexwkb, meos_free)
 WKB_CASES(span, floatspan_in("(1234.5, 2000)"),
-  span_as_hexwkb(v, 0x08 | 0x04, &size), span_from_hexwkb, free)
+  span_as_hexwkb(v, 0x08 | 0x04, &size), span_from_hexwkb, meos_free)
 WKB_CASES(spanset, floatspanset_in("{(1234.5, 2000)}"),
-  spanset_as_hexwkb(v, 0x08 | 0x04, &size), spanset_from_hexwkb, free)
+  spanset_as_hexwkb(v, 0x08 | 0x04, &size), spanset_from_hexwkb, meos_free)
 WKB_CASES(trgeo, trgeometry_in("Polygon((1 1,1234.5 2,3 1,1 1));Pose(Point(1 1), 0.5)@2001-01-01"),
-  temporal_as_hexwkb(v, 0x08 | 0x04, &size), temporal_from_hexwkb, free)
+  temporal_as_hexwkb(v, 0x08 | 0x04, &size), temporal_from_hexwkb, meos_free)
 WKB_CASES(tfloat, tfloat_in("[1234.5@2001-01-01, 2@2001-01-02]"),
-  temporal_as_hexwkb(v, 0x08 | 0x04, &size), temporal_from_hexwkb, free)
+  temporal_as_hexwkb(v, 0x08 | 0x04, &size), temporal_from_hexwkb, meos_free)
 
 /* MF-JSON readers, the sentinel overwritten by each non-finite token */
 #define MFJSON_CASES(name, literal, reader) \
@@ -259,9 +259,9 @@ WKB_CASES(tfloat, tfloat_in("[1234.5@2001-01-01, 2@2001-01-02]"),
     Temporal *t = reader##_in(literal); \
     size_t size; \
     char *doc = temporal_as_mfjson(t, 0, 0, 15, NULL, &size); \
-    free(t); \
+    meos_free(t); \
     int r = patch_json(&doc, token) ? result(reader##_from_mfjson(doc)) : 3; \
-    free(doc); \
+    meos_free(doc); \
     return r; \
   } \
   static int name##_mfjson_nan(void) { return name##_mfjson("NaN"); } \
@@ -280,7 +280,7 @@ teq_double(double d)
 {
   Temporal *t = tfloat_in("[1@2001-01-01, 3@2001-01-02]");
   int r = result(teq_tfloat_float(t, d));
-  free(t);
+  meos_free(t);
   return r;
 }
 static int teq_nan(void) { return teq_double(NAN); }
@@ -292,7 +292,7 @@ tdwithin_double(double d)
   Temporal *t = tgeompoint_in("[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]");
   GSERIALIZED *gs = geom_in("Point(1 1)", -1);
   int r = result(tdwithin_tgeo_geo(t, gs, d, false));
-  free(t); free(gs);
+  meos_free(t); meos_free(gs);
   return r;
 }
 static int tdwithin_nan(void) { return tdwithin_double(NAN); }
@@ -304,7 +304,7 @@ rotate_double(double d)
   Temporal *t = tpose_in("[Pose(Point Z(1 1 1), 1, 0, 0, 0)@2001-01-01, "
     "Pose(Point Z(2 2 2), 1, 0, 0, 0)@2001-01-02]");
   int r = result(tpose_rotate_x(t, d));
-  free(t);
+  meos_free(t);
   return r;
 }
 static int rotate_nan(void) { return rotate_double(NAN); }
@@ -315,7 +315,7 @@ line_double(double d)
 {
   GSERIALIZED *gs = geom_in("Linestring(0 0, 3 3)", -1);
   int r = result(line_interpolate_point(gs, d, false));
-  free(gs);
+  meos_free(gs);
   return r;
 }
 static int line_nan(void) { return line_double(NAN); }
@@ -329,7 +329,7 @@ shift_scale_double(double shift, double width)
 {
   Span *s = floatspan_in("[1, 3]");
   int r = result(floatspan_shift_scale(s, shift, width));
-  free(s);
+  meos_free(s);
   return r;
 }
 static int shift_scale_nan(void) { return shift_scale_double(NAN, 1); }
@@ -340,7 +340,7 @@ expand_double(double d)
 {
   Span *s = floatspan_in("[1, 3]");
   int r = result(floatspan_expand(s, d));
-  free(s);
+  meos_free(s);
   return r;
 }
 static int expand_inf(void) { return expand_double(-INFINITY); }
@@ -350,7 +350,7 @@ box_shift_scale_double(double d)
 {
   TBox *box = tbox_in("TBOXFLOAT XT([1, 3],[2001-01-01, 2001-01-02])");
   int r = result(tfloatbox_shift_scale_value(box, d, d));
-  free(box);
+  meos_free(box);
   return r;
 }
 static int box_shift_scale_inf(void) { return box_shift_scale_double(INFINITY); }
@@ -360,7 +360,7 @@ interval_mul_double(double d)
 {
   Interval *i = interval_in("1 day", -1);
   int r = result(mul_interval_float8(i, d));
-  free(i);
+  meos_free(i);
   return r;
 }
 static int interval_mul_nan(void) { return interval_mul_double(NAN); }
@@ -371,7 +371,7 @@ interval_div_double(double d)
 {
   Interval *i = interval_in("1 day", -1);
   int r = result(div_interval_float8(i, d));
-  free(i);
+  meos_free(i);
   return r;
 }
 static int interval_div_inf(void) { return interval_div_double(-INFINITY); }
@@ -387,7 +387,7 @@ integral_far(void)
 {
   Temporal *t = tfloat_in("[1e308@2001-01-01, 1e308@2001-01-02]");
   int r = dresult(tnumber_integral(t));
-  free(t);
+  meos_free(t);
   return r;
 }
 
@@ -396,7 +396,7 @@ box_expand_far(void)
 {
   TBox *box = tbox_in("TBOXFLOAT XT([-1.7e308, 1.7e308],[2001-01-01, 2001-01-02])");
   int r = result(tfloatbox_expand(box, DBL_MAX));
-  free(box);
+  meos_free(box);
   return r;
 }
 
@@ -407,7 +407,7 @@ exp_far(void)
 {
   Temporal *t = tfloat_in("[-1.7e308@2001-01-01, 1.7e308@2001-01-02]");
   int r = result(tfloat_exp(t));
-  free(t);
+  meos_free(t);
   return r;
 }
 
@@ -417,7 +417,7 @@ distance_far(void)
   GSERIALIZED *g1 = geom_in("Point(-1e308 0)", -1);
   GSERIALIZED *g2 = geom_in("Linestring(1e308 -1,1e308 1)", -1);
   int r = dresult(geom_distance2d(g1, g2));
-  free(g1); free(g2);
+  meos_free(g1); meos_free(g2);
   return r;
 }
 
@@ -427,7 +427,7 @@ cbuffer_distance_far(void)
   Cbuffer *cb = cbuffer_in("Cbuffer(Point(-1e308 0), 1)");
   GSERIALIZED *gs = geom_in("Point(1e308 0)", -1);
   int r = dresult(distance_cbuffer_geo(cb, gs));
-  free(cb); free(gs);
+  meos_free(cb); meos_free(gs);
   return r;
 }
 
@@ -441,7 +441,7 @@ cbuffer_offset_far(void)
   Cbuffer *cb = cbuffer_in("Cbuffer(Point(-1e308 0), 1.5e308)");
   GSERIALIZED *gs = geom_in("Point(1e308 0)", -1);
   double d = distance_cbuffer_geo(cb, gs);
-  free(cb); free(gs);
+  meos_free(cb); meos_free(gs);
   /* The exact distance 2e308 - 1.5e308 of the input doubles */
   return d == 0x1.1ccf385ebc8ap+1022 ? 5 : 1;
 }

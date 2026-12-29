@@ -592,6 +592,12 @@ SELECT tbox 'TBOX T([2001-01-01,2001-01-02])' + tbox 'TBOXFLOAT XT([1.0,2.0],[20
 SELECT tbox 'TBOX T([2001-01-01,2001-01-02])' + tbox 'TBOXFLOAT X([1,2])';
 SELECT tbox 'TBOX T([2001-01-01,2001-01-02])' + tbox 'TBOX T([2001-01-01,2001-01-02])';
 
+-- Adjacent boxes, one of them has the value at which they meet
+SELECT tbox 'TBOX T([2001-01-01,2001-01-02))' + tbox 'TBOX T([2001-01-02,2001-01-03))';
+SELECT tbox 'TBOXFLOAT X((2,3])' + tbox 'TBOXFLOAT X([1,2])';
+SELECT tbox 'TBOXINT X([1,2])' + tbox 'TBOXINT X([3,4])';
+SELECT tbox 'TBOXFLOAT XT([1,3],[2001-01-01,2001-01-02))' + tbox 'TBOXFLOAT XT([2,4],[2001-01-02,2001-01-03])';
+
 SELECT tbox 'TBOXFLOAT XT([1.0,2.0],[2001-01-01,2001-01-02])' + tbox 'TBOXFLOAT XT([11.0,12.0],[2001-01-01,2001-01-02])';
 SELECT tbox 'TBOXFLOAT XT([1.0,2.0],[2001-01-01,2001-01-02])' + tbox 'TBOXFLOAT XT([1.0, 2.0],[2001-02-01,2001-02-02])';
 
@@ -599,6 +605,10 @@ SELECT tbox 'TBOXFLOAT XT([1.0,2.0],[2001-01-01,2001-01-02])' + tbox 'TBOXFLOAT 
 SELECT tbox 'TBOXFLOAT XT([1.0,2.0],[2001-01-01,2001-01-02])' + tbox 'TBOXFLOAT X([3.0,4.0])';
 SELECT tbox 'TBOXFLOAT XT([1.0,2.0],[2001-01-01,2001-01-02])' + tbox 'TBOXFLOAT XT([3.0,4.0],[2001-01-01,2001-01-02])';
 SELECT tbox 'TBOXFLOAT XT([1.0,2.0],[2001-01-01,2001-01-02])' + tbox 'TBOXFLOAT XT([1.0,2.0],[2001-01-03, 2001-01-04])';
+-- Neither of them has the value at which they meet, or they are apart in the other dimension
+SELECT tbox 'TBOXFLOAT X((1,2))' + tbox 'TBOXFLOAT X((2,3))';
+SELECT tbox 'TBOX T([2001-01-01,2001-01-02))' + tbox 'TBOX T((2001-01-02,2001-01-03])';
+SELECT tbox 'TBOXFLOAT XT([1,2],[2001-01-01,2001-01-02))' + tbox 'TBOXFLOAT XT([3,4],[2001-01-02,2001-01-03])';
 
 -------------------------------------------------------------------------------
 
