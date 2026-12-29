@@ -4815,8 +4815,9 @@ nad_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
  *****************************************************************************/
 
 /**
- * @brief Return the point in first input geography that is closest to the
- * second input geography in 2D
+ * @brief Return the line connecting the closest points of two geographies
+ * @details The search for the closest points on the sphere stops early only at
+ * two points that meet
  */
 GSERIALIZED *
 geography_shortestline_internal(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
@@ -4847,8 +4848,8 @@ geography_shortestline_internal(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     lwgeom_free(geo1);
     return NULL;
   }
-  LWGEOM *line = geography_tree_shortestline(geo1, geo2, FP_TOLERANCE, &s);
-  GSERIALIZED *result = geo_serialize(line);
+  LWGEOM *line = geography_tree_shortestline(geo1, geo2, 0.0, &s);
+  GSERIALIZED *result = geog_serialize(line);
   lwgeom_free(line); lwgeom_free(geo1); lwgeom_free(geo2);
   return result;
 }
@@ -4857,8 +4858,7 @@ geography_shortestline_internal(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
  * @ingroup meos_internal_geo_base_dist
  * @brief Return the line connecting the closest points of two geographies
  * @details The closest points are located on the sphere, as PostGIS
- * @p ST_ShortestLine over geographies locates them, the earth model setting
- * the tolerance of the search
+ * @p ST_ShortestLine over geographies locates them
  * @param[in] gs1,gs2 Geographies
  * @param[in] use_spheroid True when using the spheroid, false the sphere
  * @note PostGIS function: @p ST_ShortestLine(geography, geography, boolean)
