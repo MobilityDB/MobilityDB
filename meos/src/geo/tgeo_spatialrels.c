@@ -810,6 +810,292 @@ geo_traj_relate(const GSERIALIZED *gs, const GSERIALIZED *traj,
 }
 
 /**
+ * @brief Return true if the boundary of a geometry meets a trajectory
+ * @details The relationship reads the boundary of the geometry as the one of
+ * the union of its members, so that an edge of a member within another one is
+ * not on it, as the one of the static touches is
+ * @param[in] gs Geometry
+ * @param[in] traj Trajectory of a temporal point
+ * @param[in] ends True for the ends of the trajectory as well, false for the
+ * points strictly between them
+ */
+static bool
+geo_boundary_meets_traj(const GSERIALIZED *gs, const GSERIALIZED *traj,
+  bool ends)
+{
+  return geo_traj_relate(gs, traj, "***T*****", EVER) ||
+    (ends && geo_traj_relate(gs, traj, "****T****", EVER));
+}
+
+/**
+ * @brief Return true if a trajectory meets lines at a point that is not in the
+ * interior of areas
+ * @details What the two have in common (#geom_intersection2d) is read part by
+ * part against the areas
+ * @param[in] area,line Areas and lines
+ * @param[in] traj Trajectory of a temporal point
+ * @param[in] ends True for the ends of the trajectory as well, false for the
+ * points strictly between them, where the trajectory is one segment
+ */
+static bool
+geo_line_off_area_meets_traj(const GSERIALIZED *area, const GSERIALIZED *line,
+  const GSERIALIZED *traj, bool ends)
+{
+  GSERIALIZED *met = geom_intersection2d(traj, line);
+  if (! met)
+    return false;
+  LWGEOM *common = lwgeom_from_gserialized(met);
+  LWCOLLECTION *coll = lwgeom_is_collection(common) ?
+    lwgeom_as_lwcollection(common) : NULL;
+  int count = coll ? (int) coll->ngeoms : 1;
+  bool result = false;
+  for (int i = 0; i < count && ! result; i++)
+  {
+    const LWGEOM *part = coll ? coll->geoms[i] : common;
+    if (lwgeom_is_empty(part))
+      continue;
+    GSERIALIZED *gs = geo_serialize(part);
+    if (part->type != POINTTYPE)
+      result = ! geom_relate_pattern(area, gs, ends ? "T**FF*FF*" :
+        "T**F**F**");
+    else
+      /* A meeting rounded to an end that is off the lines is not there */
+      result = ! geom_relate_pattern(area, gs, "T********") &&
+        (ends || ! geom_relate_pattern(traj, gs, "***T*****") ||
+         ! geom_intersects2d(line, gs));
+    pfree(gs);
+  }
+  lwgeom_free(common); pfree(met);
+  return result;
+}
+
+/**
+ * @brief Return true if a trajectory meets the boundary of a geometry or,
+ * where lines are given, these lines off the interior of the geometry
+ */
+static bool
+geo_touch_meets_traj(const GSERIALIZED *gs, const GSERIALIZED *line,
+  const GSERIALIZED *traj, bool ends)
+{
+  return line ? geo_line_off_area_meets_traj(gs, line, traj, ends) :
+    geo_boundary_meets_traj(gs, traj, ends);
+}
+
+/**
+ * @brief Return true if a linear sequence holds an instant at which the point
+ * is on the boundary of a geometry, given that its trajectory meets it
+ * @details An excluded bound is no instant of the sequence, although its
+ * position is an end of the trajectory. The segment ending there is read
+ * without its ends, and the instants between the excluded bounds with theirs
+ * @param[in] seq Temporal point
+ * @param[in] gs Geometry
+ * @param[in] line Lines read instead of the boundary, may be NULL
+ * (#geo_touch_meets_traj)
+ */
+static bool
+tpointseq_held_touches_geo(const TSequence *seq, const GSERIALIZED *gs,
+  const GSERIALIZED *line)
+{
+  bool lower = seq->period.lower_inc, upper = seq->period.upper_inc;
+  int from[3], to[3];
+  bool ends[3];
+  int nparts = 0;
+  if (! lower)
+  {
+    from[nparts] = 0; to[nparts] = 1; ends[nparts++] = false;
+  }
+  if (! upper && (lower || seq->count > 2))
+  {
+    from[nparts] = seq->count - 2; to[nparts] = seq->count - 1;
+    ends[nparts++] = false;
+  }
+  int first = lower ? 0 : 1, last = seq->count - (upper ? 1 : 2);
+  if (first <= last)
+  {
+    from[nparts] = first; to[nparts] = last; ends[nparts++] = true;
+  }
+  bool result = false;
+  for (int i = 0; i < nparts && ! result; i++)
+  {
+    TSequence *part = tsequence_subseq(seq, from[i], to[i], true, true);
+    GSERIALIZED *traj = tpointseq_linear_trajectory(part, UNARY_UNION_NO);
+    result = geo_touch_meets_traj(gs, line, traj, ends[i]);
+    pfree(traj); pfree(part);
+  }
+  return result;
+}
+
+/**
+ * @brief Return 1 if a temporal point is ever/always on the boundary of a
+ * geometry, 0 if not, and -1 where that boundary is not the one
+ * #geom_boundary returns (#geom_boundary_own), nor a few points as the one of
+ * a collection of lines is (#geom_union_boundary_edges)
+ * @details A geometry whose boundary is empty, such as a point, holds no point
+ * on it. A polygon enclosing no area is its own boundary
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ * @param[in] lines True to answer -1 for areas as well
+ * @param[in] ever True for the ever semantics, false for the always semantics
+ */
+static int
+tpoint_ea_on_own_boundary(const Temporal *temp, const GSERIALIZED *gs,
+  bool lines, bool ever)
+{
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  int dim = lwgeom_dimension(geom);
+  GSERIALIZED *bound = NULL;
+  bool read = ! (lines && dim > 1 && (geom->type == COLLECTIONTYPE ||
+    geom_every_part_bounds_area(geom)));
+  if (read && geom_boundary_own(geom))
+    bound = geom_boundary(gs);
+  else if (read && dim == 1)
+  {
+    MeosArray *ends = geom_union_boundary_edges(geom, NULL);
+    LWMPOINT *points = lwmpoint_construct_empty(geom->srid, 0, 0);
+    for (int i = 0; ends && i < (int) ends->count; i++)
+    {
+      const Edge *e = (const Edge *) meos_array_get_intl(ends, i);
+      lwmpoint_add_lwpoint(points, lwpoint_make2d(geom->srid, e->x1, e->y1));
+    }
+    bound = geo_serialize((LWGEOM *) points);
+    lwmpoint_free(points);
+    if (ends)
+      edge_array_destroy(ends);
+  }
+  else
+    read = false;
+  lwgeom_free(geom);
+  if (! read)
+    return -1;
+  int result = (bound && ! gserialized_is_empty(bound)) ?
+    ea_intersects_tgeo_geo_intl(temp, bound, ever) : 0;
+  if (bound)
+    pfree(bound);
+  return result;
+}
+
+/**
+ * @brief Return true if a temporal point always touches a geometry at the
+ * instants #ttouches_tgeo_geo states
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ */
+static bool
+tpoint_always_ttouches_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  Temporal *touch = ttouches_tgeo_geo(temp, gs);
+  if (! touch)
+    return false;
+  int result = always_eq_tbool_bool(touch, true);
+  pfree(touch);
+  return result == 1;
+}
+
+/**
+ * @brief Return true if a temporal point holds an instant at which it is on
+ * the boundary of a geometry
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ * @param[in] line Lines read instead of the boundary, may be NULL
+ * (#geo_touch_meets_traj)
+ */
+static bool
+tpoint_held_touches_geo(const Temporal *temp, const GSERIALIZED *gs,
+  const GSERIALIZED *line)
+{
+  GSERIALIZED *traj = tpoint_trajectory(temp, UNARY_UNION_NO);
+  bool result = geo_touch_meets_traj(gs, line, traj, true);
+  pfree(traj);
+  if (! result || temp->subtype == TINSTANT ||
+      ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
+    return result;
+  /* The bounds a sequence excludes are not among its instants */
+  int count = (temp->subtype == TSEQUENCE) ? 1 :
+    ((const TSequenceSet *) temp)->count;
+  const TSequence **seqs = palloc(sizeof(TSequence *) * count);
+  bool excluded = false;
+  for (int i = 0; i < count; i++)
+  {
+    seqs[i] = (temp->subtype == TSEQUENCE) ? (const TSequence *) temp :
+      TSEQUENCESET_SEQ_N((const TSequenceSet *) temp, i);
+    excluded |= ! seqs[i]->period.lower_inc || ! seqs[i]->period.upper_inc;
+  }
+  if (excluded)
+  {
+    result = false;
+    for (int i = 0; i < count && ! result; i++)
+      result = tpointseq_held_touches_geo(seqs[i], gs, line);
+  }
+  pfree(seqs);
+  return result;
+}
+
+/**
+ * @brief Return true if a temporal point is ever on the boundary of a geometry
+ * @details The matrix of two geometries leaves out the members of a
+ * multipolygon that enclose no area, which are on its boundary where no area
+ * holds them, so the two are read apart (#geom_area_line_strata)
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ */
+static bool
+tpoint_ever_touches_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  int own = tpoint_ea_on_own_boundary(temp, gs, false, EVER);
+  if (own >= 0)
+    return own == 1;
+  GSERIALIZED *area, *line;
+  if (gserialized_get_type(gs) != COLLECTIONTYPE &&
+      geom_area_line_strata(gs, &area, &line))
+  {
+    bool touches = tpoint_ever_touches_geo(temp, area) ||
+      (ea_intersects_tgeo_geo_intl(temp, line, EVER) == 1 &&
+       (geom_relate_pattern(area, line, "F********") ||
+        tpoint_held_touches_geo(temp, area, line)));
+    pfree(area); pfree(line);
+    return touches;
+  }
+  return tpoint_held_touches_geo(temp, gs, NULL);
+}
+
+/**
+ * @brief Return true if a temporal point is always on the boundary of a
+ * geometry
+ * @details The boundary of areas or of lines is closed, so it holds the
+ * position of an excluded bound where it holds those of the instants before or
+ * after it. That of the two together is not, where a line crosses the boundary
+ * of an area: the point is read at its instants and, between them, is always on
+ * the geometry and never in the interior of either
+ * @param[in] temp Temporal point
+ * @param[in] gs Geometry
+ */
+static bool
+tpoint_always_touches_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  /* The boundary of a line is a few points, whatever its length */
+  int own = tpoint_ea_on_own_boundary(temp, gs, true, ALWAYS);
+  if (own >= 0)
+    return own == 1;
+  GSERIALIZED *traj = tpoint_trajectory(temp, UNARY_UNION_NO);
+  bool result = geo_traj_relate(gs, traj, "FF****FF*", ALWAYS);
+  GSERIALIZED *area, *line;
+  if (! result && geom_area_line_strata(gs, &area, &line))
+  {
+    /* A member that encloses no area has no interior */
+    bool lines = line && gserialized_get_type(gs) == COLLECTIONTYPE;
+    result = geo_traj_relate(area, traj, "F********", ALWAYS) &&
+      (! lines || geo_traj_relate(line, traj, "F********", ALWAYS)) &&
+      ea_intersects_tgeo_geo_intl(temp, gs, ALWAYS) == 1 &&
+      tpoint_always_ttouches_geo(temp, gs);
+    pfree(area);
+    if (line)
+      pfree(line);
+  }
+  pfree(traj);
+  return result;
+}
+
+/**
  * @brief Return 1 if a temporal point ever/always contains, or covers, a
  * geometry, 0 if not, and -1 on error
  * @details The ever and always twin of #tpoint_contains_geo: a point contains
@@ -946,6 +1232,13 @@ ea_contains_tgeo_geo_common(const Temporal *temp, const GSERIALIZED *gs, bool ev
     GSERIALIZED *traj = tpoint_trajectory(temp, UNARY_UNION_NO);
     bool result = geo_traj_relate(gs, traj,
       ever ? "T********" : "T**FF*FF*", ever);
+    /* The geometry contains a point leaving its boundary at a bound the
+     * sequence excludes: it covers the trajectory, and no instant of the
+     * sequence is on the boundary */
+    if (! ever && ! result && temp->subtype != TINSTANT &&
+        MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
+        geo_traj_relate(gs, traj, "******FF*", ALWAYS))
+      result = ! tpoint_ever_touches_geo(temp, gs);
     pfree(traj);
     return result ? 1 : 0;
   }
@@ -1943,6 +2236,9 @@ aintersects_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  * - A temporal point *always* touches a geometry if the restriction of the
  *   temporal point to the complement of the boundary of the geometry (that is,
  *   MINUS) is empty.
+ * The position at a bound a sequence excludes is not one of the point, and the
+ * boundary of several areas is that of their union, as for the static
+ * relationships (#tpoint_ever_touches_geo, #tpoint_always_touches_geo).
  * Note that a geometry whose boundary is empty, such as a point or a
  * multipoint, is touched by no point, and the result is false.
  * @param[in] temp Temporal point
@@ -1985,34 +2281,8 @@ ea_touches_tpoint_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   if (nad > 1e-6)
     return 0;
 
-  /* EVER */
-  if (ever)
-  {
-    datum_func2 func = geo_intersects_fn_geo(temp->flags, gs->gflags);
-    GSERIALIZED *traj = tpoint_trajectory(temp, UNARY_UNION_NO);
-    GSERIALIZED *gsbound = geom_boundary(gs);
-    bool result = false;
-    /* A point touches a geometry where it lies on the boundary of the
-     * geometry, so it touches no geometry whose boundary is empty, such as a
-     * point or a multipoint */
-    if (gsbound && ! gserialized_is_empty(gsbound))
-      result = func(GserializedPGetDatum(gsbound), GserializedPGetDatum(traj));
-    pfree(traj); pfree(gsbound);
-    return result ? 1 : 0;
-  }
-
-  /* ALWAYS */
-  GSERIALIZED *gsbound = geom_boundary(gs);
-  bool result = false;
-  if (gsbound && ! gserialized_is_empty(gsbound))
-  {
-    Temporal *temp1 = tgeo_restrict_geom(temp, gsbound, REST_MINUS);
-    result = (temp1 == NULL);
-    if (temp1)
-      pfree(temp1);
-  }
-  pfree(gsbound);
-  return result ? 1 : 0;
+  return (ever ? tpoint_ever_touches_geo(temp, gs) :
+    tpoint_always_touches_geo(temp, gs)) ? 1 : 0;
 }
 
 /**
@@ -2026,6 +2296,9 @@ ea_touches_tpoint_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
  * - A temporal point *always* touches a geometry if the restriction of the
  *   temporal point to the complement of the boundary of the geometry (that is,
  *   MINUS) is empty.
+ * The position at a bound a sequence excludes is not one of the point, and the
+ * boundary of several areas is that of their union, as for the static
+ * relationships (#tpoint_ever_touches_geo, #tpoint_always_touches_geo).
  * Note that a geometry whose boundary is empty, such as a point or a
  * multipoint, is touched by no point, and the result is false.
  * @param[in] temp Temporal point
