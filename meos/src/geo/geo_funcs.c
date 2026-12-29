@@ -33881,12 +33881,49 @@ relate_union_piece_meet(const Edge *e, const MeetPoint *m, int end,
 }
 
 /* The pieces of the boundary of a union read off the arrangement of its
- * areas, and whether each end of them is told */
+ * areas, whether each end of them is told, and the point the arrangement is
+ * about (#relate_geom_about) */
 typedef struct
 {
   MeosArray *pieces;
   bool told;
+  double ox, oy;
 } RelateUnionPieces;
+
+/* Set an edge of a surface's boundary to one read about the point (ox, oy),
+ * whose input points are then doubles (#relate_geom_about), its record in
+ * @p ext */
+static void
+relate_edge_from_about(const Edge *e, double ox, double oy, Edge *result,
+  EdgeExt *ext)
+{
+  *result = *e;
+  result->x1 += ox; result->x2 += ox;
+  result->y1 += oy; result->y2 += oy;
+  if (e->etype == EDGE_POLYARC)
+  {
+    *ext = *e->ext;
+    result->ext = ext;
+    ext->sx += ox; ext->ex += ox;
+    ext->sy += oy; ext->ey += oy;
+    if (! ext->diameter)
+    {
+      ext->mx += ox; ext->my += oy;
+    }
+    arc_circle_nearest(result, &ext->cx, &ext->cy, &ext->radius);
+    arc_set_bbox(result);
+    ext->hulled = arc_hull_box(result, ext->hull);
+    arc_edge_hold(result);
+  }
+  else
+  {
+    result->xmin = Min(result->x1, result->x2);
+    result->xmax = Max(result->x1, result->x2);
+    result->ymin = Min(result->y1, result->y2);
+    result->ymax = Max(result->y1, result->y2);
+  }
+  return;
+}
 
 /* Add a stretch of the boundary of a union as a piece of its edge
  * (#ArrStretchFn) */
@@ -33897,6 +33934,41 @@ relate_union_stretch_add(void *state, const Edge *e, const MeetPoint *from,
   RelateUnionPieces *u = state;
   if (! u->told)
     return;
+  /* The edges and the meetings of an arrangement about a point are those of
+   * the input about the origin */
+  Edge moved[5];
+  EdgeExt mext[5];
+  MeetPoint ends[2] = {*from, *to};
+  if (u->ox != 0.0 || u->oy != 0.0)
+  {
+    relate_edge_from_about(e, u->ox, u->oy, &moved[0], &mext[0]);
+    for (int i = 0, n = 1; i < 2; i++)
+    {
+      const Edge **by[2] = {&ends[i].p, &ends[i].q};
+      ends[i].x += u->ox; ends[i].y += u->oy;
+      for (int k = 0; k < 2; k++, n++)
+      {
+        if (! *by[k])
+          continue;
+        if (*by[k] == e)
+        {
+          *by[k] = &moved[0];
+          continue;
+        }
+        relate_edge_from_about(*by[k], u->ox, u->oy, &moved[n], &mext[n]);
+        *by[k] = &moved[n];
+      }
+      /* The crossing of two segments is rounded once, about the origin */
+      if (ends[i].kind == MEET_SEGSEG)
+      {
+        const Edge *p = ends[i].p, *q = ends[i].q;
+        const double pa[2] = {p->x1, p->y1}, pb[2] = {p->x2, p->y2},
+          qa[2] = {q->x1, q->y1}, qb[2] = {q->x2, q->y2};
+        linesegm_crossing_exact(pa, pb, qa, qb, &ends[i].x, &ends[i].y);
+      }
+    }
+    e = &moved[0]; from = &ends[0]; to = &ends[1];
+  }
   Edge piece = *e;
   EdgeExt pext = *e->ext;
   /* The arrangement reads no rounding of its edges, which carry none */
@@ -33925,16 +33997,18 @@ relate_union_stretch_add(void *state, const Edge *e, const MeetPoint *from,
  * @param[in] comps,ncomp Areas
  * @param[in] all Edges of the collection, of which those of its other members
  * are kept as they are
- * @return NULL where a ring encloses nothing or crosses itself, or where the
- * arrangement leaves a question unanswered
+ * @param[in] ox,oy Point the arrangement is about, the origin for the input
+ * @return NULL where a ring encloses nothing or crosses itself, where the
+ * arrangement leaves a question unanswered, or where a vertex about the point
+ * is no double
  */
 static MeosArray *
-relate_union_edges_arranged(const RelateComp *comps, int ncomp,
-  const MeosArray *all)
+relate_union_edges_arrange(const RelateComp *comps, int ncomp,
+  const MeosArray *all, double ox, double oy)
 {
   MeosArray *edges = meos_array_create(sizeof(Edge));
   MeosArray *weights = meos_array_create(sizeof(int32_t));
-  RelateUnionPieces u = {meos_array_create(sizeof(Edge)), true};
+  RelateUnionPieces u = {meos_array_create(sizeof(Edge)), true, ox, oy};
   /* An edge of another dimension bounds no area of the union */
   for (uint32_t i = 0; i < all->count; i++)
   {
@@ -33945,8 +34019,15 @@ relate_union_edges_arranged(const RelateComp *comps, int ncomp,
   int32_t members = 0;
   bool told = (ncomp < INT16_MAX);
   for (int c = 0; c < ncomp && told; c++)
-    told = areal_add_weighted_edges(comps[c].geom, 1, edges, weights,
-      &members);
+  {
+    LWGEOM *about = (ox == 0.0 && oy == 0.0) ? NULL :
+      relate_geom_about(comps[c].geom, ox, oy);
+    told = (about || (ox == 0.0 && oy == 0.0)) &&
+      areal_add_weighted_edges(about ? about : comps[c].geom, 1, edges,
+        weights, &members);
+    if (about)
+      lwgeom_free(about);
+  }
   told = told &&
     arrange_region_stretches(edges, (const int32_t *) weights->elems, members,
       &relate_union_stretch_add, &u) == ARR_ANSWERED && u.told;
@@ -33956,6 +34037,25 @@ relate_union_edges_arranged(const RelateComp *comps, int ncomp,
     return u.pieces;
   edge_array_destroy(u.pieces);
   return NULL;
+}
+
+/**
+ * @brief Return the edges of a collection off the arrangement of its areas
+ * (#relate_union_edges_arrange), where the input leaves a question of it
+ * unanswered off that of the areas about a vertex of the first, as
+ * #relate_area_area_arranged asks it
+ * @return NULL where neither answers
+ */
+static MeosArray *
+relate_union_edges_arranged(const RelateComp *comps, int ncomp,
+  const MeosArray *all)
+{
+  MeosArray *result = relate_union_edges_arrange(comps, ncomp, all, 0.0, 0.0);
+  if (result || comps[0].nedges == 0)
+    return result;
+  double ox = comps[0].edges[0]->x1, oy = comps[0].edges[0]->y1;
+  return (ox == 0.0 && oy == 0.0) ? NULL :
+    relate_union_edges_arrange(comps, ncomp, all, ox, oy);
 }
 
 /**
