@@ -2354,7 +2354,9 @@ extern SkipList *ttext_tmin_transfn(SkipList *state, const Temporal *temp);
 
 extern TemporalStats *temporal_stats_deserialize(const uint8 *bytes, size_t size);
 extern void temporal_stats_free(TemporalStats *stats);
+extern double temporal_stats_joinsel(const TemporalStats *stats1, MeosOper oper, const TemporalStats *stats2);
 extern TemporalStats *temporal_stats_make(Temporal **temparr, int count, int nbins);
+extern double temporal_stats_sel(const TemporalStats *stats, MeosOper oper, const TBox *bbox);
 extern uint8 *temporal_stats_serialize(const TemporalStats *stats, size_t *size_out);
 extern SpanStats *temporal_stats_time(const TemporalStats *stats);
 extern SpanStats *temporal_stats_value(const TemporalStats *stats);
