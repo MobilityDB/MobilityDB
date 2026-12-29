@@ -80,6 +80,7 @@ int main(void)
   /* Initialize MEOS and install the error handler that reports through
    * meos_errno instead of exiting */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
 
@@ -188,7 +189,7 @@ int main(void)
   assert(meos_errno() == MEOS_ERR_INVALID_ARG_TYPE);
   meos_errno_reset();
   Interval *day = interval_in("1 day", -1);
-  boxes = tfloat_time_boxes(temp, day, t, true, &count);
+  boxes = tfloat_time_boxes(temp, day, t, true, utc, &count);
   printf("tfloat_time_boxes(tint, true): %s, errno %d\n",
     boxes ? "boxes" : "NULL", meos_errno());
   assert(boxes == NULL);
@@ -200,7 +201,7 @@ int main(void)
   assert(boxes != NULL && count == 2);
   assert(meos_errno() == 0);
   meos_free(boxes);
-  boxes = tfloat_time_boxes(tfloat, day, t, true, &count);
+  boxes = tfloat_time_boxes(tfloat, day, t, true, utc, &count);
   printf("tfloat_time_boxes([1.5@2001-01-01, 2.5@2001-01-03], 1 day, true): "
     "%d boxes, errno %d\n", boxes ? count : 0, meos_errno());
   assert(boxes != NULL && count == 3);
@@ -281,6 +282,7 @@ int main(void)
   meos_free(temp);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
   return EXIT_SUCCESS;
 }

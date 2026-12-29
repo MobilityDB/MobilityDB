@@ -108,6 +108,7 @@ int main(void)
 
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
 
   /* Compute the spatial tiles for trips */
   int num_speed_tiles, num_trip_tiles;
@@ -121,7 +122,7 @@ int main(void)
   Interval *duration = interval_in("1 day", -1);
   TimestampTz torigin = timestamptz_in("2020-06-01", -1);
   TBox *speed_tiles = tfloatbox_value_time_tiles(speed_extent, 10.0, duration,
-    0.0, torigin, true, &num_speed_tiles);
+    0.0, torigin, true, utc, &num_speed_tiles);
   /* Variables for tiling the trips and their speeds */
   trip_record *trip_splits = malloc(sizeof(trip_record) * num_trip_tiles);
   memset(trip_splits, 0, sizeof(trip_record) * num_trip_tiles);
@@ -267,6 +268,7 @@ cleanup:
   meos_free(trip_tiles); free(trip_splits); meos_free(speed_tiles); free(speed_splits);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   return exit_value;

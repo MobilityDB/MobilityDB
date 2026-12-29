@@ -53,6 +53,7 @@ int main(void)
 
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
 
   Temporal *tfloat = tfloat_in("[1@2020-03-01, 10@2020-03-10]");
   Interval *interv = interval_in("2 days", -1);
@@ -68,12 +69,13 @@ int main(void)
   int count;
   if (valuesplit && timesplit)
     result = tfloat_value_time_split(tfloat, 2.0, interv, vorigin, torigin,
-      true, &value_bins, &time_bins, &count);
+      true, utc, &value_bins, &time_bins, &count);
   else if (valuesplit)
     result = tfloat_value_split(tfloat, 2.0, vorigin, true, &value_bins,
       &count);
   else
-    result = temporal_time_split(tfloat, interv, torigin, true, &time_bins,
+    result = temporal_time_split(tfloat, interv, torigin, true, utc,
+      &time_bins,
       &count);
 
   /* Print the input value to split */
@@ -108,6 +110,7 @@ int main(void)
   printf("\nNumber of fragments: %d\n", count);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   /* Free memory */

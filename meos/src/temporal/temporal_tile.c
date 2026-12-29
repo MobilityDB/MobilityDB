@@ -1203,6 +1203,63 @@ tstzspan_bins_zone(const Span *s, const Interval *duration,
 }
 
 /**
+ * @brief Return the bounds of the bins of #tstzspan_bins_zone, one more than
+ * the bins since each bin ends where the next one starts
+ * @param[in] s Span to split
+ * @param[in] duration Interval defining the size of the bins
+ * @param[in] torigin Origin of the bins; an infinite one is the default origin
+ * of the width
+ * @param[in] border_inc True when the grid contains the upper border of the
+ * extent
+ * @param[in] zone Time zone in which the months and days are counted
+ * @param[in,out] ntiles Number of tiles of the grid the bins divide further,
+ * multiplied by #tile_count_mult before the bounds are allocated
+ * @param[out] count Number of bins
+ * @errval NULL
+ */
+static TimestampTz *
+tstzspan_bin_bounds(const Span *s, const Interval *duration,
+  TimestampTz torigin, bool border_inc, const text *zone, int *ntiles,
+  int *count)
+{
+  assert(s->basetype == T_TIMESTAMPTZ);
+  *count = 0;
+  TimeGrid grid;
+  if (! time_grid_set(duration, torigin, zone, &grid))
+    return NULL;
+  if (grid.tunits)
+  {
+    Datum start_bin, end_bin;
+    int nbins = span_num_bins(s, Int64GetDatum(grid.tunits),
+      TimestampTzGetDatum(grid.origin), border_inc, &start_bin, &end_bin);
+    if (! nbins || ! tile_count_mult(ntiles, nbins, &nbins))
+      return NULL;
+    TimestampTz *result = palloc(sizeof(TimestampTz) * (nbins + 1));
+    result[0] = DatumGetTimestampTz(start_bin);
+    for (int i = 0; i < nbins; i++)
+      result[i + 1] = result[i] + grid.tunits;
+    *count = nbins;
+    return result;
+  }
+  int nbins;
+  Span *bins = span_bins_calendar(s, &grid, border_inc, &nbins);
+  if (! bins)
+    return NULL;
+  if (! tile_count_mult(ntiles, nbins, &nbins))
+  {
+    pfree(bins);
+    return NULL;
+  }
+  TimestampTz *result = palloc(sizeof(TimestampTz) * (nbins + 1));
+  for (int i = 0; i < nbins; i++)
+    result[i] = DatumGetTimestampTz(bins[i].lower);
+  result[nbins] = DatumGetTimestampTz(bins[nbins - 1].upper);
+  pfree(bins);
+  *count = nbins;
+  return result;
+}
+
+/**
  * @ingroup meos_internal_setspan_bin
  * @brief Return the bins from a span
  * @param[in] s ISpan to split
@@ -1553,21 +1610,22 @@ tstzspanset_bins(const SpanSet *ss, const Interval *duration,
  * @param[in] torigin Origin of the bins
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  */
 Span *
 temporal_time_bins_intl(const Temporal *temp, const Interval *duration,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   assert(temp); assert(duration); assert(count);
-  assert(ensure_positive_duration(duration));
+  assert(zone); assert(ensure_bin_duration(duration));
   /* Set bounding box */
   Span bounds;
   temporal_set_tstzspan(temp, &bounds);
   /* Compute the spans and create the resulting array */
   int nbins;
-  Span *bins = span_bins(&bounds, PointerGetDatum(duration), 
-    TimestampTzGetDatum(torigin), border_inc, &nbins);
+  Span *bins = tstzspan_bins_zone(&bounds, duration, torigin, border_inc, zone,
+    &nbins);
   Span *result = palloc(sizeof(Span) * nbins);
   int count1 = 0;
   for (int i = 0; i < nbins; i++)
@@ -1594,21 +1652,23 @@ temporal_time_bins_intl(const Temporal *temp, const Interval *duration,
  * @param[in] torigin Origin of the bins
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Temporal_time_bins()
  */
 Span *
 temporal_time_bins(const Temporal *temp, const Interval *duration,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(duration, NULL);
-  if (! ensure_positive_duration(duration))
+  VALIDATE_NOT_NULL(zone, NULL);
+  if (! ensure_bin_duration(duration))
     return NULL;
-  return temporal_time_bins_intl(temp, duration, torigin, border_inc, count);
+  return temporal_time_bins_intl(temp, duration, torigin, border_inc, zone, count);
 }
 
 /**
@@ -1744,14 +1804,17 @@ tfloat_value_bins(const Temporal *temp, double vsize, double vorigin,
  * @p NULL for value tiles
  * @param[in] vorigin Value origin of the tiles
  * @param[in] torigin Time origin of the tiles
-  * @param[in] border_inc True when the grid contains the upper border of the
+ * @param[in] border_inc True when the grid contains the upper border of the
  * extent
-*/
+ * @param[in] zone Time zone in which the months and days are counted, may be
+ * @p NULL for value tiles
+ */
 TboxGridState *
 tbox_tile_state_make(const Temporal *temp, const TBox *box, Datum vsize,
-  const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc)
+  const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc,
+  const text *zone)
 {
-  assert(box);
+  assert(box); assert(! duration || zone);
   /* A box without value span is tiled by time alone */
   bool hasx = MEOS_FLAGS_GET_X(box->flags);
   assert(duration || (hasx && datum_gt(vsize, 0, box->span.basetype)));
@@ -1792,10 +1855,32 @@ tbox_tile_state_make(const Temporal *temp, const TBox *box, Datum vsize,
   /* Set the time dimension of the state box */
   if (duration)
   {
-    state->tunits = interval_units(duration);
-    int count = span_num_bins(&box->period, Int64GetDatum(state->tunits),
-      TimestampTzGetDatum(torigin), border_inc, &start_bin, &end_bin);
-    if (! count || ! tile_count_mult(&state->ntiles, count, &count))
+    TimeGrid grid;
+    if (! time_grid_set(duration, torigin, zone, &grid))
+    {
+      pfree(state);
+      return NULL;
+    }
+    int count;
+    if (grid.tunits)
+    {
+      state->tunits = grid.tunits;
+      count = span_num_bins(&box->period, Int64GetDatum(grid.tunits),
+        TimestampTzGetDatum(grid.origin), border_inc, &start_bin, &end_bin);
+      if (count && ! tile_count_mult(&state->ntiles, count, &count))
+        count = 0;
+    }
+    else
+    {
+      state->bounds = tstzspan_bin_bounds(&box->period, duration, torigin,
+        border_inc, zone, &state->ntiles, &count);
+      if (count)
+      {
+        start_bin = TimestampTzGetDatum(state->bounds[0]);
+        end_bin = TimestampTzGetDatum(state->bounds[count]);
+      }
+    }
+    if (! count)
     {
       pfree(state);
       return NULL;
@@ -1814,11 +1899,34 @@ tbox_tile_state_make(const Temporal *temp, const TBox *box, Datum vsize,
 }
 
 /**
+ * @brief Free the state of #tbox_tile_state_make
+ */
+void
+tbox_tile_state_free(TboxGridState *state)
+{
+  if (state->bounds)
+    pfree(state->bounds);
+  pfree(state);
+  return;
+}
+
+/**
+ * @brief Return the end of the current bin of time, the start of the next one
+ * that #tbox_tile_state_next moves to
+ */
+static TimestampTz
+tbox_tile_state_upper(const TboxGridState *state)
+{
+  return state->bounds ? state->bounds[state->coords[1] + 1] :
+    state->t + state->tunits;
+}
+
+/**
  * @brief Generate a tile from the a multidimensional grid
  * @param[in] value Start value of the tile to output
- * @param[in] t Start timestamp of the tile to output
  * @param[in] vsize Value size of the tiles
- * @param[in] tunits Time size of the tiles in PostgreSQL time units
+ * @param[in] hast True when the tile has a time dimension
+ * @param[in] lower,upper Start and end timestamps of the tile to output
  * @param[in] basetype Type of the value
  * @param[in] spantype Span type of the value
  * @param[out] box Output box
@@ -1826,8 +1934,8 @@ tbox_tile_state_make(const Temporal *temp, const TBox *box, Datum vsize,
  * the largest double (#ensure_finite_result)
  */
 bool
-tbox_tile_state_set(Datum value, TimestampTz t, Datum vsize, int64 tunits,
-  MeosType basetype, MeosType spantype, TBox *box)
+tbox_tile_state_set(Datum value, Datum vsize, bool hast, TimestampTz lower,
+  TimestampTz upper, MeosType basetype, MeosType spantype, TBox *box)
 {
   assert(box);
 
@@ -1845,10 +1953,10 @@ tbox_tile_state_set(Datum value, TimestampTz t, Datum vsize, int64 tunits,
     MEOS_FLAGS_SET_X(box->flags, true);
   }
   /* Set value span */
-  if (tunits)
+  if (hast)
   {
-    Datum tmin = TimestampTzGetDatum(t);
-    Datum tmax = TimestampTzGetDatum(t + tunits);
+    Datum tmin = TimestampTzGetDatum(lower);
+    Datum tmax = TimestampTzGetDatum(upper);
     MEOS_FLAGS_SET_T(box->flags, true);
     span_set(tmin, tmax, true, false, T_TIMESTAMPTZ, T_TSTZSPAN, &box->period);
   }
@@ -1866,8 +1974,9 @@ tbox_tile_state_get(TboxGridState *state, TBox *box)
   if (! state || state->done)
     return false;
   /* Get the box of the current tile */
-  if (! tbox_tile_state_set(state->value, state->t, state->vsize,
-      state->tunits, state->box.span.basetype,
+  bool hast = MEOS_FLAGS_GET_T(state->box.flags);
+  if (! tbox_tile_state_set(state->value, state->vsize, hast, state->t,
+      hast ? tbox_tile_state_upper(state) : 0, state->box.span.basetype,
       state->valuegrid ? state->box.span.spantype : T_UNKNOWN, box))
   {
     state->done = true;
@@ -1914,7 +2023,7 @@ tbox_tile_state_next(TboxGridState *state)
         /* X and T dimensions */
         state->value = state->box.span.lower;
         state->coords[0] = 0;
-        state->t += state->tunits;
+        state->t = tbox_tile_state_upper(state);
         state->coords[1]++;
         if (state->coords[1] > state->max_coords[1])
         {
@@ -1935,7 +2044,7 @@ tbox_tile_state_next(TboxGridState *state)
     /* Only T dimension */
     if (MEOS_FLAGS_GET_T(state->box.flags))
     {
-      state->t += state->tunits;
+      state->t = tbox_tile_state_upper(state);
       state->coords[1]++;
       if (state->coords[1] > state->max_coords[1])
       {
@@ -1963,34 +2072,30 @@ tbox_tile_state_next(TboxGridState *state)
  * @param[in] basetype Type of the value
  * @param[in] spantype Type of the value span, a time span type for a tile
  * without value dimension
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  */
 TBox *
 tbox_value_time_tile(Datum value, TimestampTz t, Datum vsize,
   const Interval *duration, Datum vorigin, TimestampTz torigin,
-  MeosType basetype, MeosType spantype)
+  MeosType basetype, MeosType spantype, const text *zone)
 {
-  /* Ensure the validity of the arguments */
-  if (duration && ! ensure_positive_duration(duration))
-    return NULL;
-
+  assert(! duration || zone);
   /* Determine whether there is a value tile */
   bool valuetile = datum_gt(vsize, (Datum) 0, basetype);
   assert(valuetile || duration);
   /* Initialize to 0 missing arguments */
   Datum value_bin = (Datum) 0;
-  int64 tunits = 0;
-  TimestampTz time_bin = 0;
+  TimestampTz lower = 0, upper = 0;
   /* Determine the tile */
   if (valuetile)
     value_bin = datum_bin(value, vsize, vorigin, basetype);
-  if (duration)
-  {
-    tunits = interval_units(duration);
-    time_bin = timestamptz_bin_start(t, tunits, torigin);
-  }
+  TimeGrid grid;
+  if (duration && (! time_grid_set(duration, torigin, zone, &grid) ||
+      ! time_grid_bin(&grid, t, &lower, &upper)))
+    return NULL;
   TBox *result = palloc(sizeof(TBox));
-  if (! tbox_tile_state_set(value_bin, time_bin, vsize, tunits, basetype,
-      spantype, result))
+  if (! tbox_tile_state_set(value_bin, vsize, duration != NULL, lower, upper,
+      basetype, spantype, result))
   {
     pfree(result);
     return NULL;
@@ -2009,22 +2114,25 @@ tbox_value_time_tile(Datum value, TimestampTz t, Datum vsize,
  * @param[in] duration Interval defining the size of the bins
  * @param[in] vorigin Value origin of the tiles
  * @param[in] torigin Time origin of the tiles
+ * @param[in] zone Time zone in which the months and days are counted
  * @csqlfn #Tbox_get_value_time_tile()
  */
 TBox *
 tbox_get_value_time_tile(double value, TimestampTz t, double vsize,
-  const Interval *duration, double vorigin, TimestampTz torigin)
+  const Interval *duration, double vorigin, TimestampTz torigin,
+  const text *zone)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_finite(value) || ! ensure_finite(vsize) ||
       ! ensure_finite(vorigin))
     return NULL;
   if (! ensure_positive_datum(Float8GetDatum(vsize), T_FLOAT8) ||
-      ! ensure_positive_duration(duration))
+      ! ensure_bin_duration(duration))
     return NULL;
   return tbox_value_time_tile(Float8GetDatum(value), t, Float8GetDatum(vsize),
-    duration, Float8GetDatum(vorigin), torigin, T_FLOAT8, T_FLOATSPAN);
+    duration, Float8GetDatum(vorigin), torigin, T_FLOAT8, T_FLOATSPAN, zone);
 }
 
 /**
@@ -2045,7 +2153,7 @@ tbox_get_value_tile(double value, double vsize, double vorigin)
   if (! ensure_positive_datum(Float8GetDatum(vsize), T_FLOAT8))
     return NULL;
   return tbox_value_time_tile(Float8GetDatum(value), 0, Float8GetDatum(vsize),
-    NULL, Float8GetDatum(vorigin), 0, T_FLOAT8, T_FLOATSPAN);
+    NULL, Float8GetDatum(vorigin), 0, T_FLOAT8, T_FLOATSPAN, NULL);
 }
 
 /**
@@ -2054,19 +2162,21 @@ tbox_get_value_tile(double value, double vsize, double vorigin)
  * @param[in] t Timestamp
  * @param[in] duration Interval defining the size of the bins
  * @param[in] torigin Time origin of the tiles
+ * @param[in] zone Time zone in which the months and days are counted
  * @csqlfn #Tbox_get_time_tile()
  */
 TBox *
 tbox_get_time_tile(TimestampTz t, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(duration, NULL);
-  if (! ensure_positive_duration(duration))
+  VALIDATE_NOT_NULL(zone, NULL);
+  if (! ensure_bin_duration(duration))
     return NULL;
   /* A time span type states that the tile has no value dimension */
   return tbox_value_time_tile(Float8GetDatum(0.0), t, Float8GetDatum(0.0),
-    duration, Float8GetDatum(0.0), torigin, T_TIMESTAMPTZ, T_TSTZSPAN);
+    duration, Float8GetDatum(0.0), torigin, T_TIMESTAMPTZ, T_TSTZSPAN, zone);
 }
 
 /**
@@ -2080,19 +2190,21 @@ tbox_get_time_tile(TimestampTz t, const Interval *duration,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[out] count Number of elements in the output array
  */
 TBox *
 tbox_value_time_tiles(const TBox *bbox, Datum vsize, const Interval *duration,
-  Datum vorigin, TimestampTz torigin, bool border_inc, int *count)
+  Datum vorigin, TimestampTz torigin, bool border_inc, const text *zone,
+  int *count)
 {
   assert(bbox); assert(count);
   assert(! MEOS_FLAGS_GET_X(bbox->flags) ||
     not_negative_datum(vsize, bbox->span.basetype));
-  assert(! duration || positive_duration(duration));
+  assert(! duration || zone);
 
   TboxGridState *state = tbox_tile_state_make(NULL, bbox, vsize, duration,
-    vorigin, torigin, border_inc);
+    vorigin, torigin, border_inc, zone);
   if (! state)
   {
     *count = 0;
@@ -2108,7 +2220,7 @@ tbox_value_time_tiles(const TBox *bbox, Datum vsize, const Interval *duration,
     tbox_tile_state_next(state);
   }
   *count = count1;
-  pfree(state);
+  tbox_tile_state_free(state);
   return result;
 }
 
@@ -2133,7 +2245,7 @@ ensure_valid_tbox_tiles(const TBox *box, double vsize,
       ! ensure_span_isof_type(&box->span, spantype)))
     return false;
   if (duration && (! ensure_has_T(T_TBOX, box->flags) ||
-      ! ensure_positive_duration(duration)))
+      ! ensure_bin_duration(duration)))
     return false;
   return true;
 }
@@ -2149,12 +2261,14 @@ ensure_valid_tbox_tiles(const TBox *box, double vsize,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tbox_value_time_tiles()
  */
 TBox *
 tintbox_value_time_tiles(const TBox *bbox, int vsize, const Interval *duration,
-  int vorigin, TimestampTz torigin, bool border_inc, int *count)
+  int vorigin, TimestampTz torigin, bool border_inc, const text *zone,
+  int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -2162,11 +2276,12 @@ tintbox_value_time_tiles(const TBox *bbox, int vsize, const Interval *duration,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_positive_datum(Int32GetDatum(vsize), T_INT4) ||
       ! ensure_valid_tbox_tiles(bbox, (double) vsize, duration, T_INTSPAN))
     return NULL;
   return tbox_value_time_tiles(bbox, Int32GetDatum(vsize), duration,
-    Int32GetDatum(vorigin), torigin, border_inc, count);
+    Int32GetDatum(vorigin), torigin, border_inc, zone, count);
 }
 
 /**
@@ -2180,13 +2295,14 @@ tintbox_value_time_tiles(const TBox *bbox, int vsize, const Interval *duration,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tbox_value_time_tiles()
  */
 TBox *
 tbigintbox_value_time_tiles(const TBox *bbox, int64 vsize,
   const Interval *duration, int64 vorigin, TimestampTz torigin,
-  bool border_inc, int *count)
+  bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -2194,11 +2310,12 @@ tbigintbox_value_time_tiles(const TBox *bbox, int64 vsize,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_positive_datum(Int64GetDatum(vsize), T_INT8) ||
       ! ensure_valid_tbox_tiles(bbox, (double) vsize, duration, T_BIGINTSPAN))
     return NULL;
   return tbox_value_time_tiles(bbox, Int64GetDatum(vsize), duration,
-    Int64GetDatum(vorigin), torigin, border_inc, count);
+    Int64GetDatum(vorigin), torigin, border_inc, zone, count);
 }
 
 /**
@@ -2212,13 +2329,14 @@ tbigintbox_value_time_tiles(const TBox *bbox, int64 vsize,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tbox_value_time_tiles()
  */
 TBox *
 tfloatbox_value_time_tiles(const TBox *bbox, double vsize,
   const Interval *duration, double vorigin, TimestampTz torigin,
-  bool border_inc, int *count)
+  bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -2226,13 +2344,14 @@ tfloatbox_value_time_tiles(const TBox *bbox, double vsize,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_finite(vsize) || ! ensure_finite(vorigin))
     return NULL;
   if (! ensure_positive_datum(Float8GetDatum(vsize), T_FLOAT8) ||
       ! ensure_valid_tbox_tiles(bbox, vsize, duration, T_FLOATSPAN))
     return NULL;
   return tbox_value_time_tiles(bbox, Float8GetDatum(vsize), duration,
-    Float8GetDatum(vorigin), torigin, border_inc, count);
+    Float8GetDatum(vorigin), torigin, border_inc, zone, count);
 }
 
 /**
@@ -2259,7 +2378,7 @@ tintbox_value_tiles(const TBox *bbox, int vsize, int vorigin, bool border_inc,
       ! ensure_valid_tbox_tiles(bbox, (double) vsize, NULL, T_INTSPAN))
     return NULL;
   return tbox_value_time_tiles(bbox, Int32GetDatum(vsize), NULL,
-    Int32GetDatum(vorigin), 0, border_inc, count);
+    Int32GetDatum(vorigin), 0, border_inc, NULL, count);
 }
 
 /**
@@ -2286,7 +2405,7 @@ tbigintbox_value_tiles(const TBox *bbox, int64 vsize, int64 vorigin,
       ! ensure_valid_tbox_tiles(bbox, (double) vsize, NULL, T_BIGINTSPAN))
     return NULL;
   return tbox_value_time_tiles(bbox, Int64GetDatum(vsize), NULL,
-    Int64GetDatum(vorigin), 0, border_inc, count);
+    Int64GetDatum(vorigin), 0, border_inc, NULL, count);
 }
 
 /**
@@ -2315,7 +2434,7 @@ tfloatbox_value_tiles(const TBox *bbox, double vsize, double vorigin,
       ! ensure_valid_tbox_tiles(bbox, vsize, NULL, T_FLOATSPAN))
     return NULL;
   return tbox_value_time_tiles(bbox, Float8GetDatum(vsize), NULL,
-    Float8GetDatum(vorigin), 0, border_inc, count);
+    Float8GetDatum(vorigin), 0, border_inc, NULL, count);
 }
 
 /**
@@ -2326,12 +2445,13 @@ tfloatbox_value_tiles(const TBox *bbox, double vsize, double vorigin,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tbox_time_tiles()
  */
 TBox *
 tbox_time_tiles(const TBox *bbox, const Interval *duration,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -2339,13 +2459,14 @@ tbox_time_tiles(const TBox *bbox, const Interval *duration,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_valid_tbox_tiles(bbox, 0.0, duration, bbox->span.spantype))
     return NULL;
   /* The value size of the tiles is zero in the base type of the box */
   Datum vzero = (bbox->span.basetype == T_FLOAT8) ? Float8GetDatum(0.0) :
     (bbox->span.basetype == T_INT8) ? Int64GetDatum(0) : Int32GetDatum(0);
   return tbox_value_time_tiles(bbox, vzero, duration, vzero, torigin,
-    border_inc, count);
+    border_inc, zone, count);
 }
 
 /**
@@ -2356,16 +2477,17 @@ tbox_time_tiles(const TBox *bbox, const Interval *duration,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  */
 TBox *
 tintbox_time_tiles(const TBox *bbox, const Interval *duration,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
-  return tbox_time_tiles(bbox, duration, torigin, border_inc, count);
+  return tbox_time_tiles(bbox, duration, torigin, border_inc, zone, count);
 }
 
 /**
@@ -2376,16 +2498,17 @@ tintbox_time_tiles(const TBox *bbox, const Interval *duration,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  */
 TBox *
 tbigintbox_time_tiles(const TBox *bbox, const Interval *duration,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
-  return tbox_time_tiles(bbox, duration, torigin, border_inc, count);
+  return tbox_time_tiles(bbox, duration, torigin, border_inc, zone, count);
 }
 
 /**
@@ -2396,16 +2519,17 @@ tbigintbox_time_tiles(const TBox *bbox, const Interval *duration,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  */
 TBox *
 tfloatbox_time_tiles(const TBox *bbox, const Interval *duration,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
-  return tbox_time_tiles(bbox, duration, torigin, border_inc, count);
+  return tbox_time_tiles(bbox, duration, torigin, border_inc, zone, count);
 }
 
 /*****************************************************************************
@@ -2423,6 +2547,7 @@ tfloatbox_time_tiles(const TBox *bbox, const Interval *duration,
  * @param[in] torigin Origin for the time dimension
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[out] ntiles Number of tiles
  * @note The function can be used for obtaining value boxes, time boxes, and
  * value and time boxes
@@ -2430,7 +2555,7 @@ tfloatbox_time_tiles(const TBox *bbox, const Interval *duration,
 TboxGridState *
 tnumber_value_time_tile_init(const Temporal *temp, Datum vsize,
   const Interval *duration, Datum vorigin, TimestampTz torigin,
-  bool border_inc, int *ntiles)
+  bool border_inc, const text *zone, int *ntiles)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(ntiles, NULL);
@@ -2441,7 +2566,7 @@ tnumber_value_time_tile_init(const Temporal *temp, Datum vsize,
   MeosType basetype = temptype_basetype(temp->temptype);
   if (! ensure_not_negative_datum(vsize, basetype) ||
       (! duration && ! ensure_positive_datum(vsize, basetype)) ||
-      (duration && ! ensure_positive_duration(duration)))
+      (duration && ! ensure_bin_duration(duration)))
     return NULL;
 
   /* Set bounding box */
@@ -2449,7 +2574,7 @@ tnumber_value_time_tile_init(const Temporal *temp, Datum vsize,
   tnumber_set_tbox(temp, &bounds);
   /* Create function state */
   TboxGridState *state = tbox_tile_state_make(temp, &bounds, vsize, duration,
-    vorigin, torigin, border_inc);
+    vorigin, torigin, border_inc, zone);
   if (! state)
     return NULL;
   *ntiles = state->ntiles;
@@ -2469,12 +2594,13 @@ tnumber_value_time_tile_init(const Temporal *temp, Datum vsize,
  * @param[in] torigin Origin for the time dimension
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[out] ntiles Number of tiles
  */
 TboxGridState *
 tnumber_value_time_split_init(const Temporal *temp, Datum vsize,
   const Interval *duration, Datum vorigin, TimestampTz torigin,
-  bool border_inc, int *ntiles)
+  bool border_inc, const text *zone, int *ntiles)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(ntiles, NULL);
@@ -2484,7 +2610,7 @@ tnumber_value_time_split_init(const Temporal *temp, Datum vsize,
   if (! ensure_positive_datum(vsize, temptype_basetype(temp->temptype)))
     return NULL;
   return tnumber_value_time_tile_init(temp, vsize, duration, vorigin,
-    torigin, border_inc, ntiles);
+    torigin, border_inc, zone, ntiles);
 }
 
 /**
@@ -2504,6 +2630,7 @@ tnumber_value_time_split_init(const Temporal *temp, Datum vsize,
  * when the value dimension is not used for tiling
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[out] ntiles Number of tiles
  * @note The function can be used for obtaining value tiles, time tiles, and
  * value and time tiles
@@ -2511,7 +2638,7 @@ tnumber_value_time_split_init(const Temporal *temp, Datum vsize,
 TboxGridState *
 tbox_value_time_tile_init(const TBox *box, Datum vsize,
   const Interval *duration, Datum vorigin, TimestampTz torigin,
-  MeosType basetype, bool border_inc, int *ntiles)
+  MeosType basetype, bool border_inc, const text *zone, int *ntiles)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(ntiles, NULL);
@@ -2546,12 +2673,12 @@ tbox_value_time_tile_init(const TBox *box, Datum vsize,
       return NULL;
   }
   if (duration && (! ensure_has_T(T_TBOX, box->flags) ||
-      ! ensure_positive_duration(duration)))
+      ! ensure_bin_duration(duration)))
     return NULL;
 
   /* Create function state */
   TboxGridState *state = tbox_tile_state_make(NULL, box, size, duration,
-    origin, torigin, border_inc);
+    origin, torigin, border_inc, zone);
   if (! state)
     return NULL;
   *ntiles = state->ntiles;
@@ -2569,6 +2696,7 @@ tbox_value_time_tile_init(const TBox *box, Datum vsize,
  * @param[in] torigin Origin for the time dimension
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted @nullable
  * @param[out] count Number of elements in the output array
  * @note The check for parameter validity is done in function
  * #tnumber_value_time_tile_init to be shared for both MEOS and MobilityDB
@@ -2577,7 +2705,7 @@ tbox_value_time_tile_init(const TBox *box, Datum vsize,
 TBox *
 tnumber_value_time_boxes(const Temporal *temp, Datum vsize,
   const Interval *duration, Datum vorigin, TimestampTz torigin,
-  bool border_inc, int *count)
+  bool border_inc, const text *zone, int *count)
 {
   assert(temp); assert(count);
   /* The out parameter is defined even when a later check fails */
@@ -2586,7 +2714,7 @@ tnumber_value_time_boxes(const Temporal *temp, Datum vsize,
   /* Initialize state */
   int ntiles;
   TboxGridState *state = tnumber_value_time_tile_init(temp, vsize, duration,
-    vorigin, torigin, border_inc, &ntiles);
+    vorigin, torigin, border_inc, zone, &ntiles);
   if (! state)
     return NULL;
 
@@ -2598,7 +2726,7 @@ tnumber_value_time_boxes(const Temporal *temp, Datum vsize,
     /* Stop when we have used up all the grid tiles */
     if (state->done)
     {
-      pfree(state);
+      tbox_tile_state_free(state);
       break;
     }
 
@@ -2608,7 +2736,7 @@ tnumber_value_time_boxes(const Temporal *temp, Datum vsize,
     TBox box;
     if (! tbox_tile_state_get(state, &box))
     {
-      pfree(state);
+      tbox_tile_state_free(state);
       break;
     }
     tbox_tile_state_next(state);
@@ -2639,13 +2767,14 @@ tnumber_value_time_boxes(const Temporal *temp, Datum vsize,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tnumber_value_time_boxes()
  */
 TBox *
 tint_value_time_boxes(const Temporal *temp, int32 vsize,
-  const Interval *duration, int32 vorigin, TimestampTz torigin, bool border_inc,
-  int *count)
+  const Interval *duration, int32 vorigin, TimestampTz torigin,
+  bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -2653,11 +2782,12 @@ tint_value_time_boxes(const Temporal *temp, int32 vsize,
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_positive_datum(Int32GetDatum(vsize), T_INT4) ||
-      ! ensure_positive_duration(duration))
+      ! ensure_bin_duration(duration))
     return NULL;
   return tnumber_value_time_boxes(temp, Int32GetDatum(vsize), duration,
-    Int32GetDatum(vorigin), torigin, border_inc, count);
+    Int32GetDatum(vorigin), torigin, border_inc, zone, count);
 }
 
 /**
@@ -2672,13 +2802,14 @@ tint_value_time_boxes(const Temporal *temp, int32 vsize,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tnumber_value_time_boxes()
  */
 TBox *
 tbigint_value_time_boxes(const Temporal *temp, int64 vsize,
   const Interval *duration, int64 vorigin, TimestampTz torigin,
-  bool border_inc, int *count)
+  bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -2686,11 +2817,12 @@ tbigint_value_time_boxes(const Temporal *temp, int64 vsize,
   /* Ensure the validity of the arguments */
   VALIDATE_TBIGINT(temp, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_positive_datum(Int64GetDatum(vsize), T_INT8) ||
-      ! ensure_positive_duration(duration))
+      ! ensure_bin_duration(duration))
     return NULL;
   return tnumber_value_time_boxes(temp, Int64GetDatum(vsize), duration,
-    Int64GetDatum(vorigin), torigin, border_inc, count);
+    Int64GetDatum(vorigin), torigin, border_inc, zone, count);
 }
 
 /**
@@ -2705,13 +2837,14 @@ tbigint_value_time_boxes(const Temporal *temp, int64 vsize,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tnumber_value_time_boxes()
  */
 TBox *
 tfloat_value_time_boxes(const Temporal *temp, double vsize,
   const Interval *duration, double vorigin, TimestampTz torigin,
-  bool border_inc, int *count)
+  bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -2719,13 +2852,14 @@ tfloat_value_time_boxes(const Temporal *temp, double vsize,
   /* Ensure the validity of the arguments */
   VALIDATE_TFLOAT(temp, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_finite(vsize) || ! ensure_finite(vorigin))
     return NULL;
   if (! ensure_positive_datum(Float8GetDatum(vsize), T_FLOAT8) ||
-      ! ensure_positive_duration(duration))
+      ! ensure_bin_duration(duration))
     return NULL;
   return tnumber_value_time_boxes(temp, Float8GetDatum(vsize), duration,
-    Float8GetDatum(vorigin), torigin, border_inc, count);
+    Float8GetDatum(vorigin), torigin, border_inc, zone, count);
 }
 
 /*****************************************************************************/
@@ -2752,7 +2886,7 @@ tint_value_boxes(const Temporal *temp, int32 vsize, int32 vorigin, bool border_i
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL);
   return tnumber_value_time_boxes(temp, Int32GetDatum(vsize), NULL,
-    Int32GetDatum(vorigin), 0, border_inc, count);
+    Int32GetDatum(vorigin), 0, border_inc, NULL, count);
 }
 
 /**
@@ -2764,12 +2898,13 @@ tint_value_boxes(const Temporal *temp, int32 vsize, int32 vorigin, bool border_i
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tnumber_time_boxes()
  */
 TBox *
 tint_time_boxes(const Temporal *temp, const Interval *duration,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -2777,8 +2912,9 @@ tint_time_boxes(const Temporal *temp, const Interval *duration,
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   return tnumber_value_time_boxes(temp, Int32GetDatum(0), duration,
-    Int32GetDatum(0), torigin, border_inc, count);
+    Int32GetDatum(0), torigin, border_inc, zone, count);
 }
 
 /*****************************************************************************/
@@ -2805,7 +2941,7 @@ tbigint_value_boxes(const Temporal *temp, int64 vsize, int64 vorigin,
   /* Ensure the validity of the arguments */
   VALIDATE_TBIGINT(temp, NULL);
   return tnumber_value_time_boxes(temp, Int64GetDatum(vsize), NULL,
-    Int64GetDatum(vorigin), 0, border_inc, count);
+    Int64GetDatum(vorigin), 0, border_inc, NULL, count);
 }
 
 /**
@@ -2817,12 +2953,13 @@ tbigint_value_boxes(const Temporal *temp, int64 vsize, int64 vorigin,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tnumber_time_boxes()
  */
 TBox *
 tbigint_time_boxes(const Temporal *temp, const Interval *duration,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -2830,8 +2967,9 @@ tbigint_time_boxes(const Temporal *temp, const Interval *duration,
   /* Ensure the validity of the arguments */
   VALIDATE_TBIGINT(temp, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   return tnumber_value_time_boxes(temp, Int64GetDatum(0), duration,
-    Int64GetDatum(0), torigin, border_inc, count);
+    Int64GetDatum(0), torigin, border_inc, zone, count);
 }
 
 /*****************************************************************************/
@@ -2860,7 +2998,7 @@ tfloat_value_boxes(const Temporal *temp, double vsize, double vorigin,
   if (! ensure_finite(vsize) || ! ensure_finite(vorigin))
     return NULL;
   return tnumber_value_time_boxes(temp, Float8GetDatum(vsize), NULL,
-    Float8GetDatum(vorigin), 0, border_inc, count);
+    Float8GetDatum(vorigin), 0, border_inc, NULL, count);
 }
 
 /**
@@ -2872,12 +3010,13 @@ tfloat_value_boxes(const Temporal *temp, double vsize, double vorigin,
  * @param[in] torigin Time origin of the tiles
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] count Number of elements in the output array
  * @csqlfn #Tnumber_time_boxes()
  */
 TBox *
 tfloat_time_boxes(const Temporal *temp, const Interval *duration,
-  TimestampTz torigin, bool border_inc, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -2885,8 +3024,9 @@ tfloat_time_boxes(const Temporal *temp, const Interval *duration,
   /* Ensure the validity of the arguments */
   VALIDATE_TFLOAT(temp, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   return tnumber_value_time_boxes(temp, Float8GetDatum(0.0), duration,
-    Float8GetDatum(0.0), torigin, border_inc, count);
+    Float8GetDatum(0.0), torigin, border_inc, zone, count);
 }
 
 /*****************************************************************************
@@ -2897,20 +3037,19 @@ tfloat_time_boxes(const Temporal *temp, const Interval *duration,
  * @brief Split a temporal value into an array of fragments according to time
  * bins
  * @param[in] inst Temporal value
- * @param[in] tunits Size of the time bins in PostgreSQL time units
- * @param[in] torigin Time origin of the tiles
+ * @param[in] bounds Bounds of the bins, whose first one holds the instant
  * @param[out] bins Start timestamp of the bins containing a fragment
  * @param[out] count Number of values in the output array
  */
 static TInstant **
-tinstant_time_split(const TInstant *inst, int64 tunits, TimestampTz torigin,
+tinstant_time_split(const TInstant *inst, const TimestampTz *bounds,
   TimestampTz **bins, int *count)
 {
   assert(inst);
   TInstant **result = palloc(sizeof(TInstant *));
   TimestampTz *times = palloc(sizeof(TimestampTz));
   result[0] = tinstant_copy(inst);
-  times[0] = timestamptz_bin_start(inst->t, tunits, torigin);
+  times[0] = bounds[0];
   *bins = times;
   *count = 1;
   return result;
@@ -2922,14 +3061,13 @@ tinstant_time_split(const TInstant *inst, int64 tunits, TimestampTz torigin,
  * @brief Split a temporal value into an array of fragments according to time
  * bins
  * @param[in] seq Temporal value
- * @param[in] start Start timestamp of the bins
- * @param[in] tunits Size of the time bins in PostgreSQL time units
+ * @param[in] bounds Bounds of the bins, one more than the bins
  * @param[in] count Number of bins
  * @param[out] bins Start timestamp of the bins containing a fragment
  * @param[out] newcount Number of values in the output array
  */
 static TSequence **
-tdiscseq_time_split(const TSequence *seq, TimestampTz start, int64 tunits,
+tdiscseq_time_split(const TSequence *seq, const TimestampTz *bounds,
   int count, TimestampTz **bins, int *newcount)
 {
   assert(seq); assert(bins); assert(newcount);
@@ -2940,14 +3078,12 @@ tdiscseq_time_split(const TSequence *seq, TimestampTz start, int64 tunits,
   int i = 0,       /* counter for instants of temporal value */
       ninsts = 0,  /* counter for instants of next split */
       nfrags = 0;  /* counter for resulting fragments */
-  TimestampTz lower = start;
-  TimestampTz upper = start + tunits;
+  int k = 0;       /* counter for bins */
   /* The instants past the last of the bins are in none of them */
-  TimestampTz end = start + tunits * count;
-  while (i < seq->count && lower < end)
+  while (i < seq->count && k < count)
   {
     const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-    if (lower <= inst->t && inst->t < upper)
+    if (bounds[k] <= inst->t && inst->t < bounds[k + 1])
     {
       instants[ninsts++] = (TInstant *) inst;
       i++;
@@ -2956,18 +3092,17 @@ tdiscseq_time_split(const TSequence *seq, TimestampTz start, int64 tunits,
     {
       if (ninsts > 0)
       {
-        times[nfrags] = lower;
+        times[nfrags] = bounds[k];
         result[nfrags++] = tsequence_make(instants, ninsts, true, true,
           DISCRETE, NORMALIZE_NO);
         ninsts = 0;
       }
-      lower = upper;
-      upper += tunits;
+      k++;
     }
   }
   if (ninsts > 0)
   {
-    times[nfrags] = lower;
+    times[nfrags] = bounds[k];
     result[nfrags++] = tsequence_make(instants, ninsts, true, true, DISCRETE,
       NORMALIZE_NO);
   }
@@ -2985,40 +3120,38 @@ tdiscseq_time_split(const TSequence *seq, TimestampTz start, int64 tunits,
  * @param[in] seq Temporal value
  * @param[in] orig Value whose segments the bins cut, or NULL for those of
  * the sequence @nullable
- * @param[in] start,end Start and end timestamps of the bins
- * @param[in] tunits Size of the time bins in PostgreSQL time units
+ * @param[in] bounds Bounds of the bins, one more than the bins
+ * @param[in] start Number of the bin from which the sequence is split
  * @param[in] count Number of bins
  * @param[out] result Output array of fragments of the temporal value
- * @param[out] times Output array of bin lower bounds
+ * @param[out] nums Output array of the numbers of the bins of the fragments
  * @return Number of fragments, 0 when the sequence is past the last bin
  * @note This function is called for each sequence of a temporal sequence set
  */
 static int
 tcontseq_time_split_iter(const TSequence *seq, const Temporal *orig,
-  TimestampTz start, TimestampTz end, int64 tunits, int count,
-  TSequence **result, TimestampTz *times)
+  const TimestampTz *bounds, int start, int count, TSequence **result,
+  int *nums)
 {
-  assert(seq); assert(result); assert(times);
+  assert(seq); assert(bounds); assert(result); assert(nums);
   assert(MEOS_FLAGS_GET_INTERP(seq->flags) != DISCRETE);
 
-  TimestampTz lower = start;
-  TimestampTz upper = lower + tunits;
+  int k = start; /* counter for bins */
   /* This loop is needed for filtering unnecesary time bins that are in the
    * time gaps between sequences composing a sequence set.
    * The upper bound for the bin is exclusive => the test below is >= */
-  while (lower < end &&
-    (DatumGetTimestampTz(seq->period.lower) >= upper ||
-     lower > DatumGetTimestampTz(seq->period.upper) ||
-     (lower == DatumGetTimestampTz(seq->period.upper) &&
+  while (k < count &&
+    (DatumGetTimestampTz(seq->period.lower) >= bounds[k + 1] ||
+     bounds[k] > DatumGetTimestampTz(seq->period.upper) ||
+     (bounds[k] == DatumGetTimestampTz(seq->period.upper) &&
         ! seq->period.upper_inc)))
-  {
-    lower = upper;
-    upper += tunits;
-  }
+    k++;
   /* A sequence past the last bin is the upper border of a sequence set, which
    * the grid does not contain */
-  if (lower >= end)
+  if (k >= count)
     return 0;
+  TimestampTz lower = bounds[k];
+  TimestampTz upper = bounds[k + 1];
 
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count * count);
   TInstant **tofree = palloc(sizeof(TInstant *) * seq->count * count);
@@ -3071,18 +3204,18 @@ tcontseq_time_split_iter(const TSequence *seq, const Temporal *orig,
 
       /* Compute the fragment */
       lower_inc1 = (nfrags == 0) ? seq->period.lower_inc : true;
-      times[nfrags] = lower;
+      nums[nfrags] = k;
       result[nfrags++] = tsequence_make(instants, ninsts, lower_inc1,
          (ninsts > 1) ? false : true, interp, NORMALIZE);
 
       /* Set up for the next bin */
       ninsts = 0;
       lower = upper;
-      upper += tunits;
       /* The second condition is needed for filtering unnecesary time bins
        * that are in the gaps between sequences composing a sequence set */
-      if (lower >= end || ! contains_span_timestamptz(&seq->period, lower))
+      if (++k >= count || ! contains_span_timestamptz(&seq->period, lower))
         break;
+      upper = bounds[k + 1];
       /* The end value of the previous bin is the start of the new bin */
       if (lower < inst->t)
         instants[ninsts++] = (TInstant *) TSEQUENCE_INST_N(result[nfrags - 1],
@@ -3092,7 +3225,7 @@ tcontseq_time_split_iter(const TSequence *seq, const Temporal *orig,
   if (ninsts > 0)
   {
     lower_inc1 = (nfrags == 0) ? seq->period.lower_inc : true;
-    times[nfrags] = lower;
+    nums[nfrags] = k;
     result[nfrags++] = tsequence_make(instants, ninsts, lower_inc1,
       seq->period.upper_inc, interp, NORMALIZE);
   }
@@ -3102,30 +3235,42 @@ tcontseq_time_split_iter(const TSequence *seq, const Temporal *orig,
 }
 
 /**
+ * @brief Return the start timestamps of the bins of the given numbers, which
+ * #tcontseq_time_split_iter returns, and free the numbers
+ */
+static TimestampTz *
+bin_numbers_to_starts(const TimestampTz *bounds, int *nums, int count)
+{
+  TimestampTz *result = palloc(sizeof(TimestampTz) * Max(count, 1));
+  for (int i = 0; i < count; i++)
+    result[i] = bounds[nums[i]];
+  pfree(nums);
+  return result;
+}
+
+/**
  * @brief Split a temporal value into an array of fragments according to time
  * bins
  * @param[in] seq Temporal value
  * @param[in] orig Value whose segments the bins cut, or NULL for those of
  * the sequence @nullable
- * @param[in] start,end Start and end timestamps of the bins
- * @param[in] tunits Size of the time bins in PostgreSQL time units
+ * @param[in] bounds Bounds of the bins, one more than the bins
  * @param[in] count Number of bins
  * @param[out] bins Start timestamp of the bins containing a fragment
  * @param[out] newcount Number of values in the output array
  */
 static TSequence **
 tcontseq_time_split(const TSequence *seq, const Temporal *orig,
-  TimestampTz start, TimestampTz end, int64 tunits, int count,
-  TimestampTz **bins, int *newcount)
+  const TimestampTz *bounds, int count, TimestampTz **bins, int *newcount)
 {
   assert(seq); assert(bins); assert(newcount);
   assert(MEOS_FLAGS_GET_INTERP(seq->flags) != DISCRETE);
 
   TSequence **result = palloc(sizeof(TSequence *) * count);
-  TimestampTz *times = palloc(sizeof(TimestampTz) * count);
-  *newcount = tcontseq_time_split_iter(seq, orig, start, end, tunits, count,
-    result, times);
-  *bins = times;
+  int *nums = palloc(sizeof(int) * count);
+  *newcount = tcontseq_time_split_iter(seq, orig, bounds, 0, count, result,
+    nums);
+  *bins = bin_numbers_to_starts(bounds, nums, *newcount);
   return result;
 }
 
@@ -3134,16 +3279,14 @@ tcontseq_time_split(const TSequence *seq, const Temporal *orig,
  * @param[in] ss Temporal value
  * @param[in] orig Value whose segments the bins cut, or NULL for those of
  * the sequence set @nullable
- * @param[in] start,end Start and end timestamps of the bins
- * @param[in] tunits Size of the time bins in PostgreSQL time units
+ * @param[in] bounds Bounds of the bins, one more than the bins
  * @param[in] count Number of bins
  * @param[out] bins Start timestamp of the bins containing a fragment
  * @param[out] newcount Number of values in the output array
  */
 static TSequenceSet **
 tsequenceset_time_split(const TSequenceSet *ss, const Temporal *orig,
-  TimestampTz start, TimestampTz end, int64 tunits, int count,
-  TimestampTz **bins, int *newcount)
+  const TimestampTz *bounds, int count, TimestampTz **bins, int *newcount)
 {
   assert(ss); assert(bins); assert(newcount);
 
@@ -3151,7 +3294,7 @@ tsequenceset_time_split(const TSequenceSet *ss, const Temporal *orig,
   if (ss->count == 1)
   {
     TSequence **sequences = tcontseq_time_split(TSEQUENCESET_SEQ_N(ss, 0),
-      orig, start, end, tunits, count, bins, newcount);
+      orig, bounds, count, bins, newcount);
     TSequenceSet **result = palloc(sizeof(TSequenceSet *) * *newcount);
     for (int i = 0; i < *newcount; i++)
       result[i] = tsequence_to_tsequenceset_free(sequences[i]);
@@ -3162,34 +3305,32 @@ tsequenceset_time_split(const TSequenceSet *ss, const Temporal *orig,
   /* General case */
   /* Sequences obtained by spliting one composing sequence */
   TSequence **sequences = palloc(sizeof(TSequence *) * (ss->count * count));
-  /* Start timestamp of bins obtained by spliting one composing sequence */
-  TimestampTz *times = palloc(sizeof(TimestampTz) * (ss->count + count));
+  /* Numbers of the bins obtained by spliting one composing sequence */
+  int *nums = palloc(sizeof(int) * (ss->count + count));
   /* Sequences composing the currently constructed bin of the sequence set */
   TSequence **fragments = palloc(sizeof(TSequence *) * (ss->count * count));
   /* Sequences for the bins of the sequence set */
   TSequenceSet **result = palloc(sizeof(TSequenceSet *) * count);
-  /* Variable used to adjust the start timestamp passed to the
-   * tcontseq_time_split1 function in the loop */
-  TimestampTz lower = start;
+  /* Number of the bin passed to #tcontseq_time_split_iter in the loop */
+  int k = 0;
   int nfrags = 0, /* Number of accumulated fragments of the current time bin */
       nbucks = 0; /* Number of time bins already processed */
   for (int i = 0; i < ss->count; i++)
   {
-    TimestampTz upper = lower + tunits;
     const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
     /* Output the accumulated fragments of the current time bin (if any)
      * if the current sequence starts on the next time bin */
-    if (nfrags > 0 && DatumGetTimestampTz(seq->period.lower) >= upper)
+    if (nfrags > 0 && DatumGetTimestampTz(seq->period.lower) >= bounds[k + 1])
     {
       result[nbucks++] = tsequenceset_make(fragments, nfrags, NORMALIZE);
       for (int j = 0; j < nfrags; j++)
         pfree(fragments[j]);
       nfrags = 0;
-      lower += tunits;
+      k++;
     }
     /* Number of time bins of the current sequence */
-    int l = tcontseq_time_split_iter(seq, orig, lower, end, tunits, count,
-      sequences, &times[nbucks]);
+    int l = tcontseq_time_split_iter(seq, orig, bounds, k, count, sequences,
+      &nums[nbucks]);
     /* The sequence is the upper border, which the grid does not contain */
     if (l == 0)
       break;
@@ -3213,7 +3354,7 @@ tsequenceset_time_split(const TSequenceSet *ss, const Temporal *orig,
     /* Save the last fragment in case it is necessary to assemble with the
      * first one of the next sequence */
     fragments[nfrags++] = sequences[l - 1];
-    lower = times[nbucks];
+    k = nums[nbucks];
   }
   /* Process the accumulated fragments of the last time bin */
   if (nfrags > 0)
@@ -3223,7 +3364,7 @@ tsequenceset_time_split(const TSequenceSet *ss, const Temporal *orig,
       pfree(fragments[j]);
   }
   pfree(sequences); pfree(fragments);
-  *bins = times;
+  *bins = bin_numbers_to_starts(bounds, nums, nbucks);
   *newcount = nbucks;
   return result;
 }
@@ -3236,19 +3377,16 @@ tsequenceset_time_split(const TSequenceSet *ss, const Temporal *orig,
  * @param[in] temp Temporal value
  * @param[in] orig Value whose segments the bins cut, of which @p temp is a
  * restriction, or NULL for those of @p temp @nullable
- * @param[in] start,end Start and end timestamps of the bins
- * @param[in] tunits Size of the time bins in PostgreSQL time units
- * @param[in] torigin Time origin of the tiles
+ * @param[in] bounds Bounds of the bins, one more than the bins
  * @param[in] count Number of bins
  * @param[out] bins Start timestamp of the bins containing a fragment
  * @param[out] newcount Number of values in the output array
  */
 Temporal **
 temporal_time_split_intl(const Temporal *temp, const Temporal *orig,
-  TimestampTz start, TimestampTz end, int64 tunits, TimestampTz torigin,
-  int count, TimestampTz **bins, int *newcount)
+  const TimestampTz *bounds, int count, TimestampTz **bins, int *newcount)
 {
-  assert(temp); assert(bins); assert(newcount); assert(start < end);
+  assert(temp); assert(bounds); assert(bins); assert(newcount);
   assert(count > 0);
 
   /* Split the temporal value */
@@ -3257,16 +3395,16 @@ temporal_time_split_intl(const Temporal *temp, const Temporal *orig,
   {
     case TINSTANT:
       return (Temporal **) tinstant_time_split((const TInstant *) temp,
-        tunits, torigin, bins, newcount);
+        bounds, bins, newcount);
     case TSEQUENCE:
       return MEOS_FLAGS_DISCRETE_INTERP(temp->flags) ?
         (Temporal **) tdiscseq_time_split((const TSequence *) temp,
-          start, tunits, count, bins, newcount) :
+          bounds, count, bins, newcount) :
         (Temporal **) tcontseq_time_split((const TSequence *) temp, orig,
-          start, end, tunits, count, bins, newcount);
+          bounds, count, bins, newcount);
     default: /* TSEQUENCESET */
       return (Temporal **) tsequenceset_time_split((const TSequenceSet *) temp,
-        orig, start, end, tunits, count, bins, newcount);
+        orig, bounds, count, bins, newcount);
   }
 }
 
@@ -3275,17 +3413,20 @@ temporal_time_split_intl(const Temporal *temp, const Temporal *orig,
  * @brief Return the fragments of a temporal value split according to
  * time bins
  * @param[in] temp Temporal value
- * @param[in] duration Size of the time bins
- * @param[in] torigin Time origin of the bins
+ * @param[in] duration Size of the time bins, as in #timestamptz_get_bin
+ * @param[in] torigin Time origin of the bins; an infinite one is the default
+ * origin of the width
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] bins Array of bins
  * @param[out] count Number of values in the output array
  * @csqlfn #Temporal_time_split()
  */
 Temporal **
 temporal_time_split(const Temporal *temp, const Interval *duration,
-  TimestampTz torigin, bool border_inc, TimestampTz **bins, int *count)
+  TimestampTz torigin, bool border_inc, const text *zone, TimestampTz **bins,
+  int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
@@ -3294,17 +3435,19 @@ temporal_time_split(const Temporal *temp, const Interval *duration,
   VALIDATE_NOT_NULL(temp, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
   VALIDATE_NOT_NULL(bins, NULL);
-  if (! ensure_positive_duration(duration))
-    return NULL;
+  VALIDATE_NOT_NULL(zone, NULL);
 
   Span s;
   temporal_set_tstzspan(temp, &s);
-  Datum start_bin, end_bin;
-  int64 tunits = interval_units(duration);
-  int nbins = span_num_bins(&s, Int64GetDatum(tunits),
-    TimestampTzGetDatum(torigin), border_inc, &start_bin, &end_bin);
-  return temporal_time_split_intl(temp, NULL, DatumGetTimestampTz(start_bin),
-    DatumGetTimestampTz(end_bin), tunits, torigin, nbins, bins, count);
+  int ntiles = 1, nbins;
+  TimestampTz *bounds = tstzspan_bin_bounds(&s, duration, torigin, border_inc,
+    zone, &ntiles, &nbins);
+  if (! bounds)
+    return NULL;
+  Temporal **result = temporal_time_split_intl(temp, NULL, bounds, nbins, bins,
+    count);
+  pfree(bounds);
+  return result;
 }
 
 /*****************************************************************************
@@ -3801,6 +3944,7 @@ tnumber_value_split(const Temporal *temp, Datum vsize, Datum vorigin,
  * @param[in] torigin Time origin of the bins
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] value_bins Array of value bins @nullable
  * @param[out] time_bins Array of time bins
  * @param[out] count Number of values in the output array
@@ -3808,13 +3952,14 @@ tnumber_value_split(const Temporal *temp, Datum vsize, Datum vorigin,
 Temporal **
 tnumber_value_time_split(const Temporal *temp, Datum vsize,
   const Interval *duration, Datum vorigin, TimestampTz torigin,
-  bool border_inc, Datum **value_bins, TimestampTz **time_bins, int *count)
+  bool border_inc, const text *zone, Datum **value_bins,
+  TimestampTz **time_bins, int *count)
 {
   assert(temp); assert(count); assert(tnumber_type(temp->temptype));
   MeosType basetype = temptype_basetype(temp->temptype);
-  assert(positive_datum(vsize, basetype)); assert(positive_duration(duration));
+  assert(positive_datum(vsize, basetype)); assert(duration); assert(zone);
 
-  Datum start_bin, end_bin, start_time_bin, end_time_bin;
+  Datum start_bin, end_bin;
   /* Compute the value bounds */
   Span s;
   tnumber_set_span(temp, &s);
@@ -3822,16 +3967,11 @@ tnumber_value_time_split(const Temporal *temp, Datum vsize,
     &end_bin);
   /* Compute the time bounds */
   temporal_set_tstzspan(temp, &s);
-  int64 tunits = interval_units(duration);
-  int time_count = span_num_bins(&s, Int64GetDatum(tunits),
-    TimestampTzGetDatum(torigin), border_inc, &start_time_bin, &end_time_bin);
-  TimestampTz start_time = DatumGetTimestampTz(start_time_bin);
-  TimestampTz end_time = DatumGetTimestampTz(end_time_bin);
   /* Total number of tiles */
-  int ntiles = 1, dimcount;
-  if (! value_count || ! time_count ||
-      ! tile_count_mult(&ntiles, value_count, &dimcount) ||
-      ! tile_count_mult(&ntiles, time_count, &dimcount))
+  int ntiles = value_count, time_count;
+  TimestampTz *bounds = value_count ? tstzspan_bin_bounds(&s, duration,
+    torigin, border_inc, zone, &ntiles, &time_count) : NULL;
+  if (! bounds)
   {
     if (value_bins)
       *value_bins = NULL;
@@ -3862,8 +4002,8 @@ tnumber_value_time_split(const Temporal *temp, Datum vsize,
       /* The time bins cut the segments of the input, not those the value
        * bin already cut */
       Temporal **time_splits = temporal_time_split_intl(atspan,
-        MEOS_FLAGS_LINEAR_INTERP(temp->flags) ? temp : NULL, start_time,
-        end_time, tunits, torigin, time_count, &times, &num_time_splits);
+        MEOS_FLAGS_LINEAR_INTERP(temp->flags) ? temp : NULL, bounds,
+        time_count, &times, &num_time_splits);
       for (int i = 0; i < num_time_splits; i++)
       {
         v_bins[i + nfrags] = lower_value;
@@ -3877,6 +4017,7 @@ tnumber_value_time_split(const Temporal *temp, Datum vsize,
     }
     lower_value = upper_value;
   }
+  pfree(bounds);
   *count = nfrags;
   if (value_bins)
     *value_bins = v_bins;
@@ -4022,14 +4163,16 @@ tfloat_value_split(const Temporal *temp, double vsize, double vorigin,
  * @param[in] torigin Time origin of the bins
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] value_bins Array of value bins @nullable
  * @param[out] time_bins Array of time bins
  * @param[out] count Number of values in the output array
  * @csqlfn #Tnumber_value_time_split()
  */
 Temporal **
-tint_value_time_split(const Temporal *temp, int32 vsize, const Interval *duration,
-  int32 vorigin, TimestampTz torigin, bool border_inc, int32 **value_bins,
+tint_value_time_split(const Temporal *temp, int32 vsize,
+  const Interval *duration, int32 vorigin, TimestampTz torigin,
+  bool border_inc, const text *zone, int32 **value_bins,
   TimestampTz **time_bins, int *count)
 {
   /* The out parameter is defined even when a later check fails */
@@ -4037,14 +4180,14 @@ tint_value_time_split(const Temporal *temp, int32 vsize, const Interval *duratio
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_TINT(temp, NULL); VALIDATE_NOT_NULL(duration, NULL);
-  if (! ensure_positive(vsize) || ! ensure_positive_duration(duration))
+  VALIDATE_NOT_NULL(zone, NULL);
+  if (! ensure_positive(vsize) || ! ensure_bin_duration(duration))
     return NULL;
 
   Datum *datum_bins;
   Temporal **result = tnumber_value_time_split(temp, Int32GetDatum(vsize),
-    duration, Int32GetDatum(vorigin), torigin, border_inc, &datum_bins,
-    time_bins,
-    count);
+    duration, Int32GetDatum(vorigin), torigin, border_inc, zone,
+    &datum_bins, time_bins, count);
   if (! result)
   {
     pfree(datum_bins);
@@ -4076,6 +4219,7 @@ tint_value_time_split(const Temporal *temp, int32 vsize, const Interval *duratio
  * @param[in] torigin Time origin of the bins
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] value_bins Array of value bins @nullable
  * @param[out] time_bins Array of time bins
  * @param[out] count Number of values in the output array
@@ -4084,22 +4228,23 @@ tint_value_time_split(const Temporal *temp, int32 vsize, const Interval *duratio
 Temporal **
 tbigint_value_time_split(const Temporal *temp, int64 vsize,
   const Interval *duration, int64 vorigin, TimestampTz torigin,
-  bool border_inc, int64 **value_bins, TimestampTz **time_bins, int *count)
+  bool border_inc, const text *zone, int64 **value_bins,
+  TimestampTz **time_bins, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_TBIGINT(temp, NULL); VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_positive_datum(Int64GetDatum(vsize), T_INT8) ||
-      ! ensure_positive_duration(duration))
+      ! ensure_bin_duration(duration))
     return NULL;
 
   Datum *datum_bins;
   Temporal **result = tnumber_value_time_split(temp, Int64GetDatum(vsize),
-    duration, Int64GetDatum(vorigin), torigin, border_inc, &datum_bins,
-    time_bins,
-    count);
+    duration, Int64GetDatum(vorigin), torigin, border_inc, zone,
+    &datum_bins, time_bins, count);
   if (! result)
   {
     pfree(datum_bins);
@@ -4131,6 +4276,7 @@ tbigint_value_time_split(const Temporal *temp, int64 vsize,
  * @param[in] torigin Time origin of the bins
  * @param[in] border_inc True when the grid contains the upper border of the
  * extent
+ * @param[in] zone Time zone in which the months and days are counted
  * @param[out] value_bins Array of value bins @nullable
  * @param[out] time_bins Array of time bins
  * @param[out] count Number of values in the output array
@@ -4139,23 +4285,24 @@ tbigint_value_time_split(const Temporal *temp, int64 vsize,
 Temporal **
 tfloat_value_time_split(const Temporal *temp, double vsize,
   const Interval *duration, double vorigin, TimestampTz torigin,
-  bool border_inc, double **value_bins, TimestampTz **time_bins, int *count)
+  bool border_inc, const text *zone, double **value_bins,
+  TimestampTz **time_bins, int *count)
 {
   /* The out parameter is defined even when a later check fails */
   VALIDATE_NOT_NULL(count, NULL);
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_TFLOAT(temp, NULL); VALIDATE_NOT_NULL(duration, NULL);
+  VALIDATE_NOT_NULL(zone, NULL);
   if (! ensure_finite(vsize) || ! ensure_finite(vorigin) ||
       ! ensure_positive_datum(Float8GetDatum(vsize), T_FLOAT8) ||
-      ! ensure_positive_duration(duration))
+      ! ensure_bin_duration(duration))
     return NULL;
 
   Datum *datum_bins;
   Temporal **result = tnumber_value_time_split(temp, Float8GetDatum(vsize),
-    duration, Float8GetDatum(vorigin), torigin, border_inc, &datum_bins,
-    time_bins,
-    count);
+    duration, Float8GetDatum(vorigin), torigin, border_inc, zone,
+    &datum_bins, time_bins, count);
   if (! result)
   {
     pfree(datum_bins);

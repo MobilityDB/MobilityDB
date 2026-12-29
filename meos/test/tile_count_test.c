@@ -87,6 +87,7 @@ int main(void)
   /* Initialize MEOS and install the error handler that reports through
    * meos_errno instead of exiting */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
 
@@ -107,7 +108,7 @@ int main(void)
   r = tbigintbox_value_tiles(bigintbox, 1, 0, true, &count);
   check_refused("tbigintbox_value_tiles, 9e18 by 1", r, count);
   TBox *yearbox = tbox_in("TBOXINT XT([0, 10],[2001-01-01, 2002-01-01])");
-  r = tintbox_time_tiles(yearbox, usec, torig, true, &count);
+  r = tintbox_time_tiles(yearbox, usec, torig, true, utc, &count);
   check_refused("tintbox_time_tiles, a year by 1 microsecond", r, count);
 
   /* The last bin ending past the range of the type */
@@ -121,7 +122,7 @@ int main(void)
 
   /* The product of the dimensions past the largest integer */
   TBox *floatbox = tbox_in("TBOXFLOAT XT([0, 100000],[2001-01-01, 2001-01-31])");
-  r = tfloatbox_value_time_tiles(floatbox, 1.0, sec, 0.0, torig, true,
+  r = tfloatbox_value_time_tiles(floatbox, 1.0, sec, 0.0, torig, true, utc,
     &count);
   check_refused("tfloatbox_value_time_tiles, 1e5 by 30 days of seconds", r,
     count);
@@ -151,7 +152,7 @@ int main(void)
   Temporal *tfloat = tfloat_in(
     "[0@2001-01-01, 65535.5@2001-01-01 18:12:16.5]");
   double *value_bins;
-  r = tfloat_value_time_split(tfloat, 1.0, sec, 0.0, torig, true,
+  r = tfloat_value_time_split(tfloat, 1.0, sec, 0.0, torig, true, utc,
     &value_bins, &time_bins, &count);
   check_refused("tfloat_value_time_split, 65536 by 65537", r, count);
 
@@ -160,7 +161,7 @@ int main(void)
   r = tintbox_value_tiles(smallint, 7, 0, true, &count);
   check_count("tintbox_value_tiles, 0..100 by 7", r, count, 15);
   TBox *smallfloat = tbox_in("TBOXFLOAT XT([0, 10],[2001-01-01, 2001-01-05])");
-  r = tfloatbox_value_time_tiles(smallfloat, 1.0, day, 0.0, torig, false,
+  r = tfloatbox_value_time_tiles(smallfloat, 1.0, day, 0.0, torig, false, utc,
     &count);
   check_count("tfloatbox_value_time_tiles, 0..10 by 5 days", r, count, 40);
   STBox *smallbox = stbox_in("STBOX X((0,0),(10,10))");
@@ -175,6 +176,7 @@ int main(void)
   meos_free(bigintmax); meos_free(floatbox); meos_free(bigbox); meos_free(wrapbox); meos_free(box3d);
   meos_free(tpt); meos_free(tfloat); meos_free(smallint); meos_free(smallfloat); meos_free(smallbox);
   meos_free(smallpt); meos_free(day); meos_free(sec); meos_free(usec); meos_free(o2); meos_free(o3);
+  meos_free(utc);
   meos_finalize();
 
   printf("%d check(s) failed\n", failures);

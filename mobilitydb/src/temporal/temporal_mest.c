@@ -589,8 +589,10 @@ Tnumber_mest_tilesplit(PG_FUNCTION_ARGS)
   MeosType basetype = temptype_basetype(temp->temptype);
   TimestampTz torigin = duration ? pg_timestamptz_in(MEST_TORIGIN, -1) : 0;
   int count;
+  text *utc = cstring_to_text("UTC");
   TBox *boxes = tnumber_value_time_boxes(temp, double_datum(vsize, basetype),
-    duration, double_datum(0.0, basetype), torigin, true, &count);
+    duration, double_datum(0.0, basetype), torigin, true, utc, &count);
+  pfree(utc);
   *nkeys = count;
   PG_RETURN_POINTER(count > 0 ?
     mest_keys_whole(temp, boxes, sizeof(TBox), nkeys) : NULL);
@@ -618,8 +620,10 @@ Temporal_mest_binsplit(PG_FUNCTION_ARGS)
       duration) : MEST_DURATION_DEFAULT;
   Interval *duration = pg_interval_in(str, -1);
   int count;
+  text *utc = cstring_to_text("UTC");
   Span *bins = temporal_time_bins_intl(temp, duration,
-    pg_timestamptz_in(MEST_TORIGIN, -1), true, &count);
+    pg_timestamptz_in(MEST_TORIGIN, -1), true, utc, &count);
+  pfree(utc);
   /* Each key is a bin trimmed to the period of the value, so the keys lie in
    * the box of the value and a predicate holding on every key holds on the
    * value; a bin meeting the period at a bound it leaves out is no key */
