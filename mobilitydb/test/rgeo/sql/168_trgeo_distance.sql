@@ -430,3 +430,11 @@ SELECT tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(0 0),0)@2
 SELECT tDistance(trgeometry 'PolyhedralSurface Z(((0 0 0,2 0 0,2 2 0,0 0 0)),((0 0 0,2 2 0,0 0 2,0 0 0)));Pose(Point(1 1 5),1,0,0,0)@2001-01-01', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(0 0),0)@2001-01-01');
 
 -------------------------------------------------------------------------------
+-- The nearest approach at a timestamp where two sequences meet: the value is the
+-- one of the nearest sequence, also when that one excludes the timestamp
+SELECT asText(nearestApproachInstant(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', geometry 'Point(6.5 0)'));
+SELECT ST_Length(shortestLine(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', geometry 'Point(6.5 0)'));
+SELECT asText(nearestApproachInstant(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(50 0),0)@2001-01-01, Pose(Point(50 0),0)@2001-01-02, Pose(Point(50 0),0)@2001-01-03), [Pose(Point(6 0),0)@2001-01-03, Pose(Point(6 0),0)@2001-01-05]}'));
+SELECT ST_Length(shortestLine(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(50 0),0)@2001-01-01, Pose(Point(50 0),0)@2001-01-02, Pose(Point(50 0),0)@2001-01-03), [Pose(Point(6 0),0)@2001-01-03, Pose(Point(6 0),0)@2001-01-05]}'));
+
+-------------------------------------------------------------------------------
