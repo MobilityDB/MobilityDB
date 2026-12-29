@@ -2062,6 +2062,19 @@ SELECT scale(tstzspanset '{[2001-01-01,2001-01-02),(2001-01-03,2001-01-04),(2001
  {[Mon Jan 01 00:00:00 2001 PST, Mon Jan 01 00:12:00 2001 PST), (Mon Jan 01 00:24:00 2001 PST, Mon Jan 01 00:36:00 2001 PST), (Mon Jan 01 00:48:00 2001 PST, Mon Jan 01 01:00:00 2001 PST]}
 (1 row)
 
+-- The timestamps are rounded to the nearest microsecond and the spans that meet are joined
+SELECT scale(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}', '10 microseconds');
+                                                                      scale                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Mon Jan 01 00:00:00 2001 PST, Mon Jan 01 00:00:00.000003 2001 PST], [Mon Jan 01 00:00:00.000007 2001 PST, Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT scale(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-02 00:00:00.000001,2001-01-03]}', '1 second');
+                             scale                              
+----------------------------------------------------------------
+ {[Mon Jan 01 00:00:00 2001 PST, Mon Jan 01 00:00:01 2001 PST]}
+(1 row)
+
 SELECT shiftScale(tstzspanset '{[2001-01-01,2001-01-01]}', '5 min', '1 hour');
                            shiftscale                           
 ----------------------------------------------------------------

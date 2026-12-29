@@ -91,7 +91,8 @@ typedef struct
   Datum first, last;   /**< First and last values of the input */
   Datum first1, last1; /**< First and last values of the result */
   uint64 width, width1;    /**< Widths of the input and the result, for the
-                                integers, the big integers and the dates */
+                                integers, the big integers, the dates and the
+                                timestamps */
   double dwidth, dwidth1;  /**< Widths of the input and the result, for the
                                 floats */
 } ShiftScale;
@@ -153,8 +154,6 @@ extern Span *spanarr_normalize(Span *spans, int count, bool sort,
   int *newcount);
 pg_nodiscard extern bool span_bounds_shift_scale_time(const Interval *shift,
   const Interval *duration, TimestampTz *lower, TimestampTz *upper);
-pg_nodiscard extern bool timestamps_shift_scale(const Interval *shift,
-  const Interval *duration, TimestampTz *first, TimestampTz *last);
 extern void floatspan_floor_ceil_iter(Span *s, datum_func1 func);
 pg_nodiscard extern bool shift_scale_init(Datum first, Datum last,
   Datum shift, Datum width, MeosType basetype, bool hasshift, bool haswidth,
@@ -163,12 +162,13 @@ extern Datum datum_shift_scale(Datum value, const ShiftScale *state);
 extern void numspan_delta_scale_iter(Span *s, const ShiftScale *state);
 extern bool tstz_bounds_whole_us(TimestampTz lower, TimestampTz upper,
   bool lower_inc, bool upper_inc, TimestampTz *first, TimestampTz *last);
-extern void tstzspan_delta_scale_iter(Span *s, TimestampTz origin,
-  TimestampTz delta, double scale);
 pg_nodiscard extern bool numspan_shift_scale_iter(Span *s, Datum shift,
   Datum width, bool hasshift, bool haswidth, ShiftScale *state);
-pg_nodiscard extern bool tstzspan_shift_scale1(Span *s, const Interval *shift,
-  const Interval *duration, TimestampTz *delta, double *scale);
+pg_nodiscard extern bool tstz_shift_scale_init(TimestampTz first,
+  TimestampTz last, const Interval *shift, const Interval *duration,
+  ShiftScale *state);
+pg_nodiscard extern bool tstzspan_shift_scale_iter(Span *s,
+  const Interval *shift, const Interval *duration, ShiftScale *state);
 
 extern int mi_span_span(const Span *s1, const Span *s2, Span *result);
 extern int mi_span_value(const Span *s, Datum value, Span *result);

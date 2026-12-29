@@ -8224,6 +8224,23 @@ SELECT scaleTime(ttext '{[AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03],[CCC@2
  {["AAA"@Mon Jan 01 00:00:00 2001 PST, "BBB"@Mon Jan 01 06:00:00 2001 PST, "AAA"@Mon Jan 01 12:00:00 2001 PST], ["CCC"@Mon Jan 01 18:00:00 2001 PST, "CCC"@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
+-- The timestamps are rounded to the nearest microsecond
+SELECT scaleTime(tint '{1@2001-01-01, 2@2001-01-02, 3@2001-01-03, 4@2001-01-04}', '10 microseconds');
+                                                                      scaletime                                                                       
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ {1@Mon Jan 01 00:00:00 2001 PST, 2@Mon Jan 01 00:00:00.000003 2001 PST, 3@Mon Jan 01 00:00:00.000007 2001 PST, 4@Mon Jan 01 00:00:00.00001 2001 PST}
+(1 row)
+
+-- Two sequences that meet are joined
+SELECT scaleTime(tfloat '{[1@2001-01-01, 2@2001-01-02), [2@2001-01-02 00:00:00.000001, 3@2001-01-03]}', '1 second');
+                             scaletime                              
+--------------------------------------------------------------------
+ {[1@Mon Jan 01 00:00:00 2001 PST, 3@Mon Jan 01 00:00:01 2001 PST]}
+(1 row)
+
+/* Errors */
+SELECT scaleTime(tint '{1@2001-01-01, 2@2001-01-01 00:00:00.000001, 3@2001-01-03}', '1 second');
+ERROR:  Timestamps for temporal value must be increasing: Mon Jan 01 00:00:00 2001 PST, Mon Jan 01 00:00:00 2001 PST
 SELECT shiftScaleTime(tbool 't@2001-01-01', '1 day', '1 day');
          shiftscaletime         
 --------------------------------
