@@ -8,7 +8,9 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="box_types">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="box_types">
 	<title>Tipos de cuadro delimitador</title>
 	<para>A continuación presentamos las funciones y operadores para tipos cuadro delimitador. Estas funciones y operadores son polimórficos, es decir, sus argumentos pueden ser de varios tipos y el tipo del resultado puede depender del tipo de los argumentos. Para expresar esto, usamos la siguiente notación:</para>
 
@@ -46,7 +48,7 @@
 		</para>
 
 		<para>Un <varname>tbox</varname> se compone de dimensiónes de valor numérico y/o de tiempo. Para cada dimensión, se proporciona un rango, es decir, ya sea un <varname>intspan</varname> o un <varname>floatspan</varname> para la dimensión de valor y un <varname>tstzspan</varname> para la dimensión de tiempo. Ejemplos de entrada de valores <varname>tbox</varname> son los siguientes:
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 -- Both value and time dimensions
 SELECT tbox 'TBOXINT XT([1,3),[2001-01-01,2001-01-02])';
 SELECT tbox 'TBOXBIGINT XT([1,3),[2001-01-01,2001-01-02])';
@@ -61,7 +63,7 @@ SELECT tbox 'TBOX T((2001-01-01,2001-01-02))';
 		</para>
 
 		<para>Un <varname>stbox</varname> se compone de dimensiónes espacial y/o temporal, donde las coordenadas de la dimensión espacial pueden ser 2D o 3D. Para la dimensión de tiempo se da un <varname>tstzspan</varname>, y para la dimensión espacial se dan los valores mínimos y máximos de las coordenadas, donde estas últimas pueden ser cartesianas (planas) o geodésicas (esféricas). Se puede especificar el SRID de las coordenadas; si no es el caso, se asume un valor de 0 (desconocido) y 4326 (correspondiente a WGS84), respectivamente, para coordenadas planas y geodésicas. Los cuadros geodésicos siempre tienen una dimensión Z para tener en cuenta la curvatura de la esfera o esferoide subyacente. Ejemplos de entrada de valores <varname>stbox</varname> son los siguientes:
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 -- Only value dimension with X and Y coordinates
 SELECT stbox 'STBOX X((1.0,2.0),(1.0,2.0))';
 -- Only value dimension with X, Y, and Z coordinates
@@ -92,11 +94,11 @@ SELECT stbox 'SRID=4326;GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))';
 				<listitem xml:id="box_asText">
 					<indexterm significance="normal"><primary><varname>asText</varname></primary></indexterm>
 					<para>Devuelve la representación de texto conocido (WKT)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asText(box,maxdecimaldigits integer=15) → text
 </programlisting>
 					<para>El argumento <varname>maxdecimaldigits</varname> se puede utilizar para definir el número máximo de decimales para la salida de los valores de coma flotante (por defecto 15). Como para todo tipo espacial, el texto de un <varname>stbox</varname> no escribe su SRID, que escribe <varname>asEWKT</varname>.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asText(tbox 'TBOXFLOAT XT([1.123456789,2.123456789),[2001-01-01,2001-01-02))', 3);
 -- TBOXFLOAT XT([1.123, 2.123),[2001-01-01, 2001-01-02))
 SELECT asText(stbox 'STBOX Z((1.55,1.55,1.55),(2.55,2.55,2.55))', 0);
@@ -109,11 +111,11 @@ SELECT asText(stbox 'SRID=3812;STBOX X((1,1),(2,2))');
 				<listitem xml:id="stbox_asEWKT">
 					<indexterm significance="normal"><primary><varname>asEWKT</varname></primary></indexterm>
 					<para>Devuelve la representación de texto conocido extendido (EWKT) de un cuadro espaciotemporal</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asEWKT(stbox,maxdecimaldigits integer=15) → text
 </programlisting>
 					<para>El resultado es el texto que escribe <varname>asText</varname> precedido del SRID del cuadro, como todo tipo espacial escribe su SRID en su representación extendida.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(stbox 'SRID=3812;STBOX X((1,1),(2,2))');
 -- SRID=3812;STBOX X((1,1),(2,2))
 SELECT asEWKT(stbox 'SRID=4326;GEODSTBOX Z((1.55,1.55,1.55),(2.55,2.55,2.55))', 0);
@@ -125,12 +127,12 @@ SELECT asEWKT(stbox 'SRID=4326;GEODSTBOX Z((1.55,1.55,1.55),(2.55,2.55,2.55))', 
 					<indexterm significance="normal"><primary><varname>asBinary</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>asHexWKB</varname></primary></indexterm>
 					<para>Devuelve la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asBinary(box,endian text='') → bytea
 asHexWKB(box,endian text='') → text
 </programlisting>
 					<para>El resultado se codifica utilizando la codificación little-endian (NDR) o big-endian (XDR). Si no se especifica ninguna codificación, se utiliza la codificación de la máquina. Como para todo tipo espacial, la representación de una <varname>stbox</varname> no escribe su SRID, que escriben <varname>asEWKB</varname> y <varname>asHexEWKB</varname>.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(tbox 'TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02))');
 -- \x011b0003270001009c57d3c11c000000fc2ef1d51c00000d0001000000000000f03f0000000000000040
 SELECT asBinary(tbox 'TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02))', 'XDR');
@@ -150,12 +152,12 @@ SELECT asHexWKB(stbox 'STBOX X((1,1),(2,2))');
 					<indexterm significance="normal"><primary><varname>asEWKB</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>asHexEWKB</varname></primary></indexterm>
 					<para>Devuelve la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB) de una caja espaciotemporal</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asEWKB(stbox,endian text='') → bytea
 asHexEWKB(stbox,endian text='') → text
 </programlisting>
 					<para>El resultado es la representación que escriben <varname>asBinary</varname> y <varname>asHexWKB</varname> con el SRID de la caja, como todo tipo espacial escribe su SRID en su representación extendida.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asEWKB(stbox 'SRID=3812;STBOX X((1,1),(2,2))');
 -- \x01190041e40e0000000000000000f03f0000000000000040000000000000f03f0000000000000040
 SELECT asHexEWKB(stbox 'SRID=3812;STBOX X((1,1),(2,2))', 'XDR');
@@ -166,11 +168,11 @@ SELECT asHexEWKB(stbox 'SRID=3812;STBOX X((1,1),(2,2))', 'XDR');
 				<listitem xml:id="boxFromText">
 					<indexterm significance="normal"><primary><varname>boxFromText</varname></primary></indexterm>
 					<para>Entrada desde la representación de texto conocido (WKT)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 boxFromText(text) → box
 </programlisting>
 					<para>En la función anterior, <varname>box</varname> reemplaza cualquier tipo de cuadro delimitador, a saber, <varname>tbox</varname> o <varname>stbox</varname>. La función es la inversa de <varname>asText</varname>: lee el texto en el que se escribe un literal del tipo, tanto de una constante como de una columna <varname>text</varname>, incluido el SRID de un cuadro delimitador espaciotemporal.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tboxFromText('TBOXFLOAT XT([1,2],[2001-01-01,2001-01-02])');
 -- TBOXFLOAT XT([1, 2],[2001-01-01, 2001-01-02])
 SELECT stboxFromText('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])');
@@ -181,11 +183,11 @@ SELECT stboxFromText('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'
 				<listitem xml:id="stboxFromEWKT">
 					<indexterm significance="normal"><primary><varname>stboxFromEWKT</varname></primary></indexterm>
 					<para>Entrada de un cuadro espaciotemporal desde la representación de texto conocido extendido (EWKT)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 stboxFromEWKT(text) → stbox
 </programlisting>
 					<para>La función es la inversa de <varname>asEWKT</varname> y lee el SRID que indica el texto.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT stboxFromEWKT('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])');
 -- SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-02])
 </programlisting>
@@ -195,12 +197,12 @@ SELECT stboxFromEWKT('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'
 					<indexterm significance="normal"><primary><varname>boxFromBinary</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>boxFromHexWKB</varname></primary></indexterm>
 					<para>Entrada desde la representación binaria conocida (WKB) o desde la representación hexadecimal binaria conocida (HexWKB)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 boxFromBinary(bytea) → box
 boxFromHexWKB(text) → box
 </programlisting>
 					<para>En las funciones anteriores, <varname>box</varname> reemplaza cualquier tipo de cuadro delimitador, a saber, <varname>tbox</varname> o <varname>stbox</varname>.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tboxFromBinary(
   '\x011b0003270001009c57d3c11c000000fc2ef1d51c00000d0001000000000000f03f0000000000000040');
 -- TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02))
@@ -220,11 +222,11 @@ SELECT stboxFromHexWKB(
 					<indexterm significance="normal"><primary><varname>stboxFromEWKB</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>stboxFromHexEWKB</varname></primary></indexterm>
 					<para>Entrada de una caja espaciotemporal desde la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 stboxFromEWKB(bytea) → stbox
 stboxFromHexEWKB(text) → stbox
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT stboxFromEWKB(asEWKB(stbox 'SRID=3812;STBOX X((1,1),(2,2))'));
 -- SRID=3812;STBOX X((1,1),(2,2))
 SELECT stboxFromHexEWKB(
@@ -247,12 +249,12 @@ SELECT stboxFromHexEWKB(
 			<listitem xml:id="tbox">
 				<indexterm significance="normal"><primary><varname>tbox</varname></primary></indexterm>
 				<para>Constructor para <varname>tbox</varname></para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tbox({number,numspan}) → tbox
 tbox({timestamptz,tstzspan}) → tbox
 tbox({number,numspan},{timestamptz,tstzspan}) → tbox
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 -- Both value and time dimensions
 SELECT tbox(1.0, timestamptz '2001-01-01');
 SELECT tbox(floatspan '[1.0, 2.0)', tstzspan '[2001-01-01,2001-01-02)');
@@ -279,7 +281,7 @@ SELECT tbox(tstzspan '[2001-01-01,2001-01-02)');
 				<indexterm significance="normal"><primary><varname>geodstboxZT</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>stbox</varname></primary></indexterm>
 				<para>Constructor para <varname>stbox</varname></para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 stboxX(float,float,float,float,srid integer=0) → stbox
 stboxZ(float,float,float,float,float,float,srid integer=0) → stbox
 stboxT({timestamptz,tstzspan}) → stbox
@@ -292,7 +294,7 @@ geodstboxZT(float,float,float,float,float,float,{timestamptz,tstzspan},
 stbox(geo) → stbox
 stbox(geo,{timestamptz,tstzspan}) → stbox
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 -- Only value dimension with X and Y coordinates
 SELECT stboxX(1.0,2.0,1.0,2.0);
 -- Only value dimension with X, Y, and Z coordinates
@@ -328,13 +330,13 @@ SELECT stbox(geography 'Linestring(1 1 1,2 2 2)', tstzspan '[2001-01-03,2001-01-
 				<indexterm significance="normal"><primary><varname>floatspan</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tstzspan</varname></primary></indexterm>
 				<para>Convierte un <varname>tbox</varname> a otro tipo</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tbox::{intspan,floatspan,tstzspan}
 intspan(tbox) → tbox
 floatspan(tbox) → tbox
 tstzspan(tbox) → tbox
 </programlisting>
-          <programlisting language="sql" xml:space="preserve" format="linespecific">
+          <programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXINT XT([1,4),[2001-01-01,2001-01-02))'::intspan;
 -- [1,4)
 SELECT tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-02))'::floatspan;
@@ -348,11 +350,11 @@ SELECT tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-02))'::tstzspan;
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tbox</varname></primary></indexterm>
 				<para>Convierte otro tipo a un <varname>tbox</varname></para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {numbers,times,tnumber}::tbox
 tbox({numbers,times,tnumber}) → tbox
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT intset '{1,2}'::tbox;
 -- TBOXINT X([1, 3))
 SELECT intspan '[1,3)'::tbox;
@@ -372,7 +374,7 @@ SELECT tstzspanset '{(2001-01-01,2001-01-02),(2001-01-03,2001-01-04)}'::tbox;
 				<indexterm significance="normal"><primary><varname>geography</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tstzspan</varname></primary></indexterm>
 				<para>Convierte un <varname>stbox</varname> a otro tipo</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 stbox::{box2d,box3d,geo,tstzspan}
 box2d(stbox) &#8594; box2d
 box3d(stbox) &#8594; box3d
@@ -381,7 +383,7 @@ geography(stbox) &#8594; geography
 tstzspan(stbox) &#8594; tstzspan
 </programlisting>
 				<para>Las conversiones siguen la regla de <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT stbox 'STBOX XT(((1.0,2.0),(3.0,4.0)),[2001-01-01,2001-01-03])'::box2d;
 -- BOX(1 2,3 4)
 SELECT ST_AsEWKT(stbox 'SRID=4326;
@@ -405,11 +407,11 @@ SELECT stbox 'STBOX XT(((1.0,2.0),(3.0,4.0)),[2001-01-01,2001-01-03])'::tstzspan
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>stbox</varname></primary></indexterm>
 				<para>Convierte otro tipo a un <varname>stbox</varname></para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {box2d,box3d,geo,times,tgeo}::stbox
 stbox({box2d,box3d,geo,times,tgeo}) → stbox
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT geometry 'Linestring(1 1 1,2 2 2)'::box3d::stbox;
 -- STBOX Z((1,1,1),(2,2,2))
 SELECT geography 'Linestring(1 1,2 2)'::stbox;
@@ -418,14 +420,14 @@ SELECT tstzspanset '{(2001-01-01,2001-01-02),(2001-01-03,2001-01-04)}'::stbox;
 -- STBOX T((2001-01-01,2001-01-04))
 </programlisting>
 				<para>La caja de un punto temporal geodésico contiene los círculos máximos que recorre entre sus posiciones, que se elevan por encima de ellas o descienden por debajo: un viaje de <varname>Point(10 60)</varname> a <varname>Point(50 60)</varname> alcanza la latitud 61.518762, y uno cuyas posiciones distan más de media vuelta al globo en longitud cruza el antimeridiano y abarca todas las longitudes.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT stbox(tgeogpoint '[Point(10 60)@2001-01-01, Point(50 60)@2001-01-02]');
 -- SRID=4326;GEODSTBOX XT(((10,60),(50,61.518762)),[2001-01-01, 2001-01-02])
 SELECT stbox(tgeogpoint '[Point(-170 60)@2001-01-01, Point(170 60)@2001-01-02]');
 -- SRID=4326;GEODSTBOX XT(((-180,60),(180,60.378349)),[2001-01-01, 2001-01-02])
 </programlisting>
 				<para>La caja de un polígono geográfico que cubre un polo alcanza la latitud del polo y abarca todas las longitudes.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT stbox(geography 'Polygon((0 60,90 60,180 60,-90 60,0 60))');
 -- SRID=4326;GEODSTBOX X((-180,60),(180,90))
 </programlisting>
@@ -442,12 +444,12 @@ SELECT stbox(geography 'Polygon((0 60,90 60,180 60,-90 60,0 60))');
 				<indexterm significance="normal"><primary><varname>hasZ</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>hasT</varname></primary></indexterm>
 				<para>¿Tiene dimensión X/Z/T?</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 hasX(box) → boolean
 hasZ(stbox) → boolean
 hasT(box) → boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT hasX(tbox 'TBOX T([2001-01-01,2001-01-03))');
 -- false
 SELECT hasX(stbox 'STBOX X((1.0,2.0),(3.0,4.0))');
@@ -464,10 +466,10 @@ SELECT hasT(stbox 'STBOX X((1.0,2.0),(3.0,4.0))');
 			<listitem xml:id="stbox_isGeodetic">
 				<indexterm significance="normal"><primary><varname>isGeodetic</varname></primary></indexterm>
 				<para>¿Es geodética?</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 isGeodetic(stbox) → boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT isGeodetic(stbox 'GEODSTBOX Z((1.0,1.0,0.0),(3.0,3.0,1.0))');
 -- true
 SELECT isGeodetic(stbox 'STBOX XT(((1.0,2.0),(3.0,4.0)),[2001-01-01,2001-01-02])');
@@ -481,13 +483,13 @@ SELECT isGeodetic(stbox 'STBOX XT(((1.0,2.0),(3.0,4.0)),[2001-01-01,2001-01-02])
 				<indexterm significance="normal"><primary><varname>zMin</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tMin</varname></primary></indexterm>
 				<para>Devuelve el valor mínimo de X/Y/Z/T</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 xMin(box) → float
 yMin(stbox) → float
 zMin(stbox) → float
 tMin(box) → timestamptz
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT xMin(tbox 'TBOXFLOAT XT((1.0,3.0),[2001-01-01,2001-01-03))');
 -- 1
 SELECT yMin(stbox 'STBOX X((1.0,2.0),(3.0,4.0))');
@@ -506,13 +508,13 @@ SELECT tMin(stbox 'GEODSTBOX T([2001-01-01,2001-01-03))');
 				<indexterm significance="normal"><primary><varname>zMax</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tMax</varname></primary></indexterm>
 				<para>Devuelve el valor máximo de X/Y/Z/T</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 xMax(box) → float
 yMax(stbox) → float
 zMax(stbox) → float
 tMax(box) → timestamptz
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT xMax(tbox 'TBOXINT X([1,4))');
 -- 3
 SELECT yMax(stbox 'STBOX X((1.0,2.0),(3.0,4.0))');
@@ -529,11 +531,11 @@ SELECT tMax(stbox 'GEODSTBOX T([2001-01-01,2001-01-03))');
 				<indexterm significance="normal"><primary><varname>xMinInc</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tMinInc</varname></primary></indexterm>
 				<para>Es el mínimo valor X/T inclusivo?</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 xMinInc(tbox) → boolean
 tMinInc(box) → boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT xMinInc(tbox 'TBOXFLOAT XT((1.0,3.0),[2001-01-01,2001-01-03))');
 -- false
 SELECT tMinInc(stbox 'GEODSTBOX T([2001-01-01,2001-01-03))');
@@ -545,11 +547,11 @@ SELECT tMinInc(stbox 'GEODSTBOX T([2001-01-01,2001-01-03))');
 				<indexterm significance="normal"><primary><varname>xMaxInc</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tMaxInc</varname></primary></indexterm>
 				<para>Es el máximo valor X/T inclusivo?</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 xMaxInc(tbox) → boolean
 tMaxInc(box) → boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT xMaxInc(tbox 'TBOXFLOAT XT((1.0,3.0),[2001-01-01,2001-01-03))');
 -- false
 SELECT tMaxInc(stbox 'GEODSTBOX T([2001-01-01,2001-01-03))');
@@ -562,13 +564,13 @@ SELECT tMaxInc(stbox 'GEODSTBOX T([2001-01-01,2001-01-03))');
 				<indexterm significance="normal"><primary><varname>perimeter</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>volume</varname></primary></indexterm>
 				<para>Área, volumen, perímetro</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 area(stbox,spheroid boolean=true) → float
 volume(stbox) → float
 perimeter(stbox,spheroid boolean=true) → float
 </programlisting>
 				<para>Para cuadros geodésicos, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido. La función <varname>volume</varname> no acepta cuadros geodésicos.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT area(stbox 'STBOX XT(((1,1),(3,3)),[2001-01-01,2001-01-03))');
 -- 4
 SELECT volume(stbox 'STBOX ZT(((1,1,1),(3,3,3)),[2001-01-01,2001-01-03))');
@@ -593,12 +595,12 @@ SELECT perimeter(stbox 'GEODSTBOX XT(((1,1),(3,3)),[2001-01-01,2001-01-03))', fa
 				<indexterm significance="normal"><primary><varname>scaleValue</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>shiftScaleValue</varname></primary></indexterm>
 				<para>Desplaza y/o escalear el rango de valores de un cuadro delimitador con uno o dos valores</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 shiftValue(tbox,number) &#8594; tbox
 scaleValue(tbox,number) &#8594; tbox
 shiftScaleValue(tbox,number,number) &#8594; tbox
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT shiftValue(tbox 'TBOXFLOAT XT([1.5, 2.5],[2001-01-01,2001-01-02])', 1.0);
 -- TBOXFLOAT XT([2.5, 3.5],[2001-01-01, 2001-01-02])
 SELECT scaleValue(tbox 'TBOXFLOAT XT([1.5, 2.5],[2001-01-01,2001-01-02])', 2.0);
@@ -614,12 +616,12 @@ SELECT shiftScaleValue(tbox 'TBOXFLOAT XT([1.5, 2.5],[2001-01-01,2001-01-02])', 
 				<indexterm significance="normal"><primary><varname>scaleTime</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>shiftScaleTime</varname></primary></indexterm>
 				<para>Desplaza y/o escalar el período de un cuadro delimitador con uno o dos intervalos</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 shiftTime(box,interval) → box
 scaleTime(box,interval) → box
 shiftScaleTime(box,interval,interval) → box
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT shiftTime(tbox 'TBOXFLOAT XT([1.5, 2.5],[2001-01-01,2001-01-02])',
   interval '1 day');
 -- TBOXFLOAT XT([1.5, 2.5],[2001-01-02, 2001-01-03])
@@ -650,10 +652,10 @@ SELECT shiftScaleTime(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-02])
 			<listitem xml:id="box_getSpace">
 				<indexterm significance="normal"><primary><varname>getSpace</varname></primary></indexterm>
 				<para>Devuelve la dimensión espacial del cuadro delimitador, eliminando la dimensión temporal, si existe</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 getSpace(stbox) → stbox
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT getSpace(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-03])');
 -- STBOX Z((1,1,1),(2,2,2))
 </programlisting>
@@ -669,12 +671,12 @@ SELECT getSpace(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-03])');
 					<indexterm significance="normal"><primary><varname>expandSpace</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>expandTime</varname></primary></indexterm>
 					<para>Extiende la dimensión numérica, espacial o temporal del cuadro delimitador con un valor o un intervalo</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 expandValue(tbox,number) → tbox
 expandSpace(stbox,float) → stbox
 expandTime(box,interval) → box
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT expandValue(tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-03])', 1.0);
 -- TBOXFLOAT XT((0,3),[2001-01-01,2001-01-03])
 SELECT expandValue(tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-03])', -1.0);
@@ -683,13 +685,13 @@ SELECT expandValue(tbox 'TBOX T([2001-01-01,2001-01-03))', 1);
 -- The box must have value dimension
 </programlisting>
 					<para>La función devuelve NULL si el valor o intervalo dado como segundo argumento es negativo y el rango resultante de desplazar los límites con el argumento está vacío.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT expandSpace(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-03])', 1);
 -- STBOX ZT(((0,0,0),(3,3,3)),[2001-01-01,2001-01-03])
 SELECT expandSpace(stbox 'STBOX T([2001-01-01,2001-01-03))', 1);
 -- The box must have space dimension
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT expandTime(tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-03])', interval '1 day');
 -- TBOXFLOAT XT((1,2),[2000-12-31,2001-01-04])
 SELECT expandTime(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-03])',
@@ -703,10 +705,10 @@ SELECT expandTime(tbox 'TBOX XT((1,2),[2001-01-01,2001-01-03])', interval '-2 da
 				<listitem xml:id="box_round">
 					<indexterm significance="normal"><primary><varname>round</varname></primary></indexterm>
 					<para>Redondea el valor o las coordenadas del cuadro delimitador a un número de decimales</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 round(box,integer=0) → box
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT round(tbox 'TBOXFLOAT XT((1.12345,2.12345),[2001-01-01,2001-01-02])', 2);
 -- TBOXFLOAT XT((1.12,2.12),[2001-01-01, 2001-01-02])
 SELECT round(stbox 'STBOX XT(((1.12345, 1.12345),(2.12345, 2.12345)),
@@ -728,12 +730,12 @@ SELECT round(tstzspan '[2001-01-01, 2001-01-02]'::tbox);
 				<indexterm significance="normal"><primary><varname>SRID</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>setSRID</varname></primary></indexterm>
 				<para>Devuelve o especifica el identificador de referencia espacial</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 SRID(stbox) → integer
 setSRID(stbox,integer) → stbox
 </programlisting>
 <para>El SRID se establece como <link linkend="geo_srid"><varname>setSRID</varname></link> lo establece en una geometría: un SRID negativo se establece como el SRID desconocido 0 y un SRID más allá del rango reservado se pliega dentro de él. El SRID inválido se rechaza.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT SRID(stbox 'STBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)),[2001-01-01,2001-01-02])');
 -- 0
 SELECT SRID(stbox 'SRID=5676;STBOX XT(((1.0,2.0),(4.0,5.0)),[2001-01-01,2001-01-02])');
@@ -741,7 +743,7 @@ SELECT SRID(stbox 'SRID=5676;STBOX XT(((1.0,2.0),(4.0,5.0)),[2001-01-01,2001-01-
 SELECT SRID(stbox 'GEODSTBOX T([2001-01-01,2001-01-02))');
 -- ERROR:  The box must have space dimension
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT setSRID(stbox 'STBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)), [2001-01-01,2001-01-02])',
   5676);
 -- SRID=5676;STBOX ZT(((1,2,3),(4,5,6)),[2001-01-01,2001-01-02])
@@ -752,7 +754,7 @@ SELECT setSRID(stbox 'STBOX ZT(((1.0,2.0,3.0),(4.0,5.0,6.0)), [2001-01-01,2001-0
 				<indexterm significance="normal"><primary><varname>transform</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>transformPipeline</varname></primary></indexterm>
 				<para>Transforma a una referencia espacial diferente</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 transform(stbox,srid integer) → stbox
 transformPipeline(stbox,pipeline text,srid integer,is_forward boolean=true) → stbox
 </programlisting>
@@ -760,7 +762,7 @@ transformPipeline(stbox,pipeline text,srid integer,is_forward boolean=true) → 
 				<para>La función <varname>transformPipeline</varname> especifica la transformación con una canalización de transformación de coordenadas definida representada con el siguiente formato:</para>
 				<para><varname>urn:ogc:def:coordinateOperation:AUTHORITY::CODE</varname></para>
 				<para>El SRID del cuadro de entrada se ignora y el SRID del cuadro de salida se establecerá en cero a menos que se proporcione un valor a través del parámetro opcional <varname>srid</varname>. Como se indica en el último parámetro, la canalización se ejecuta de forma predeterminada en dirección hacia adelante; al establecer el parámetro en falso, la canalización se ejecuta en la dirección inversa.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT round(transform(stbox 'SRID=4326;STBOX XT(((2.340088, 49.400250),
   (6.575317, 51.553167)),[2001-01-01,2001-01-02])', 3812), 6);
 /* SRID=3812;STBOX XT(((502773.429981,511805.120402),(803028.908265,751590.742629)),
@@ -783,11 +785,11 @@ SELECT asEWKT(transformPipeline(transformPipeline(box, pipeline, 4326), pipeline
 			<listitem xml:id="stbox_quadSplit">
 				<indexterm significance="normal"><primary><varname>quadSplit</varname></primary></indexterm>
 				<para>Divide el cuadro delimitador en cuadrantes u octantes &SRF;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 quadSplit(stbox) → {stbox}
 </programlisting>
 				<para>Como lo indica el símbolo &SRF;, esta función es una <emphasis>función de retorno de conjuntos</emphasis> (también conocida como <emphasis>función de tabla</emphasis>) ya que normalmente devuelve más de un valor.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT quadSplit(stbox 'STBOX XT(((0,0),(4,4)),[2001-01-01,2001-01-05])');
 /* {"STBOX XT(((0,0),(2,2)),[2001-01-01, 2001-01-05])",
    "STBOX XT(((2,0),(4,2)),[2001-01-01, 2001-01-05])",
@@ -801,8 +803,8 @@ SELECT quadSplit(stbox 'STBOX Z((0,0,0),(4,4,4))');
 			</listitem>
 		</itemizedlist>
 		<para>Esta función se usa normalmente para cuadrículas de resolución múltiple, donde el espacio se divide en celdas de modo que las celdas tengan un número máximo de elementos. <xref linkend="berlinmod_grid" /> muestra un ejemplo del resultado de usar esta función usando trayectorias sintéticas en Bruselas.</para>
-		<figure xml:id="berlinmod_grid" float="start">
-			<title>Grilla multiresolución sobre datos de Bruselas obtenidos mediante el generador <ulink url="https://github.com/MobilityDB/MobilityDB-BerlinMOD">BerlinMOD</ulink>. Cada celda contiene como máximo 10.000 (izquierda) y 1.000 (derecha) instantes durante todo el período de simulación (cuatro días en este caso). A la izquierda, podemos ver la alta densidad de tráfico en el anillo alrededor de Bruselas, mientras que a la derecha podemos ver otros ejes principales de la ciudad.</title>
+		<figure xml:id="berlinmod_grid" floatstyle="[htbp]">
+			<title>Grilla multiresolución sobre datos de Bruselas obtenidos mediante el generador <link xl:href="https://github.com/MobilityDB/MobilityDB-BerlinMOD">BerlinMOD</link>. Cada celda contiene como máximo 10.000 (izquierda) y 1.000 (derecha) instantes durante todo el período de simulación (cuatro días en este caso). A la izquierda, podemos ver la alta densidad de tráfico en el anillo alrededor de Bruselas, mientras que a la derecha podemos ver otros ejes principales de la ciudad.</title>
 			<mediaobject>
 				<imageobject><imagedata scale='65' fileref='../images/berlinmod_grid10k.png' /></imageobject>
 			</mediaobject>
@@ -822,10 +824,10 @@ SELECT quadSplit(stbox 'STBOX Z((0,0,0),(4,4,4))');
 				<indexterm significance="normal"><primary><varname>+</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>*</varname></primary></indexterm>
 				<para>Unión e intersección de dos cuadros delimitadores</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 box {+, *} box → box
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXINT XT([1,3),[2001-01-01,2001-01-03])' + tbox 'TBOXINT XT([2,4),
   [2001-01-02,2001-01-04])';
 -- TBOXINT XT([1,4),[2001-01-01,2001-01-04])
@@ -838,7 +840,7 @@ SELECT tbox 'TBOXFLOAT XT((1,3),[2001-01-01,2001-01-02])' + tbox 'TBOXFLOAT XT((
   [2001-01-03,2001-01-04])';
 -- ERROR:  Result of box union would not be contiguous
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXINT XT([1,3),
   [2001-01-01,2001-01-03])' * tbox 'TBOX T([2001-01-02,2001-01-04))';
 -- TBOX T([2001-01-02,2001-01-03))
@@ -857,7 +859,7 @@ SELECT stbox 'STBOX ZT(((1,1,1),(3,3,3)),
 			<title>Operaciones topológicas</title>
 			<para>Hay cinco operadores topológicos: superposición (<varname>&amp;&amp;</varname>), contiene (<varname>@&gt;</varname>), es contenido (<varname>&lt;@</varname>), mismo (<varname>~=</varname>) y adyacente (<varname>-|-</varname>). Los operadores verifican la relación topológica entre los cuadros delimitadores teniendo en cuenta la dimensión de valor y/o de tiempo para todas las dimensiónes que estén presentes en ambos argumentos.</para>
 			<para>Un <varname>numspan</varname> o un <varname>tstzspan</varname> es operando de estos operadores frente a un <varname>tbox</varname>, y un <varname>tstzspan</varname> frente a un <varname>stbox</varname>, en cualquier orden: el operador responde sobre el cuadro del span, que tiene solo la dimensión de valor o solo la de tiempo. Un <varname>tstzspanset</varname> es operando de estos operadores frente a un <varname>tbox</varname> o un <varname>stbox</varname>, en cualquier orden, respondidos sobre el cuadro del span que lo delimita.</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT intspan '[1,5)' &amp;&amp; tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
 -- true
 SELECT tstzspan '[2001-01-01,2001-01-03]' @&gt; tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
@@ -872,10 +874,10 @@ SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-04,2001-01-05]}' &amp;&amp
 				<listitem xml:id="box_overlap">
 					<indexterm significance="normal"><primary><varname>&amp;&amp;</varname></primary></indexterm>
 					<para>¿Se superponen los cuadros delimitadores?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 box &amp;&amp; box → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXFLOAT XT((1,3),[2001-01-01,2001-01-03])' &amp;&amp;
   tbox 'TBOXFLOAT XT((2,4),[2001-01-02,2001-01-04])';
 -- true
@@ -888,10 +890,10 @@ SELECT stbox 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])' &amp;&amp;
 				<listitem xml:id="box_contains">
 					<indexterm significance="normal"><primary><varname>@&gt;</varname></primary></indexterm>
 					<para>¿Contiene el primer cuadro delimitador el segundo?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 box @&gt; box → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXFLOAT XT((1,4),[2001-01-01,2001-01-04])' @&gt;
   tbox 'TBOXFLOAT XT((2,3),[2001-01-01,2001-01-02])';
 -- true
@@ -904,10 +906,10 @@ SELECT stbox 'STBOX Z((1,1,1),(3,3,3))' @&gt;
 				<listitem xml:id="box_containedby">
 					<indexterm significance="normal"><primary><varname>&lt;@</varname></primary></indexterm>
 					<para>¿Está el primer cuadro delimitador contenido en el segundo?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 box &lt;@ box → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-02])' &lt;@ tbox 'TBOXFLOAT XT((1,2),
   [2001-01-01,2001-01-02])';
 -- true
@@ -920,11 +922,11 @@ SELECT stbox 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])' &lt;@
 				<listitem xml:id="box_same">
 					<indexterm significance="normal"><primary><varname>~=</varname></primary></indexterm>
 					<para>¿Son los cuadros delimitadores iguales en sus dimensiónes comunes?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 box ~= box → boolean
 </programlisting>
 					<para>El operador compara los cuadros delimitadores, no los valores, como <varname>~=</varname> de PostGIS compara los cuadros delimitadores de dos geometrías: dos valores con un mismo cuadro delimitador son el mismo sin ser iguales (<varname>=</varname>), y la igualdad de dos geometrías vértice por vértice es <link linkend="geo_orderingequals"><varname>orderingEquals</varname></link>. Las dimensiones comparadas son las que llevan ambos cuadros, como las compara <varname>~~=</varname> de PostGIS. Dos cuadros con Z se comparan también en Z, como lo hacen <varname>~~=</varname> y <varname>~==</varname> de PostGIS, mientras que <varname>~=</varname> de PostGIS lee solo los cuadros 2D. El cuadro delimitador de un valor temporal booleano, de texto o JSONB es un <varname>tstzspan</varname>, de su sola dimensión temporal, por lo que <varname>~=</varname> sobre dos de esos valores, o sobre uno y un <varname>tstzspan</varname>, compara sus rangos de tiempo; un <varname>numspan</varname> es el cuadro de la sola dimensión de valor frente a un <varname>tbox</varname> o un número temporal. Dos cuadros que son rangos son el mismo cuando son iguales, por lo que entre dos rangos el operador es <varname>=</varname>, como para los rangos de PostgreSQL, que no tienen <varname>~=</varname>. Un índice GiST o SP-GiST responde al operador, como responde a los de PostGIS.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXFLOAT XT((1,2),
   [2001-01-01,2001-01-02])' ~= tbox 'TBOXFLOAT T([2001-01-01,2001-01-02])';
 -- true
@@ -937,11 +939,11 @@ SELECT stbox 'STBOX XT(((1,1),(3,3)),
 				<listitem xml:id="box_adjacent">
 					<indexterm significance="normal"><primary><varname>-|-</varname></primary></indexterm>
 					<para>¿Son los cuadros delimitadores adyacentes?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 box -|- box → boolean
 </programlisting>
 					<para>Dos cuadros delimitadores son adyacentes si sus extensiones se encuentran en todas las dimensiones que los cuadros comparten y se tocan en un solo valor en al menos una de ellas. Una dimensión en la que los cuadros están separados los separa sea cual sea el comportamiento de las demás dimensiones.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXINT XT([1,2),[2001-01-01,2001-01-02])' -|- tbox 'TBOXINT XT([2,3),
   [2001-01-02,2001-01-03])';
 -- true
@@ -960,7 +962,7 @@ SELECT stbox 'STBOX XT(((1,1),(3,3)),
 			<title>Operaciones de posición</title>
 			<para>Los operadores de posición consideran la posición relativa de los cuadros delimitadores. Los operadores <varname>&lt;&lt;</varname>, <varname>&gt;&gt;</varname>, <varname>&amp;&lt;</varname> y <varname>&amp;&gt;</varname> consideran el valor X para el tipo <varname>tbox</varname> y las coordenadas X para el tipo <varname>stbox</varname>, los operadores <varname>&lt;&lt;|</varname>, <varname>|&gt;&gt;</varname>, <varname>&amp;&lt;|</varname> y <varname>|&amp;&gt;</varname> consideran las coordenadas Y para el tipo <varname>stbox</varname>, los operadores <varname>&lt;&lt;/</varname>, <varname>/&gt;&gt;</varname>, <varname>&amp;&lt;/</varname> y <varname>/&amp;&gt;</varname> consideran las coordenadas Z para el tipo <varname>stbox</varname> y los operadores <varname>&lt;&lt;#</varname>, <varname>#&gt;&gt;</varname>, <varname>#&amp;&lt;</varname> y <varname>#&amp;&gt;</varname> consideran la dimensión de tiempo para los tipos <varname>tbox</varname> y <varname>stbox</varname>. Los operadores generan un error si ambos cuadros delimitadores no tienen la dimensión requerida. Las coordenadas X de un <varname>stbox</varname> geodésico son longitudes, que dan la vuelta en el antimeridiano, de modo que ningún cuadro geodésico está a la izquierda ni a la derecha de otro: los operadores <varname>&lt;&lt;</varname>, <varname>&gt;&gt;</varname>, <varname>&amp;&lt;</varname> y <varname>&amp;&gt;</varname> generan un error sobre un cuadro geodésico, mientras que los de las coordenadas Y comparan sus latitudes.</para>
 			<para>Un <varname>numspan</varname> es operando de los operadores de la dimensión de valor frente a un <varname>tbox</varname>, y un <varname>tstzspan</varname> de los de la dimensión de tiempo frente a un <varname>tbox</varname> o un <varname>stbox</varname>, en cualquier orden, respondidos sobre el cuadro del span, y también un <varname>tstzspanset</varname>, respondidos sobre el cuadro del span que lo delimita.</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT intspan '[1,5)' &amp;&lt; tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
 -- true
 SELECT tstzspan '[2001-01-05,2001-01-06]' #&gt;&gt; tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])';
@@ -980,11 +982,11 @@ SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' &lt;&lt;# tstzspanset '{
 					<indexterm significance="normal"><primary><varname>&lt;&lt;/</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>&lt;&lt;#</varname></primary></indexterm>
 					<para>¿Son los valores X/Y/Z/T del primer cuadro delimitador estrictamente menores que los del segundo?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 tbox {&lt;&lt;, &lt;&lt;#} tbox → boolean
 stbox {&lt;&lt;, &lt;&lt;|, &lt;&lt;/, &lt;&lt;#} stbox → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-02])' &lt;&lt;
   tbox 'TBOXFLOAT XT((3,4),[2001-01-03,2001-01-04])';
 -- true
@@ -1007,11 +1009,11 @@ SELECT tbox 'TBOXFLOAT XT((1,2),
 					<indexterm significance="normal"><primary><varname>/&gt;&gt;</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>#&gt;&gt;</varname></primary></indexterm>
 					<para>¿Son los valores X/Y/Z/T del primer cuadro delimitador estrictamente mayores que los del segundo?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 tbox {&gt;&gt;, #&gt;&gt;} tbox → boolean
 stbox {&gt;&gt;, |&gt;&gt;, /&gt;&gt;, #&gt;&gt;} stbox → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXFLOAT XT((3,4),[2001-01-03,2001-01-04])' &gt;&gt;
   tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-02])';
 -- true
@@ -1031,11 +1033,11 @@ SELECT stbox 'STBOX XT(((3,3),(4,4)),[2001-01-03,2001-01-04])' #&gt;&gt;
 					<indexterm significance="normal"><primary><varname>&amp;&lt;/</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>&amp;&lt;#</varname></primary></indexterm>
 					<para>¿No son los valores X/Y/Z/T del primer cuadro delimitador mayores que los del segundo?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 tbox {&amp;&lt;, &amp;&lt;#} box → boolean
 stbox {&amp;&lt;, &amp;&lt;|, &amp;&lt;/, &amp;&lt;#} stbox → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXFLOAT XT((1,4),[2001-01-01,2001-01-04])' &amp;&lt;
   tbox 'TBOXFLOAT XT((3,4),[2001-01-03,2001-01-04])';
 -- true
@@ -1055,11 +1057,11 @@ SELECT tbox 'TBOXFLOAT XT((1,4),
 					<indexterm significance="normal"><primary><varname>/&amp;&gt;</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>#&amp;&gt;</varname></primary></indexterm>
 					<para>¿No son los valores X/Y/Z/T del primer cuadro delimitador menores que los del segundo?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 tbox {&amp;&gt;, #&amp;&gt;} tbox → boolean
 stbox {&amp;&gt;, |&amp;&gt;, /&amp;&gt;, #&amp;&gt;} stbox} → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-02])' &amp;&gt;
   tbox 'TBOXFLOAT XT((1,4),[2001-01-01,2001-01-04])';
 -- true
@@ -1091,12 +1093,12 @@ SELECT stbox 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])' #&amp;&gt;
 				<indexterm significance="normal"><primary><varname>&gt;=</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>cmp</varname></primary></indexterm>
 				<para>Comparaciones tradicionales</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 box {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} box → boolean
 cmp(box,box) → integer
 </programlisting>
 				<para>La función <varname>cmp</varname> devuelve -1, 0 o 1 según que el primer argumento sea, respectivamente, menor que, igual a o mayor que el segundo.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tbox 'TBOXINT XT([1,1],[2001-01-01,2001-01-04])' = tbox 'TBOXINT XT([2,2],
   [2001-01-03,2001-01-05])';
 -- false
@@ -1125,12 +1127,12 @@ SELECT cmp(tbox 'TBOXFLOAT XT([1,1],[2001-01-01,2001-01-04])',
 				<indexterm significance="normal"><primary><varname>hash</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>hashExtended</varname></primary></indexterm>
 				<para>Valores hash</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 hash(box) → integer
 hashExtended(box,seed bigint) → bigint
 </programlisting>
 				<para>La función <varname>hash</varname> devuelve un valor hash de 32 bits y la función <varname>hashExtended</varname> un valor hash de 64 bits calculado con la semilla dada. Los valores iguales tienen valores hash iguales, que es en lo que se basan los índices hash, las uniones hash y la agregación hash.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT hash(tbox 'TBOXINT XT([1,1],[2001-01-01,2001-01-04])') =
   hash(tbox 'TBOXINT XT([1,2),[2001-01-01,2001-01-04])');
 -- true
@@ -1149,10 +1151,10 @@ SELECT hashExtended(stbox 'STBOX X((1,1),(2,2))', 0) &lt;&gt;
 			<listitem xml:id="box_extent">
 				<indexterm significance="normal"><primary><varname>extent</varname></primary></indexterm>
 				<para>Extensión del cuadro delimitador</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 extent(box) → box
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 WITH boxes(b) AS (
   SELECT tbox 'TBOXFLOAT XT((1,3),[2001-01-01,2001-01-03])' UNION
   SELECT tbox 'TBOXFLOAT XT((5,7),[2001-01-05,2001-01-07])' UNION
@@ -1173,7 +1175,7 @@ SELECT extent(b) FROM boxes;
 	<sect1 xml:id="box_indexing">
 		<title>Indexación</title>
 		<para>Se pueden crear índices GiST y SP-GiST para columnas de tablas de los tipos <varname>tbox</varname> y <varname>stbox</varname>. El índice GiST implementa un árbol R, mientras que el índice SP-GiST implementa un árbol cuádruple n-dimensiónal. Un ejemplo de creación de un índice GiST en una columna <varname>Box</varname> de tipo <varname>stbox</varname> en una tabla <varname>Trips</varname> es el siguiente:
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 CREATE TABLE Trips(TripID integer PRIMARY KEY, Trip tgeompoint, Box stbox);
 CREATE INDEX Trips_Box_Idx ON Trips USING GIST(bbox);
 </programlisting>

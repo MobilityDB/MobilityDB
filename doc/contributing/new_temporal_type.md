@@ -73,7 +73,7 @@ You need:
 - A source-built PostgreSQL (the project's CI builds against PG 16 / 17 / 18 from source). The CMake recipe expects `-DPostgreSQL_ROOT=/usr/local/pgsql/<major> -DPOSTGRESQL_VERSION=<major>`.
 - PostGIS 3.6.x available against the same PG.
 - Any upstream C library your value type depends on (e.g. pgPointCloud's `libpc`, libh3, etc.).
-- `cmake`, `make`, a C99 compiler, `xmllint` (for the DocBook chapter at the end).
+- `cmake`, `make`, a C99 compiler, `xmllint`, and `jing` with the DocBook 5.0 schema (Debian and Ubuntu packages `jing` and `docbook5-xml`) for the DocBook chapter at the end.
 
 The configure / build / install loop:
 
@@ -100,7 +100,7 @@ The runbook sections build on each other and must be done in order. Each step ha
 | 5 | §3.7 (registry cache, if applicable) | `meos/examples/standalone_foo.c` populates the cache via `meos_foo_register()` and a query against it returns the right values without a PG backend. |
 | 6 | §3.8 (datagen) | `SELECT random_tfoo_inst(...) FROM generate_series(1, 100);` produces 100 plausible values. `tbl_tfoo` table populates without error. |
 | 7 | §3.9 (regression tests) | `MOBILITYDB_TESTS=tfoo ctest -R regress` runs the full suite; expected outputs check in cleanly. |
-| 8 | §3.10 (DocBook chapter) | `xmllint --noout --xinclude --noent doc/mobilitydb-manual.xml` is silent. The Doxygen build resolves all `@csqlfn` cross-links. |
+| 8 | §3.10 (DocBook chapter) | The two commands of §3.10, `xmllint` and `jing`, print nothing. The Doxygen build resolves all `@csqlfn` cross-links. |
 | 9 | Parity checklist (§4) + robustness pass (§5) + documentation pass (§6) | Every row in the parity table is checked. Each named hazard is classified and mitigated or documented. The DocBook chapter has a `<sect1 xml:id="foo_type_guidance">` covering durability, when-to-use, design restrictions, and the four-to-six named hazards specific to this type. |
 
 **Don't try to skip ahead.** The bbox dispatch (§3.4) needs the catalog wiring (§3.1) before it links; the temporal type (§3.5) needs the bbox (§3.4) before it constructs; the index (§3.6) needs the temporal type (§3.5) before it indexes anything. The order is load-bearing.
@@ -366,7 +366,13 @@ mobilitydb_add_tests(SETUP load_foo)
 ### 3.10 Documentation
 
 - One DocBook chapter per type family in `doc/temporal_foo.xml`. Add `&temporal_foo;` entity reference to `doc/mobilitydb-manual.xml`.
-- `xmllint --noout --xinclude --noent doc/mobilitydb-manual.xml` before pushing.
+- The root element of the chapter declares the namespaces itself, as a chapter is a file of its own: `<chapter xmlns="http://docbook.org/ns/docbook" xmlns:xl="http://www.w3.org/1999/xlink" xml:id="temporal_foo">`. Without the first one, the PDF loses the address of every link of the chapter.
+- The manual is DocBook 5.0, which has `<link xl:href="...">` where DocBook 4 has `<ulink url="...">`, and no `format` attribute on `<programlisting>`. Before pushing, validate it with its chapters read into it, in both languages; the check of the pull request does the same:
+
+  ```sh
+  xmllint --noent doc/mobilitydb-manual.xml > manual-expanded.xml
+  jing /usr/share/xml/docbook/schema/rng/5.0/docbook.rng manual-expanded.xml
+  ```
 - Gotchas:
   - Inside `<programlisting>`, escape `&&` as `&amp;&amp;`. SQL block comments aren't immune.
   - `<` / `>` in SQL operator examples need `&lt;` / `&gt;`.
@@ -415,7 +421,7 @@ A new temporal type is at *parity* when it exposes the same shape of surface as 
 | Set / span / spanset | `fooset` exists and supports the standard set ops (`@<`, `@>`, `&&`, `+`, `-`, `*`) | every type |
 | MEOS example program | `meos/examples/foo_*.c` exercising a realistic end-to-end workload | tgeo (`trgeo_distance.c`), tpose (synthetic-trajectory) |
 | Per-function MEOS unit suite | `meos/test/foo_test.c` mirroring `geo_test.c` / `temporal_test.c` shape; covers every public symbol | tgeo, trgeometry |
-| DocBook chapter | `doc/temporal_foo.xml` referenced from `doc/mobilitydb-manual.xml`; `xmllint` clean | every type |
+| DocBook chapter | `doc/temporal_foo.xml` referenced from `doc/mobilitydb-manual.xml`; `xmllint` and `jing` print nothing | every type |
 | DocBook *type-guidance* sect1 | `<sect1 xml:id="foo_type_guidance">` covering when-to-use, named hazards, durability, design-restriction rationale. (Existing types use `foo_production_guidance`; new types should use `foo_type_guidance`.) | pose, tcbuffer |
 
 **Notes on judgement calls**:

@@ -8,7 +8,8 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<appendix xml:id="migrating_1.4">
+<appendix xmlns="http://docbook.org/ns/docbook"
+  xml:id="migrating_1.4">
 	<title>Migrating from Version 1.3 to Version 1.4</title>
 	<para>
 		Version 1.4 renames, re-signs, or removes SQL functions and operators of version 1.3. Most changes give MobilityDB one SQL dialect across PostgreSQL, DuckDB, Apache Spark, and Apache Flink, which name every function identically; the others correct a function that answered wrongly or remove one whose question is asked exactly by another function. This appendix lists every name of version 1.3 concerned and what replaces it.
@@ -22,7 +23,7 @@
 		<para>
 			Version 1.4 therefore keeps, as deprecated aliases, the names of version 1.3 for the temporal, spatiotemporal, and network point types listed in <xref linkend="migrating_1.4_deprecated"/> and <xref linkend="migrating_1.4_signatures"/>. Each answers as its replacement, carries a comment naming it, visible for instance with the command <varname>\df+</varname> of <varname>psql</varname>, and is removed in version 1.5. A query or a view calling one of them works in version 1.4 and should be rewritten with its replacement before moving to version 1.5. The following queries list the deprecated functions of a database and the views calling them.
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 -- The deprecated functions and aggregates of the database
 SELECT oid::regprocedure, obj_description(oid, 'pg_proc')
 FROM pg_proc

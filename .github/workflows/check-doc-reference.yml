@@ -34,8 +34,8 @@ jobs:
 
       - uses: ./.github/actions/apt-resilient
 
-      - name: Install libxml2-utils
-        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+      - name: Install the DocBook schema and its validator
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils docbook5-xml jing
 
       - name: Fail if the appendix is not what the chapters project
         run: python3 tools/doc/gen_reference.py --check
@@ -53,3 +53,14 @@ jobs:
         run: |
           xmllint --noout --noent doc/mobilitydb-manual.xml
           xmllint --noout --noent doc/es/mobilitydb-manual.xml
+
+      # A chapter is a file of its own, so the manual is validated with its
+      # chapters read into it. jing reports every error, xmllint the first one.
+      - name: Both manuals are valid DocBook 5.0
+        run: |
+          status=0
+          for dir in doc doc/es; do
+            xmllint --noent "$dir/mobilitydb-manual.xml" > "$dir/manual-expanded.xml"
+            jing /usr/share/xml/docbook/schema/rng/5.0/docbook.rng "$dir/manual-expanded.xml" || status=1
+          done
+          exit $status
