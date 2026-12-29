@@ -12,9 +12,9 @@
 
 | | |
 |---|---|
-| Version | v2.2.0 |
+| Version | v2.3.0 |
 | Scope | The OGC API conformance classes MobilityAPI declares, what it answers and refuses under each, the points the standards leave open and the resolution it applies, and the routes it serves beyond them |
-| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for section 9 at commit [`37a5e83`](https://github.com/MobilityDB/MobilityAPI/tree/37a5e83): `sensorthings.go`, `sensorthings_gen.go` |
+| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for section 9 at commit [`d6fcf9d`](https://github.com/MobilityDB/MobilityAPI/tree/d6fcf9d): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_gen.go` |
 
 ## 1. Scope and intent
 
@@ -57,7 +57,7 @@ is also listed under `http://` (section 3.1).
 | OGC API – Environmental Data Retrieval 1.1 (OGC 19-086r6) | core, collections, queries, covjson | `http://www.opengis.net/spec/ogcapi-edr-1/1.1/conf/<class>` |
 | OGC SensorThings API 2.0 (OGC 23-019) | datamodel/core | `http://www.opengis.net/spec/sensorthings/2.0/conf-class/<class>` |
 
-The service serves 57 operations at commit `68b2b62`, beside the two of section 9.
+The service serves 57 operations at commit `68b2b62`, beside those of section 9.
 The API definition at `GET /api` marks each
 with the class it is a requirement of (`x-conformance-class`), 38 of them, or
 as an extension (`x-mobilityapi-extension`), 19 of them (section 10). The suite
@@ -317,6 +317,14 @@ HTTP binding (A.1), which ask for the query options.
 | `GET /v2.0/{EntitySet}` | the entities of a set |
 | `GET /v2.0/{EntitySet}('{id}')` | one entity; 404 when there is none |
 | `GET /v2.0/{EntitySet}('{id}')/{Relation}` | the entities a relation leads to; 204 when it leads to at most one and there is none |
+| `.../{Relation}('{id}')`, `.../{Relation}/{Relation}` | one of those entities by its key, and the entities a further relation leads to, to any depth |
+| `.../{Relation}/$ref` | the references of the entities a relation leads to |
+| `.../{attribute}`, `.../{attribute}/$value` | an attribute of an entity, and its raw value; 204 when it has none |
+| `GET /v2.0` | the service document: the entity sets, the requirements the service meets, and the links of a landing page of OGC API – Common |
+| `GET /v2.0/$metadata` | the data model in the JSON representation of the OData Common Schema Definition Language 4.01 |
+
+A path that leaves the relations of the entities it names is answered with 404.
+Each document names its context, the part of `$metadata` that describes it.
 
 | entity | what it is in the store |
 |---|---|
@@ -330,8 +338,9 @@ HTTP binding (A.1), which ask for the query options.
 | Feature, FeatureType | none: the store states no feature of interest, and the sets are empty |
 
 The entity types, their attributes and their relations are generated from the
-normative tables of the standard, and the suite holds every entity it reads to
-them. The CSDL of Annex C is informative and differs from the tables.
+normative tables of the standard, which `$metadata` states as well, and the
+suite holds every entity it reads to them. The CSDL of Annex C is informative and
+differs from the tables.
 
 - An instant is one at which the value is stated: a bound a sequence excludes
   is none, and two sequences meeting at an instant state one. A request at any
