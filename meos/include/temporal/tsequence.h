@@ -231,6 +231,9 @@ extern int tsegment_intersection_value(Datum start, Datum end, Datum value,
   MeosType temptype, TimestampTz lower, TimestampTz upper, TimestampTz *t1,
   TimestampTz *t2);
 extern bool tsegment_meet_decided(MeosType temptype);
+extern int tsegments_meet(const Datum values[4], const TimestampTz t[4],
+  MeosType temptype, TimestampTz lower, TimestampTz upper, int *slower,
+  int *supper, TimestampTz *at);
 extern int tsegment_intersection(Datum start1, Datum end1, Datum start2,
   Datum end2, MeosType temptype, TimestampTz lower, TimestampTz upper,
   TimestampTz *t1, TimestampTz *t2);
