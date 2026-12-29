@@ -429,10 +429,10 @@ A parameter name is part of the API, since a call may name it, and has one
 spelling in the SQL declarations and in the manual in both languages: the
 byte order of a WKB writer is `endian`, the number of decimal digits of a
 text writer `maxdecimaldigits`, the grid arguments `xsize`, `vsize`,
-`vorigin`, `duration`, `torigin`, the border of a grid `borderInc`, the earth
-model `spheroid` (section 8.4). A name is the clearest short one and carries
-no underscore. An enumeration argument is `text` (`interp text`,
-`null_handle text`).
+`vorigin`, `duration`, `torigin`, the time zone of a time grid `zone`, the
+border of a grid `borderInc`, the earth model `spheroid` (section 8.4). A name
+is the clearest short one and carries no underscore. An enumeration argument is
+`text` (`interp text`, `null_handle text`).
 
 ## 7. Cell-index names
 

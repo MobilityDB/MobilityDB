@@ -55,14 +55,14 @@ CREATE FUNCTION bins(floatspan, vsize float, vorigin float DEFAULT 0.0,
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION bins(datespan, duration interval,
-    torigin date DEFAULT '2000-01-03',
+    torigin date DEFAULT '-infinity',
     borderInc boolean DEFAULT TRUE)
   RETURNS datespan[]
   AS 'MODULE_PATHNAME', 'Span_bins'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION bins(tstzspan, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tstzspan[]
   AS 'MODULE_PATHNAME', 'Span_bins'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -86,14 +86,14 @@ CREATE FUNCTION bins(floatspanset, vsize float, vorigin float DEFAULT 0.0,
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION bins(datespanset, duration interval,
-    torigin date DEFAULT '2000-01-03',
+    torigin date DEFAULT '-infinity',
     borderInc boolean DEFAULT TRUE)
   RETURNS datespan[]
   AS 'MODULE_PATHNAME', 'Spanset_bins'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION bins(tstzspanset, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tstzspan[]
   AS 'MODULE_PATHNAME', 'Spanset_bins'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -113,11 +113,12 @@ CREATE FUNCTION getBin("value" float, vsize float, vorigin float DEFAULT 0.0)
   AS 'MODULE_PATHNAME', 'Value_bin'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
-CREATE FUNCTION getBin(date, duration interval, torigin date DEFAULT '2000-01-03')
+CREATE FUNCTION getBin(date, duration interval, torigin date DEFAULT '-infinity')
   RETURNS datespan
   AS 'MODULE_PATHNAME', 'Date_bin'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION getBin(timestamptz, duration interval, torigin timestamptz DEFAULT '2000-01-03')
+CREATE FUNCTION getBin(timestamptz, duration interval, torigin timestamptz DEFAULT '-infinity',
+    zone text DEFAULT 'UTC')
   RETURNS tstzspan
   AS 'MODULE_PATHNAME', 'Timestamptz_bin'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -125,32 +126,32 @@ CREATE FUNCTION getBin(timestamptz, duration interval, torigin timestamptz DEFAU
 /*****************************************************************************/
 
 CREATE FUNCTION timeBins(tbool, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tstzspan[]
   AS 'MODULE_PATHNAME', 'Temporal_time_bins'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeBins(tint, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tstzspan[]
   AS 'MODULE_PATHNAME', 'Temporal_time_bins'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeBins(tbigint, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tstzspan[]
   AS 'MODULE_PATHNAME', 'Temporal_time_bins'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeBins(tfloat, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tstzspan[]
   AS 'MODULE_PATHNAME', 'Temporal_time_bins'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeBins(ttext, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tstzspan[]
   AS 'MODULE_PATHNAME', 'Temporal_time_bins'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -197,27 +198,27 @@ CREATE FUNCTION valueTiles(tbox, vsize float, vorigin float DEFAULT 0.0,
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION timeTiles(tbox, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+  torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF index_tbox
   AS 'MODULE_PATHNAME', 'Tbox_time_tiles'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION valueTimeTiles(tbox, vsize bigint, duration interval,
-  vorigin bigint DEFAULT 0, torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+  vorigin bigint DEFAULT 0, torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF index_tbox
   AS 'MODULE_PATHNAME', 'Tbox_value_time_tiles'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION valueTimeTiles(tbox, vsize integer, duration interval,
-  vorigin integer DEFAULT 0, torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+  vorigin integer DEFAULT 0, torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF index_tbox
   AS 'MODULE_PATHNAME', 'Tbox_value_time_tiles'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION valueTimeTiles(tbox, vsize float, duration interval,
-  vorigin float DEFAULT 0.0, torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+  vorigin float DEFAULT 0.0, torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF index_tbox
   AS 'MODULE_PATHNAME', 'Tbox_value_time_tiles'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -230,14 +231,14 @@ CREATE FUNCTION getValueTile(v float, vsize float, vorigin float DEFAULT 0.0)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION getTBoxTimeTile(t timestamptz, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03')
+  torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS tbox
   AS 'MODULE_PATHNAME', 'Tbox_get_time_tile'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION getValueTimeTile(v float, t timestamptz, vsize float,
   duration interval, vorigin float DEFAULT 0.0,
-  torigin timestamptz DEFAULT '2000-01-03')
+  torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS tbox
   AS 'MODULE_PATHNAME', 'Tbox_get_value_time_tile'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -263,39 +264,39 @@ CREATE FUNCTION valueBoxes(tfloat, vsize float, vorigin float DEFAULT 0.0,
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION timeBoxes(tint, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tbox[]
   AS 'MODULE_PATHNAME', 'Tnumber_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeBoxes(tbigint, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tbox[]
   AS 'MODULE_PATHNAME', 'Tnumber_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeBoxes(tfloat, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tbox[]
   AS 'MODULE_PATHNAME', 'Tnumber_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION valueTimeBoxes(tint, vsize integer, duration interval,
-    vorigin integer DEFAULT 0, torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    vorigin integer DEFAULT 0, torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tbox[]
   AS 'MODULE_PATHNAME', 'Tnumber_value_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION valueTimeBoxes(tbigint, vsize bigint, duration interval,
-    vorigin bigint DEFAULT 0, torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    vorigin bigint DEFAULT 0, torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tbox[]
   AS 'MODULE_PATHNAME', 'Tnumber_value_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION valueTimeBoxes(tfloat, vsize float, duration interval,
-    vorigin float DEFAULT 0.0, torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    vorigin float DEFAULT 0.0, torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS tbox[]
   AS 'MODULE_PATHNAME', 'Tnumber_value_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -357,32 +358,32 @@ CREATE TYPE time_ttext AS (
 );
 
 CREATE FUNCTION timeSplit(tbool, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF time_tbool
   AS 'MODULE_PATHNAME', 'Temporal_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeSplit(tint, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF time_tint
   AS 'MODULE_PATHNAME', 'Temporal_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeSplit(tbigint, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF time_tbigint
   AS 'MODULE_PATHNAME', 'Temporal_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeSplit(tfloat, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF time_tfloat
   AS 'MODULE_PATHNAME', 'Temporal_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeSplit(ttext, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF time_ttext
   AS 'MODULE_PATHNAME', 'Temporal_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -406,20 +407,20 @@ CREATE TYPE number_time_tfloat AS (
 );
 
 CREATE FUNCTION valueTimeSplit(tint, vsize integer, duration interval,
-    vorigin integer DEFAULT 0, torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    vorigin integer DEFAULT 0, torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF number_time_tint
   AS 'MODULE_PATHNAME', 'Tnumber_value_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION valueTimeSplit(tbigint, vsize bigint, duration interval,
-    vorigin bigint DEFAULT 0, torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    vorigin bigint DEFAULT 0, torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF number_time_tbigint
   AS 'MODULE_PATHNAME', 'Tnumber_value_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION valueTimeSplit(tfloat, vsize float, duration interval,
-    vorigin float DEFAULT 0.0, torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    vorigin float DEFAULT 0.0, torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS SETOF number_time_tfloat
   AS 'MODULE_PATHNAME', 'Tnumber_value_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

@@ -85,9 +85,9 @@ SELECT getBin(f, 2.5, 1.5), COUNT(*) FROM tbl_float GROUP BY 1 ORDER BY 2 DESC, 
 SELECT getBin(t, interval '1 week'), COUNT(*) FROM tbl_timestamptz GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 3;
                             getbin                            | count 
 --------------------------------------------------------------+-------
- [Mon Jun 11 01:00:00 2001 PDT, Mon Jun 18 01:00:00 2001 PDT) |     6
- [Mon Sep 17 01:00:00 2001 PDT, Mon Sep 24 01:00:00 2001 PDT) |     6
- [Mon Jan 22 00:00:00 2001 PST, Mon Jan 29 00:00:00 2001 PST) |     5
+ [Sun Jun 10 17:00:00 2001 PDT, Sun Jun 17 17:00:00 2001 PDT) |     6
+ [Sun Sep 16 17:00:00 2001 PDT, Sun Sep 23 17:00:00 2001 PDT) |     6
+ [Sun Mar 25 16:00:00 2001 PST, Sun Apr 01 17:00:00 2001 PDT) |     5
 (3 rows)
 
 SELECT getBin(t, interval '1 week', timestamptz '2001-06-01'), COUNT(*) FROM tbl_timestamptz GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 3;
@@ -102,17 +102,17 @@ SELECT getBin(t, interval '1 week', timestamptz '2001-06-01'), COUNT(*) FROM tbl
 SELECT valueTimeTiles(b, 2.5, '1 week'), COUNT(*) FROM tbl_tboxfloat GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 3;
                                        valuetimetiles                                        | count 
 ---------------------------------------------------------------------------------------------+-------
- (1,"TBOXFLOAT XT([10, 12.5),[Mon Jan 08 00:00:00 2001 PST, Mon Jan 15 00:00:00 2001 PST))") |     2
- (1,"TBOXFLOAT XT([5, 7.5),[Mon May 28 01:00:00 2001 PDT, Mon Jun 04 01:00:00 2001 PDT))")   |     2
- (1,"TBOXFLOAT XT([35, 37.5),[Mon Nov 19 00:00:00 2001 PST, Mon Nov 26 00:00:00 2001 PST))") |     2
+ (1,"TBOXFLOAT XT([10, 12.5),[Sun Jan 07 16:00:00 2001 PST, Sun Jan 14 16:00:00 2001 PST))") |     2
+ (1,"TBOXFLOAT XT([5, 7.5),[Sun May 27 17:00:00 2001 PDT, Sun Jun 03 17:00:00 2001 PDT))")   |     2
+ (1,"TBOXFLOAT XT([7.5, 10),[Sun Dec 02 16:00:00 2001 PST, Sun Dec 09 16:00:00 2001 PST))")  |     2
 (3 rows)
 
 SELECT valueTimeTiles(b, 2.5, '1 week', 1.5), COUNT(*) FROM tbl_tboxfloat GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 3;
                                        valuetimetiles                                        | count 
 ---------------------------------------------------------------------------------------------+-------
- (1,"TBOXFLOAT XT([34, 36.5),[Mon Nov 19 00:00:00 2001 PST, Mon Nov 26 00:00:00 2001 PST))") |     2
- (1,"TBOXFLOAT XT([6.5, 9),[Mon Dec 03 00:00:00 2001 PST, Mon Dec 10 00:00:00 2001 PST))")   |     2
- (2,"TBOXFLOAT XT([36.5, 39),[Mon Nov 19 00:00:00 2001 PST, Mon Nov 26 00:00:00 2001 PST))") |     2
+ (1,"TBOXFLOAT XT([34, 36.5),[Sun Nov 25 16:00:00 2001 PST, Sun Dec 02 16:00:00 2001 PST))") |     2
+ (1,"TBOXFLOAT XT([6.5, 9),[Sun Dec 02 16:00:00 2001 PST, Sun Dec 09 16:00:00 2001 PST))")   |     2
+ (2,"TBOXFLOAT XT([36.5, 39),[Sun Nov 25 16:00:00 2001 PST, Sun Dec 02 16:00:00 2001 PST))") |     2
 (3 rows)
 
 SELECT valueTimeTiles(b, 2.5, '1 week', 1.5, '2001-06-01'), COUNT(*) FROM tbl_tboxfloat GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 3;
@@ -128,7 +128,7 @@ SELECT extent(getTboxTimeTile(t2.t, '1 week')) FROM
 (SELECT * FROM tbl_timestamptz WHERE t IS NOT NULL LIMIT 10) t2;
                                 extent                                
 ----------------------------------------------------------------------
- TBOX T([Mon Jan 22 00:00:00 2001 PST, Mon Dec 10 00:00:00 2001 PST))
+ TBOX T([Sun Jan 21 16:00:00 2001 PST, Sun Dec 09 16:00:00 2001 PST))
 (1 row)
 
 SELECT extent(getTboxTimeTile(t2.t, '1 week', '2001-01-15')) FROM
@@ -144,7 +144,7 @@ SELECT extent(getValueTimeTile(t1.f, t2.t, 2.5, '1 week')) FROM
 (SELECT * FROM tbl_timestamptz WHERE t IS NOT NULL LIMIT 10) t2;
                                        extent                                       
 ------------------------------------------------------------------------------------
- TBOXFLOAT XT([5, 85),[Mon Jan 22 00:00:00 2001 PST, Mon Dec 10 00:00:00 2001 PST))
+ TBOXFLOAT XT([5, 85),[Sun Jan 21 16:00:00 2001 PST, Sun Dec 09 16:00:00 2001 PST))
 (1 row)
 
 SELECT extent(getValueTimeTile(t1.f, t2.t, 2.5, '1 week', 3.5, '2001-01-15')) FROM
@@ -179,13 +179,13 @@ SELECT SUM(array_length(valueTimeBoxes(temp, 2, '1 week', 1, '2001-06-01'), 1)) 
 SELECT SUM(array_length(valueTimeBoxes(temp, 2.5, '1 week'), 1)) FROM tbl_tfloat;
  sum  
 ------
- 1604
+ 1572
 (1 row)
 
 SELECT SUM(array_length(valueTimeBoxes(temp, 2.5, '1 week', 1.5), 1)) FROM tbl_tfloat;
  sum  
 ------
- 1614
+ 1581
 (1 row)
 
 SELECT SUM(array_length(valueTimeBoxes(temp, 2.5, '1 week', 1.5, '2001-06-01'), 1)) FROM tbl_tfloat;
@@ -325,8 +325,8 @@ SELECT (sp).number, COUNT((sp).tnumber) FROM (SELECT valueTimeSplit(temp, 2, '2 
  number | count 
 --------+-------
      48 |    20
-     20 |    18
      64 |    18
+     44 |    17
 (3 rows)
 
 SELECT (sp).number, COUNT((sp).tnumber) FROM (SELECT valueTimeSplit(temp, 2, '2 days', 1, '2001-06-01') AS sp FROM tbl_tint) t GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 3;
@@ -340,9 +340,9 @@ SELECT (sp).number, COUNT((sp).tnumber) FROM (SELECT valueTimeSplit(temp, 2, '2 
 SELECT (sp).number, COUNT((sp).tnumber) FROM (SELECT valueTimeSplit(temp, 2.5, '2 days') AS sp FROM tbl_tfloat) t GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 3;
  number | count 
 --------+-------
-   67.5 |    52
-     55 |    50
-     65 |    50
+   67.5 |    53
+     55 |    51
+     65 |    51
 (3 rows)
 
 SELECT (sp).number, COUNT((sp).tnumber) FROM (SELECT valueTimeSplit(temp, 2.5, '2 days', 1.5, '2001-06-01') AS sp FROM tbl_tfloat) t GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 3;

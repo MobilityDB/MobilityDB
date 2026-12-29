@@ -49,6 +49,7 @@ int main(void)
   size_t size_out;
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
 
   /***************************************************************************
@@ -3886,13 +3887,13 @@ int main(void)
   printf("****************************************************************\n");
 
   /* Temporal *temporal_tprecision(const Temporal *temp, const Interval *duration, TimestampTz origin); */
-  tfloat_result = temporal_tprecision(tfloat1, interv1, tstz1);
+  tfloat_result = temporal_tprecision(tfloat1, interv1, tstz1, utc);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_tprecision(%s, %s, %s): %s\n", tfloat1_out, interv1_out, tstz1_out, char_result);
   meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_tsample(const Temporal *temp, const Interval *duration, TimestampTz origin, interpType interp); */
-  tfloat_result = temporal_tsample(tfloat1, interv1, tstz1, LINEAR);
+  tfloat_result = temporal_tsample(tfloat1, interv1, tstz1, LINEAR, utc);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_tsample(%s, %s, %s, LINEAR): %s\n", tfloat1_out, interv1_out, tstz1_out, char_result);
   meos_free(tfloat_result); meos_free(char_result);
@@ -3945,7 +3946,7 @@ int main(void)
 
   /* Span *temporal_time_bins(const Temporal *temp, const Interval *duration,
     TimestampTz origin, true, int *count); */
-  tstzspanarray_result = temporal_time_bins(tfloat1, interv3, tstz1, true,
+  tstzspanarray_result = temporal_time_bins(tfloat1, interv3, tstz1, true, utc,
     &count);
   printf("temporal_time_bins(%s, %s, %s, true, %d): {", tfloat1_out,
     interv3_out, tstz1_out, count);
@@ -3964,7 +3965,7 @@ int main(void)
   /* Temporal **temporal_time_split(const Temporal *temp,
     const Interval *duration, TimestampTz torigin, true,
     TimestampTz **time_bins, int *count); */
-  tfloatarray_result = temporal_time_split(tfloat1, interv3, tstz1, true,
+  tfloatarray_result = temporal_time_split(tfloat1, interv3, tstz1, true, utc,
     &tstzarray_result, &count);
   printf("temporal_time_split(%s, %s, %s, true, &tstzarray_result, %d): {",
     tfloat1_out, interv3_out, tstz1_out, count);
@@ -3986,7 +3987,8 @@ int main(void)
 
   /* TBox *tbigint_time_boxes(const Temporal *temp, const Interval *duration,
     TimestampTz torigin, true, int *count); */
-  tboxarray_result = tbigint_time_boxes(tbigint1, interv3, tstz1, true, &count);
+  tboxarray_result = tbigint_time_boxes(tbigint1, interv3, tstz1, true, utc,
+    &count);
   printf("tbigint_time_boxes(%s, %s, %s, true, %d): {", tbigint1_out,
     interv3_out, tstz1_out, count);
   for (int i = 0; i < count; i++)
@@ -4060,7 +4062,7 @@ int main(void)
     const Interval *duration, int64 vorigin, TimestampTz torigin, true,
     int *count); */
   tboxarray_result = tbigint_value_time_boxes(tbigint1, int64_in1, interv3,
-    int64_in2, tstz1, true, &count);
+    int64_in2, tstz1, true, utc, &count);
   printf("tbigint_value_time_boxes(%s, %lld, %s, %lld, %s, true, %d): {",
     tbigint1_out, (long long) int64_in1, interv3_out, (long long) int64_in2,
     tstz1_out, count);
@@ -4080,7 +4082,8 @@ int main(void)
     const Interval *duration, int64 vorigin, TimestampTz torigin, true,
     int64 **value_bins, TimestampTz **time_bins, int *count); */
   tbigintarray_result = tbigint_value_time_split(tbigint1, int64_in1, interv3,
-    int64_in2, tstz1, true, &int64array_result, &tstzarray_result, &count);
+    int64_in2, tstz1, true, utc,
+    &int64array_result, &tstzarray_result, &count);
   printf("tbigint_value_time_split(%s, %lld, %s, %lld, %s, true, &int64array_result, &tstzarray_result, %d): {", tbigint1_out, (long long) int64_in1, interv3_out, (long long) int64_in2, tstz1_out, count);
   for (int i = 0; i < count; i++)
   {
@@ -4102,6 +4105,7 @@ int main(void)
   /* TBox *tbigintbox_time_tiles(const TBox *box, const Interval *duration,
     TimestampTz torigin, true, int *count); */
   tboxarray_result = tbigintbox_time_tiles(tbigintbox1, interv3, tstz1, true,
+    utc,
     &count);
   printf("tbigintbox_time_tiles(%s, %s, %s, true, %d): {", tbigintbox1_out,
     interv3_out, tstz1_out, count);
@@ -4139,7 +4143,7 @@ int main(void)
     const Interval *duration, int64 vorigin, TimestampTz torigin, true,
     int *count); */
   tboxarray_result = tbigintbox_value_time_tiles(tbigintbox1, int64_in1,
-    interv3, int64_in2, tstz1, true, &count);
+    interv3, int64_in2, tstz1, true, utc, &count);
   printf("tbigintbox_value_time_tiles(%s, %lld, %s, %lld, %s, true, %d): {",
     tbigintbox1_out, (long long) int64_in1, interv3_out, (long long) int64_in2,
     tstz1_out, count);
@@ -4157,7 +4161,8 @@ int main(void)
 
   /* TBox *tfloat_time_boxes(const Temporal *temp, const Interval *duration,
     TimestampTz torigin, true, int *count); */
-  tboxarray_result = tfloat_time_boxes(tfloat1, interv3, tstz1, true, &count);
+  tboxarray_result = tfloat_time_boxes(tfloat1, interv3, tstz1, true, utc,
+    &count);
   printf("tfloat_time_boxes(%s, %s, %s, true, %d): {", tfloat1_out,
     interv3_out, tstz1_out, count);
   for (int i = 0; i < count; i++)
@@ -4232,7 +4237,7 @@ int main(void)
     const Interval *duration, double vorigin, TimestampTz torigin, true,
     int *count); */
   tboxarray_result = tfloat_value_time_boxes(tfloat1, float8_in1, interv3,
-    float8_in2, tstz1, true, &count);
+    float8_in2, tstz1, true, utc, &count);
   printf("tfloat_value_time_boxes(%s, %lf, %s, %lf, %s, true, %d): {",
     tfloat1_out, float8_in1, interv3_out, float8_in2, tstz1_out, count);
   for (int i = 0; i < count; i++)
@@ -4251,7 +4256,8 @@ int main(void)
     const Interval *duration, double vorigin, TimestampTz torigin, true,
     double **value_bins, TimestampTz **time_bins, int *count); */
   tfloatarray_result = tfloat_value_time_split(tfloat1, float8_in1, interv3,
-    float8_in2, tstz1, true, &float8array_result, &tstzarray_result, &count);
+    float8_in2, tstz1, true, utc,
+    &float8array_result, &tstzarray_result, &count);
   printf("tfloat_value_time_split(%s, %lf, %s, %lf, %s, true, &float8array_result, %d): {", tfloat1_out, float8_in1, interv3_out, float8_in2, tstz1_out, count);
   for (int i = 0; i < count; i++)
   {
@@ -4274,7 +4280,8 @@ int main(void)
 
   /* TBox *tfloatbox_time_tiles(const TBox *box, const Interval *duration,
     TimestampTz torigin, true, int *count); */
-  tboxarray_result = tfloatbox_time_tiles(tbox1, interv3, tstz1, true, &count);
+  tboxarray_result = tfloatbox_time_tiles(tbox1, interv3, tstz1, true, utc,
+    &count);
   printf("tfloatbox_time_tiles(%s, %s, %s, true, %d): {", tbox1_out,
     interv3_out, tstz1_out, count);
   for (int i = 0; i < count; i++)
@@ -4311,7 +4318,7 @@ int main(void)
     const Interval *duration, double vorigin, TimestampTz torigin, true,
     int *count); */
   tboxarray_result = tfloatbox_value_time_tiles(tbox1, float8_in1, interv3,
-    float8_in2, tstz1, true, &count);
+    float8_in2, tstz1, true, utc, &count);
   printf("tfloatbox_value_time_tiles(%s, %lf, %s, %lf, %s, true, %d): {",
     tbox1_out, float8_in1, interv3_out, float8_in2, tstz1_out, count);
   for (int i = 0; i < count; i++)
@@ -4328,7 +4335,7 @@ int main(void)
 
   /* TBox *tint_time_boxes(const Temporal *temp, const Interval *duration,
     TimestampTz torigin, true, int *count); */
-  tboxarray_result = tint_time_boxes(tint1, interv3, tstz1, true, &count);
+  tboxarray_result = tint_time_boxes(tint1, interv3, tstz1, true, utc, &count);
   printf("tint_time_boxes(%s, %s, %s, true, %d): {", tint1_out, interv3_out,
     tstz1_out, count);
   for (int i = 0; i < count; i++)
@@ -4404,7 +4411,7 @@ int main(void)
     const Interval *duration, int vorigin, TimestampTz torigin, true,
     int *count); */
   tboxarray_result = tint_value_time_boxes(tint1, int32_in1, interv3,
-    int32_in2, tstz1, true, &count);
+    int32_in2, tstz1, true, utc, &count);
   printf("tint_value_time_boxes(%s, %d, %s, %d, %s, true, %d): {", tfloat1_out,
     int32_in1, interv3_out, int32_in2, tstz1_out, count);
   for (int i = 0; i < count; i++)
@@ -4423,7 +4430,8 @@ int main(void)
     const Interval *duration, int vorigin, TimestampTz torigin, true,
     int **value_bins, TimestampTz **time_bins, int *count); */
   tintarray_result = tint_value_time_split(tint1, int32_in1, interv3,
-    int32_in2, tstz1, true, &int32array_result, &tstzarray_result, &count);
+    int32_in2, tstz1, true, utc,
+    &int32array_result, &tstzarray_result, &count);
   printf("tint_value_time_split(%s, %d, %s, %d, &ispanarray_result, true, &tstzspanarray_result, %d): {", tint1_out, int32_in1, interv3_out, int32_in2, count);
   for (int i = 0; i < count; i++)
   {
@@ -4444,7 +4452,8 @@ int main(void)
 
   /* TBox *tintbox_time_tiles(const TBox *box, const Interval *duration,
     TimestampTz torigin, true, int *count); */
-  tboxarray_result = tintbox_time_tiles(tintbox1, interv3, tstz1, true, &count);
+  tboxarray_result = tintbox_time_tiles(tintbox1, interv3, tstz1, true, utc,
+    &count);
   printf("tintbox_time_tiles(%s, %s, %s, true, %d): {", tintbox1_out,
     interv3_out, tstz1_out, count);
   for (int i = 0; i < count; i++)
@@ -4481,7 +4490,7 @@ int main(void)
     const Interval *duration, int xorigin, TimestampTz torigin, true,
     int *count); */
   tboxarray_result = tintbox_value_time_tiles(tintbox1, int32_in1, interv3,
-    int32_in2, tstz1, true, &count);
+    int32_in2, tstz1, true, utc, &count);
   printf("tintbox_value_time_tiles(%s, %d, %s, %d, %s, true, %d): {",
     tintbox1_out, int32_in1, interv3_out, int32_in2, tstz1_out, count);
   for (int i = 0; i < count; i++)
@@ -4536,6 +4545,7 @@ int main(void)
   meos_free(ttext2); meos_free(ttext2_out);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   return 0;

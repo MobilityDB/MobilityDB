@@ -447,3 +447,14 @@ SELECT tcbuffer '[Cbuffer(Point(-1.3878675541523647e-163 3.273390607896142e+150)
   tcbuffer '[Cbuffer(Point(-1 0.2),0.1)@2001-01-01, Cbuffer(Point(1 0.2),0.05)@2001-01-02]' |=| geometry 'Point(0 0)' > 0;
 
 -------------------------------------------------------------------------------
+-- The nearest approach at the bound a sequence excludes and the next one includes
+SELECT tcbuffer '{[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(0 0),1)@2001-01-03), [Cbuffer(Point(10 0),1)@2001-01-03, Cbuffer(Point(10 0),1)@2001-01-05]}' |=| tcbuffer '{[Cbuffer(Point(10 0),1)@2001-01-01, Cbuffer(Point(10 0),1)@2001-01-03], [Cbuffer(Point(100 0),1)@2001-01-04, Cbuffer(Point(100 0),1)@2001-01-05]}';
+
+-------------------------------------------------------------------------------
+-- The nearest approach at a timestamp where two sequences meet: the value is the
+-- one of the nearest sequence, also when that one excludes the timestamp
+SELECT asText(nearestApproachInstant(tcbuffer '{[Cbuffer(Point(20 0),0.5)@2001-01-01, Cbuffer(Point(20 0),0.5)@2001-01-03], (Cbuffer(Point(5 0),0.5)@2001-01-03, Cbuffer(Point(0 0),0.5)@2001-01-05]}', geometry 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tcbuffer '{[Cbuffer(Point(20 0),0.5)@2001-01-01, Cbuffer(Point(20 0),0.5)@2001-01-03], (Cbuffer(Point(5 0),0.5)@2001-01-03, Cbuffer(Point(0 0),0.5)@2001-01-05]}', tcbuffer '{[Cbuffer(Point(50 0),0.5)@2001-01-01, Cbuffer(Point(50 0),0.5)@2001-01-02, Cbuffer(Point(50 0),0.5)@2001-01-03), [Cbuffer(Point(6 0),0.5)@2001-01-03, Cbuffer(Point(6 0),0.5)@2001-01-05]}'));
+SELECT ST_AsText(shortestLine(tcbuffer '{[Cbuffer(Point(20 0),0.5)@2001-01-01, Cbuffer(Point(20 0),0.5)@2001-01-03], (Cbuffer(Point(5 0),0.5)@2001-01-03, Cbuffer(Point(0 0),0.5)@2001-01-05]}', tcbuffer '{[Cbuffer(Point(50 0),0.5)@2001-01-01, Cbuffer(Point(50 0),0.5)@2001-01-02, Cbuffer(Point(50 0),0.5)@2001-01-03), [Cbuffer(Point(6 0),0.5)@2001-01-03, Cbuffer(Point(6 0),0.5)@2001-01-05]}'));
+
+-------------------------------------------------------------------------------

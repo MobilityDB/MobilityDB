@@ -39,6 +39,7 @@ SELECT getBin(date '2001-01-01', '1 week');
 SELECT getBin(date '2001-01-01', '1 week', '2001-01-01');
 SELECT getBin(timestamptz '2001-01-01', '1 week');
 SELECT getBin(timestamptz '2001-01-01', '1 week', '2001-01-01');
+SELECT getBin('2020-01-01', '1 month', timestamptz '2001-06-01');
 SELECT getBin('infinity'::timestamptz, '1 day');
 SELECT getBin('-infinity'::timestamptz, '1 day');
 /* Errors */
@@ -46,7 +47,7 @@ SELECT getBin(3, -2);
 SELECT getBin(3.5, -2.5);
 SELECT getBin(-2147483647, 3, 2);
 SELECT getBin(2147483646, 3, -2);
-SELECT getBin('2020-01-01', '1 month', timestamptz '2001-06-01');
+SELECT getBin('2020-01-01', '1 month 2 days', timestamptz '2001-06-01');
 
 -------------------------------------------------------------------------------
 
@@ -367,5 +368,57 @@ FROM valueSplit(tfloat '[1@2001-01-01, 2@2001-01-02]', 0.3);
 -------------------------------------------------------------------------------
 -- A tile whose upper bound exceeds the largest double raises an error
 SELECT getValueTile(1.7976931348623157e308, 1.7976931348623157e308, 1.7976931348623157e308);
+
+-------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- Widths of months and of days on the calendar of a time zone. The answers are
+-- read as UTC, so that they do not depend on the time zone of the session
+SET timezone = 'UTC';
+-- The zone decides the month, and the bins of years start in January
+SELECT getBin(timestamptz '2026-06-30 22:30:00', '1 month');
+SELECT getBin(timestamptz '2026-06-30 22:30:00', '1 month', zone := 'Europe/Brussels');
+SELECT getBin(timestamptz '2026-06-30 22:30:00', '3 months', zone := 'Europe/Brussels');
+SELECT getBin(timestamptz '2026-06-30 22:30:00', '10 years');
+SELECT getBin(date '2026-06-30', '1 month'), getBin(date '2026-06-30', '1 year');
+SELECT getBin(date '2026-02-28', '1 month', '2026-01-31');
+-- A day of a change of the clock has 23 or 25 hours, 24 hours never do
+SELECT z, d, getBin(t, d, zone := z)
+FROM (VALUES ('UTC'), ('Europe/Brussels')) z(z),
+  (VALUES (interval '1 day'), (interval '24 hours'), (interval '1 week')) d(d),
+  (VALUES (timestamptz '2026-03-29 10:00:00'), (timestamptz '2026-10-25 10:00:00')) t(t);
+-- The day that the zone skipped is in no list
+SELECT bins(tstzspan '[2011-12-29 12:00:00, 2011-12-31 12:00:00]', '1 day', zone := 'Pacific/Apia');
+SELECT z, bins(tstzspan '[2026-01-15, 2026-04-15]', '1 month', zone := z)
+FROM (VALUES ('UTC'), ('Europe/Brussels')) z(z);
+SELECT z, bins(tstzspanset '{[2026-01-15, 2026-01-16], [2026-03-31 23:00:00, 2026-04-15]}', '1 month', zone := z)
+FROM (VALUES ('UTC'), ('Europe/Brussels')) z(z);
+SELECT bins(datespan '[2026-01-15, 2026-04-15]', '1 month');
+SELECT z, timeBins(tint '[1@2026-01-15, 2@2026-04-15]', '1 month', zone := z)
+FROM (VALUES ('UTC'), ('Europe/Brussels')) z(z);
+SELECT z, (timeTiles(tbox 'TBOXINT XT([1,3],[2026-01-15, 2026-03-15])', '1 month', zone := z)).*
+FROM (VALUES ('UTC'), ('Europe/Brussels')) z(z);
+SELECT (valueTimeTiles(tbox 'TBOXINT XT([1,3],[2026-01-15, 2026-02-15])', 2, '1 month', zone := 'Europe/Brussels')).*;
+SELECT getTBoxTimeTile('2026-06-30 22:30:00', '1 month', zone := 'Europe/Brussels');
+SELECT getValueTimeTile(1.5, '2026-06-30 22:30:00', 2, '1 month', zone := 'Europe/Brussels');
+SELECT timeBoxes(tint '[1@2026-01-15, 2@2026-03-15]', '1 month', zone := 'Europe/Brussels');
+SELECT valueTimeBoxes(tint '[1@2026-01-15, 2@2026-03-15]', 2, '1 month', zone := 'Europe/Brussels');
+SELECT z, time, round(temp, 6) AS temp
+FROM (VALUES ('UTC'), ('Europe/Brussels')) z(z),
+  timeSplit(tfloat '[1@2026-01-15, 60@2026-03-15]', '1 month', zone := z);
+SELECT (valueTimeSplit(tint '[1@2026-01-15, 2@2026-02-10, 3@2026-03-15]', 2, '1 month', zone := 'Europe/Brussels')).*;
+SELECT tprecision(timestamptz '2026-06-30 22:30:00', '1 month', zone := 'Europe/Brussels');
+SELECT tprecision(tstzset '{2026-06-30 21:30:00, 2026-06-30 22:30:00}', '1 month', zone := 'Europe/Brussels');
+SELECT tprecision(tstzspan '[2026-06-30 21:30:00, 2026-06-30 22:30:00]', '1 month', zone := 'Europe/Brussels');
+SELECT tprecision(tstzspanset '{[2026-06-30 21:30:00, 2026-06-30 22:30:00]}', '1 month', zone := 'Europe/Brussels');
+SELECT z, round(tprecision(tint '[1@2026-01-01, 2@2026-02-01, 3@2026-03-01]', '1 month', zone := z), 6) AS tprecision
+FROM (VALUES ('UTC'), ('Europe/Brussels')) z(z);
+SELECT z, round(tsample(tfloat '[0@2026-01-01, 90@2026-04-01]', '1 month', zone := z), 6) AS tsample
+FROM (VALUES ('UTC'), ('Europe/Brussels')) z(z);
+/* Errors */
+SELECT getBin(timestamptz '2026-06-30', '1 month 1 day');
+SELECT getBin(timestamptz '2026-06-30', '1 month', zone := 'Europe/Nowhere');
+SELECT getBin(timestamptz '2026-06-30', '-1 month');
+RESET timezone;
 
 -------------------------------------------------------------------------------

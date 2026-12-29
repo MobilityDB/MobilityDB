@@ -4050,11 +4050,13 @@ def _xform_op_sig(op: str, fam: dict, temp: str) -> str:
         return f"shiftScaleTime({T}, interval, interval)"
     if op == "tsample":
         return (f"tsample({T}, duration interval,\n"
-                f"  torigin timestamptz DEFAULT '2000-01-03', "
-                f"interp text DEFAULT 'discrete')")
+                f"  torigin timestamptz DEFAULT '-infinity', "
+                f"interp text DEFAULT 'discrete',\n"
+                f"  zone text DEFAULT 'UTC')")
     if op == "tprecision":
         return (f"tprecision({T}, duration interval,\n"
-                f"  torigin timestamptz DEFAULT '2000-01-03')")
+                f"  torigin timestamptz DEFAULT '-infinity', "
+                f"zone text DEFAULT 'UTC')")
     if op == "occurrence":
         return f"occurrence({T}, ref timestamptz, origin timestamptz)"
     if op == "occurrenceOrigins":

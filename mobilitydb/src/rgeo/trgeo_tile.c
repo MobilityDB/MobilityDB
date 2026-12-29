@@ -39,6 +39,7 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_rgeo.h>
+#include <pgtypes.h>
 #include "geo/stbox.h"
 /* MobilityDB */
 #include "pg_temporal/type_util.h"
@@ -107,9 +108,10 @@ Trgeometry_time_boxes(PG_FUNCTION_ARGS)
   TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(2);
   bool bitmatrix = PG_GETARG_BOOL(3);
   bool border_inc = PG_GETARG_BOOL(4);
+  text *zone = PG_GETARG_TEXT_P(5);
   int count;
   STBox *boxes = trgeometry_time_boxes(temp, duration, torigin, bitmatrix,
-    border_inc, &count);
+    border_inc, zone, &count);
   PG_FREE_IF_COPY(temp, 0);
   return Trgeometry_boxes_array(boxes, count);
 }
@@ -132,18 +134,19 @@ Trgeometry_space_time_boxes(PG_FUNCTION_ARGS)
   double ysize = 0;
   double zsize = 0;
   int i = 2;
-  if (PG_NARGS() > 7)
-    ysize = PG_GETARG_FLOAT8(i++);
   if (PG_NARGS() > 8)
+    ysize = PG_GETARG_FLOAT8(i++);
+  if (PG_NARGS() > 9)
     zsize = PG_GETARG_FLOAT8(i++);
   Interval *duration = PG_GETARG_INTERVAL_P(i++);
   GSERIALIZED *sorigin = PG_GETARG_GSERIALIZED_P(i++);
   TimestampTz torigin = PG_GETARG_TIMESTAMPTZ(i++);
   bool bitmatrix = PG_GETARG_BOOL(i++);
   bool border_inc = PG_GETARG_BOOL(i++);
+  text *zone = PG_GETARG_TEXT_P(i++);
   int count;
   STBox *boxes = trgeometry_space_time_boxes(temp, xsize, ysize, zsize,
-    duration, sorigin, torigin, bitmatrix, border_inc, &count);
+    duration, sorigin, torigin, bitmatrix, border_inc, zone, &count);
   PG_FREE_IF_COPY(temp, 0);
   return Trgeometry_boxes_array(boxes, count);
 }

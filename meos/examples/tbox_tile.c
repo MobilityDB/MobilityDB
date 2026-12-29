@@ -60,6 +60,7 @@ int main(void)
 
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
 
   if (! valuesplit && ! timesplit)
   {
@@ -81,14 +82,19 @@ int main(void)
   int count;
   if (valuesplit && timesplit)
     boxes = intspan ?
-      tintbox_value_time_tiles(box, 5, interv, 1, torigin, true, &count) :
-      tfloatbox_value_time_tiles(box, 5, interv, 1, torigin, true, &count);
+      tintbox_value_time_tiles(box, 5, interv, 1, torigin, true, utc, &count) :
+      tfloatbox_value_time_tiles(box, 5, interv, 1, torigin, true, utc,
+        &count);
   else if (valuesplit)
     boxes = intspan ?
       tintbox_value_tiles(box, 5, 1, true, &count) :
       tfloatbox_value_tiles(box, 5, 1, true, &count);
   else
-    spans = tstzspan_bins(&box->period, interv, torigin, true, &count);
+  {
+    text *zone = cstring_to_text("UTC");
+    spans = tstzspan_bins(&box->period, interv, torigin, true, zone, &count);
+    meos_free(zone);
+  }
 
   /* Print the input value to split */
   char *box_str = tbox_out(box, 3, &size_out);
@@ -115,6 +121,7 @@ int main(void)
   printf("\nNumber of tiles: %d\n", count);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   /* Clean up allocated objects */
