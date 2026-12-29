@@ -131,7 +131,8 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return a geometry/geography with M measure from a temporal point and optionally a temporal float. </p>
-<p >If a temporal float is given the M coordinates of the result encode the float values. Otherwise, the M coordinates encode the time information of the temporal point in Unix time, that is, the number of seconds since '1970-01-01' </p><dl class="params"><dt>Parameters</dt><dd>
+<p >If a temporal float is given the M coordinates of the result encode the float values. Otherwise, the M coordinates encode the time information of the temporal point in Unix time, that is, the number of seconds since '1970-01-01' </p><dl class="section note"><dt>Note</dt><dd>A float with step interpolation over a point with linear interpolation holds its value while the point moves: the result starts a new component where the float changes </dd></dl>
+<dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">tpoint</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> point </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">meas</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> float, NULL for none </td></tr>
