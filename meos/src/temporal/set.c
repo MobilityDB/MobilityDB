@@ -2012,7 +2012,7 @@ tstzset_shift_scale_intl(const Set *s, const Interval *shift,
   TimestampTz lower, lower1, upper, upper1;
   lower = lower1 = DatumGetTimestampTz(SET_VAL_N(s, 0));
   upper = upper1 = DatumGetTimestampTz(SET_VAL_N(s, s->count - 1));
-  if (! span_bounds_shift_scale_time(shift, duration, &lower1, &upper1))
+  if (! timestamps_shift_scale(shift, duration, &lower1, &upper1))
     return NULL;
   Set *result = set_copy(s);
   (SET_OFFSETS_PTR(result))[0] = TimestampTzGetDatum(lower1);

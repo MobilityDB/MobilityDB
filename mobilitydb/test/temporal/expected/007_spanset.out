@@ -2098,6 +2098,19 @@ SELECT shiftScale(tstzspanset '{[2001-01-01,2001-01-02),(2001-01-03,2001-01-04),
  {[Mon Jan 01 00:05:00 2001 PST, Mon Jan 01 00:17:00 2001 PST), (Mon Jan 01 00:29:00 2001 PST, Mon Jan 01 00:41:00 2001 PST), (Mon Jan 01 00:53:00 2001 PST, Mon Jan 01 01:05:00 2001 PST]}
 (1 row)
 
+/* Every timestamp moves by as much time as the first one */
+SELECT shift(tstzspanset '{[2001-07-01, 2001-07-02], [2001-10-30, 2001-10-31]}', '2 months');
+                                                            shift                                                             
+------------------------------------------------------------------------------------------------------------------------------
+ {[Sat Sep 01 00:00:00 2001 PDT, Sun Sep 02 00:00:00 2001 PDT], [Mon Dec 31 00:00:00 2001 PST, Tue Jan 01 00:00:00 2002 PST]}
+(1 row)
+
+SELECT span(shift(tstzspanset '{[2001-07-01, 2001-07-02], [2001-10-30, 2001-10-31]}', '2 months'));
+                             span                             
+--------------------------------------------------------------
+ [Sat Sep 01 00:00:00 2001 PDT, Tue Jan 01 00:00:00 2002 PST]
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Bounds on both sides of zero and of the first day of 2000
 SELECT intspanset '{[-9,-7),[-5,-3),[2,4)}' && intspan '[-4,3)';
