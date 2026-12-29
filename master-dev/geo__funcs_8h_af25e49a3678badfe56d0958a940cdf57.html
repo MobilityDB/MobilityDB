@@ -547,7 +547,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return how two edges leaving a point of both are ordered counterclockwise from the positive x axis, decided exactly. </p>
-<p >Each direction is that of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_a4a9eaef965ba84cae6eafdf698d5ea9c.html#a4a9eaef965ba84cae6eafdf698d5ea9c">edge_direction_exact</a>. Two edges leaving in one direction are ordered by how they bend from it: a segment runs straight, and an arc bends toward its centre, which lies on its left where it leaves the point counterclockwise or arrives at it clockwise, so that it comes after a segment counterclockwise. The ordering mirrors that of the intervals the arrangement reads first (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_a4a34f60b8c1c013af4150ce39c29f56b.html#a4a34f60b8c1c013af4150ce39c29f56b" title="Return where the circles of two arcs meet and whether each meeting lies within both arcs,...">arcarc_meet_exact</a> computes on the same centres) </p><dl class="params"><dt>Parameters</dt><dd>
+<p >Each direction is that of <a class="el" href="meos_2src_2geo_2geo__funcs_8c_a4a9eaef965ba84cae6eafdf698d5ea9c.html#a4a9eaef965ba84cae6eafdf698d5ea9c">edge_direction_exact</a>. Two edges leaving in one direction are ordered by how they bend from it: a segment runs straight, and an arc bends toward its centre, which lies on its left where it leaves the point counterclockwise or arrives at it clockwise, so that it comes after a segment counterclockwise. Of two arcs, the one bending further left comes after, by the side each bends to and, on one side, by their radii. The ordering mirrors that of the intervals the arrangement reads first (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_a4a34f60b8c1c013af4150ce39c29f56b.html#a4a34f60b8c1c013af4150ce39c29f56b" title="Return where the circles of two arcs meet and whether each meeting lies within both arcs,...">arcarc_meet_exact</a> computes on the same centres) </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">e1,e2</td><td>Edges holding the point; NULL for the positive x axis (accepts <code>NULL</code>) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">ccw1,ccw2</td><td>Whether each arc turns counterclockwise </td></tr>
@@ -556,7 +556,7 @@ $(function() {
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>-1 where the first comes before the second, 1 where after, 2 where the two leave alike, two segments, two arcs or an edge along the axis, or where it is not told (<a class="el" href="geo__dyadic_8h_a9e4245a8349d00b7095610856834ff02.html#a9e4245a8349d00b7095610856834ff02">arcseg_x_sign_checked</a>) </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>-1 where the first comes before the second, 1 where after, 2 where the two leave alike, two segments, two arcs of one circle or an edge along the axis, or where it is not told (<a class="el" href="geo__dyadic_8h_a9e4245a8349d00b7095610856834ff02.html#a9e4245a8349d00b7095610856834ff02">arcseg_x_sign_checked</a>) </dd></dl>
 
 </div>
 </div>
