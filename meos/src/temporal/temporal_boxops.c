@@ -3060,8 +3060,9 @@ temporal_time_overlaps(const Temporal *temp1, const Temporal *temp2)
   {
     if (overlaps_span_span(&p1, &p2))
       return true;
-    /* The part ending first can meet nothing further in the other value */
-    if (datum_le(p1.upper, p2.upper, p1.basetype))
+    /* The part ending first can meet nothing further in the other value, where
+     * a part that excludes its upper bound ends before one that includes it */
+    if (span_upper_cmp(&p1, &p2) <= 0)
       temporal_time_part_n(temp1, ++i, &s1, &p1);
     else
       temporal_time_part_n(temp2, ++j, &s2, &p2);
