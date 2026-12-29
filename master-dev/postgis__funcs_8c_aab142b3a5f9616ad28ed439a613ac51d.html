@@ -464,8 +464,12 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_adb5e820c58dec63ccdf40981c110cd3f.html#adb5e820c58dec63ccdf40981c110cd3f">PG_PARSER_ERROR</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="postgis__funcs_8c_aab142b3a5f9616ad28ed439a613ac51d.html#aab142b3a5f9616ad28ed439a613ac51d">pip_point_in_mpoly</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a9e0ec1c1932a3e89a66fed8d6c0351bd.html#a9e0ec1c1932a3e89a66fed8d6c0351bd">pip_point_in_ring</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_afbd9eb6684e71d12bc95ff126e4f3063.html#afbd9eb6684e71d12bc95ff126e4f3063">pip_point_in_tree</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a59d21a923b1a2029644ab174ee9bdff5.html#a59d21a923b1a2029644ab174ee9bdff5">pip_point_in_tree_ring</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a17f67431c11fcdf87483c598d5ebd896.html#a17f67431c11fcdf87483c598d5ebd896">pip_point_on_segment</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a0b9145b0e3b6e96074cab909f505620b.html#a0b9145b0e3b6e96074cab909f505620b">pip_segment_side</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a875fb8ce095afe4076f2c3b06e6f4b4d.html#a875fb8ce095afe4076f2c3b06e6f4b4d">pip_segment_wind</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a6ac4ff39af8479b641a3f6ccd27bfae3.html#a6ac4ff39af8479b641a3f6ccd27bfae3">pip_tree_wind</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_aec5c61052a128c077627fb32d284f0e5.html#aec5c61052a128c077627fb32d284f0e5">poly_walk_measure</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_abfcf635143063bd52419c2f80829a83b.html#abfcf635143063bd52419c2f80829a83b">postgis_valid_typmod</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="postgis__funcs_8c_a6b1e0c6251802af8cd00b8686a8f3593.html#a6b1e0c6251802af8cd00b8686a8f3593">pt_linepoly_distance2d</a></td></tr>
@@ -534,7 +538,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return in the last argument the location of a point relative to the (multi)polygon, read on its serialized form, as the PostGIS function <code>itree_point_in_multipolygon</code> locates it. </p>
-<dl class="section return"><dt>Returns</dt><dd>False where a ring has fewer than 4 points, on which the interval tree raises an error </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>False where a ring has fewer than 4 points, which the interval tree leaves out </dd></dl>
 
 </div>
 </div>
