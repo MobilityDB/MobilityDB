@@ -103,6 +103,58 @@ So the positions of a moving point lie on great circles, and the distance betwee
 the geodesic distance on the ellipsoid. This is the split PostGIS makes between the edges of a
 geography and its measurements.
 
+### 3.4 The height enters a distance
+
+A geography may state a height, its Z, in metres. **The distance between two positions that both
+state a height is**
+
+    sqrt(s² + (z₂ − z₁)²)
+
+where `s` is their distance on the ellipsoid, or on the sphere when asked (section 3.3). Where one
+of the two states no height, the distance is `s`: an operation relating two values reads the
+dimensions both have, as it does for geometries. The distance of two geographies made of points
+and lines is the least one over their positions, the height along an edge running linearly between
+its ends.
+
+The rule is the one the length of a geography already follows: PostGIS's `ST_Length` and MEOS's
+`geog_length` add `sqrt(s² + (z₂ − z₁)²)` over the edges (`ptarray_length_spheroid`). So the
+distance between two positions is the length of the line that joins them.
+
+Every operation defined by a distance follows it:
+
+| operation | with a height on both sides |
+|---|---|
+| distance, temporal distance, nearest approach distance and instant, shortest line | the least `sqrt(s² + (z₂ − z₁)²)` |
+| within a distance, ever, always and temporal | that distance against the one given |
+| intersects, disjoint, ever, always and temporal | two positions meet where their distance is zero, so at one place and one height |
+| `expandSpace` of a geodetic box | the heights grow by the distance as the longitudes and latitudes do, so the box holds every position within it |
+
+**This differs from PostGIS.** PostGIS reads no Z in the distance of two geographies
+(`ptarray_distance_spheroid` reads 2D points), nor in the functions defined by it, although its
+length reads it:
+
+| operation on geographies | PostGIS | MEOS |
+|---|---|---|
+| distance of `Point Z(0 0 0)` and `Point Z(0 0 1000)` | 0 (`ST_Distance`) | 1000 |
+| the same two within 10 metres | true (`ST_DWithin`) | false |
+| the same two intersect | true (`ST_Intersects`) | false |
+| length of the line that joins them | 1000 (`ST_Length`) | 1000 |
+| any of them where one geography has no Z | the distance on the surface | the same |
+
+A user who wants PostGIS's answer drops the height of either operand with `force2D`: the distance is
+then the one on the surface.
+
+Two matters are not settled by this rule:
+
+- **The height inside an area.** The ring of a polygon states heights on its boundary and none
+  inside it, so the distance from a height to the interior of a polygon has no definition here.
+- **Covers, contains and touches** place a position on the surface (section 5) and read no height.
+
+**State.** The engine answers the distance on the surface, `s`, for every pair of geographies: at
+MobilityDB `47729cd2fe`, two temporal geography points at one place, 1000 metres apart in height, are
+at distance 0 and within 10 metres of each other. The rule of this section is task GO62 of the
+geodetic operations of MobilityDB #3287.
+
 ## 4. Which operations a geography answers
 
 An operation is decided by its meaning on the ellipsoid. Its meaning in the plane of longitudes and
@@ -126,7 +178,9 @@ decided exactly (section 5):
 | the line joining the closest points | `geog_shortestline`, the points located on the sphere as `ST_ShortestLine` over geographies locates them |
 | union | `geog_array_union`, for an array of points only: their set with the duplicates removed |
 
-Each takes the ellipsoid of the SRID, or the sphere where asked (section 3.3).
+Each takes the ellipsoid of the SRID, or the sphere where asked (section 3.3), and the distance, the
+within-distance, the intersection and the disjointness read the height both operands state
+(section 3.4).
 
 **The other operations raise an error for a geography, each for the reason the table states.**
 None of them is answered in the plane of longitudes and latitudes: there a line between two
@@ -444,6 +498,8 @@ later version states.
 - H. B. Mann, On linear relations between roots of unity, Mathematika 12 (1965), 107–117
 - Google S2, `CrossingSign`, the crossing of two great-circle edges by four orientations:
   <https://github.com/google/s2geometry/blob/master/src/s2/s2edge_crossings.h>
+- PostGIS, `ST_Distance`, its geography form, the distance on the spheroid:
+  <https://postgis.net/docs/ST_Distance.html>
 - C. F. F. Karney, GeographicLib, geodesics on the ellipsoid:
   <https://geographiclib.sourceforge.io/2009-03/geodesic.html>
 - Microsoft SQL Server spatial team, edges on the globe, great elliptic arcs and geodesics:
