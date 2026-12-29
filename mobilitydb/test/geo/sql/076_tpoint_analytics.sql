@@ -117,6 +117,19 @@ SELECT ST_AsText(geoMeasure(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-
 SELECT ST_AsText(geoMeasure(tgeompoint '{[Point(1 1)@2001-01-01]}', '{[5@2001-01-01]}', true));
 SELECT ST_AsText(geoMeasure(tgeompoint '{[Point(1 1)@2001-01-01],[Point(1 1)@2001-01-02, Point(2 2)@2001-01-03]}', '{[5@2001-01-01],[6@2001-01-02, 7@2001-01-03]}', true));
 
+-- A step float keeps its value while the point moves: the result starts a new
+-- component where the float changes, and none where it repeats its value
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+SELECT ST_AsText(geoMeasure(tgeompoint '{[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03], [Point(4 4)@2001-01-04, Point(6 6)@2001-01-05]}', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+SELECT ST_AsText(geoMeasure(tgeogpoint '[Point(1 1 1)@2001-01-01, Point(1 1 5)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
+-- A point that stands still has a point for each value of the float
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-03, Point(3 3)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
+-- The speed of each segment
+SELECT ST_AsText(geoMeasure(t, round(speed(t) * 3600 * 24, 2), true)) FROM (SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-05, Point(2 0)@2001-01-08, Point(3 1)@2001-01-10, Point(4 0)@2001-01-11]') AS v(t);
+
 -- NULL
 SELECT ST_AsText(geoMeasure(tgeompoint 'Point(1 1)@2001-01-01', '5@2001-01-02'));
 
