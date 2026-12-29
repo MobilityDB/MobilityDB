@@ -1021,7 +1021,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a69ede2574e93d880ab09984bbc2ce733.html#a69ede2574e93d880ab09984bbc2ce733">segment_pair_diff_sign</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a4f63b3014078dd9fb664517df61b1af7.html#a4f63b3014078dd9fb664517df61b1af7">segment_pair_sign</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a0710d47ae38ea93ddf5d7e919188aaaf.html#a0710d47ae38ea93ddf5d7e919188aaaf">segment_side_offset</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a0e0ec0b7c82daca2c45c45f8e9454799.html#a0e0ec0b7c82daca2c45c45f8e9454799">segment_square_least</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ae54827518691330610bd7bc71d7e8037.html#ae54827518691330610bd7bc71d7e8037">segment_square_least</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a5baad1d31d088858e15e149472a426c8.html#a5baad1d31d088858e15e149472a426c8">SI_E</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a9629a03e08c3ef966c2bc045cceb8ec1.html#a9629a03e08c3ef966c2bc045cceb8ec1">SI_M</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_af128fe110cb0047a00679ef66d22b96f.html#af128fe110cb0047a00679ef66d22b96f">SI_U</a></td></tr>
@@ -1206,8 +1206,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a0e0ec0b7c82daca2c45c45f8e9454799" name="a0e0ec0b7c82daca2c45c45f8e9454799"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0e0ec0b7c82daca2c45c45f8e9454799">&#9670;&#160;</a></span>segment_square_least()</h2>
+<a id="ae54827518691330610bd7bc71d7e8037" name="ae54827518691330610bd7bc71d7e8037"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae54827518691330610bd7bc71d7e8037">&#9670;&#160;</a></span>segment_square_least()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1225,7 +1225,7 @@ $(function() {
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">const int *&#160;</td>
-          <td class="paramname"><em>near</em>, </td>
+          <td class="paramname"><em>nearest</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -1256,7 +1256,7 @@ $(function() {
 <p >With <code>w</code> the end less the start of the other segment, <code>u</code> that segment and <code>z</code> the end less the end of the other segment, the square is <code>w . w</code> at the start, <code>z . z</code> at the end and <code>|w x u|^2 / (u . u)</code> at the foot of the perpendicular, the squared cross product the sum over the planes of two coordinates of <code>(w_i u_j - w_j u_i)^2</code>; every square is a quotient of polynomials of degree at most 4 in the coordinate differences, and two compare by the sign of a polynomial of degree at most 6 (<a class="el" href="geo__dyadic_8h_ade8596ce994b8fdcf2c035bcc273bd2f.html#ade8596ce994b8fdcf2c035bcc273bd2f" title="Return the sign of a polynomial in exact sums, computed exactly.">polynomial_sign_exact</a>). The differences and the errors of their rounding are scaled by the power of two that brings the largest into [1, 2), which changes no sign, as <a class="el" href="meos_2src_2geo_2geo__funcs_8c_a0cba23cd24b48b511a57c440faf4a58d.html#a0cba23cd24b48b511a57c440faf4a58d" title="Return the distance of a point to a segment less a radius, computed exactly and rounded once,...">point_segment_distance_offset_exact</a> scales them, which keeps the filters of <a class="el" href="geo__dyadic_8h_ade8596ce994b8fdcf2c035bcc273bd2f.html#ade8596ce994b8fdcf2c035bcc273bd2f" title="Return the sign of a polynomial in exact sums, computed exactly.">polynomial_sign_exact</a> in their range. Where a scaled value has its lowest bit below 2^-179, the sums are held unscaled; <a class="el" href="geo__dyadic_8h_ade8596ce994b8fdcf2c035bcc273bd2f.html#ade8596ce994b8fdcf2c035bcc273bd2f" title="Return the sign of a polynomial in exact sums, computed exactly.">polynomial_sign_exact</a> is exact for any finite sums either way </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">pt</td><td>The point, the start and the end of the other segment, of each of the four distances </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">near</td><td>Where the nearest point of each lies: 0 the start, 1 the end, 2 the foot </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">nearest</td><td>Where the nearest point of each lies: 0 the start, 1 the end, 2 the foot </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">want</td><td>The mask of the distances to compare </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">ndims</td><td>Number of coordinates, 2 or 3 </td></tr>
   </table>
