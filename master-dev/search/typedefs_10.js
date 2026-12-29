@@ -1,16 +1,17 @@
 var searchData=
 [
-  ['tagg_5ftransfn_0',['tagg_transfn',['../tagg__validity__test_8c_a9d946b3232f6cd3552aecde829991c15.html#a9d946b3232f6cd3552aecde829991c15',1,'tagg_validity_test.c']]],
-  ['tboxgridstate_1',['TboxGridState',['../temporal__tile_8h_ac535cd7c14f21ac0c5784dd467856e5d.html#ac535cd7c14f21ac0c5784dd467856e5d',1,'temporal_tile.h']]],
-  ['tcbuffer_5fcbuffer_5ffn_2',['tcbuffer_cbuffer_fn',['../cbuffer__validity__test_8c_a6a062732c50e7698622d16d04600d841.html#a6a062732c50e7698622d16d04600d841',1,'cbuffer_validity_test.c']]],
-  ['tcbuffer_5fgeo_5ffn_3',['tcbuffer_geo_fn',['../cbuffer__validity__test_8c_aef008bd8cf2845c40632fcebe3713abe.html#aef008bd8cf2845c40632fcebe3713abe',1,'cbuffer_validity_test.c']]],
-  ['tempcorpus_5fin_4',['tempcorpus_in',['../temporal__sortkey__test_8c_a2c0327d3f597ad15ccd0ad3916ef6aa7.html#a2c0327d3f597ad15ccd0ad3916ef6aa7',1,'temporal_sortkey_test.c']]],
-  ['temporal_5funnest_5ffn_5',['temporal_unnest_fn',['../mobilitydb_2pg__include_2pg__temporal_2temporal_8h_af6c740a063bad7f87b89010a222d4c30.html#af6c740a063bad7f87b89010a222d4c30',1,'temporal.h']]],
-  ['text_5fin_5ffn_6',['text_in_fn',['../cellset__text__io__test_8c_ac369b9d05bb66fb5a9b05d210386cbe5.html#ac369b9d05bb66fb5a9b05d210386cbe5',1,'text_in_fn():&#160;cellset_text_io_test.c'],['../temporal__text__io__test_8c_a373877ae89a6abadf66fb77a66602998.html#a373877ae89a6abadf66fb77a66602998',1,'text_in_fn():&#160;temporal_text_io_test.c']]],
-  ['tilerestrictfn_7',['TileRestrictFn',['../tgeo__tile_8h_a4f1e9f7ac06915c5609b855fb5e09d80.html#a4f1e9f7ac06915c5609b855fb5e09d80',1,'tgeo_tile.h']]],
-  ['tpfunc_5fbase_8',['tpfunc_base',['../meos_2include_2temporal_2temporal_8h_a1c4a9829044bf14a4b851cc2041eb3fd.html#a1c4a9829044bf14a4b851cc2041eb3fd',1,'temporal.h']]],
-  ['tpfunc_5ftemp_9',['tpfunc_temp',['../meos_2include_2temporal_2temporal_8h_ac1fd5721448327416104fc61a596f6f2.html#ac1fd5721448327416104fc61a596f6f2',1,'temporal.h']]],
-  ['tpfunc_5ftemp_5fat_10',['tpfunc_temp_at',['../meos_2include_2temporal_2temporal_8h_a308287c2ac49cd615b83888addc6a395.html#a308287c2ac49cd615b83888addc6a395',1,'temporal.h']]],
-  ['tpfunc_5ftemp_5finside_11',['tpfunc_temp_inside',['../meos_2include_2temporal_2temporal_8h_ab03856930e2445b4d8e73c802f74a1f9.html#ab03856930e2445b4d8e73c802f74a1f9',1,'temporal.h']]],
-  ['tpfunc_5funary_12',['tpfunc_unary',['../meos_2include_2temporal_2temporal_8h_a1c0cb6158605de6150979ddc7dfe630e.html#a1c0cb6158605de6150979ddc7dfe630e',1,'temporal.h']]]
+  ['s2cellid_0',['S2CellId',['../meos__s2cell_8h_a9a8453f0346dd25aebb50117a6b810e0.html#a9a8453f0346dd25aebb50117a6b810e0',1,'meos_s2cell.h']]],
+  ['schema_5fentry_1',['schema_entry',['../schema__hook_8c_a22da830b30ce894f875c9c28f452a193.html#a22da830b30ce894f875c9c28f452a193',1,'schema_hook.c']]],
+  ['seglb_5ffunc_2',['seglb_func',['../tgeo__distance_8h_a9c1f4b48dd999fa0f02bb4f1b4ef4793.html#a9c1f4b48dd999fa0f02bb4f1b4ef4793',1,'tgeo_distance.h']]],
+  ['skiplist_3',['SkipList',['../meos_8h_a858adc77f7cd174c10775a2fbde9db0b.html#a858adc77f7cd174c10775a2fbde9db0b',1,'meos.h']]],
+  ['sortedspan_4',['SortedSpan',['../span__index_8h_acf5c1ab3bbaa9c32e3050cfc3d729c59.html#acf5c1ab3bbaa9c32e3050cfc3d729c59',1,'span_index.h']]],
+  ['sortedstbox_5',['SortedSTbox',['../stbox__index_8h_a43c01ae31cdf120e7ee3e8874ac9a62d.html#a43c01ae31cdf120e7ee3e8874ac9a62d',1,'stbox_index.h']]],
+  ['sortedtbox_6',['SortedTbox',['../tbox__index_8h_ab1a422b8ed01b47432d699799c93e735.html#ab1a422b8ed01b47432d699799c93e735',1,'tbox_index.h']]],
+  ['spheredir_7',['SphereDir',['../geo__funcs_8h_a32f17d95b83969ba46d8bb1281ab42ca.html#a32f17d95b83969ba46d8bb1281ab42ca',1,'geo_funcs.h']]],
+  ['spnncursor_8',['SPNNCursor',['../meos_8h_a328e93a8d8a910e7605fe36376822876.html#a328e93a8d8a910e7605fe36376822876',1,'meos.h']]],
+  ['spnnentry_9',['SPNNEntry',['../temporal__sptree_8c_a6bb7d40a2685cc0e76c5e727d2f9443a.html#a6bb7d40a2685cc0e76c5e727d2f9443a',1,'temporal_sptree.c']]],
+  ['spnode_10',['SPNode',['../temporal__sptree_8h_a541b943b3f5f7a1c831e4b4612b5ee5c.html#a541b943b3f5f7a1c831e4b4612b5ee5c',1,'temporal_sptree.h']]],
+  ['sptree_11',['SPTree',['../meos_8h_a2270a5e067ab26c981228dec4ed29a62.html#a2270a5e067ab26c981228dec4ed29a62',1,'meos.h']]],
+  ['sptree_5fctor_12',['sptree_ctor',['../sptree__test_8c_a7d6a35657da3aa5ea9e5b5a12a110e16.html#a7d6a35657da3aa5ea9e5b5a12a110e16',1,'sptree_test.c']]],
+  ['stboxgridstate_13',['STboxGridState',['../tgeo__tile_8h_a7d93e4a3fe1eb5f6dd67ee98ba5c127e.html#a7d93e4a3fe1eb5f6dd67ee98ba5c127e',1,'tgeo_tile.h']]]
 ];

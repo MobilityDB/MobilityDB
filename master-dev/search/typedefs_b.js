@@ -1,4 +1,8 @@
 var searchData=
 [
-  ['outfunc_0',['outfunc',['../meos_2include_2temporal_2temporal_8h_ace9828da47da5723c105b20e7fc95b46.html#ace9828da47da5723c105b20e7fc95b46',1,'temporal.h']]]
+  ['nd_5fbox_0',['ND_BOX',['../tspatial__analyze_8h_af815388cbbe239a2be56c40e5b39a266.html#af815388cbbe239a2be56c40e5b39a266',1,'tspatial_analyze.h']]],
+  ['nd_5fibox_1',['ND_IBOX',['../tspatial__analyze_8h_ac6acd599cc9913f2ae47473382a3d271.html#ac6acd599cc9913f2ae47473382a3d271',1,'tspatial_analyze.h']]],
+  ['nd_5fstats_2',['ND_STATS',['../tspatial__analyze_8h_a05587ace59851dc97099d67c9ed27b0b.html#a05587ace59851dc97099d67c9ed27b0b',1,'tspatial_analyze.h']]],
+  ['nearestbitsside_3',['NearestBitsSide',['../geo__dyadic_8h_a6c50b78251b4fa99f00c7d33ce2e188e.html#a6c50b78251b4fa99f00c7d33ce2e188e',1,'geo_dyadic.h']]],
+  ['nearestside_4',['NearestSide',['../geo__dyadic_8h_aa812a8c00bbac0c5cafaf286f0452b8c.html#aa812a8c00bbac0c5cafaf286f0452b8c',1,'geo_dyadic.h']]]
 ];
