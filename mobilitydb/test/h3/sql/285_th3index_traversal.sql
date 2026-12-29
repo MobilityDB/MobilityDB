@@ -80,4 +80,12 @@ SELECT th3LocalIjToCell(
       th3index '880326b88dfffff@2001-01-01'))
   = th3index '880326b88dfffff@2001-01-01';
 
+-- A sequence set of cells and an instant of a temporal point
+SELECT th3LocalIjToCell(
+    th3index '{[880326b885fffff@2001-01-01, 880326b885fffff@2001-01-03]}',
+    th3CellToLocalIj(
+      th3index '880326b885fffff@2001-01-02',
+      th3index '880326b88dfffff@2001-01-02'))
+  = th3index '880326b88dfffff@2001-01-02';
+
 -------------------------------------------------------------------------------
