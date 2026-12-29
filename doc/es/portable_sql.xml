@@ -8,7 +8,9 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="portable_sql">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="portable_sql">
 	<title>Consultas portables y funciones de cada motor</title>
 
 	<para>MobilityDB se usa desde cinco motores SQL: PostgreSQL mediante MobilityDB mismo, DuckDB mediante MobilityDuck, Apache Spark mediante MobilitySpark, Apache Flink mediante MobilityFlink y NebulaStream mediante MobilityNebula. Los tipos y las funciones son los mismos en todos ellos, pero los operadores no: PostgreSQL permite a MobilityDB definir operadores como <literal>&amp;&amp;</literal> o <literal>&lt;&lt;#</literal>, mientras que los otros motores aceptan solo algunos de ellos o ninguno. DuckDB, por ejemplo, lee <literal>#</literal> como una referencia a una columna por su posición y <literal>?</literal> como un parámetro de una sentencia preparada, por lo que no acepta ningún operador que contenga uno de ellos.</para>
@@ -493,7 +495,7 @@
 
 		<para>Cada motor responde también su propia versión bajo su propio nombre, nunca bajo el nombre de otro motor: <varname>mobilitydbVersion</varname> en MobilityDB, <varname>mobilityduckVersion</varname> en MobilityDuck, <varname>mobilitysparkVersion</varname> en MobilitySpark, <varname>mobilityflinkVersion</varname> en MobilityFlink y <varname>mobilitynebulaVersion</varname> en MobilityNebula. Junto a cada una, la versión completa, como <varname>mobilityduckFullVersion</varname>, responde la versión del motor seguida de la de <varname>meosFullVersion</varname>. Una consulta que nombra la versión de un motor se ejecuta por lo tanto solo en ese motor; la sección de cada motor más abajo da su par.</para>
 
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT meosVersion();
 -- MEOS 1.4.0
 </programlisting>
@@ -545,18 +547,18 @@ SELECT meosVersion();
 
 		<para>Los vehículos que estuvieron en algún momento a menos de 5 kilómetros de un punto, para una columna <varname>trip</varname> de tipo <type>tgeogpoint</type>, son en PostgreSQL</para>
 
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT vehicle FROM Trips
 WHERE eDwithin(trip, geography 'Point(4.35 50.85)', 5000);
 </programlisting>
 		<para>y en Spark y Flink, que no leen literales con tipo,</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT vehicle FROM Trips
 WHERE eDwithin(trip, geographyFromText('Point(4.35 50.85)'), 5000);
 </programlisting>
 
 		<para>La versión de DuckDB para la que se construye MobilityDuck no tiene <type>geography</type>. Una versión posterior lo trae, de modo que MobilityDuck no añade ninguno. Hasta entonces un valor <type>geometry</type> ocupa su lugar junto a un valor que está sobre la tierra. En la consulta siguiente la distancia se da en metros, ya que <varname>trip</varname> es de tipo <type>tgeogpoint</type>.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT vehicle FROM Trips
 WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
 </programlisting>
@@ -749,13 +751,13 @@ WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
 			<title>Ejemplo</title>
 
 			<para>La consulta</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT vehicle, round(length(trip)::numeric, 1), lower(timeSpan(trip))
 FROM Trips
 WHERE trip &amp;&amp; stbox 'SRID=3857;STBOX X((0,0),(1000,1000))';
 </programlisting>
 			<para>se escribe, en Spark y Flink,</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT vehicle, round(geoLength(trip), 1), spanLower(timeSpan(trip))
 FROM Trips
 WHERE stboxOverlaps(trip, stboxFromText('SRID=3857;STBOX X((0,0),(1000,1000))'));
@@ -770,7 +772,7 @@ WHERE stboxOverlaps(trip, stboxFromText('SRID=3857;STBOX X((0,0),(1000,1000))'))
 
 		<para>MobilityDB se carga en una base de datos PostgreSQL mediante <literal>CREATE EXTENSION MobilityDB CASCADE</literal>, que carga también PostGIS. Su versión es <link linkend="mobilitydb_version"><varname>mobilitydbVersion</varname></link> y su versión completa <link linkend="mobilitydb_full_version"><varname>mobilitydbFullVersion</varname></link>. Los demás capítulos de este manual son sus funciones.</para>
 
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT mobilitydbVersion();
 -- MobilityDB 1.4.0
 </programlisting>
@@ -793,7 +795,7 @@ SELECT mobilitydbVersion();
 
 			<para>Una función que responde una geometría a partir de un argumento de tal tipo responde un <type>GEOMETRY</type> del mismo sistema de referencia, de modo que <literal>trajectory(trip)</literal> sobre una columna de tipo <literal>TGEOMPOINT('EPSG:25832')</literal> es un <literal>GEOMETRY('EPSG:25832')</literal>, cuyo sistema de referencia leen las funciones espaciales de DuckDB. Dos argumentos cuyos tipos declaran SRID distintos lanzan el error que lanza toda mezcla de SRID, antes de que la consulta se ejecute. Una conversión a un tipo con modificador lanza un error ante un valor de otro SRID, y <literal>TRY_CAST</literal> responde <literal>NULL</literal>. DuckDB considera un tipo sin modificador igual al mismo tipo con cualquier modificador, por lo que un valor calculado almacenado en una columna de un tipo con modificador no se comprueba al almacenarse; una geometría respondida a partir de él lanza el error.</para>
 
-			<para><varname>ST_AsGeoJSON</varname> de DuckDB no escribe el miembro <literal>crs</literal>, según RFC 7946; <varname>asGeoJSON</varname> escribe el miembro de una geometría cuyo tipo declara un sistema de referencia, como MobilityDB lo escribe para una geometría con SRID. La frontera se especifica en <ulink url="https://github.com/MobilityDB/MobilityDuck/blob/main/doc/srid-boundary.md"><filename>doc/srid-boundary.md</filename> de MobilityDuck</ulink>.</para>
+			<para><varname>ST_AsGeoJSON</varname> de DuckDB no escribe el miembro <literal>crs</literal>, según RFC 7946; <varname>asGeoJSON</varname> escribe el miembro de una geometría cuyo tipo declara un sistema de referencia, como MobilityDB lo escribe para una geometría con SRID. La frontera se especifica en <link xl:href="https://github.com/MobilityDB/MobilityDuck/blob/main/doc/srid-boundary.md"><filename>doc/srid-boundary.md</filename> de MobilityDuck</link>.</para>
 		</sect2>
 
 		<sect2 xml:id="portable_sql_host_rasters_duckdb">
@@ -829,7 +831,7 @@ SELECT mobilitydbVersion();
 
 			<para>Una conversión conserva todos los valores o produce un error; nunca responde con una aproximación. Un datacube tiene un solo tipo de píxel y un solo valor nodata, de modo que un ráster cuyas bandas difieren en alguno de ellos no puede convertirse a <varname>RT_DATACUBE</varname>. Un datacube de tipo <varname>UINT64</varname> o <varname>INT64</varname> no tiene un tipo de píxel de MobilityDB al que convertirse. Un datacube o una columna de metadatos mal formados, truncados, con un tipo o un formato desconocido, o que declaran más píxeles de los que contienen, se rechazan en lugar de leerse. El sistema de referencia de coordenadas de los metadatos se lee como <literal>EPSG:</literal><replaceable>n</replaceable> y da el SRID del ráster; un ráster combinado con un valor de otro SRID produce el error que produce cualquier mezcla de SRID. Un ráster convertido a datacube escribe sus píxeles sin comprimir; un datacube se lee sea cual sea la compresión con que la extensión lo escribió, <varname>RAW</varname>, <varname>SNAPPY</varname>, <varname>GZIP</varname>, <varname>ZSTD</varname> o <varname>LZ4</varname>.</para>
 
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 LOAD raster;
 -- The tiles of 2 x 2 pixels of a 4 x 4 GeoTIFF of elevations, as MobilityDB rasters
 CREATE TABLE elevation AS
@@ -868,7 +870,7 @@ FROM elevation;
 
 			<para>Los seis tipos de píxel que admite Sedona se convierten en ambas direcciones, con o sin valor nodata, sin cambiar ningún valor, y un ráster convertido a Sedona y de vuelta es el ráster que era, byte a byte; los demás no tienen ráster de Sedona.</para>
 
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 -- A Sedona raster from the georeferencing and the band of a MobilityDB raster r
 SELECT RS_AddBandFromArray(
     RS_MakeEmptyRaster(1, CASE rasterBandPixelType(r, 1) WHEN 'uint8' THEN 'B'
@@ -895,7 +897,7 @@ FROM t;
 
 		<para>MobilityNebula es el complemento MEOS de NebulaStream, que ejecuta las consultas de un flujo sobre las funciones de MobilityDB que el complemento registra. Llama a una función por el nombre que le dan Spark y Flink (<xref linkend="portable_sql_porting_names"/>), y a un agregado por el nombre de <xref linkend="portable_sql_aggregates"/> que estos motores le dan. Su versión es <varname>mobilitynebulaVersion()</varname> y su versión completa <varname>mobilitynebulaFullVersion()</varname>.</para>
 
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT id, mobilitynebulaVersion() AS own, meosVersion() AS meos FROM records INTO versions;
 </programlisting>
 

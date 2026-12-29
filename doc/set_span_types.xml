@@ -8,7 +8,9 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="set_span_types">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="set_span_types">
 	<title>Set and Span Types</title>
 
 	<para>
@@ -99,13 +101,13 @@
 	<para>
 		As an example, the signature of the contains operator (<varname>@&gt;</varname>) is as follows:
 	</para>
-	<programlisting role="syntax" xml:space="preserve" format="linespecific">
+	<programlisting role="syntax" xml:space="preserve">
 {set,spans} @&gt; {set,spans,base} → boolean
 </programlisting>
 	<para>
 		Notice that the signature above is an abridged version of the more precise signature below
 	</para>
-	<programlisting role="syntax" xml:space="preserve" format="linespecific">
+	<programlisting role="syntax" xml:space="preserve">
 set @&gt; {set,base} → boolean
 spans @&gt; {spans,base} → boolean
 </programlisting>
@@ -121,13 +123,13 @@ spans @&gt; {spans,base} → boolean
 		<title>Input and Output</title>
 
 		<para>
-			MobilityDB generalizes Open Geospatial Consortium's (<ulink url="https://www.ogc.org/">OGC</ulink>) Well-Known Text (<ulink url="https://en.wikipedia.org/wiki/Well-known_text_representation_of_geometry">WKT</ulink>) and Well-Known Binary (<ulink url="https://en.wikipedia.org/wiki/Well-known_text_representation_of_geometry#Well-known_binary">WKB</ulink>) input and output format for all its types. In this way, applications can exchange data between them using a standardized exchange format. The WKT format is human-readable while the WKB format is more compact and more efficient than the WKT format. The WKB format can be output either as a binary string or as a character string encoded in hexadecimal ASCII.
+			MobilityDB generalizes Open Geospatial Consortium's (<link xl:href="https://www.ogc.org/">OGC</link>) Well-Known Text (<link xl:href="https://en.wikipedia.org/wiki/Well-known_text_representation_of_geometry">WKT</link>) and Well-Known Binary (<link xl:href="https://en.wikipedia.org/wiki/Well-known_text_representation_of_geometry#Well-known_binary">WKB</link>) input and output format for all its types. In this way, applications can exchange data between them using a standardized exchange format. The WKT format is human-readable while the WKB format is more compact and more efficient than the WKT format. The WKB format can be output either as a binary string or as a character string encoded in hexadecimal ASCII.
 		</para>
 
 		<para>
 			The set types represent an <emphasis>ordered</emphasis> set of <emphasis>distinct</emphasis> values. A set must contain at least one element. Examples of set values are as follows:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tstzset '{2001-01-01 08:00:00, 2001-01-03 09:30:00}';
 -- Singleton set
 SELECT textset '{"highway"}';
@@ -145,7 +147,7 @@ SELECT cbufferset '{"Cbuffer(Point(1 1),0.5)", "Cbuffer(Point(2 2),1.0)"}';
 		<para>
 			A value of a unit span type has two bounds, the <emphasis>lower bound</emphasis> and the <emphasis>upper bound</emphasis>, which are values of the underlying <emphasis>base type</emphasis>. For example, a value of the <varname>tstzspan</varname> type has two bounds, which are <varname>timestamptz</varname> values. The bounds can be inclusive or exclusive. An inclusive bound means that the boundary instant is included in the span, while an exclusive bound means that the boundary instant is not included in the span. In the text form of a span value, inclusive and exclusive lower bounds are represented, respectively, by “<varname>[</varname>” and “<varname>(</varname>”. Likewise, inclusive and exclusive upper bounds are represented, respectively, by “<varname>]</varname>” and “<varname>)</varname>”. In a span value, the lower bound must be less than or equal to the upper bound. A span value with equal and inclusive bounds is called an <emphasis>instantaneous span</emphasis> and corresponds to a base type value. Examples of span values are as follows:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT intspan '[1, 3)';
 SELECT floatspan '[1.5, 3.5]';
 SELECT tstzspan '[2001-01-01 08:00:00, 2001-01-03 09:30:00)';
@@ -161,7 +163,7 @@ SELECT tstzspan '[2001-01-01 08:00:00, 2001-01-01 08:00:00)';
 		<para>
 			Values of <varname>intspan</varname>, <varname>bigintspan</varname>, and <varname>datespan</varname> are converted into <emphasis>normal form</emphasis> so that equivalent values have identical representations. In the canonical representation of these types, the lower bound is inclusive and the upper bound is exclusive as shown in the following examples:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT intspan '[1, 1]';
 -- [1, 2)
 SELECT bigintspan '(1, 3]';
@@ -172,7 +174,7 @@ SELECT datespan '[2001-01-01, 2001-01-03]';
 		<para>
 			The normal form replaces an exclusive lower bound or an inclusive upper bound by the next value of the base type, so a span whose bound is the largest value of the base type and needs that replacement is refused, as for the corresponding PostgreSQL ranges:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT span(1, 2147483647, true, false);
 -- [1, 2147483647)
 SELECT span(1, 2147483647, true, true);
@@ -182,7 +184,7 @@ SELECT span(1, 2147483647, true, true);
 		<para>
 			A value of a span set type represents an <emphasis>ordered</emphasis> set of <emphasis>disjoint</emphasis> span values. A span set value must contain at least one element, in which case it corresponds to a single span value. Examples of span set values are as follows:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT floatspanset '{[8.1, 8.5],[9.2, 9.4]}';
 -- Singleton spanset
 SELECT tstzspanset '{[2001-01-01 08:00:00, 2001-01-01 08:10:00]}';
@@ -196,7 +198,7 @@ SELECT tstzspanset '{[2001-01-01 08:00:00, 2001-01-01 08:10:00],
 		<para>
 			Values of the span set types are converted into <emphasis>normal form</emphasis> so that equivalent values have identical representations. For this, consecutive adjacent span values are merged when possible. Examples of transformation into normal form are as follows:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT intspanset '{[1,2],[3,4]}';
 -- {[1, 5)}
 SELECT floatspanset '{[1.5,2.5],(2.5,4.5]}';
@@ -215,11 +217,11 @@ SELECT tstzspanset '{[2001-01-01 08:00:00, 2001-01-01 08:10:00),
 			<listitem xml:id="setspan_asText">
 				<indexterm significance="normal"><primary><varname>asText</varname></primary></indexterm>
 				<para>Return the Well-Known Text (WKT) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asText({floatset,floatspans},maxdecimaldigits integer=15) → text
 </programlisting>
 					<para>The <varname>maxdecimaldigits</varname> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15).</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(floatset '{1.123456789,2.123456789}', 3);
 -- {1.123, 2.123}
 SELECT asText(floatspanset '{[1.55,2.55],[4,5]}',0);
@@ -230,11 +232,11 @@ SELECT asText(floatspanset '{[1.55,2.55],[4,5]}',0);
 			<listitem xml:id="setspan_asEWKT">
 				<indexterm significance="normal"><primary><varname>asEWKT</varname></primary></indexterm>
 				<para>Return the Extended Well-Known Text (EWKT) representation of a spatial set</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asEWKT(spatialset,maxdecimaldigits integer=15) → text
 </programlisting>
 				<para>The SRID of the set prefixes its elements. A cell index set states SRID 4326 and a point cloud set the SRID its schema declares, and neither takes the <varname>maxdecimaldigits</varname> argument.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(geomset 'SRID=5676;{"Point(1 1)", "Point(2 2)"}');
 -- SRID=5676;{"POINT(1 1)", "POINT(2 2)"}
 SELECT asEWKT(h3indexset '{8928308280fffff, 8928308280bffff}');
@@ -246,12 +248,12 @@ SELECT asEWKT(h3indexset '{8928308280fffff, 8928308280bffff}');
 				<indexterm significance="normal"><primary><varname>asBinary</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>asHexWKB</varname></primary></indexterm>
 				<para>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asBinary({set,spans},endian text='') → bytea
 asHexWKB({set,spans},endian text='') → text
 </programlisting>
 				<para>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(dateset '{2001-01-01, 2001-01-03}');
 -- \x01050001020000006e01000070010000
 SELECT asBinary(intspan '[1, 3)');
@@ -271,12 +273,12 @@ SELECT asHexWKB(floatspanset '{[1, 2], [4, 5]}', 'XDR');
 				<indexterm significance="normal"><primary><varname>asEWKB</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>asHexEWKB</varname></primary></indexterm>
 				<para>Return the Extended Well-Known Binary (EWKB) or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation of a spatial set</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asEWKB(spatialset,endian text='') → bytea
 asHexEWKB(spatialset,endian text='') → text
 </programlisting>
 				<para>The SRID of the set, when known, is embedded once in the set header: <varname>asEWKB</varname> and <varname>asHexEWKB</varname> include it, while <varname>asBinary</varname> and <varname>asHexWKB</varname> emit the plain Well-Known Binary representation without it, matching the OGC convention and the <varname>cbuffer</varname>, <varname>npoint</varname>, and <varname>pose</varname> base-type <varname>asBinary</varname>/<varname>asHexWKB</varname>. A cell index set states SRID 4326, and a point cloud set the SRID its schema declares in the <varname>pointcloud_formats</varname> catalog, so the extended and plain forms of a point cloud set coincide when its schema declares no SRID.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(geomset 'SRID=4326;{Point(1 1)}');
 -- \x012b0001010000000101000000000000000000f03f000000000000f03f
 SELECT asHexWKB(geomset 'SRID=4326;{Point(1 1)}');
@@ -299,13 +301,13 @@ SELECT asHexEWKB(h3indexset '{8a2a1072b59ffff}', 'XDR');
 				<indexterm significance="normal"><primary><varname>spantypeFromText</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spansettypeFromText</varname></primary></indexterm>
 				<para>Input from the Well-Known Text (WKT) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 settypeFromText(text) → set
 spantypeFromText(text) → span
 spansettypeFromText(text) → spanset
 </programlisting>
 				<para>There is one function per set or span (set) type, the name of the function has as prefix the name of the type. The function is the inverse of <varname>asText</varname>: it reads the text a literal of the type is written in, from a constant or from a <varname>text</varname> column alike. A spatial set reads the Well-Known Text of its elements; its Extended Well-Known Text, which states the SRID, is read by <varname>FromEWKT</varname> below.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT intsetFromText('{1, 2, 3}');
 -- {1, 2, 3}
 SELECT textsetFromText('{"highway", "car"}');
@@ -326,13 +328,13 @@ SELECT asText(geomsetFromText('{"Point(1 1)", "Point(2 2)"}'));
 				<indexterm significance="normal"><primary><varname>spantypeFromBinary</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spansettypeFromBinary</varname></primary></indexterm>
 				<para>Input from the Well-Known Binary (WKB) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 settypeFromBinary(bytea) → set
 spantypeFromBinary(bytea) → span
 spansettypeFromBinary(bytea) → spanset
 </programlisting>
 				<para>There is one function per set or span (set) type, the name of the function has as prefix the name of the type</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT datesetFromBinary('\x01050001020000006e01000070010000');
 -- {2001-01-01, 2001-01-03}
 SELECT intspanFromBinary('\x011300010100000003000000');
@@ -348,13 +350,13 @@ SELECT floatspansetFromBinary(
 				<indexterm significance="normal"><primary><varname>spantypeFromHexWKB</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spansettypeFromHexWKB</varname></primary></indexterm>
 				<para>Input from the Hexadecimal Well-Known Binary (HexWKB) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 settypeFromHexWKB(text) → set
 spantypeFromHexWKB(text) → span
 spansettypeFromHexWKB(text) → spanset
 </programlisting>
 				<para>There is one function per set or span (set) type, the name of the function has as prefix the name of the type.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT datesetFromHexWKB('01050001020000006E01000070010000');
 -- {2001-01-01, 2001-01-03}
 SELECT intspanFromHexWKB('011300010100000003000000');
@@ -370,11 +372,11 @@ SELECT floatspansetFromHexWKB(
 			<listitem xml:id="setspan_FromEWKT">
 				<indexterm significance="normal"><primary><varname>spatialsettypeFromEWKT</varname></primary></indexterm>
 				<para>Input from the Extended Well-Known Text (EWKT) representation of a spatial set</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 spatialsettypeFromEWKT(text) → spatialset
 </programlisting>
 				<para>There is one function per spatial set type, the name of the function has as prefix the name of the type. A stated SRID must be the one a cell index or point cloud set carries, and an error is raised otherwise.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(geomsetFromEWKT('SRID=5676;{"Point(1 1)", "Point(2 2)"}'));
 -- SRID=5676;{"POINT(1 1)", "POINT(2 2)"}
 SELECT asEWKT(h3indexsetFromEWKT('SRID=4326;{8928308280fffff}'));
@@ -388,12 +390,12 @@ SELECT h3indexsetFromEWKT('SRID=3857;{8928308280fffff}');
 				<indexterm significance="normal"><primary><varname>spatialsettypeFromEWKB</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spatialsettypeFromHexEWKB</varname></primary></indexterm>
 				<para>Input from the Extended Well-Known Binary (EWKB) or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation of a spatial set</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 spatialsettypeFromEWKB(bytea) → spatialset
 spatialsettypeFromHexEWKB(text) → spatialset
 </programlisting>
 				<para>There is one function per spatial set type, the name of the function has as prefix the name of the type. The SRID the header states must be the one a cell index or point cloud set carries, and an error is raised otherwise.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(geomsetFromEWKB(asEWKB(geomset 'SRID=5676;{"Point(1 1)"}')));
 -- SRID=5676;{"POINT(1 1)"}
 SELECT asEWKT(quadbinsetFromHexEWKB('01480041E610000001000000FFFFFFFFFFFF0F48'));
@@ -413,10 +415,10 @@ SELECT asEWKT(quadbinsetFromHexEWKB('01480041E610000001000000FFFFFFFFFFFF0F48'))
 			<listitem xml:id="set">
 				<indexterm significance="normal"><primary><varname>set</varname></primary></indexterm>
 				<para>Constructor for set types</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 set(base[]) → set
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT set(ARRAY['highway', 'primary', 'secondary']);
 -- {"highway", "primary", "secondary"}
 SELECT set(ARRAY[timestamptz '2001-01-01 08:00:00', '2001-01-03 09:30:00']);
@@ -431,10 +433,10 @@ SELECT set(ARRAY[timestamptz '2001-01-01 08:00:00', '2001-01-03 09:30:00']);
 			<listitem xml:id="span">
 				<indexterm significance="normal"><primary><varname>span</varname></primary></indexterm>
 				<para>Constructor for span types</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 span(lower base,upper base,lower_inc boolean=true,upper_inc boolean=false) → span
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT span(20.5, 25);
 -- [20.5, 25)
 SELECT span(20, 25, false, true);
@@ -451,10 +453,10 @@ SELECT span(timestamptz '2001-01-01 08:00:00', '2001-01-03 09:30:00', false, tru
 			<listitem xml:id="spanset">
 				<indexterm significance="normal"><primary><varname>spanset</varname></primary></indexterm>
 				<para>Constructor for span set types</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 spanset(span[]) → spanset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT spanset(ARRAY[intspan '[10,12]', '[13,15]']);
 -- {[10, 16)}
 SELECT spanset(ARRAY[floatspan '[10.5,12.5]', '[13.5,15.5]']);
@@ -480,13 +482,13 @@ SELECT spanset(ARRAY[tstzspan '[2001-01-01 08:00, 2001-01-01 08:10]',
 				<indexterm significance="normal"><primary><varname>span</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spanset</varname></primary></indexterm>
 				<para>Convert a base value to a set, span, or span set value</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 base::{set,span,spanset}
 set(base) → set
 span(base) → span
 spanset(base) → spanset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT CAST(timestamptz '2001-01-01 08:00:00' AS tstzset);
 -- {2001-01-01 08:00:00}
 SELECT timestamptz '2001-01-01 08:00:00'::tstzspan;
@@ -500,11 +502,11 @@ SELECT spanset(timestamptz '2001-01-01 08:00:00');
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spanset</varname></primary></indexterm>
 				<para>Convert a set value to a span set value</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 set::spanset
 spanset(set) → spanset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT spanset(tstzset '{2001-01-01 08:00:00, 2001-01-01 08:15:00, 2001-01-01 08:25:00}');
 /* {[2001-01-01 08:00:00, 2001-01-01 08:00:00], [2001-01-01 08:15:00,
    2001-01-01 08:15:00],
@@ -517,14 +519,14 @@ SELECT spanset(tstzset '{2001-01-01 08:00:00, 2001-01-01 08:15:00, 2001-01-01 08
 				<indexterm significance="normal"><primary><varname>geometry</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geography</varname></primary></indexterm>
 				<para>Convert a geo set into the collection of its values</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 geomset::geometry
 geogset::geography
 geometry(geomset) → geometry
 geography(geogset) → geography
 </programlisting>
 				<para>The collection takes its type from the types of the values alone, as the PostGIS function <varname>ST_Collect</varname> builds it from them, so a set of points, a set of one point included, answers a multipoint.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(geomset '{"Point(1 1)", "Point(2 2)"}'::geometry);
 -- MULTIPOINT((1 1),(2 2))
 SELECT ST_AsText(geomset '{"Point(1 1)"}'::geometry);
@@ -539,14 +541,14 @@ SELECT ST_AsText(geometry(geomset '{"Point(1 1)", "Linestring(0 0,1 1)"}'));
 				<indexterm significance="normal"><primary><varname>geomset</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geogset</varname></primary></indexterm>
 				<para>Convert between a geometry and a geography</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 geomset::geogset
 geogset::geomset
 geogset(geomset) → geogset
 geomset(geogset) → geomset
 </programlisting>
 				<para><emphasis role="strong">A spatial value of any type converts to a geometry and to a geography, whether it is planar or geodetic.</emphasis> The conversion changes the type and never the coordinates, so a measure then follows the target: on the plane for a geometry, on the surface of the earth for a geography. As a geography, a value with no SRID has the SRID 4326 and a value in a projected reference system raises an error, as in PostGIS. The rule holds for every spatial type and every temporal one, each of which reaches the same conversion of its geometry or geography values.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsEWKT(geometry 'Point(1 2)'::geography);
 -- SRID=4326;POINT(1 2)
 SELECT asEWKT(geomset '{"Point(1 2)"}'::geogset);
@@ -562,11 +564,11 @@ SELECT geomset 'SRID=3857;{"Point(1 2)"}'::geogset;
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spanset</varname></primary></indexterm>
 				<para>Convert a span value to a span set value</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 span::spanset
 spanset(span) → spanset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT floatspan '[1.5,2.5]'::floatspanset;
 -- {[1.5, 2.5]}
 SELECT tstzspan '[2001-01-01 08:00:00, 2001-01-01 08:30:00)'::tstzspanset;
@@ -577,11 +579,11 @@ SELECT tstzspan '[2001-01-01 08:00:00, 2001-01-01 08:30:00)'::tstzspanset;
 			<listitem xml:id="setspan_span">
 				<indexterm significance="normal"><primary><varname>span</varname></primary></indexterm>
 				<para>Convert a set or a span set into a span, ignoring the potential time gaps</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {set,spanset}::span
 span({set,spanset}) → span
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT span(dateset '{2001-01-01, 2001-01-03, 2001-01-05}');
 -- [2001-01-01, 2001-01-06)
 SELECT span(tstzspanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
@@ -594,13 +596,13 @@ SELECT span(tstzspanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
 				<indexterm significance="normal"><primary><varname>span</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>range</varname></primary></indexterm>
 				<para>Convert a span value to and from a PostgreSQL range value</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {span,range}::{range,span}
 range(span) → range
 span(range) → span
 </programlisting>
 				<para>Notice that PostgreSQL range values accept empty ranges and ranges with infinite values, which are not allowed as span values in MobilityDB</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT intspan '[10, 20)'::int4range;
 -- [10,20)
 SELECT tstzspan '[2001-01-01 08:00:00, 2001-01-01 08:30:00)'::tstzrange;
@@ -621,12 +623,12 @@ SELECT tstzrange '[2001-01-01 08:00:00, 2001-01-01 08:30:00)'::tstzspan;
 				<indexterm significance="normal"><primary><varname>spanset</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>multirange</varname></primary></indexterm>
 				<para>Convert a span set value to and from a PostgreSQL multirange value</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {spanset,multirange}::{multirange,spanset}
 multirange(spanset) → multirange
 spanset(multirange) → spanset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT intspanset '{[1,2],[4,5]}'::int4multirange;
 -- {[1,3),[4,6)}
 SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-04,2001-01-05]}'::tstzmultirange;
@@ -647,10 +649,10 @@ SELECT tstzmultirange '{[2001-01-01,2001-01-02],[2001-01-04,2001-01-05]}'::tstzs
 			<listitem xml:id="setspan_memSize">
 				<indexterm significance="normal"><primary><varname>memSize</varname></primary></indexterm>
 				<para>Return the memory size in bytes</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 memSize({set,spanset}) → integer
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT memSize(tstzset '{2001-01-01, 2001-01-02, 2001-01-03}');
 -- 48
 SELECT memSize(tstzspanset '{[2001-01-01, 2001-01-02], [2001-01-03, 2001-01-04],
@@ -663,17 +665,17 @@ SELECT memSize(tstzspanset '{[2001-01-01, 2001-01-02], [2001-01-03, 2001-01-04],
 				<indexterm significance="normal"><primary><varname>lower</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>upper</varname></primary></indexterm>
 				<para>Return the lower or upper bound</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 lower(spans) → base
 upper(spans) → base
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT lower(tstzspan '[2001-01-01, 2001-01-05)');
 -- 2001-01-01
 SELECT lower(intspanset '{[1,2],[4,5]}');
 --  1
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT lower(tstzspan '[2001-01-01, 2001-01-05)');
 -- 2001-01-01
 SELECT upper(intspanset '{[1,2],[4,5]}');
@@ -683,7 +685,7 @@ SELECT lower(tstzspan '[2001-01-01, 2001-01-05)');
 SELECT lower(intspanset '{[1,2],[4,5]}');
 --  1
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT upper(floatspan '[20.5, 25.3)');
 -- 25.3
 SELECT upper(tstzspan '[2001-01-01, 2001-01-05)');
@@ -695,17 +697,17 @@ SELECT upper(tstzspan '[2001-01-01, 2001-01-05)');
 				<indexterm significance="normal"><primary><varname>lowerInc</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>upperInc</varname></primary></indexterm>
 				<para>Is the lower or upper bound inclusive?</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 lowerInc(spans) → boolean
 upperInc(spans) → boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT lowerInc(datespan '[2001-01-01, 2001-01-05)');
 -- true
 SELECT lowerInc(intspanset '{[1,2],[4,5]}');
 -- true
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT upper(floatspan '[20.5, 25.3]');
 -- true
 SELECT upperInc(tstzspan '[2001-01-01, 2001-01-05)');
@@ -716,12 +718,12 @@ SELECT upperInc(tstzspan '[2001-01-01, 2001-01-05)');
 			<listitem xml:id="setspan_width">
 				<indexterm significance="normal"><primary><varname>width</varname></primary></indexterm>
 				<para>Return the width of the span as a float</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 width(numspan) → float
 width(numspanset,boundspan boolean=false) → float
 </programlisting>
 				<para>An additional parameter can be set to true to compute the width of the bounding span, thus ignoring the potential value gaps</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT width(floatspan '[1, 3)');
 -- 2
 SELECT width(intspanset '{[1,3),[5,7)}');
@@ -734,12 +736,12 @@ SELECT width(intspanset '{[1,3),[5,7)}', true);
 			<listitem xml:id="setspan_duration">
 				<indexterm significance="normal"><primary><varname>duration</varname></primary></indexterm>
 				<para>Return the duration</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 duration({datespan,tstzspan}) → interval
 duration({datespanset,tstzspanset},boundspan boolean=false) → interval
 </programlisting>
 				<para>An additional parameter can be set to true to compute the duration of the bounding time span, thus ignoring the potential time gaps</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT duration(datespan '[2001-01-01, 2001-01-03)');
 -- 2 days
 SELECT duration(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-05)}');
@@ -753,11 +755,11 @@ SELECT duration(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-05)
 				<indexterm significance="normal"><primary><varname>numValues</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>getValues</varname></primary></indexterm>
 				<para>Return the (number of) values</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 numValues(set) → integer
 getValues(set) → base[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT numValues(intset '{1,3,5,7}');
 -- 4
 SELECT getValues(tstzset '{2001-01-01, 2001-01-03, 2001-01-05, 2001-01-07}');
@@ -770,12 +772,12 @@ SELECT getValues(tstzset '{2001-01-01, 2001-01-03, 2001-01-05, 2001-01-07}');
 				<indexterm significance="normal"><primary><varname>endValue</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>valueN</varname></primary></indexterm>
 				<para>Return the start, end, or n-th value</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 startValue(set) → base
 endValue(set) → base
 valueN(set,integer) → base
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT startValue(intset '{1,3,5,7}');
 -- 1
 SELECT endValue(dateset '{2001-01-01, 2001-01-03, 2001-01-05, 2001-01-07}');
@@ -788,10 +790,10 @@ SELECT valueN(floatset '{1,3,5,7}',2);
 			<listitem xml:id="setspan_unnest">
 				<indexterm significance="normal"><primary><varname>unnest</varname></primary></indexterm>
 				<para>Transform a set into a set of rows, one per value of the set, in the order of the set &SRF;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 unnest(set) → {base}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT unnest(intset '{1,3,5}');
 -- 1
 -- 3
@@ -809,18 +811,18 @@ SELECT ST_AsText(unnest(geomset '{"Point(1 1)", "Point(2 2)"}'));
 				<indexterm significance="normal"><primary><varname>numSpans</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spans</varname></primary></indexterm>
 				<para>Return the (number of) spans</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 numSpans(spanset) → integer
 spans(spanset) → span[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT numSpans(intspanset '{[1,3),[4,5),[6,7)}');
 -- 3
 SELECT numSpans(datespanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-05),
   [2001-01-06, 2001-01-07)}');
 -- 3
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT spans(floatspanset '{[1,3),[4,4],[6,7)}');
 -- {"[1,3)","[4,4]","[6,7)"}
 SELECT spans(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-04],
@@ -834,26 +836,26 @@ SELECT spans(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-04],
 				<indexterm significance="normal"><primary><varname>endSpan</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spanN</varname></primary></indexterm>
 				<para>Return the start, end, or n-th span</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 startSpan(spanset) → span
 endSpan(spanset) → span
 spanN(spanset,integer) → span
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT startSpan(intspanset '{[1,3),[4,5),[6,7)}');
 -- [1,3)
 SELECT startSpan(datespanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-05),
   [2001-01-06, 2001-01-07)}');
 -- [2001-01-01,2001-01-03)
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT endSpan(floatspanset '{[1,3),[4,4],[6,7)}');
 -- [6,7)
 SELECT endSpan(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-04],
   [2001-01-05, 2001-01-06)}');
 -- [2001-01-05,2001-01-06)
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT spanN(floatspanset '{[1,3),[4,4],[6,7)}',2);
 -- [4,4]
 SELECT spanN(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-04],
@@ -866,11 +868,11 @@ SELECT spanN(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-04],
 				<indexterm significance="normal"><primary><varname>numDates</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>dates</varname></primary></indexterm>
 				<para>Return the (number of) different dates</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 numDates(datespanset) → integer
 dates(datespanset) → dateset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT numDates(datespanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
 -- 4
 SELECT dates(datespanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
@@ -883,13 +885,13 @@ SELECT dates(datespanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}')
 				<indexterm significance="normal"><primary><varname>endDate</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>dateN</varname></primary></indexterm>
 				<para>Return the start, end, or n-th date</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 startDate(datespanset) → date
 endDate(datespanset) → date
 dateN(datespanset,integer) → date
 </programlisting>
 				<para>The functions do not take into account whether the bounds are inclusive or not.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT startDate(datespanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
 -- 2001-01-01
 SELECT endDate(datespanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}');
@@ -903,11 +905,11 @@ SELECT dateN(datespanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}',
 				<indexterm significance="normal"><primary><varname>numTimestamps</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>timestamps</varname></primary></indexterm>
 				<para>Return the (number of) different timestamps</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 numTimestamps(tstzspanset) → integer
 timestamps(tstzspanset) → tstzset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT numTimestamps(tstzspanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}');
 -- 3
 SELECT timestamps(tstzspanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}');
@@ -920,13 +922,13 @@ SELECT timestamps(tstzspanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-0
 				<indexterm significance="normal"><primary><varname>endTimestamp</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>timestampN</varname></primary></indexterm>
 				<para>Return the start, end, or n-th timestamp</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 startTimestamp(tstzspanset) → timestamptz
 endTimestamp(tstzspanset) → timestamptz
 timestampN(tstzspanset,integer) → timestamptz
 </programlisting>
 				<para>The functions do not take into account whether the bounds are inclusive or not.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT startTimestamp(tstzspanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
 -- 2001-01-01
 SELECT endTimestamp(tstzspanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}');
@@ -944,12 +946,12 @@ SELECT timestampN(tstzspanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-0
 			<listitem xml:id="setspan_expand">
 				<indexterm significance="normal"><primary><varname>expand</varname></primary></indexterm>
 				<para>Expand or shrink the bounds by a value or an interval</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 expand(numspan,base) → numspan
 expand(tstzspan,interval) → tstzspan
 </programlisting>
 				<para>The function returns NULL if the value or interval given as second argument is negative and the span resulting from shifting the bounds with the argument is empty.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT expand(floatspan '[1, 3]', 1);
 -- [0, 4]
 SELECT expand(floatspan '[1, 3]', -1);
@@ -968,12 +970,12 @@ SELECT expand(tstzspan '[2001-01-01, 2001-01-03]', interval '-2 day');
 			<listitem xml:id="setspan_shift">
 				<indexterm significance="normal"><primary><varname>shift</varname></primary></indexterm>
 				<para>Shift by a value or interval</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 shift(numbers,base) → numbers
 shift(dates,integer) → dates
 shift(times,interval) → times
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT shift(dateset '{2001-01-01, 2001-01-03, 2001-01-05}', 1);
 -- {2001-01-02, 2001-01-04, 2001-01-06}
 SELECT shift(intspan '[1, 4)', -1);
@@ -991,13 +993,13 @@ SELECT shift(tstzspanset '{[2001-01-01, 2001-01-03], [2001-01-04, 2001-01-05]}',
 			<listitem xml:id="setspan_scale">
 				<indexterm significance="normal"><primary><varname>scale</varname></primary></indexterm>
 				<para>Scale by a value or interval</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 scale(numbers,base) → numbers
 scale(dates,integer) → dates
 scale(times,interval) → times
 </programlisting>
 				<para>If the width or time span of the input value is zero (for example, for a singleton timestamp set), the result is the input value. The given value or interval must be strictly greater than zero.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT scale(tstzset '{2001-01-01}', '1 day');
 -- {2001-01-01}
 SELECT scale(tstzset '{2001-01-01, 2001-01-03, 2001-01-05}', '2 days');
@@ -1021,13 +1023,13 @@ SELECT scale(tstzset '{2001-01-01}', '-1 day');
 			<listitem xml:id="setspan_shiftScale">
 				<indexterm significance="normal"><primary><varname>shiftScale</varname></primary></indexterm>
 				<para>Shift and scale by the values or intervals</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 shiftScale(numbers,base,base) → numbers
 shiftScale(dates,integer,integer) → dates
 shiftScale(times,interval,interval) → times
 </programlisting>
 				<para>This function combines the functions <link linkend="setspan_shift"><varname>shift</varname></link> and <link linkend="setspan_scale"><varname>scale</varname></link>.</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT shiftScale(tstzset '{2001-01-01}', '1 day', '1 day');
 -- {2001-01-02}
 SELECT shiftScale(tstzset '{2001-01-01, 2001-01-03, 2001-01-05}', '1 day','2 days');
@@ -1051,11 +1053,11 @@ SELECT shiftScale(tstzspanset '{[2001-01-01, 2001-01-03], [2001-01-04, 2001-01-0
 				<indexterm significance="normal"><primary><varname>floor</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>ceil</varname></primary></indexterm>
 				<para>Round down or up to the nearest integer</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 floor({floatset,floatspans}) → {floatset,floatspans}
 ceil({floatset,floatspans}) → {floatset,floatspans}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT floor(floatset '{1.5,2.5}');
 -- {1, 2}
 SELECT ceil(floatspan '[1.5,2.5)');
@@ -1071,10 +1073,10 @@ SELECT ceil(floatspanset '{[1.5, 2.5],[3.5,4.5]}');
 				<indexterm significance="normal"><primary><varname>round</varname></primary></indexterm>
 				<para>Round to a number of decimal places</para>
 				<para>Each value is the float nearest its exact value rounded to the number of decimal places, half away from zero, so <literal>round(float '2.675', 2)</literal> is <literal>2.67</literal>: the float written <literal>2.675</literal> is slightly below it.</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 round({floatset,floatspans},integer=0) → {floatset,floatspans}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT round(floatset '{1.123456789,2.123456789}', 3);
 -- {1.123, 2.123}
 SELECT round(floatspan '[1.123456789,2.123456789)', 3);
@@ -1090,12 +1092,12 @@ SELECT round(floatspanset '{[1.123456789, 2.123456789],[3.123456789,4.123456789]
 				<indexterm significance="normal"><primary><varname>degrees</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>radians</varname></primary></indexterm>
 				<para>Convert to degrees or radians</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 degrees({floatset,floatspans},normalize boolean=false) → {floatset,floatspans}
 radians({floatset,floatspans}) → {floatset,floatspans}
 </programlisting>
 				<para>The additional parameter in the <varname>degrees</varname> function can be used to normalize the values between 0 and 360 degrees.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT round(degrees(floatset '{0, 0.5, 0.7, 1.0}', true), 3);
 -- {0, 28.648, 40.107, 57.296}
 SELECT round(radians(floatspanset '{[0, 45], [90, 135]}'), 3);
@@ -1108,12 +1110,12 @@ SELECT round(radians(floatspanset '{[0, 45], [90, 135]}'), 3);
 				<indexterm significance="normal"><primary><varname>upper</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>initcap</varname></primary></indexterm>
 				<para>Transform to lowercase, uppercase, or initcap</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 lower(textset) → textset
 upper(textset) → textset
 initcap(textset) → textset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT lower(textset '{"AAA", "BBB", "CCC"}');
 -- {"aaa", "bbb", "ccc"}
 SELECT upper(textset '{"aaa", "bbb", "ccc"}');
@@ -1126,10 +1128,10 @@ SELECT initcap(textset '{"aaa", "bbb", "ccc"}');
 			<listitem xml:id="textset_concat">
 				<indexterm significance="normal"><primary><varname>||</varname></primary></indexterm>
 				<para>Text concatenation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {text,textset} || {text,textset} → textset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT textset '{aaa, bbb}' || text 'XX';
 -- {"aaaXX", "bbbXX"}
 SELECT text 'XX' || textset '{aaa, bbb}';
@@ -1140,12 +1142,12 @@ SELECT text 'XX' || textset '{aaa, bbb}';
 			<listitem xml:id="time_tprecision">
 				<indexterm significance="normal"><primary><varname>tprecision</varname></primary></indexterm>
 				<para>Set the temporal precision of the time value to the interval with respect to the origin</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tprecision(times,duration interval,torigin timestamptz='-infinity',
   zone text='UTC') → times
 </programlisting>
 				<para>If the origin is not specified, it is set by default to the default origin of the duration (see <xref linkend="time_bins"/>)</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tprecision(timestamptz '2001-12-03', '30 days');
 -- 2001-11-23
 SELECT tprecision(timestamptz '2001-12-03', '30 days', '2001-12-01');
@@ -1176,12 +1178,12 @@ SELECT tprecision(tstzspanset '{[2001-12-01 08:00, 2001-12-01 09:00],
 				<indexterm significance="normal"><primary><varname>SRID</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>setSRID</varname></primary></indexterm>
 				<para>Return or set the spatial reference identifier</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 SRID(spatialset) → integer
 setSRID(spatialset,integer) → spatialset
 </programlisting>
 <para>The SRID is set as <link linkend="geo_srid"><varname>setSRID</varname></link> sets it on a geometry, an SRID beyond the reserved range being folded into it, and the values and the bounding box take that one SRID. The invalid SRID is refused, and so is the unknown SRID 0, which a negative SRID is read as.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT SRID(geomset '{"Point(1 1)", "Point(2 2)"}');
 -- 0
 SELECT SRID(geogset '{"Linestring(1 1,2 2)","Polygon((1 1,1 2,2 2,2 1,1 1))"}');
@@ -1205,7 +1207,7 @@ SELECT asEWKT(setSRID(cbufferset '{"Cbuffer(Point(1 1),0.5)", "Cbuffer(Point(2 2
 				<indexterm significance="normal"><primary><varname>transform</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>transformPipeline</varname></primary></indexterm>
 				<para>Transform to a spatial reference identifier</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 transform(spatialset,srid integer) → spatialset
 transformPipeline(spatialset,pipeline text,srid integer,
   is_forward boolean=true) → spatialset
@@ -1213,7 +1215,7 @@ transformPipeline(spatialset,pipeline text,srid integer,
 				<para>The <varname>transform</varname> function specifies the transformation with a target SRID. An error is raised when the input set has an unknown SRID (represented by 0). The <varname>transformPipeline</varname> function specifies the transformation with a coordinate transformation pipeline in the following format:</para>
 				<para><varname>urn:ogc:def:coordinateOperation:AUTHORITY::CODE</varname></para>
 				<para>The SRID of the input set is ignored, and the SRID of the output set will be set to zero unless a value is provided via the optional <varname>srid</varname> parameter. As stated by the last parameter, the pipeline is executed by default in a forward direction; by setting the parameter to false, the pipeline is executed in the inverse direction.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(transform(geomset 'SRID=4326;
   {Point(2.340088 49.400250), Point(6.575317 51.553167)}', 3812), 6);
 -- SRID=3812;{"POINT(502773.429981 511805.120402)", "POINT(803028.908265 751590.742629)"}
@@ -1240,14 +1242,14 @@ SELECT asEWKT(transformPipeline(transformPipeline(geoset, pipeline, 4326), pipel
 				<indexterm significance="normal"><primary><varname>-</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>*</varname></primary></indexterm>
 				<para>Union, difference, or intersection of sets or spans</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 set {+, -, *} set → set
 spans {+, -, *} spans → spans
 set {+, -, *} spans → spanset
 spans {+, -, *} set → spanset
 </programlisting>
 				<para>A set combined with a span or a span set is read as the span set of its values, so the result is a span set.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT dateset '{2001-01-01, 2001-01-03, 2001-01-05}' + dateset '{2001-01-03,
   2001-01-06}';
 -- {2001-01-01, 2001-01-03, 2001-01-05, 2001-01-06}
@@ -1260,7 +1262,7 @@ SELECT tstzspanset '{[2001-01-01, 2001-01-03),
 -- {[2001-01-01, 2001-01-05)}
 </programlisting>
 
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT intset '{1, 3, 5}' - intset '{3, 6}';
 -- {1, 5}
 SELECT datespan '[2001-01-01, 2001-01-05)' - datespan '[2001-01-03, 2001-01-07)';
@@ -1274,7 +1276,7 @@ SELECT tstzspanset '{[2001-01-01, 2001-01-06],
    [2001-01-07,2001-01-08), (2001-01-09,2001-01-10]} */
 </programlisting>
 
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tstzset '{2001-01-01, 2001-01-03}' * tstzset '{2001-01-03, 2001-01-05}';
 -- {2001-01-03}
 SELECT intspan '[1, 5)' * intspan '[3, 6)';
@@ -1285,7 +1287,7 @@ SELECT tstzspan '[2001-01-01, 2001-01-05)' * tstzspan '[2001-01-03, 2001-01-07)'
 -- [2001-01-03, 2001-01-05)
 </programlisting>
 
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT intspanset '{[1, 2], [4, 9]}' + intset '{3, 11}';
 -- {[1, 10), [11, 12)}
 SELECT intset '{1, 3, 5}' - intspan '[2, 4]';
@@ -1311,10 +1313,10 @@ SELECT tstzset '{2001-01-01, 2001-01-03, 2001-01-05}' * tstzspan '[2001-01-02, 2
 				<listitem xml:id="setspan_overlaps">
 					<indexterm significance="normal"><primary><varname>&amp;&amp;</varname></primary></indexterm>
 					<para>Do the values overlap (have values in common)?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 {set,spans} &amp;&amp; {set,spans} → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT intset '{1, 3}' &amp;&amp; intset '{2, 3, 4}';
 -- true
 SELECT floatspan '[1, 3)' &amp;&amp; floatspan '[3, 4)';
@@ -1328,10 +1330,10 @@ SELECT floatspanset '{[1, 5),[6, 8)}' &amp;&amp; floatspan '[1, 6)';
 				<listitem xml:id="setspan_contains">
 					<indexterm significance="normal"><primary><varname>@&gt;</varname></primary></indexterm>
 					<para>Does the first value contain the second one?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 {set,spans} @&gt; {base,set,spans} → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT floatset '{1.5, 2.5}' @&gt; 2.5;
 -- true
 SELECT tstzspan '[2001-01-01, 2001-05-01)' @&gt; timestamptz '2001-02-01';
@@ -1344,10 +1346,10 @@ SELECT floatspanset '{[1, 2),(2, 3)}' @&gt; 2.0;
 				<listitem xml:id="setspan_containedby">
 					<indexterm significance="normal"><primary><varname>&lt;@</varname></primary></indexterm>
 					<para>Is the first value contained by the second one?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 {base,set,spans} &lt;@ {set,spans} → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT timestamptz '2001-01-10' &lt;@ tstzspan '[2001-01-01, 2001-05-01)';
 -- true
 SELECT floatspan '[2, 5]' &lt;@ floatspan '[1, 5)';
@@ -1362,11 +1364,11 @@ SELECT floatspanset '{[1,2],[3,4]}' &lt;@ floatspan '[1, 6]';
 				<listitem xml:id="setspan_adjacent">
 					<indexterm significance="normal"><primary><varname>-|-</varname></primary></indexterm>
 					<para>Is the first value adjacent to the second one?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 spans -|- spans → boolean
 </programlisting>
 					<para>Two values are adjacent when they touch without overlapping, that is, when they share a boundary and have no value in common inside it. For the continuous base types <varname>float</varname> and <varname>timestamptz</varname> a shared bound is such a touch. For the discrete base types <varname>int</varname>, <varname>bigint</varname> and <varname>date</varname>, whose spans are stored in normal form, it means consecutive values.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT intspan '[2, 6)' -|- intspan '[6, 7)';
 -- true
 SELECT intspan '[1, 5]' -|- intspan '[6, 10]';
@@ -1383,7 +1385,7 @@ SELECT tstzspanset '{[2001-01-01, 2001-01-02]}' -|- tstzspan '[2001-01-02, 2001-
 -- true
 </programlisting>
 					<para>A span set answers as its bounding span, and the three spellings of a value agree:</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT intspanset '{[1,3), [5,8), [10,12)}' -|- 3;
 -- false
 SELECT intspanset '{[1,3), [5,8), [10,12)}' -|- intspan '[3,3]';
@@ -1406,11 +1408,11 @@ SELECT intspanset '{[1,3), [5,8), [10,12)}' -|- 12;
 					<indexterm significance="normal"><primary><varname>&lt;&lt;</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>&lt;&lt;#</varname></primary></indexterm>
 					<para>Is the first value strictly left of the second one?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 numbers &lt;&lt; numbers → boolean
 times &lt;&lt;# times → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT intspan '[15, 20)' &lt;&lt; 20;
 -- true
 SELECT intspanset '{[15, 17],[18, 20)}' &lt;&lt; 20;
@@ -1426,11 +1428,11 @@ SELECT dateset '{2001-01-01, 2001-01-02}' &lt;&lt;# dateset '{2001-01-03, 2001-0
 					<indexterm significance="normal"><primary><varname>&gt;&gt;</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>#&gt;&gt;</varname></primary></indexterm>
 					<para>Is the first value strictly to the right of the second one?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 numbers &gt;&gt; numbers → boolean
 times #&gt;&gt; times → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT intspan '[15, 20)' &gt;&gt; 10;
 -- true
 SELECT floatspan '[15, 20)' &gt;&gt; floatspan '[5, 10]';
@@ -1447,11 +1449,11 @@ SELECT tstzspan '[2001-01-04, 2001-01-05)' #&gt;&gt;
 					<indexterm significance="normal"><primary><varname>&amp;&lt;</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>&amp;&lt;#</varname></primary></indexterm>
 					<para>Is the first value not to the right of the second one?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 numbers &amp;&lt; numbers → boolean
 times &amp;&lt;# times → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT intspan '[15, 20)' &amp;&lt; 18;
 -- false
 SELECT intspanset '{[15, 16],[17, 18)}' &amp;&lt; 18;
@@ -1467,11 +1469,11 @@ SELECT dateset '{2001-01-02, 2001-01-05}' &amp;&lt;# dateset '{2001-01-01, 2001-
 					<indexterm significance="normal"><primary><varname>&amp;&gt;</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>#&amp;&gt;</varname></primary></indexterm>
 					<para>Is the first value not to the left of the second one?</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 numbers &amp;&gt; numbers → boolean
 times #&amp;&gt; times → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT intspan '[15, 20)' &amp;&gt; 30;
 -- true
 SELECT floatspan '[1, 6]' &amp;&gt; floatspan '(1, 3)';
@@ -1496,11 +1498,11 @@ SELECT timestamp '2001-01-01' #&amp;&gt; tstzspan '[2001-01-01, 2001-01-05)';
 				<listitem xml:id="setspan_splitNSpans">
 					<indexterm significance="normal"><primary><varname>splitNSpans</varname></primary></indexterm>
 					<para>Return an array of N spans obtained by merging the elements of a set or the spans of a spanset</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 splitNSpans({set,spanset},integer) → span[]
 </programlisting>
 					<para>The last argument specifies the number of output spans. If the number of input elements or spans is less than the given number, the resulting array will have one span per input element or span. Otherwise, the given number of output spans will be obtained by merging several consecutive input elements or spans.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT splitNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 1);
 -- {"[1, 11)"}
 SELECT splitNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 3);
@@ -1511,7 +1513,7 @@ SELECT splitNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 12);
 /* {"[1, 2)","[2, 3)","[3, 4)","[4, 5)","[5, 6)","[6, 7)","[7, 8)","[8, 9)",
    "[9, 10)","[10, 11)"} */
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT splitNSpans(intspanset '{[1, 2), [3, 4), [5, 6), [7, 8), [9, 10)}', 5);
 -- {"[1, 2)","[3, 4)","[5, 6)","[7, 8)","[9, 10)"}
 SELECT splitNSpans(floatspanset '{[1, 2), [3, 4), [5, 6), [7, 8), [9, 10)}', 3);
@@ -1524,10 +1526,10 @@ SELECT splitNSpans(datespanset '{[2001-01-01, 2001-01-04), [2001-01-05, 2001-01-
 				<listitem xml:id="setspan_mergeNSpans">
 					<indexterm significance="normal"><primary><varname>mergeNSpans</varname></primary></indexterm>
 					<para>Return an array of N spans obtained by merging the spans of the elements of a set or the spans of a spanset, each time the consecutive pair whose union adds the least size to theirs</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 mergeNSpans({set,spanset},integer) → span[]
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT mergeNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 1);
 -- {"[1, 11)"}
 SELECT mergeNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 3);
@@ -1538,7 +1540,7 @@ SELECT mergeNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 12);
 /* {"[1, 2)","[2, 3)","[3, 4)","[4, 5)","[5, 6)","[6, 7)","[7, 8)","[8, 9)",
    "[9, 10)","[10, 11)"} */
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT mergeNSpans(floatspanset '{[1, 2), [3, 4), [5, 6), [7, 8), [9, 10)}', 3);
 -- {"[1, 6)","[7, 8)","[9, 10)"}
 SELECT mergeNSpans(datespanset '{[2001-01-01, 2001-01-04), [2001-01-05, 2001-01-10)}', 3);
@@ -1549,11 +1551,11 @@ SELECT mergeNSpans(datespanset '{[2001-01-01, 2001-01-04), [2001-01-05, 2001-01-
 				<listitem xml:id="setspan_splitEachNSpans">
 					<indexterm significance="normal"><primary><varname>splitEachNSpans</varname></primary></indexterm>
 					<para>Return an array of spans obtained by merging N consecutive elements of a set or N consecutive spans of a spanset</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 splitEachNSpans({set,spanset},integer) → span[]
 </programlisting>
 					<para>The last argument specifies the number of input elements that are merged to produce an output span. If the number of input elements is less than the given number, the resulting array will have one output span per element. Otherwise, the given number of consecutive input elements will be merged into a single output span in the answer. Notice that, contrary to the <link linkend="setspan_splitNSpans"><varname>splitNSpans</varname></link> function, the number of spans in the result depends on the number of input elements or spans.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT splitEachNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 1);
 /* {"[1, 2)","[2, 3)","[3, 4)","[4, 5)","[5, 6)","[6, 7)","[7, 8)","[8, 9)",
    "[9, 10)","[10, 11)"} */
@@ -1569,10 +1571,10 @@ SELECT splitEachNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 12);
 				<listitem xml:id="setspan_mergeEachNSpans">
 					<indexterm significance="normal"><primary><varname>mergeEachNSpans</varname></primary></indexterm>
 					<para>Return an array of spans obtained by merging the spans of the elements of a set or the spans of a spanset, each time the consecutive pair whose union adds the least size to theirs, until a span holds on average a given number of them</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 mergeEachNSpans({set,spanset},integer) → span[]
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT mergeEachNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 1);
 /* {"[1, 2)","[2, 3)","[3, 4)","[4, 5)","[5, 6)","[6, 7)","[7, 8)","[8, 9)",
    "[9, 10)","[10, 11)"} */
@@ -1588,10 +1590,10 @@ SELECT mergeEachNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 12);
 				<listitem xml:id="setspan_mergeQuerySpans">
 					<indexterm significance="normal"><primary><varname>mergeQuerySpans</varname></primary></indexterm>
 					<para>Return an array of spans obtained by merging the spans of the elements of a set or the spans of a spanset into those a query of the extents of a query box is expected to read least: the widths of the query box are the extents of a query, its position is not read, and a dimension it lacks restricts no query</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 mergeQuerySpans({set,spanset},span) → span[]
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT mergeQuerySpans(intset '{1, 2, 3, 10, 11, 30}', intspan '[1, 2]');
 -- {"[1, 4)","[10, 12)","[30, 31)"}
 SELECT mergeQuerySpans(intset '{1, 2, 3, 10, 11, 30}', intspan '[1, 50]');
@@ -1613,7 +1615,7 @@ SELECT mergeQuerySpans(floatspanset '{[1, 2], [3, 4], [20, 21]}', floatspan '[1,
 			<listitem xml:id="smallest_distance_time">
 				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 				<para>Return the smallest distance ever</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 numbers &lt;-&gt; numbers → base
 dates &lt;-&gt; dates → integer
 times &lt;-&gt; times → interval
@@ -1621,7 +1623,7 @@ times &lt;-&gt; times → interval
 setDistance({geography,geogset},{geography,geogset},spheroid boolean=true) → float
 </programlisting>
 				<para>For geographies, the operator computes on the WGS 84 spheroid, and the function <varname>setDistance</varname> computes on the sphere, faster, if its last argument is false.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT 3 &lt;-&gt; intspan '[6, 8)';
 -- 3
 SELECT intset '{1, 10}' &lt;-&gt; 5;
@@ -1665,13 +1667,13 @@ SELECT round(setDistance(geography 'Point(0 0)', geogset '{"Point(0 1)", "Point(
 				<indexterm significance="normal"><primary><varname>&gt;=</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>cmp</varname></primary></indexterm>
 				<para>Traditional comparisons</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 set {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} set → boolean
 spans {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} spans → boolean
 cmp({set,span,spanset},{set,span,spanset}) → integer
 </programlisting>
 				<para>Function <varname>cmp</varname> returns -1, 0, or 1 depending on whether the first argument is, respectively, less than, equal to, or greater than the second one.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT intspan '[1,3]' = intspan '[1,4)';
 -- true
 SELECT floatspanset '{[1, 2),[2,3)}' = floatspanset '{[1,3)}';
@@ -1706,12 +1708,12 @@ SELECT cmp(intspanset '{[1, 4)}', intspanset '{[1, 5), [6, 7)}');
 				<indexterm significance="normal"><primary><varname>hash</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>hashExtended</varname></primary></indexterm>
 				<para>Hash values</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 hash({set,span,spanset}) → integer
 hashExtended({set,span,spanset},seed bigint) → bigint
 </programlisting>
 				<para>Function <varname>hash</varname> returns a 32-bit hash value and function <varname>hashExtended</varname> a 64-bit hash value computed with the given seed. Equal values have equal hash values, which is what hash indexes, hash joins, and hash aggregation rely on.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT hash(intspan '[1,3]') = hash(intspan '[1,4)');
 -- true
 SELECT hash(intspanset '{[1,2],[3,4]}') = hash(intspanset '{[1,3),[3,5)}');
@@ -1742,10 +1744,10 @@ SELECT hashExtended(tstzspan '[2001-01-01, 2001-01-04)', 0) &lt;&gt;
 			<listitem xml:id="setspan_extent">
 				<indexterm significance="normal"><primary><varname>extent</varname></primary></indexterm>
 				<para>Bounding span</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 extent({set,spans}) → span
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 WITH spans(r) AS (
   SELECT floatspan '[1, 4)' UNION SELECT floatspan '(5, 8)' UNION
   SELECT floatspan '(7, 9)' )
@@ -1771,12 +1773,12 @@ SELECT extent(ps) FROM periods;
 				<indexterm significance="normal"><primary><varname>spanUnion</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spansetUnion</varname></primary></indexterm>
 				<para>Aggregate union</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 setUnion({base,set}) → set
 spanUnion(spans) → spanset
 spansetUnion(spanset) → spanset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 WITH times(ts) AS (
   SELECT tstzset '{2001-01-01, 2001-01-03, 2001-01-05}' UNION
   SELECT tstzset '{2001-01-02, 2001-01-04, 2001-01-06}' UNION
@@ -1795,10 +1797,10 @@ SELECT spansetUnion(ps) FROM periods;
 			<listitem xml:id="setspan_tCount">
 				<indexterm significance="normal"><primary><varname>tCount</varname></primary></indexterm>
 				<para>Temporal count</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tCount(times) → {tintSeq,tintSeqSet}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 WITH times(ts) AS (
   SELECT tstzset '{2001-01-01, 2001-01-03, 2001-01-05}' UNION
   SELECT tstzset '{2001-01-02, 2001-01-04, 2001-01-06}' UNION
@@ -1821,7 +1823,7 @@ SELECT tCount(ps) FROM periods;
 		<title>Indexing</title>
 
 		<para>GiST and SP-GiST indexes can be created for table columns of the set and span types. The GiST index implements an R-tree while the SP-GiST index implements a quad-tree. An example of creation of a GiST index in a column <varname>During</varname> of type <varname>tstzspan</varname> in a table <varname>Reservation</varname> is as follows:
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 CREATE TABLE Reservation (ReservationID integer PRIMARY KEY, RoomID integer,
   During tstzspan);
 CREATE INDEX Reservation_During_Idx ON Reservation USING GIST(During);
