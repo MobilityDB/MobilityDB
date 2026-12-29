@@ -632,5 +632,11 @@ SELECT whenTrue(tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001
 -- nearest one
 SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Polygon((2.25 0,3 1,2 1,2.25 0))');
 SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'GeometryCollection(Polygon((2.25 0,3 1,2 1,2.25 0)),Linestring(7.75 -1,7.75 1))');
+-- A bound that a sequence excludes holds nothing at the instant at which
+-- another sequence starts, or ends, at another position
+SELECT tIntersects(tgeompoint '{[Point(2.5 1)@2001-01-01, Point(2.5 1)@2001-01-03), [Point(9 9)@2001-01-03]}', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))');
+SELECT tDwithin(tgeompoint '{[Point(9 9)@2001-01-01, Point(9 9)@2001-01-03], (Point(4 1)@2001-01-03, Point(4 1)@2001-01-05]}', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))', 1);
+SELECT tIntersects(tgeompoint '{[Point(2.5 1 0)@2001-01-01, Point(2.5 1 0)@2001-01-03), [Point(9 9 0)@2001-01-03]}', geometry 'Polygon((1 0 0,3 0 0,3 2 0,1 2 0,1 0 0))');
+SELECT tCovers(geography 'Polygon((1 0,3 0,3 2,1 2,1 0))', tgeogpoint '{[Point(9 9)@2001-01-01, Point(9 9)@2001-01-03], (Point(2.5 1)@2001-01-03, Point(2.5 1)@2001-01-05]}');
 
 -------------------------------------------------------------------------------
