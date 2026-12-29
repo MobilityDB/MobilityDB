@@ -123,8 +123,9 @@ SELECT textset '{aaa, bbb}' || text 'XX';
 SELECT text 'XX' || textset '{aaa, bbb}';
 -- {"XXaaa", "XXbbb"}
 </pre></li><li class="listitem"><a name="time_tprecision"></a><a class="indexterm" name="id2780"></a><p>Set the temporal precision of the time value to the interval with respect to the origin</p><pre class="programlisting">
-tprecision(times,duration interval,torigin timestamptz='2000-01-03') → times
-</pre><p>If the origin is not specified, it is set by default to Monday, January 3, 2000</p><pre class="programlisting">
+tprecision(times,duration interval,torigin timestamptz='-infinity',
+  zone text='UTC') → times
+</pre><p>If the origin is not specified, it is set by default to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>)</p><pre class="programlisting">
 SELECT tprecision(timestamptz '2001-12-03', '30 days');
 -- 2001-11-23
 SELECT tprecision(timestamptz '2001-12-03', '30 days', '2001-12-01');

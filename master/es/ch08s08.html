@@ -12,7 +12,7 @@ SELECT ids[i] AS ship1, ids[j] AS ship2
 FROM fleet, eDwithinPairs(trips, trips, 2)
 WHERE i &lt; j;
 -- A | C
-</pre><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_eContains"></a><a class="indexterm" name="id6927"></a><a class="indexterm" name="id6930"></a><a class="indexterm" name="id6933"></a><a class="indexterm" name="id6936"></a><p>Contiene alguna vez o siempre <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
+</pre><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_eContains"></a><a class="indexterm" name="id6928"></a><a class="indexterm" name="id6931"></a><a class="indexterm" name="id6934"></a><a class="indexterm" name="id6937"></a><p>Contiene alguna vez o siempre <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eContains({geometry,tgeom},{geometry,tgeom}) → boolean
 eContains(geography,tgeogpoint) → boolean
@@ -57,7 +57,7 @@ SELECT i, j FROM aContainsPairs(
     tgeometry '[Point(2 2)@2001-01-01, Point(2 2)@2001-01-03]',
     tgeometry '[Point(6 6)@2001-01-01, Point(6 6)@2001-01-03]']);
 -- 1 | 2
-</pre></li><li class="listitem"><a name="tgeo_eCovers"></a><a class="indexterm" name="id6954"></a><a class="indexterm" name="id6957"></a><a class="indexterm" name="id6960"></a><a class="indexterm" name="id6963"></a><p>Cubre alguna vez o siempre <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eCovers"></a><a class="indexterm" name="id6955"></a><a class="indexterm" name="id6958"></a><a class="indexterm" name="id6961"></a><a class="indexterm" name="id6964"></a><p>Cubre alguna vez o siempre <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eCovers({geometry,tgeom},{geometry,tgeom}) → boolean
 eCovers(geography,tgeogpoint) → boolean
@@ -100,7 +100,7 @@ SELECT i, j FROM aCoversPairs(
     tgeometry '[Point(5 2)@2001-01-01, Point(2 2)@2001-01-02,
     Point(2 2)@2001-01-03]']);
 -- 1 | 1
-</pre></li><li class="listitem"><a name="tgeo_eDisjoint"></a><a class="indexterm" name="id6982"></a><a class="indexterm" name="id6985"></a><a class="indexterm" name="id6988"></a><a class="indexterm" name="id6991"></a><p>Está disjunto alguna vez o siempre <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eDisjoint"></a><a class="indexterm" name="id6983"></a><a class="indexterm" name="id6986"></a><a class="indexterm" name="id6989"></a><a class="indexterm" name="id6992"></a><p>Está disjunto alguna vez o siempre <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eDisjoint({geo,tgeo},{geo,tgeo}) → boolean
@@ -125,7 +125,7 @@ SELECT i, j FROM aDisjointPairs(
   ARRAY[tgeompoint '[Point(5 0)@2001-01-01, Point(-5 10)@2001-01-02]',
     tgeompoint '[Point(5 0)@2001-01-01, Point(5 10)@2001-01-02]']);
 -- 1 | 2
-</pre></li><li class="listitem"><a name="tgeo_eDwithin"></a><a class="indexterm" name="id7014"></a><a class="indexterm" name="id7017"></a><a class="indexterm" name="id7020"></a><a class="indexterm" name="id7023"></a><p>Está alguna vez o siempre a distancia de <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eDwithin"></a><a class="indexterm" name="id7015"></a><a class="indexterm" name="id7018"></a><a class="indexterm" name="id7021"></a><a class="indexterm" name="id7024"></a><p>Está alguna vez o siempre a distancia de <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eDwithin({geo,tgeo},{geo,tgeo},float) → boolean
@@ -166,7 +166,7 @@ SELECT count(*) FROM eDwithinPairs(
   ARRAY[tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]'],
   ARRAY[tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]'], 110800, false);
 -- 0
-</pre></li><li class="listitem"><a name="tgeo_eIntersects"></a><a class="indexterm" name="id7048"></a><a class="indexterm" name="id7051"></a><a class="indexterm" name="id7054"></a><a class="indexterm" name="id7057"></a><p>Intersecta alguna vez o siempre <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eIntersects"></a><a class="indexterm" name="id7049"></a><a class="indexterm" name="id7052"></a><a class="indexterm" name="id7055"></a><a class="indexterm" name="id7058"></a><p>Intersecta alguna vez o siempre <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eIntersects({geo,tgeo},{geo,tgeo}) → boolean
@@ -194,7 +194,7 @@ SELECT i, j FROM aIntersectsPairs(
     tgeompoint '[Point(0 2)@2001-01-01, Point(2 0)@2001-01-03]',
     tgeompoint '[Point(5 5)@2001-01-01, Point(6 6)@2001-01-03]']);
 -- 1 | 1
-</pre></li><li class="listitem"><a name="tgeo_eTouches"></a><a class="indexterm" name="id7082"></a><a class="indexterm" name="id7085"></a><a class="indexterm" name="id7088"></a><a class="indexterm" name="id7091"></a><p>Toca alguna vez o siempre <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
+</pre></li><li class="listitem"><a name="tgeo_eTouches"></a><a class="indexterm" name="id7083"></a><a class="indexterm" name="id7086"></a><a class="indexterm" name="id7089"></a><a class="indexterm" name="id7092"></a><p>Toca alguna vez o siempre <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p><pre class="programlisting">
 eTouches({geometry,tgeom},{geometry,tgeom}) → boolean
 eTouches(geography,tgeogpoint) → boolean
