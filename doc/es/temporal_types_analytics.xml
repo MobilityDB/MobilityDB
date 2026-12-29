@@ -8,7 +8,9 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="temporal_types_analytics">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="temporal_types_analytics">
 	<title>Tipos temporales: Operaciones de análisis</title>
 
 	<sect1 xml:id="ttype_simplification">
@@ -18,12 +20,12 @@
 				<indexterm significance="normal"><primary><varname>minDistSimplify</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minTimeDeltaSimplify</varname></primary></indexterm>
 				<para>Simplifica un flotante o una geometría/geografía temporal asegurándose de que los valores consecutivos estén al menos separados por una cierta distancia o intervalo de tiempo &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 minDistSimplify({tfloat,tgeo},mindist float) → {tfloat,tgeo}
 minTimeDeltaSimplify({tfloat,tgeo},mint interval) → {tfloat,tgeo}
 </programlisting>
 				<para>En el caso de puntos temporales la distancia se especifica en las unidades del sistema de coordenadas. Las distancias se comparan exactamente. Para un punto temporal geográfico <varname>minDistSimplify</varname> genera un error, ya que la distancia sobre el esferoide no tiene una respuesta exacta: el punto se transforma a un sistema de coordenadas plano antes de simplificarlo. Observe que la simplificación se aplica sólo a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del punto temporal dado.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT minDistSimplify(tfloat '[1@2001-01-01,2@2001-01-02,3@2001-01-04,4@2001-01-05]', 1);
 -- [1@2001-01-01, 3@2001-01-04, 4@2001-01-05]
 SELECT asText(minDistSimplify(tgeompoint '[Point(1 1 1)@2001-01-01,
@@ -33,7 +35,7 @@ SELECT asText(minDistSimplify(tgeompoint '[Point(1 1 1)@2001-01-01,
   Point(2 2 2)@2001-01-02, Point(3 3 3)@2001-01-04, Point(4 4 4)@2001-01-05)', sqrt(3)));
 -- [POINT Z (1 1 1)@2001-01-01, POINT Z (3 3 3)@2001-01-04, POINT Z (4 4 4)@2001-01-05)
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT minTimeDeltaSimplify(tfloat '[1@2001-01-01, 2@2001-01-02, 3@2001-01-04,
   4@2001-01-05]', '1 day');
 -- [1@2001-01-01, 3@2001-01-04, 4@2001-01-05]
@@ -46,15 +48,15 @@ SELECT asText(minTimeDeltaSimplify(tgeogpoint '[Point(1 1 1)@2001-01-01,
 			<listitem xml:id="ttype_douglasPeuckerSimplify">
 				<indexterm significance="normal"><primary><varname>maxDistSimplify</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>douglasPeuckerSimplify</varname></primary></indexterm>
-				<para>Simplifica un flotante o un punto temporal usando el <ulink url="https://es.wikipedia.org/wiki/Algoritmo_de_Ramer%E2%80%93Douglas%E2%80%93Peucker">algoritmo de Douglas-Peucker</ulink> &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<para>Simplifica un flotante o un punto temporal usando el <link xl:href="https://es.wikipedia.org/wiki/Algoritmo_de_Ramer%E2%80%93Douglas%E2%80%93Peucker">algoritmo de Douglas-Peucker</link> &Z_support;</para>
+				<programlisting role="syntax" xml:space="preserve">
 maxDistSimplify({tfloat,tgeompoint,tgeometry},maxdist float,
   syncdist boolean=true) → {tfloat,tgeompoint,tgeometry}
 douglasPeuckerSimplify({tfloat,tgeompoint,tgeometry},maxdist float,
   syncdist boolean=true) → {tfloat,tgeompoint,tgeometry}
 </programlisting>
 				<para>La diferencia entre las dos funciones es que <varname>maxDistSimplify</varname> usa una versión del algoritmo de un solo recorrido, mientras que <varname>douglasPeuckerSimplify</varname> usa el algoritmo recursivo estándar. La función elimina los valores o los puntos cuya distancia es menor o igual que la distancia pasada como segundo argumento. En el caso de puntos temporales la distancia se especifica en las unidades del sistema de coordenadas. Las distancias se comparan exactamente y, entre los valores a la misma distancia máxima, se mantiene el primero. El tercer argumento se aplica solo a puntos temporales y especifica si se utiliza la distancia espacial o la distancia sincronizada. Observe que la simplificación se aplica sólo a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del punto temporal dado.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 -- Only synchronous distance for temporal floats
 SELECT maxDistSimplify(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 3@2001-01-04,
   1@2001-01-05]', 1, false);
@@ -66,7 +68,7 @@ SELECT asText(maxDistSimplify(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@200
   Point(3 1)@2001-01-03, Point(3 3)@2001-01-05, Point(5 1)@2001-01-06]', 2, false));
 -- [POINT(1 1)@2001-01-01, POINT(5 1)@2001-01-06]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 -- Spatial vs synchronized Euclidean distance
 SELECT asText(douglasPeuckerSimplify(tgeompoint '[Point(1 1)@2001-01-01,
   Point(6 1)@2001-01-06, Point(7 4)@2001-01-07]', 2.3, false));
@@ -99,12 +101,12 @@ SELECT asText(douglasPeuckerSimplify(tgeompoint '[Point(1 1)@2001-01-01,
 			<listitem xml:id="ttype_tsample">
 				<indexterm significance="normal"><primary><varname>tsample</varname></primary></indexterm>
 				<para>Muestrea un valor temporal con respecto a un intervalo</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tsample(ttype,duration interval,torigin timestamptz='-infinity',
   interp text='discrete',zone text='UTC') → ttype
 </programlisting>
 				<para>Si el origen no se especifica, su valor se establece por defecto en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>). El intervalo dado debe ser estrictamente mayor que cero.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tsample(tbool '[true@2001-01-01,false@2001-01-02]', '12 hours', '2001-01-01',
   'step');
 -- [t@2001-01-01, f@2001-01-02]
@@ -117,7 +119,7 @@ SELECT tsample(tfloat '[1@2001-01-01,5@2001-01-05]', '3 days', '2001-01-01');
 SELECT tsample(tfloat '[1@2001-01-01,5@2001-01-05]', '3 days', '2001-01-01', 'linear');
 -- [1@2001-01-01, 4@2001-01-04]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tsample(tgeompoint '[Point(1 1)@2001-01-01, Point(5 5)@2001-01-05]',
   '2 days', '2001-01-01'));
 -- {POINT(1 1)@2001-01-01, POINT(3 3)@2001-01-03, POINT(5 5)@2001-01-05}
@@ -129,7 +131,7 @@ SELECT asText(tsample(tgeompoint '{[Point(1 1)@2001-01-01, Point(5 5)@2001-01-05
 -- Interp=Step;{[POINT(1 1)@2001-01-01, POINT(4 4)@2001-01-04], [POINT(3 3)@2001-01-07]}
 </programlisting>
 				<para>La <xref linkend="fig_tsample" /> ilustra el muestreo para números flotantes temporales con varias interpolaciones. Como ilustra la figura, la operación de muestreo es más adecuada para valores temporales con interpolación continua.</para>
-				<figure xml:id="fig_tsample" float="start">
+				<figure xml:id="fig_tsample" floatstyle="[htbp]">
 					<title>Muestreo de flotantes temporales con interpolación discreta, escalonada y lineal.</title>
 					<mediaobject>
 						<imageobject><imagedata format="PDF" scale='75' fileref="../images/tsample.pdf"/></imageobject>
@@ -142,13 +144,13 @@ SELECT asText(tsample(tgeompoint '{[Point(1 1)@2001-01-01, Point(5 5)@2001-01-05
 			<listitem xml:id="ttype_tprecision">
 				<indexterm significance="normal"><primary><varname>tprecision</varname></primary></indexterm>
 				<para>Reduce la precisión temporal de un valor temporal con respecto a un intervalo calculando el promedio/centroide ponderado por el tiempo en cada intervalo de tiempo</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tprecision({tnumber,tgeompoint,tcbuffer,tpose,tgeo,trgeometry},duration interval,
   torigin timestamptz='-infinity',
   zone text='UTC') → {tfloat,tpoint,tcbuffer,tpose,tgeo,trgeometry}
 </programlisting>
 				<para>Si el origen no se especifica, su valor se establece por defecto en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>). El intervalo dado debe ser estrictamente mayor que cero. Un número temporal da un flotante temporal, ya que el promedio ponderado por el tiempo de los valores de un intervalo no es necesariamente un entero, como <varname>twAvg</varname> da un flotante.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tprecision(tint '[1@2001-01-01,5@2001-01-05,1@2001-01-09]','1 day', '2001-01-01');
 -- Interp=Step;[1@2001-01-01, 5@2001-01-05, 1@2001-01-09]
 SELECT tprecision(tint '[1@2001-01-01 00:00, 3@2001-01-01 00:05, 3@2001-01-01 00:10]',
@@ -164,7 +166,7 @@ SELECT tprecision(tfloat '[1@2001-01-01,5@2001-01-05,1@2001-01-09)','2 days',
   '2001-01-01');
 -- [2@2001-01-01, 4@2001-01-03, 4@2001-01-05, 2@2001-01-07]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tprecision(tgeompoint '[Point(1 1)@2001-01-01, Point(5 5)@2001-01-05,
   Point(1 1)@2001-01-09)', '1 day', '2001-01-01'));
 /* [POINT(1.5 1.5)@2001-01-01, POINT(4.5 4.5)@2001-01-04, POINT(4.5 4.5)@2001-01-05,
@@ -199,8 +201,8 @@ SELECT asText(tprecision(tgeompoint '[Point(1 1)@2001-01-01, Point(5 5)@2001-01-
 				<indexterm significance="normal"><primary><varname>dynTimeWarpDistance</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>averageHausdorffDistance</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>lcssDistance</varname></primary></indexterm>
-				<para>Devuelve la <ulink url="https://en.wikipedia.org/wiki/Hausdorff_distance">distancia de Hausdorff</ulink> discreta, la <ulink url="https://en.wikipedia.org/wiki/Fr%C3%A9chet_distance">distancia de Fréchet</ulink> discreta, la distancia de distorsión de tiempo dinámica (<ulink url="https://en.wikipedia.org/wiki/Dynamic_time_warping">Dynamic Time Warp</ulink> o DTW), la distancia de Hausdorff promedio, o la distancia de <ulink url="https://en.wikipedia.org/wiki/Longest_common_subsequence">subsecuencia común más larga</ulink> (Longest Common SubSequence o LCSS) entre dos valores temporales &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<para>Devuelve la <link xl:href="https://en.wikipedia.org/wiki/Hausdorff_distance">distancia de Hausdorff</link> discreta, la <link xl:href="https://en.wikipedia.org/wiki/Fr%C3%A9chet_distance">distancia de Fréchet</link> discreta, la distancia de distorsión de tiempo dinámica (<link xl:href="https://en.wikipedia.org/wiki/Dynamic_time_warping">Dynamic Time Warp</link> o DTW), la distancia de Hausdorff promedio, o la distancia de <link xl:href="https://en.wikipedia.org/wiki/Longest_common_subsequence">subsecuencia común más larga</link> (Longest Common SubSequence o LCSS) entre dos valores temporales &Z_support; &geography_support;</para>
+				<programlisting role="syntax" xml:space="preserve">
 hausdorffDistance({tnumber,tgeo},{tnumber,tgeo}) → float
 frechetDistance({tnumber,tgeo},{tnumber,tgeo}) → float
 dynTimeWarpDistance({tnumber,tgeo},{tnumber,tgeo}) → float
@@ -213,7 +215,7 @@ averageHausdorffDistance(tgeogpoint,tgeogpoint,spheroid boolean=true) → float
 lcssDistance(tgeogpoint,tgeogpoint,float,spheroid boolean=true) → float
 </programlisting>
 				<para>La función <varname>lcssDistance</varname> requiere un parámetro adicional que especifica el umbral de distancia por debajo del cual dos valores se consideran coincidentes. Estas funciones tienen una complejidad de espacio lineal ya que solo dos filas de la matriz de distancia son asignadas en la memoria. Sin embargo, su complejidad de tiempo es cuadrática en el número de instantes de los valores temporales. Por lo tanto, las funciones requerien un tiempo considerable para valores temporales con gran número de instantes. Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT hausdorffDistance(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]',
  tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]');
 -- 0.5
@@ -226,7 +228,7 @@ SELECT round(frechetDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001
   tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', false), 3);
 -- 111195.08
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT frechetDistance(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]',
  tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]');
 -- 0.5
@@ -236,7 +238,7 @@ SELECT round(frechetDistance(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001
   Point(4 4)@2001-01-03, Point(3 3)@2001-01-04, Point(1.5 2)@2001-01-05]')::numeric, 6);
 -- 1.414214
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT dynTimeWarpDistance(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]',
  tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]');
 -- 2
@@ -246,7 +248,7 @@ SELECT round(dynTimeWarpDistance(tgeompoint '[Point(1 1)@2001-01-01,
   Point(4 4)@2001-01-03, Point(3 3)@2001-01-04, Point(1.5 2)@2001-01-05]')::numeric, 6);
 -- 3.380776
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT round(averageHausdorffDistance(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]',
   tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04,
   1.5@2001-01-05]')::numeric, 6);
@@ -257,7 +259,7 @@ SELECT round(averageHausdorffDistance(tgeompoint '[Point(1 1)@2001-01-01,
   Point(4 4)@2001-01-03, Point(3 3)@2001-01-04, Point(1.5 2)@2001-01-05]')::numeric, 6);
 -- 0.385218
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT lcssDistance(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]',
   tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]',
   1.0);
@@ -274,7 +276,7 @@ SELECT round(lcssDistance(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01
 				<indexterm significance="normal"><primary><varname>frechetDistancePath</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>dynTimeWarpPath</varname></primary></indexterm>
 				<para>Devuelve las parejas de correspondencia entre dos valores temporales con respecto a la distancia de Fréchet discreta o la distance de distorsión de tiempo dinámica (Dynamic Time Warp o DTW) &Z_support; &geography_support; &SRF;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 frechetDistancePath({tnumber,tgeo},{tnumber,tgeo}) → {(i,j)}
 dynTimeWarpPath({tnumber,tgeo},{tnumber,tgeo}) → {(i,j)}
 frechetDistancePath(tgeogpoint,tgeogpoint,spheroid boolean=true) → {(i,j)}
@@ -282,7 +284,7 @@ dynTimeWarpPath(tgeogpoint,tgeogpoint,spheroid boolean=true) → {(i,j)}
 </programlisting>
 				<para>El resultado es un conjunto de pares <varname>(i,j)</varname>. Esta función requiere ubicar en memoria una matriz de distancias cuyo tamaño es cuadrático en el número de instantes de los valores temporales. Por tanto, la función fallará para valores temporales con gran número de instantes dependiendo de la memoria disponible. Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</para>
 				<para>En cada par, <varname>i</varname> es el índice de un instante del primer valor temporal y <varname>j</varname> el índice de un instante del segundo, ambos a partir de 0. Los pares se devuelven desde <varname>(0,0)</varname> hasta el par de los últimos instantes.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT frechetDistancePath(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]',
  tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]');
 -- (0,0)
@@ -300,7 +302,7 @@ SELECT frechetDistancePath(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-0
 -- (1,3)
 -- (2,4)
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT dynTimeWarpPath(tfloat '[1@2001-01-01, 3@2001-01-03, 1@2001-01-06]',
  tfloat '[1@2001-01-01, 1.5@2001-01-02, 2.5@2001-01-03, 1.5@2001-01-04, 1.5@2001-01-05]');
 -- (0,0)
@@ -327,16 +329,16 @@ SELECT dynTimeWarpPath(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03
 		<itemizedlist>
 			<listitem xml:id="ttype_extendedKalmanFilter">
 				<indexterm significance="normal"><primary><varname>extendedKalmanFilter</varname></primary></indexterm>
-				<para>Devuelve un flotante temporal o un punto temporal suavizado, obtenido al filtrar una trayectoria ruidosa con un <ulink url="https://es.wikipedia.org/wiki/Filtro_de_Kalman">filtro de Kalman extendido</ulink> &Z_support;
+				<para>Devuelve un flotante temporal o un punto temporal suavizado, obtenido al filtrar una trayectoria ruidosa con un <link xl:href="https://es.wikipedia.org/wiki/Filtro_de_Kalman">filtro de Kalman extendido</link> &Z_support;
 </para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 extendedKalmanFilter(tfloat,gate float,q float,variance float,
   to_drop boolean=true) → tfloat
 extendedKalmanFilter(tgeompoint,gate float,q float,variance float,
   to_drop boolean=true) → tgeompoint
 </programlisting>
 				<para>El filtro modela el movimiento subyacente de un objeto móvil y lo separa del ruido de medición y de los valores atípicos ocasionales. El parámetro <varname>gate</varname> controla el rigor de la detección de atípicos, <varname>q</varname> es la escala del ruido de proceso, <varname>variance</varname> es la varianza del ruido de medición y <varname>to_drop</varname> elige si los atípicos se eliminan (<literal>true</literal>) o se reemplazan por la trayectoria predicha (<literal>false</literal>). Estas funciones están pensadas para trayectorias con al menos tres instantes y se aplican normalmente a valores temporales con interpolación lineal.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(extendedKalmanFilter(tgeompoint '[Point(1 1)@2001-01-01,
   Point(50 50)@2001-01-02, Point(2 2)@2001-01-03]', 1e-5, 5e-10, 5e-10, true));
 -- [POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-03]
@@ -355,12 +357,12 @@ SELECT asEWKT(extendedKalmanFilter(tgeompoint '[Point(1 1)@2001-01-01,
 			<listitem xml:id="ttype_reachabilityFilter">
 				<indexterm significance="normal"><primary><varname>reachabilityFilter</varname></primary></indexterm>
 				<para>Devuelve un flotante temporal o un punto temporal con los instantes que conserva el filtro de alcanzabilidad &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 reachabilityFilter({tfloat,tgeompoint,tgeogpoint},maxspeed float)
   → {tfloat,tgeompoint,tgeogpoint}
 </programlisting>
 				<para>Los instantes conservados mantienen sus secuencias y la interpolación del valor. La función devuelve NULL cuando el valor se descarta por completo.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(reachabilityFilter(tgeompoint '[Point(0 0)@2001-01-01 00:00:00,
   Point(10 0)@2001-01-01 00:00:01, Point(5000 0)@2001-01-01 00:00:02,
   Point(30 0)@2001-01-01 00:00:03]', 100));
@@ -376,12 +378,12 @@ SELECT reachabilityFilter(tgeompoint '[Point(0 0)@2001-01-01 00:00:00,
 			<listitem xml:id="ttype_reachabilityFilterAgg">
 				<indexterm significance="normal"><primary><varname>reachabilityFilterAgg</varname></primary></indexterm>
 				<para>Devuelve un flotante temporal o un punto temporal con los instantes que conserva el filtro de alcanzabilidad entre los instantes de un grupo &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 reachabilityFilterAgg({tfloat,tgeompoint,tgeogpoint},maxspeed float)
   → {tfloat,tgeompoint,tgeogpoint}
 </programlisting>
 				<para>El agregado toma los instantes en el orden de sus tiempos, que la consulta indica con <varname>ORDER BY</varname>, y decide cada uno a su llegada, como lo hace un flujo. Un instante en el tiempo del instante anterior es el mismo reporte, que el agregado toma una sola vez, como lo hace la función. Devuelve una secuencia con la interpolación por defecto del tipo, y NULL cuando los instantes se descartan por completo. Su nombre difiere del de la función, ya que PostgreSQL no admite una función y un agregado con el mismo nombre y los mismos argumentos.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(reachabilityFilterAgg(inst, 5 ORDER BY getTimestamp(inst)))
 FROM unnest(instants(tfloat '{1@2001-01-01 00:00:00, 2@2001-01-01 00:00:01,
   1000@2001-01-01 00:00:02, 3@2001-01-01 00:00:03}')) AS inst;
@@ -402,11 +404,11 @@ FROM unnest(instants(tfloat '{1@2001-01-01 00:00:00, 2@2001-01-01 00:00:01,
 			<listitem xml:id="ttype_splitNSpans">
 				<indexterm significance="normal"><primary><varname>splitNSpans</varname></primary></indexterm>
 				<para>Devuelve una matriz de N rangos de tiempo a partir de los instantes o segmentos de un valor temporal &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 splitNSpans(ttype,integer) → tstzspan[]
 </programlisting>
 				<para>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. El último argumento especifica el número de rangos de salida. Si el número de instantes o segmentos es inferior o igual al número especificado, la matriz resultante tendrá un rango por instante o segmento del valor temporal. En caso contrario, el número de rangos especificado se obtendrá fusionando instantes o segmentos consecutivos.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT splitNSpans(ttext '{A@2001-01-01, B@2001-01-02, A@2001-01-03, B@2001-01-04,
   A@2001-01-05}', 1);
 -- {"[2001-01-01, 2001-01-05]"}
@@ -433,10 +435,10 @@ SELECT splitNSpans(ttext '[A@2001-01-01, B@2001-01-02, A@2001-01-03, B@2001-01-0
 			<listitem xml:id="ttype_mergeNSpans">
 				<indexterm significance="normal"><primary><varname>mergeNSpans</varname></primary></indexterm>
 				<para>Devuelve un arreglo de N lapsos de tiempo obtenido fusionando los lapsos de tiempo de los instantes o segmentos de un valor temporal, cada vez el par consecutivo cuya unión añade el menor tamaño a los suyos</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mergeNSpans(ttype,integer) → tstzspan[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mergeNSpans(ttext '{A@2001-01-01, B@2001-01-02, A@2001-01-03, B@2001-01-04,
   A@2001-01-05}', 1);
 -- {"[2001-01-01, 2001-01-05]"}
@@ -464,11 +466,11 @@ SELECT mergeNSpans(ttext '[A@2001-01-01, B@2001-01-02, A@2001-01-03, B@2001-01-0
 			<listitem xml:id="ttype_splitEachNSpans">
 				<indexterm significance="normal"><primary><varname>splitEachNSpans</varname></primary></indexterm>
 				<para>Devuelve una matriz de rangos de tiempo obtenida fusionando N instantes o segmentos consecutivos de un valor temporal &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 splitEachNSpans(ttype,integer) → tstzspan[]
 </programlisting>
 				<para>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. El último argumento especifica el número de instantes o segmentos de entrada que se fusionan para producir un rango de salida. Si el número de instantes o segmentos es inferior o igual al número especificado, la matriz resultante tendrá un único rango por secuencia. En caso contrario, el número especificado de instantes o segmentos consecutivos será fusionado en cada rango de salida. Observe que, a diferencia de la función <link linkend="ttype_splitNSpans"><varname>splitNSpans</varname></link>, el número de cuadros en el resultado depende del número de instantes o de segmentos de entrada.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT splitEachNSpans(ttext '{A@2001-01-01, B@2001-01-02, A@2001-01-03, B@2001-01-04,
   A@2001-01-05}', 1);
 /* {"[2001-01-01, 2001-01-01]","[2001-01-02, 2001-01-02]","[2001-01-03,
@@ -491,10 +493,10 @@ SELECT splitEachNSpans(tgeogpoint '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-
 			<listitem xml:id="ttype_mergeEachNSpans">
 				<indexterm significance="normal"><primary><varname>mergeEachNSpans</varname></primary></indexterm>
 				<para>Devuelve un arreglo de lapsos de tiempo obtenido fusionando los lapsos de tiempo de los instantes o segmentos de un valor temporal, cada vez el par consecutivo cuya unión añade el menor tamaño a los suyos, hasta que un lapso contenga en promedio un número dado de ellos</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mergeEachNSpans(ttype,integer) → tstzspan[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mergeEachNSpans(ttext '{A@2001-01-01, B@2001-01-02, A@2001-01-03, B@2001-01-04,
   A@2001-01-05}', 1);
 /* {"[2001-01-01, 2001-01-01]","[2001-01-02, 2001-01-02]",
@@ -518,10 +520,10 @@ SELECT mergeEachNSpans(tgeogpoint '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-
 			<listitem xml:id="ttype_mergeQuerySpans">
 				<indexterm significance="normal"><primary><varname>mergeQuerySpans</varname></primary></indexterm>
 				<para>Devuelve un arreglo de lapsos de tiempo obtenido fusionando los lapsos de tiempo de los instantes o segmentos de un valor temporal en aquellos que una consulta de las extensiones de una caja de consulta debe leer en menor número esperado: los anchos de la caja de consulta son las extensiones de una consulta, su posición no se lee y una dimensión que le falta no restringe ninguna consulta</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mergeQuerySpans(ttype,tstzspan) → tstzspan[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mergeQuerySpans(tfloat '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 2@2001-01-10,
   1@2001-01-11}', tstzspan '[2001-01-01, 2001-01-01 06:00]');
 /* {"[2001-01-01, 2001-01-01]","[2001-01-02, 2001-01-02]",
@@ -536,11 +538,11 @@ SELECT mergeQuerySpans(tfloat '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 2@2001
 			<listitem xml:id="ttype_splitNTboxes">
 				<indexterm significance="normal"><primary><varname>splitNTboxes</varname></primary></indexterm>
 				<para>Devuelve una matriz de N cuadros temporales obtenida fusionando los instantes o segmentos de un número temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 splitNTboxes(tnumber,integer) → tbox[]
 </programlisting>
 				<para>La elección entre instantes o segmentos depende de si la interpolación es discreta or continua. El último argumento especifica el número de cuadros de salida. Si el número de instantes o segmentos es inferior o igual al numéro especificado, la matriz resultante tendrá un cuadro por instante o segmento del número temporal. En caso contrario, En caso contrario, el número de cuadros especificado se obtendrá fusionando instantes o segmentos consecutivos.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT splitNTboxes(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 1);
 -- {"TBOXINT XT([1, 5),[2001-01-01, 2001-01-05])"}
@@ -568,10 +570,10 @@ SELECT splitNTboxes(tint '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-0
 			<listitem xml:id="ttype_mergeNTboxes">
 				<indexterm significance="normal"><primary><varname>mergeNTboxes</varname></primary></indexterm>
 				<para>Devuelve un arreglo de N cajas temporales obtenido fusionando las cajas de los instantes o segmentos de un número temporal, cada vez el par consecutivo cuya unión añade el menor tamaño a los suyos</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mergeNTboxes(tnumber,integer) → tbox[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mergeNTboxes(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 1);
 -- {"TBOXINT XT([1, 5),[2001-01-01, 2001-01-05])"}
@@ -603,11 +605,11 @@ SELECT mergeNTboxes(tint '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-0
 			<listitem xml:id="ttype_splitEachNTboxes">
 				<indexterm significance="normal"><primary><varname>splitEachNTboxes</varname></primary></indexterm>
 				<para>Devuelve una matriz de cuadros temporales obtenida fusionando N instantes o segmentos consecutivos de un número temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 splitEachNTboxes(tnumber,integer) → tbox[]
 </programlisting>
 				<para>La elección entre instantes o segmentos depende de si la interpolación es discreta or continua. El último argumento especifica el número de instantes o segmentos de entrada que se fusionan para producir un cuadro de salida. Si el número de instantes o segmentos es inferior o igual al número especificado, la matriz resultante tendrá un único cuadro por secuencia. En caso contrario, el número especificado de instantes o segmentos consecutivos será fusionado en cada cuadro de salida. Observe que, a diferencia de la función <link linkend="ttype_splitNTboxes"><varname>splitNTboxes</varname></link>, el número de cuadros en el resultado depende del número de instantes o de segmentos de entrada.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT splitEachNTboxes(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 1);
 /* {"TBOXINT XT([1, 2),[2001-01-01, 2001-01-01])","TBOXINT XT([2, 3),[2001-01-02,
@@ -632,10 +634,10 @@ SELECT splitEachNTboxes(tfloat '{[1@2001-01-01, 2@2001-01-02],
 			<listitem xml:id="ttype_mergeEachNTboxes">
 				<indexterm significance="normal"><primary><varname>mergeEachNTboxes</varname></primary></indexterm>
 				<para>Devuelve un arreglo de cajas temporales obtenido fusionando las cajas de los instantes o segmentos de un número temporal, cada vez el par consecutivo cuya unión añade el menor tamaño a los suyos, hasta que una caja contenga en promedio un número dado de ellos</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mergeEachNTboxes(tnumber,integer) → tbox[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mergeEachNTboxes(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 1);
 /* {"TBOXINT XT([1, 2),[2001-01-01, 2001-01-01])",
@@ -662,10 +664,10 @@ SELECT mergeEachNTboxes(tfloat '{[1@2001-01-01, 2@2001-01-02],
 			<listitem xml:id="ttype_mergeQueryTboxes">
 				<indexterm significance="normal"><primary><varname>mergeQueryTboxes</varname></primary></indexterm>
 				<para>Devuelve un arreglo de cajas temporales obtenido fusionando las cajas de los instantes o segmentos de un número temporal en aquellos que una consulta de las extensiones de una caja de consulta debe leer en menor número esperado: los anchos de la caja de consulta son las extensiones de una consulta, su posición no se lee y una dimensión que le falta no restringe ninguna consulta</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mergeQueryTboxes(tnumber,tbox) → tbox[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mergeQueryTboxes(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 9@2001-01-04,
   8@2001-01-05]', tbox 'TBOXFLOAT XT([0, 1],[2001-01-01, 2001-01-02])');
 /* {"TBOXFLOAT XT([1, 2],[2001-01-01, 2001-01-03])",
@@ -680,11 +682,11 @@ SELECT mergeQueryTboxes(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 9@200
 			<listitem xml:id="ttype_splitNStboxes">
 				<indexterm significance="normal"><primary><varname>splitNStboxes</varname></primary></indexterm>
 				<para>Devuelve ya sea una matriz de N cuadros espaciales obtenida fusionando los segmentos de una (multi)línea o una matriz de N cuadros espaciotemporales obtenida fusionando los instantes o segmentos de un punto temporal &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 splitNStboxes({lines,tpoint},integer) → stbox[]
 </programlisting>
 				<para>Para puntos temporales, la elección entre instantes o segmentos depende de si la interpolación es discreta or continua. El último argumento especifica el número de cuadros de salida. Si el número de instantes o segmentos es menor que el número dado, la matriz resultante tendrá un cuadro por segmento de la (multi)línea o un cuadro por instante o segmento del punto temporal. En caso contrario, el número de cuadros especificado se obtendrá fusionando instantes o segmentos consecutivos.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT splitNStboxes(geometry 'Linestring(1 1,2 2,3 1,4 2,5 1)', 1);
 -- {"STBOX X((1,1),(5,2))"}
 SELECT splitNStboxes(geometry 'Linestring(1 1,2 2,3 1,4 2,5 1)', 2);
@@ -696,7 +698,7 @@ SELECT splitNStboxes(geography 'Linestring(1 1 1,2 2 1,3 1 1,4 2 1,5 1 1)', 6);
 SELECT splitNStboxes(geometry 'MultiLinestring((1 1,2 2),(3 1,4 2),(5 1,6 2))', 2);
 -- {"STBOX X((1,1),(4,2))","STBOX X((5,1),(6,2))"}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT splitNStboxes(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(3 1)@2001-01-03, Point(4 2)@2001-01-04, Point(5 1)@2001-01-05}', 1);
 -- {"STBOX XT(((1,1),(5,2)),[2001-01-01, 2001-01-05])"}
@@ -728,10 +730,10 @@ SELECT splitNStboxes(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
 			<listitem xml:id="ttype_mergeNStboxes">
 				<indexterm significance="normal"><primary><varname>mergeNStboxes</varname></primary></indexterm>
 				<para>Devuelve un arreglo de N cajas espaciales obtenido fusionando las cajas de los segmentos de una (multi)línea, o de N cajas espaciotemporales obtenido fusionando las cajas de los instantes o segmentos de un punto temporal, cada vez el par consecutivo cuya unión añade el menor tamaño a los suyos</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mergeNStboxes({lines,tpoint},integer) → stbox[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mergeNStboxes(geometry 'Linestring(1 1,2 2,3 1,4 2,5 1)', 1);
 -- {"STBOX X((1,1),(5,2))"}
 SELECT mergeNStboxes(geometry 'Linestring(1 1,2 2,3 1,4 2,5 1)', 2);
@@ -744,7 +746,7 @@ SELECT mergeNStboxes(geography 'Linestring(1 1 1,2 2 1,3 1 1,4 2 1,5 1 1)', 6);
 SELECT mergeNStboxes(geometry 'MultiLinestring((1 1,2 2),(3 1,4 2),(5 1,6 2))', 2);
 -- {"STBOX X((1,1),(4,2))","STBOX X((5,1),(6,2))"}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mergeNStboxes(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(3 1)@2001-01-03, Point(4 2)@2001-01-04, Point(5 1)@2001-01-05}', 1);
 -- {"STBOX XT(((1,1),(5,2)),[2001-01-01, 2001-01-05])"}
@@ -777,11 +779,11 @@ SELECT mergeNStboxes(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
 			<listitem xml:id="ttype_splitEachNStboxes">
 				<indexterm significance="normal"><primary><varname>splitEachNStboxes</varname></primary></indexterm>
 				<para>Devuelve ya sea una matriz de cuadros espaciales obtenida fusionando N segmentos consecutivos de una (multi)línea o una matriz de cuadros espaciotemporales obtenida fusionando N instantes o segmentos consecutivos de un punto temporal &Z_support; &geography_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 splitEachNStboxes({lines,tpoint},integer) → stbox[]
 </programlisting>
 				<para>Para puntos temporales, la elección entre instantes o segmentos depende de si la interpolación es discreta or continua. El último argumento especifica el número de instantes o segmentos de entrada que se fusionan para producir un cuadro de salida. Si el número de instantes o segmentos es menor que el número dado, la matriz resultante tendrá un único cuadro por secuencia. En caso contrario, el número especificado de instantes o segmentos consecutivos será fusionado en cada cuadro de salida. Observe que, a diferencia de la función <link linkend="ttype_splitNStboxes"><varname>splitNStboxes</varname></link>, el número de cuadros en el resultado depende del número de instantes o de segmentos de entrada.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT splitEachNStboxes(geometry 'Linestring(1 1,2 2,3 1,4 2,5 1)', 1);
 /* {"STBOX X((1,1),(2,2))","STBOX X((2,1),(3,2))","STBOX X((3,1),(4,2))","STBOX
    X((4,1),(5,2))"} */
@@ -792,7 +794,7 @@ SELECT splitEachNStboxes(geography 'Linestring(1 1 1,2 2 1,3 1 1,4 2 1,5 1 1)', 
 SELECT splitEachNStboxes(geometry 'MultiLinestring((1 1,2 2),(3 1,4 2),(5 1,6 2))', 2);
 -- {"STBOX X((1,1),(2,2))","STBOX X((3,1),(4,2))","STBOX X((5,1),(6,2))"}
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT splitEachNStboxes(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(3 1)@2001-01-03, Point(4 2)@2001-01-04, Point(5 1)@2001-01-05}', 1);
 /* {"STBOX XT(((1,1),(1,1)),[2001-01-01, 2001-01-01])","STBOX
@@ -815,10 +817,10 @@ SELECT splitEachNStboxes(tgeogpoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01
 			<listitem xml:id="ttype_mergeEachNStboxes">
 				<indexterm significance="normal"><primary><varname>mergeEachNStboxes</varname></primary></indexterm>
 				<para>Devuelve un arreglo de cajas espaciales obtenido fusionando las cajas de los segmentos de una (multi)línea, o de cajas espaciotemporales obtenido fusionando las cajas de los instantes o segmentos de un punto temporal, cada vez el par consecutivo cuya unión añade el menor tamaño a los suyos, hasta que una caja contenga en promedio un número dado de ellos</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mergeEachNStboxes({lines,tpoint},integer) → stbox[]
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT mergeEachNStboxes(geometry 'Linestring(1 1,2 2,3 1,4 2,5 1)', 1);
 /* {"STBOX X((1,1),(2,2))","STBOX X((2,1),(3,2))","STBOX X((3,1),(4,2))",
    "STBOX X((4,1),(5,2))"} */
@@ -829,7 +831,7 @@ SELECT mergeEachNStboxes(geography 'Linestring(1 1 1,2 2 1,3 1 1,4 2 1,5 1 1)', 
 SELECT mergeEachNStboxes(geometry 'MultiLinestring((1 1,2 2),(3 1,4 2),(5 1,6 2))', 2);
 -- {"STBOX X((1,1),(4,2))","STBOX X((5,1),(6,2))"}
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT mergeEachNStboxes(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(3 1)@2001-01-03, Point(4 2)@2001-01-04, Point(5 1)@2001-01-05}', 1);
 /* {"STBOX XT(((1,1),(1,1)),[2001-01-01, 2001-01-01])",
@@ -853,10 +855,10 @@ SELECT mergeEachNStboxes(tgeogpoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01
 			<listitem xml:id="ttype_mergeQueryStboxes">
 				<indexterm significance="normal"><primary><varname>mergeQueryStboxes</varname></primary></indexterm>
 				<para>Devuelve un arreglo de cajas espaciales obtenido fusionando las cajas de los segmentos de una (multi)línea, o de cajas espaciotemporales obtenido fusionando las cajas de los instantes o segmentos de un punto temporal en aquellos que una consulta de las extensiones de una caja de consulta debe leer en menor número esperado: los anchos de la caja de consulta son las extensiones de una consulta, su posición no se lee y una dimensión que le falta no restringe ninguna consulta</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mergeQueryStboxes({lines,tpoint},stbox) → stbox[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mergeQueryStboxes(geometry 'Linestring(1 1,2 2,3 1,10 10,11 11)',
   stbox 'STBOX X((0,0),(1,1))');
 -- {"STBOX X((1,1),(3,2))","STBOX X((3,1),(10,10))","STBOX X((10,10),(11,11))"}
@@ -880,7 +882,7 @@ SELECT mergeQueryStboxes(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 		<para>
 			Los mosaicos multidimensionales se pueden utilizar para diversos fines. Se pueden utilizar para calcular histogramas multidimensionales, donde los valores temporales se agregan de acuerdo con la partición subyacente del dominio. Por otro lado, los mosaicos multidimensionales también se pueden utilizar para fines de indexación, donde el cuadro delimitador de un valor temporal se puede fragmentar en múltiples cuadros para mejorar la eficiencia del índice. Finalmente, los mosaicos multidimensionales se pueden utilizar para fragmentar valores temporales de acuerdo con una malla multidimensional definida sobre el dominio subyacente. Esto permite la distribución de un conjunto de datos en un clúster de servidores, donde cada servidor contiene una partición del conjunto de datos. La ventaja de este mecanismo de partición es que preserva la proximidad en valor/espacio y tiempo, a diferencia de los mecanismos de partición tradicionales basados ​​en hash.</para>
 
-		<figure xml:id="tiling" float="start">
+		<figure xml:id="tiling" floatstyle="[htbp]">
 			<title>Mosaicos multidimensionales para números flotantes temporales.</title>
 			<mediaobject>
 				<imageobject><imagedata format="PDF" scale='75' fileref='../images/tiling.pdf'/></imageobject>
@@ -907,7 +909,7 @@ SELECT mergeQueryStboxes(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 			</itemizedlist>
 			<para>La duración debe ser estrictamente positiva, y se rechaza una duración que contiene meses junto con días o con un tiempo. El origen por defecto, escrito <literal>'-infinity'</literal>, es el 1 de enero de 2000 para los meses y los años y el lunes 3 de enero de 2000 en los demás casos, a medianoche en la zona horaria, de modo que los intervalos de <literal>'1 week'</literal> comienzan el lunes y los de <literal>'3 months'</literal> son los trimestres.</para>
 			<para>El último argumento <varname>zone</varname> de las funciones sobre marcas de tiempo nombra la zona horaria, <literal>'UTC'</literal> por defecto. La respuesta depende de ella y nunca de la zona horaria de la sesión. Las funciones sobre fechas no toman ninguna zona horaria.</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SET timezone = 'UTC';
 SELECT getBin(timestamptz '2026-06-30 22:30', '1 month');
 -- [2026-06-01, 2026-07-01)
@@ -928,7 +930,7 @@ SELECT getBin(date '2026-02-28', '1 month', '2026-01-31');
 				<listitem xml:id="setspan_bins">
 					<indexterm significance="normal"><primary><varname>bins</varname></primary></indexterm>
 					<para>Devuelve una matriz de intervalos que cubre el rango de valores o de tiempo con intervalos de la misma amplitud o duración</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 bins(numspans,vsize number,vorigin number=0,borderInc boolean=true) → span[]
 bins(datespans,duration interval,torigin date='-infinity',
   borderInc boolean=true) → span[]
@@ -936,7 +938,7 @@ bins(tstzspans,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → span[]
 </programlisting>
 					<para>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>) para rangos de fechas y de marcas de tiempo. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior del rango y, por lo tanto, se genera el intervalo que comienza en ese borde y solo lo contiene.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT bins(floatspan '[-10, -1]', 2.5, -7);
 -- {"[-12, -9.5)","[-9.5, -7)","[-7, -4.5)","[-4.5, -2)","[-2, 0.5)"}
 SELECT bins(intspan '[15, 25]', 2);
@@ -960,14 +962,14 @@ FROM unnest(bins(tstzspanset '{[2001-01-15, 2001-01-17],[2001-01-22, 2001-01-25]
 				<listitem xml:id="setspan_getBin">
 					<indexterm significance="normal"><primary><varname>getBin</varname></primary></indexterm>
 					<para>Devuelve el rango que contiene un número o una marca de tiempo</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 getBin(number,vsize number,vorigin number=0) → span
 getBin(date,duration interval,torigin date='-infinity') → datespan
 getBin(timestamptz,duration interval,torigin timestamptz='-infinity',
   zone text='UTC') → tstzspan
 </programlisting>
 					<para>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>) para rangos de tiempo.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT getBin(2, 2);
 -- [2, 4)
 SELECT getBin(2, 2.5, 1.5);
@@ -990,7 +992,7 @@ SELECT getBin('2001-01-04', interval '1 week', '2001-01-07');
 					<indexterm significance="normal"><primary><varname>timeTiles</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>valueTimeTiles</varname></primary></indexterm>
 					<para>Devuelve el conjunto de mosaicos que cubre un cuadro delimitador temporal con mosaicos del mismo tamaño y/o duración &SRF;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 valueTiles(tbox,vsize number,vorigin number=0,borderInc boolean=true) → {(index,tile)}
 timeTiles(tbox,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → {(index,tile)}
@@ -999,7 +1001,7 @@ valueTimeTiles(tbox,vsize number,duration interval,vorigin number=0,
   zone text='UTC') → {(index,tile)}
 </programlisting>
 					<para>El resultado es un conjunto de pares <varname>(index,tile)</varname>. Si el origen de la dimensión de valores y/o de tiempo no se especifica, su valor se establece por defecto en 0 y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El tamaño y el origen de los valores tienen el tipo base de los valores de la caja, y una caja de flotantes también acepta valores enteros. Los mosaicos de tiempo de una caja con dimensión de valores conservan el intervalo de valores de la caja, con sus límites. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la caja y, por lo tanto, se generan mosaicos adicionales que contienen el borde.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT (gr).index, (gr).tile
 FROM (SELECT valueTiles(tfloat '[15@2001-01-15, 25@2001-01-25]'::tbox, 2.0) AS gr) t;
 -- 1 | TBOXFLOAT X([14, 16))
@@ -1037,7 +1039,7 @@ SELECT valueTimeTiles(tfloat '[15@2001-01-15,25@2001-01-25]'::tbox, 2.0, '2 days
 					<indexterm significance="normal"><primary><varname>timeTiles</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>spaceTimeTiles</varname></primary></indexterm>
 					<para>Devuelve el conjunto de mosaicos que cubre un cuadro delimitador espaciotemporal con mosaicos del mismo tamaño y/o duración &Z_support; &SRF;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 spaceTiles({stbox,tgeompoint},xsize float,[ysize float,zsize float,]
   sorigin geompoint='Point(0 0 0)',borderInc boolean=true) → {(index,tile)}
 timeTiles({stbox,tgeompoint},duration interval,torigin timestamptz='-infinity',
@@ -1047,7 +1049,7 @@ spaceTimeTiles({stbox,tgeompoint},xsize float,[ysize float,zsize float,]duration
   borderInc boolean=true,zone text='UTC') → {(index,tile)}
 </programlisting>
 					<para>Si el origen de las dimensiones espacial y/o de tiempo no se especifican, su valor se establece por defecto en <varname>'Point (0 0 0)'</varname> y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde. En el caso de una malla espacio-temporal, <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas de los mosaicos está determinado por el del cuadro de entrada y el tamaño se da en las unidades del SRID. Si se especifica el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales al del cuadro delimitador, de lo contrario se genera un error.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT spaceTiles(tgeompoint '[Point(3 3)@2001-01-15, Point(15 15)@2001-01-25]', 2.0);
 -- (1,"STBOX X((2,2),(4,4))")
 -- (2,"STBOX X((4,2),(6,4))")
@@ -1091,7 +1093,7 @@ SELECT spaceTimeTiles(tgeompoint '[Point(3 3 3)@2001-01-15,
 					<indexterm significance="normal"><primary><varname>getTboxTimeTile</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>getValueTimeTile</varname></primary></indexterm>
 					<para>Devuelve el mosaico temporal que cubre un valor y/o una marca de tiempo</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 getValueTile(v float,vsize float,vorigin float=0.0) &#8594; tbox
 getTboxTimeTile(time timestamptz,duration interval,
   torigin timestamptz='-infinity',zone text='UTC') → tbox
@@ -1099,7 +1101,7 @@ getValueTimeTile(v float,t timestamptz,vsize float,duration interval,
   vorigin float=0.0,torigin timestamptz='-infinity',zone text='UTC') → tbox
 </programlisting>
 					<para>Si el origen de las dimensiones de valores y/o de tiempo no se especifica, su valor se establece por defecto en 0 y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT getValueTile(15, 2);
 -- TBOXFLOAT X([14, 16))
 SELECT getTboxTimeTile('2001-01-15', interval '2 days');
@@ -1116,7 +1118,7 @@ SELECT getValueTimeTile(15, '2001-01-15', 2, interval '2 days', 1, '2001-01-02')
 					<indexterm significance="normal"><primary><varname>getStboxTimeTile</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>getSpaceTimeTile</varname></primary></indexterm>
 					<para>Devuelve el mosaico espaciotemporal que cubre un punto y/o una marca de tiempo &Z_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 getSpaceTile(point geometry,xsize float,[ysize float,zsize float],
   sorigin geompoint='Point(0 0 0)') → stbox
 getStboxTimeTile(time timestamptz,duration interval,
@@ -1126,7 +1128,7 @@ getSpaceTimeTile(point geometry,time timestamptz,xsize float,
   torigin timestamptz='-infinity',zone text='UTC') → stbox
 </programlisting>
 					<para>Si el origen de la dimensión espacial y/o de tiempo no se especifica, su valor se establece por defecto en <varname>'Point(0 0 0)'</varname> y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. En el caso de una malla espacio-temporal, <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas de los mosaicos está determinado por el del cuadro de entrada y el tamaño se da en las unidades del SRID. Si se especifica el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales al del cuadro delimitador, de lo contrario se genera un error.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT getSpaceTile(geometry 'Point(1 1 1)', 2.0);
 -- STBOX Z((0,0,0),(2,2,2))
 SELECT getStboxTimeTile(timestamptz '2001-01-01', interval '2 days');
@@ -1149,13 +1151,13 @@ SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2001-01-01', 2.0, interval '2 da
 					<indexterm significance="normal"><primary><varname>valueBins</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>timeBins</varname></primary></indexterm>
 					<para>Devuelve una matriz de rangos de valores o de tiempo obtenidos a partir de los instantes o segmentos de un número temporal con respecto a un mosaico de valores o de tiempo</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 valueBins(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → numspan[]
 timeBins(ttype,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → tstzspan[]
 </programlisting>
 					<para>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Si no se especifica el origen de los valores, se establece por defecto en 0 para los rangos de valores y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>) para los rangos de tiempo. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se genera el rango que comienza en ese borde y solo lo contiene.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT valueBins(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 3);
 -- {"[0, 3)","[3, 6)"}
@@ -1163,7 +1165,7 @@ SELECT valueBins(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04
   1@2001-01-05]', 3, 1);
 -- {"[1, 4)","[4, 7)"}
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT timeBins(ttext '{AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03, CCC@2001-01-04,
   AAA@2001-01-05}', '3 days');
 -- {"[2000-12-31, 2001-01-03)","[2001-01-03, 2001-01-06)"}
@@ -1178,7 +1180,7 @@ SELECT timeBins(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
 					<indexterm significance="normal"><primary><varname>timeBoxes</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>valueTimeBoxes</varname></primary></indexterm>
 					<para>Devuelve una matriz de cuadros temporales obtenidos a partir de los instantes o segmentos de un número temporal con respecto a un mosaico de valores y/o tiempo</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 valueBoxes(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → tbox[]
 timeBoxes(tnumber,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → tbox[]
@@ -1186,7 +1188,7 @@ valueTimeBoxes(tnumber,vsize number,duration interval,vorigin number=0,
   torigin timestamptz='-infinity',borderInc boolean=true,zone text='UTC') → tbox[]
 </programlisting>
 					<para>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Si el origen de la dimensión de valores y/o de tiempo no se especifica, se establece por defecto en 0 y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan las cajas que comienzan en ese borde y solo lo contienen.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT valueBoxes(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 3);
 /* {"TBOXINT XT([1, 3),[2001-01-01, 2001-01-05])","TBOXINT XT([4, 5),[2001-01-04,
@@ -1211,7 +1213,7 @@ SELECT valueTimeBoxes(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-
 					<indexterm significance="normal"><primary><varname>timeBoxes</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>spaceTimeBoxes</varname></primary></indexterm>
 					<para>Devuelve una matriz de cuadros espaciotemporales obtenidos a partir de los instantes o segmentos de un punto temporal con respecto a un mosaico espacial y/o temporal &Z_support;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 spaceBoxes({tgeompoint,tgeometry,tpose,tpcpoint,trgeometry},xsize float,
   [ysize float,zsize float,] 
   sorigin geompoint='Point(0 0 0)',borderInc boolean=true) → stbox[]
@@ -1224,7 +1226,7 @@ spaceTimeBoxes({tgeompoint,tgeometry,tpose,tpcpoint,trgeometry},xsize float,
   borderInc boolean=true,zone text='UTC') → stbox[]
 </programlisting>
 					<para>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Los argumentos <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas del mosaico se determina por el punto temporal y los tamaños se dan en las unidades del SRID. Si se proporciona el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales a los del punto temporal, de lo contrario se genera un error. Si el origen de la dimensión espacial y/o el tiempo no se especifica, su valor se establece por defecto en <varname>'Point(0 0 0)'</varname> y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde. Una pose temporal y un punto de nube de puntos temporal responden a estas funciones en el punto geométrico temporal al que se resuelve su posición, de modo que un valor con interpolación lineal se divide en mosaicos a lo largo de su trayectoria y no solo en sus instantes.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT spaceBoxes(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(1 1)@2001-01-03, Point(4 4)@2001-01-04, Point(1 1)@2001-01-05}', 3);
 /* {"STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-05])","STBOX
@@ -1264,7 +1266,7 @@ SELECT spaceBoxes(tpose '[Pose(Point(1 1),0.1)@2001-01-01,
 					<indexterm significance="normal"><primary><varname>timeSplit</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>valueTimeSplit</varname></primary></indexterm>
 					<para>Fragmenta un número temporal con respecto a intervalos de valores y/o de tiempo &SRF;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 valueSplit(tnumber,vsize number,vorigin number=0,
   borderInc boolean=true) → {(number,tnumber)}
 timeSplit(ttype,duration interval,torigin timestamptz='-infinity',
@@ -1274,7 +1276,7 @@ valueTimeSplit(tnumber,vsize number,duration interval,vorigin number=0,
   zone text='UTC') → {(number,time,tnumber)}
 </programlisting>
 					<para>El resultado es un conjunto de pares o un conjunto de triples. Si no se especifica el origen de la dimensión de valores o temporal, se establecen por defecto en 0 y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan los fragmentos que comienzan en ese borde y solo lo contienen.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT (sp).number,
   (sp).tnumber FROM (SELECT valueSplit(tint '[1@2001-01-01, 2@2001-01-02, 5@2001-01-05,
   10@2001-01-10]', 2) AS sp) t;
@@ -1290,7 +1292,7 @@ SELECT valueSplit(tfloat '[1@2001-01-01, 10@2001-01-10)', 2.0, 1.0);
 -- (9,"{[9@2001-01-09, 10@2001-01-10)}")
 </programlisting>
 
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT (ts).time, (ts).temp
 FROM (SELECT timeSplit(tfloat '[1@2001-02-01, 10@2001-02-10)', '2 days') AS ts) t;
 -- 2001-01-31 | [1@2001-02-01, 2@2001-02-02)
@@ -1306,7 +1308,7 @@ SELECT (ts).time,
 -- ...
 </programlisting>
 					<para>Observe que se puede fragmentar un valor temporal en intervalos de tiempo cíclicos (en lugar de lineales). Los siguientes dos ejemplos muestran cómo fragmentar un valor temporal por hora y por día de la semana.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT (ts).time::time AS hour,
   merge((ts).temp) AS temp FROM (SELECT timeSplit(tfloat '[1@2001-01-01, 10@2001-01-03]',
   '1 hour') AS ts) t GROUP BY hour ORDER BY hour;
@@ -1332,7 +1334,7 @@ SELECT EXTRACT(DOW FROM (ts).time) AS dow_no, TO_CHAR((ts).time, 'Dy') AS dow,
 -- ...
 </programlisting>
 
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT (sp).number, (sp).time,
   (sp).tnumber FROM (SELECT valueTimeSplit(tint '[1@2001-02-01, 2@2001-02-02,
   5@2001-02-05, 10@2001-02-10]', 5, '5 days') AS sp) t;
@@ -1354,7 +1356,7 @@ SELECT (sp).number, (sp).time,
 					<indexterm significance="normal"><primary><varname>spaceTimeSplit</varname></primary></indexterm>
 					<para>Fragmenta un punto temporal con respecto a una malla espacial o espacio-temporal &Z_support;
  &SRF;</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 spaceSplit({tgeompoint,tgeogpoint,tgeometry,tpose,tpcpoint},xsize float,
   [ysize float,zsize float,]
   origin point='Point(0 0 0)',bitmatrix boolean=true,
@@ -1369,7 +1371,7 @@ spaceTimeSplit({tgeompoint,tgeogpoint,tgeometry,tpose,tpcpoint},xsize float,
 </programlisting>
 					<para>Una pose temporal y un punto de nube de puntos temporal responden a estas funciones en el punto geométrico temporal al que se resuelve su posición, de modo que un valor con interpolación lineal se divide en mosaicos a lo largo de su trayectoria y no solo en sus instantes. La segunda columna de una división lleva el tipo del primer argumento, de modo que dividir una pose temporal devuelve poses temporales. El resultado es un conjunto de pares o un conjunto de triples. Si el origen de la dimensión espacial y/o el tiempo no se especifica, su valor se establece por defecto en <varname>'Point(0 0 0)'</varname> y en el origen por defecto de la duración (véase la <xref linkend="time_bins"/>), respectivamente. Los argumentos <varname>ysize</varname> y <varname>zsize</varname> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <varname>xsize</varname>, y <varname>zsize</varname> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <varname>xsize</varname> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. Si no se especifica el argumento <varname>bitmatrix</varname>, el cálculo utilizará una matriz de bits para acelerar el proceso. El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde.</para>
 					<para>Un punto temporal geodésico recorre el círculo máximo entre dos posiciones, de modo que se divide en los mosaicos que ese círculo cruza y no en los de la línea recta en longitud y latitud: un viaje cuyas dos posiciones están en la latitud 61 alcanza la latitud 62.485889 y entra en la fila de mosaicos al norte de aquella en la que esa línea permanece. La cuadrícula que se aplica a un valor geodésico toma un origen de tipo geografía y sus mosaicos son geodésicos, de modo que un mosaico y el valor restringido a él expresan coordenadas de una misma clase. La matriz de bits se rellena a partir de la línea recta entre dos posiciones, que un círculo máximo abandona, de modo que un valor geodésico se divide sin ella y en su lugar se lee cada mosaico de su caja delimitadora.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText((sp).point) AS point, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceSplit(tgeompoint '[Point(1 1)@2001-03-01, Point(10 10)@2001-03-10]',
   2.0) AS sp) t;
@@ -1398,7 +1400,7 @@ FROM (SELECT spaceSplit(tgeogpoint '[Point(10 61)@2001-03-01,
 -- POINT(40 60) | {[POINT(40 62.124941)@2001-03-02 11:42:35.312797, POINT(50 61)@2001-03-03]}
 </programlisting>
 
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT (sp).time,
   astext((sp).temp) AS tpoint FROM (SELECT timeSplit(tgeompoint '[Point(1 1)@2001-02-01,
   Point(10 10)@2001-02-10]', interval '2 days') AS sp) t;
@@ -1408,7 +1410,7 @@ SELECT (sp).time,
 -- ... 
 </programlisting>
 
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1)@2001-02-01, Point(10 10)@2001-02-10]',
   2.0, interval '2 days') AS sp) t;

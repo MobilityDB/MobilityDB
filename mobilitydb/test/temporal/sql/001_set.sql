@@ -212,6 +212,8 @@ SELECT shift(tstzset '{2001-01-01}', '5 min');
 SELECT shift(tstzset '{2001-01-01, 2001-01-02, 2001-01-03}', '5 min');
 
 SELECT scale(intset '{1}', 4);
+SELECT scale(intset '{1, 50}', 1);
+SELECT scale(intset '{1, 2, 3, 50}', 10);
 SELECT scale(dateset '{2001-01-01, 2001-01-02, 2001-01-03}', 4);
 SELECT scale(tstzset '{2001-01-01}', '1 hour');
 SELECT scale(tstzset '{2001-01-01, 2001-01-02, 2001-01-03}', '1 hour');

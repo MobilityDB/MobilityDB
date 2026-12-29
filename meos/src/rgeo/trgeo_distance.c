@@ -56,6 +56,7 @@
 #include "temporal/temporal_compops.h"
 #include "temporal/lifting.h"
 #include "temporal/tsequence.h"
+#include "temporal/tsequenceset.h"
 #include "temporal/type_util.h"
 #include "geo/postgis_funcs.h"
 #include "geo/tgeo.h"
@@ -2435,34 +2436,9 @@ dist_normalize(Temporal *temp)
 {
   if (! temp || temp->subtype == TINSTANT)
     return temp;
-  Temporal *result;
-  if (temp->subtype == TSEQUENCE)
-  {
-    const TSequence *seq = (const TSequence *) temp;
-    int count;
-    const TInstant **instants = tsequence_insts_p(seq, &count);
-    result = (Temporal *) tsequence_make((TInstant **) instants, count,
-      seq->period.lower_inc, seq->period.upper_inc,
-      MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
-    pfree(instants);
-  }
-  else
-  {
-    const TSequenceSet *ss = (const TSequenceSet *) temp;
-    TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
-    for (int i = 0; i < ss->count; i++)
-    {
-      const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
-      int count;
-      const TInstant **instants = tsequence_insts_p(seq, &count);
-      sequences[i] = tsequence_make((TInstant **) instants, count,
-        seq->period.lower_inc, seq->period.upper_inc,
-        MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
-      pfree(instants);
-    }
-    result = (Temporal *) tsequenceset_make_free(sequences, ss->count,
-      NORMALIZE);
-  }
+  Temporal *result = (temp->subtype == TSEQUENCE) ?
+    (Temporal *) tsequence_normalize((const TSequence *) temp) :
+    (Temporal *) tsequenceset_normalize((const TSequenceSet *) temp);
   pfree(temp);
   return result;
 }
