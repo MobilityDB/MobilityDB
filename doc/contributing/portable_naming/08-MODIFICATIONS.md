@@ -69,6 +69,24 @@ Two gaps show in the table:
   `appendSequence` conflict with nothing, and each is its own operation with its own name,
   unlike `lowerInc`, which qualifies `lower`.
 
+## What a deletion that connects removes
+
+`deleteTime` with `connect` true, its default, removes the instants that the time value covers and connects
+the last instant before and the first one after them, as the manual states, whatever the type of the
+time value (the owner, 2026-12-29: "ensure your solution is the semantically correct and cleanest
+and North Star solution"). A sequence set follows the rule of a sequence:
+
+- the consecutive sequences whose time gaps the time value covers whole lose their instants as one
+  sequence, so no instant remains at a deleted timestamp between them;
+- a time gap that it covers only in part remains, and so does a connection that no sequence can
+  hold, such as one between two routes of a network;
+- a value whose first or last instant is removed starts or ends at the next instant that remains,
+  with an inclusive bound; an excluded bound alone is not an instant, so nothing remains.
+
+Branch `fix/delete-connects-only-deleted-gaps`: `tcontseqarr_delete_tstzspanset_iter` of
+`meos/src/temporal/temporal_modif.c`, the manual in English and Spanish and `022_temporal.sql`; its
+pull request follows the one of `fix/tnpoint-set-route-change`, which changes the same file.
+
 ## Checks
 
 Neither engine defines, and neither parser refuses, `temporalInsert`, `temporalUpdate`,

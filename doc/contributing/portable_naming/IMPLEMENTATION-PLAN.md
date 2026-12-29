@@ -654,7 +654,7 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
   2026-12-29: "rewrite OK" on the three): a scaling gives the width asked for. MERGED as `8dcbc82c9a`.
 - `fix/calendar-shift-one-delta` rewrites `571e07e82a` (the owner, 2026-12-29: "Agree with your suggestions"): two lines that call the shift of the bounds of a span, in `span.c` and `set.c`, where the timestamps of a set, a span set and a temporal value all move by the time the first one moves.
 - `fix/nearest-approach-at-shared-bound` rewrites `6a6add23ff` and rewrites `5777307bcc` (the owner, 2026-12-29: "as you recommend"): the lines that read the value of a nearest approach by its timestamp alone, where two sequences meet at it with two values.
-- `fix/spanset-walks-negative-bounds` rewrites `526ac77a42` (the owner, 2026-12-29: "as you recommend"): the comparison of two upper bounds in `intersection_spanset_span`, made on the values of the base type.
+- `fix/spanset-walks-negative-bounds` rewrites `526ac77a42` (the owner, 2026-12-29: "as you recommend"): the comparison of two upper bounds in `intersection_spanset_span`, made on the values of the base type. MobilityDB #4398.
 - `fix/lifted-free-by-own-type` rewrites `b8be143a79` (the owner, 2026-12-29: "agree on the merged lines"): two lines of `lifting.c` that make the instant of a crossing, whose value is freed once, below them; no answer changes.
 - `meos/span-stats` rewrites `b81a1f7432` (the owner, 2026-12-29: "agree"): two declarations of `temporal_analyze.c`, whose histograms are built in MEOS; its state is #4022's.
 - `meos/nd-stats` rewrites `7e950c3cb0` (the owner, 2026-12-29: "agree"): the `#include <math.h>` of `tspatial_analyze.c`, whose histogram is built in MEOS; its state is #4022's.
