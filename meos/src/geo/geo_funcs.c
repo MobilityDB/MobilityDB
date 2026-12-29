@@ -31224,7 +31224,7 @@ relate_area_boundaries_matrix(const RelateEdges *are, const RelateEdges *bre,
  * question unanswered, the matrix then being untouched
  */
 static bool
-relate_area_area_arranged(const LWGEOM *g1, const LWGEOM *g2, MeosDE9IM *m)
+relate_area_area_arrange(const LWGEOM *g1, const LWGEOM *g2, MeosDE9IM *m)
 {
   MeosArray *edges = meos_array_create(sizeof(Edge));
   MeosArray *weights = meos_array_create(sizeof(int32_t));
@@ -31246,6 +31246,69 @@ relate_area_area_arranged(const LWGEOM *g1, const LWGEOM *g2, MeosDE9IM *m)
   }
   edge_array_destroy(edges);
   meos_array_destroy(weights);
+  return result;
+}
+
+/**
+ * @brief Return a copy of a geometry with a point subtracted from every
+ * vertex, NULL where a difference is no double
+ * @param[in] geom Geometry
+ * @param[in] ox,oy Point
+ */
+static LWGEOM *
+relate_geom_about(const LWGEOM *geom, double ox, double oy)
+{
+  LWGEOM *result = lwgeom_clone_deep(geom);
+  lwgeom_drop_bbox(result);
+  LWPOINTITERATOR *it = lwpointiterator_create_rw(result);
+  POINT4D p;
+  bool exact = true;
+  while (exact && lwpointiterator_peek(it, &p))
+  {
+    double ex, ey;
+    two_diff(p.x, ox, &p.x, &ex);
+    two_diff(p.y, oy, &p.y, &ey);
+    exact = (ex == 0.0 && ey == 0.0);
+    lwpointiterator_modify_next(it, &p);
+  }
+  lwpointiterator_destroy(it);
+  if (exact)
+    return result;
+  lwgeom_free(result);
+  return NULL;
+}
+
+/**
+ * @brief Compute the DE-9IM matrix of two areal geometries off the
+ * arrangement of their boundaries, where the input leaves a question of it
+ * unanswered off that of the two about a vertex of the first
+ * @details The matrix is the same about any point. Far from the origin the
+ * coordinates of two crossings may differ by less than a unit in the last
+ * place, and the intervals holding them then tell neither apart; about a
+ * vertex the same intervals are as narrow as the geometries are small. The
+ * second arrangement is asked where every difference is a double alone
+ * (#relate_geom_about), so that it is the one of the input
+ * @return False where neither answers, the matrix then being untouched
+ */
+static bool
+relate_area_area_arranged(const LWGEOM *g1, const LWGEOM *g2, MeosDE9IM *m)
+{
+  if (relate_area_area_arrange(g1, g2, m))
+    return true;
+  /* The first vertex of any type of area, past its empty members */
+  POINT4D o;
+  LWPOINTITERATOR *it = lwpointiterator_create(g1);
+  bool found = lwpointiterator_peek(it, &o);
+  lwpointiterator_destroy(it);
+  if (! found || (o.x == 0.0 && o.y == 0.0))
+    return false;
+  LWGEOM *s1 = relate_geom_about(g1, o.x, o.y);
+  LWGEOM *s2 = s1 ? relate_geom_about(g2, o.x, o.y) : NULL;
+  bool result = s2 && relate_area_area_arrange(s1, s2, m);
+  if (s1)
+    lwgeom_free(s1);
+  if (s2)
+    lwgeom_free(s2);
   return result;
 }
 
