@@ -1228,13 +1228,13 @@ date_extract(DateADT date, const text *units)
 
 /**
  * @ingroup meos_base_date
- * @brief Add an interval to a date, giving a new date
+ * @brief Add an interval to a date, giving a timestamp
  * @details Must handle both positive and negative intervals.
  * We implement this by promoting the date to timestamp (without time zone)
  * and then using the timestamp plus interval function.
  * @note Derived from PostgreSQL function @p date_pl_interval()
  */
-DateADT
+Timestamp
 add_date_interval(DateADT date, Interval *interv)
 {
   Timestamp dateStamp = date2timestamp(date);
@@ -1243,13 +1243,13 @@ add_date_interval(DateADT date, Interval *interv)
 
 /**
  * @ingroup meos_base_date
- * @brief Subtract an interval from a date, giving a new date
+ * @brief Subtract an interval from a date, giving a timestamp
  * @details Must handle both positive and negative intervals.
  * We implement this by promoting the date to timestamp (without time zone)
  * and then using the timestamp minus interval function.
  * @note Derived from PostgreSQL function @p date_mi_interval()
  */
-DateADT
+Timestamp
 minus_date_interval(DateADT date, Interval *interv)
 {
   Timestamp dateStamp = date2timestamp(date);
