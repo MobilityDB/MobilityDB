@@ -417,6 +417,14 @@ SELECT relate(geometry 'GeometryCollection(Polygon((-0.27 0.19,0.17 -0.15,-0.31 
 -- the first of which both operands hold
 SELECT relate(geometry 'GeometryCollection(CurvePolygon(CircularString(0.4 0,0.2 0.2,0 0,0.2 -0.2,0.4 0)),CurvePolygon(CircularString(0.4 0,0.5 -0.1,0.6 0,0.5 0.1,0.4 0)))',
   geometry 'CurvePolygon(CircularString(0.4 0,0.2 0.2,0 0,0.2 -0.2,0.4 0))');
+-- A union covers its members where the rightmost point of an arc lies at the end
+-- of it that another disc starts at, and at a crossing with a side of a triangle
+SELECT covers(geometry 'GeometryCollection(CurvePolygon(CircularString(0.2 0,0.4 -0.2,0.6 0,0.4 0.2,0.2 0)),CurvePolygon(CircularString(0.2 0,0 0.2,-0.2 0,0 -0.2,0.2 0)))',
+  geometry 'CurvePolygon(CircularString(0.2 0,0.4 -0.2,0.6 0,0.4 0.2,0.2 0))');
+SELECT covers(geometry 'GeometryCollection(Polygon((1.1 -0.5,1.1 -0.1,-2 -0.5,1.1 -0.5)),CurvePolygon(CircularString(0.8 -0.7,1.1 -0.4,0.8 -0.1,0.5 -0.4,0.8 -0.7)))',
+  geometry 'Polygon((1.1 -0.5,1.1 -0.1,-2 -0.5,1.1 -0.5))');
+SELECT covers(geometry 'GeometryCollection(Polygon((-1.6 -0.5,1.3 -0.2,1.3 -0.5,-1.6 -0.5)),CurvePolygon(CircularString(0.5 -0.8,1.1 0,0.8 0.1,0.5 0,0.5 -0.8)))',
+  geometry 'Polygon((-1.6 -0.5,1.3 -0.2,1.3 -0.5,-1.6 -0.5))');
 -- Two discs of one radius whose centres lie a radius apart overlap, their
 -- circles crossing at two points, at every size the doubles hold
 SELECT relate(geometry 'Curvepolygon(Circularstring(0 0,1e104 1e104,2e104 0,1e104 -1e104,0 0))',
