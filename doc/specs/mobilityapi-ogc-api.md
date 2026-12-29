@@ -14,7 +14,7 @@
 |---|---|
 | Version | v2.1.0 |
 | Scope | The OGC API conformance classes MobilityAPI declares, what it answers and refuses under each, the points the standards leave open and the resolution it applies, and the routes it serves beyond them |
-| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for section 9 at commit [`687b7c1`](https://github.com/MobilityDB/MobilityAPI/tree/687b7c1): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_gen.go` |
+| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for section 9 at commit [`ef938c5`](https://github.com/MobilityDB/MobilityAPI/tree/ef938c5): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_filter.go`, `sensorthings_filter_sql.go`, `sensorthings_gen.go` |
 
 ## 1. Scope and intent
 
@@ -342,8 +342,9 @@ same document. The class `covjson` of EDR 1.1 is declared.
 
 The moving features are also read as the entities of OGC SensorThings API 2.0,
 under `/v2.0/`. The service declares its class Core Data Model (A.4). It is
-read-only, and declares neither the class of the reads (A.6) nor that of the
-HTTP binding (A.1), which ask for the `$filter` query option as well.
+read-only. It declares each requirement it meets of the reads and of the HTTP
+binding, and neither of their classes (A.6, A.1), whose abstract tests are not all
+in its suite.
 
 | operation | what it answers |
 |---|---|
@@ -363,7 +364,8 @@ Each document names its context, the part of `$metadata` that describes it.
 |---|---|
 | `$select` | the attributes, their members and the relations named; `distinct:` before them answers each set of values once |
 | `$expand` | the related entities inline, to any depth, each relation with options of its own in parentheses |
-| `$orderby` | an order by attributes of the entity and of the single entities it leads to, `asc` or `desc`; a null comes first when ascending and last when descending |
+| `$filter` | the entities an expression is true of |
+| `$orderby` | an order by expressions, `asc` or `desc`; a null comes first when ascending and last when descending |
 | `$top`, `$skip` | a part of the set |
 | `$count` | the number of entities of the whole set, as `@count` |
 | `$format` | JSON, with the metadata `full`, `minimal` or `none` |
@@ -372,12 +374,37 @@ Each document names its context, the part of `$metadata` that describes it.
   `@nextLink` leads to the next page. A `$top` of up to 10000
   (`MFAPI_MAX_LIMIT`) is answered whole; a larger one is discarded and the set
   served in pages of that size.
-- `$orderby` takes attributes and not the functions of the standard, so the
-  service document does not declare its requirement.
+- An option is evaluated in the order of clause 9.9.3.2: the filter before the
+  count, the order, the page and the distinct values.
 - Identifiers order as text. The results of a set that mixes types order text
   first, then truth values, then numbers.
 - An option on a path it does not apply to, such as `$top` on one entity, is
   answered with 400, and so is `$expand` beside `$select=distinct:`.
+
+An expression reads the attributes of an entity, their members and those of the
+single entities it leads to; `any` reads those of the entities a relation to
+several leads to. The service answers every operator of Table 28 and every
+function of Table 29, which the service document lists. Where the standard
+leaves a choice:
+
+- A value of JSON is read as one of the type the operator takes, and is null when
+  it is of another: `result gt 5` is false for an Observation whose result is a
+  text. `cast` reads a text as a number, a truth value or a time.
+- As in OData, a null equals a null alone, and `gt`, `ge`, `lt` and `le` are false
+  over one. A division by zero is null.
+- A time is before an interval when it is before its start, and after it when it
+  is after its end.
+- A function of a time without a zone answers in the zone the service writes its
+  times in.
+- A geometry that states no reference system is in WGS 84, as the Locations are.
+  `geo.distance` and `geo.length` answer in degrees for a `geometry` and in metres
+  for a `geography`. The spatial relationships but `st_intersects` and
+  `st_disjoint` take geometries alone.
+- A Datastream leads to several entities by `ObservedProperty`, as the table of
+  its relations has it, so `any` reads them, though Listing 64 reads the name of
+  one without it.
+- An expression whose types do not fit, or whose constant is no value, is answered
+  with 400.
 
 | entity | what it is in the store |
 |---|---|
@@ -402,8 +429,6 @@ differs from the tables.
   GeoJSON does not hold, and a GeoPose for a geodetic pose. The place of a
   rigid geometry is its geometry where its pose moves it. The features of a
   type MobilityDB casts to no geometry are Things without a Location.
-- `$filter` is refused with 501, since an answer leaving it out is not the one
-  asked for.
 
 The suite reads the entities over MobilityDB. It does not read them over
 MobilityDuck or MobilitySpark, where the service declares the class as well.
