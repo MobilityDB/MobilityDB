@@ -102,7 +102,12 @@ spatiotemporal filters.
 3. **The bytes.** A portable, versioned binary form: a magic `MS`, a version byte, a kind byte
    (span, temporal, spatial) and a byte-order flag as the first byte of WKB carries, then
    fixed-width fields (`uint32` counts, `float64` lengths) and the bounds as span
-   WKB. A reader refuses an unknown magic or a newer version. No text form: none is needed, and
+   WKB. **The type of the values, one solution for every type** (the owner, 2026-12-29: "please use
+   a UNIFORM solution across ALL types"): the statistics of sets, spans, span sets, temporal and
+   spatial values start with one header, the magic, the version, the kind, the byte order and the
+   `uint16` type of the values, the last two written by `type_header_to_wkb_buf` as the WKB of
+   the values has them. The type is read from the header alone, also for statistics
+   without histograms. A reader refuses an unknown magic or a newer version. No text form: none is needed, and
    `<family>_stats_out` is its name when one is.
 4. **SQL access.** MobilityDB offers the statistics computed over any query, as every binding
    does: an aggregate building them (`spanStats`), the accessors (`spanStatsBounds`) and the

@@ -33,15 +33,15 @@ the bytes and the SQL access are the rulings of [the index](00-INDEX.md#the-ruli
 
 | Task | Content | Pull request or branch |
 |---|---|---|
-| ST3 | The statistics of spans in MEOS: the structure (bound histogram, length histogram), its builder from an array of spans (the histograms `span_compute_stats_generic` builds), and its bytes. `Span_analyze` samples, calls the builder and writes the same slots of `pg_statistic`. Before the move, the lengths of the value spans of a `tbigint` are stored. **To be decided by the owner:** the bytes also carry the type of the spans as a `uint16`, which ruling 3 does not name; the statistics of a single span have no bounds to read the type from | TAKEN: session "PR 4022 statistics plan", branch `meos/span-stats`; the defect is #4350 |
-| ST4 | The selectivity of the span operators in MEOS: the estimators of `span_sel_hist1` and the functions it calls (`span_sel_scalar`, `span_sel_overlaps`, `span_sel_contains`, `span_sel_contained`, the bound and length searches), over the statistics of ST3 and a constant span. `span_sel` reads the slots and calls them. Before the move, the estimate of `<@` counts the bin of the upper bound | TAKEN: session "PR 4022 statistics plan", branch `meos/span-sel`; the defect on `fix/span-contained-last-bin` |
+| ST3 | The statistics of spans in MEOS: the structure (bound histogram, length histogram), its builder from an array of spans (the histograms `span_compute_stats_generic` builds), and its bytes. `Span_analyze` samples, calls the builder and writes the same slots of `pg_statistic`. Before the move, the lengths of the value spans of a `tbigint` are stored. The header of the bytes, which states the type of the values, is the one of every kind of statistics (ruling 3): ST6 and ST8 write and read it with the functions of this task | TAKEN: session "PR 4022 statistics plan", branch `meos/span-stats`; the defect is #4350 |
+| ST4 | The selectivity of the span operators in MEOS: the estimators of `span_sel_hist1` and the functions it calls (`span_sel_scalar`, `span_sel_overlaps`, `span_sel_contains`, `span_sel_contained`, the bound and length searches), over the statistics of ST3 and a constant span. `span_sel` reads the slots and calls them. Before the move, the estimate of `<@` counts the bin of the upper bound | TAKEN: session "PR 4022 statistics plan", branch `meos/span-sel`; the defect is #4362 |
 | ST5 | The join selectivity of the span operators in MEOS (`span_joinsel_scalar`, `span_joinsel_oper` and their callers). Before the move, the joins by `@>`, `<@`, `>>`, `&>`, `#>>` and `#&>` are estimated in the direction of the operator | TAKEN: session "PR 4022 statistics plan", branch `meos/span-joinsel`; the defect on `fix/span-join-estimates` |
 
 ## Part III: temporal values
 
 | Task | Content | Pull request or branch |
 |---|---|---|
-| ST6 | The statistics of temporal values in MEOS: the time dimension, and the value dimension of temporal numbers, as statistics of spans (ST3); `Temporal_analyze` calls the builders | queued, session "PR 4022 statistics plan" |
+| ST6 | The statistics of temporal values in MEOS: the time dimension, and the value dimension of temporal numbers, as statistics of spans (ST3); `Temporal_analyze` calls the builders | TAKEN: session "PR 4022 statistics plan", branch `meos/temporal-stats` |
 | ST7 | The selectivity and join selectivity of the temporal and temporal number operators in MEOS (`temporal_oper_sel`, `temporal_oper_sel_family`, `sel_dim_product`, `tnumber_joinsel_components` and the default estimates) | queued, session "PR 4022 statistics plan" |
 
 ## Part IV: spatial values
