@@ -853,6 +853,9 @@ tgeompoint_tfloat_to_tcbufferseqset(const TSequenceSet *ss1, const TSequenceSet 
  * @ingroup meos_cbuffer_constructor
  * @brief Return a temporal circular buffer from a temporal point and a
  * temporal float
+ * @details A radius with step interpolation over a point with linear
+ * interpolation holds its value while the point moves: the result is linear
+ * and starts a new sequence where the radius changes
  * @csqlfn #Tcbuffer_constructor()
  */
 Temporal *
@@ -862,10 +865,8 @@ tcbuffer_make(const Temporal *tpoint, const Temporal *tfloat)
   VALIDATE_TGEOMPOINT(tpoint, NULL); VALIDATE_TFLOAT(tfloat, NULL);
 
   Temporal *sync1, *sync2;
-  /* Return NULL if the temporal values do not intersect in time
-   * The operation performed is synchronization without adding crossings */
-  if (! intersection_temporal_temporal(tpoint, tfloat, SYNCHRONIZE_NOCROSS,
-      &sync1, &sync2))
+  /* Return NULL if the temporal values do not intersect in time */
+  if (! synchronize_tpoint_tfloat(tpoint, tfloat, &sync1, &sync2))
     return NULL;
 
   assert(temptype_subtype(sync1->subtype));

@@ -553,6 +553,8 @@ extern bool temporal_geom_combinable(const GSERIALIZED *geom1,
 
 extern bool intersection_temporal_temporal(const Temporal *temp1,
 const Temporal *temp2, SyncMode mode, Temporal **inter1, Temporal **inter2);
+extern bool synchronize_tpoint_tfloat(const Temporal *tpoint,
+  const Temporal *tfloat, Temporal **sync1, Temporal **sync2);
 
 /* Transformations */
 
