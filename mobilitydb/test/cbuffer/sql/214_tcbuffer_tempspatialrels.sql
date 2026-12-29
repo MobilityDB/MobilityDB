@@ -582,5 +582,9 @@ SELECT tDwithin(tcbuffer '(Cbuffer(Point(-5 1),1)@2001-01-01, Cbuffer(Point(-2 1
 SELECT tIntersects(tcbuffer 'Interp=Step;[Cbuffer(Point(1 1),1)@2001-01-01, Cbuffer(Point(9 1),1)@2001-01-02, Cbuffer(Point(1 1),1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
 SELECT tDwithin(tcbuffer 'Interp=Step;(Cbuffer(Point(1 1),1)@2001-01-01, Cbuffer(Point(4 1),1)@2001-01-02, Cbuffer(Point(9 1),1)@2001-01-03, Cbuffer(Point(9 1),1)@2001-01-04)', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', 1);
 SELECT tTouches(tcbuffer 'Interp=Step;[Cbuffer(Point(-1 1),1)@2001-01-01, Cbuffer(Point(9 1),1)@2001-01-02, Cbuffer(Point(-1 1),1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+-- The instants at which the disc touches the circle and the edges are ordered by
+-- halving the intervals of their roots past the digits of a double
+SELECT tTouches(geometry 'GeometryCollection(CurvePolygon(CircularString(2 5.5,5 5.5,2 5.5)),Polygon((4 4,8 4,8 6,4 6,4 4)))',
+  tcbuffer '[Cbuffer(Point(5.5 9.5),0.5)@2001-01-01, Cbuffer(Point(8.5 1.5),0.5)@2001-01-05, Cbuffer(Point(-0.5 7.5),0.5)@2001-01-09)');
 
 -------------------------------------------------------------------------------
