@@ -614,6 +614,18 @@ span_stats_deserialize_bounds(const SpanStats *stats, SpanBound **lower,
 }
 
 /**
+ * @brief Return true if the statistics of spans have the histograms the
+ * estimate of an operator reads, those of the lengths being read by `@>` and
+ * `<@` alone
+ */
+bool
+span_stats_has_histograms(const SpanStats *stats, MeosOper oper)
+{
+  return stats->nbounds >= 2 && (stats->nlengths >= 2 ||
+    (oper != CONTAINS_OP && oper != CONTAINED_OP));
+}
+
+/**
  * @ingroup meos_setspan_stats
  * @brief Return the fraction of the spans of a column that satisfy an operator
  * with respect to a constant span, estimated from the statistics of the column
@@ -635,14 +647,12 @@ span_stats_sel(const SpanStats *stats, MeosOper oper, const Span *s)
   if (! ensure_span_isof_type(s, stats->spantype))
     return DBL_MAX;
 
-  /* @> and <@ also read the histogram of the lengths */
-  int nhist = stats->nbounds;
-  if (nhist < 2 || (stats->nlengths < 2 &&
-      (oper == CONTAINS_OP || oper == CONTAINED_OP)))
+  if (! span_stats_has_histograms(stats, oper))
     return span_sel_default(oper);
 
   /* Convert the histogram of spans into histograms of its lower and upper
    * bounds, and extract the bounds of the constant */
+  int nhist = stats->nbounds;
   SpanBound *hist_lower, *hist_upper;
   span_stats_deserialize_bounds(stats, &hist_lower, &hist_upper);
   SpanBound const_lower, const_upper;
@@ -900,10 +910,9 @@ span_stats_joinsel(const SpanStats *stats1, MeosOper oper,
     return DBL_MAX;
   }
 
-  /* @> and <@ also read the histogram of the lengths of the second column */
+  /* The histogram of the lengths is read for the second column alone */
   int nhist1 = stats1->nbounds, nhist2 = stats2->nbounds;
-  if (nhist1 < 2 || nhist2 < 2 || (stats2->nlengths < 2 &&
-      (oper == CONTAINS_OP || oper == CONTAINED_OP)))
+  if (nhist1 < 2 || ! span_stats_has_histograms(stats2, oper))
     return span_joinsel_default(oper);
 
   /* Convert the histograms of spans into histograms of their bounds */
