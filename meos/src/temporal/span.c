@@ -1964,6 +1964,44 @@ span_bounds_shift_scale_time(const Interval *shift, const Interval *duration,
 }
 
 /**
+ * @brief Shift and/or scale the first and last timestamps of a collection by
+ * two intervals
+ * @details The last timestamp moves by as much time as the first one, so that
+ * the timestamps of the collection keep their order and their distances. The
+ * calendar moves two timestamps by different times: a month after January 30
+ * at 23:00 and after January 31 is February 28 at 23:00 and at 00:00.
+ * @param[in] shift Interval to shift the timestamps @nullable
+ * @param[in] duration Interval for the duration of the result @nullable
+ * @param[in,out] first,last First and last timestamps of the collection
+ * @return False, after raising an error, when a timestamp is out of range
+ */
+bool
+timestamps_shift_scale(const Interval *shift, const Interval *duration,
+  TimestampTz *first, TimestampTz *last)
+{
+  assert(shift || duration); assert(first); assert(last);
+  assert(! duration || positive_duration(duration));
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
+  assert(IS_VALID_TIMESTAMP(*first)); assert(IS_VALID_TIMESTAMP(*last));
+  assert(*first <= *last);
+
+  /* The unsigned difference of two timestamps does not overflow */
+  uint64 width = (uint64) *last - (uint64) *first;
+  if (shift && ! timestamptz_shift_in_range(*first, shift, first))
+    return false;
+  if (duration && width > 0)
+    return timestamptz_shift_in_range(*first, duration, last);
+  if (width >= (uint64) END_TIMESTAMP - (uint64) *first)
+  {
+    meos_error(ERROR, MEOS_ERR_DATETIME_OUT_OF_RANGE,
+      "timestamp out of range");
+    return false;
+  }
+  *last = (TimestampTz) ((uint64) *first + width);
+  return true;
+}
+
+/**
  * @brief Return the distance from the first to the last value of an extent of
  * integers, big integers or dates
  * @note The unsigned difference of two 64-bit integers does not overflow
@@ -2214,7 +2252,8 @@ numspan_shift_scale_iter(Span *s, Datum shift, Datum width, bool hasshift,
 }
 
 /**
- * @brief Return a timestamptz span shifted and/or scaled by two intervals
+ * @brief Return the extent of a collection of timestamps shifted and/or scaled
+ * by two intervals
  * @note Returns the delta and scale of the transformation
  * @return False, after raising an error, when a bound is out of range
  */
@@ -2225,7 +2264,7 @@ tstzspan_shift_scale1(Span *s, const Interval *shift, const Interval *duration,
   assert(s); assert(delta); assert(scale);
   TimestampTz lower = DatumGetTimestampTz(s->lower);
   TimestampTz upper = DatumGetTimestampTz(s->upper);
-  if (! span_bounds_shift_scale_time(shift, duration, &lower, &upper))
+  if (! timestamps_shift_scale(shift, duration, &lower, &upper))
     return false;
   /* Compute delta and scale before overwriting s->lower and s->upper */
   *delta = 0;   /* Default value when shift == NULL */
