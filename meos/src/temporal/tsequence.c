@@ -2638,23 +2638,16 @@ tsequence_set_interp(const TSequence *seq, interpType interp)
  * temporal integer cannot hold, as #tinstant_make refuses it
  */
 bool
-tnumberseq_shift_scale_value_iter(TSequence *seq, Datum origin, Datum delta,
-  bool hasdelta, double scale)
+tnumberseq_shift_scale_value_iter(TSequence *seq, Datum origin, Datum last,
+  Datum delta, bool hasdelta, double scale)
 {
   MeosType basetype = temptype_basetype(seq->temptype);
   for (int i = 0; i < seq->count; i++)
   {
     TInstant *inst = (TInstant *) TSEQUENCE_INST_N(seq, i);
-    Datum value = tinstant_value_p(inst);
-    /* The default value when there is not shift is 0 */
-    if (hasdelta)
-      value = datum_add(value, delta, basetype);
     /* The default value when there is not scale is 1.0 */
-    if (scale != 1.0)
-      /* The potential shift has been already taken care in the previous if */
-      value = datum_add(origin, double_datum(
-        datum_double(datum_sub(value, origin, basetype), basetype) * scale,
-          basetype), basetype);
+    Datum value = datum_shift_scale(tinstant_value_p(inst), origin, last,
+      delta, hasdelta, scale != 1.0, scale, basetype);
     if (! ensure_span_bound_has_next(value, basetype))
       return false;
     tinstant_set(inst, value, inst->t);
@@ -2721,13 +2714,18 @@ tnumberseq_shift_scale_value(const TSequence *seq, Datum shift, Datum width,
   Datum delta;
   double scale;
   TBox *box = TSEQUENCE_BBOX_PTR(result);
-  numspan_shift_scale_iter(&box->span, shift, width, hasshift, haswidth,
-    &delta, &scale);
+  if (! numspan_shift_scale_iter(&box->span, shift, width, hasshift, haswidth,
+        &delta, &scale))
+  {
+    pfree(result);
+    return NULL;
+  }
   Datum origin = box->span.lower;
+  Datum last = span_decr_bound(box->span.upper, box->span.basetype);
 
   /* Shift and/or scale the result */
-  if (! tnumberseq_shift_scale_value_iter(result, origin, delta, hasshift,
-      scale))
+  if (! tnumberseq_shift_scale_value_iter(result, origin, last, delta,
+      hasshift, scale))
   {
     pfree(result);
     return NULL;
@@ -2757,7 +2755,12 @@ tsequence_shift_scale_time(const TSequence *seq, const Interval *shift,
   /* Shift and/or scale the bounding period */
   TimestampTz delta;
   double scale;
-  tstzspan_shift_scale1(&result->period, shift, duration, &delta, &scale);
+  if (! tstzspan_shift_scale1(&result->period, shift, duration, &delta,
+        &scale))
+  {
+    pfree(result);
+    return NULL;
+  }
 
   /* Shift and/or scale the result */
   tsequence_shift_scale_time_iter(result, delta, scale);

@@ -496,6 +496,102 @@ datum_sub(Datum l, Datum r, MeosType type)
 }
 
 /**
+ * @brief Return in the last argument the addition of two numbers or dates
+ * @details The value #datum_add returns after its error can also be a result
+ * in the range of the type, so the operands decide
+ * @param[in] l,r Values
+ * @param[in] type Type of the first value; an integer is added to a date
+ * @param[out] result Result
+ * @return False, after raising an error, when the result is out of range
+ */
+bool
+datum_add_in_range(Datum l, Datum r, MeosType type, Datum *result)
+{
+  assert(result);
+  *result = datum_add(l, r, type);
+  switch (type)
+  {
+    case T_INT4:
+    {
+      int32 sum;
+      return ! pg_add_s32_overflow(DatumGetInt32(l), DatumGetInt32(r), &sum);
+    }
+    case T_INT8:
+    {
+      int64 sum;
+      return ! pg_add_s64_overflow(DatumGetInt64(l), DatumGetInt64(r), &sum);
+    }
+    case T_FLOAT8:
+      return ! isinf(DatumGetFloat8(l) + DatumGetFloat8(r)) ||
+        isinf(DatumGetFloat8(l)) || isinf(DatumGetFloat8(r));
+    case T_DATE:
+      return ! DATE_NOT_FINITE(DatumGetDateADT(*result)) ||
+        DATE_NOT_FINITE(DatumGetDateADT(l));
+    default: /* Error! */
+      meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
+        "Unknown add function for type: %s", meostype_name(type));
+      return false;
+  }
+}
+
+/**
+ * @brief Return in the last argument the subtraction of two numbers, or of an
+ * integer from a date
+ * @param[in] l,r Values
+ * @param[in] type Type of the first value
+ * @param[out] result Result
+ * @return False, after raising an error, when the result is out of range, as
+ * #datum_add_in_range
+ */
+bool
+datum_sub_in_range(Datum l, Datum r, MeosType type, Datum *result)
+{
+  assert(result);
+  *result = datum_sub(l, r, type);
+  switch (type)
+  {
+    case T_INT4:
+    {
+      int32 diff;
+      return ! pg_sub_s32_overflow(DatumGetInt32(l), DatumGetInt32(r), &diff);
+    }
+    case T_INT8:
+    {
+      int64 diff;
+      return ! pg_sub_s64_overflow(DatumGetInt64(l), DatumGetInt64(r), &diff);
+    }
+    case T_FLOAT8:
+      return ! isinf(DatumGetFloat8(l) - DatumGetFloat8(r)) ||
+        isinf(DatumGetFloat8(l)) || isinf(DatumGetFloat8(r));
+    case T_DATE:
+      return ! DATE_NOT_FINITE(DatumGetDateADT(*result)) ||
+        DATE_NOT_FINITE(DatumGetDateADT(l));
+    default: /* Error! */
+      meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
+        "Unknown subtract function for type: %s", meostype_name(type));
+      return false;
+  }
+}
+
+/**
+ * @brief Return in the last argument a timestamptz shifted by an interval
+ * @param[in] t Timestamp
+ * @param[in] interv Interval
+ * @param[out] result Result
+ * @return False, after raising an error, when the result is out of range: an
+ * infinite result of a finite timestamp and a finite interval
+ */
+bool
+timestamptz_shift_in_range(TimestampTz t, const Interval *interv,
+  TimestampTz *result)
+{
+  assert(interv); assert(result);
+  *result = add_timestamptz_interval(t, interv);
+  return ! TIMESTAMP_NOT_FINITE(*result) || TIMESTAMP_NOT_FINITE(t) ||
+    INTERVAL_NOT_FINITE(interv);
+}
+
+/**
  * @brief Return the multiplication of the two numbers
  */
 Datum

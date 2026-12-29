@@ -1959,15 +1959,22 @@ numset_shift_scale(const Set *s, Datum shift, Datum width, bool hasshift,
       (haswidth && ! ensure_positive_datum(width, type)))
     return NULL;
 
-  /* Copy the input set to the output set */
-  Set *result = set_copy(s);
-
   /* Set the first and last instants */
   Datum lower, lower1, upper, upper1;
   lower = lower1 = SET_VAL_N(s, 0);
   upper = upper1 = SET_VAL_N(s, s->count - 1);
-  span_bounds_shift_scale_value(shift, width, type, hasshift, haswidth,
-    &lower1, &upper1);
+  if (! span_bounds_shift_scale_value(shift, width, type, hasshift, haswidth,
+        &lower1, &upper1))
+    return NULL;
+  /* The width of a float set to scale can be beyond the largest double */
+  double width1 = distance_value_value_double(upper1, lower1, type);
+  double width2 = distance_value_value_double(upper, lower, type);
+  if (haswidth &&
+      (! ensure_finite_result(width1) || ! ensure_finite_result(width2)))
+    return NULL;
+
+  /* Copy the input set to the output set */
+  Set *result = set_copy(s);
   (SET_OFFSETS_PTR(result))[0] = lower1;
   (SET_OFFSETS_PTR(result))[s->count - 1] = upper1;
   if (s->count > 1)
@@ -1975,20 +1982,15 @@ numset_shift_scale(const Set *s, Datum shift, Datum width, bool hasshift,
     /* Shift and/or scale from the second to the penultimate values */
     Datum delta = 0;    /* make compiler quiet */
     double scale = 1.0; /* make compiler quiet */
+    /* The float shift is the one that the rounding of the bound leaves */
     if (hasshift)
-      delta = datum_sub(lower1, lower, type);
+      delta = (type == T_FLOAT8) ? datum_sub(lower1, lower, type) : shift;
     if (haswidth)
-      scale = datum_double(datum_sub(upper1, lower1, type), type) /
-              datum_double(datum_sub(upper, lower, type), type);
+      scale = width1 / width2;
     for (int i = 1; i < s->count - 1; i++)
     {
-      if (hasshift)
-        (SET_OFFSETS_PTR(result))[i] = datum_add((SET_OFFSETS_PTR(result))[i],
-          delta, type);
-      if (haswidth)
-        (SET_OFFSETS_PTR(result))[i] = datum_add(lower1, double_datum(
-          datum_double(datum_sub(SET_VAL_N(result, i), lower1, type), type) *
-          scale, type), type);
+      (SET_OFFSETS_PTR(result))[i] = datum_shift_scale(SET_VAL_N(s, i), lower1,
+        upper1, delta, hasshift, haswidth, scale, type);
     }
   }
   /* An infinite value of a float set can give a result with no value, see
@@ -2019,12 +2021,13 @@ tstzset_shift_scale_intl(const Set *s, const Interval *shift,
 {
   assert(s); assert(s->settype == T_TSTZSET); assert(shift || duration);
   assert(! duration || positive_duration(duration));
-  Set *result = set_copy(s);
   /* Set the first and last instants */
   TimestampTz lower, lower1, upper, upper1;
   lower = lower1 = DatumGetTimestampTz(SET_VAL_N(s, 0));
   upper = upper1 = DatumGetTimestampTz(SET_VAL_N(s, s->count - 1));
-  span_bounds_shift_scale_time(shift, duration, &lower1, &upper1);
+  if (! span_bounds_shift_scale_time(shift, duration, &lower1, &upper1))
+    return NULL;
+  Set *result = set_copy(s);
   (SET_OFFSETS_PTR(result))[0] = TimestampTzGetDatum(lower1);
   (SET_OFFSETS_PTR(result))[s->count - 1] = TimestampTzGetDatum(upper1);
   if (s->count > 1)
