@@ -12,9 +12,9 @@
 
 | | |
 |---|---|
-| Version | v2.1.0 |
+| Version | v2.2.0 |
 | Scope | The OGC API conformance classes MobilityAPI declares, what it answers and refuses under each, the points the standards leave open and the resolution it applies, and the routes it serves beyond them |
-| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json` |
+| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for section 9 at commit [`37a5e83`](https://github.com/MobilityDB/MobilityAPI/tree/37a5e83): `sensorthings.go`, `sensorthings_gen.go` |
 
 ## 1. Scope and intent
 
@@ -55,10 +55,12 @@ is also listed under `http://` (section 3.1).
 | OGC API – Common – Part 2: Geospatial Data (OGC 20-024) | collections | `https://` and `http://www.opengis.net/spec/ogcapi-common-2/1.0/conf/collections` |
 | OGC API – Coverages – Part 1: Core (OGC 19-087, 1.0.0rc4 draft) | core, subsetting-spatial, subsetting-temporal, field-selection, geotiff, coveragejson, netcdf | `https://` and `http://www.opengis.net/spec/ogcapi-coverages-1/1.0/conf/<class>` |
 | OGC API – Environmental Data Retrieval 1.1 (OGC 19-086r6) | core, collections, queries, covjson | `http://www.opengis.net/spec/ogcapi-edr-1/1.1/conf/<class>` |
+| OGC SensorThings API 2.0 (OGC 23-019) | datamodel/core | `http://www.opengis.net/spec/sensorthings/2.0/conf-class/<class>` |
 
-The service serves 57 operations. The API definition at `GET /api` marks each
+The service serves 57 operations at commit `68b2b62`, beside the two of section 9.
+The API definition at `GET /api` marks each
 with the class it is a requirement of (`x-conformance-class`), 38 of them, or
-as an extension (`x-mobilityapi-extension`), 19 of them (section 9). The suite
+as an extension (`x-mobilityapi-extension`), 19 of them (section 10). The suite
 fails if a route is served and not described, described and not served, or
 marked with a class the conformance declaration does not list.
 
@@ -135,7 +137,7 @@ example is wrong.
 The continuous queries follow the Stream proposal for OGC API – Moving Features,
 titled "Part 4: Stream Extension". OGC holds no draft of a Stream part, so the
 service claims no conformance class for them: every route of a continuous query
-is a MobilityAPI extension (section 9), and the conformance declaration lists no
+is a MobilityAPI extension (section 10), and the conformance declaration lists no
 class of a Moving Features Part 4. The requirements of the proposal's Continuous
 Query, keyed by the numbers it gives them, are met as follows, each by code and a
 test `CONFORMANCE.md` names.
@@ -152,7 +154,7 @@ The aggregations of a temporal property are `COUNT`, `SUM`, `AVG`, `MIN`,
 `MAX` over `TReal` and `TInt`; `COUNT`, `COUNT_DISTINCT` over `TText`; `COUNT`,
 `ANY`, `ALL`, `COUNT_TRUE`, `COUNT_FALSE` over `TBoolean`, each computed by
 MEOS. Results are delivered over Server-Sent Events, and, as MobilityAPI
-extensions, over a WebSocket and to a Kafka topic (section 9). A query's status is
+extensions, over a WebSocket and to a Kafka topic (section 10). A query's status is
 `running`, `stopped` or `failed`; a query enters `running` when it is
 submitted.
 
@@ -303,7 +305,48 @@ CoverageJSON (OGC 21-069r2) states and the EDR working group adopts for the
 editions after 1.1, which also answers a client naming neither. The two are the
 same document. The class `covjson` of EDR 1.1 is declared.
 
-## 9. Extensions
+## 9. SensorThings
+
+The moving features are also read as the entities of OGC SensorThings API 2.0,
+under `/v2.0/`. The service declares its class Core Data Model (A.4). It is
+read-only, and declares neither the class of the reads (A.6) nor that of the
+HTTP binding (A.1), which ask for the query options.
+
+| operation | what it answers |
+|---|---|
+| `GET /v2.0/{EntitySet}` | the entities of a set |
+| `GET /v2.0/{EntitySet}('{id}')` | one entity; 404 when there is none |
+| `GET /v2.0/{EntitySet}('{id}')/{Relation}` | the entities a relation leads to; 204 when it leads to at most one and there is none |
+
+| entity | what it is in the store |
+|---|---|
+| Thing | a moving feature |
+| HistoricalLocation | an instant of its temporal geometry |
+| Location | the place of an instant; a Thing links to that of its last instant |
+| Datastream | a stored temporal property of a feature |
+| Observation | an instant of that property |
+| ObservedProperty | the name of a property in a collection |
+| Sensor | a collection, one for all its Datastreams |
+| Feature, FeatureType | none: the store states no feature of interest, and the sets are empty |
+
+The entity types, their attributes and their relations are generated from the
+normative tables of the standard, and the suite holds every entity it reads to
+them. The CSDL of Annex C is informative and differs from the tables.
+
+- An instant is one at which the value is stated: a bound a sequence excludes
+  is none, and two sequences meeting at an instant state one. A request at any
+  other time is answered with 404, never with an interpolated value.
+- A Location is GeoJSON in WGS 84, WKT when its geometry has an arc, which
+  GeoJSON does not hold, and a GeoPose for a geodetic pose. The place of a
+  rigid geometry is its geometry where its pose moves it. The features of a
+  type MobilityDB casts to no geometry are Things without a Location.
+- A system query option (`$filter`, `$top` and the others) is refused with 501,
+  since an answer leaving it out is not the one asked for.
+
+The suite reads the entities over MobilityDB. It does not read them over
+MobilityDuck or MobilitySpark, where the service declares the class as well.
+
+## 10. Extensions
 
 | operation | what it answers |
 |---|---|
@@ -355,7 +398,7 @@ serve no windowed aggregation.
 
 An extension changes no answer a declared class defines.
 
-## 10. The functions each operation applies
+## 11. The functions each operation applies
 
 `api/surface.json` lists, per operation, its class or extension and the
 MobilityDB functions its handler applies, read from the service's source. The
@@ -365,36 +408,38 @@ collection-level operation and the EDR queries `area`, `cube`, `trajectory` and
 `radius` both, every other operation the temporal types, each
 also the box and span types.
 
-## 11. Versioning and stability
+## 12. Versioning and stability
 
 The version is raised at its minor number when the service declares a class,
 answers an operation or applies a resolution this document does not state, and
 at its major number when an answer stated here changes.
 
-## 12. Out of scope
+## 13. Out of scope
 
 - The LAS and LAZ encodings of the Coverages draft, which encode point clouds,
   not the coverage of a raster collection.
 
-## 13. References
+## 14. References
 
 - OGC API – Moving Features – Part 1: Core, OGC 22-003r3: <https://docs.ogc.org/is/22-003r3/22-003r3.html>
 - OGC API – Common – Part 1, OGC 19-072: <https://docs.ogc.org/is/19-072/19-072.html>; Part 2, OGC 20-024: <https://docs.ogc.org/is/20-024/20-024.html>
 - OGC API – Coverages – Part 1 draft, OGC 19-087: <https://docs.ogc.org/DRAFTS/19-087.html>
 - OGC API – EDR 1.1, OGC 19-086r6: <https://docs.ogc.org/is/19-086r6/19-086r6.html>
+- OGC SensorThings API 2.0, OGC 23-019: <https://docs.ogc.org/is/23-019/23-019.html>
 - OGC CoverageJSON, OGC 21-069r2: <https://docs.ogc.org/cs/21-069r2/21-069r2.html>
 - OGC naming policy, OGC 10-103r1: <https://docs.ogc.org/pol/10-103r1.html>
 - [Standards conformance in MobilityDB](https://github.com/MobilityDB/MobilityDB/wiki/Standards-Conformance-in-MobilityDB): the stance and the ledger, with a page per standard
 - Sister specifications: [Rasters](meos-rasters.md), [Input and output](meos-io.md)
 
-## 14. Consumers
+## 15. Consumers
 
-Clients of OGC API – Moving Features, Common, Coverages and EDR: generic OGC
+Clients of OGC API – Moving Features, Common, Coverages and EDR, and of OGC
+SensorThings API: generic OGC
 API clients reading the conformance declaration and the API definition, map
 clients reading coverages and CoverageJSON, and stream consumers of continuous
 queries over Server-Sent Events.
 
-## 15. References to the implementation
+## 16. References to the implementation
 
 The authoritative statement is the service's source and its suite at the
 commit named in the header: the conformance declaration (`conformsTo`), the
