@@ -12643,17 +12643,18 @@ static int edges_turn_cmp_exact_ctx(ArcsegArena *arena, const Edge *e1,
  * leaving in one direction are ordered by how they bend from it: a segment
  * runs straight, and an arc bends toward its centre, which lies on its left
  * where it leaves the point counterclockwise or arrives at it clockwise, so
- * that it comes after a segment counterclockwise. The ordering mirrors that
- * of the intervals the arrangement reads first (#arcarc_meet_exact computes
- * on the same centres)
+ * that it comes after a segment counterclockwise. Of two arcs, the one
+ * bending further left comes after, by the side each bends to and, on one
+ * side, by their radii. The ordering mirrors that of the intervals the
+ * arrangement reads first (#arcarc_meet_exact computes on the same centres)
  * @param[in] e1,e2 Edges holding the point; NULL for the positive x axis @nullable
  * @param[in] ccw1,ccw2 Whether each arc turns counterclockwise
  * @param[in] out1,out2 Whether each edge leaves the point rather than
  * arrives at it
  * @param[in] vx,vy The point, an end of each edge or a vertex on it
  * @return -1 where the first comes before the second, 1 where after, 2 where
- * the two leave alike, two segments, two arcs or an edge along the axis, or
- * where it is not told (#arcseg_x_sign_checked)
+ * the two leave alike, two segments, two arcs of one circle or an edge along
+ * the axis, or where it is not told (#arcseg_x_sign_checked)
  */
 int
 edges_turn_cmp_exact(const Edge *e1, bool ccw1, bool out1, const Edge *e2,
@@ -12722,16 +12723,27 @@ edges_turn_cmp_exact_ctx(ArcsegArena *arena, const Edge *e1, bool ccw1,
             arc_bends_left(ccw2, out2);
           result = (left == arc1) ? 1 : -1;
         }
-        else if (e1->ext->centred && e2->ext->centred &&
-          e1->ext->radius != e2->ext->radius)
+        else if (arc1)
         {
-          /* Two whole circles touching at the point: the one bending
-           * further left, the larger of the curvatures 1/r signed by the
-           * side each bends to, comes after (#edges_turn_cmp_meet) */
+          /* Two arcs touching at the point: the one bending further left,
+           * the larger of the curvatures 1/r signed by the side each bends
+           * to, comes after (#edges_turn_cmp_meet), the squares of the
+           * radii compared over their denominators */
           bool left1 = arc_bends_left(ccw1, out1),
             left2 = arc_bends_left(ccw2, out2);
-          result = (left1 != left2) ? (left1 ? 1 : -1) :
-            (((e1->ext->radius < e2->ext->radius) == left1) ? 1 : -1);
+          if (left1 != left2)
+            result = left1 ? 1 : -1;
+          else
+          {
+            ArcsegExact mx, my, nx, ny, d1, d2, r1, r2;
+            arcarc_centre_exact(arena, e1, &mx, &my, &nx, &ny, &d1, &r1);
+            arcarc_centre_exact(arena, e2, &mx, &my, &nx, &ny, &d2, &r2);
+            int rc = arcseg_x_sign_checked(arena, arcseg_x_sub(arena,
+              arcseg_x_mul(arena, r1, arcseg_x_mul(arena, d2, d2)),
+              arcseg_x_mul(arena, r2, arcseg_x_mul(arena, d1, d1))));
+            if (rc != 0)
+              result = ((rc < 0) == left1) ? 1 : -1;
+          }
         }
       }
     }
@@ -13615,9 +13627,10 @@ tower_point_tangent(DyadicCtx *ctx, const TangentPoint *tp, double ox,
 /* The circle of an arc of an arrangement of tangent points in a tower: its
  * centre (x / w, y / w) taken from an origin, w positive and holding no
  * root, and its squared radius times w^2, rr, a number of the tower t. A
- * centred arc is the circle of its doubles, w 1 and t holding no root
- * (unit); the offset of an input arc has the rational centre of that arc
- * and the radius R + side r, R a root (#edges_add_offset_arc) */
+ * centred arc is the circle of its doubles, w 1 and t holding no root (unit);
+ * an arc of input points is the circle those fix, t holding no root
+ * (#tower_edge_circle); the offset of an input arc has the rational centre of
+ * that arc and the radius R + side r, R a root (#edges_add_offset_arc) */
 typedef struct
 {
   Tower t;
@@ -13642,11 +13655,13 @@ tower_circle_of(DyadicCtx *ctx, const Edge *e, double ox, double oy,
   /* An offset is a centred arc whose doubles do not hold its circle */
   if (! e->ext->offset)
   {
-    assert(e->ext->centred);
     out->t.depth = 0;
     tower_edge_circle(ctx, e, ox, oy, &out->x, &out->y, &out->w,
       &out->rr.c[0]);
-    out->unit = true;
+    /* Three points on one line fix no circle (#tower_arc_circle) */
+    if (dx_sign(ctx, out->w) == 0)
+      ctx->arena->unsafe = true;
+    out->unit = e->ext->centred;
     return;
   }
   const double s[2] = {e->ext->sx, e->ext->sy}, m[2] = {e->ext->mx, e->ext->my},
@@ -14242,13 +14257,18 @@ towerseg_ends(DyadicCtx *ctx, const Edge *s, double ox, double oy,
  * an origin; return 1, 0 where the kind is not one the tower places, 2 where
  * it is not told
  * @details A vertex, a tangent point, the crossing of two segments, between
- * tangent points or of the input (#towerseg_ends), or of two centred arcs,
- * and the meeting of such a segment with the circle of a centred arc
+ * tangent points or of the input (#towerseg_ends), or of two arcs, and the
+ * meeting of such a segment with the circle of an arc. Where two edges touch,
+ * sigma 0, the point holds no root of its own. The root sigma of a segment
+ * and an arc of input points is that of the quadratic of
+ * #arcsegm_meet_exact, whose leading term has minus the sign of the turn of
+ * the three points
  */
 static int
 meet_tower_build(DyadicCtx *ctx, const MeetPoint *m, double ox, double oy,
   TowerPoint *out)
 {
+  int sigma = m->sigma;
   switch (m->kind)
   {
     case MEET_VERTEX:
@@ -14265,25 +14285,33 @@ meet_tower_build(DyadicCtx *ctx, const MeetPoint *m, double ox, double oy,
       towerseg_ends(ctx, m->q, ox, oy, &q0, &q1);
       return tower_point_lines(ctx, &p0, &p1, &q0, &q1, out) ? 1 : 2;
     }
+    case MEET_SEGARC:
+    {
+      const EdgeExt *q = m->q->ext;
+      if (! q->centred && ! q->diameter)
+        sigma *= - cross_product_sign(q->sx, q->sy, q->mx, q->my, q->sx,
+          q->sy, q->ex, q->ey);
+    }
+      /* fall through */
     case MEET_LINECIRCLE:
     {
       TowerPoint p0, p1;
       towerseg_ends(ctx, m->p, ox, oy, &p0, &p1);
       TowerCircle circ;
       tower_circle_of(ctx, m->q, ox, oy, &circ);
-      int disc = tower_point_line_circle(ctx, &p0, &p1, &circ, m->sigma,
-        out);
+      int disc = tower_point_line_circle(ctx, &p0, &p1, &circ, sigma, out);
+      if (disc != 2 && disc >= 0 && sigma == 0)
+        out->t.depth--;
       return (disc == 2) ? 2 : ((disc < 0) ? 0 : 1);
     }
     case MEET_ARCARC:
     {
-      if ((! m->p->ext->centred && ! m->p->ext->offset) ||
-          (! m->q->ext->centred && ! m->q->ext->offset))
-        return 0;
       TowerCircle c1, c2;
       tower_circle_of(ctx, m->p, ox, oy, &c1);
       tower_circle_of(ctx, m->q, ox, oy, &c2);
-      int sh = tower_point_circles(ctx, &c1, &c2, m->sigma, out);
+      int sh = tower_point_circles(ctx, &c1, &c2, sigma, out);
+      if (sh != 2 && sh >= 0 && sigma == 0)
+        out->t.depth--;
       return (sh == 2) ? 2 : ((sh < 0) ? 0 : 1);
     }
     default:
@@ -16077,9 +16105,13 @@ wide_poly_sign_at_root(DyadicCtx *ctx, const WidePoly *p,
 /* A fraction strictly between two fractions a < b, dyadic where one is at
  * hand, as #wide_root_between halves on dyadic points, so that halving an
  * interval keeps its ends small: the half of their sum where both are
- * dyadic, else the double nearest their midpoint where it lies strictly
- * between them, else their midpoint, whose denominator is the product of
- * theirs */
+ * dyadic, else a double beside their midpoint where it lies strictly between
+ * them, else the sum of the doubles beside what those before leave of their
+ * midpoint, as many as place it strictly between them. The midpoint itself,
+ * whose denominator is twice the product of theirs, is taken only where what
+ * is left is less than the least normal double, below which a double does not
+ * tell it to its last places, since halving on such points sums the digits of
+ * the two ends at each step */
 static WideFrac
 wide_frac_mid(DyadicCtx *ctx, const WideFrac *a, const WideFrac *b)
 {
@@ -16104,7 +16136,17 @@ wide_frac_mid(DyadicCtx *ctx, const WideFrac *a, const WideFrac *b)
     dyadic_wide_mul(ar, b->p, a->q));
   const DyadicWide *q = dyadic_wide_mul(ar, a->q, b->q);
   r.q = dyadic_wide_add(ar, q, q);
-  return r;
+  WideFrac x = {dyadic_wide_zero(ar), one}, rest = r;
+  for (;;)
+  {
+    m = wide_frac_approx(&rest);
+    if (fabs(m) < DBL_MIN || ! isfinite(m))
+      return r;
+    x.p = dyadic_wide_add_double(ar, x.p, m, 1);
+    if (wide_frac_cmp(ar, a, &x) < 0 && wide_frac_cmp(ar, &x, b) < 0)
+      return x;
+    rest.p = dyadic_wide_sub(ar, r.p, dyadic_wide_mul(ar, x.p, r.q));
+  }
 }
 
 /* Halve the interval of a root on the count of its Sturm chain */
@@ -19548,7 +19590,7 @@ meets_same_point(const MeetPoint *a, const MeetPoint *b)
   return dyadic_pred_run(meets_same_point_pred, &arg);
 }
 
-/* The direction a centred arc leaves a point of it in, as a vector of the
+/* The direction an arc leaves a point of it in, as a vector of the
  * tower of the point times a positive factor: its radius turned a quarter in
  * the sense it turns, or the positive x axis for no edge; negated where the
  * arc arrives at the point. A segment's own is read off its ends
@@ -19621,7 +19663,7 @@ edges_turn_cmp_meet_pred(DyadicCtx *ctx, const void *arg)
   int npts = 0, segat[2] = {-1, -1};
   pts[npts++] = &p;
   for (int i = 0; i < 2; i++)
-    if (es[i] && ! es[i]->ext->centred)
+    if (es[i] && es[i]->etype != EDGE_POLYARC && es[i]->etype != EDGE_LINEARC)
     {
       towerseg_ends(ctx, es[i], ox, oy, &s0[i], &s1[i]);
       segat[i] = npts;
@@ -19679,7 +19721,7 @@ edges_turn_cmp_meet_pred(DyadicCtx *ctx, const void *arg)
     return s > 0 ? -1 : 1;
   if (o->e1 && o->e2)
   {
-    bool arc1 = o->e1->ext->centred, arc2 = o->e2->ext->centred;
+    bool arc1 = segat[0] < 0, arc2 = segat[1] < 0;
     if (arc1 != arc2)
     {
       /* The arc bends left of the direction where it leaves the point
@@ -19699,14 +19741,16 @@ edges_turn_cmp_meet_pred(DyadicCtx *ctx, const void *arg)
       if (left1 != left2)
         return left1 ? 1 : -1;
       int rc;
-      if (! o->e1->ext->offset && ! o->e2->ext->offset)
+      if (o->e1->ext->centred && ! o->e1->ext->offset &&
+          o->e2->ext->centred && ! o->e2->ext->offset)
       {
         double r1 = o->e1->ext->radius, r2 = o->e2->ext->radius;
         rc = (r1 < r2) ? -1 : ((r1 > r2) ? 1 : 0);
       }
       else
       {
-        /* The radius of an offset is a root (#tower_circles_radius_cmp) */
+        /* The radius of an offset is a root, and that of an arc of input
+         * points is no double (#tower_circles_radius_cmp) */
         TowerCircle c1, c2;
         tower_circle_of(ctx, o->e1, ox, oy, &c1);
         tower_circle_of(ctx, o->e2, ox, oy, &c2);
@@ -19726,7 +19770,7 @@ edges_turn_cmp_meet_pred(DyadicCtx *ctx, const void *arg)
  * @brief Return how two edges leaving a meeting are ordered
  * counterclockwise from the positive x axis, decided exactly: the
  * #edges_turn_cmp_exact of a point no double holds
- * @param[in] e1,e2 Segments between tangent points or centred arcs holding
+ * @param[in] e1,e2 Segments, or arcs of input points or centred, holding
  * the point; NULL for the positive x axis @nullable
  * @param[in] ccw1,ccw2 Whether each arc turns counterclockwise
  * @param[in] out1,out2 Whether each edge leaves the point
@@ -20152,8 +20196,8 @@ edge_extent(const Edge *e, double box[4])
   return;
 }
 
-static int meets_order_scaled(const Edge *e, bool ccw, const MeetPoint *a,
-  const MeetPoint *b);
+static int meets_order_ctx(ArcsegArena *arena, const Edge *e, bool ccw,
+  const MeetPoint *a, const MeetPoint *b);
 
 int
 meets_order_exact(const Edge *e, bool ccw, const MeetPoint *a,
@@ -20207,16 +20251,25 @@ meets_order_exact(const Edge *e, bool ccw, const MeetPoint *a,
   /* A coordinate the scaling does not keep, a subnormal one, is not read */
   if (! exact)
     return 2;
-  return meets_order_scaled(&se, ccw, &sm[0], &sm[1]);
+  /* In expansions, and once more in #DyadicWide where those cannot tell a
+   * sign or leave their exact range, as #edges_turn_cmp_exact asks */
+  int result = 2;
+  for (int wide = 0; wide < 2 && result == 2; wide++)
+  {
+    ArcsegArena arena;
+    arcseg_arena_init(&arena, wide == 1);
+    result = meets_order_ctx(&arena, &se, ccw, &sm[0], &sm[1]);
+    arcseg_arena_free(&arena);
+  }
+  return result;
 }
 
-/* The order of #meets_order_exact, on edges of an extent near one */
+/* The order of #meets_order_exact in the arithmetic of @p arena, on edges of
+ * an extent near one */
 static int
-meets_order_scaled(const Edge *e, bool ccw, const MeetPoint *a,
-  const MeetPoint *b)
+meets_order_ctx(ArcsegArena *arena, const Edge *e, bool ccw,
+  const MeetPoint *a, const MeetPoint *b)
 {
-  ArcsegArena arena_, *arena = &arena_;
-  arcseg_arena_init(arena, false);
   MeetExact pa, pb;
   double ox = e->x1, oy = e->y1;
   meet_point_exact(arena, a, ox, oy, &pa);
@@ -20308,10 +20361,7 @@ meets_order_scaled(const Edge *e, bool ccw, const MeetPoint *a,
       result = (s > 0) ? -1 : ((s < 0) ? 1 : 0);
     }
   }
-  if (arena->unsafe)
-    result = 2;
-  arcseg_arena_free(arena);
-  return result;
+  return arena->unsafe ? 2 : result;
 }
 
 /*****************************************************************************

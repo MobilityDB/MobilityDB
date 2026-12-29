@@ -326,8 +326,8 @@ typedef struct
   const TangentPoint *tp;
 } ArrMeet;
 
-/* A node: an input vertex, exact, or a crossing of two edges interior to
- * both, rounded once */
+/* A node: an input vertex, exact, or a crossing or a touch of two edges
+ * interior to both, rounded once */
 typedef struct
 {
   double x, y;
@@ -345,8 +345,10 @@ typedef struct
                           directions rather than as a crossing of two */
   bool tower;        /**< A point no double holds, placed in a tower of
                           square roots: every question about it reads
-                          @p meet (#towerseg_meet) */
-  ArrMeet meet;      /**< For such a node, the meeting it is */
+                          @p meet (#towerseg_meet). Two edges touching meet
+                          at such a point, which holds no root of its own */
+  ArrMeet meet;      /**< For such a node, and for a crossing with an arc,
+                          the meeting it is */
   const Edge *origin; /**< The whole circle starting and ending at it, the
                           point of the circle furthest along -x, or NULL */
 } ArrNode;
@@ -1662,15 +1664,16 @@ arr_meet_segment_arc(Arr *a, uint32_t i, uint32_t j)
       }
       default:
       {
-        /* A touch without a crossing is a tangency */
-        if (m[k].sigma == 0)
-          return ARR_MEETING;
         /* The position along the segment: the root of |A + t R - C|^2 = r^2
-         * the meeting is, the smaller or the larger */
+         * the meeting is, the smaller or the larger; the double root, where
+         * the centre projects, where the segment touches the circle */
         Ival ax = ival(s->x1), ay = ival(s->y1);
         Ival rx = ival_sub(ival(s->x2), ax), ry = ival_sub(ival(s->y2), ay);
-        Ival t = arr_segarc_position(s, a->ccx[j], a->ccy[j], a->cr2[j],
-          m[k].smaller);
+        Ival t = (m[k].sigma == 0) ? ival_div(ival_dot(
+            ival_sub(a->ccx[j], ax), ival_sub(a->ccy[j], ay), rx, ry),
+            ival_dot(rx, ry, rx, ry)) :
+          arr_segarc_position(s, a->ccx[j], a->ccy[j], a->cr2[j],
+            m[k].smaller);
         double x = s->x1 + m[k].t * (s->x2 - s->x1);
         double y = s->y1 + m[k].t * (s->y2 - s->y1);
         /* The tangent of the arc crossed with the direction of the segment
@@ -1681,11 +1684,15 @@ arr_meet_segment_arc(Arr *a, uint32_t i, uint32_t j)
         int st = ((arc->ext->diameter || arc->ext->centred) && a->ccw[j]) ?
           - m[k].sigma : m[k].sigma;
         uint32_t node = arr_node_new(a, x, y, false, -1);
-        a->nodes[node].cross = arr_cross_new(a, node, i, j, - st);
         Ival px = ival_add(ax, ival_mul(t, rx)), py = ival_add(ay,
           ival_mul(t, ry));
-        ArrMeet am = {MEET_SEGARC, &a->e[i], &a->e[j], m[k].sigma, 0.0,
-          0.0, NULL};
+        ArrMeet am = {MEET_SEGARC, &a->e[i], &a->e[j], m[k].sigma, x, y,
+          NULL};
+        a->nodes[node].meet = am;
+        if (m[k].sigma == 0)
+          a->nodes[node].tower = true;
+        else
+          a->nodes[node].cross = arr_cross_new(a, node, i, j, - st);
         a->nodes[node].bx = px;
         a->nodes[node].by = py;
         arr_cut(a, i, node, t, am);
@@ -1735,7 +1742,8 @@ arr_on_arc(const Arr *a, uint32_t j, Ival px, Ival py)
   return side == arc_chord_side(arc) ? 1 : 0;
 }
 
-/* A crossing of two arcs interior to both, at a point the intervals hold */
+/* A crossing of two arcs interior to both, or, where @p sigma is 0, a touch,
+ * at a point the intervals hold */
 static ArrangeStatus
 arr_arc_crossing(Arr *a, uint32_t i, uint32_t j, Ival px, Ival py, int sign,
   int sigma)
@@ -1745,16 +1753,19 @@ arr_arc_crossing(Arr *a, uint32_t i, uint32_t j, Ival px, Ival py, int sign,
     return ARR_MEETING;
   uint32_t node = arr_node_new(a, 0.5 * (px.lo + px.hi),
     0.5 * (py.lo + py.hi), false, -1);
-  a->nodes[node].cross = arr_cross_new(a, node, i, j, sign);
+  if (sigma != 0)
+    a->nodes[node].cross = arr_cross_new(a, node, i, j, sign);
   a->nodes[node].bx = px;
   a->nodes[node].by = py;
   ArrMeet m = {MEET_ARCARC, &a->e[i], &a->e[j], sigma, 0.0, 0.0, NULL};
+  a->nodes[node].meet = m;
   /* Two centred circles cross at a point of one root, which the questions
    * about the points of segments between tangent points read too, and
    * which is rounded from its exact value rather than from the middle of
    * intervals that circles of nearly one centre leave wide
-   * (#meet_point_bounds) */
-  if (a->e[i].ext->centred && a->e[j].ext->centred)
+   * (#meet_point_bounds); so do any two circles touching, at a point of no
+   * root */
+  if (sigma == 0 || (a->e[i].ext->centred && a->e[j].ext->centred))
   {
     ArrNode *nd = &a->nodes[node];
     nd->tower = true;
@@ -1817,9 +1828,10 @@ arr_meet_arcs_exact(Arr *a, uint32_t i, uint32_t j)
   {
     if (! within[r][0] || ! within[r][1])
       continue;
-    /* Circles touching within both arcs meet without crossing */
+    /* Circles touching within both arcs touch on the line of the centres,
+     * at the one point of both roots */
     if (meet == 0)
-      return ARR_MEETING;
+      return arr_arc_crossing(a, i, j, bx, by, 0, 0);
     int sigma = (r == 0) ? -1 : 1;
     Ival px, py;
     if (concentric)
@@ -1925,16 +1937,13 @@ arr_meet_arcs(Arr *a, uint32_t i, uint32_t j)
      * placed exactly (#arcarc_shared_point_signs) */
     if (nverts != 1)
       return arr_meet_arcs_exact(a, i, j);
-    /* An input vertex where a centred arc touches another circle: the
-     * signs below read the chords of both */
-    if (p->ext->centred || q->ext->centred)
-      return ARR_MEETING;
     double jx = verts[0][0], jy = verts[0][1];
     bool endp = arr_same(jx, jy, p->x1, p->y1) || arr_same(jx, jy, p->x2,
       p->y2);
     bool endq = arr_same(jx, jy, q->x1, q->y1) || arr_same(jx, jy, q->x2,
       q->y2);
-    if (! endp || ! endq)
+    /* The signs below read the chords of both, and a centred arc has none */
+    if (! endp || ! endq || p->ext->centred || q->ext->centred)
       return arr_meet_arcs_exact(a, i, j);
     int s1, sp, sq;
     if (! arcarc_shared_point_signs(p, q, jx, jy, &s1, &sp, &sq))
@@ -1955,6 +1964,11 @@ arr_meet_arcs(Arr *a, uint32_t i, uint32_t j)
     a->nodes[node].cross = arr_cross_new(a, node, i, j, - s1 * c1 * c2);
     a->nodes[node].bx = qx;
     a->nodes[node].by = qy;
+    /* Merged with another crossing it is placed in the tower of the two
+     * circles (#arr_node_merge), of which it is the root across from J: d x
+     * (J - C1) has the sign s1, that of the reflection the other one */
+    a->nodes[node].meet = (ArrMeet) {MEET_ARCARC, &a->e[i], &a->e[j], - s1,
+      0.0, 0.0, NULL};
     ArrMeet m = {MEET_ARCARC_REFLECT, &a->e[i], &a->e[j], 0, jx, jy, NULL};
     arr_cut(a, i, node, arr_arc_position(p, a->ccx[i], a->ccy[i], qx, qy), m);
     arr_cut(a, j, node, arr_arc_position(q, a->ccx[j], a->ccy[j], qx, qy), m);
@@ -3175,6 +3189,28 @@ arr_node_rep(Arr *a, uint32_t v)
   return v;
 }
 
+/* The meeting a node is, as #meets_order_exact reads it: its coordinates for
+ * a vertex, the two edges placing it for a crossing */
+static ArrMeet
+arr_node_meet(const Arr *a, uint32_t v)
+{
+  const ArrNode *nd = &a->nodes[v];
+  if (nd->tower)
+    return nd->meet;
+  ArrMeet m = {nd->vertex ? MEET_VERTEX : MEET_SEGSEG,
+    nd->vertex ? NULL : nd->xp, nd->vertex ? NULL : nd->xq, 0, nd->x, nd->y,
+    NULL};
+  return m;
+}
+
+/* Whether a node is the crossing of two edges one of which at least is an
+ * arc */
+static inline bool
+arr_node_arc_crossing(const ArrNode *nd)
+{
+  return nd->xp && (arr_is_arc(nd->xp) || arr_is_arc(nd->xq));
+}
+
 /* Make one node of two at one point: an input vertex, whose coordinates are
  * exact, stands for both where one of them is, and the node is no crossing
  * of two edges any more but a node several edges pass through, ordered
@@ -3197,6 +3233,23 @@ arr_node_merge(Arr *a, uint32_t v, uint32_t w)
   }
   a->nrep[w] = v;
   a->nodes[v].merged = true;
+  ArrNode *nv = &a->nodes[v];
+  const ArrNode *nw = &a->nodes[w];
+  if (nv->tower || nv->vertex || nv->origin)
+    return;
+  /* The one point is placed where either is. Where an arc passes through a
+   * crossing, the directions there are those at its exact place, which its
+   * coordinates, rounded, are not: the node is placed in the tower of the
+   * crossing, that of two segments, which holds no root, where either is
+   * one */
+  bool arcv = arr_node_arc_crossing(nv), arcw = arr_node_arc_crossing(nw);
+  if (! nw->tower && ! arcv && ! arcw)
+    return;
+  if (nw->tower || ! arcw)
+    nv->meet = arr_node_meet(a, w);
+  else if (! arcv)
+    nv->meet = arr_node_meet(a, v);
+  nv->tower = true;
   return;
 }
 
@@ -4335,20 +4388,6 @@ arr_winding_at(const Arr *a, const uint32_t *cpieces, const uint32_t *coff,
   return true;
 }
 
-/* The meeting a node is, as #meets_order_exact reads it: its coordinates for
- * a vertex, the two edges placing it for a crossing */
-static ArrMeet
-arr_node_meet(const Arr *a, uint32_t v)
-{
-  const ArrNode *nd = &a->nodes[v];
-  if (nd->tower)
-    return nd->meet;
-  ArrMeet m = {nd->vertex ? MEET_VERTEX : MEET_SEGSEG,
-    nd->vertex ? NULL : nd->xp, nd->vertex ? NULL : nd->xq, 0, nd->x, nd->y,
-    NULL};
-  return m;
-}
-
 /* Set @p x to two doubles whose sum is the x of the point where a common
  * tangent touches one of two circles of one radius whose centres are at one
  * y or at one x (#tangent_point_round): the centre's x where the tangent runs
@@ -4484,8 +4523,8 @@ arr_node_circle_right(const Arr *a, uint32_t v, const Edge *e)
 }
 
 /* The sign of the x of node v less that of the point of the circle of the
- * centred arc e furthest along x, cx + r: -1, 0 or 1, 2 where it is not
- * told; @p same tells whether the node is that point. A node no double
+ * centred arc or offset e furthest along x, cx + r: -1, 0 or 1, 2 where it
+ * is not told; @p same tells whether the node is that point. A node no double
  * holds is read in its tower (#meet_point_x_side, #meet_point_y_side), a
  * vertex against the sum read with its rounding error (two-sum), as
  * #arr_node_circle_right reads the height */
@@ -4614,6 +4653,88 @@ arr_extreme_on_arc(ArrExtreme *ex, uint32_t piece, const ArrPiece *p,
   return;
 }
 
+/* The circle of an input arc in an edge of its own (#arc_edge_input_circle) */
+static void
+arr_input_circle(const Edge *arc, Edge *circle, EdgeExt *ext)
+{
+  *circle = *arc;
+  *ext = *arc->ext;
+  circle->ext = ext;
+  arc_edge_input_circle(circle);
+  return;
+}
+
+/* The circle of the arc holding the rightmost point of a component: the arc
+ * itself where it is centred, else the circle of its input points, written to
+ * @p circle */
+static const Edge *
+arr_extreme_circle(const Arr *a, const ArrExtreme *ex, Edge *circle,
+  EdgeExt *ext)
+{
+  const Edge *e = &a->e[ex->edge];
+  if (e->ext->centred)
+    return e;
+  arr_input_circle(e, circle, ext);
+  return circle;
+}
+
+/* Set intervals holding point @p k of an edge that is no centred arc, one
+ * within it: the middle of an arc, C + r n with n the normal of its chord on
+ * the side it stands on, or the middle, the first or the third quarter of a
+ * segment; false where the edge has no such point, as one that is a stretch
+ * of its edge or runs between two tangent points, of which its coordinates
+ * do not state the ends */
+static bool
+arr_edge_inner_point(const Arr *a, uint32_t j, int k, Ival *x, Ival *y)
+{
+  const Edge *e = &a->e[j];
+  if (a->sup || e->ext->centred || e->ext->from)
+    return false;
+  if (arr_is_arc(e))
+  {
+    if (k > 0)
+      return false;
+    double side = (double) arc_chord_side(e);
+    Ival dx = ival_sub(ival(e->ext->ex), ival(e->ext->sx));
+    Ival dy = ival_sub(ival(e->ext->ey), ival(e->ext->sy));
+    Ival f = ival_mul(ival(side), ival_sqrt(ival_div(a->cr2[j],
+      ival_dot(dx, dy, dx, dy))));
+    *x = ival_sub(a->ccx[j], ival_mul(f, dy));
+    *y = ival_add(a->ccy[j], ival_mul(f, dx));
+  }
+  else
+  {
+    static const double at[3] = {0.5, 0.25, 0.75};
+    *x = ival_add(ival(e->x1), ival_mul(ival(at[k]), ival_sub(ival(e->x2),
+      ival(e->x1))));
+    *y = ival_add(ival(e->y1), ival_mul(ival(at[k]), ival_sub(ival(e->y2),
+      ival(e->y1))));
+  }
+  return isfinite(x->lo) && isfinite(x->hi) && isfinite(y->lo) &&
+    isfinite(y->hi);
+}
+
+/* Whether two edges touch at a node without crossing: there, unlike at a
+ * crossing, a component may have its rightmost point */
+static inline bool
+arr_node_touch(const ArrNode *nd)
+{
+  return nd->tower && nd->meet.sigma == 0 &&
+    (nd->meet.kind == MEET_SEGARC || nd->meet.kind == MEET_ARCARC);
+}
+
+/* The side of a line through the circle @p circle a vertex or a node where two
+ * edges touch lies on, as #arr_vertex_circle_side gives it for a vertex */
+static int
+arr_node_circle_side(const ArrNode *nd, const Edge *circle, bool alongx,
+  int sr)
+{
+  if (nd->vertex)
+    return arr_vertex_circle_side(circle, nd->x, nd->y, alongx, sr);
+  MeetPoint at = arr_meet_point(&nd->meet);
+  return meet_point_circle_side(&at, circle, alongx, sr);
+}
+
 /* Weigh node v for the rightmost point of a component, member k of chain
  * piece pc arriving there where v lies within a chain (#arr_chain), as
  * #arr_component_extreme weighs its nodes: false where it is not told */
@@ -4623,9 +4744,10 @@ arr_extreme_node(const Arr *a, uint32_t v, uint32_t pc, uint32_t k,
 {
   const ArrNode *nd = &a->nodes[v];
   /* Stretches end at crossings as well, which are told apart from the
-   * others by their intervals and exactly where those overlap; the start
-   * of a circle is its point furthest along -x, never the rightmost */
-  if ((! nd->vertex && ! a->sup) || nd->origin)
+   * others by their intervals and exactly where those overlap, as a touch
+   * is; the start of a circle is its point furthest along -x, never the
+   * rightmost */
+  if ((! nd->vertex && ! a->sup && ! arr_node_touch(nd)) || nd->origin)
     return true;
   if (ex->node != UINT32_MAX && nd->bx.lo <= ex->x.hi)
   {
@@ -4643,17 +4765,6 @@ arr_extreme_node(const Arr *a, uint32_t v, uint32_t pc, uint32_t k,
   ex->npiece = pc;
   ex->member = k;
   return true;
-}
-
-/* The circle of an input arc in an edge of its own (#arc_edge_input_circle) */
-static void
-arr_input_circle(const Edge *arc, Edge *circle, EdgeExt *ext)
-{
-  *circle = *arc;
-  *ext = *arc->ext;
-  circle->ext = ext;
-  arc_edge_input_circle(circle);
-  return;
 }
 
 /* Weigh the arc of piece @p p, piece @p piece of the arrangement or a member
@@ -4675,8 +4786,8 @@ arr_extreme_arc(const Arr *a, const ArrPiece *p, uint32_t piece, bool agree,
    * the last place of that point, the order of the ends tells; only
    * among stretches, whose ends compete with the arcs, as a piece ending
    * at that point leaves it to the node there */
-  /* An arc ending at a vertex the point of its circle furthest along x,
-   * R, lies within the intervals of: an arc leaves its start A toward
+  /* An arc ending at a vertex or a touch the point of its circle furthest
+   * along x, R, lies within the intervals of: an arc leaves its start A toward
    * +x, and so passes R, exactly where A lies below the centre when it
    * turns counterclockwise, above it when it turns clockwise, and
    * reaches its end B from +x exactly where B lies above the centre
@@ -4687,12 +4798,24 @@ arr_extreme_arc(const Arr *a, const ArrPiece *p, uint32_t piece, bool agree,
   if (holds == 2 && ! a->e[p->edge].ext->centred)
   {
     const ArrNode *na = &a->nodes[p->from], *nb = &a->nodes[p->to];
-    bool neara = na->vertex && na->x >= x.lo && na->x <= x.hi;
-    bool nearb = nb->vertex && nb->x >= x.lo && nb->x <= x.hi;
+    bool neara = (na->vertex || arr_node_touch(na)) &&
+      na->bx.hi >= x.lo && na->bx.lo <= x.hi;
+    bool nearb = (nb->vertex || arr_node_touch(nb)) &&
+      nb->bx.hi >= x.lo && nb->bx.lo <= x.hi;
     if (neara != nearb)
     {
-      int side = arr_arc_centre_y_side(&a->e[p->edge],
-        neara ? na->y : nb->y);
+      const ArrNode *nn = neara ? na : nb;
+      int side;
+      if (nn->vertex)
+        side = arr_arc_centre_y_side(&a->e[p->edge], nn->y);
+      else
+      {
+        EdgeExt ext;
+        Edge circle;
+        arr_input_circle(&a->e[p->edge], &circle, &ext);
+        side = arr_node_circle_side(nn, &circle, false, 0);
+        side = (side == 2) ? 2 : - side;
+      }
       if (side != 2)
       {
         bool ccw = a->ccw[p->edge];
@@ -4820,9 +4943,9 @@ arr_extreme_arc(const Arr *a, const ArrPiece *p, uint32_t piece, bool agree,
       arr_input_circle(&a->e[ex->edge], &xcircle, &xext);
       order = arr_centred_right_cmp(&circle, &xcircle);
     }
-    else if (! ex->on_arc && xn && xn->vertex)
+    else if (! ex->on_arc && xn && (xn->vertex || arr_node_touch(xn)))
     {
-      int side = arr_vertex_circle_side(&circle, xn->x, xn->y, true, 1);
+      int side = arr_node_circle_side(xn, &circle, true, 1);
       order = (side == 2) ? 2 : - side;
     }
     if (order != 2)
@@ -5016,6 +5139,19 @@ arr_point_clear(const Arr *a, double x, double y, Ival bx, Ival by,
   return true;
 }
 
+/* Set @p w to the winding number of the components before at a point the
+ * intervals @p bx and @p by hold, read from (@p x, @p y), the point rounded
+ * once, where nothing of them passes between the two (#arr_point_clear);
+ * false where it is not told (#arr_winding_at) */
+static bool
+arr_winding_clear(const Arr *a, double x, double y, Ival bx, Ival by,
+  const uint32_t *cpieces, const uint32_t *coff, const double (*lbox)[4],
+  uint32_t nlab, int *w)
+{
+  return arr_point_clear(a, x, y, bx, by, cpieces, coff, lbox, nlab) &&
+    arr_winding_at(a, cpieces, coff, lbox, nlab, ival(x), y, w);
+}
+
 /* Set @p sufhi[m] to the greatest upper bound of the rightmost points of the
  * components from position m of @p order on, and -infinity past the last:
  * where it lies left of a point, no later point can reach it, as no later box
@@ -5128,23 +5264,24 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
         break;
       const Ival *xk = &cex[order[k].id].x, *xm = &cex[order[m].id].x;
       const ArrExtreme *ek = &cex[order[k].id], *em = &cex[order[m].id];
-      bool arcs = ek->on_arc && em->on_arc && a->e[ek->edge].ext->centred &&
-        a->e[em->edge].ext->centred;
+      bool arcs = ek->on_arc && em->on_arc;
       /* Rightmost points told apart, or equal vertices: a component
        * enclosing another lies strictly further right */
       if (xm->hi < xk->lo ||
           (! arcs && xk->lo == xk->hi && xm->lo == xm->hi))
         continue;
-      /* Rightmost points on centred arcs, compared exactly: one further
-       * right than the other is not enclosed by it. At one x they are one
-       * point where the centres are at one y, and there the two circles
-       * touch, which no node records (#arr_support_meets): the larger holds
-       * the smaller, so neither encloses the component of the larger, which
-       * is labelled first */
+      /* Rightmost points on arcs, compared exactly on their circles: one
+       * further right than the other is not enclosed by it. At one x they are
+       * one point where the centres are at one y, and there two centred
+       * circles touch, which no node records (#arr_support_meets): the
+       * larger holds the smaller, so neither encloses the component of the
+       * larger, which is labelled first */
       if (arcs)
       {
-        const Edge *pk = &a->e[ek->edge];
-        const Edge *pm = &a->e[em->edge];
+        EdgeExt extk, extm;
+        Edge ck, cm;
+        const Edge *pk = arr_extreme_circle(a, ek, &ck, &extk);
+        const Edge *pm = arr_extreme_circle(a, em, &cm, &extm);
         int c = arr_centred_right_cmp(pk, pm);
         int cy = (c == 0) ? arr_circles_cmp(pk, pm, false) : 1;
         int rc = (c == 0 && cy == 0) ? arr_circles_cmp(pk, pm, true) : 0;
@@ -5170,17 +5307,18 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
         if (c >= 0)
           continue;
       }
-      /* The point of a centred arc furthest along x against a node, compared
+      /* The point of an arc furthest along x against a node, compared
        * exactly (#arr_node_right_x): the one further right is labelled
        * first, and at one x two points apart enclose neither */
-      bool karc = ek->on_arc && a->e[ek->edge].ext->centred;
-      bool marc = em->on_arc && a->e[em->edge].ext->centred;
-      if (karc != marc && ! (karc ? em->on_arc : ek->on_arc))
+      bool karc = ek->on_arc;
+      if (karc != em->on_arc)
       {
         const ArrExtreme *earc = karc ? ek : em, *enode = karc ? em : ek;
+        EdgeExt ext;
+        Edge circle;
         bool same;
-        int s = arr_node_right_x(a, enode->node, &a->e[earc->edge],
-          &same);
+        int s = arr_node_right_x(a, enode->node,
+          arr_extreme_circle(a, earc, &circle, &ext), &same);
         /* The sign of the x of the component at m less that of the one
          * at k */
         int d = (s == 2) ? 2 : (karc ? s : - s);
@@ -5241,6 +5379,25 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
             coff, (const double (*)[4]) lbox, nlab, &px, &py) &&
           arr_winding_at(a, cpieces, coff, (const double (*)[4]) lbox, nlab,
             ival(px), py, &outside);
+      /* And from points within the edges leaving a node of it, held by
+       * intervals and rounded once (#arr_edge_inner_point) */
+      for (uint32_t c = 0; c < cn && ! told; c++)
+        for (uint32_t h = a->hoff[comp[c]]; h < a->hoff[comp[c] + 1] &&
+             ! told; h++)
+        {
+          if (! a->halves[h].out)
+            continue;
+          uint32_t j = a->pieces[a->halves[h].piece].edge;
+          Ival tx, ty;
+          for (int k = 0; k < 3 && ! told &&
+               arr_edge_inner_point(a, j, k, &tx, &ty); k++)
+          {
+            px = 0.5 * (tx.lo + tx.hi);
+            py = 0.5 * (ty.lo + ty.hi);
+            told = arr_winding_clear(a, px, py, tx, ty, cpieces, coff,
+              (const double (*)[4]) lbox, nlab, &outside);
+          }
+        }
       /* And from the top and the bottom of the circle of each centred arc
        * leaving a node of it, (cx, cy + r) and (cx, cy - r) rounded once,
        * on rays of their own heights */
@@ -5274,10 +5431,8 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
               px = ce->ext->offset ? 0.5 * (tx.lo + tx.hi) : ce->ext->cx;
               py = ce->ext->offset ? 0.5 * (ty.lo + ty.hi) :
                 ce->ext->cy + sgn * ce->ext->radius;
-              told = arr_point_clear(a, px, py, tx, ty, cpieces, coff,
-                  (const double (*)[4]) lbox, nlab) &&
-                arr_winding_at(a, cpieces, coff, (const double (*)[4]) lbox,
-                  nlab, ival(px), py, &outside);
+              told = arr_winding_clear(a, px, py, tx, ty, cpieces, coff,
+                (const double (*)[4]) lbox, nlab, &outside);
             }
           }
         }
@@ -5319,10 +5474,8 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
               Ival ty = ival_add(icy, sy > 0 ? hr : ival_neg(hr));
               px = 0.5 * (tx.lo + tx.hi);
               py = 0.5 * (ty.lo + ty.hi);
-              told = arr_point_clear(a, px, py, tx, ty, cpieces, coff,
-                  (const double (*)[4]) lbox, nlab) &&
-                arr_winding_at(a, cpieces, coff, (const double (*)[4]) lbox,
-                  nlab, ival(px), py, &outside);
+              told = arr_winding_clear(a, px, py, tx, ty, cpieces, coff,
+                (const double (*)[4]) lbox, nlab, &outside);
             }
           }
         }
