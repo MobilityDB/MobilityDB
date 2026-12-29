@@ -30,7 +30,8 @@
 
 ## N. Versioning and stability
 
-<Bump rules.>
+<What a change keeps stable. The document keeps its version between releases of
+MEOS and takes the version of the MEOS release it is published with.>
 
 ## N+1. Out of scope
 

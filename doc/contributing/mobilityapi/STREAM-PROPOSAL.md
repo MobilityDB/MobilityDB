@@ -16,8 +16,8 @@ measures it. The implementation is MobilityAPI at commit
 [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03), over
 MobilityDB, whose library MEOS computes every value a query answers. Its user
 document is [MobilityAPI and the OGC API
-Standards](https://github.com/MobilityDB/MobilityDB/blob/master/doc/specs/mobilityapi-ogc-api.md)
-v2.4.0, section 5.
+Standards](https://github.com/MobilityDB/MobilityDB/blob/master/doc/specs/mobilityapi-ogc-api.md),
+section 5.
 
 The proposal builds on the document titled "OGC API – Moving Features – Part 4:
 Stream Extension" (labelled YY-999), whose numbering of requirements 1 to 5 it
