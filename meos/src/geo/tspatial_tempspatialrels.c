@@ -977,6 +977,11 @@ tspatialrel_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
     return NULL;
   if (tgeo_tgeo_moving_point(temp1, temp2))
     return tspatialrel_tgeo_tpoint_stretch(temp1, temp2, rel);
+  /* A temporal point covers and contains another exactly where they are
+   * equal */
+  if ((rel == TGEOREL_COVERS || rel == TGEOREL_CONTAINS) &&
+      tpoint_type(temp1->temptype) && tpoint_type(temp2->temptype))
+    return tcomp_temporal_temporal(temp1, temp2, &datum2_eq);
   return tspatialrel_tspatial_tspatial(temp1, temp2, NULL, func, 0,
     INVERT_NO);
 }

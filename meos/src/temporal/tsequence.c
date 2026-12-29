@@ -3860,6 +3860,57 @@ tsegment_meet_decided(MeosType temptype)
 }
 
 /**
+ * @brief Return 1 if two segments of a temporal type over periods of their own
+ * take one value strictly inside a period both hold, 0 if they do not, and -1
+ * for a type whose values do not move linearly in every coordinate
+ * @details The twin of #tsegment_intersection for segments that are not
+ * synchronized, decided on the doubles of their ends (#pointsegms_meet): a
+ * float, the position of a geometry point, the centre and the radius of a
+ * circular buffer, the position on its route of a network point, and the
+ * dimensions of a point cloud point. A geography point, a pose and a pose
+ * chain turn along their segments and are not answered
+ * @param[in] values Start and end of the first segment, and of the second; a
+ * segment standing still has its two ends equal
+ * @param[in] t Timestamps of these ends
+ * @param[in] temptype Temporal type
+ * @param[in] lower,upper Period, one instant where they are equal
+ * @param[out] slower,supper Sign of the difference of the segments at the
+ * bounds, 0 where they take one value there, set where the answer is not -1
+ * @param[out] at Microsecond nearest to the instant of the common value, a
+ * bound where it belongs to it, set where the answer is 1
+ */
+int
+tsegments_meet(const Datum values[4], const TimestampTz t[4],
+  MeosType temptype, TimestampTz lower, TimestampTz upper, int *slower,
+  int *supper, TimestampTz *at)
+{
+  assert(values); assert(t); assert(slower); assert(supper); assert(at);
+  if (temptype == T_TFLOAT)
+  {
+    double x[4];
+    for (int i = 0; i < 4; i++)
+      x[i] = DatumGetFloat8(values[i]);
+    const double *const v[4] = { &x[0], &x[1], &x[2], &x[3] };
+    return pointsegms_meet(v, t, 1, lower, upper, slower, supper, at) ? 1 : 0;
+  }
+  if (temptype == T_TGEOMPOINT)
+    return tgeompointsegms_meet(values, t, lower, upper, slower, supper, at);
+#if CBUFFER
+  if (temptype == T_TCBUFFER)
+    return tcbuffersegms_meet(values, t, lower, upper, slower, supper, at);
+#endif /* CBUFFER */
+#if NPOINT
+  if (temptype == T_TNPOINT)
+    return tnpointsegms_meet(values, t, lower, upper, slower, supper, at);
+#endif /* NPOINT */
+#if POINTCLOUD
+  if (temptype == T_TPCPOINT)
+    return tpcpointsegms_meet(values, t, lower, upper, slower, supper, at);
+#endif /* POINTCLOUD */
+  return -1;
+}
+
+/**
  * @brief Return 1 or 2 if two temporal segments intersect during the period 
  * defined by the output timestamps, return 0 otherwise
  * @param[in] start1,end1 Base values defining the first segment

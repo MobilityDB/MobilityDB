@@ -55,7 +55,9 @@
 #include <meos_internal.h>
 #include <meos_internal_geo.h>
 #include "temporal/lifting.h"
+#include "temporal/temporal_compops.h"
 #include "temporal/tsequence.h"
+#include "temporal/type_util.h"
 #include "geo/postgis_funcs.h"
 #include "geo/tgeo.h"
 #include "geo/tgeo_distance.h"
@@ -757,6 +759,11 @@ ea_spatialrel_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
 
   if (tgeo_tgeo_moving_point(temp1, temp2))
     return ea_tgeo_tpoint_stretch(temp1, temp2, rel, ever);
+  /* A temporal point covers and contains another exactly where they are
+   * equal */
+  if ((rel == TGEOREL_COVERS || rel == TGEOREL_CONTAINS) &&
+      tpoint_type(temp1->temptype) && tpoint_type(temp2->temptype))
+    return eacomp_temporal_temporal(temp1, temp2, &datum2_eq, ever);
   return ea_spatialrel_tspatial_tspatial(temp1, temp2, func, ever);
 }
 
@@ -1886,6 +1893,11 @@ ea_disjoint_tgeo_tgeo_intl(const Temporal *temp1, const Temporal *temp2,
     return box < 0 ? -1 : 1;
   if (tgeo_tgeo_moving_point(temp1, temp2))
     return ea_tgeo_tpoint_stretch(temp1, temp2, TGEOREL_DISJOINT, ever);
+  /* Two temporal points intersect exactly where they are equal
+   * (#tinterrel_tspatial_tspatial) */
+  if (tpoint_type(temp1->temptype) && tpoint_type(temp2->temptype) &&
+      ! MEOS_FLAGS_GET_GEODETIC(temp1->flags))
+    return eacomp_temporal_temporal(temp1, temp2, &datum2_ne, ever);
   datum_func2 func = geo_disjoint_fn(temp1->flags, temp2->flags);
   return ea_spatialrel_tspatial_tspatial(temp1, temp2, func, ever);
 }
@@ -2157,6 +2169,11 @@ ea_intersects_tgeo_tgeo_intl(const Temporal *temp1, const Temporal *temp2,
     return box;
   if (tgeo_tgeo_moving_point(temp1, temp2))
     return ea_tgeo_tpoint_stretch(temp1, temp2, TGEOREL_INTERSECTS, ever);
+  /* Two temporal points intersect exactly where they are equal
+   * (#tinterrel_tspatial_tspatial) */
+  if (tpoint_type(temp1->temptype) && tpoint_type(temp2->temptype) &&
+      ! MEOS_FLAGS_GET_GEODETIC(temp1->flags))
+    return eacomp_temporal_temporal(temp1, temp2, &datum2_eq, ever);
   datum_func2 func = geo_intersects_fn(temp1->flags, temp2->flags);
   return ea_spatialrel_tspatial_tspatial(temp1, temp2, func, ever);
 }
