@@ -1722,6 +1722,57 @@ span_expand(const Span *s1, Span *s2)
 /*****************************************************************************/
 
 /**
+ * @brief Return true if a number span whose bounds are decreased is empty
+ * @param[in] s Span
+ * @param[in] value Value, zero or negative
+ * @note A bound moved past the range of its type also moves past the other one
+ */
+static bool
+numspan_decrease_empty(const Span *s, Datum value)
+{
+  int cmp;
+  switch (s->basetype)
+  {
+    case T_INT4:
+    case T_DATE:
+    {
+      /* A date is stored as an integer */
+      int64 lower = (int64) DatumGetInt32(s->lower) - DatumGetInt32(value);
+      int64 upper = (int64) DatumGetInt32(s->upper) + DatumGetInt32(value);
+      cmp = (lower > upper) - (lower < upper);
+      break;
+    }
+    case T_INT8:
+    {
+      int64 lower, upper;
+      if (pg_sub_s64_overflow(DatumGetInt64(s->lower), DatumGetInt64(value),
+            &lower) ||
+          pg_add_s64_overflow(DatumGetInt64(s->upper), DatumGetInt64(value),
+            &upper))
+        return true;
+      cmp = (lower > upper) - (lower < upper);
+      break;
+    }
+    case T_FLOAT8:
+    {
+      /* A decrease beyond half the width is told before the bounds round */
+      if (DatumGetFloat8(s->upper) * 0.5 - DatumGetFloat8(s->lower) * 0.5 <
+          - DatumGetFloat8(value))
+        return true;
+      double lower = DatumGetFloat8(s->lower) - DatumGetFloat8(value);
+      double upper = DatumGetFloat8(s->upper) + DatumGetFloat8(value);
+      cmp = (lower > upper) - (lower < upper);
+      break;
+    }
+    default: /* Error! */
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+        "Unknown span base type: %s", meostype_name(s->basetype));
+      return true;
+  }
+  return cmp > 0 || (cmp == 0 && (! s->lower_inc || ! s->upper_inc));
+}
+
+/**
  * @ingroup meos_internal_setspan_transf
  * @brief Return a number span with its bounds expanded/decreased by a value
  * @param[in] s Span
@@ -1737,20 +1788,13 @@ numspan_expand(const Span *s, Datum value)
   VALIDATE_NUMSPAN(s, NULL);
   /* When the value is negative, return NULL if the span resulting by
    * shifting the bounds with the value is empty */ 
-  if (datum_cmp(value, (Datum) 0, s->basetype) <= 0)
-  {
-    Datum width = numspan_width(s);
-    Datum value2 = datum_add(value, value, s->basetype);
-    /* We avoid taking the absolute value by adding the two values */
-    Datum add = datum_add(value2, width, s->basetype);
-    int cmp = datum_cmp(add, (Datum) 0, s->basetype);
-    if (cmp < 0 || (cmp == 0 && (! s->lower_inc || ! s->upper_inc)))
-      return NULL;
-  }
+  if (datum_cmp(value, (Datum) 0, s->basetype) <= 0 &&
+      numspan_decrease_empty(s, value))
+    return NULL;
   Span *result = span_copy(s);
-  result->lower = datum_sub(s->lower, value, s->basetype);
-  result->upper = datum_add(s->upper, value, s->basetype);
-  if (! ensure_finite_span_bounds(result))
+  if (! datum_sub_in_range(s->lower, value, s->basetype, &result->lower) ||
+      ! datum_add_in_range(s->upper, value, s->basetype, &result->upper) ||
+      ! ensure_finite_span_bounds(result))
   {
     pfree(result);
     return NULL;
@@ -1816,38 +1860,36 @@ tstzspan_expand(const Span *s, const Interval *interv)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(interv, NULL);
-  /* When the interval is negative, return NULL if the span resulting by
-   * shifting the bounds with the interval is empty */ 
-  Interval intervalzero;
-  memset(&intervalzero, 0, sizeof(Interval));
-  bool negative = pg_interval_cmp(interv, &intervalzero) <= 0;
-  Interval *interv_neg;
-  if (negative)
+  /* A decrease longer than the span leaves nothing of it, and is told before
+   * its bounds leave the range of the timestamps */
+  if (interv->month <= 0 && interv->day <= 0 && interv->time <= 0)
   {
-    Interval *duration = tstzspan_duration(s);
-    /* Negate the interval */
-    interv_neg = interval_negate(interv);
-    Interval *interv_neg2 = mul_interval_float8(interv_neg, 2.0);
-    int cmp = pg_interval_cmp(duration, interv_neg2);
-    pfree(duration); pfree(interv_neg2);
-    if (cmp < 0 || (cmp == 0 && (! s->lower_inc || ! s->upper_inc)))
-    {
-      pfree(interv_neg);
+    Interval *decrease = interval_negate(interv);
+    if (! decrease)
       return NULL;
-    }
+    Interval *duration = tstzspan_duration(s);
+    int cmp = pg_interval_cmp(duration, decrease);
+    pfree(duration); pfree(decrease);
+    if (cmp < 0)
+      return NULL;
   }
 
+  /* A bound out of range is infinite where its operands are finite */
+  TimestampTz lower = DatumGetTimestampTz(s->lower);
+  TimestampTz tmin = minus_timestamptz_interval(lower, (Interval *) interv);
+  TimestampTz tmax;
+  if ((TIMESTAMP_NOT_FINITE(tmin) && ! TIMESTAMP_NOT_FINITE(lower) &&
+        ! INTERVAL_NOT_FINITE(interv)) ||
+      ! timestamptz_shift_in_range(DatumGetTimestampTz(s->upper), interv,
+        &tmax))
+    return NULL;
+  /* A month has no fixed number of days, so the bounds tell whether anything
+   * is left of the span */
+  if (tmin > tmax || (tmin == tmax && (! s->lower_inc || ! s->upper_inc)))
+    return NULL;
   Span *result = span_copy(s);
-  TimestampTz tmin = negative ?
-    add_timestamptz_interval(DatumGetTimestampTz(s->lower), interv_neg) :
-    minus_timestamptz_interval(DatumGetTimestampTz(s->lower),
-      (Interval *) interv);
-  TimestampTz tmax = add_timestamptz_interval(DatumGetTimestampTz(s->upper),
-    (Interval *) interv);
   result->lower = TimestampTzGetDatum(tmin);
   result->upper = TimestampTzGetDatum(tmax);
-  if (negative)
-    pfree(interv_neg);
   return result;
 }
 
@@ -1861,8 +1903,9 @@ tstzspan_expand(const Span *s, const Interval *interv)
  * @param[in] hasshift True when the shift argument is given
  * @param[in] haswidth True when the width argument is given
  * @param[in,out] lower,upper Bounds of the period
+ * @return False, after raising an error, when a bound is out of range
  */
-void
+bool
 span_bounds_shift_scale_value(Datum shift, Datum width, MeosType basetype,
   bool hasshift, bool haswidth, Datum *lower, Datum *upper)
 {
@@ -1872,20 +1915,24 @@ span_bounds_shift_scale_value(Datum shift, Datum width, MeosType basetype,
   bool instant = datum_eq(*lower, *upper, basetype);
   if (hasshift)
   {
-    *lower = datum_add(*lower, shift, basetype);
+    if (! datum_add_in_range(*lower, shift, basetype, lower))
+      return false;
+    /* The upper bound of a span to scale follows from its width */
     if (instant)
       *upper = *lower;
-    else
-      *upper = datum_add(*upper, shift, basetype);
+    else if (! haswidth &&
+        ! datum_add_in_range(*upper, shift, basetype, upper))
+      return false;
   }
   if (haswidth && ! instant)
   {
+    if (! datum_add_in_range(*lower, width, basetype, upper))
+      return false;
     /* Integer and date spans have exclusive upper bound */
     if (span_canon_basetype(basetype))
-      width = datum_add(width, 1, basetype);
-    *upper = datum_add(*lower, width, basetype);
+      return datum_add_in_range(*upper, 1, basetype, upper);
   }
-  return;
+  return true;
 }
 
 /**
@@ -1893,8 +1940,9 @@ span_bounds_shift_scale_value(Datum shift, Datum width, MeosType basetype,
  * @param[in] shift Interval to shift the bounds @nullable
  * @param[in] duration Interval for the duration of the result @nullable
  * @param[in,out] lower,upper Bounds of the period
+ * @return False, after raising an error, when a bound is out of range
  */
-void
+bool
 span_bounds_shift_scale_time(const Interval *shift, const Interval *duration,
   TimestampTz *lower, TimestampTz *upper)
 {
@@ -1904,57 +1952,87 @@ span_bounds_shift_scale_time(const Interval *shift, const Interval *duration,
   bool instant = (*lower == *upper);
   if (shift)
   {
-    *lower = add_timestamptz_interval(*lower, (Interval *) shift);
+    if (! timestamptz_shift_in_range(*lower, shift, lower))
+      return false;
+    /* The upper bound of a span to scale follows from its duration */
     if (instant)
       *upper = *lower;
-    else
-      *upper = add_timestamptz_interval(*upper, (Interval *) shift);
+    else if (! duration && ! timestamptz_shift_in_range(*upper, shift, upper))
+      return false;
   }
   if (duration && ! instant)
-    *upper = add_timestamptz_interval(*lower, (Interval *) duration);
-  return;
+    return timestamptz_shift_in_range(*lower, duration, upper);
+  return true;
 }
 
 /**
- * @brief Shift and/or scale a span by a delta and a scale (iterator function)
+ * @brief Return a value shifted and/or scaled with the extent of the span, the
+ * set or the temporal value that holds it
+ * @param[in] value Value
+ * @param[in] origin,last Smallest and greatest value of the resulting extent
+ * @param[in] delta Value to shift
+ * @param[in] hasdelta True when the shift is given
+ * @param[in] hasscale True when the scale is given
+ * @param[in] scale Ratio of the resulting width to the one of the input
+ * @param[in] type Type of the values
+ * @note A value to scale is placed by its distance to the smallest value of the
+ * input where the shifted value can leave the range that the scaled one is in
+ */
+Datum
+datum_shift_scale(Datum value, Datum origin, Datum last, Datum delta,
+  bool hasdelta, bool hasscale, double scale, MeosType type)
+{
+  if (! hasscale)
+    return hasdelta ? datum_add(value, delta, type) : value;
+  if (type == T_FLOAT8)
+  {
+    double start = DatumGetFloat8(origin);
+    double shift = hasdelta ? DatumGetFloat8(delta) : 0.0;
+    double d = DatumGetFloat8(value);
+    /* The shifted float can leave the range that the scaled one is in */
+    double dist = isinf(d + shift) ? d - (start - shift) : d + shift - start;
+    return Float8GetDatum(start + dist * scale);
+  }
+  Datum first = hasdelta ? datum_sub(origin, delta, type) : origin;
+  double offset = distance_value_value_double(value, first, type) * scale;
+  /* The offset of a big integer is rounded, possibly beyond the extent */
+  if (offset >= distance_value_value_double(last, origin, type))
+    return last;
+  return datum_add(origin, double_datum(offset, type), type);
+}
+
+/**
+ * @brief Return a number span shifted and/or scaled by a delta and a scale
+ * @param[in] s Span
+ * @param[in] origin,last Smallest and greatest value of the resulting extent
+ * @param[in] delta Value to shift
+ * @param[in] hasdelta True when the shift is given
+ * @param[in] scale Ratio of the resulting width to the one of the input, 1.0
+ * when the scale is not given
  */
 void
-numspan_delta_scale_iter(Span *s, Datum origin, Datum delta, bool hasdelta,
-  double scale)
+numspan_delta_scale_iter(Span *s, Datum origin, Datum last, Datum delta,
+  bool hasdelta, double scale)
 {
   assert(s);
 
   MeosType type = s->basetype;
-  /* The default value when shift is not given is 0 */
-  if (hasdelta)
+  if (scale == 1.0)
   {
-    s->lower = datum_add(s->lower, delta, type);
-    s->upper = datum_add(s->upper, delta, type);
-  }
-  /* Shifted lower and upper */
-  Datum lower = s->lower;
-  Datum upper = s->upper;
-  /* The default value when scale is not given is 1.0 */
-  if (scale != 1.0)
-  {
-    /* The potential shift has been already taken care in the previous if */
-    s->lower = datum_add(origin, double_datum(
-      datum_double(datum_sub(lower, origin, type), type) * scale, type), type);
-    if (datum_eq(lower, upper, type))
-      s->upper = s->lower;
-    else
+    if (hasdelta)
     {
-      /* Integer spans have exclusive upper bound */
-      Datum upper1 = span_decr_bound(s->upper, s->basetype);
-      s->upper = datum_add(origin,
-        double_datum(
-          datum_double(datum_sub(upper1, origin, type), type) * scale,
-          type), type);
-      /* Integer spans have exclusive upper bound */
-      if (span_canon_basetype(type))
-        s->upper = datum_add(s->upper, 1, type);
+      s->lower = datum_add(s->lower, delta, type);
+      s->upper = datum_add(s->upper, delta, type);
     }
+    return;
   }
+  /* Integer spans have exclusive upper bound */
+  s->lower = datum_shift_scale(s->lower, origin, last, delta, hasdelta, true,
+    scale, type);
+  s->upper = datum_shift_scale(span_decr_bound(s->upper, type), origin, last,
+    delta, hasdelta, true, scale, type);
+  if (span_canon_basetype(type))
+    s->upper = datum_add(s->upper, 1, type);
   return;
 }
 
@@ -2025,8 +2103,10 @@ tstzspan_delta_scale_iter(Span *s, TimestampTz origin, TimestampTz delta,
  * @param[in] hasshift True when the shift argument is given
  * @param[in] haswidth True when the width argument is given
  * @param[out] delta,scale Delta and scale of the transformation
+ * @return False, after raising an error, when a bound or the width of a span
+ * to scale is out of range
  */
-void
+bool
 numspan_shift_scale_iter(Span *s, Datum shift, Datum width, bool hasshift,
   bool haswidth, Datum *delta, double *scale)
 {
@@ -2034,48 +2114,52 @@ numspan_shift_scale_iter(Span *s, Datum shift, Datum width, bool hasshift,
   Datum lower = s->lower;
   Datum upper = s->upper;
   MeosType type = s->basetype;
-  span_bounds_shift_scale_value(shift, width, type, hasshift, haswidth,
-    &lower, &upper);
-  /* Compute delta and scale before overwriting s->lower and s->upper */
   *delta = 0;   /* Default value when shift is not given */
   *scale = 1.0; /* Default value when width is not given */
-  if (hasshift)
-    *delta = datum_sub(lower, s->lower, type);
-  /* If the period is instantaneous we cannot scale */
-  if (haswidth && ! datum_eq(s->lower, s->upper, type))
+  /* A single value has no width to scale. Integer spans have exclusive upper
+   * bound */
+  Datum last = span_decr_bound(s->upper, type);
+  if (datum_eq(s->lower, last, type))
   {
-    /* Integer spans have exclusive upper bound */
-    Datum upper1, upper2;
-    if (span_canon_basetype(type))
-    {
-      upper1 = datum_sub(upper, 1, type);
-      upper2 = datum_sub(s->upper, 1, type);
-    }
-    else
-    {
-      upper1 = upper;
-      upper2 = s->upper;
-    }
-    *scale = datum_double(datum_sub(upper1, lower, type), type) /
-      datum_double(datum_sub(upper2, s->lower, type), type);
+    if (! hasshift)
+      return true;
+    haswidth = false;
+  }
+  if (! span_bounds_shift_scale_value(shift, width, type, hasshift, haswidth,
+        &lower, &upper))
+    return false;
+  /* Compute delta and scale before overwriting s->lower and s->upper. The float
+   * shift is the one that the rounding of the bound leaves */
+  if (hasshift)
+    *delta = (type == T_FLOAT8) ? datum_sub(lower, s->lower, type) : shift;
+  if (haswidth)
+  {
+    double width1 = distance_value_value_double(span_decr_bound(upper, type),
+      lower, type);
+    double width2 = distance_value_value_double(last, s->lower, type);
+    if (! ensure_finite_result(width1) || ! ensure_finite_result(width2))
+      return false;
+    *scale = width1 / width2;
   }
   s->lower = lower;
   s->upper = upper;
-  return;
+  return true;
 }
 
 /**
  * @brief Return a timestamptz span shifted and/or scaled by two intervals
  * @note Returns the delta and scale of the transformation
+ * @return False, after raising an error, when a bound is out of range
  */
-void
+bool
 tstzspan_shift_scale1(Span *s, const Interval *shift, const Interval *duration,
   TimestampTz *delta, double *scale)
 {
   assert(s); assert(delta); assert(scale);
   TimestampTz lower = DatumGetTimestampTz(s->lower);
   TimestampTz upper = DatumGetTimestampTz(s->upper);
-  span_bounds_shift_scale_time(shift, duration, &lower, &upper);
+  if (! span_bounds_shift_scale_time(shift, duration, &lower, &upper))
+    return false;
   /* Compute delta and scale before overwriting s->lower and s->upper */
   *delta = 0;   /* Default value when shift == NULL */
   *scale = 1.0; /* Default value when duration == NULL */
@@ -2087,7 +2171,7 @@ tstzspan_shift_scale1(Span *s, const Interval *shift, const Interval *duration,
       (double) (DatumGetTimestampTz(s->upper) - DatumGetTimestampTz(s->lower));
   s->lower = TimestampTzGetDatum(lower);
   s->upper = TimestampTzGetDatum(upper);
-  return;
+  return true;
 }
 
 /**
@@ -2112,9 +2196,9 @@ numspan_shift_scale(const Span *s, Datum shift, Datum width, bool hasshift,
   /* Copy the input span to the result */
   Span *result = span_copy(s);
   /* Shift and/or scale the resulting span */
-  span_bounds_shift_scale_value(shift, width, s->basetype, hasshift, haswidth,
-    &result->lower, &result->upper);
-  if (! ensure_finite_span_bounds(result))
+  if (! span_bounds_shift_scale_value(shift, width, s->basetype, hasshift,
+        haswidth, &result->lower, &result->upper) ||
+      ! ensure_finite_span_bounds(result))
   {
     pfree(result);
     return NULL;
@@ -2513,12 +2597,12 @@ tstzspan_shift_scale_intl(const Span *s, const Interval *shift,
 {
   assert(s); assert(s->spantype == T_TSTZSPAN); assert(shift || duration);
   assert(! duration || positive_duration(duration));
-  /* Copy the input period to the result */
-  Span *result = span_copy(s);
-  /* Shift and/or scale the resulting period */
+  /* Shift and/or scale the period */
   TimestampTz lower = DatumGetTimestampTz(s->lower);
   TimestampTz upper = DatumGetTimestampTz(s->upper);
-  span_bounds_shift_scale_time(shift, duration, &lower, &upper);
+  if (! span_bounds_shift_scale_time(shift, duration, &lower, &upper))
+    return NULL;
+  Span *result = span_copy(s);
   result->lower = TimestampTzGetDatum(lower);
   result->upper = TimestampTzGetDatum(upper);
   return result;

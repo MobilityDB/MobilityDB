@@ -1900,9 +1900,14 @@ tnumberseqset_shift_scale_value(const TSequenceSet *ss, Datum shift,
   Datum delta;
   double scale;
   TBox *box = TSEQUENCESET_BBOX_PTR(result);
-  numspan_shift_scale_iter(&box->span, shift, width, hasshift, haswidth, 
-    &delta, &scale);
+  if (! numspan_shift_scale_iter(&box->span, shift, width, hasshift, haswidth,
+        &delta, &scale))
+  {
+    pfree(result);
+    return NULL;
+  }
   Datum origin = box->span.lower;
+  Datum last = span_decr_bound(box->span.upper, box->span.basetype);
 
   /* Shift and/or scale each composing sequence */
   for (int i = 0; i < result->count; i++)
@@ -1910,9 +1915,9 @@ tnumberseqset_shift_scale_value(const TSequenceSet *ss, Datum shift,
     TSequence *seq = (TSequence *) TSEQUENCESET_SEQ_N(result, i);
     /* Shift and/or scale the bounding span of the sequence */
     box = TSEQUENCE_BBOX_PTR(seq);
-    numspan_delta_scale_iter(&box->span, origin, delta, hasshift, scale);
+    numspan_delta_scale_iter(&box->span, origin, last, delta, hasshift, scale);
     /* Shift and/or scale each instant of the composing sequence */
-    if (! tnumberseq_shift_scale_value_iter(seq, origin, delta, hasshift,
+    if (! tnumberseq_shift_scale_value_iter(seq, origin, last, delta, hasshift,
         scale))
     {
       pfree(result);
@@ -1945,7 +1950,12 @@ tsequenceset_shift_scale_time(const TSequenceSet *ss, const Interval *shift,
   /* Shift and/or scale the bounding period */
   TimestampTz delta;
   double scale;
-  tstzspan_shift_scale1(&result->period, shift, duration, &delta, &scale);
+  if (! tstzspan_shift_scale1(&result->period, shift, duration, &delta,
+        &scale))
+  {
+    pfree(result);
+    return NULL;
+  }
   TimestampTz origin = DatumGetTimestampTz(result->period.lower);
 
   /* Shift and/or scale each composing sequence */
