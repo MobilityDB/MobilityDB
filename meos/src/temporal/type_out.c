@@ -2345,7 +2345,7 @@ int16_to_wkb_buf(const int16 i, uint8_t *buf, uint8_t variant)
  * flag and the type, as #set_to_wkb_buf writes them, so that a reader tells
  * the type of the value from its bytes
  */
-static uint8_t *
+uint8_t *
 type_header_to_wkb_buf(MeosType type, uint8_t *buf, uint8_t variant)
 {
   buf = endian_to_wkb_buf(buf, variant);

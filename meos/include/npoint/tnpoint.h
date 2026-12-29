@@ -81,6 +81,9 @@ pg_nodiscard extern bool ensure_valid_tnpoint_stbox(const Temporal *temp, const 
 pg_nodiscard extern bool ensure_valid_tnpoint_tnpoint(const Temporal *temp1,
   const Temporal *temp2);
 
+extern int tnpointsegms_meet(const Datum values[4],
+  const TimestampTz t[4], TimestampTz lower, TimestampTz upper, int *slower,
+  int *supper, TimestampTz *at);
 extern bool tnpointsegm_crossing(Datum start1, Datum end1, Datum start2,
   Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t);
 

@@ -54,6 +54,9 @@ SELECT eCovers(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))', tgeometry '[Point(2 2)
 SELECT eCovers(tgeometry '[Polygon((1 1,1 3,3 3,3 1,1 1))@2001-01-01, Polygon((1 1,1 3,3 3,3 1,1 1))@2001-01-02]', geometry 'Point(2 2)');
 SELECT aCovers(tgeometry '[Polygon((1 1,1 3,3 3,3 1,1 1))@2001-01-01, Polygon((1 1,1 3,3 3,3 1,1 1))@2001-01-02]', geometry 'Point(2 2)');
 
+-- The arc goes through the hole over a small part of its turn
+SELECT eCovers(geometry 'Polygon((-1 -1,3 -1,3 2,-1 2,-1 -1),(1.98 0.08,2.02 0.08,2 0.12,1.98 0.08))', tgeometry 'CircularString(0 0,1 1,2 0)@2001-01-01');
+
 SELECT eCovers(geometry 'Point empty', tgeometry 'Point(1 1)@2001-01-01');
 SELECT eCovers(geometry 'Point empty', tgeometry '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}');
 SELECT eCovers(geometry 'Point empty', tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]');

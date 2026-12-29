@@ -758,6 +758,9 @@ SELECT aDwithin(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]', tge
 SELECT eIntersects(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]');
 SELECT eIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]');
 SELECT eIntersects(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', tgeompoint '[Point(0 1)@2001-01-01, Point(2 1)@2001-01-03]');
+-- Two points that meet at an instant of neither
+SELECT eIntersects(t1, t2), aDisjoint(t1, t2), eDisjoint(t1, t2), aIntersects(t1, t2)
+  FROM (SELECT tgeompoint '[Point(2 2)@2001-01-01 00:00:01, Point(2 2)@2001-01-01 00:00:10]', tgeompoint '[Point(1 3)@2001-01-01, Point(3 1)@2001-01-01 00:00:06]') AS t(t1, t2);
 SELECT eDisjoint(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', tgeompoint '[Point(0 1)@2001-01-01, Point(2 1)@2001-01-03]');
 SELECT aIntersects(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]');
 SELECT aDisjoint(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', tgeompoint '[Point(0 1)@2001-01-01, Point(2 1)@2001-01-03]');
@@ -846,6 +849,9 @@ SELECT aDwithin(tgeompoint '[Point(-0.1 0)@2001-01-01, Point(0.6 0)@2001-01-02]'
 /* The always quantifier in 3D: the box of the line contains the point, which the line climbs away from */
 SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 0,10 0 10)', 2);
 SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 0,10 0 10)', 8);
+-- One of the two alone has Z, at the distance exactly: 20, 21, 29
+SELECT aDwithin(tgeompoint '[Point Z(-20 21 7)@2001-01-01, Point Z(0 0 7)@2001-01-02]', geometry 'Linestring(0 0,40 -42)', 29);
+SELECT aDwithin(tgeompoint '[Point(-20 21)@2001-01-01, Point(0 0)@2001-01-02]', geometry 'Linestring Z(0 0 7,40 -42 7)', 28.999999999999996);
 
 /* A point in 3D under a polygon is disjoint from it, for every interpolation */
 SELECT aIntersects(t, g), eDisjoint(t, g), eIntersects(t, g), aDisjoint(t, g), aDwithin(t, g, 0)

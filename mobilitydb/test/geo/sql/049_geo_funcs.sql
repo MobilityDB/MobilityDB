@@ -658,6 +658,12 @@ SELECT relate(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
     geometry 'Polygon((-36 4,9.999999999999998 5,-36 6,-36 4))'),
   covers(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
     geometry 'Polygon((-36 4,9.999999999999998 5,-36 6,-36 4))');
+-- A triangle within another, every vertex of it a rounding step from one side
+SELECT relate(a, b), relate(b, a), contains(a, b), covers(a, b), touches(a, b)
+FROM (VALUES
+  (geometry 'Polygon((-6.315414580073416 8.562942557078966,-8 7.9,-5.458270406153698 2.1910945116872593,-6.315414580073416 8.562942557078966))',
+    geometry 'Polygon((-7.999999999999998 7.899999999999998,-7.999999999999999 7.899999999999999,-6.8979139108998675 5.424636240656953,-7.999999999999998 7.899999999999998))')
+) AS t(a, b);
 -- An input vertex of the circle of an arc a few units past its end, on a
 -- radius up to 7e13, against the arc and the curve polygon it closes with
 -- its chord, both ways round: the pairs whose matrix differs from the exact one
@@ -1476,6 +1482,12 @@ SELECT relate(geometry 'MultiPolygon(((1 2,2 2,2 5,1 5,1 2)),((2 3,3 3,3 5,2 5,2
 SELECT contains(geometry 'GeometryCollection(CurvePolygon(CompoundCurve(CircularString(5 -6,9 1,9 2),(9 2,5 -6))),CurvePolygon(CompoundCurve(CircularString(2 2,9 1,2 -6),(2 -6,2 2))))', geometry 'Point(9 1)'), touches(geometry 'GeometryCollection(CurvePolygon(CompoundCurve(CircularString(5 -6,9 1,9 2),(9 2,5 -6))),CurvePolygon(CompoundCurve(CircularString(2 2,9 1,2 -6),(2 -6,2 2))))', geometry 'Point(9 1)'), relate(geometry 'GeometryCollection(CurvePolygon(CompoundCurve(CircularString(5 -6,9 1,9 2),(9 2,5 -6))),CurvePolygon(CompoundCurve(CircularString(2 2,9 1,2 -6),(2 -6,2 2))))', geometry 'Point(9 1)');
 -- The arcs of two large areas cross, and the point is inside one of the two
 SELECT contains(geometry 'GeometryCollection(CurvePolygon(CompoundCurve(CircularString(3e14 -1.9e15,0 -8e14,3.3e15 1e14),(3.3e15 1e14,3e14 -1.9e15))),CurvePolygon(CompoundCurve(CircularString(1e14 -3e14,2e14 -9e14,-5e14 -9e14),(-5e14 -9e14,1e14 -3e14))))', geometry 'Point(0 -8e14)'), touches(geometry 'GeometryCollection(CurvePolygon(CompoundCurve(CircularString(3e14 -1.9e15,0 -8e14,3.3e15 1e14),(3.3e15 1e14,3e14 -1.9e15))),CurvePolygon(CompoundCurve(CircularString(1e14 -3e14,2e14 -9e14,-5e14 -9e14),(-5e14 -9e14,1e14 -3e14))))', geometry 'Point(0 -8e14)');
+-- A vertex of one area is a rounding step inside the other
+SELECT contains(geometry 'GeometryCollection(Polygon((1 5,6.3 6,0.3 3,1 5)),Triangle((2.3 4,2.1 0,6 6,2.3 4)))', geometry 'Point(2.3 4)'), touches(geometry 'GeometryCollection(Polygon((1 5,6.3 6,0.3 3,1 5)),Triangle((2.3 4,2.1 0,6 6,2.3 4)))', geometry 'Point(2.3 4)');
+-- An arc of one area ends a rounding step away from the other
+SELECT contains(geometry 'GeometryCollection(CurvePolygon(CompoundCurve(CircularString(499999.4 5999999.9,499999.5 6000000.4,500000.2 5999999.4),(500000.2 5999999.4,499999.4 5999999.9))),CurvePolygon(CompoundCurve(CircularString(499999 5999998.7,499999 6000000.1,499998.2 5999999.5),(499998.2 5999999.5,499999 5999998.7))))', geometry 'Point(499999 6000000.1)'), touches(geometry 'GeometryCollection(CurvePolygon(CompoundCurve(CircularString(499999.4 5999999.9,499999.5 6000000.4,500000.2 5999999.4),(500000.2 5999999.4,499999.4 5999999.9))),CurvePolygon(CompoundCurve(CircularString(499999 5999998.7,499999 6000000.1,499998.2 5999999.5),(499998.2 5999999.5,499999 5999998.7))))', geometry 'Point(499999 6000000.1)');
+-- Two edges cross a rounding step away from the vertex of one of them
+SELECT contains(geometry 'GeometryCollection(CurvePolygon(CompoundCurve(CircularString(1 -0.2,1 -2,0.2 -1.8),CircularString(0.2 -1.8,-0.1 -1.3,1 -0.2))),CurvePolygon(CompoundCurve((0.1 -0.5,-0.7 0.4),(-0.7 0.4,-0.7 -0.9),(-0.7 -0.9,0.1 -0.5))))', geometry 'Point(0.1 -0.5)'), touches(geometry 'GeometryCollection(CurvePolygon(CompoundCurve(CircularString(1 -0.2,1 -2,0.2 -1.8),CircularString(0.2 -1.8,-0.1 -1.3,1 -0.2))),CurvePolygon(CompoundCurve((0.1 -0.5,-0.7 0.4),(-0.7 0.4,-0.7 -0.9),(-0.7 -0.9,0.1 -0.5))))', geometry 'Point(0.1 -0.5)');
 -- A line on the part of an oblique edge that another polygon leaves on the
 -- boundary touches the two
 SELECT relate(geometry 'GeometryCollection(Polygon((0 0,6 2,0 6,0 0)),Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1)))', geometry 'Linestring(3 1,6 2)'), touches(geometry 'GeometryCollection(Polygon((0 0,6 2,0 6,0 0)),Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1)))', geometry 'Linestring(3 1,6 2)');
@@ -1759,6 +1771,14 @@ SELECT asGeoJSON(geometry 'CircularString(0 0,1 1,2 0)');
 -------------------------------------------------------------------------------
 
 -------------------------------------------------------------------------------
+-- Two triangles that cross within a few rounding steps, a coordinate of one far
+-- smaller than the others, near 7.5 and near 1e91
+SELECT relate(a, b), intersects(a, b), touches(a, b) FROM (VALUES
+  (geometry 'Polygon((7.5 -1e-323,-1.3883009636878785 6.603464148780036,7.500000000000007 -5.865054352209877e-15,7.5 -1e-323))',
+    geometry 'Polygon((7.5 0,-1.38830096368787 6.603464148780025,7.4 -8.3,7.5 0))'),
+  (geometry 'Polygon((0 7.33332951480415e+90,1.0283260384164515e+90 -1.5019315779563995e+90,1.0560870077236868e+91 1.1141756863572175e+91,0 7.33332951480415e+90))',
+    geometry 'Polygon((1.0560870077236871e+91 1.114175686357217e+91,2.4317444126388785e+90 8.210257443902465e+90,1.0064294952495521e-233 7.333329514804152e+90,1.0560870077236871e+91 1.114175686357217e+91))')
+) AS t(a, b);
 -- A point is located on the serialized form of a (multi)polygon, as the
 -- interval tree of PostGIS locates it: inside, on the boundary of a ring, in a
 -- hole, in a polygon lying in the hole of another, on a repeated vertex, and an

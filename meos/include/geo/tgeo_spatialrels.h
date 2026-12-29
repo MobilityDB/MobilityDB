@@ -54,7 +54,6 @@ extern int tpoint_linear_always_dwithin_geom(const Temporal *temp,
   const GSERIALIZED *gs, double dist);
 extern Datum datum_geom_contains(Datum geom1, Datum geom2);
 extern Datum datum_geom_covers(Datum geom1, Datum geom2);
-extern Datum datum_geo_covers2d(Datum geom1, Datum geom2);
 extern Datum datum_geom_disjoint2d(Datum geom1, Datum geom2);
 extern Datum datum_geom_disjoint3d(Datum geom1, Datum geom2);
 extern Datum datum_geog_disjoint(Datum geog1, Datum geog2);

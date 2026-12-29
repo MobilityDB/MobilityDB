@@ -238,7 +238,7 @@ extern void distevents_init(DistEvents *events);
 extern void distevents_keep_pieces(DistEvents *events);
 extern void distevents_free(DistEvents *events);
 extern double distpiece_dist(const DistPiece *p, double t);
-extern void distevents_settle(DistEvents *events, double near,
+extern void distevents_settle(DistEvents *events, double reach,
   const double *axy, int na, const double *apose0, const double *apose1,
   const double *bxy, int nb, const double *bpose0, const double *bpose1);
 

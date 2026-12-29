@@ -1582,13 +1582,18 @@ numspanset_shift_scale(const SpanSet *ss, Datum shift, Datum width,
   /* Shift and/or scale the bounding span */
   Datum delta;
   double scale;
-  numspan_shift_scale_iter(&copy->span, shift, width, hasshift, haswidth,
-    &delta, &scale);
+  if (! numspan_shift_scale_iter(&copy->span, shift, width, hasshift, haswidth,
+        &delta, &scale))
+  {
+    pfree(copy);
+    return NULL;
+  }
   Datum origin = copy->span.lower;
+  Datum last = span_decr_bound(copy->span.upper, ss->basetype);
 
   /* Shift and/or scale the span set */
   for (int i = 0; i < ss->count; i++)
-    numspan_delta_scale_iter(&copy->elems[i], origin, delta, hasshift,
+    numspan_delta_scale_iter(&copy->elems[i], origin, last, delta, hasshift,
       scale);
   /* An infinite bound of a float span set can give a bound with no value,
    * see #ensure_finite_result */
@@ -1633,7 +1638,11 @@ tstzspanset_shift_scale_intl(const SpanSet *ss, const Interval *shift,
   /* Shift and/or scale the bounding period */
   TimestampTz delta;
   double scale;
-  tstzspan_shift_scale1(&result->span, shift, duration, &delta, &scale);
+  if (! tstzspan_shift_scale1(&result->span, shift, duration, &delta, &scale))
+  {
+    pfree(result);
+    return NULL;
+  }
   TimestampTz origin = DatumGetTimestampTz(result->span.lower);
   /* Shift and/or scale the span set */
   for (int i = 0; i < ss->count; i++)

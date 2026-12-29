@@ -991,16 +991,16 @@ dist_settle(const DistOps *ops, DistEvents *ev, const DistSegm *dseg,
   const DistRefPoly *ra, Datum start1, Datum end1, const DistRefPoly *rb,
   const DistPart *part, Datum start2, Datum end2)
 {
-  double near = sqrt(distwalk_ftol(dseg, ra, rb ? rb : &part->body));
+  double reach = sqrt(distwalk_ftol(dseg, ra, rb ? rb : &part->body));
   bool settle = false;
   for (int i = 0; i < ev->count && ! settle; i++)
-    settle = (ev->ev[i].dist <= near);
+    settle = (ev->ev[i].dist <= reach);
   if (! settle)
     return;
   double *axy = distrefpoly_xy(ra);
   const Pose *a1 = DatumGetPoseP(start1), *a2 = DatumGetPoseP(end1);
   if (! rb)
-    distevents_settle(ev, near, axy, ra->nvert, a1->data, a2->data, part->xy,
+    distevents_settle(ev, reach, axy, ra->nvert, a1->data, a2->data, part->xy,
       part->npts, NULL, NULL);
   else
   {
@@ -1008,7 +1008,7 @@ dist_settle(const DistOps *ops, DistEvents *ev, const DistSegm *dseg,
     dist_value_pose(ops, start2, b1);
     dist_value_pose(ops, end2, b2);
     double *bxy = distrefpoly_xy(rb);
-    distevents_settle(ev, near, axy, ra->nvert, a1->data, a2->data, bxy,
+    distevents_settle(ev, reach, axy, ra->nvert, a1->data, a2->data, bxy,
       rb->nvert, b1, b2);
     pfree(bxy);
   }

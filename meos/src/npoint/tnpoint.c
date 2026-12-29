@@ -216,6 +216,37 @@ tnpointsegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
     upper, t);
 }
 
+/**
+ * @brief Return 1 if two temporal network point segments over periods of their
+ * own meet strictly inside a period both hold, 0 otherwise
+ * @details The twin of #tnpointsegm_crossing for segments that are not
+ * synchronized: the positions on one route are decided as those of two points
+ * of one coordinate (#pointsegms_meet), and the difference of two segments on
+ * two routes has the sign of the one of their routes
+ * @param[in] values Start and end of the first segment, and of the second
+ * @param[in] t Timestamps of these ends
+ * @param[in] lower,upper Period, one instant where they are equal
+ * @param[out] slower,supper,at Set as #pointsegms_meet does
+ */
+int
+tnpointsegms_meet(const Datum values[4], const TimestampTz t[4],
+  TimestampTz lower, TimestampTz upper, int *slower, int *supper,
+  TimestampTz *at)
+{
+  const Npoint *np[4];
+  for (int i = 0; i < 4; i++)
+    np[i] = DatumGetNpointP(values[i]);
+  assert(np[0]->rid == np[1]->rid); assert(np[2]->rid == np[3]->rid);
+  if (np[0]->rid != np[2]->rid)
+  {
+    *slower = *supper = (np[0]->rid > np[2]->rid) ? 1 : -1;
+    return 0;
+  }
+  const double *const v[4] = { &np[0]->pos, &np[1]->pos, &np[2]->pos,
+    &np[3]->pos };
+  return pointsegms_meet(v, t, 1, lower, upper, slower, supper, at) ? 1 : 0;
+}
+
 /*****************************************************************************
  * Input/output functions
  *****************************************************************************/

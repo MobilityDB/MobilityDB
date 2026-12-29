@@ -1645,7 +1645,7 @@ tfunc_tlinearseq_base_discfn(const TSequence *seq, Datum value,
         ninsts = 0;
         lower_inc = false;
         /* Start a new sequence */
-        instants[ninsts++] = tinstant_make_free(tpresult, restype, start->t);
+        instants[ninsts++] = tinstant_make(tpresult, restype, start->t);
         if (i == seq->count - 1)
           instants[ninsts++] = tinstant_make(endresult, restype, end->t);
       }
@@ -1698,7 +1698,7 @@ tfunc_tlinearseq_base_discfn(const TSequence *seq, Datum value,
            * closing sequence exclusive at the crossing and a singleton
            * sequence at the crossing join into (#tsequence_join_test) */
           instants[ninsts++] = tinstant_make(startresult, restype, start->t);
-          instants[ninsts++] = tinstant_make_free(tpresult, restype, tpt1);
+          instants[ninsts++] = tinstant_make(tpresult, restype, tpt1);
           result[nseqs++] = lifting_tsequence_make(instants, ninsts, lower_inc,
             true, STEP, NORMALIZE);
           for (int j = 0; j < ninsts; j++)
@@ -1718,6 +1718,7 @@ tfunc_tlinearseq_base_discfn(const TSequence *seq, Datum value,
     DATUM_FREE(startresult, resbasetype);
     startresult = endresult;
   }
+  DATUM_FREE(startresult, resbasetype);
   /* Build the last sequence */
   if (ninsts > 0)
   {
@@ -1897,6 +1898,7 @@ tfunc_tdiscseq_tinstant(const TSequence *seq, const TInstant *inst,
     return NULL;
 
   Datum resvalue = tfunc_base_base(value1, tinstant_value_p(inst), lfinfo);
+  DATUM_FREE(value1, temptype_basetype(seq->temptype));
   return tinstant_make_free(resvalue, lfinfo->restype, inst->t);
 }
 
@@ -1959,7 +1961,7 @@ tfunc_tsequenceset_tinstant(const TSequenceSet *ss, const TInstant *inst,
     return NULL;
 
   Datum resvalue = tfunc_base_base(value1, tinstant_value_p(inst), lfinfo);
-  DATUM_FREE(value1, temptype_basetype(inst->temptype));
+  DATUM_FREE(value1, temptype_basetype(ss->temptype));
   return tinstant_make_free(resvalue, lfinfo->restype, inst->t);
 }
 
@@ -2381,6 +2383,133 @@ tfunc_tcontseq_tcontseq_single(const TSequence *seq1, const TSequence *seq2,
 }
 
 /**
+ * @brief Decide how two segments of two sequences compare over a period both
+ * hold: return 1 if they take one value strictly inside it, 0 if they do not,
+ * and -1 where the values at its bounds tell
+ * @details The value of one sequence at an instant of the other is rounded, so
+ * two segments over periods of their own are decided on their ends
+ * (#tsegments_meet). The difference of two such segments is linear: it keeps
+ * one sign between a bound and the instant at which they take one value, and
+ * the sign right after the start and right before the end is the one at that
+ * bound, or the one at the other bound where it is 0 there. At a bound itself
+ * the two values are also one where their doubles are. The caller decides the
+ * float segments and the point segments over one period, whose values at the
+ * bounds are those the sequences hold, but for those that take one value at
+ * one bound alone, which differ inside however close the doubles are there,
+ * and for those whose period no 64-bit integer counts
+ * @param[in] seq1,seq2 Sequences
+ * @param[in] i,j Indexes of the instants that end the two segments
+ * @param[in] lower,upper Period
+ * @param[in] same True where the doubles of the values at the start of the
+ * period, as the caller synchronized them, are one
+ * @param[out] signs Sign of the difference of the segments at the start,
+ * right after it and right before the end, set where the answer is not -1
+ * @param[out] at Microsecond nearest to the instant of the common value, a
+ * bound where it belongs to it, set where the answer is 1
+ */
+static int
+lifting_segments_meet(const TSequence *seq1, int i, const TSequence *seq2,
+  int j, TimestampTz lower, TimestampTz upper, bool same, int signs[3],
+  TimestampTz *at)
+{
+  const TInstant *insts[4] = { TSEQUENCE_INST_N(seq1, i - 1),
+    TSEQUENCE_INST_N(seq1, i), TSEQUENCE_INST_N(seq2, j - 1),
+    TSEQUENCE_INST_N(seq2, j) };
+  MeosType temptype = seq1->temptype;
+  bool linear1 = MEOS_FLAGS_LINEAR_INTERP(seq1->flags);
+  bool linear2 = MEOS_FLAGS_LINEAR_INTERP(seq2->flags);
+  /* The bounds are the instants of both, so the doubles at the start are the
+   * values there */
+  if (insts[0]->t == insts[2]->t && insts[1]->t == insts[3]->t &&
+      (temptype == T_TFLOAT || tpoint_type(temptype)) &&
+      (uint64) upper - (uint64) lower <= (uint64) PG_INT64_MAX &&
+      same == datum_eq(tinstant_value_p(insts[linear1 ? 1 : 0]),
+        tinstant_value_p(insts[linear2 ? 3 : 2]), temptype_basetype(temptype)))
+    return -1;
+  Datum ends[4];
+  TimestampTz t[4];
+  for (int k = 0; k < 4; k++)
+  {
+    /* A step segment keeps its start value */
+    bool linear = (k < 2) ? linear1 : linear2;
+    ends[k] = tinstant_value_p(insts[linear ? k : k - k % 2]);
+    t[k] = insts[k]->t;
+  }
+  int slower, supper;
+  int result = tsegments_meet(ends, t, temptype, lower, upper, &slower,
+    &supper, at);
+  if (result < 0)
+    return -1;
+  signs[0] = same ? 0 : slower;
+  signs[1] = (slower != 0) ? slower : supper;
+  signs[2] = (supper != 0) ? supper : slower;
+  return result;
+}
+
+/**
+ * @brief Set the output array to the comparison of two values whose difference
+ * is negative, zero, and positive
+ * @details The function reads two floats whose difference has that sign. The
+ * other types whose values move linearly take equality and its negation alone,
+ * so two values that differ compare as one value does not
+ * @param[in] value A value of the type
+ * @param[in] temptype Temporal type
+ * @param[in] lfinfo Information about the lifted function, a comparison
+ * @param[out] results Comparisons, the one of the sign s at s + 1
+ */
+static void
+lifting_sign_results(Datum value, MeosType temptype,
+  LiftedFunctionInfo *lfinfo, bool results[3])
+{
+  if (temptype == T_TFLOAT)
+  {
+    for (int k = 0; k < 3; k++)
+      results[k] = DatumGetBool(tfunc_base_base(Float8GetDatum(k - 1.0),
+        Float8GetDatum(0.0), lfinfo));
+    return;
+  }
+  results[1] = DatumGetBool(tfunc_base_base(value, value, lfinfo));
+  results[0] = results[2] = ! results[1];
+  return;
+}
+
+/**
+ * @brief Return the comparison of two sequences at the last instant of a
+ * period both hold, decided on the input segment of the one that holds no
+ * instant there (#lifting_segments_meet)
+ * @param[in] seq1,seq2 Sequences
+ * @param[in] i,j Indexes of the instants that follow the last ones read
+ * @param[in] t Last instant
+ * @param[in] value1,value2 Values of the sequences there
+ * @param[in] lfinfo Information about the lifted function
+ */
+static Datum
+lifting_last_result(const TSequence *seq1, int i, const TSequence *seq2,
+  int j, TimestampTz t, Datum value1, Datum value2, LiftedFunctionInfo *lfinfo)
+{
+  bool held1 = (TSEQUENCE_INST_N(seq1, i - 1)->t == t);
+  bool held2 = (TSEQUENCE_INST_N(seq2, j - 1)->t == t);
+  const TSequence *seq = held1 ? seq2 : seq1;
+  if (! lfinfo->compares || (held1 && held2) ||
+      ! MEOS_FLAGS_LINEAR_INTERP(seq->flags) ||
+      datum_eq(value1, value2, temptype_basetype(seq->temptype)))
+    return tfunc_base_base(value1, value2, lfinfo);
+  int n = held1 ? j : i, sign, last;
+  const TInstant *start = TSEQUENCE_INST_N(seq, n - 1);
+  const TInstant *end = TSEQUENCE_INST_N(seq, n);
+  Datum value = held1 ? value1 : value2;
+  const Datum ends[4] = { value, value, tinstant_value_p(start),
+    tinstant_value_p(end) };
+  const TimestampTz times[4] = { start->t, end->t, start->t, end->t };
+  TimestampTz at;
+  if (tsegments_meet(ends, times, seq->temptype, t, t, &sign, &last, &at) < 0)
+    return tfunc_base_base(value1, value2, lfinfo);
+  bool results[3];
+  lifting_sign_results(value, seq->temptype, lfinfo, results);
+  return BoolGetDatum(results[(held1 ? sign : - sign) + 1]);
+}
+
+/**
  * @brief Synchronize two temporal values and apply to them a lifted function
  * @details This function is applied when the result is an array of sequences
  * and thus it is used when
@@ -2426,18 +2555,22 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
     j = tcontseq_find_timestamptz(seq2, inter->lower) + 1;
   }
   bool lower_inc = inter->lower_inc;
+  /* What the function answers for each sign of the difference of two values */
+  bool results[3];
+  if (lfinfo->compares)
+    lifting_sign_results(tinstant_value_p(start1), seq1->temptype, lfinfo,
+      results);
   while (i < seq1->count && j < seq2->count)
   {
-    /* Compute the function at the start instant. Notice that we cannot reuse
-     * the values from the previous iteration since one of the two sequences
-     * may have step interpolation */
+    /* Notice that we cannot reuse the values from the previous iteration since
+     * one of the two sequences may have step interpolation */
     Datum startvalue1 = tinstant_value_p(start1);
     Datum startvalue2 = tinstant_value_p(start2);
-    Datum startresult = tfunc_base_base(startvalue1, startvalue2, lfinfo);
     /* Synchronize the two end instants */
     TInstant *end1 = (TInstant *) TSEQUENCE_INST_N(seq1, i);
     TInstant *end2 = (TInstant *) TSEQUENCE_INST_N(seq2, j);
     int cmp = timestamptz_cmp_internal(end1->t, end2->t);
+    int next1 = i, next2 = j;
     if (cmp == 0)
     {
       i++; j++;
@@ -2445,18 +2578,78 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
     else if (cmp < 0)
     {
       i++;
-      end2 = tsegment_at_timestamptz(start2, end2, interp2, end1->t);
+      /* Read on the input segment, not on the part synchronized before */
+      end2 = tsegment_at_timestamptz(TSEQUENCE_INST_N(seq2, j - 1), end2,
+        interp2, end1->t);
       tofree[nfree++] = end2;
     }
     else
     {
       j++;
-      end1 = tsegment_at_timestamptz(start1, end1, interp1, end2->t);
+      end1 = tsegment_at_timestamptz(TSEQUENCE_INST_N(seq1, i - 1), end1,
+        interp1, end2->t);
       tofree[nfree++] = end1;
     }
-    /* Compute the function at the end instant */
     Datum endvalue1 = (interp1 == LINEAR) ? tinstant_value_p(end1) : startvalue1;
     Datum endvalue2 = (interp2 == LINEAR) ? tinstant_value_p(end2) : startvalue2;
+    /* A comparison of two segments that are not over one period is decided on
+     * these, not on their synchronized parts */
+    if (lfinfo->compares)
+    {
+      int signs[3];
+      TimestampTz at;
+      int meet = lifting_segments_meet(seq1, next1, seq2, next2, start1->t,
+        end1->t, datum_eq(startvalue1, startvalue2, basetype), signs, &at);
+      if (meet >= 0)
+      {
+        /* The value at the start instant, those before, at and after the
+         * microsecond of the meeting. A meeting dated at a bound belongs to
+         * it, one comparison then holding inside */
+        bool inside = (meet == 1 && start1->t < at && at < end1->t);
+        bool first = results[signs[0] + 1];
+        bool before = results[((meet == 1 && at == start1->t) ? signs[2] :
+          signs[1]) + 1];
+        instants[ninsts++] = tinstant_make(BoolGetDatum(first), restype,
+          start1->t);
+        if (before != first)
+        {
+          /* The start instant alone and excluded leaves no instant to write */
+          if (ninsts > 1 || lower_inc)
+            result[nseqs++] = lifting_tsequence_make(instants, ninsts,
+              lower_inc, true, interp, NORMALIZE);
+          for (int k = 0; k < ninsts; k++)
+            pfree(instants[k]);
+          ninsts = 0;
+          lower_inc = false;
+          instants[ninsts++] = tinstant_make(BoolGetDatum(before), restype,
+            start1->t);
+        }
+        if (inside)
+        {
+          bool one = results[1], after = results[signs[2] + 1];
+          if (before != one || one != after)
+          {
+            /* The microsecond of the meeting ends the sequence before it,
+             * unless it starts the one after it */
+            bool starts = (one == after);
+            instants[ninsts++] = tinstant_make(BoolGetDatum(starts ? before :
+              one), restype, at);
+            result[nseqs++] = lifting_tsequence_make(instants, ninsts,
+              lower_inc, ! starts, interp, NORMALIZE);
+            for (int k = 0; k < ninsts; k++)
+              pfree(instants[k]);
+            ninsts = 0;
+            lower_inc = starts;
+            instants[ninsts++] = tinstant_make(BoolGetDatum(after), restype,
+              at);
+          }
+        }
+        start1 = end1; start2 = end2;
+        continue;
+      }
+    }
+    /* Compute the function at the start and at the end instant */
+    Datum startresult = tfunc_base_base(startvalue1, startvalue2, lfinfo);
     Datum endresult = tfunc_base_base(endvalue1, endvalue2, lfinfo);
     Datum tpvalue1, tpvalue2, tpresult;
     TimestampTz tpt1 = 0; /* make compiler quiet */
@@ -2542,7 +2735,7 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
         /* Start a new sequence */
         instants[ninsts++] = tinstant_make(tpresult, restype, start1->t);
       }
-      // DATUM_FREE(tpresult, resbasetype);
+      DATUM_FREE(tpresult, resbasetype);
     }
     else
     {
@@ -2593,7 +2786,7 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
            * closing sequence exclusive at the crossing and a singleton
            * sequence at the crossing join into (#tsequence_join_test) */
           instants[ninsts++] = tinstant_make(startresult, restype, start1->t);
-          instants[ninsts++] = tinstant_make_free(tpresult, restype, tpt1);
+          instants[ninsts++] = tinstant_make(tpresult, restype, tpt1);
           result[nseqs++] = lifting_tsequence_make(instants, ninsts, lower_inc,
             true, interp, NORMALIZE);
           for (int k = 0; k < ninsts; k++)
@@ -2614,7 +2807,7 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
             pfree(instants[k]);
           ninsts = 0;
           /* Add a singleton sequence with the crossing */
-          instants[0] = tinstant_make_free(tpresult, restype, tpt1);
+          instants[0] = tinstant_make(tpresult, restype, tpt1);
           result[nseqs++] = lifting_tsequence_make(instants, 1, true, true,
             interp, NORMALIZE);
           pfree(instants[0]);
@@ -2630,8 +2823,10 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
     start1 = end1; start2 = end2;
   }
   /* Add the last instant */
-  Datum lastresult = tfunc_base_base(tinstant_value_p(start1),
-    tinstant_value_p(start2), lfinfo);
+  Datum lastvalue1 = tinstant_value_p(start1);
+  Datum lastvalue2 = tinstant_value_p(start2);
+  Datum lastresult = lifting_last_result(seq1, i, seq2, j, start1->t,
+    lastvalue1, lastvalue2, lfinfo);
   instants[ninsts++] = tinstant_make_free(lastresult, restype, start1->t);
 
   /* The last two values of sequences with step interpolation and exclusive
@@ -3583,8 +3778,10 @@ eafunc_tdiscseq_tinstant(const TSequence *seq, const TInstant *inst,
   if (! tdiscseq_value_at_timestamptz(seq, inst->t, &value1))
     return -1;
   /* Result is the same for both EVER and ALWAYS */
-  return DatumGetBool(tfunc_base_base(value1, tinstant_value_p(inst), lfinfo)) ?
-    1 : 0;
+  bool result = DatumGetBool(tfunc_base_base(value1, tinstant_value_p(inst),
+    lfinfo)) ? 1 : 0;
+  DATUM_FREE(value1, temptype_basetype(seq->temptype));
+  return result;
 }
 
 /**
@@ -3648,8 +3845,10 @@ eafunc_tsequenceset_tinstant(const TSequenceSet *ss, const TInstant *inst,
   if (! tsequenceset_value_at_timestamptz(ss, inst->t, true, &value1))
     return -1;
   /* Result is the same for both EVER and ALWAYS */
-  return DatumGetBool(tfunc_base_base(value1, tinstant_value_p(inst), lfinfo)) ?
-    1 : 0;
+  bool result = DatumGetBool(tfunc_base_base(value1, tinstant_value_p(inst),
+    lfinfo)) ? 1 : 0;
+  DATUM_FREE(value1, temptype_basetype(ss->temptype));
+  return result;
 }
 
 /**
@@ -3806,6 +4005,7 @@ eafunc_tsequenceset_tdiscseq(const TSequenceSet *ss, const TSequence *seq,
       tsequenceset_value_at_timestamptz(ss, inst->t, true, &value1);
       bool res = DatumGetBool(tfunc_base_base(value1, tinstant_value_p(inst),
         lfinfo));
+      DATUM_FREE(value1, temptype_basetype(ss->temptype));
       if (lfinfo->ever && res)
         return 1;
       else if (! lfinfo->ever && ! res)
@@ -3919,25 +4119,21 @@ eafunc_tcontseq_tcontseq_discfn(const TSequence *seq1,
   bool linear = (interp1 == LINEAR && interp2 == LINEAR);
   bool prevendeq = linear && ! lfinfo->tpfn_temp &&
     datum_eq(tinstant_value_p(start1), tinstant_value_p(start2), basetype);
+  /* What the function answers for each sign of the difference of two values */
+  bool results[3];
+  if (lfinfo->compares)
+    lifting_sign_results(tinstant_value_p(start1), seq1->temptype, lfinfo,
+      results);
   bool res;
   while (i < seq1->count && j < seq2->count)
   {
-    /* Compute the function at the start instant */
     Datum startvalue1 = tinstant_value_p(start1);
     Datum startvalue2 = tinstant_value_p(start2);
-    if (lower_inc)
-    {
-      res = DatumGetBool(tfunc_base_base(startvalue1, startvalue2, lfinfo));
-      if ((lfinfo->ever && res) || (! lfinfo->ever && ! res))
-      {
-        pfree_array((void **) tofree, nfree);
-        return lfinfo->ever ? 1 : 0;
-      }
-    }
     /* Synchronize the two end instants */
     TInstant *end1 = (TInstant *) TSEQUENCE_INST_N(seq1, i);
     TInstant *end2 = (TInstant *) TSEQUENCE_INST_N(seq2, j);
     int cmp = timestamptz_cmp_internal(end1->t, end2->t);
+    int next1 = i, next2 = j;
     if (cmp == 0)
     {
       i++; j++;
@@ -3945,13 +4141,16 @@ eafunc_tcontseq_tcontseq_discfn(const TSequence *seq1,
     else if (cmp < 0)
     {
       i++;
-      end2 = tsegment_at_timestamptz(start2, end2, interp2, end1->t);
+      /* Read on the input segment, not on the part synchronized before */
+      end2 = tsegment_at_timestamptz(TSEQUENCE_INST_N(seq2, j - 1), end2,
+        interp2, end1->t);
       tofree[nfree++] = end2;
     }
     else
     {
       j++;
-      end1 = tsegment_at_timestamptz(start1, end1, interp1, end2->t);
+      end1 = tsegment_at_timestamptz(TSEQUENCE_INST_N(seq1, i - 1), end1,
+        interp1, end2->t);
       tofree[nfree++] = end1;
     }
     /* Values that the segments tend to at the end instant. A step segment
@@ -3960,6 +4159,40 @@ eafunc_tcontseq_tcontseq_discfn(const TSequence *seq1,
      * as the final instant below */
     Datum endvalue1 = (interp1 == LINEAR) ? tinstant_value_p(end1) : startvalue1;
     Datum endvalue2 = (interp2 == LINEAR) ? tinstant_value_p(end2) : startvalue2;
+    /* A comparison of two segments that are not over one period is decided on
+     * these, not on their synchronized parts: at the start instant where the
+     * period takes it, right after it, right before the end, and, in
+     * continuous time, where the two take one value strictly inside, whichever
+     * microsecond dates it */
+    if (lfinfo->compares)
+    {
+      int signs[4];
+      TimestampTz at;
+      int meet = lifting_segments_meet(seq1, next1, seq2, next2, start1->t,
+        end1->t, linear ? prevendeq : datum_eq(startvalue1, startvalue2,
+        basetype), signs, &at);
+      if (meet >= 0)
+      {
+        signs[3] = 0;
+        for (int k = lower_inc ? 0 : 1; k < 3 + meet; k++)
+          if (results[signs[k] + 1] == lfinfo->ever)
+          {
+            pfree_array((void **) tofree, nfree);
+            return lfinfo->ever ? 1 : 0;
+          }
+        prevendeq = linear && datum_eq(endvalue1, endvalue2, basetype);
+        start1 = end1; start2 = end2;
+        lower_inc = true;
+        continue;
+      }
+    }
+    /* The start instant decides where the period takes it */
+    if (lower_inc && DatumGetBool(tfunc_base_base(startvalue1, startvalue2,
+        lfinfo)) == lfinfo->ever)
+    {
+      pfree_array((void **) tofree, nfree);
+      return lfinfo->ever ? 1 : 0;
+    }
     /* Read the function right before the end instant and, when the period
      * excludes the start instant, right after it, where the segments take
      * values whichever bounds the period excludes */
@@ -4155,8 +4388,10 @@ eafunc_tcontseq_tcontseq_discfn(const TSequence *seq1,
   /* Add a final instant if any */
   if (inter->upper_inc)
   {
-    res = DatumGetBool(tfunc_base_base(tinstant_value_p(start1),
-      tinstant_value_p(start2), lfinfo));
+    Datum lastvalue1 = tinstant_value_p(start1);
+    Datum lastvalue2 = tinstant_value_p(start2);
+    res = DatumGetBool(lifting_last_result(seq1, i, seq2, j, start1->t,
+      lastvalue1, lastvalue2, lfinfo));
     if ((lfinfo->ever && res) || (! lfinfo->ever && ! res))
     {
       pfree_array((void **) tofree, nfree);
@@ -4641,6 +4876,8 @@ tfunc_null_tcontseq_iter(const TSequence *seq, LiftedFunctionInfo *lfinfo,
           }
           result[nseqs++] = lifting_tsequence_make(instants, ninsts, lower_inc,
             upper_inc, interp, NORMALIZE);
+          for (int j = 0; j < ninsts; j++)
+            pfree(instants[j]);
           ninsts = 0;
         }
       }
