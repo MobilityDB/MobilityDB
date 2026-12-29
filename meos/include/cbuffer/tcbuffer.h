@@ -66,6 +66,9 @@ extern int tcbuffersegm_intersection_value(Datum start, Datum end,
   Datum value, TimestampTz lower, TimestampTz upper, TimestampTz *t1,
   TimestampTz *t2);
 extern bool tcbuffersegm_meet(Datum start, Datum end, Datum value);
+extern int tcbuffersegms_meet(const Datum values[4],
+  const TimestampTz t[4], TimestampTz lower, TimestampTz upper, int *slower,
+  int *supper, TimestampTz *at);
 extern bool tcbuffersegm_crossing(Datum start1, Datum end1, Datum start2,
   Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t);
 

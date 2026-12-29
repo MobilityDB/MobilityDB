@@ -172,6 +172,12 @@ extern int pointsegm_meet_coord(const double *start1, const double *end1,
 extern WideFrac pointsegm_meet_frac(DyadicWideArena *ar,
   const double *start1, const double *end1, const double *start2,
   const double *end2, int k);
+extern bool pointsegms_meet(const double *const v[4], const TimestampTz t[4],
+  int n, TimestampTz lower, TimestampTz upper, int *slower, int *supper,
+  TimestampTz *at);
+extern int tgeompointsegms_meet(const Datum values[4],
+  const TimestampTz t[4], TimestampTz lower, TimestampTz upper, int *slower,
+  int *supper, TimestampTz *at);
 extern bool tgeompointsegm_meet(Datum start1, Datum end1, Datum start2,
   Datum end2);
 extern bool tgeompointsegm_crossing(Datum start1, Datum end1, Datum start2,

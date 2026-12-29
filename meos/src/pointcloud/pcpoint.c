@@ -1461,6 +1461,43 @@ pcpointsegm_interpolate(const Pcpoint *start, const Pcpoint *end,
 }
 
 /**
+ * @brief Free the dimensions of the ends of two segments
+ */
+static void
+tpcpointsegm_dims_free(double *v[4])
+{
+  for (int i = 0; i < 4; i++)
+    if (v[i])
+      pfree(v[i]);
+  return;
+}
+
+/**
+ * @brief Set the output array to the dimensions of the ends of two temporal
+ * pcpoint segments and return their number, or 0 where the ends are of several
+ * pcids or are not decoded
+ * @param[in] values Start and end of the first segment, and of the second
+ * @param[out] v Dimensions of the ends, freed by #tpcpointsegm_dims_free
+ */
+static int
+tpcpointsegm_dims(const Datum values[4], double *v[4])
+{
+  int n = 0;
+  for (int i = 0; i < 4; i++)
+    v[i] = NULL;
+  for (int i = 1; i < 4; i++)
+    if (DatumGetPcpointP(values[i])->pcid != DatumGetPcpointP(values[0])->pcid)
+      return 0;
+  for (int i = 0; i < 4; i++)
+  {
+    v[i] = pcpoint_dims(DatumGetPcpointP(values[i]), &n);
+    if (! v[i])
+      return 0;
+  }
+  return n;
+}
+
+/**
  * @brief Return true if two temporal pcpoint segments meet strictly inside
  * their period, dated in the output argument by the microsecond nearest to the
  * meeting
@@ -1480,24 +1517,39 @@ tpcpointsegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
   TimestampTz lower, TimestampTz upper, TimestampTz *t)
 {
   assert(lower < upper); assert(t);
-  const Pcpoint *pts[4] = { DatumGetPcpointP(start1), DatumGetPcpointP(end1),
-    DatumGetPcpointP(start2), DatumGetPcpointP(end2) };
-  for (int i = 1; i < 4; i++)
-    if (pts[i]->pcid != pts[0]->pcid)
-      return false;
-  double *v[4] = { NULL, NULL, NULL, NULL };
-  int n = 0;
-  bool decoded = true;
-  for (int i = 0; decoded && i < 4; i++)
-  {
-    v[i] = pcpoint_dims(pts[i], &n);
-    decoded = (v[i] != NULL);
-  }
-  int k = decoded ? pointsegm_meet_coord(v[0], v[1], v[2], v[3], n) : -1;
+  const Datum values[4] = { start1, end1, start2, end2 };
+  double *v[4];
+  int n = tpcpointsegm_dims(values, v);
+  int k = (n > 0) ? pointsegm_meet_coord(v[0], v[1], v[2], v[3], n) : -1;
   bool result = (k >= 0) && tnumbersegm_crossing(v[0][k], v[1][k], v[2][k],
     v[3][k], lower, upper, t);
-  for (int i = 0; i < 4; i++)
-    if (v[i])
-      pfree(v[i]);
+  tpcpointsegm_dims_free(v);
+  return result;
+}
+
+/**
+ * @brief Return 1 if two temporal pcpoint segments over periods of their own
+ * meet strictly inside a period both hold, 0 if they do not, and -1 where their
+ * dimensions do not tell, the ends being of several pcids or not decoded
+ * (#pointsegms_meet)
+ * @param[in] values Start and end of the first segment, and of the second
+ * @param[in] t Timestamps of these ends
+ * @param[in] lower,upper Period, one instant where they are equal
+ * @param[out] slower,supper,at Set as #pointsegms_meet does
+ */
+int
+tpcpointsegms_meet(const Datum values[4], const TimestampTz t[4],
+  TimestampTz lower, TimestampTz upper, int *slower, int *supper,
+  TimestampTz *at)
+{
+  double *dims[4];
+  int result = -1, n = tpcpointsegm_dims(values, dims);
+  if (n > 0)
+  {
+    const double *const v[4] = { dims[0], dims[1], dims[2], dims[3] };
+    result = pointsegms_meet(v, t, n, lower, upper, slower, supper, at) ?
+      1 : 0;
+  }
+  tpcpointsegm_dims_free(dims);
   return result;
 }
