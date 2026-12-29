@@ -20174,8 +20174,7 @@ meet_point_exact(ArcsegArena *arena, const MeetPoint *m, double ox,
  * @param[in] ccw Whether an arc turns counterclockwise
  * @param[in] a,b The meetings
  * @return -1 where @p a comes first along the edge, 1 where @p b does, 0
- * where they are one point, 2 where a product of the coordinates would leave
- * the range of doubles, scaled as they are by a power of two
+ * where they are one point, 2 where the order is not told
  */
 /* Multiply a coordinate by the two factors f of a power of two of
  * #point_distance_scale; false where the product is not exact, which its
@@ -20268,8 +20267,10 @@ meets_order_exact(const Edge *e, bool ccw, const MeetPoint *a,
       edge_extent(m[i]->q, box);
   }
   double extent = Max(box[1] - box[0], box[3] - box[2]);
-  if (! (extent > 0.0) || ! isfinite(extent))
-    return 2;
+  /* An extent past the largest double, whose ends are finite, is scaled as
+   * the largest double is, and one that no double tells from 0, the box of a
+   * circle far smaller than its centre, as 1 is */
+  extent = (extent > 0.0) ? Min(extent, DBL_MAX) : 1.0;
   int k;
   double f1, f2, g1, g2;
   point_distance_scale(extent, &k, &f1, &f2, &g1, &g2);
@@ -20295,17 +20296,18 @@ meets_order_exact(const Edge *e, bool ccw, const MeetPoint *a,
       sm[i].q = &sq[i];
     }
   }
-  /* A coordinate the scaling does not keep, a subnormal one, is not read */
-  if (! exact)
-    return 2;
   /* In expansions, and once more in #DyadicWide where those cannot tell a
-   * sign or leave their exact range, as #edges_turn_cmp_exact asks */
+   * sign or leave their exact range, as #edges_turn_cmp_exact asks. Where the
+   * scaling does not keep a coordinate, one far smaller than the extent, the
+   * edges are read as they are, in #DyadicWide alone, exact for any finite
+   * coordinates */
   int result = 2;
-  for (int wide = 0; wide < 2 && result == 2; wide++)
+  for (int wide = exact ? 0 : 1; wide < 2 && result == 2; wide++)
   {
     ArcsegArena arena;
     arcseg_arena_init(&arena, wide == 1);
-    result = meets_order_ctx(&arena, &se, ccw, &sm[0], &sm[1]);
+    result = exact ? meets_order_ctx(&arena, &se, ccw, &sm[0], &sm[1]) :
+      meets_order_ctx(&arena, e, ccw, a, b);
     arcseg_arena_free(&arena);
   }
   return result;
@@ -25916,6 +25918,8 @@ circle_type(const GSERIALIZED *gs)
 
 static bool relate_vertex_on_piece(double x, double y, const Edge *e);
 static bool relate_vertex_on_arc_piece(double x, double y, const Edge *e);
+static void union_piece_end_meet(const Edge *piece, const Edge *input, int k,
+  MeetPoint *m, Edge *by, EdgeExt *store);
 
 /**
  * @brief Return true if an input vertex lies on a segment edge, exactly
@@ -26636,6 +26640,7 @@ static void relate_input_segment(double x1, double y1, double x2, double y2,
  */
 typedef struct
 {
+  const LWGEOM *geom; /**< The component, not owned */
   MeosArray *arr;  /**< Edges of the component, owning their memory */
   Edge **edges;    /**< Pointers into the array above */
   int nedges;      /**< Number of edges */
@@ -28363,9 +28368,10 @@ typedef enum
  * @brief Return where a meeting on an input segment lies against a piece of
  * it, ordering it exactly against the two ends of the piece
  * @details An end of the piece is the point its coordinates hold, or the
- * crossing of the input segment with the one recorded for it, which no double
- * holds; #meets_order_exact orders a meeting of either kind along the input
- * segment, exactly, and leaves undecided an order it cannot read
+ * crossing of the input segment with the edge recorded for it, a segment or an
+ * arc, which no double holds (#union_piece_end_meet); #meets_order_exact
+ * orders a meeting of any kind along the input segment, exactly, and leaves
+ * undecided an order it cannot read
  * @param[in] piece Piece, running along @p line from its start to its end
  * @param[in] line Input segment of the piece
  * @param[in] m Meeting on @p line
@@ -28373,26 +28379,11 @@ typedef enum
 static RelatePiecePos
 relate_piece_locate(const Edge *piece, const Edge *line, const MeetPoint *m)
 {
-  Edge crosser[2];
+  Edge by[2];
+  EdgeExt store[2];
   MeetPoint ends[2];
-  memset(ends, 0, sizeof(ends));
   for (int k = 0; k < 2; k++)
-  {
-    if (piece->ext->cut && piece->ext->crossed[k])
-    {
-      relate_input_segment(piece->ext->crosser[k][0], piece->ext->crosser[k][1],
-        piece->ext->crosser[k][2], piece->ext->crosser[k][3], &crosser[k]);
-      ends[k].kind = MEET_SEGSEG;
-      ends[k].p = line;
-      ends[k].q = &crosser[k];
-    }
-    else
-    {
-      ends[k].kind = MEET_VERTEX;
-      ends[k].x = k ? piece->x2 : piece->x1;
-      ends[k].y = k ? piece->y2 : piece->y1;
-    }
-  }
+    union_piece_end_meet(piece, line, k, &ends[k], &by[k], &store[k]);
   int s = meets_order_exact(line, false, &ends[0], m);
   if (s == 2)
     return RELATE_PIECE_UNDECIDED;
@@ -30762,7 +30753,8 @@ relate_area_boundary_points(const RelateEdges *are, const RelateEdges *bre,
  * interior of B, then a neighbourhood of that vertex inside A is
  * also inside B, proving II = 2. The rings of an area are closed, so the end
  * of each boundary edge is the start of the one following it, and locating
- * the starts locates every vertex once rather than twice.
+ * the starts locates every vertex once rather than twice. A start that is an
+ * input vertex is located exactly, however near the other boundary it lies.
  */
 static bool
 relate_area_has_vertex_interior(const RelateEdges *self,
@@ -30773,7 +30765,10 @@ relate_area_has_vertex_interior(const RelateEdges *self,
     const Edge *e = self->edges[i];
     if (!relate_area_boundary_edge(e))
       continue;
-    if (relate_point_in_area_index(e->x1, e->y1, other, false) == 0)
+    bool vertex = ! e->ext->cut && ! e->ext->from &&
+      (e->etype != EDGE_POLYARC ||
+        (! e->ext->centred && relate_arc_ends_defined(e)));
+    if (relate_point_in_area_index(e->x1, e->y1, other, vertex) == 0)
       return true;
   }
   return false;
@@ -31461,6 +31456,7 @@ relate_area_comps_iter(const LWGEOM *geom, RelateComp **comps, int *ncomp,
     *comps = repalloc(*comps, sizeof(RelateComp) * (*maxcomp));
   }
   RelateComp *c = &(*comps)[(*ncomp)++];
+  c->geom = geom;
   c->arr = geom_extract_edges(geom);
   c->nedges = (int) c->arr->count;
   c->edges = palloc(sizeof(Edge *) * Max(c->nedges, 1));
@@ -32594,6 +32590,225 @@ relate_union_piece_end(const Edge *e, const RelateCut *cut, int end,
   return;
 }
 
+/* Set the angles or the line of a piece of an edge of a union, and its box,
+ * from its two ends; @p cut tells whether an end is not one of the edge */
+static void
+relate_union_piece_finish(const Edge *e, bool cut, Edge *piece)
+{
+  if (piece->etype == EDGE_POLYARC)
+  {
+    piece->ext->theta0 = atan2(piece->y1 - piece->ext->cy, piece->x1 - piece->ext->cx);
+    piece->ext->theta1 = atan2(piece->y2 - piece->ext->cy, piece->x2 - piece->ext->cx);
+    /* The hull of the arc holds the piece, which its box grows by */
+    arc_set_bbox(piece);
+    arc_edge_hold(piece);
+  }
+  else
+  {
+    /* A constructed end falls off the line of the input segment, which
+     * the piece keeps, so that whether it runs along a segment of another
+     * geometry is read on that line (#relate_segments_intersect) */
+    if (cut && ! e->ext->cut)
+    {
+      piece->ext->sx = e->x1; piece->ext->sy = e->y1;
+      piece->ext->ex = e->x2; piece->ext->ey = e->y2;
+      piece->ext->cut = true;
+    }
+    piece->dx = piece->x2 - piece->x1;
+    piece->dy = piece->y2 - piece->y1;
+    piece->length = piece->dx * piece->dx + piece->dy * piece->dy;
+    piece->xmin = Min(piece->x1, piece->x2);
+    piece->xmax = Max(piece->x1, piece->x2);
+    piece->ymin = Min(piece->y1, piece->y2);
+    piece->ymax = Max(piece->y1, piece->y2);
+  }
+  /* A piece of a plain segment that is not cut is a plain segment */
+  if (e->ext == EDGE_NO_EXT && ! piece->ext->cut && ! piece->ext->crossed[0] &&
+      ! piece->ext->crossed[1])
+    piece->ext = EDGE_NO_EXT;
+  return;
+}
+
+/**
+ * @brief Set an end of a piece of an edge of a union to a meeting of the
+ * arrangement of its areas, keeping what fixes that point exactly
+ * (#EdgeCut)
+ * @details Where several edges cross at one point the meeting may name two
+ * others: the end is then the crossing of the edge with one of them at that
+ * point (#meets_same_point)
+ * @param[in] e Edge
+ * @param[in] m Meeting
+ * @param[in] end End of the piece, 0 or 1
+ * @param[in,out] piece Piece
+ * @return False where the meeting is not told as one with the edge
+ */
+static bool
+relate_union_piece_meet(const Edge *e, const MeetPoint *m, int end,
+  Edge *piece)
+{
+  EdgeExt *ext = piece->ext;
+  EdgeCut *cut = &ext->met[end];
+  bool arc = (e->etype == EDGE_POLYARC);
+  *(end ? &piece->x2 : &piece->x1) = m->x;
+  *(end ? &piece->y2 : &piece->y1) = m->y;
+  if (m->kind == MEET_VERTEX)
+  {
+    /* An end of the edge is the piece's own */
+    if (arc && (m->x != (end ? e->x2 : e->x1) ||
+        m->y != (end ? e->y2 : e->y1)))
+    {
+      cut->kind = EDGE_CUT_VERTEX;
+      cut->p[0] = m->x; cut->p[1] = m->y;
+    }
+    return true;
+  }
+  if (m->kind != MEET_SEGSEG && m->kind != MEET_SEGARC &&
+      m->kind != MEET_ARCARC && m->kind != MEET_ARCARC_REFLECT)
+    return false;
+  /* The coordinates of a meeting with an arc are the point rounded once */
+  double px, py, box[4];
+  if (m->kind != MEET_SEGSEG && meet_point_bounds(m, &px, &py, box))
+  {
+    *(end ? &piece->x2 : &piece->x1) = px;
+    *(end ? &piece->y2 : &piece->y1) = py;
+  }
+  const Edge *others[2] = {m->p, m->q};
+  for (int i = 0; i < 2; i++)
+  {
+    const Edge *by = others[i];
+    if (by == e)
+      continue;
+    MeetPoint c;
+    memset(&c, 0, sizeof(MeetPoint));
+    bool byarc = (by->etype == EDGE_POLYARC);
+    if (! arc && ! byarc)
+    {
+      c.kind = MEET_SEGSEG;
+      c.p = e; c.q = by;
+      if (others[1 - i] != e && meets_same_point(&c, m) != 1)
+        continue;
+      ext->crossed[end] = true;
+      ext->crosser[end][0] = by->x1; ext->crosser[end][1] = by->y1;
+      ext->crosser[end][2] = by->x2; ext->crosser[end][3] = by->y2;
+      return true;
+    }
+    if (arc && byarc && arc_same_circle(e, by))
+      continue;
+    c.kind = (arc && byarc) ? MEET_ARCARC : MEET_SEGARC;
+    c.p = (arc && ! byarc) ? by : e;
+    c.q = (arc && ! byarc) ? e : by;
+    /* A touch is the one point of both roots, and either sign names it */
+    c.sigma = 1;
+    if (meets_same_point(&c, m) != 1)
+    {
+      c.sigma = -1;
+      if (meets_same_point(&c, m) != 1)
+        continue;
+    }
+    if (c.kind == MEET_SEGARC)
+    {
+      ArcsegMeet s[2];
+      int n = arcsegm_meet_exact(c.p->x1, c.p->y1, c.p->x2, c.p->y2, c.q, s);
+      int k = 0;
+      while (k < n && (s[k].kind != ARCSEG_INTERIOR ||
+          (s[k].sigma != 0 && s[k].sigma != c.sigma)))
+        k++;
+      if (k >= n)
+        continue;
+      cut->smaller = s[k].smaller;
+    }
+    cut->kind = (c.kind == MEET_ARCARC) ? EDGE_CUT_ARCARC : EDGE_CUT_SEGARC;
+    cut->sigma = c.sigma;
+    if (byarc)
+      edge_cut_set_arc(by, cut);
+    else
+    {
+      cut->p[0] = by->x1; cut->p[1] = by->y1;
+      cut->p[2] = by->x2; cut->p[3] = by->y2;
+    }
+    return true;
+  }
+  return false;
+}
+
+/* The pieces of the boundary of a union read off the arrangement of its
+ * areas, and whether each end of them is told */
+typedef struct
+{
+  MeosArray *pieces;
+  bool told;
+} RelateUnionPieces;
+
+/* Add a stretch of the boundary of a union as a piece of its edge
+ * (#ArrStretchFn) */
+static void
+relate_union_stretch_add(void *state, const Edge *e, const MeetPoint *from,
+  const MeetPoint *to)
+{
+  RelateUnionPieces *u = state;
+  if (! u->told)
+    return;
+  Edge piece = *e;
+  EdgeExt pext = *e->ext;
+  /* The arrangement reads no rounding of its edges, which carry none */
+  edge_set_tolerance(&piece);
+  piece.ext = &pext;
+  pext.crossed[0] = pext.crossed[1] = false;
+  memset(pext.met, 0, sizeof(pext.met));
+  pext.second = false;
+  u->told = relate_union_piece_meet(e, from, 0, &piece) &&
+    relate_union_piece_meet(e, to, 1, &piece);
+  if (! u->told)
+    return;
+  relate_union_piece_finish(e, from->kind != MEET_VERTEX ||
+    to->kind != MEET_VERTEX ||
+    piece.x1 != e->x1 || piece.y1 != e->y1 || piece.x2 != e->x2 ||
+    piece.y2 != e->y2, &piece);
+  edge_array_add(u->pieces, &piece);
+  return;
+}
+
+/**
+ * @brief Return the edges of a collection as #relate_union_edges does, the
+ * boundary of the union of its areas read off the arrangement of their rings
+ * (#arrange_region_stretches), which decides every meeting, every order along
+ * an edge and every side of a piece exactly
+ * @param[in] comps,ncomp Areas
+ * @param[in] all Edges of the collection, of which those of its other members
+ * are kept as they are
+ * @return NULL where a ring encloses nothing or crosses itself, or where the
+ * arrangement leaves a question unanswered
+ */
+static MeosArray *
+relate_union_edges_arranged(const RelateComp *comps, int ncomp,
+  const MeosArray *all)
+{
+  MeosArray *edges = meos_array_create(sizeof(Edge));
+  MeosArray *weights = meos_array_create(sizeof(int32_t));
+  RelateUnionPieces u = {meos_array_create(sizeof(Edge)), true};
+  /* An edge of another dimension bounds no area of the union */
+  for (uint32_t i = 0; i < all->count; i++)
+  {
+    const Edge *e = (const Edge *) meos_array_get_intl(all, i);
+    if (! relate_area_boundary_edge(e))
+      edge_array_add(u.pieces, e);
+  }
+  int32_t members = 0;
+  bool told = (ncomp < INT16_MAX);
+  for (int c = 0; c < ncomp && told; c++)
+    told = areal_add_weighted_edges(comps[c].geom, 1, edges, weights,
+      &members);
+  told = told &&
+    arrange_region_stretches(edges, (const int32_t *) weights->elems, members,
+      &relate_union_stretch_add, &u) == ARR_ANSWERED && u.told;
+  edge_array_destroy(edges);
+  meos_array_destroy(weights);
+  if (told)
+    return u.pieces;
+  edge_array_destroy(u.pieces);
+  return NULL;
+}
+
 /**
  * @brief Return the edges of a collection, carrying the boundary of the union
  * of its areal components in place of the boundaries of the components
@@ -32621,13 +32836,27 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
 
   int ncomp = 0, maxcomp = 8;
   RelateComp *comps = palloc(sizeof(RelateComp) * maxcomp);
-  relate_area_comps_iter(geom, &comps, &ncomp, &maxcomp, index);
+  relate_area_comps_iter(geom, &comps, &ncomp, &maxcomp, false);
 
   /* A collection holding at most one surface has no overlap to resolve */
   if (ncomp < 2)
   {
     relate_comps_free(comps, ncomp);
     return all;
+  }
+
+  /* What the arrangement of the areas leaves unanswered is cut below at the
+   * meetings of the edges, each piece located at a point beside it */
+  MeosArray *arranged = relate_union_edges_arranged(comps, ncomp, all);
+  if (arranged)
+  {
+    relate_comps_free(comps, ncomp);
+    return arranged;
+  }
+  for (int c = 0; c < ncomp && index; c++)
+  {
+    relate_edges_clear(&comps[c].re);
+    relate_edges_init(&comps[c].re, comps[c].edges, comps[c].nedges, index);
   }
 
   MeosArray *result = meos_array_create(sizeof(Edge));
@@ -32752,37 +32981,7 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
         relate_union_piece_end(e, &cuts[k], 0, &piece);
       if (t1 < 1.0)
         relate_union_piece_end(e, &cuts[k + 1], 1, &piece);
-      if (piece.etype == EDGE_POLYARC)
-      {
-        piece.ext->theta0 = atan2(piece.y1 - piece.ext->cy, piece.x1 - piece.ext->cx);
-        piece.ext->theta1 = atan2(piece.y2 - piece.ext->cy, piece.x2 - piece.ext->cx);
-        /* The hull of the arc holds the piece, which its box grows by */
-        arc_set_bbox(&piece);
-        arc_edge_hold(&piece);
-      }
-      else
-      {
-        /* A constructed end falls off the line of the input segment, which
-         * the piece keeps, so that whether it runs along a segment of another
-         * geometry is read on that line (#relate_segments_intersect) */
-        if ((t0 > 0.0 || t1 < 1.0) && ! e->ext->cut)
-        {
-          piece.ext->sx = e->x1; piece.ext->sy = e->y1;
-          piece.ext->ex = e->x2; piece.ext->ey = e->y2;
-          piece.ext->cut = true;
-        }
-        piece.dx = piece.x2 - piece.x1;
-        piece.dy = piece.y2 - piece.y1;
-        piece.length = piece.dx * piece.dx + piece.dy * piece.dy;
-        piece.xmin = Min(piece.x1, piece.x2);
-        piece.xmax = Max(piece.x1, piece.x2);
-        piece.ymin = Min(piece.y1, piece.y2);
-        piece.ymax = Max(piece.y1, piece.y2);
-      }
-      /* A piece of a plain segment that is not cut is a plain segment */
-      if (e->ext == EDGE_NO_EXT && ! pext.cut && ! pext.crossed[0] &&
-          ! pext.crossed[1])
-        piece.ext = EDGE_NO_EXT;
+      relate_union_piece_finish(e, t0 > 0.0 || t1 < 1.0, &piece);
       /* A portion two components bound alike is bounded once by the union */
       bool seen = false;
       for (uint32_t q = 0; q < result->count && ! seen; q++)
@@ -33089,12 +33288,13 @@ typedef struct
 
 /* Set the input arc a piece of an arc is one of: the arc of its three points,
  * or the half of a whole circle it is on, whose second one runs from the end
- * of the diameter to its start (#emit_arc_edge) */
+ * of the diameter to its start (#emit_arc_edge). No edge cuts it */
 static void
 union_input_arc(const Edge *piece, Edge *arc, EdgeExt *store)
 {
   *arc = *piece;
   edge_ext_copy_into(arc, store);
+  memset(store->met, 0, sizeof(store->met));
   bool second = piece->ext->diameter && (piece->ext->second ||
     (piece->x1 == piece->ext->ex && piece->y1 == piece->ext->ey));
   arc->x1 = second ? store->ex : store->sx;
@@ -34399,13 +34599,18 @@ relate_edges_boxes_overlap(Edge **e1, int n1, Edge **e2, int n2)
  * the arcs #arcarc_meet_exact answers
  * @details A centred arc is its whole circle; the second half of a whole
  * circle runs from the end of its diameter back to its start, as
- * #arcsegm_meet_exact reads it
+ * #arcsegm_meet_exact reads it. An end that is a crossing (#EdgeCut) is no
+ * input point, though its coordinates may round to one
  */
 static bool
 relate_arc_ends_defined(const Edge *e)
 {
   if (e->ext->centred)
     return true;
+  for (int k = 0; k < 2; k++)
+    if (e->ext->met[k].kind == EDGE_CUT_SEGARC ||
+        e->ext->met[k].kind == EDGE_CUT_ARCARC)
+      return false;
   if (e->x1 == e->ext->sx && e->y1 == e->ext->sy && e->x2 == e->ext->ex && e->y2 == e->ext->ey)
     return true;
   return e->ext->diameter && e->x1 == e->ext->ex && e->y1 == e->ext->ey &&
