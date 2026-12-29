@@ -450,4 +450,24 @@ SELECT shiftScale(tstzspanset '{(2001-01-01,2001-01-02),(2001-01-03,2001-01-04),
 SELECT shiftScale(tstzspanset '{[2001-01-01,2001-01-02),(2001-01-03,2001-01-04),(2001-01-05,2001-01-06]}', '5 min', '1 hour');
 
 -------------------------------------------------------------------------------
+-- Bounds on both sides of zero and of the first day of 2000
+SELECT intspanset '{[-9,-7),[-5,-3),[2,4)}' && intspan '[-4,3)';
+SELECT intspanset '{[-9,-7),[-5,-3),[2,4)}' * intspan '[-4,3)';
+SELECT intspan '[-4,3)' * intspanset '{[-9,-7),[-5,-3),[2,4)}';
+SELECT bigintspanset '{[-9,-7),[-5,-3),[2,4)}' && bigintspan '[-4,3)';
+SELECT bigintspanset '{[-9,-7),[-5,-3),[2,4)}' * bigintspan '[-4,3)';
+SELECT bigintspan '[-4,3)' * bigintspanset '{[-9,-7),[-5,-3),[2,4)}';
+SELECT floatspanset '{[-7,-5],(-3,-1),[1,3]}' && floatspan '(-5,-2)';
+SELECT floatspanset '{[-7,-5],(-3,-1),[1,3]}' * floatspan '(-5,-2)';
+SELECT floatspan '(-5,-2)' * floatspanset '{[-7,-5],(-3,-1),[1,3]}';
+SELECT floatspanset '{[-7,-5],(-3,-1),[1,3]}' && floatspan '[-6,2]';
+SELECT floatspanset '{[-7,-5],(-3,-1),[1,3]}' * floatspan '[-6,2]';
+SELECT floatspan '[-6,2]' * floatspanset '{[-7,-5],(-3,-1),[1,3]}';
+SELECT datespanset '{[1999-12-20,1999-12-22),[1999-12-28,1999-12-30),[2001-01-02,2001-01-04)}' && datespan '[1999-12-29,2001-01-03)';
+SELECT datespanset '{[1999-12-20,1999-12-22),[1999-12-28,1999-12-30),[2001-01-02,2001-01-04)}' * datespan '[1999-12-29,2001-01-03)';
+SELECT datespan '[1999-12-29,2001-01-03)' * datespanset '{[1999-12-20,1999-12-22),[1999-12-28,1999-12-30),[2001-01-02,2001-01-04)}';
+SELECT tstzspanset '{[1999-12-30,1999-12-30],[2001-01-02,2001-01-03]}' && tstzspan '(1999-12-30,2001-01-02]';
+SELECT tstzspanset '{[1999-12-30,1999-12-30],[2001-01-02,2001-01-03]}' * tstzspan '(1999-12-30,2001-01-02]';
+SELECT tstzspan '(1999-12-30,2001-01-02]' * tstzspanset '{[1999-12-30,1999-12-30],[2001-01-02,2001-01-03]}';
 
+-------------------------------------------------------------------------------
