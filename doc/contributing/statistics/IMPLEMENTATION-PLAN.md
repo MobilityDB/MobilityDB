@@ -35,21 +35,21 @@ the bytes and the SQL access are the rulings of [the index](00-INDEX.md#the-ruli
 |---|---|---|
 | ST3 | The statistics of spans in MEOS: the structure (bound histogram, length histogram), its builder from an array of spans (the histograms `span_compute_stats_generic` builds), and its bytes. `Span_analyze` samples, calls the builder and writes the same slots of `pg_statistic`. Before the move, the lengths of the value spans of a `tbigint` are stored. The header of the bytes, which states the type of the values, is the one of every kind of statistics (ruling 3): ST6 and ST8 write and read it with the functions of this task | TAKEN: session "PR 4022 statistics plan", branch `meos/span-stats`; the defect is #4350 |
 | ST4 | The selectivity of the span operators in MEOS: the estimators of `span_sel_hist1` and the functions it calls (`span_sel_scalar`, `span_sel_overlaps`, `span_sel_contains`, `span_sel_contained`, the bound and length searches), over the statistics of ST3 and a constant span. `span_sel` reads the slots and calls them. Before the move, the estimate of `<@` counts the bin of the upper bound | TAKEN: session "PR 4022 statistics plan", branch `meos/span-sel`; the defect is #4362 |
-| ST5 | The join selectivity of the span operators in MEOS (`span_joinsel_scalar`, `span_joinsel_oper` and their callers). Before the move, the joins by `@>`, `<@`, `>>`, `&>`, `#>>` and `#&>` are estimated in the direction of the operator | TAKEN: session "PR 4022 statistics plan", branch `meos/span-joinsel`; the defect on `fix/span-join-estimates` |
+| ST5 | The join selectivity of the span operators in MEOS (`span_joinsel_scalar`, `span_joinsel_oper` and their callers). Before the move, the joins by `@>`, `<@`, `>>`, `&>`, `#>>` and `#&>` are estimated in the direction of the operator | TAKEN: session "PR 4022 statistics plan", branch `meos/span-joinsel`; the defect is #4370 |
 
 ## Part III: temporal values
 
 | Task | Content | Pull request or branch |
 |---|---|---|
 | ST6 | The statistics of temporal values in MEOS: the time dimension, and the value dimension of temporal numbers, as statistics of spans (ST3); `Temporal_analyze` calls the builders | TAKEN: session "PR 4022 statistics plan", branch `meos/temporal-stats` |
-| ST7 | The selectivity and join selectivity of the temporal and temporal number operators in MEOS (`temporal_oper_sel`, `temporal_oper_sel_family`, `sel_dim_product`, `tnumber_joinsel_components` and the default estimates) | queued, session "PR 4022 statistics plan" |
+| ST7 | The selectivity and join selectivity of the temporal and temporal number operators in MEOS (`tnumber_joinsel_components` and the default estimates). `temporal_oper_sel` and `temporal_oper_sel_family` read the SQL types of the operands and stay in the extension, and `sel_dim_product` moves with ST9 | TAKEN: session "PR 4022 statistics plan", branch `meos/temporal-sel` |
 
 ## Part IV: spatial values
 
 | Task | Content | Pull request or branch |
 |---|---|---|
-| ST8 | The multidimensional histogram in MEOS (`meos/src/geo/`): the boxes of `tspatial_analyze.c` (`nd_box_*`, `nd_stats_value_index`, `nd_box_array_distribution`), keeping the attribution of PostGIS's `gserialized_estimate.c`; `Tspatial_analyze`, `Spatialset_analyze` and the geometry sets call the builder | queued, session "PR 4022 statistics plan" |
-| ST9 | The selectivity and join selectivity of the spatial and spatiotemporal operators in MEOS (the ratios and positions of `tspatial_selfuncs.c`, `tspatial_joinsel_components`) | queued, session "PR 4022 statistics plan" |
+| ST8 | The multidimensional histogram in MEOS (`meos/src/geo/`): the boxes of `tspatial_analyze.c` (`nd_box_*`, `nd_stats_value_index`, `nd_box_array_distribution`), keeping the attribution of PostGIS's `gserialized_estimate.c`; `Tspatial_analyze`, `Spatialset_analyze` and the geometry sets call the builder. Before the move, ANALYZE stores the average width of the values | TAKEN: session "PR 4022 statistics plan", branch `meos/nd-stats`; the defect on `fix/spatial-average-width` |
+| ST9 | The selectivity and join selectivity of the spatial and spatiotemporal operators in MEOS (the ratios and positions of `tspatial_selfuncs.c`, `tspatial_joinsel_components`, `sel_dim_product`) | queued, session "PR 4022 statistics plan" |
 
 ## Part V: the hosts
 
