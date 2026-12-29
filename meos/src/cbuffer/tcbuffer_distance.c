@@ -1047,29 +1047,33 @@ tcbuffer_geo_ctx_make(const GSERIALIZED *gs, bool boundary)
    * its shared edges. For those kernels a geometry of several faces is read
    * as the union of its faces, whose edges are its boundary, and one whose
    * union the overlay does not answer is left to the traversed-area path.
+   * Areas meeting nowhere but at vertices they share are their own union
+   * (#relate_members_apart), and the members of a union share no point inside
+   * both, so either is one face (#dist_geom_one_face).
    * The within kernels read the distance to the geometry, which is zero inside
    * some face and otherwise the distance to the nearest edge, since an edge
    * inside the geometry is never nearer than the geometry itself; they read
    * every geometry the decomposition covers */
   if (boundary && g.face)
   {
-    dist_geom_free(&g);
     LWGEOM *lw = lwgeom_from_gserialized(gs);
-    LWGEOM *un = meos_areal_union(lw);
-    lwgeom_free(lw);
-    if (! un)
-      return NULL;
-    GSERIALIZED *ugs = geo_serialize(un);
-    lwgeom_free(un);
-    bool found = dist_geom_decompose(ugs, &g);
-    pfree(ugs);
-    if (! found)
-      return NULL;
-    if (g.face)
+    if (! geom_every_part_bounds_area(lw) || ! relate_members_apart(lw))
     {
       dist_geom_free(&g);
-      return NULL;
+      LWGEOM *un = meos_areal_union(lw);
+      lwgeom_free(lw);
+      if (! un)
+        return NULL;
+      GSERIALIZED *ugs = geo_serialize(un);
+      lwgeom_free(un);
+      bool found = dist_geom_decompose(ugs, &g);
+      pfree(ugs);
+      if (! found)
+        return NULL;
     }
+    else
+      lwgeom_free(lw);
+    dist_geom_one_face(&g);
   }
   TcbufferGeoCtx *ctx = palloc(sizeof(TcbufferGeoCtx));
   ctx->kind = TCBUF_CTX_GEO;

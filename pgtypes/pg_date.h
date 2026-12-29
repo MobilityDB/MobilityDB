@@ -43,7 +43,7 @@
 /* Functions for dates */
 
 extern DateADT add_date_int(DateADT date, int32 days);
-extern DateADT add_date_interval(DateADT date, Interval *interv);
+extern Timestamp add_date_interval(DateADT date, Interval *interv);
 extern int32 cmp_date_timestamp(DateADT date, Timestamp ts);
 extern int cmp_date_date(DateADT date1, DateADT date2);
 extern int32 cmp_date_timestamptz(DateADT date, TimestampTz tstz);
@@ -88,7 +88,7 @@ extern bool lt_timestamp_date(Timestamp ts, DateADT date);
 extern bool lt_timestamptz_date(TimestampTz tstz, DateADT date);
 extern int32 minus_date_date(DateADT date1, DateADT date2);
 extern DateADT minus_date_int(DateADT date, int32 days);
-extern DateADT minus_date_interval(DateADT date, Interval *span);
+extern Timestamp minus_date_interval(DateADT date, Interval *span);
 extern bool ne_date_date(DateADT date1, DateADT date2);
 extern bool ne_date_timestamp(DateADT date, Timestamp ts);
 extern bool ne_date_timestamptz(DateADT date, TimestampTz tstz);

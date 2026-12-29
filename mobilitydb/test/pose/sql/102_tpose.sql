@@ -870,3 +870,9 @@ SELECT asText(stops(tpose '[Pose(Point(1 1 1),1,0,0,0)@2001-01-01, Pose(Point(1 
 SELECT asText(stops(tpose '[GeodPose(Point(4.35 50.85),0)@2001-01-01, GeodPose(Point(4.3501 50.85),0)@2001-01-02, GeodPose(Point(4.40 50.85),0)@2001-01-03]', 10.0));
 /* Errors */
 SELECT stops(tpose 'Pose(Point(1 1),0)@2001-01-01');
+
+-------------------------------------------------------------------------------
+-- A discrete instant at the bound a sequence excludes and the next one includes
+SELECT asText(tpose(tgeompoint '{Point(1 1)@2001-01-01, Point(3 3)@2001-01-03, Point(5 5)@2001-01-05}', tfloat '{[1@2001-01-01, 1@2001-01-03), [2@2001-01-03, 2@2001-01-05), [3@2001-01-05]}'));
+
+-------------------------------------------------------------------------------
