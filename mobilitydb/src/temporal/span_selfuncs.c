@@ -490,15 +490,26 @@ span_sel_contained(SpanBound *const_lower, SpanBound *const_upper,
     false);
 
   /*
+   * If the upper bound is below the lower limit of the histogram, there are
+   * no matches.
+   */
+  if (upper_index < 0)
+    return 0.0;
+
+  /*
+   * If the upper bound is at or beyond the upper limit of the histogram,
+   * start the loop at the last bin, as though the upper bound were within that
+   * bin; span_position clamps its result to 1.0.
+   */
+  upper_index = Min(upper_index, hist_nvalues - 2);
+
+  /*
    * Calculate upper_bin_width, i.e., the fraction of the (upper_index,
-   * upper_index + 1) bin which is greater than constant upper bound
+   * upper_index + 1) bin which is less than constant upper bound
    * using linear interpolation of distance function.
    */
-  if (upper_index >= 0 && upper_index < hist_nvalues - 1)
-    upper_bin_width = span_position(const_upper, &hist_lower[upper_index],
-      &hist_lower[upper_index + 1]);
-  else
-    upper_bin_width = 0.0;
+  upper_bin_width = span_position(const_upper, &hist_lower[upper_index],
+    &hist_lower[upper_index + 1]);
 
   /*
    * In the loop, dist and prev_dist are the distance of the "current" bin's
@@ -513,7 +524,7 @@ span_sel_contained(SpanBound *const_lower, SpanBound *const_upper,
   bin_width = upper_bin_width;
 
   sum_frac = 0.0;
-  for (i = upper_index - 1; i >= 0; i--)
+  for (i = upper_index; i >= 0; i--)
   {
     double dist, hist_length_frac;
     bool final_bin = false;

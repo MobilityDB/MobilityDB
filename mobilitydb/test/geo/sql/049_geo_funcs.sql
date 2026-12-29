@@ -417,6 +417,14 @@ SELECT relate(geometry 'GeometryCollection(Polygon((-0.27 0.19,0.17 -0.15,-0.31 
 -- the first of which both operands hold
 SELECT relate(geometry 'GeometryCollection(CurvePolygon(CircularString(0.4 0,0.2 0.2,0 0,0.2 -0.2,0.4 0)),CurvePolygon(CircularString(0.4 0,0.5 -0.1,0.6 0,0.5 0.1,0.4 0)))',
   geometry 'CurvePolygon(CircularString(0.4 0,0.2 0.2,0 0,0.2 -0.2,0.4 0))');
+-- A union covers its members where the rightmost point of an arc lies at the end
+-- of it that another disc starts at, and at a crossing with a side of a triangle
+SELECT covers(geometry 'GeometryCollection(CurvePolygon(CircularString(0.2 0,0.4 -0.2,0.6 0,0.4 0.2,0.2 0)),CurvePolygon(CircularString(0.2 0,0 0.2,-0.2 0,0 -0.2,0.2 0)))',
+  geometry 'CurvePolygon(CircularString(0.2 0,0.4 -0.2,0.6 0,0.4 0.2,0.2 0))');
+SELECT covers(geometry 'GeometryCollection(Polygon((1.1 -0.5,1.1 -0.1,-2 -0.5,1.1 -0.5)),CurvePolygon(CircularString(0.8 -0.7,1.1 -0.4,0.8 -0.1,0.5 -0.4,0.8 -0.7)))',
+  geometry 'Polygon((1.1 -0.5,1.1 -0.1,-2 -0.5,1.1 -0.5))');
+SELECT covers(geometry 'GeometryCollection(Polygon((-1.6 -0.5,1.3 -0.2,1.3 -0.5,-1.6 -0.5)),CurvePolygon(CircularString(0.5 -0.8,1.1 0,0.8 0.1,0.5 0,0.5 -0.8)))',
+  geometry 'Polygon((-1.6 -0.5,1.3 -0.2,1.3 -0.5,-1.6 -0.5))');
 -- Two discs of one radius whose centres lie a radius apart overlap, their
 -- circles crossing at two points, at every size the doubles hold
 SELECT relate(geometry 'Curvepolygon(Circularstring(0 0,1e104 1e104,2e104 0,1e104 -1e104,0 0))',
@@ -1437,6 +1445,15 @@ SELECT covers(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
 SELECT contains(geometry 'Polygon((0 0,1 0,1 5,0 0))', geometry 'Point(0.1 0.5)'),
   contains(geometry 'Polygon((0 0,1 0,1 5,0 0))', geometry 'Multipoint(0.1 0.5)'),
   touches(geometry 'Polygon((0 0,1 0,1 5,0 0))', geometry 'Multipoint(0.1 0.5)');
+-- A point on the edge two polygons share is inside their union, and the end of a
+-- line along that edge is the one point of it on the boundary
+SELECT contains(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))', geometry 'Point(2 1)'), touches(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))', geometry 'Point(2 1)');
+SELECT contains(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))', geometry 'Multipoint(2 1,0 0)'), touches(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))', geometry 'Multipoint(2 1,0 0)');
+SELECT contains(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)),((6 0,7 0,8 0,6 0)))', geometry 'Multipoint(2 1,7 0)'), touches(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)),((6 0,7 0,8 0,6 0)))', geometry 'Multipoint(2 1,7 0)');
+SELECT relate(geometry 'MultiPolygon(((1 2,2 2,2 5,1 5,1 2)),((2 3,3 3,3 5,2 5,2 3)))', geometry 'Linestring(2 5,2 3)');
+-- A line on the part of an oblique edge that another polygon leaves on the
+-- boundary touches the two
+SELECT relate(geometry 'GeometryCollection(Polygon((0 0,6 2,0 6,0 0)),Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1)))', geometry 'Linestring(3 1,6 2)'), touches(geometry 'GeometryCollection(Polygon((0 0,6 2,0 6,0 0)),Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1)))', geometry 'Linestring(3 1,6 2)');
 -- The rectangle whose bottom is the top of an arc rising 1e-6 over its chord
 -- touches the arc at that one point, its interior apart from the curve
 -- polygon's

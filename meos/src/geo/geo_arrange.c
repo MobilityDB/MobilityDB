@@ -584,6 +584,8 @@ arr_node_new(Arr *a, double x, double y, bool vertex, int32_t cross)
   nd->xsign = 0;
   nd->origin = NULL;
   nd->bx = ival(x); nd->by = ival(y);
+  /* Set where the meeting that places the node is recorded */
+  nd->meet = (ArrMeet) {MEET_VERTEX, NULL, NULL, 0, x, y, NULL};
   return a->nnodes++;
 }
 
@@ -4714,13 +4716,20 @@ arr_edge_inner_point(const Arr *a, uint32_t j, int k, Ival *x, Ival *y)
     isfinite(y->hi);
 }
 
+/* Whether the meeting recorded at a node is that of a segment or an arc and an
+ * arc */
+static inline bool
+arr_node_met(const ArrNode *nd)
+{
+  return nd->meet.kind == MEET_SEGARC || nd->meet.kind == MEET_ARCARC;
+}
+
 /* Whether two edges touch at a node without crossing: there, unlike at a
  * crossing, a component may have its rightmost point */
 static inline bool
 arr_node_touch(const ArrNode *nd)
 {
-  return nd->tower && nd->meet.sigma == 0 &&
-    (nd->meet.kind == MEET_SEGARC || nd->meet.kind == MEET_ARCARC);
+  return nd->tower && nd->meet.sigma == 0 && arr_node_met(nd);
 }
 
 /* The side of a line through the circle @p circle a vertex or a node where two
@@ -4733,6 +4742,97 @@ arr_node_circle_side(const ArrNode *nd, const Edge *circle, bool alongx,
     return arr_vertex_circle_side(circle, nd->x, nd->y, alongx, sr);
   MeetPoint at = arr_meet_point(&nd->meet);
   return meet_point_circle_side(&at, circle, alongx, sr);
+}
+
+/* The meeting that states the point of a node exactly, false where none does:
+ * #arr_node_meet reads a crossing of an arc in its tower alone */
+static bool
+arr_node_exact(const Arr *a, uint32_t v, ArrMeet *m)
+{
+  const ArrNode *nd = &a->nodes[v];
+  if (nd->vertex || nd->tower || (nd->xp && ! arr_node_arc_crossing(nd)))
+    *m = arr_node_meet(a, v);
+  else if (arr_node_met(nd))
+    *m = nd->meet;
+  else
+    return false;
+  return true;
+}
+
+/* The side of the centre of the circle of input arc j node v lies on along y,
+ * or along x with @p alongx: 1 above or right of it, -1 below or left, 0 at it,
+ * 2 where it is not told (#arr_arc_centre_y_side) */
+static int
+arr_node_centre_side(const Arr *a, uint32_t j, uint32_t v, bool alongx)
+{
+  if (a->nodes[v].vertex && ! alongx)
+  {
+    int side = arr_arc_centre_y_side(&a->e[j], a->nodes[v].y);
+    return (side == 2) ? 2 : - side;
+  }
+  ArrMeet m;
+  if (! arr_node_exact(a, v, &m))
+    return 2;
+  EdgeExt ext;
+  Edge circle;
+  arr_input_circle(&a->e[j], &circle, &ext);
+  MeetPoint at = arr_meet_point(&m);
+  return meet_point_circle_side(&at, &circle, alongx, 0);
+}
+
+/* Whether piece @p p of an input arc holds the point R of its circle furthest
+ * along x, at @p x, told by the sides of the centre its two ends lie on: 1
+ * where it does, 0 where not, 2 where it is not told
+ * An arc turning counterclockwise runs toward +x below the centre and away
+ * from it above, and one turning clockwise the other way. So a piece with an
+ * end on either side holds R where it starts running toward +x, and one with
+ * both on one side where its end lies against the way it starts from there:
+ * it then goes around the rest of the circle. Where one end is not told, the
+ * other tells where it lies within the intervals of R and right of the first.
+ * At the height of the centre an end is R itself where it lies right of it,
+ * which its node stands for, and left of it lies between the two sides: a
+ * piece counts there with the side it runs into or comes from */
+static int
+arr_piece_sides_right(const Arr *a, const ArrPiece *p, Ival x)
+{
+  const ArrNode *na = &a->nodes[p->from], *nb = &a->nodes[p->to];
+  bool ccw = a->ccw[p->edge];
+  int sa = arr_node_centre_side(a, p->edge, p->from, false);
+  int sb = arr_node_centre_side(a, p->edge, p->to, false);
+  bool neara = na->bx.hi >= x.lo && na->bx.lo <= x.hi;
+  bool nearb = nb->bx.hi >= x.lo && nb->bx.lo <= x.hi;
+  if (sa == 0 || sb == 0)
+  {
+    int xa = sa ? 0 : arr_node_centre_side(a, p->edge, p->from, true);
+    int xb = sb ? 0 : arr_node_centre_side(a, p->edge, p->to, true);
+    if (xa == 1 || xb == 1)
+      return 0;
+    if (xa == -1)
+      sa = ccw ? -1 : 1;
+    if (xb == -1)
+      sb = ccw ? 1 : -1;
+  }
+  bool tella = (sa == 1 || sa == -1), tellb = (sb == 1 || sb == -1);
+  bool toward = (sa < 0) == ccw;
+  if (tella && tellb)
+  {
+    if (sa != sb)
+      return toward ? 1 : 0;
+    ArrMeet ma, mb;
+    int cmp = (nb->bx.lo > na->bx.hi) - (nb->bx.hi < na->bx.lo);
+    if (cmp == 0 && arr_node_exact(a, p->from, &ma) &&
+        arr_node_exact(a, p->to, &mb))
+    {
+      MeetPoint pa = arr_meet_point(&ma), pb = arr_meet_point(&mb);
+      cmp = meets_x_cmp(&pb, &pa);
+    }
+    return (cmp == 0 || cmp == 2) ? 2 : ((cmp > 0) != toward);
+  }
+  if (tella && neara && na->bx.lo > nb->bx.hi)
+    return toward ? 1 : 0;
+  if (tellb && nearb && nb->bx.lo > na->bx.hi)
+    return ((sb < 0) != ccw) ? 1 : 0;
+  return 2;
 }
 
 /* Weigh node v for the rightmost point of a component, member k of chain
@@ -4767,6 +4867,31 @@ arr_extreme_node(const Arr *a, uint32_t v, uint32_t pc, uint32_t k,
   return true;
 }
 
+/* Whether a node or an end of an input edge, a point at (x, y), may be the
+ * point of a circle furthest along x, by the intervals of the two */
+static inline bool
+arr_near(Ival x, Ival y, Ival rx, Ival ry)
+{
+  return x.hi >= rx.lo && x.lo <= rx.hi && y.hi >= ry.lo && y.lo <= ry.hi;
+}
+
+/* Whether the point R of the circle of an input arc furthest along x, at @p x,
+ * lies off a piece of the arc as it lies at the one end of the arc and the
+ * piece reaches neither: the arc from that end to R, where it holds R, stays
+ * within the intervals of R, which hold both, and so ends before the piece
+ * starts */
+static bool
+arr_piece_past_right(const Arr *a, const ArrPiece *p, Ival x)
+{
+  const Edge *e = &a->e[p->edge];
+  const ArrNode *na = &a->nodes[p->from], *nb = &a->nodes[p->to];
+  Ival y = a->ccy[p->edge];
+  bool start = arr_near(ival(e->ext->sx), ival(e->ext->sy), x, y);
+  bool end = arr_near(ival(e->ext->ex), ival(e->ext->ey), x, y);
+  return start != end && ! arr_near(na->bx, na->by, x, y) &&
+    ! arr_near(nb->bx, nb->by, x, y);
+}
+
 /* Weigh the arc of piece @p p, piece @p piece of the arrangement or a member
  * of that chain running its way where @p agree, for the rightmost point of
  * a component, as #arr_component_extreme weighs its arcs */
@@ -4786,55 +4911,14 @@ arr_extreme_arc(const Arr *a, const ArrPiece *p, uint32_t piece, bool agree,
    * the last place of that point, the order of the ends tells; only
    * among stretches, whose ends compete with the arcs, as a piece ending
    * at that point leaves it to the node there */
-  /* An arc ending at a vertex or a touch the point of its circle furthest
-   * along x, R, lies within the intervals of: an arc leaves its start A toward
-   * +x, and so passes R, exactly where A lies below the centre when it
-   * turns counterclockwise, above it when it turns clockwise, and
-   * reaches its end B from +x exactly where B lies above the centre
-   * counterclockwise, below it clockwise (#arr_arc_centre_y_side); at
-   * the height of the centre the vertex is R itself, which the vertex
-   * already stands for. As the round joins of a buffer start and end
-   * where straight sides tangent to them leave them */
+  /* Where an end of an arc lies within the intervals of the point of its circle
+   * furthest along x, as the round joins of a buffer start and end where
+   * straight sides tangent to them leave them, the ends tell */
   if (holds == 2 && ! a->e[p->edge].ext->centred)
-  {
-    const ArrNode *na = &a->nodes[p->from], *nb = &a->nodes[p->to];
-    bool neara = (na->vertex || arr_node_touch(na)) &&
-      na->bx.hi >= x.lo && na->bx.lo <= x.hi;
-    bool nearb = (nb->vertex || arr_node_touch(nb)) &&
-      nb->bx.hi >= x.lo && nb->bx.lo <= x.hi;
-    if (neara != nearb)
-    {
-      const ArrNode *nn = neara ? na : nb;
-      int side;
-      if (nn->vertex)
-        side = arr_arc_centre_y_side(&a->e[p->edge], nn->y);
-      else
-      {
-        EdgeExt ext;
-        Edge circle;
-        arr_input_circle(&a->e[p->edge], &circle, &ext);
-        side = arr_node_circle_side(nn, &circle, false, 0);
-        side = (side == 2) ? 2 : - side;
-      }
-      if (side != 2)
-      {
-        bool ccw = a->ccw[p->edge];
-        holds = (side == 0) ? 0 : (neara ?
-          (ccw ? side > 0 : side < 0) : (ccw ? side < 0 : side > 0));
-      }
-    }
-    /* An arc ending at R itself holds it at that end alone, which a piece
-     * ending at neither of the two vertices near R does not reach */
-    else if (! neara)
-    {
-      const Edge *e = &a->e[p->edge];
-      if ((e->x1 >= x.lo && e->x1 <= x.hi &&
-            arr_arc_centre_y_side(e, e->y1) == 0) ||
-          (e->x2 >= x.lo && e->x2 <= x.hi &&
-            arr_arc_centre_y_side(e, e->y2) == 0))
-        holds = 0;
-    }
-  }
+    holds = arr_piece_sides_right(a, p, x);
+  if (holds == 2 && ! a->e[p->edge].ext->centred &&
+      arr_piece_past_right(a, p, x))
+    holds = 0;
   if (holds == 2 && a->sup && a->e[p->edge].ext->centred)
   {
     int h = arr_piece_holds_right_exact(a, p);
