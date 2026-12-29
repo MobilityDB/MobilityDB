@@ -8831,13 +8831,16 @@ arr_merge_stretches(Arr *a, ArrPair *pairs, uint32_t npairs,
   const uint32_t *given = *apart;
   uint32_t n = a->n;
   uint32_t *parent = NULL;
-  /* The nodes in doubles, held where they are read again */
+  /* The nodes in doubles, held where they are read again, with one bound for
+   * them all */
   SumPoint *sums = NULL;
+  double bound = INFINITY;
   if (npairs > n)
   {
     sums = palloc(sizeof(SumPoint) * a->nnodes);
     for (uint32_t v = 0; v < a->nnodes; v++)
       arr_node_sum_point(&a->nodes[v], &sums[v]);
+    bound = sum_points_orient_bound(sums, a->nnodes);
   }
   for (uint32_t k = 0; k < npairs; k++)
   {
@@ -8871,15 +8874,20 @@ arr_merge_stretches(Arr *a, ArrPair *pairs, uint32_t npairs,
        * where those tell nothing of the line of p */
       const uint32_t v[4] = {a->start[i], a->end[i], a->start[j], a->end[j]};
       SumPoint own[4];
-      const SumPoint *e[4];
-      for (int m = 0; m < 4; m++)
+      const SumPoint *pa, *pb, *qa, *qb;
+      if (sums)
       {
-        if (! sums)
-          arr_node_sum_point(&a->nodes[v[m]], &own[m]);
-        e[m] = sums ? &sums[v[m]] : &own[m];
+        pa = &sums[v[0]]; pb = &sums[v[1]];
+        qa = &sums[v[2]]; qb = &sums[v[3]];
       }
-      int s1 = sum_point_orient_filter(e[0], e[1], e[2]);
-      int s2 = sum_point_orient_filter(e[0], e[1], e[3]);
+      else
+      {
+        for (int m = 0; m < 4; m++)
+          arr_node_sum_point(&a->nodes[v[m]], &own[m]);
+        pa = &own[0]; pb = &own[1]; qa = &own[2]; qb = &own[3];
+      }
+      int s1 = sum_point_orient_bounded(pa, pb, qa, bound);
+      int s2 = sum_point_orient_bounded(pa, pb, qb, bound);
       if (s1 == 0 && s2 == 0)
       {
         s1 = arr_orient_ival(&a->nodes[v[0]], &a->nodes[v[1]],
@@ -8890,8 +8898,9 @@ arr_merge_stretches(Arr *a, ArrPair *pairs, uint32_t npairs,
       bool side = arr_orient_one_side(s1, s2);
       if (! side)
       {
-        int r1 = sum_point_orient_filter(e[2], e[3], e[0]);
-        side = r1 != 0 && r1 == sum_point_orient_filter(e[2], e[3], e[1]);
+        int r1 = sum_point_orient_bounded(qa, qb, pa, bound);
+        side = r1 != 0 &&
+          r1 == sum_point_orient_bounded(qa, qb, pb, bound);
       }
       pairs[k].told = side ? ARR_TOLD_APART : ARR_TOLD_SIDES;
       if (side)

@@ -1279,6 +1279,52 @@ sum_point_orient_filter(const SumPoint *a, const SumPoint *b,
 }
 
 /**
+ * @brief Return one bound on the error of the cross product
+ * #sum_point_orient_filter reads, for any three of the points given
+ * @details The bound of that filter for differences as large as the extent `w`
+ * of the points, which no rounded difference of two of them exceeds, rounding
+ * being monotone, and for errors as large as the greatest one: with
+ * `e = 2u w + 2 max |e_i|` it is `4 w e + 2 e^2 + 2u 4 w^2`, widened in the
+ * same way. A coordinate or an error that is not finite makes it infinite
+ * @param[in] p,n The points
+ */
+static inline double
+sum_points_orient_bound(const SumPoint *p, uint32_t n)
+{
+  const double u2 = 0x1p-52;
+  double xmin = INFINITY, xmax = -INFINITY, ymin = INFINITY, ymax = -INFINITY;
+  double err = 0.0, finite = 0.0;
+  for (uint32_t i = 0; i < n; i++)
+  {
+    double ei = Max(fabs(p[i].ex), fabs(p[i].ey));
+    xmin = Min(xmin, p[i].x); xmax = Max(xmax, p[i].x);
+    ymin = Min(ymin, p[i].y); ymax = Max(ymax, p[i].y);
+    err = Max(err, ei);
+    finite += 0.0 * (p[i].x + p[i].y + p[i].ex + p[i].ey);
+  }
+  if (n == 0 || isnan(finite))
+    return INFINITY;
+  double w = Max(xmax - xmin, ymax - ymin);
+  double e = u2 * w + 2.0 * err;
+  return (4.0 * w * e + 2.0 * e * e + u2 * (4.0 * w * w)) *
+    (1.0 + SUM_FILTER_SLACK) + SUM_FILTER_TINY;
+}
+
+/**
+ * @brief Return what #sum_point_orient_filter answers of three points, read
+ * first against the bound #sum_points_orient_bound gives for all of theirs
+ */
+static inline int
+sum_point_orient_bounded(const SumPoint *a, const SumPoint *b,
+  const SumPoint *c, double bound)
+{
+  double o = (b->x - a->x) * (c->y - a->y) - (b->y - a->y) * (c->x - a->x);
+  if (fabs(o) > bound)
+    return (o > 0.0) ? 1 : -1;
+  return sum_point_orient_filter(a, b, c);
+}
+
+/**
  * @brief Return the rounded sum of the squares of values each held as `d + e`,
  * its rounded value and the error of that rounding, and set the terms that
  * make it exact but for their own summing, with their magnitude
