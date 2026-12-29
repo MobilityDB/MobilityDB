@@ -4666,6 +4666,20 @@ int main(void)
   assert(sl1 && sl2 && sl3 && ! FLAGS_GET_Z(sl1->gflags) &&
     ! FLAGS_GET_Z(sl2->gflags) && ! FLAGS_GET_Z(sl3->gflags));
   meos_free(sl1); meos_free(sl2); meos_free(sl3);
+  /* The shortest line of geographies is a geography, whose length is the
+   * distance between them */
+  GSERIALIZED *glp1 = geog_in("Point(1 1)", -1);
+  GSERIALIZED *glp2 = geog_in("Point(1 0)", -1);
+  Temporal *gltp = tgeogpoint_in("[Point(1 1)@2001-01-01, Point(1 1)@2001-01-02]");
+  GSERIALIZED *glline1 = geog_shortestline(glp1, glp2, true);
+  GSERIALIZED *glline2 = shortestline_tgeo_geo(gltp, glp2, true);
+  assert(glline1 && glline2 && FLAGS_GET_GEODETIC(glline1->gflags) &&
+    FLAGS_GET_GEODETIC(glline2->gflags));
+  double gldist = geog_distance(glp1, glp2, true);
+  assert(fabs(geog_length(glline1, true) - gldist) < 1e-6 &&
+    fabs(geog_length(glline2, true) - gldist) < 1e-6);
+  meos_free(glp1); meos_free(glp2); meos_free(gltp);
+  meos_free(glline1); meos_free(glline2);
   /* The boxes, whose Z a box of no Z does not read */
   assert(nad_stbox_stbox(b2, b3, true) == 0.0);
   assert(nad_stbox_stbox(b3, b2, true) == 0.0);
