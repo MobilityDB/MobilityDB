@@ -1618,6 +1618,7 @@ tstzspanset_shift_scale_intl(const SpanSet *ss, const Interval *shift,
   assert(ss); assert(ss->spansettype == T_TSTZSPANSET);
   assert(shift || duration);
   assert(! duration || positive_duration(duration));
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
   /* Copy the input span set to the output span set */
   SpanSet *result = spanset_copy(ss);
 
@@ -1648,6 +1649,8 @@ tstzspanset_shift(const SpanSet *ss, const Interval *shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPANSET(ss, NULL); VALIDATE_NOT_NULL(shift, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   return tstzspanset_shift_scale_intl(ss, shift, NULL);
 }
 
@@ -1683,6 +1686,8 @@ tstzspanset_shift_scale(const SpanSet *ss, const Interval *shift,
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPANSET(ss, NULL); VALIDATE_NOT_NULL(shift, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_positive_duration(duration))
     return NULL;
   return tstzspanset_shift_scale_intl(ss, shift, duration);
