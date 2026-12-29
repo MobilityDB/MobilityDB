@@ -1633,10 +1633,12 @@ tfunc_tlinearseq_base_discfn(const TSequence *seq, Datum value,
       }
       else /* ! lower_eq => upper_eq */
       {
-        /* Close the current sequence at the start */
+        /* Close the current sequence at the start instant, which alone and
+         * excluded leaves no instant to write */
         instants[ninsts++] = tinstant_make(startresult, restype, start->t);
-        result[nseqs++] = lifting_tsequence_make(instants, ninsts, lower_inc,
-          true, STEP, NORMALIZE);
+        if (ninsts > 1 || lower_inc)
+          result[nseqs++] = lifting_tsequence_make(instants, ninsts,
+            lower_inc, true, STEP, NORMALIZE);
         for (int j = 0; j < ninsts; j++)
           pfree(instants[j]);
         ninsts = 0;
@@ -2523,10 +2525,12 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
       }
       else /* ! lower_eq => upper_eq */
       {
-        /* Close the current sequence at the start instant */
+        /* Close the current sequence at the start instant, which alone and
+         * excluded leaves no instant to write */
         instants[ninsts++] = tinstant_make(startresult, restype, start1->t);
-        result[nseqs++] = lifting_tsequence_make(instants, ninsts, lower_inc,
-          true, interp, NORMALIZE);
+        if (ninsts > 1 || lower_inc)
+          result[nseqs++] = lifting_tsequence_make(instants, ninsts,
+            lower_inc, true, interp, NORMALIZE);
         for (int k = 0; k < ninsts; k++)
           pfree(instants[k]);
         ninsts = 0;
