@@ -389,3 +389,16 @@ SELECT eContains(geometry 'SRID=4326;Polygon((0 0,5 0,5 5,0 5,0 0))', tposechain
  t
 (1 row)
 
+-- The box of a chain whose outer frame is geographic is geodetic
+SELECT stbox(tposechain 'PoseChain(GeodPose(Point(8 47),0.5))@2001-01-01');
+                                                stbox                                                 
+------------------------------------------------------------------------------------------------------
+ SRID=4326;GEODSTBOX XT(((8,47),(8,47)),[Mon Jan 01 00:00:00 2001 PST, Mon Jan 01 00:00:00 2001 PST])
+(1 row)
+
+SELECT stbox(tposechain '[PoseChain(GeodPose(Point(8 47),0.5))@2001-01-01, PoseChain(GeodPose(Point(9 48),0.5))@2001-01-02]');
+                                                stbox                                                 
+------------------------------------------------------------------------------------------------------
+ SRID=4326;GEODSTBOX XT(((8,47),(9,48)),[Mon Jan 01 00:00:00 2001 PST, Tue Jan 02 00:00:00 2001 PST])
+(1 row)
+
