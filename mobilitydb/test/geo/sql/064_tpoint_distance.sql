@@ -974,3 +974,27 @@ SELECT maxValue(tgeompoint '[Point(1.5 1.5)@2001-01-01, Point(1.6 1.6)@2001-01-0
 SELECT maxValue(tgeompoint '[Point(1 0)@2001-01-01, Point(1.5 0)@2001-01-02]' <-> geometry 'GeometryCollection(CurvePolygon(CircularString(2 0,0 2,-2 0,0 -2,2 0)),CurvePolygon(CircularString(3 0,1 2,-1 0,1 -2,3 0)))');
 
 -------------------------------------------------------------------------------
+-- The nearest approach at the bound a sequence excludes and the next one includes
+SELECT tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-03), [Point(10 0)@2001-01-03, Point(10 0)@2001-01-05]}' |=| tgeompoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-03], [Point(100 0)@2001-01-04, Point(100 0)@2001-01-05]}';
+SELECT tgeompoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-03], [Point(100 0)@2001-01-04, Point(100 0)@2001-01-05]}' |=| tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-03), [Point(10 0)@2001-01-03, Point(10 0)@2001-01-05]}';
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-03), [Point(10 0)@2001-01-03, Point(10 0)@2001-01-05]}', tgeompoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-03], [Point(100 0)@2001-01-04, Point(100 0)@2001-01-05]}'));
+SELECT ST_AsText(shortestLine(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-03), [Point(10 0)@2001-01-03, Point(10 0)@2001-01-05]}', tgeompoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-03], [Point(100 0)@2001-01-04, Point(100 0)@2001-01-05]}'));
+
+-- The nearest approach at the only instant two sequences share
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02], [Point(5 0)@2001-01-03, Point(9 0)@2001-01-04]}', tgeompoint '{[Point(7 0)@2001-01-01, Point(7 0)@2001-01-02], [Point(9 0)@2001-01-04, Point(9 0)@2001-01-05]}'));
+
+-------------------------------------------------------------------------------
+-- The nearest approach at a timestamp where two sequences meet: the value is the
+-- one of the nearest sequence, also when that one excludes the timestamp
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(5 0)@2001-01-03), [Point(20 0)@2001-01-03, Point(20 0)@2001-01-05]}', geometry 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', geometry 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+SELECT ST_AsText(shortestLine(tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+SELECT tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}' |=| tgeompoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}';
+SELECT asText(nearestApproachInstant(tgeompoint 'Interp=Step;{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint 'Interp=Step;{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+SELECT ST_AsText(shortestLine(tgeompoint 'Interp=Step;{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint 'Interp=Step;{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+SELECT asText(nearestApproachInstant(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', geography 'Point(6 0)'));
+SELECT ST_AsText(shortestLine(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', geography 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeogpoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+
+-------------------------------------------------------------------------------

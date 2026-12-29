@@ -1380,3 +1380,32 @@ SELECT tcbuffer '[Cbuffer(Point(-1.3878675541523647e-163 3.273390607896142e+150)
 (1 row)
 
 -------------------------------------------------------------------------------
+-- The nearest approach at the bound a sequence excludes and the next one includes
+SELECT tcbuffer '{[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(0 0),1)@2001-01-03), [Cbuffer(Point(10 0),1)@2001-01-03, Cbuffer(Point(10 0),1)@2001-01-05]}' |=| tcbuffer '{[Cbuffer(Point(10 0),1)@2001-01-01, Cbuffer(Point(10 0),1)@2001-01-03], [Cbuffer(Point(100 0),1)@2001-01-04, Cbuffer(Point(100 0),1)@2001-01-05]}';
+ ?column? 
+----------
+        0
+(1 row)
+
+-------------------------------------------------------------------------------
+-- The nearest approach at a timestamp where two sequences meet: the value is the
+-- one of the nearest sequence, also when that one excludes the timestamp
+SELECT asText(nearestApproachInstant(tcbuffer '{[Cbuffer(Point(20 0),0.5)@2001-01-01, Cbuffer(Point(20 0),0.5)@2001-01-03], (Cbuffer(Point(5 0),0.5)@2001-01-03, Cbuffer(Point(0 0),0.5)@2001-01-05]}', geometry 'Point(6 0)'));
+                        astext                        
+------------------------------------------------------
+ Cbuffer(POINT(5 0),0.5)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tcbuffer '{[Cbuffer(Point(20 0),0.5)@2001-01-01, Cbuffer(Point(20 0),0.5)@2001-01-03], (Cbuffer(Point(5 0),0.5)@2001-01-03, Cbuffer(Point(0 0),0.5)@2001-01-05]}', tcbuffer '{[Cbuffer(Point(50 0),0.5)@2001-01-01, Cbuffer(Point(50 0),0.5)@2001-01-02, Cbuffer(Point(50 0),0.5)@2001-01-03), [Cbuffer(Point(6 0),0.5)@2001-01-03, Cbuffer(Point(6 0),0.5)@2001-01-05]}'));
+                        astext                        
+------------------------------------------------------
+ Cbuffer(POINT(5 0),0.5)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT ST_AsText(shortestLine(tcbuffer '{[Cbuffer(Point(20 0),0.5)@2001-01-01, Cbuffer(Point(20 0),0.5)@2001-01-03], (Cbuffer(Point(5 0),0.5)@2001-01-03, Cbuffer(Point(0 0),0.5)@2001-01-05]}', tcbuffer '{[Cbuffer(Point(50 0),0.5)@2001-01-01, Cbuffer(Point(50 0),0.5)@2001-01-02, Cbuffer(Point(50 0),0.5)@2001-01-03), [Cbuffer(Point(6 0),0.5)@2001-01-03, Cbuffer(Point(6 0),0.5)@2001-01-05]}'));
+        st_astext        
+-------------------------
+ LINESTRING(5.5 0,5.5 0)
+(1 row)
+
+-------------------------------------------------------------------------------

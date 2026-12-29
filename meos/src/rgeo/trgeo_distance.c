@@ -2701,7 +2701,7 @@ nai_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (dims > 0)
   {
     TInstant *result = (t->temptype == T_TRGEOMETRY) ? nai_trgeometry_geo(t, g) :
-      nai_value_of(temp, nai_tgeo_geo(t, g, false));
+      nai_value_of(temp, t, nai_tgeo_geo(t, g, false));
     trgeometry_operand_free(temp, t);
     trgeometry_operand_free(gs, g);
     return result;
@@ -2718,9 +2718,8 @@ nai_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   Temporal *dist = tdistance_trgeometry_geo_intl(temp, gs, -1.0);
   if (dist != NULL)
   {
-    const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound */
-    result = nai_value_at(temp, min->t);
+    result = nai_value_at(temp, dist, temporal_min_inst_p(dist));
     pfree(dist);
   }
   return result;
@@ -2746,7 +2745,7 @@ nai_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   if (dims > 0)
   {
     TInstant *result = (t1->temptype == T_TRGEOMETRY) ? nai_trgeometry_tpoint(t1, t2) :
-      nai_value_of(temp1, nai_tgeo_tgeo(t1, t2, false));
+      nai_value_of(temp1, t1, nai_tgeo_tgeo(t1, t2, false));
     trgeometry_operand_free(temp1, t1);
     trgeometry_operand_free(temp2, t2);
     return result;
@@ -2761,10 +2760,8 @@ nai_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   Temporal *dist = tdistance_trgeometry_tpoint_intl(temp1, temp2, -1.0);
   if (dist != NULL)
   {
-    /* The instant is read in place, dist being freed only after it */
-    const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound */
-    result = nai_value_at(temp1, min->t);
+    result = nai_value_at(temp1, dist, temporal_min_inst_p(dist));
     pfree(dist);
   }
   return result;
@@ -2790,7 +2787,7 @@ nai_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
   if (dims > 0)
   {
     TInstant *result = (t1->temptype == T_TRGEOMETRY) ? nai_trgeometry_trgeometry(t1, t2) :
-      nai_value_of(temp1, nai_tgeo_tgeo(t1, t2, false));
+      nai_value_of(temp1, t1, nai_tgeo_tgeo(t1, t2, false));
     trgeometry_operand_free(temp1, t1);
     trgeometry_operand_free(temp2, t2);
     return result;
@@ -2805,10 +2802,8 @@ nai_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
   Temporal *dist = tdistance_trgeometry_trgeometry_intl(temp1, temp2, -1.0);
   if (dist != NULL)
   {
-    /* The instant is read in place, dist being freed only after it */
-    const TInstant *min = temporal_min_inst_p(dist);
     /* The closest point may be at an exclusive bound. */
-    result = nai_value_at(temp1, min->t);
+    result = nai_value_at(temp1, dist, temporal_min_inst_p(dist));
     pfree(dist);
   }
   return result;
@@ -3045,6 +3040,24 @@ nad_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
+ * @brief Return the geometry of a temporal rigid geometry on a side of a
+ * timestamp
+ */
+static bool
+trgeometry_value_at_side(const Temporal *temp, TimestampTz t, TimeSide side,
+  Datum *result)
+{
+  Datum pose;
+  if (! temporal_value_at_side(temp, t, side, &pose))
+    return false;
+  GSERIALIZED *gs = pose_apply_geo(DatumGetPoseP(pose),
+    trgeometry_geom_p(temp));
+  pfree(DatumGetPointer(pose));
+  *result = PointerGetDatum(gs);
+  return gs != NULL;
+}
+
+/**
  * @ingroup meos_rgeo_dist
  * @brief Return the line connecting the nearest approach point between a
  * temporal rigid geometry and a geometry
@@ -3080,9 +3093,10 @@ shortestline_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (dist == NULL)
     return NULL;
   const TInstant *inst = temporal_min_inst_p(dist);
-  /* Timestamp t may be at an exclusive bound */
+  /* The timestamp may be at an exclusive bound */
+  TimeSide side = temporal_inst_side(dist, inst);
   Datum value;
-  trgeometry_value_at_timestamptz_intl(temp, inst->t, false, &value);
+  trgeometry_value_at_side(temp, inst->t, side, &value);
   GSERIALIZED *result = (FLAGS_GET_Z(gs->gflags) ? geom_shortestline3d :
     geom_shortestline2d)(DatumGetGserializedP(value), gs);
   pfree(DatumGetPointer(value)); pfree(dist);
@@ -3124,10 +3138,11 @@ shortestline_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2)
   if (dist == NULL)
     return NULL;
   const TInstant *inst = temporal_min_inst_p(dist);
-  /* Timestamp t may be at an exclusive bound */
+  /* The timestamp may be at an exclusive bound */
+  TimeSide side = temporal_inst_side(dist, inst);
   Datum value1, value2;
-  trgeometry_value_at_timestamptz_intl(temp1, inst->t, false, &value1);
-  temporal_value_at_timestamptz(temp2, inst->t, false, &value2);
+  trgeometry_value_at_side(temp1, inst->t, side, &value1);
+  temporal_value_at_side(temp2, inst->t, side, &value2);
   GSERIALIZED *result = (MEOS_FLAGS_GET_Z(temp1->flags) ?
     geom_shortestline3d : geom_shortestline2d)(DatumGetGserializedP(value1),
     DatumGetGserializedP(value2));
@@ -3170,10 +3185,11 @@ shortestline_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
   if (dist == NULL)
     return NULL;
   const TInstant *inst = temporal_min_inst_p(dist);
-  /* Timestamp t may be at an exclusive bound */
+  /* The timestamp may be at an exclusive bound */
+  TimeSide side = temporal_inst_side(dist, inst);
   Datum value1, value2;
-  trgeometry_value_at_timestamptz_intl(temp1, inst->t, false, &value1);
-  trgeometry_value_at_timestamptz_intl(temp2, inst->t, false, &value2);
+  trgeometry_value_at_side(temp1, inst->t, side, &value1);
+  trgeometry_value_at_side(temp2, inst->t, side, &value2);
   GSERIALIZED *result = (MEOS_FLAGS_GET_Z(temp1->flags) ?
     geom_shortestline3d : geom_shortestline2d)(DatumGetGserializedP(value1),
     DatumGetGserializedP(value2));

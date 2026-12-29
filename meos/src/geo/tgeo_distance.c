@@ -3011,6 +3011,24 @@ nad_tcontseq_tcontseq_sync(const TSequence *seq1, const TSequence *seq2,
   const Span *inter, LiftedFunctionInfo *lfinfo, tpfunc_temp turnpt,
   seglb_func seglb, double curmin, TimestampTz *tmin)
 {
+  /* If the two sequences intersect at an instant, there is no segment to walk */
+  if (inter->lower == inter->upper)
+  {
+    TimestampTz t = DatumGetTimestampTz(inter->lower);
+    MeosType basetype = temptype_basetype(seq1->temptype);
+    Datum value1, value2;
+    tsequence_value_at_timestamptz(seq1, t, true, &value1);
+    tsequence_value_at_timestamptz(seq2, t, true, &value2);
+    double d = DatumGetFloat8(tfunc_base_base(value1, value2, lfinfo));
+    DATUM_FREE(value1, basetype); DATUM_FREE(value2, basetype);
+    if (d < curmin)
+    {
+      curmin = d;
+      *tmin = t;
+    }
+    return curmin;
+  }
+
   if (lfinfo->tpfn_many || lfinfo->tpfn_value)
     return nad_tcontseq_tcontseq_sync_walk(seq1, seq2, inter, lfinfo, turnpt,
       seglb, curmin, tmin, true, lfinfo->tpfn_value);
@@ -3064,6 +3082,13 @@ nad_tcont_tcont_sync(const Temporal *temp1, const Temporal *temp2,
     int cmp = timestamptz_cmp_internal(
       DatumGetTimestampTz(seq1->period.upper),
       DatumGetTimestampTz(seq2->period.upper));
+    if (cmp == 0)
+    {
+      if (! seq1->period.upper_inc && seq2->period.upper_inc)
+        cmp = -1;
+      else if (seq1->period.upper_inc && ! seq2->period.upper_inc)
+        cmp = 1;
+    }
     if (cmp == 0)
     {
       i++; j++;
@@ -3334,7 +3359,10 @@ nai_tpointseq_linear_geo(const TSequence *seq, const LWGEOM *geo,
   if (t == DT_NOEND)
     return NULL;
   /* The closest point may be at an exclusive bound */
-  return nai_value_at((const Temporal *) seq, t);
+  Datum value;
+  if (! tsequence_value_at_timestamptz(seq, t, false, &value))
+    return NULL;
+  return tinstant_make_free(value, seq->temptype, t);
 }
 
 /**
@@ -3347,23 +3375,29 @@ nai_tpointseqset_linear_geo(const TSequenceSet *ss, const LWGEOM *geo,
 {
   TimestampTz t = 0; /* make compiler quiet */
   double mindist = DBL_MAX;
+  const TSequence *minseq = NULL;
   for (int i = 0; i < ss->count; i++)
   {
     TimestampTz t1;
-    double dist = nai_tpointseq_linear_geo_iter(TSEQUENCESET_SEQ_N(ss, i), geo,
-      earth, mindist, &t1);
+    const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
+    double dist = nai_tpointseq_linear_geo_iter(seq, geo, earth, mindist, &t1);
     if (dist < 0.0)
       return NULL;
     if (dist < mindist)
     {
       mindist = dist;
       t = t1;
+      minseq = seq;
     }
     if (mindist == 0.0)
       break;
   }
-  /* The closest point may be at an exclusive bound */
-  return nai_value_at((const Temporal *) ss, t);
+  /* The closest point may be at an exclusive bound, where the next sequence
+   * may start from another point */
+  Datum value;
+  if (! minseq || ! tsequence_value_at_timestamptz(minseq, t, false, &value))
+    return NULL;
+  return tinstant_make_free(value, ss->temptype, t);
 }
 
 /*****************************************************************************
@@ -3954,19 +3988,131 @@ nai_tpoint_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
 /*****************************************************************************/
 
 /**
- * @brief Return the instant of a temporal geo at a time, the time of a nearest
- * approach, which may be an exclusive bound of the value; the instant of a
- * temporal rigid geometry carries its reference geometry
- * @param[in] temp Temporal geo or temporal rigid geometry
+ * @brief Return the value of a temporal value on a side of a timestamp
+ * @details Two sequences of a sequence set may meet at a timestamp, the first
+ * one ending there and the second one starting there. The value the first one
+ * reaches is on the side before the timestamp and the one the second one
+ * starts from is on the side after it, while the value at the timestamp is the
+ * one of the sequence whose bound is inclusive, if any
+ * @param[in] temp Temporal value
  * @param[in] t Timestamp
- * @return NULL where the value is not defined at the time
+ * @param[in] side Side of the timestamp
+ * @param[out] result Value, which the caller frees
+ * @return False when the temporal value is not defined on the side
+ */
+bool
+temporal_value_at_side(const Temporal *temp, TimestampTz t, TimeSide side,
+  Datum *result)
+{
+  assert(temp); assert(result);
+  if (side == SIDE_AT)
+    return temporal_value_at_timestamptz(temp, t, true, result);
+  if (temp->subtype == TINSTANT || MEOS_FLAGS_DISCRETE_INTERP(temp->flags))
+    return false;
+
+  int count = (temp->subtype == TSEQUENCE) ? 1 : ((TSequenceSet *) temp)->count;
+  for (int i = 0; i < count; i++)
+  {
+    const TSequence *seq = (temp->subtype == TSEQUENCE) ? (TSequence *) temp :
+      TSEQUENCESET_SEQ_N((TSequenceSet *) temp, i);
+    TimestampTz lower = DatumGetTimestampTz(seq->period.lower);
+    TimestampTz upper = DatumGetTimestampTz(seq->period.upper);
+    if (side == SIDE_AFTER && lower <= t && t < upper)
+      return tsequence_value_at_timestamptz(seq, t, false, result);
+    if (side == SIDE_BEFORE && lower < t && t <= upper)
+    {
+      if (MEOS_FLAGS_LINEAR_INTERP(seq->flags))
+        return tsequence_value_at_timestamptz(seq, t, false, result);
+      /* A step value holds the one of the last instant before the timestamp */
+      int n = seq->count - 1;
+      while (TSEQUENCE_INST_N(seq, n)->t >= t)
+        n--;
+      *result = tinstant_value(TSEQUENCE_INST_N(seq, n));
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * @brief Return the side of its timestamp on which an instant found in a
+ * temporal value is read
+ * @param[in] temp Temporal value
+ * @param[in] inst Instant whose value the temporal value takes, or reaches at
+ * an exclusive bound, at the timestamp of the instant
+ */
+TimeSide
+temporal_inst_side(const Temporal *temp, const TInstant *inst)
+{
+  assert(temp); assert(inst); assert(temp->temptype == inst->temptype);
+  MeosType basetype = temptype_basetype(temp->temptype);
+  for (TimeSide side = SIDE_AT; side < SIDE_AFTER; side++)
+  {
+    Datum value;
+    if (! temporal_value_at_side(temp, inst->t, side, &value))
+      continue;
+    bool same = datum_eq(value, tinstant_value_p(inst), basetype);
+    DATUM_FREE(value, basetype);
+    if (same)
+      return side;
+  }
+  return SIDE_AFTER;
+}
+
+/**
+ * @brief Return the values of two temporal values at the timestamp of their
+ * nearest approach, read on the side of the timestamp where they are nearest
+ * @param[in] temp1,temp2 Temporal values
+ * @param[in] t Timestamp
+ * @param[in] lfinfo Information about the distance function
+ * @param[out] value1,value2 Values, which the caller frees
+ * @return False when the two values share no side of the timestamp
+ */
+bool
+nai_values(const Temporal *temp1, const Temporal *temp2, TimestampTz t,
+  LiftedFunctionInfo *lfinfo, Datum *value1, Datum *value2)
+{
+  MeosType basetype1 = temptype_basetype(temp1->temptype);
+  MeosType basetype2 = temptype_basetype(temp2->temptype);
+  bool found = false;
+  double mindist = DBL_MAX;
+  for (TimeSide side = SIDE_AT; side <= SIDE_AFTER; side++)
+  {
+    Datum v1, v2;
+    if (! temporal_value_at_side(temp1, t, side, &v1))
+      continue;
+    if (! temporal_value_at_side(temp2, t, side, &v2))
+    {
+      DATUM_FREE(v1, basetype1);
+      continue;
+    }
+    double dist = DatumGetFloat8(tfunc_base_base(v1, v2, lfinfo));
+    if (found && dist >= mindist)
+    {
+      DATUM_FREE(v1, basetype1); DATUM_FREE(v2, basetype2);
+      continue;
+    }
+    if (found)
+    {
+      DATUM_FREE(*value1, basetype1); DATUM_FREE(*value2, basetype2);
+    }
+    *value1 = v1; *value2 = v2;
+    mindist = dist;
+    found = true;
+  }
+  return found;
+}
+
+/**
+ * @brief Return the instant of a temporal geo with a value it takes; the
+ * instant of a temporal rigid geometry carries its reference geometry
+ * @param[in] temp Temporal geo or temporal rigid geometry
+ * @param[in] value Value, which the function frees
+ * @param[in] t Timestamp
  */
 TInstant *
-nai_value_at(const Temporal *temp, TimestampTz t)
+nai_inst_make(const Temporal *temp, Datum value, TimestampTz t)
 {
-  Datum value;
-  if (! temporal_value_at_timestamptz(temp, t, false, &value))
-    return NULL;
 #if RGEO
   if (temp->temptype == T_TRGEOMETRY)
   {
@@ -3980,20 +4126,85 @@ nai_value_at(const Temporal *temp, TimestampTz t)
 }
 
 /**
- * @brief Return the instant of a temporal geo at the time of an instant found
- * in the dimensions both operands have, keeping the Z of the temporal geo, as
- * #nai_tgeo_geo reads a value at the time it finds (#nai_value_at)
+ * @brief Return the instant of a temporal geo at the timestamp of its nearest
+ * approach to a geometry, read on the side of the timestamp where it is nearest
+ * @param[in] temp Temporal geo
+ * @param[in] gs Geometry
+ * @param[in] t Timestamp
+ * @param[in] func Distance between a value and the geometry
+ * @return NULL where the value is not defined on any side of the timestamp
+ */
+TInstant *
+nai_value_geo(const Temporal *temp, const GSERIALIZED *gs, TimestampTz t,
+  datum_func2 func)
+{
+  MeosType basetype = temptype_basetype(temp->temptype);
+  bool found = false;
+  double mindist = DBL_MAX;
+  Datum result = (Datum) 0;
+  for (TimeSide side = SIDE_AT; side <= SIDE_AFTER; side++)
+  {
+    Datum value;
+    if (! temporal_value_at_side(temp, t, side, &value))
+      continue;
+    /* The distance tells apart the values of two sequences that meet */
+    if (found && datum_eq(value, result, basetype))
+    {
+      DATUM_FREE(value, basetype);
+      continue;
+    }
+    if (found && mindist == DBL_MAX)
+      mindist = DatumGetFloat8(func(result, PointerGetDatum(gs)));
+    double dist = found ?
+      DatumGetFloat8(func(value, PointerGetDatum(gs))) : DBL_MAX;
+    if (found && dist >= mindist)
+    {
+      DATUM_FREE(value, basetype);
+      continue;
+    }
+    if (found)
+      DATUM_FREE(result, basetype);
+    result = value;
+    mindist = dist;
+    found = true;
+  }
+  return found ? nai_inst_make(temp, result, t) : NULL;
+}
+
+/**
+ * @brief Return the instant of a temporal geo where another temporal value of
+ * the same time, as its position or its distance, takes the value of an instant
  * @param[in] temp Temporal geo or temporal rigid geometry
+ * @param[in] other Temporal value the instant is found in
+ * @param[in] inst Instant found
+ * @return NULL where the value is not defined on the side of the instant
+ */
+TInstant *
+nai_value_at(const Temporal *temp, const Temporal *other, const TInstant *inst)
+{
+  Datum value;
+  if (! temporal_value_at_side(temp, inst->t, temporal_inst_side(other, inst),
+      &value))
+    return NULL;
+  return nai_inst_make(temp, value, inst->t);
+}
+
+/**
+ * @brief Return the instant of a temporal geo where another temporal value of
+ * the same time takes the value of an instant, as #nai_value_at does, freeing
+ * the instant
+ * @param[in] temp Temporal geo or temporal rigid geometry
+ * @param[in] other Temporal value the instant is found in
  * @param[in] inst Instant found, which the function frees, or NULL
  */
 TInstant *
-nai_value_of(const Temporal *temp, TInstant *inst)
+nai_value_of(const Temporal *temp, const Temporal *other, TInstant *inst)
 {
   if (! inst)
     return NULL;
-  TimestampTz t = inst->t;
+  TInstant *result = nai_value_at(temp, other, inst);
   pfree(inst);
-  return nai_value_at(temp, t);
+  return result;
 }
 
 /**
@@ -4027,7 +4238,7 @@ nai_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
   {
     TInstant *result = nai_tgeo_geo(temp1, gs1, spheroid);
     if (result && temp1 != temp)
-      result = nai_value_of(temp, result);
+      result = nai_value_of(temp, temp1, result);
     pfree(flat);
     return result;
   }
@@ -4038,7 +4249,7 @@ nai_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
   {
     TimestampTz t;
     if (nai_tpoint_geo_analytic(temp, gs, &t))
-      return nai_value_at(temp, t);
+      return nai_value_geo(temp, gs, t, &datum_geom_distance2d);
   }
 
   /* A temporal geography locates the closest points of each segment on the
@@ -4111,7 +4322,7 @@ nai_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
   {
     TInstant *result = nai_tgeo_tgeo(t1, t2, spheroid);
     if (result && t1 != temp1)
-      result = nai_value_of(temp1, result);
+      result = nai_value_of(temp1, t1, result);
     pfree(flat);
     return result;
   }
@@ -4130,10 +4341,14 @@ nai_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
     if (nad_tcont_tcont_sync(temp1, temp2, &lfinfo,
       &tpointsegm_distance_turnpt, lb, &t) != DBL_MAX)
     {
-      /* The closest point may be at an exclusive bound */
-      return nai_value_at(temp1, t);
+      /* The closest points may be at an exclusive bound */
+      Datum value1, value2;
+      if (! nai_values(temp1, temp2, t, &lfinfo, &value1, &value2))
+        return NULL;
+      pfree(DatumGetPointer(value2));
+      return nai_inst_make(temp1, value1, t);
     }
-    /* Infinity sentinel (empty or degenerate overlap): defer below */
+    /* Infinity sentinel (empty overlap): defer below */
   }
 
   /* Compute the temporal distance, it may be NULL if the points do not
@@ -4142,11 +4357,10 @@ nai_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
   if (dist == NULL)
     return NULL;
 
-  const TInstant *min = temporal_min_inst_p(dist);
-  TimestampTz t = min->t;
-  pfree(dist);
   /* The closest point may be at an exclusive bound */
-  return nai_value_at(temp1, t);
+  TInstant *result = nai_value_at(temp1, dist, temporal_min_inst_p(dist));
+  pfree(dist);
+  return result;
 }
 
 /*****************************************************************************
@@ -4780,7 +4994,7 @@ nad_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
 
   /* Fast path: linear temporal points via the time-synchronous running
    * minimum, avoiding the temporal distance materialization. A finite
-   * result is exact; the infinity sentinel (empty or degenerate overlap)
+   * result is exact; the infinity sentinel (empty overlap)
    * defers to the temporal distance path */
   if (tpoint_type(temp1->temptype) &&
       nad_tcont_tcont_sync_applies(temp1, temp2))
@@ -4983,34 +5197,35 @@ shortestline_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
 
   /* Fast path: linear temporal points via the time-synchronous running
    * minimum, avoiding the temporal distance materialization. A finite
-   * result is exact; the infinity sentinel (empty or degenerate overlap)
+   * result is exact; the infinity sentinel (empty overlap)
    * defers to the temporal distance path */
-  TimestampTz tmin;
-  bool fast = false;
+  Datum value1, value2;
+  bool found = false;
   if (tpoint_type(temp1->temptype) &&
       nad_tcont_tcont_sync_applies(temp1, temp2))
   {
+    TimestampTz t;
     seglb_func lb = MEOS_FLAGS_GET_GEODETIC(temp1->flags) ? NULL :
       &tpointseg_distance_lb;
     LiftedFunctionInfo lfinfo;
     memset(&lfinfo, 0, sizeof(LiftedFunctionInfo));
     pt_distance_lfinfo(temp1->flags, spheroid, &lfinfo);
-    fast = nad_tcont_tcont_sync(temp1, temp2, &lfinfo,
-      &tpointsegm_distance_turnpt, lb, &tmin) != DBL_MAX;
+    /* The closest points may be at an exclusive bound */
+    found = nad_tcont_tcont_sync(temp1, temp2, &lfinfo,
+      &tpointsegm_distance_turnpt, lb, &t) != DBL_MAX &&
+      nai_values(temp1, temp2, t, &lfinfo, &value1, &value2);
   }
-
-  Temporal *dist = NULL;
-  if (! fast)
+  if (! found)
   {
-    dist = tdistance_tgeo_tgeo(temp1, temp2, spheroid);
+    Temporal *dist = tdistance_tgeo_tgeo(temp1, temp2, spheroid);
     if (dist == NULL)
       return NULL;
-    tmin = temporal_min_inst_p(dist)->t;
+    const TInstant *min = temporal_min_inst_p(dist);
+    TimeSide side = temporal_inst_side(dist, min);
+    temporal_value_at_side(temp1, min->t, side, &value1);
+    temporal_value_at_side(temp2, min->t, side, &value2);
+    pfree(dist);
   }
-  /* Timestamp t may be at an exclusive bound */
-  Datum value1, value2;
-  temporal_value_at_timestamptz(temp1, tmin, false, &value1);
-  temporal_value_at_timestamptz(temp2, tmin, false, &value2);
   const GSERIALIZED *gs1 = DatumGetGserializedP(value1);
   const GSERIALIZED *gs2 = DatumGetGserializedP(value2);
   GSERIALIZED *result;
@@ -5033,8 +5248,6 @@ shortestline_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2,
     result = MEOS_FLAGS_GET_Z(temp1->flags) ?
       geom_shortestline3d(gs1, gs2) : geom_shortestline2d(gs1, gs2);
   pfree(DatumGetPointer(value1)); pfree(DatumGetPointer(value2));
-  if (dist)
-    pfree(dist);
   return result;
 }
 
