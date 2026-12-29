@@ -16077,9 +16077,13 @@ wide_poly_sign_at_root(DyadicCtx *ctx, const WidePoly *p,
 /* A fraction strictly between two fractions a < b, dyadic where one is at
  * hand, as #wide_root_between halves on dyadic points, so that halving an
  * interval keeps its ends small: the half of their sum where both are
- * dyadic, else the double nearest their midpoint where it lies strictly
- * between them, else their midpoint, whose denominator is the product of
- * theirs */
+ * dyadic, else a double beside their midpoint where it lies strictly between
+ * them, else the sum of the doubles beside what those before leave of their
+ * midpoint, as many as place it strictly between them. The midpoint itself,
+ * whose denominator is twice the product of theirs, is taken only where what
+ * is left is less than the least normal double, below which a double does not
+ * tell it to its last places, since halving on such points sums the digits of
+ * the two ends at each step */
 static WideFrac
 wide_frac_mid(DyadicCtx *ctx, const WideFrac *a, const WideFrac *b)
 {
@@ -16104,7 +16108,17 @@ wide_frac_mid(DyadicCtx *ctx, const WideFrac *a, const WideFrac *b)
     dyadic_wide_mul(ar, b->p, a->q));
   const DyadicWide *q = dyadic_wide_mul(ar, a->q, b->q);
   r.q = dyadic_wide_add(ar, q, q);
-  return r;
+  WideFrac x = {dyadic_wide_zero(ar), one}, rest = r;
+  for (;;)
+  {
+    m = wide_frac_approx(&rest);
+    if (fabs(m) < DBL_MIN || ! isfinite(m))
+      return r;
+    x.p = dyadic_wide_add_double(ar, x.p, m, 1);
+    if (wide_frac_cmp(ar, a, &x) < 0 && wide_frac_cmp(ar, &x, b) < 0)
+      return x;
+    rest.p = dyadic_wide_sub(ar, r.p, dyadic_wide_mul(ar, x.p, r.q));
+  }
 }
 
 /* Halve the interval of a root on the count of its Sturm chain */

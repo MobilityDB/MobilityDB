@@ -2099,4 +2099,13 @@ SELECT tTouches(tcbuffer 'Interp=Step;[Cbuffer(Point(-1 1),1)@2001-01-01, Cbuffe
  {[t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
+-- The instants at which the disc touches the circle and the edges are ordered by
+-- halving the intervals of their roots past the digits of a double
+SELECT tTouches(geometry 'GeometryCollection(CurvePolygon(CircularString(2 5.5,5 5.5,2 5.5)),Polygon((4 4,8 4,8 6,4 6,4 4)))',
+  tcbuffer '[Cbuffer(Point(5.5 9.5),0.5)@2001-01-01, Cbuffer(Point(8.5 1.5),0.5)@2001-01-05, Cbuffer(Point(-0.5 7.5),0.5)@2001-01-09)');
+                                                                                                                                                                        ttouches                                                                                                                                                                        
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 12:00:00 2001 PST], (f@Tue Jan 02 12:00:00 2001 PST, t@Thu Jan 04 00:00:00 2001 PST], (f@Thu Jan 04 00:00:00 2001 PST, t@Sat Jan 06 08:00:00 2001 PST], (f@Sat Jan 06 08:00:00 2001 PST, t@Mon Jan 08 01:40:09.92401 2001 PST], (f@Mon Jan 08 01:40:09.92401 2001 PST, f@Tue Jan 09 00:00:00 2001 PST)}
+(1 row)
+
 -------------------------------------------------------------------------------
