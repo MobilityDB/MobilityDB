@@ -1331,19 +1331,11 @@ tbox_shift_scale_value(const TBox *bbox, Datum shift, Datum width,
     return NULL;
 
   /* Shift and/or scale the span of the box */
-  Datum lower = bbox->span.lower;
-  Datum upper = bbox->span.upper;
-  if (! span_bounds_shift_scale_value(shift, width, bbox->span.basetype,
-        hasshift, haswidth, &lower, &upper))
-    return NULL;
   TBox *result = tbox_copy(bbox);
-  result->span.lower = lower;
-  result->span.upper = upper;
-  /* An infinite bound of a float span can give a bound with no value, see
-   * #ensure_finite_result */
-  if (bbox->span.basetype == T_FLOAT8 &&
-      (! ensure_finite_result(DatumGetFloat8(lower)) ||
-       ! ensure_finite_result(DatumGetFloat8(upper))))
+  ShiftScale state;
+  if (! numspan_shift_scale_iter(&result->span, shift, width, hasshift,
+        haswidth, &state) ||
+      ! ensure_finite_span_bounds(&result->span))
   {
     pfree(result);
     return NULL;

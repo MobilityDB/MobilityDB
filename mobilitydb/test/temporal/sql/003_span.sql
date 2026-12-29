@@ -195,6 +195,8 @@ SELECT shift(tstzspan '(2001-01-01,2001-01-02)', '5 min');
 
 SELECT scale(intspan '[1,2)', 4);
 SELECT scale(datespan '[2001-01-01,2001-01-02)', 4);
+SELECT scale(intspan '[1,3)', 4);
+SELECT scale(datespan '[2001-01-01,2001-01-03)', 4);
 
 SELECT scale(tstzspan '[2001-01-01,2001-01-01]', '1 hour');
 SELECT scale(tstzspan '[2001-01-01,2001-01-02]', '1 hour');
@@ -204,6 +206,8 @@ SELECT scale(tstzspan '(2001-01-01,2001-01-02)', '1 hour');
 
 SELECT shiftScale(intspan '[1,2)', 4, 4);
 SELECT shiftScale(datespan '[2001-01-01,2001-01-02)', 4, 4);
+SELECT shiftScale(intspan '[1,3)', 4, 4);
+SELECT shiftScale(datespan '[2001-01-01,2001-01-03)', 4, 4);
 
 SELECT shiftScale(tstzspan '[2001-01-01,2001-01-01]', '5 min', '1 hour');
 SELECT shiftScale(tstzspan '[2001-01-01,2001-01-02]', '5 min', '1 hour');

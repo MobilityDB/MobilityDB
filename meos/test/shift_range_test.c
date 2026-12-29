@@ -263,7 +263,7 @@ main(void)
   ANSWERED(intspan_scale(ineg, INT_MAX), span_out(r, 0, &size),
     "[-10, 2147483638)");
   ANSWERED(intset_scale(iewide, 10), set_out(r, 0, &size),
-    "{-2000000000, -1999999995, -1999999989}");
+    "{-2000000000, -1999999995, -1999999990}");
   ANSWERED(dateset_shift(defar, -3000000), set_out(r, 0, &size),
     "{21165-04-13, 21165-04-17, 21165-04-22}");
   ANSWERED(datespanset_shift(dsfar, -3000000), spanset_out(r, 0, &size),
