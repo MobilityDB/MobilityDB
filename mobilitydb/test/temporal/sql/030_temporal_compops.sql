@@ -1925,6 +1925,12 @@ SELECT tfloat '[2@2001-01-01, 1@2001-01-02]' #<= tfloat '[1.0000001@2001-01-01, 
 SELECT tfloat '[0@2001-01-01 00:00:00, 1@2001-01-01 00:00:00.001]' #<= 0.0005;
 -- Two segments crossing between microseconds take one value at the crossing
 SELECT tfloat '[0@2019-09-01, 6@2019-09-02]' #= tfloat '[1@2019-09-01, 0@2019-09-02]';
+-- A value met only at a start the sequence excludes is met at no instant
+SELECT tfloat '{[2@2001-01-01, 2@2001-01-03], (0@2001-01-03, 1@2001-01-05]}' #= 0;
+SELECT tfloat '(0@2001-01-01, 1@2001-01-02]' #<> 0;
+SELECT tfloat '(0@2001-01-01, 1@2001-01-02]' #<= 0;
+SELECT tfloat '(0@2001-01-01, 1@2001-01-02]' #= tfloat '(0@2001-01-01, 2@2001-01-02]';
+SELECT tfloat '(0@2001-01-01, 1@2001-01-02]' #< tfloat '[0@2001-01-01, 2@2001-01-02]';
 
 -------------------------------------------------------------------------------
 
