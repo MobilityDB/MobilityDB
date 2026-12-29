@@ -20174,8 +20174,7 @@ meet_point_exact(ArcsegArena *arena, const MeetPoint *m, double ox,
  * @param[in] ccw Whether an arc turns counterclockwise
  * @param[in] a,b The meetings
  * @return -1 where @p a comes first along the edge, 1 where @p b does, 0
- * where they are one point, 2 where a product of the coordinates would leave
- * the range of doubles, scaled as they are by a power of two
+ * where they are one point, 2 where the order is not told
  */
 /* Multiply a coordinate by the two factors f of a power of two of
  * #point_distance_scale; false where the product is not exact, which its
@@ -20268,8 +20267,10 @@ meets_order_exact(const Edge *e, bool ccw, const MeetPoint *a,
       edge_extent(m[i]->q, box);
   }
   double extent = Max(box[1] - box[0], box[3] - box[2]);
-  if (! (extent > 0.0) || ! isfinite(extent))
-    return 2;
+  /* An extent past the largest double, whose ends are finite, is scaled as
+   * the largest double is, and one that no double tells from 0, the box of a
+   * circle far smaller than its centre, as 1 is */
+  extent = (extent > 0.0) ? Min(extent, DBL_MAX) : 1.0;
   int k;
   double f1, f2, g1, g2;
   point_distance_scale(extent, &k, &f1, &f2, &g1, &g2);
@@ -20295,17 +20296,18 @@ meets_order_exact(const Edge *e, bool ccw, const MeetPoint *a,
       sm[i].q = &sq[i];
     }
   }
-  /* A coordinate the scaling does not keep, a subnormal one, is not read */
-  if (! exact)
-    return 2;
   /* In expansions, and once more in #DyadicWide where those cannot tell a
-   * sign or leave their exact range, as #edges_turn_cmp_exact asks */
+   * sign or leave their exact range, as #edges_turn_cmp_exact asks. Where the
+   * scaling does not keep a coordinate, one far smaller than the extent, the
+   * edges are read as they are, in #DyadicWide alone, exact for any finite
+   * coordinates */
   int result = 2;
-  for (int wide = 0; wide < 2 && result == 2; wide++)
+  for (int wide = exact ? 0 : 1; wide < 2 && result == 2; wide++)
   {
     ArcsegArena arena;
     arcseg_arena_init(&arena, wide == 1);
-    result = meets_order_ctx(&arena, &se, ccw, &sm[0], &sm[1]);
+    result = exact ? meets_order_ctx(&arena, &se, ccw, &sm[0], &sm[1]) :
+      meets_order_ctx(&arena, e, ccw, a, b);
     arcseg_arena_free(&arena);
   }
   return result;

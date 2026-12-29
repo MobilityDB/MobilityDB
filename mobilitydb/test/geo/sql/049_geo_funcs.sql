@@ -1759,6 +1759,14 @@ SELECT asGeoJSON(geometry 'CircularString(0 0,1 1,2 0)');
 -------------------------------------------------------------------------------
 
 -------------------------------------------------------------------------------
+-- Two triangles that cross within a few rounding steps, a coordinate of one far
+-- smaller than the others, near 7.5 and near 1e91
+SELECT relate(a, b), intersects(a, b), touches(a, b) FROM (VALUES
+  (geometry 'Polygon((7.5 -1e-323,-1.3883009636878785 6.603464148780036,7.500000000000007 -5.865054352209877e-15,7.5 -1e-323))',
+    geometry 'Polygon((7.5 0,-1.38830096368787 6.603464148780025,7.4 -8.3,7.5 0))'),
+  (geometry 'Polygon((0 7.33332951480415e+90,1.0283260384164515e+90 -1.5019315779563995e+90,1.0560870077236868e+91 1.1141756863572175e+91,0 7.33332951480415e+90))',
+    geometry 'Polygon((1.0560870077236871e+91 1.114175686357217e+91,2.4317444126388785e+90 8.210257443902465e+90,1.0064294952495521e-233 7.333329514804152e+90,1.0560870077236871e+91 1.114175686357217e+91))')
+) AS t(a, b);
 -- A point is located on the serialized form of a (multi)polygon, as the
 -- interval tree of PostGIS locates it: inside, on the boundary of a ring, in a
 -- hole, in a polygon lying in the hole of another, on a repeated vertex, and an
