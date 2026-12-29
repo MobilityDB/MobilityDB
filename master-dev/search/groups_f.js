@@ -16,5 +16,6 @@ var searchData=
   ['spatiotemporal_20relationship_20functions_13',['Spatiotemporal relationship functions',['../group__mobilitydb__cbuffer__rel__temp.html',1,'(Global Namespace)'],['../group__mobilitydb__geo__rel__temp.html',1,'(Global Namespace)'],['../group__mobilitydb__npoint__rel__temp.html',1,'(Global Namespace)'],['../group__mobilitydb__pose__rel__temp.html',1,'(Global Namespace)'],['../group__mobilitydb__rgeo__rel__temp.html',1,'(Global Namespace)']]],
   ['split_20functions_14',['Split functions',['../group__meos__geo__bbox__split.html',1,'(Global Namespace)'],['../group__meos__pointcloud__bbox__split.html',1,'(Global Namespace)'],['../group__meos__rgeo__bbox__split.html',1,'(Global Namespace)'],['../group__meos__setspan__bbox__split.html',1,'(Global Namespace)'],['../group__meos__temporal__bbox__split.html',1,'(Global Namespace)']]],
   ['splitting_20functions_15',['Splitting functions',['../group__mobilitydb__temporal__bbox__split.html',1,'']]],
-  ['srid_20functions_16',['SRID functions',['../group__mobilitydb__npoint__base__srid.html',1,'']]]
+  ['srid_20functions_16',['SRID functions',['../group__mobilitydb__npoint__base__srid.html',1,'']]],
+  ['statistics_20functions_17',['Statistics functions',['../group__meos__setspan__stats.html',1,'']]]
 ];

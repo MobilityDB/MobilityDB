@@ -110,9 +110,6 @@ $(function() {
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Data Structures</h2></td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structmeos__wkb__parse__state.html">meos_wkb_parse_state</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Structure used for passing the parse state between the parsing functions.  <a href="structmeos__wkb__parse__state.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structwkb__parse__state.html">wkb_parse_state</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Structure used in PostGIS for passing the parse state between the parsing functions.  <a href="structwkb__parse__state.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -357,6 +354,9 @@ Functions</h2></td></tr>
 <tr class="memitem:a42b129a5e5de65ba5d8979e5abee463a"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_2src_2temporal_2type__in_8c_a42b129a5e5de65ba5d8979e5abee463a.html#a42b129a5e5de65ba5d8979e5abee463a">wkb_parse_state_check</a> (<a class="el" href="structmeos__wkb__parse__state.html">meos_wkb_parse_state</a> *<a class="el" href="trgeo__distance_8txt_adf47cd2cc5caf41bf8da9bc59ccd4d68.html#adf47cd2cc5caf41bf8da9bc59ccd4d68">s</a>, size_t next)</td></tr>
 <tr class="memdesc:a42b129a5e5de65ba5d8979e5abee463a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return true if the next bytes to read lie inside the WKB array, raise an error and return false otherwise.  <a href="meos_2src_2temporal_2type__in_8c_a42b129a5e5de65ba5d8979e5abee463a.html#a42b129a5e5de65ba5d8979e5abee463a">More...</a><br /></td></tr>
 <tr class="separator:a42b129a5e5de65ba5d8979e5abee463a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af3bf9221b4bfe38432eeff99deea2d87"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_2src_2temporal_2type__in_8c_af3bf9221b4bfe38432eeff99deea2d87.html#af3bf9221b4bfe38432eeff99deea2d87">wkb_parse_state_start</a> (<a class="el" href="structmeos__wkb__parse__state.html">meos_wkb_parse_state</a> *<a class="el" href="trgeo__distance_8txt_adf47cd2cc5caf41bf8da9bc59ccd4d68.html#adf47cd2cc5caf41bf8da9bc59ccd4d68">s</a>, const uint8_t *wkb, size_t size)</td></tr>
+<tr class="memdesc:af3bf9221b4bfe38432eeff99deea2d87"><td class="mdescLeft">&#160;</td><td class="mdescRight">Start reading a WKB array: initialize the parse state and read the endian flag.  <a href="meos_2src_2temporal_2type__in_8c_af3bf9221b4bfe38432eeff99deea2d87.html#af3bf9221b4bfe38432eeff99deea2d87">More...</a><br /></td></tr>
+<tr class="separator:af3bf9221b4bfe38432eeff99deea2d87"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p >Input of temporal types in WKT, MF-JSON, WKB, EWKB, and HexWKB representation. </p>

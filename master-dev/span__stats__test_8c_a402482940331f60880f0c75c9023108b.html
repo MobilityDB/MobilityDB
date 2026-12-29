@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: span_compute_stats_generic</title>
+<title>MobilityDB: make_span</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="dir_b060bd5020a833a37671e1e10417da21.html">mobilitydb</a></li><li class="navelem"><a class="el" href="dir_c9f6390d5d8264054b7997353d94a8b4.html">src</a></li><li class="navelem"><a class="el" href="dir_0efae76be7137e75d3e4b51facc25044.html">temporal</a></li><li class="navelem"><a class="el" href="span__analyze_8c.html">span_analyze.c</a></li>  </ul>
+<li class="navelem"><a class="el" href="dir_0fff62ca9c7e6b49d869dbbeba2dc9ed.html">meos</a></li><li class="navelem"><a class="el" href="dir_b0e6555625305bf6f77beb749e7698be.html">test</a></li><li class="navelem"><a class="el" href="span__stats__test_8c.html">span_stats_test.c</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,60 +79,48 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtab"><a class="navtab" href="span__analyze_8c_af3e61b1b3f0f541b52d42dce9722aa60.html#af3e61b1b3f0f541b52d42dce9722aa60">Span_analyze</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="span__analyze_8c_adf216c28ae8dce12029d60abb848bd58.html#adf216c28ae8dce12029d60abb848bd58">span_compute_stats</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="span__analyze_8c_a1984271bd974833315c31ae37fa4977e.html#a1984271bd974833315c31ae37fa4977e">span_compute_stats_generic</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats__test_8c_a8efe4612d6d98d6e4db8c9825a125827.html#a8efe4612d6d98d6e4db8c9825a125827">cases</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats__test_8c_a53c26df6b2638029798d4b958e0ef487.html#a53c26df6b2638029798d4b958e0ef487">check</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats__test_8c_a75398ebb1f2b3200fc837b0744e59dc3.html#a75398ebb1f2b3200fc837b0744e59dc3">check_error</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats__test_8c_a433c7fadd13f3a906e01c9d9f5c8fb09.html#a433c7fadd13f3a906e01c9d9f5c8fb09">errors</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats__test_8c_a5c7ba59d434acf5dafb8ec5fd28e9a1e.html#a5c7ba59d434acf5dafb8ec5fd28e9a1e">failures</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats__test_8c_a94c32844a5b3618c7bb5e60914340447.html#a94c32844a5b3618c7bb5e60914340447">host_handler</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats__test_8c_ae461ee07e546737f7c0a3a7ed1337c6c.html#ae461ee07e546737f7c0a3a7ed1337c6c">int_cmp</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats__test_8c_a840291bc02cba5474a4cb46a9b9566fe.html#a840291bc02cba5474a4cb46a9b9566fe">main</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="span__stats__test_8c_a402482940331f60880f0c75c9023108b.html#a402482940331f60880f0c75c9023108b">make_span</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats__test_8c_ad9923a900d5bbd1337c8ceaf023e69bc.html#ad9923a900d5bbd1337c8ceaf023e69bc">reverse</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats__test_8c_a0e20ba00a13218eebb9acd4932ee8c35.html#a0e20ba00a13218eebb9acd4932ee8c35">stats_same</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats__test_8c_aea6fa856df0b1899c813b5d0e7a976b6.html#aea6fa856df0b1899c813b5d0e7a976b6">type_names</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a1984271bd974833315c31ae37fa4977e" name="a1984271bd974833315c31ae37fa4977e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a1984271bd974833315c31ae37fa4977e">&#9670;&#160;</a></span>span_compute_stats_generic()</h2>
+<a id="a402482940331f60880f0c75c9023108b" name="a402482940331f60880f0c75c9023108b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a402482940331f60880f0c75c9023108b">&#9670;&#160;</a></span>make_span()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">void span_compute_stats_generic </td>
+          <td class="memname">static <a class="el" href="structSpan.html">Span</a> * make_span </td>
           <td>(</td>
-          <td class="paramtype">VacAttrStats *&#160;</td>
-          <td class="paramname"><em>stats</em>, </td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>k</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>non_null_cnt</em>, </td>
+          <td class="paramname"><em>lower</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>slot_idx</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="structSpanBound.html">SpanBound</a> *&#160;</td>
-          <td class="paramname"><em>lowers</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="structSpanBound.html">SpanBound</a> *&#160;</td>
-          <td class="paramname"><em>uppers</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">float8 *&#160;</td>
-          <td class="paramname"><em>lengths</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>valuedim</em>&#160;</td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>length</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -140,20 +128,12 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
-
-<p>Compute statistics for span type columns and for the time dimension of temporal types whose subtype is not instant. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">stats</td><td>Structure storing statistics information </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">non_null_cnt</td><td>Number of rows that are not null </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">slot_idx</td><td>Index of the slot where the statistics will be stored </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">lowers,uppers</td><td>Arrays of span bounds </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">lengths</td><td>Arrays of span lengths </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">valuedim</td><td>True for computing the histogram of the value dimension, false for the time dimension </td></tr>
-  </table>
-  </dd>
-</dl>
 
 </div>
 </div>
