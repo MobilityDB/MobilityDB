@@ -160,7 +160,7 @@ $(function() {
 <p >ANALYZE then gathers the requisite number of sample rows and then calls this function.</p>
 <p >We could also pass stats-&gt;extra_data in from <code>gserialized_analyze_nd</code> (things like the column type or other stuff from the system catalogs) but so far we don't use that capability.</p>
 <p >Our job is to build some statistics on the sample data for use by operator estimators.</p>
-<p >We will populate an n-d histogram using the provided sample rows. The selectivity estimators (sel and j_oinsel) can then use the histogram </p>
+<p >We will populate an n-d histogram using the provided sample rows. The selectivity estimators (sel and j_oinsel) can then use the histogram. The calling function states the fraction of nulls, the average width and the number of distinct values. </p>
 
 </div>
 </div>
