@@ -293,10 +293,10 @@ h3_geodetic_missing(const char *seg_wkt, const char *dense_wkt,
     {
       if (holds((const uint64 *) truth, ntruth, (uint64) cover[i]))
         continue;
-      bool near = false;
-      for (int j = 0; j < ntruth && ! near; j++)
-        near = cells_adjacent(cover[i], truth[j]);
-      if (! near)
+      bool adjacent = false;
+      for (int j = 0; j < ntruth && ! adjacent; j++)
+        adjacent = cells_adjacent(cover[i], truth[j]);
+      if (! adjacent)
         (*offpath)++;
     }
     meos_free(cover); meos_free(truth);
@@ -366,16 +366,16 @@ tquadbin_check(double lon0, double lat0, double lon1, double lat1,
       continue;
     int n;
     int *t = quadbin_cell_to_tile(cells[i], &n);
-    bool near = false;
-    for (int j = 0; j < ntruth && ! near; j++)
+    bool adjacent = false;
+    for (int j = 0; j < ntruth && ! adjacent; j++)
     {
       int *tt = quadbin_cell_to_tile(truth[j], &n);
-      near = (t[0] + 1 >= tt[0] && tt[0] + 1 >= t[0] &&
+      adjacent = (t[0] + 1 >= tt[0] && tt[0] + 1 >= t[0] &&
         t[1] + 1 >= tt[1] && tt[1] + 1 >= t[1]);
       meos_free(tt);
     }
     meos_free(t);
-    if (! near)
+    if (! adjacent)
       (*offpath)++;
   }
   free(truth); meos_free(cells); meos_free(cover); meos_free(seg);
@@ -457,11 +457,11 @@ ts2cell_check(double lon0, double lat0, double lon1, double lat1,
       continue;
     int nnb = 0;
     S2CellId *nb = s2cell_edge_neighbors(cells[i], &nnb);
-    bool near = false;
-    for (int j = 0; j < nnb && ! near; j++)
-      near = holds(truth, ntruth, nb[j]);
+    bool adjacent = false;
+    for (int j = 0; j < nnb && ! adjacent; j++)
+      adjacent = holds(truth, ntruth, nb[j]);
     meos_free(nb);
-    if (! near)
+    if (! adjacent)
       (*offpath)++;
   }
   free(truth); meos_free(cells); meos_free(cover); meos_free(seg);
