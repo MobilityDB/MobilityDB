@@ -96,6 +96,18 @@ SELECT asText(tcbuffer '[Cbuffer(Point(1 1), 0.123456789)@2001-01-01, Cbuffer(Po
 SELECT asText(tcbuffer '{[Cbuffer(Point(1 1), 0.123456789)@2001-01-01, Cbuffer(Point(1 1), 0.523456789)@2001-01-02, Cbuffer(Point(1 1), 0.123456789)@2001-01-03],[Cbuffer(Point(2 2), 0.723456789)@2001-01-04, Cbuffer(Point(2 2), 0.723456789)@2001-01-05]}', 6);
 SELECT asText(tcbuffer 'Interp=Step;[Cbuffer(Point(1 1), 0.123456789)@2001-01-01, Cbuffer(Point(1 1), 0.523456789)@2001-01-02, Cbuffer(Point(1 1), 0.123456789)@2001-01-03]', 6);
 SELECT asText(tcbuffer 'Interp=Step;{[Cbuffer(Point(1 1), 0.123456789)@2001-01-01, Cbuffer(Point(1 1), 0.523456789)@2001-01-02, Cbuffer(Point(1 1), 0.123456789)@2001-01-03],[Cbuffer(Point(2 2), 0.723456789)@2001-01-04, Cbuffer(Point(2 2), 0.723456789)@2001-01-05]}', 6);
+SELECT asText(tcbuffer(tgeompoint '[POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-02)',
+  tfloat '[1@2001-01-01, 2@2001-01-02)'));
+SELECT asText(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT asText(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+SELECT asText(tcbuffer(tgeompoint '{[POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03], [POINT(4 4)@2001-01-04, POINT(6 6)@2001-01-05]}',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+SELECT asText(tcbuffer(tgeompoint 'Interp=Step;[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT asText(atTime(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'), timestamptz '2001-01-02'));
 SELECT asText(tcbufferFromBinary(asBinary(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01')));
 SELECT asText(tcbufferFromBinary(asBinary(tcbuffer '{Cbuffer(Point(1 1), 0.3)@2001-01-01, Cbuffer(Point(1 1), 0.5)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03}')));
 SELECT asText(tcbufferFromBinary(asBinary(tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03]')));
@@ -5361,6 +5373,16 @@ SELECT asText(tpose(tgeompoint '[POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-02)',
   tfloat '[2@2001-01-03, 3@2001-01-04)')) IS NULL;
 SELECT asText(tpose(tgeompoint '[POINT(1 1)@2001-01-01, POINT(3 3)@2001-01-03]',
   tfloat '[1@2001-01-02, 3@2001-01-04]'));
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+SELECT asText(tpose(tgeompoint '{[POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03], [POINT(4 4)@2001-01-04, POINT(6 6)@2001-01-05]}',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+SELECT asText(tpose(tgeompoint 'Interp=Step;[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT asText(atTime(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'), timestamptz '2001-01-02'));
 SELECT asText(tpose(tgeompoint 'POINT Z(1 1 1)@2001-01-01', tfloat '1@2001-01-01'));
 SELECT asText(tposeInst(tpose 'Pose(Point(1 1), 0.5)@2001-01-01'));
 SELECT asText(setInterp(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', 'discrete'));

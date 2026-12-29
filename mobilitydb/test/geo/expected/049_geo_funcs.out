@@ -960,6 +960,30 @@ SELECT relate(geometry 'Curvepolygon(Circularstring(0 0,1e155 1e155,2e155 0,1e15
  212101212 | ST_CurvePolygon
 (1 row)
 
+-- An area holds the other where both reach furthest right on an arc, the two
+-- points about 5e-17 apart along x
+SELECT relate(geometry 'CurvePolygon(CompoundCurve(CircularString(-0.4 -0.1,0.8 -0.5,0.2 0.7000000000000001),(0.2 0.7000000000000001,-0.4 -0.1)))',
+    geometry 'CurvePolygon(CompoundCurve(CircularString(-0.2 -0.5,1.0 -0.1,0.8 0.5),(0.8 0.5,-0.2 -0.5)))'),
+  contains(geometry 'CurvePolygon(CompoundCurve(CircularString(-0.4 -0.1,0.8 -0.5,0.2 0.7000000000000001),(0.2 0.7000000000000001,-0.4 -0.1)))',
+    geometry 'CurvePolygon(CompoundCurve(CircularString(-0.2 -0.5,1.0 -0.1,0.8 0.5),(0.8 0.5,-0.2 -0.5)))'),
+  covers(geometry 'CurvePolygon(CompoundCurve(CircularString(-0.4 -0.1,0.8 -0.5,0.2 0.7000000000000001),(0.2 0.7000000000000001,-0.4 -0.1)))',
+    geometry 'CurvePolygon(CompoundCurve(CircularString(-0.2 -0.5,1.0 -0.1,0.8 0.5),(0.8 0.5,-0.2 -0.5)))');
+  relate   | contains | covers 
+-----------+----------+--------
+ 212FF1FF2 | t        | t
+(1 row)
+
+-- An area holds the other beside a half disc that reaches further right than
+-- both by a rounding step
+SELECT relate(geometry 'GeometryCollection(Polygon((-37 0,9.999999999999998 0,9.999999999999998 10,-37 10,-37 0)),CurvePolygon(CompoundCurve(CircularString(3 93,10 100,3 107),(3 107,3 93))))',
+    geometry 'Polygon((-36 4,9.999999999999996 5,-36 6,-36 4))'),
+  contains(geometry 'GeometryCollection(Polygon((-37 0,9.999999999999998 0,9.999999999999998 10,-37 10,-37 0)),CurvePolygon(CompoundCurve(CircularString(3 93,10 100,3 107),(3 107,3 93))))',
+    geometry 'Polygon((-36 4,9.999999999999996 5,-36 6,-36 4))');
+  relate   | contains 
+-----------+----------
+ 212FF1FF2 | t
+(1 row)
+
 -- Arcs whose points are decimal roundings of points of the circle of the
 -- first lie exactly on other circles: the first crosses it once, inside both,
 -- and the second meets it nowhere
@@ -1185,6 +1209,18 @@ WHERE relate(a, b) <> m;
  n 
 ---
 (0 rows)
+
+-- A triangle within a box, a vertex of it a rounding step from a side
+SELECT relate(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
+    geometry 'Polygon((-36 4,9.999999999999998 5,-36 6,-36 4))'),
+  contains(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
+    geometry 'Polygon((-36 4,9.999999999999998 5,-36 6,-36 4))'),
+  covers(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
+    geometry 'Polygon((-36 4,9.999999999999998 5,-36 6,-36 4))');
+  relate   | contains | covers 
+-----------+----------+--------
+ 212FF1FF2 | t        | t
+(1 row)
 
 -- An input vertex of the circle of an arc a few units past its end, on a
 -- radius up to 7e13, against the arc and the curve polygon it closes with

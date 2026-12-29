@@ -46,6 +46,7 @@
 
 /* C */
 #include <assert.h>
+#include <math.h>
 /* PostgreSQL */
 #include <postgres.h>
 #include <fmgr.h>
@@ -228,7 +229,7 @@ static void
 span_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
   int samplerows, double totalrows UNUSED)
 {
-  int null_cnt = 0, non_null_cnt = 0;
+  int null_cnt = 0, non_null_cnt = 0, nspans = 0;
   double total_width = 0;
   MeosType type = oid_meostype(stats->attrtypid);
 
@@ -278,11 +279,16 @@ span_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
       total_width += VARSIZE(ss);
     }
 
-    /* Remember bounds and length for further usage in histograms */
-    lowers[non_null_cnt] = lower;
-    uppers[non_null_cnt] = upper;
-    lengths[non_null_cnt] = distance_value_value_double(upper.val, lower.val,
+    /* Remember bounds and length for further usage in histograms. A span of
+     * floats longer than the largest double has no length and is left out. */
+    double length = distance_value_value_double(upper.val, lower.val,
       upper.basetype);
+    if (isfinite(length))
+    {
+      lowers[nspans] = lower;
+      uppers[nspans] = upper;
+      lengths[nspans++] = length;
+    }
 
     /* Increment non null count */
     non_null_cnt++;
@@ -311,7 +317,7 @@ span_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
      * statistics for tstzspan are stored in the value in slots 2 and 3 */
     bool value = numspan_type(type);
     int slot_idx = value ? 0 : 2;
-    span_compute_stats_generic(stats, non_null_cnt, &slot_idx, lowers, uppers,
+    span_compute_stats_generic(stats, nspans, &slot_idx, lowers, uppers,
       lengths, numspan_type(type));
   }
   else if (null_cnt > 0)

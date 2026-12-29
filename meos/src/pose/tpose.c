@@ -357,6 +357,9 @@ tposeseqset_make(const TSequenceSet *ss1, const TSequenceSet *ss2)
 /**
  * @ingroup meos_pose_conversion
  * @brief Return a temporal pose from a temporal point and a temporal float
+ * @details A rotation with step interpolation over a point with linear
+ * interpolation holds its value while the point moves: the result is linear
+ * and starts a new sequence where the rotation changes
  * @param[in] tpoint Temporal point
  * @param[in] ttheta Temporal float
  * @csqlfn #Tpose_make()
@@ -371,10 +374,8 @@ tpose_make(const Temporal *tpoint, const Temporal *ttheta)
     return NULL;
 
   Temporal *sync1, *sync2;
-  /* Return false if the temporal values do not intersect in time
-   * The operation is synchronization without adding crossings */
-  if (! intersection_temporal_temporal(tpoint, ttheta, SYNCHRONIZE_NOCROSS,
-      &sync1, &sync2))
+  /* Return NULL if the temporal values do not intersect in time */
+  if (! synchronize_tpoint_tfloat(tpoint, ttheta, &sync1, &sync2))
     return NULL;
 
   Temporal *result;

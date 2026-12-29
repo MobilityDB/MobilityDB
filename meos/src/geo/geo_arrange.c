@@ -5250,6 +5250,20 @@ arr_suffix_hi(const ArrSweep *order, const ArrExtreme *cex, uint32_t ncomp,
   return;
 }
 
+/* Swap the components at k and m of the order of #arr_label_all, the second
+ * reaching further right. Returns k: the component now there is compared with
+ * all after it anew */
+static uint32_t
+arr_order_swap(ArrSweep *order, uint32_t k, uint32_t m, const ArrExtreme *cex,
+  uint32_t ncomp, double *sufhi)
+{
+  ArrSweep t = order[k];
+  order[k] = order[m];
+  order[m] = t;
+  arr_suffix_hi(order, cex, ncomp, sufhi);
+  return k;
+}
+
 /**
  * @brief Label every piece with the winding numbers on each side, component
  * by component, each from its rightmost point
@@ -5349,13 +5363,20 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
       const Ival *xk = &cex[order[k].id].x, *xm = &cex[order[m].id].x;
       const ArrExtreme *ek = &cex[order[k].id], *em = &cex[order[m].id];
       bool arcs = ek->on_arc && em->on_arc;
+      /* A point told further right, which a swap leaves behind one it was
+       * listed after */
+      if (xk->hi < xm->lo)
+      {
+        m = arr_order_swap(order, k, m, cex, ncomp, sufhi);
+        continue;
+      }
       /* Rightmost points told apart, or equal vertices: a component
        * enclosing another lies strictly further right */
       if (xm->hi < xk->lo ||
           (! arcs && xk->lo == xk->hi && xm->lo == xm->hi))
         continue;
-      /* Rightmost points on arcs, compared exactly on their circles: one
-       * further right than the other is not enclosed by it. At one x they are
+      /* Rightmost points on arcs, compared exactly on their circles: the
+       * one further right is labelled first. At one x they are
        * one point where the centres are at one y, and there two centred
        * circles touch, which no node records (#arr_support_meets): the
        * larger holds the smaller, so neither encloses the component of the
@@ -5375,21 +5396,12 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
           st = ARR_DEPTH;
           continue;
         }
-        if (c == 0 && cy == 0)
-        {
-          if (rc == 0)
-            st = ARR_DEPTH;
-          else if (rc < 0)
-          {
-            ArrSweep t = order[k]; order[k] = order[m]; order[m] = t;
-            arr_suffix_hi(order, cex, ncomp, sufhi);
-            /* The component now at k is compared with all after it anew */
-            m = k;
-          }
-          continue;
-        }
-        if (c >= 0)
-          continue;
+        bool point = (c == 0 && cy == 0);
+        if (point && rc == 0)
+          st = ARR_DEPTH;
+        else if (c < 0 || (point && rc < 0))
+          m = arr_order_swap(order, k, m, cex, ncomp, sufhi);
+        continue;
       }
       /* The point of an arc furthest along x against a node, compared
        * exactly (#arr_node_right_x): the one further right is labelled
@@ -5410,9 +5422,7 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
           continue;
         if (d > 0)
         {
-          ArrSweep t = order[k]; order[k] = order[m]; order[m] = t;
-          arr_suffix_hi(order, cex, ncomp, sufhi);
-          m = k;
+          m = arr_order_swap(order, k, m, cex, ncomp, sufhi);
           continue;
         }
       }
