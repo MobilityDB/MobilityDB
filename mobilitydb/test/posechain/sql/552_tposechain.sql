@@ -163,3 +163,7 @@ SELECT asEWKT(tposechain 'PoseChain(Pose(Point(1 2),0.5))@2001-01-01'::tgeogpoin
 SELECT asEWKT(tposechain 'PoseChain(GeodPose(Point(1 2),0.5))@2001-01-01'::tgeompoint);
 SELECT asEWKT(tposechain 'PoseChain(GeodPose(Point(1 2),0.5))@2001-01-01'::tgeogpoint);
 SELECT eContains(geometry 'SRID=4326;Polygon((0 0,5 0,5 5,0 5,0 0))', tposechain 'PoseChain(GeodPose(Point(1 2),0.5))@2001-01-01');
+
+-- The box of a chain whose outer frame is geographic is geodetic
+SELECT stbox(tposechain 'PoseChain(GeodPose(Point(8 47),0.5))@2001-01-01');
+SELECT stbox(tposechain '[PoseChain(GeodPose(Point(8 47),0.5))@2001-01-01, PoseChain(GeodPose(Point(9 48),0.5))@2001-01-02]');

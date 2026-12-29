@@ -67,6 +67,8 @@ pose_set_stbox(const Pose *pose, STBox *box)
   GSERIALIZED *geom = pose_to_point(pose);
   bool result = geo_set_stbox(geom, box);
   pfree(geom);
+  /* The point of a geodetic pose is a geometry, its box is geodetic */
+  MEOS_FLAGS_SET_GEODETIC(box->flags, MEOS_FLAGS_GET_GEODETIC(pose->flags));
   return result;
 }
 
