@@ -469,6 +469,8 @@ typedef struct
   const Edge **sup;       /**< The input segment of each edge @nullable */
   bool *erev;             /**< Whether the edge runs against it */
   Ival *tfrom, *tto;      /**< The positions of its ends along it */
+  Ival *tspan;            /**< What the second adds to the first, while the
+                               pairs are noded (#arr_node_all) @nullable */
   ArrMeet *mfrom, *mto;   /**< The meetings its ends are */
   int32_t *xtab;          /**< The crossing nodes by their segments */
   uint32_t xmask;
@@ -2689,10 +2691,10 @@ arr_box_position(const Arr *a, uint32_t i, Ival bx, Ival by)
 static inline Ival
 arr_crossing_position(const Arr *a, uint32_t i, Ival t, Ival px, Ival py)
 {
-  Ival k0 = a->tfrom[i], k1 = a->tto[i];
-  if (isfinite(k0.lo) && isfinite(k0.hi) && isfinite(k1.lo) &&
-      isfinite(k1.hi))
-    return ival_add(k0, ival_mul(t, ival_sub(k1, k0)));
+  /* Finite where the positions of both ends are */
+  Ival span = a->tspan[i];
+  if (isfinite(span.lo) && isfinite(span.hi))
+    return ival_add(a->tfrom[i], ival_mul(t, span));
   return arr_box_position(a, i, px, py);
 }
 
@@ -3230,6 +3232,11 @@ static ArrangeStatus
 arr_node_all(Arr *a, const ArrPair *pairs, uint32_t npairs)
 {
   ArrangeStatus st = ARR_ANSWERED;
+  /* A stretch meets many others, and each crossing on it reads how far
+   * apart the positions of its ends are (#arr_crossing_position) */
+  a->tspan = a->sup ? palloc(sizeof(Ival) * Max(a->n, 1u)) : NULL;
+  for (uint32_t i = 0; a->sup && i < a->n; i++)
+    a->tspan[i] = ival_sub(a->tto[i], a->tfrom[i]);
   for (uint32_t k = 0; k < npairs && st == ARR_ANSWERED; k++)
   {
     uint32_t i = pairs[k].i, j = pairs[k].j;
@@ -3249,6 +3256,9 @@ arr_node_all(Arr *a, const ArrPair *pairs, uint32_t npairs)
     else
       st = arr_meet_arcs(a, i, j);
   }
+  if (a->tspan)
+    pfree(a->tspan);
+  a->tspan = NULL;
   return st;
 }
 
@@ -3414,6 +3424,15 @@ arr_piece_member(const Arr *a, const ArrPiece *p, uint32_t k, ArrPiece *q)
   }
   q->chain = UINT32_MAX;
   return;
+}
+
+/* The node member k of the chain a piece walks ends at as the chain runs,
+ * where the next member starts */
+static inline uint32_t
+arr_chain_node(const Arr *a, const ArrPiece *p, uint32_t k)
+{
+  uint32_t m = a->choff[p->chain] + k;
+  return a->chnode[m][a->chagree[m] ? 1 : 0];
 }
 
 /* Whether stretch l follows stretch k as the next member of a chain: both
@@ -5199,8 +5218,7 @@ arr_component_extreme(const Arr *a, const uint32_t *comp, uint32_t cn,
       uint32_t n = arr_piece_nmembers(a, p);
       for (uint32_t l = 0; l + 1 < n && told; l++)
       {
-        uint32_t m = a->choff[p->chain] + l;
-        uint32_t v = a->chagree[m] ? a->chnode[m][1] : a->chnode[m][0];
+        uint32_t v = arr_chain_node(a, p, l);
         told = arr_extreme_node(a, v, a->halves[k].piece, l, &ex);
       }
     }
@@ -5444,9 +5462,12 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
     double *cb = cbox[ncomp];
     cb[0] = cb[2] = INFINITY;
     cb[1] = cb[3] = -INFINITY;
+    /* Each piece leaves one of the nodes once */
     for (uint32_t c = c0; c < total; c++)
       for (uint32_t k = a->hoff[cnodes[c]]; k < a->hoff[cnodes[c] + 1]; k++)
       {
+        if (! a->halves[k].out)
+          continue;
         const double *b = arr_piece_box(a,
           &a->pieces[a->halves[k].piece]);
         cb[0] = ival_fmin(cb[0], b[0]); cb[1] = ival_fmax(cb[1], b[1]);
@@ -5957,6 +5978,11 @@ static MeosArray *
 arr_ring_write(const Arr *a, const uint32_t *pieces, uint32_t m)
 {
   MeosArray *ring = meos_array_create(sizeof(ArrangePiece));
+  /* The room of every member at once (#edge_array_reserve) */
+  size_t total = 0;
+  for (uint32_t t = 0; t < m; t++)
+    total += arr_piece_nmembers(a, &a->pieces[pieces[t]]);
+  edge_array_reserve(ring, total);
   for (uint32_t t = 0; t < m; t++)
   {
     /* A chain's members in the order walked */
@@ -5964,8 +5990,6 @@ arr_ring_write(const Arr *a, const uint32_t *pieces, uint32_t m)
     uint32_t n = arr_piece_nmembers(a, pt);
     for (uint32_t l = 0; l < n; l++)
     {
-      if (ring->count >= ring->capacity)
-        edge_array_reserve(ring, 1);
       ArrangePiece *pe = &((ArrangePiece *) ring->elems)[ring->count];
       ArrPiece q;
       const ArrPiece *p = arr_piece_at(a, pt, pt->flip ? n - 1 - l : l, &q);
@@ -6214,8 +6238,9 @@ arr_rings(Arr *a, int sgn, uint32_t outer_piece, MeosArray ***rings,
 
 /*
  * The two boxes of a ring that tell which rings may lie within others (rule
- * 5 of the exact lane). The box of its pieces, an arc's taken as its
- * circle's, holds the ring, so it holds every ring lying within it. The box
+ * 5 of the exact lane). The box of its pieces, that of a chain the one it
+ * holds and that of an arc its circle's, holds the ring, so it holds every
+ * ring lying within it. The box
  * of its nodes, along each axis from the smallest upper bound of their
  * intervals to the largest lower bound, lies within the box of every ring
  * holding it: each node of a ring lying within another lies within that
@@ -6231,42 +6256,38 @@ arr_ring_box(const Arr *a, const uint32_t *rp, uint32_t from, uint32_t to,
   box[1] = box[3] = nodes[1] = nodes[3] = -INFINITY;
   for (uint32_t k = from; k < to; k++)
   {
-    const ArrPiece *pk = &a->pieces[rp[k]];
-    uint32_t n = arr_piece_nmembers(a, pk);
-    for (uint32_t l = 0; l < n; l++)
+    /* The nodes within a chain are read once each, and its own box holds its
+     * members (#arr_chain) */
+    const ArrPiece *p = &a->pieces[rp[k]];
+    bool chain = p->chain != UINT32_MAX;
+    uint32_t n = arr_piece_nmembers(a, p);
+    for (uint32_t l = 0; l <= n; l++)
     {
-      ArrPiece q;
-      const ArrPiece *p = arr_piece_at(a, pk, l, &q);
-      const Edge *e = &a->e[p->edge];
-      const ArrNode *ends[2] = {&a->nodes[p->from], &a->nodes[p->to]};
-      for (int m = 0; m < 2; m++)
-      {
-        nodes[0] = ival_fmin(nodes[0], ends[m]->bx.hi);
-        nodes[1] = ival_fmax(nodes[1], ends[m]->bx.lo);
-        nodes[2] = ival_fmin(nodes[2], ends[m]->by.hi);
-        nodes[3] = ival_fmax(nodes[3], ends[m]->by.lo);
-      }
-      if (arr_is_arc(e))
-      {
-        Ival r = ival_sqrt(a->cr2[p->edge]);
-        box[0] = ival_fmin(box[0], ival_sub(a->ccx[p->edge], r).lo);
-        box[1] = ival_fmax(box[1], ival_add(a->ccx[p->edge], r).hi);
-        box[2] = ival_fmin(box[2], ival_sub(a->ccy[p->edge], r).lo);
-        box[3] = ival_fmax(box[3], ival_add(a->ccy[p->edge], r).hi);
-      }
-      else
-      {
-        /* The piece's ends, the intervals holding a crossing: the edge of
-         * a stretch is the whole of its segment */
-        for (int m = 0; m < 2; m++)
-        {
-          box[0] = ival_fmin(box[0], ends[m]->bx.lo);
-          box[1] = ival_fmax(box[1], ends[m]->bx.hi);
-          box[2] = ival_fmin(box[2], ends[m]->by.lo);
-          box[3] = ival_fmax(box[3], ends[m]->by.hi);
-        }
-      }
+      const ArrNode *nd = &a->nodes[l == 0 ? p->from : (l == n ? p->to :
+        arr_chain_node(a, p, l - 1))];
+      nodes[0] = ival_fmin(nodes[0], nd->bx.hi);
+      nodes[1] = ival_fmax(nodes[1], nd->bx.lo);
+      nodes[2] = ival_fmin(nodes[2], nd->by.hi);
+      nodes[3] = ival_fmax(nodes[3], nd->by.lo);
     }
+    if (! chain && arr_is_arc(&a->e[p->edge]))
+    {
+      Ival r = ival_sqrt(a->cr2[p->edge]);
+      box[0] = ival_fmin(box[0], ival_sub(a->ccx[p->edge], r).lo);
+      box[1] = ival_fmax(box[1], ival_add(a->ccx[p->edge], r).hi);
+      box[2] = ival_fmin(box[2], ival_sub(a->ccy[p->edge], r).lo);
+      box[3] = ival_fmax(box[3], ival_add(a->ccy[p->edge], r).hi);
+      continue;
+    }
+    /* The ends of a piece of a segment, the intervals holding a crossing: the
+     * edge of a stretch is the whole of its segment */
+    const ArrNode *f = &a->nodes[p->from], *t = &a->nodes[p->to];
+    const double ends[4] = {ival_fmin(f->bx.lo, t->bx.lo),
+      ival_fmax(f->bx.hi, t->bx.hi), ival_fmin(f->by.lo, t->by.lo),
+      ival_fmax(f->by.hi, t->by.hi)};
+    const double *b = chain ? a->chbox[p->chain] : ends;
+    box[0] = ival_fmin(box[0], b[0]); box[1] = ival_fmax(box[1], b[1]);
+    box[2] = ival_fmin(box[2], b[2]); box[3] = ival_fmax(box[3], b[3]);
   }
   return;
 }
