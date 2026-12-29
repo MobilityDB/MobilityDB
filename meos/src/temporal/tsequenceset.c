@@ -2141,6 +2141,9 @@ intersection_tsequenceset_tdiscseq(const TSequenceSet *ss,
     }
     int cmp = timestamptz_cmp_internal(DatumGetTimestampTz(seq1->period.upper),
       inst->t);
+    /* The next sequence may start at an instant the current one excludes */
+    if (cmp == 0 && ! seq1->period.upper_inc)
+      cmp = -1;
     if (cmp == 0)
     {
       i++; j++;
