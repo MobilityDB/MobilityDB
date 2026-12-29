@@ -1645,7 +1645,7 @@ tfunc_tlinearseq_base_discfn(const TSequence *seq, Datum value,
         ninsts = 0;
         lower_inc = false;
         /* Start a new sequence */
-        instants[ninsts++] = tinstant_make_free(tpresult, restype, start->t);
+        instants[ninsts++] = tinstant_make(tpresult, restype, start->t);
         if (i == seq->count - 1)
           instants[ninsts++] = tinstant_make(endresult, restype, end->t);
       }
@@ -1698,7 +1698,7 @@ tfunc_tlinearseq_base_discfn(const TSequence *seq, Datum value,
            * closing sequence exclusive at the crossing and a singleton
            * sequence at the crossing join into (#tsequence_join_test) */
           instants[ninsts++] = tinstant_make(startresult, restype, start->t);
-          instants[ninsts++] = tinstant_make_free(tpresult, restype, tpt1);
+          instants[ninsts++] = tinstant_make(tpresult, restype, tpt1);
           result[nseqs++] = lifting_tsequence_make(instants, ninsts, lower_inc,
             true, STEP, NORMALIZE);
           for (int j = 0; j < ninsts; j++)
@@ -1718,6 +1718,7 @@ tfunc_tlinearseq_base_discfn(const TSequence *seq, Datum value,
     DATUM_FREE(startresult, resbasetype);
     startresult = endresult;
   }
+  DATUM_FREE(startresult, resbasetype);
   /* Build the last sequence */
   if (ninsts > 0)
   {
@@ -1897,6 +1898,7 @@ tfunc_tdiscseq_tinstant(const TSequence *seq, const TInstant *inst,
     return NULL;
 
   Datum resvalue = tfunc_base_base(value1, tinstant_value_p(inst), lfinfo);
+  DATUM_FREE(value1, temptype_basetype(seq->temptype));
   return tinstant_make_free(resvalue, lfinfo->restype, inst->t);
 }
 
@@ -1959,7 +1961,7 @@ tfunc_tsequenceset_tinstant(const TSequenceSet *ss, const TInstant *inst,
     return NULL;
 
   Datum resvalue = tfunc_base_base(value1, tinstant_value_p(inst), lfinfo);
-  DATUM_FREE(value1, temptype_basetype(inst->temptype));
+  DATUM_FREE(value1, temptype_basetype(ss->temptype));
   return tinstant_make_free(resvalue, lfinfo->restype, inst->t);
 }
 
@@ -2733,7 +2735,7 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
         /* Start a new sequence */
         instants[ninsts++] = tinstant_make(tpresult, restype, start1->t);
       }
-      // DATUM_FREE(tpresult, resbasetype);
+      DATUM_FREE(tpresult, resbasetype);
     }
     else
     {
@@ -2784,7 +2786,7 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
            * closing sequence exclusive at the crossing and a singleton
            * sequence at the crossing join into (#tsequence_join_test) */
           instants[ninsts++] = tinstant_make(startresult, restype, start1->t);
-          instants[ninsts++] = tinstant_make_free(tpresult, restype, tpt1);
+          instants[ninsts++] = tinstant_make(tpresult, restype, tpt1);
           result[nseqs++] = lifting_tsequence_make(instants, ninsts, lower_inc,
             true, interp, NORMALIZE);
           for (int k = 0; k < ninsts; k++)
@@ -2805,7 +2807,7 @@ tfunc_tcontseq_tcontseq_discfn(const TSequence *seq1, const TSequence *seq2,
             pfree(instants[k]);
           ninsts = 0;
           /* Add a singleton sequence with the crossing */
-          instants[0] = tinstant_make_free(tpresult, restype, tpt1);
+          instants[0] = tinstant_make(tpresult, restype, tpt1);
           result[nseqs++] = lifting_tsequence_make(instants, 1, true, true,
             interp, NORMALIZE);
           pfree(instants[0]);
@@ -3776,8 +3778,10 @@ eafunc_tdiscseq_tinstant(const TSequence *seq, const TInstant *inst,
   if (! tdiscseq_value_at_timestamptz(seq, inst->t, &value1))
     return -1;
   /* Result is the same for both EVER and ALWAYS */
-  return DatumGetBool(tfunc_base_base(value1, tinstant_value_p(inst), lfinfo)) ?
-    1 : 0;
+  bool result = DatumGetBool(tfunc_base_base(value1, tinstant_value_p(inst),
+    lfinfo)) ? 1 : 0;
+  DATUM_FREE(value1, temptype_basetype(seq->temptype));
+  return result;
 }
 
 /**
@@ -3841,8 +3845,10 @@ eafunc_tsequenceset_tinstant(const TSequenceSet *ss, const TInstant *inst,
   if (! tsequenceset_value_at_timestamptz(ss, inst->t, true, &value1))
     return -1;
   /* Result is the same for both EVER and ALWAYS */
-  return DatumGetBool(tfunc_base_base(value1, tinstant_value_p(inst), lfinfo)) ?
-    1 : 0;
+  bool result = DatumGetBool(tfunc_base_base(value1, tinstant_value_p(inst),
+    lfinfo)) ? 1 : 0;
+  DATUM_FREE(value1, temptype_basetype(ss->temptype));
+  return result;
 }
 
 /**
@@ -3999,6 +4005,7 @@ eafunc_tsequenceset_tdiscseq(const TSequenceSet *ss, const TSequence *seq,
       tsequenceset_value_at_timestamptz(ss, inst->t, true, &value1);
       bool res = DatumGetBool(tfunc_base_base(value1, tinstant_value_p(inst),
         lfinfo));
+      DATUM_FREE(value1, temptype_basetype(ss->temptype));
       if (lfinfo->ever && res)
         return 1;
       else if (! lfinfo->ever && ! res)
@@ -4869,6 +4876,8 @@ tfunc_null_tcontseq_iter(const TSequence *seq, LiftedFunctionInfo *lfinfo,
           }
           result[nseqs++] = lifting_tsequence_make(instants, ninsts, lower_inc,
             upper_inc, interp, NORMALIZE);
+          for (int j = 0; j < ninsts; j++)
+            pfree(instants[j]);
           ninsts = 0;
         }
       }
