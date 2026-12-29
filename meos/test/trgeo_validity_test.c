@@ -71,6 +71,7 @@ int main(void)
   /* Initialize MEOS and install the error handler that reports through
    * meos_errno instead of exiting */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
 
@@ -148,7 +149,7 @@ int main(void)
   TimestampTz torigin = timestamptz_in("2001-01-01", -1);
   count = -1;
   boxes = trgeometry_space_time_boxes(trgeo, 0, 0, 0, duration, origin,
-    torigin, false, true, &count);
+    torigin, false, true, utc, &count);
   printf("trgeometry_space_time_boxes(trgeo, 0, ..., 12 hours, ...): %s, "
     "count %d, errno %d\n", boxes ? "a value" : "NULL", count, meos_errno());
   assert(boxes == NULL);
@@ -157,7 +158,7 @@ int main(void)
   meos_errno_reset();
   count = -1;
   boxes = trgeometry_space_time_boxes(trgeo, 1, 0, 0, NULL, origin, torigin,
-    false, true, &count);
+    false, true, utc, &count);
   printf("trgeometry_space_time_boxes(trgeo, 1, ..., NULL, ...): %s, "
     "count %d, errno %d\n", boxes ? "a value" : "NULL", count, meos_errno());
   assert(boxes == NULL);
@@ -165,14 +166,14 @@ int main(void)
   assert(meos_errno() == MEOS_ERR_INVALID_ARG);
   meos_errno_reset();
   boxes = trgeometry_space_time_boxes(trgeo, 1, 0, 0, duration, origin,
-    torigin, false, true, &count);
+    torigin, false, true, utc, &count);
   printf("trgeometry_space_time_boxes(trgeo, 1, ..., 12 hours, ...): %s, "
     "errno %d\n", boxes ? "a value" : "NULL", meos_errno());
   assert(boxes != NULL);
   assert(count > 0);
   assert(meos_errno() == 0);
   meos_free(boxes);
-  boxes = trgeometry_time_boxes(trgeo, duration, torigin, false, true,
+  boxes = trgeometry_time_boxes(trgeo, duration, torigin, false, true, utc,
     &count);
   printf("trgeometry_time_boxes(trgeo, 12 hours, ...): %s, errno %d\n",
     boxes ? "a value" : "NULL", meos_errno());
@@ -261,6 +262,7 @@ int main(void)
   meos_free(tint);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
   return EXIT_SUCCESS;
 }

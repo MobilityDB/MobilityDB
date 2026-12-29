@@ -3733,3 +3733,54 @@ SELECT aTouches(tgeompoint '[Point(0 1)@2001-01-01, Point(4 3)@2001-01-01 00:00:
  f
 (1 row)
 
+-------------------------------------------------------------------------------
+-- Two values that share the upper bound of a sequence that excludes it
+SELECT eDwithin(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', 1);
+ edwithin 
+----------
+ t
+(1 row)
+
+SELECT aDisjoint(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}');
+ adisjoint 
+-----------
+ f
+(1 row)
+
+SELECT eDwithin(tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', tgeompoint '[Point(1 1)@2001-01-02]', 1);
+ edwithin 
+----------
+ t
+(1 row)
+
+SELECT aDisjoint(tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', tgeompoint '[Point(1 1)@2001-01-02]');
+ adisjoint 
+-----------
+ f
+(1 row)
+
+SELECT eDwithin(tgeompoint '{Point(1 1)@2001-01-02, Point(9 9)@2001-01-05}', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', 1);
+ edwithin 
+----------
+ t
+(1 row)
+
+SELECT aDisjoint(tgeompoint '{Point(1 1)@2001-01-02, Point(9 9)@2001-01-05}', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}');
+ adisjoint 
+-----------
+ f
+(1 row)
+
+SELECT eDwithin(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02)}', 1);
+ edwithin 
+----------
+ 
+(1 row)
+
+SELECT aDisjoint(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02)}');
+ adisjoint 
+-----------
+ 
+(1 row)
+
+-------------------------------------------------------------------------------

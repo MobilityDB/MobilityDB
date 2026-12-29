@@ -222,7 +222,9 @@ int main(void)
         /******************* Tile functions *******************/
 
         int count;
-        Span *result = tstzspanset_bins(ss, i, origin, true, &count);
+        text *utc = cstring_to_text("UTC");
+        Span *result = tstzspanset_bins(ss, i, origin, true, utc, &count);
+        meos_free(utc);
         
         if (count)
         {

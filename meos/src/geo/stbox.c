@@ -1915,12 +1915,12 @@ stbox_shift_scale_time_intl(const STBox *bbox, const Interval *shift,
 {
   assert(bbox); assert(MEOS_FLAGS_GET_T(bbox->flags)); assert(shift || duration);
   assert(! duration || positive_duration(duration));
-  /* Copy the input period to the result */
-  STBox *result = stbox_copy(bbox);
-  /* Shift and/or scale the resulting period */
+  /* Shift and/or scale the period */
   TimestampTz lower = DatumGetTimestampTz(bbox->period.lower);
   TimestampTz upper = DatumGetTimestampTz(bbox->period.upper);
-  span_bounds_shift_scale_time(shift, duration, &lower, &upper);
+  if (! span_bounds_shift_scale_time(shift, duration, &lower, &upper))
+    return NULL;
+  STBox *result = stbox_copy(bbox);
   result->period.lower = TimestampTzGetDatum(lower);
   result->period.upper = TimestampTzGetDatum(upper);
   return result;

@@ -1876,6 +1876,20 @@ tsequenceset_set_interp(const TSequenceSet *ss, interpType interp)
 /*****************************************************************************/
 
 /**
+ * @brief Return a temporal sequence set normalized with its sequences
+ * @param[in] ss Temporal sequence set
+ */
+TSequenceSet *
+tsequenceset_normalize(const TSequenceSet *ss)
+{
+  assert(ss);
+  TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
+  for (int i = 0; i < ss->count; i++)
+    sequences[i] = tsequence_normalize(TSEQUENCESET_SEQ_N(ss, i));
+  return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
+}
+
+/**
  * @ingroup meos_internal_temporal_transf
  * @brief Return a temporal sequence set where the value dimension is shifted
  * and/or scaled by two values
@@ -1897,12 +1911,14 @@ tnumberseqset_shift_scale_value(const TSequenceSet *ss, Datum shift,
   /* Copy the input sequence set to the result */
   TSequenceSet *result = tsequenceset_copy(ss);
   /* Shift and/or scale the bounding span */
-  Datum delta;
-  double scale;
+  ShiftScale state;
   TBox *box = TSEQUENCESET_BBOX_PTR(result);
-  numspan_shift_scale_iter(&box->span, shift, width, hasshift, haswidth, 
-    &delta, &scale);
-  Datum origin = box->span.lower;
+  if (! numspan_shift_scale_iter(&box->span, shift, width, hasshift, haswidth,
+        &state))
+  {
+    pfree(result);
+    return NULL;
+  }
 
   /* Shift and/or scale each composing sequence */
   for (int i = 0; i < result->count; i++)
@@ -1910,16 +1926,35 @@ tnumberseqset_shift_scale_value(const TSequenceSet *ss, Datum shift,
     TSequence *seq = (TSequence *) TSEQUENCESET_SEQ_N(result, i);
     /* Shift and/or scale the bounding span of the sequence */
     box = TSEQUENCE_BBOX_PTR(seq);
-    numspan_delta_scale_iter(&box->span, origin, delta, hasshift, scale);
+    numspan_delta_scale_iter(&box->span, &state);
     /* Shift and/or scale each instant of the composing sequence */
-    if (! tnumberseq_shift_scale_value_iter(seq, origin, delta, hasshift,
-        scale))
+    if (! tnumberseq_shift_scale_value_iter(seq, &state))
     {
       pfree(result);
       return NULL;
     }
   }
-  return result;
+  /* The values of floats that meet can reach an exclusive bound of the box */
+  if (state.canmeet && state.basetype == T_FLOAT8)
+    tsequenceset_compute_bbox(result);
+  if (! state.canmeet)
+    return result;
+  /* Several values can meet after scaling, within a sequence or where a
+   * sequence ends and the next one starts */
+  bool meet = state.meet;
+  for (int i = 1; ! meet && i < result->count; i++)
+  {
+    const TSequence *seq = TSEQUENCESET_SEQ_N(result, i - 1);
+    const TInstant *inst1 = TSEQUENCE_INST_N(seq, seq->count - 1);
+    const TInstant *inst2 = TSEQUENCE_INST_N(TSEQUENCESET_SEQ_N(result, i), 0);
+    meet = (inst1->t == inst2->t && datum_eq(tinstant_value_p(inst1),
+      tinstant_value_p(inst2), state.basetype));
+  }
+  if (! meet)
+    return result;
+  TSequenceSet *normss = tsequenceset_normalize(result);
+  pfree(result);
+  return normss;
 }
 
 /**
@@ -1945,7 +1980,12 @@ tsequenceset_shift_scale_time(const TSequenceSet *ss, const Interval *shift,
   /* Shift and/or scale the bounding period */
   TimestampTz delta;
   double scale;
-  tstzspan_shift_scale1(&result->period, shift, duration, &delta, &scale);
+  if (! tstzspan_shift_scale1(&result->period, shift, duration, &delta,
+        &scale))
+  {
+    pfree(result);
+    return NULL;
+  }
   TimestampTz origin = DatumGetTimestampTz(result->period.lower);
 
   /* Shift and/or scale each composing sequence */

@@ -716,6 +716,16 @@ nai_tcbuffer_geo_analytic(const Temporal *temp, const GSERIALIZED *gs,
 /*****************************************************************************/
 
 /**
+ * @brief Return the distance between a circular buffer and a geometry
+ */
+static Datum
+nai_cbuffer_geo_distance(Datum value, Datum geom)
+{
+  return Float8GetDatum(distance_cbuffer_geo(DatumGetCbufferP(value),
+    DatumGetGserializedP(geom)));
+}
+
+/**
  * @ingroup meos_cbuffer_dist
  * @brief Return the nearest approach instant of the temporal circular buffer
  * and a geometry
@@ -748,7 +758,7 @@ nai_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
    * exclusive bound. */
   TimestampTz t;
   if (nai_tcbuffer_geo_analytic(temp, gs, &t))
-    return nai_value_at(temp, t);
+    return nai_value_geo(temp, gs, t, &nai_cbuffer_geo_distance);
 
   /* A geometry that has no edge decomposition: take the instant from the exact
    * temporal distance, which honours the radius through the traversed area, as
@@ -760,10 +770,9 @@ nai_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs)
   Temporal *dist = tdistance_tcbuffer_geo(temp, gs);
   if (! dist)
     return NULL;
-  const TInstant *min = temporal_min_inst_p((const Temporal *) dist);
-  TimestampTz tmin = min->t;
+  TInstant *result = nai_value_at(temp, dist, temporal_min_inst_p(dist));
   pfree(dist);
-  return nai_value_at(temp, tmin);
+  return result;
 }
 
 /**
@@ -797,22 +806,52 @@ static double tcbufferseg_distance_lb(Datum start1, Datum end1,
   Datum start2, Datum end2);
 
 /**
+ * @brief Set the distance function of two circular buffers
+ */
+static void
+tcbuffer_distance_lfinfo(LiftedFunctionInfo *lfinfo)
+{
+  memset(lfinfo, 0, sizeof(LiftedFunctionInfo));
+  lfinfo->func = (varfunc) &datum_cbuffer_distance;
+  return;
+}
+
+/**
  * @brief Return the nearest approach distance of two temporal circular
  * buffers by the time-synchronous running minimum, as #nad_tcont_tcont_sync
  * does for the temporal geometries
  * @param[in] temp1,temp2 Temporal circular buffers
  * @param[out] t Instant attaining the minimum
- * @return The infinity sentinel when the overlap is empty or degenerate
+ * @return The infinity sentinel when the overlap is empty
  */
 static double
 nad_tcbuffer_tcbuffer_sync(const Temporal *temp1, const Temporal *temp2,
   TimestampTz *t)
 {
   LiftedFunctionInfo lfinfo;
-  memset(&lfinfo, 0, sizeof(LiftedFunctionInfo));
-  lfinfo.func = (varfunc) &datum_cbuffer_distance;
+  tcbuffer_distance_lfinfo(&lfinfo);
   return nad_tcont_tcont_sync(temp1, temp2, &lfinfo,
     &tcbuffersegm_distance_turnpt, &tcbufferseg_distance_lb, t);
+}
+
+/**
+ * @brief Return the values of two temporal circular buffers at their nearest
+ * approach by the time-synchronous running minimum
+ * @param[in] temp1,temp2 Temporal circular buffers
+ * @param[out] t Instant attaining the minimum
+ * @param[out] value1,value2 Values, which the caller frees
+ * @return False when the overlap is empty
+ */
+static bool
+nai_tcbuffer_tcbuffer_sync(const Temporal *temp1, const Temporal *temp2,
+  TimestampTz *t, Datum *value1, Datum *value2)
+{
+  if (! nad_tcont_tcont_sync_applies(temp1, temp2) ||
+      nad_tcbuffer_tcbuffer_sync(temp1, temp2, t) == DBL_MAX)
+    return false;
+  LiftedFunctionInfo lfinfo;
+  tcbuffer_distance_lfinfo(&lfinfo);
+  return nai_values(temp1, temp2, *t, &lfinfo, value1, value2);
 }
 
 /**
@@ -831,28 +870,22 @@ nai_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
   /* Fast path: the time-synchronous running minimum reports the instant that
    * attains it, so the nearest approach instant reads off the same walk the
    * nearest approach distance takes, without materialising the temporal
-   * distance. A finite result is exact; the infinity sentinel (empty or
-   * degenerate overlap) defers to the temporal distance path */
-  if (nad_tcont_tcont_sync_applies(temp1, temp2))
+   * distance. A finite result is exact; the infinity sentinel (empty
+   * overlap) defers to the temporal distance path */
+  TimestampTz t;
+  Datum value1, value2;
+  if (nai_tcbuffer_tcbuffer_sync(temp1, temp2, &t, &value1, &value2))
   {
-    TimestampTz t;
-    double d = nad_tcbuffer_tcbuffer_sync(temp1, temp2, &t);
-    if (d != DBL_MAX)
-    {
-      /* The closest point may be at an exclusive bound. */
-      TInstant *result = nai_value_at(temp1, t);
-      if (result)
-        return result;
-    }
+    pfree(DatumGetPointer(value2));
+    return tinstant_make_free(value1, temp1->temptype, t);
   }
 
   Temporal *dist = tdistance_tcbuffer_tcbuffer(temp1, temp2);
   if (dist == NULL)
     return NULL;
 
-  const TInstant *min = temporal_min_inst_p((const Temporal *) dist);
   /* The closest point may be at an exclusive bound. */
-  TInstant *result = nai_value_at(temp1, min->t);
+  TInstant *result = nai_value_at(temp1, dist, temporal_min_inst_p(dist));
   pfree(dist);
   return result;
 }
@@ -1912,7 +1945,7 @@ nad_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
 
   /* Fast path: linear temporal circular buffers via the time-synchronous
    * running minimum, avoiding the temporal distance materialization. A finite
-   * result is exact; the infinity sentinel (empty or degenerate overlap)
+   * result is exact; the infinity sentinel (empty overlap)
    * defers to the temporal distance path */
   if (nad_tcont_tcont_sync_applies(temp1, temp2))
   {
@@ -2559,24 +2592,19 @@ shortestline_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
    * question, one whose line is longer than the distance it is supposed to
    * realise by exactly the two radii. */
   TimestampTz t;
-  bool found = false;
-  if (nad_tcont_tcont_sync_applies(temp1, temp2))
-    found = (nad_tcbuffer_tcbuffer_sync(temp1, temp2, &t) != DBL_MAX);
-  if (! found)
+  Datum value1, value2;
+  if (! nai_tcbuffer_tcbuffer_sync(temp1, temp2, &t, &value1, &value2))
   {
     Temporal *dist = tdistance_tcbuffer_tcbuffer(temp1, temp2);
     if (! dist)
       return NULL;
-    const TInstant *min = temporal_min_inst_p((const Temporal *) dist);
-    t = min->t;
+    /* The closest point may be at an exclusive bound */
+    const TInstant *min = temporal_min_inst_p(dist);
+    TimeSide side = temporal_inst_side(dist, min);
+    temporal_value_at_side(temp1, min->t, side, &value1);
+    temporal_value_at_side(temp2, min->t, side, &value2);
     pfree(dist);
   }
-
-  /* The closest point may be at an exclusive bound */
-  Datum value1, value2;
-  if (! temporal_value_at_timestamptz(temp1, t, false, &value1) ||
-      ! temporal_value_at_timestamptz(temp2, t, false, &value2))
-    return NULL;
   const Cbuffer *cb1 = DatumGetCbufferP(value1);
   const Cbuffer *cb2 = DatumGetCbufferP(value2);
   const POINT2D *c1 = cbuffer_point2d_p(cb1);

@@ -1580,27 +1580,18 @@ numspanset_shift_scale(const SpanSet *ss, Datum shift, Datum width,
   SpanSet *copy = spanset_copy(ss);
 
   /* Shift and/or scale the bounding span */
-  Datum delta;
-  double scale;
-  numspan_shift_scale_iter(&copy->span, shift, width, hasshift, haswidth,
-    &delta, &scale);
-  Datum origin = copy->span.lower;
+  ShiftScale state;
+  if (! numspan_shift_scale_iter(&copy->span, shift, width, hasshift, haswidth,
+        &state) ||
+      ! ensure_finite_span_bounds(&copy->span))
+  {
+    pfree(copy);
+    return NULL;
+  }
 
   /* Shift and/or scale the span set */
   for (int i = 0; i < ss->count; i++)
-    numspan_delta_scale_iter(&copy->elems[i], origin, delta, hasshift,
-      scale);
-  /* An infinite bound of a float span set can give a bound with no value,
-   * see #ensure_finite_result */
-  for (int i = 0; ss->basetype == T_FLOAT8 && i < ss->count; i++)
-  {
-    if (! ensure_finite_result(DatumGetFloat8(copy->elems[i].lower)) ||
-        ! ensure_finite_result(DatumGetFloat8(copy->elems[i].upper)))
-    {
-      pfree(copy);
-      return NULL;
-    }
-  }
+    numspan_delta_scale_iter(&copy->elems[i], &state);
 
   /* Normalization is required after scaling */
   Span *spans = palloc(sizeof(Span) * ss->count);
@@ -1633,7 +1624,11 @@ tstzspanset_shift_scale_intl(const SpanSet *ss, const Interval *shift,
   /* Shift and/or scale the bounding period */
   TimestampTz delta;
   double scale;
-  tstzspan_shift_scale1(&result->span, shift, duration, &delta, &scale);
+  if (! tstzspan_shift_scale1(&result->span, shift, duration, &delta, &scale))
+  {
+    pfree(result);
+    return NULL;
+  }
   TimestampTz origin = DatumGetTimestampTz(result->span.lower);
   /* Shift and/or scale the span set */
   for (int i = 0; i < ss->count; i++)

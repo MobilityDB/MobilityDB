@@ -482,7 +482,6 @@ ensure_positive_datum(Datum d, MeosType basetype)
 
 /**
  * @brief Ensure that an interval does not have a month component
- * @note Binning by months is currently not supported
  */
 bool
 ensure_not_month_duration(const Interval *duration)
@@ -497,13 +496,57 @@ ensure_not_month_duration(const Interval *duration)
 }
 
 /**
- * @brief Ensure that a day interval for binning is valid
- * @note Binning by months is currently not supported
+ * @brief Ensure that the days and the time of an interval, which
+ * #interval_units adds, are a number of microseconds of 64 bits
+ */
+static bool
+ensure_duration_units(const Interval *duration)
+{
+  int64 units;
+  if (! pg_mul_s64_overflow(duration->day, USECS_PER_DAY, &units) &&
+      ! pg_add_s64_overflow(units, duration->time, &units))
+    return true;
+  char *str = pg_interval_out(duration);
+  meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE,
+    "The interval is out of range: %s", str);
+  pfree(str);
+  return false;
+}
+
+/**
+ * @brief Ensure that the width of the bins of time is valid, as
+ * #ensure_positive_duration ensures a duration without months
+ * @details The width holds months alone, or days and a time that are positive
+ * together. A width holding months with days or a time has two parts that
+ * agree on no partition of the time line
  */
 bool
-ensure_valid_day_duration(const Interval *duration)
+ensure_bin_duration(const Interval *duration)
 {
-  if (! ensure_not_month_duration(duration))
+  if (! duration->month)
+    return ensure_positive_duration(duration);
+  bool mixed = duration->day != 0 || duration->time != 0;
+  if (! mixed && duration->month > 0)
+    return true;
+  char *str = pg_interval_out(duration);
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, mixed ?
+    "The interval must not hold months with days or a time: %s" :
+    "The interval must be positive: %s", str);
+  pfree(str);
+  return false;
+}
+
+/**
+ * @brief Ensure that the width of the bins of dates is valid, as
+ * #ensure_bin_duration ensures the one of the bins of time
+ * @details The width holds months alone, or is a whole number of days
+ */
+bool
+ensure_date_bin_duration(const Interval *duration)
+{
+  if (duration->month)
+    return ensure_bin_duration(duration);
+  if (! ensure_positive_duration(duration))
     return false;
 
   char *str;
@@ -522,14 +565,6 @@ ensure_valid_day_duration(const Interval *duration)
     str = pg_interval_out(duration);
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "The interval must be a multiple of a day: %s", str);
-    pfree(str);
-    return false;
-  }
-  if (tunits < 0)
-  {
-    str = pg_interval_out(duration);
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "The interval must be positive: %s", str);
     pfree(str);
     return false;
   }
@@ -552,13 +587,14 @@ positive_duration(const Interval *duration)
 }
 
 /**
- * @brief Ensure that an interval is a positive duration
+ * @brief Ensure that an interval is a positive duration whose number of
+ * microseconds, which #interval_units returns, is an integer of 64 bits
  */
 bool
 ensure_positive_duration(const Interval *duration)
 {
   if (positive_duration(duration))
-    return true;
+    return ensure_duration_units(duration);
 
   if (! ensure_not_month_duration(duration))
     return false;

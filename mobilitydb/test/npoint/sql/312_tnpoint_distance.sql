@@ -70,4 +70,15 @@ SELECT round(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npo
 SELECT round(tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03], [Npoint(2, 0.6)@2001-01-04, Npoint(2, 0.6)@2001-01-05]}' |=| stbox 'SRID=5676;STBOX XT(((50,50),(75,75)),[2001-01-01, 2001-01-01])' , 6);
 
 -------------------------------------------------------------------------------
+-- The nearest approach at a timestamp where two sequences meet: the value is the
+-- one of the nearest sequence, also when that one excludes the timestamp
+SELECT nearestApproachInstant(tnpoint '{[Npoint(2, 0.5)@2001-01-01, Npoint(2, 0.5)@2001-01-03], (Npoint(1, 0.5)@2001-01-03, Npoint(1, 0.2)@2001-01-05]}', npoint 'Npoint(1, 0.5)');
+SELECT nearestApproachInstant(tnpoint '{[Npoint(2, 0.5)@2001-01-01, Npoint(2, 0.5)@2001-01-03], (Npoint(1, 0.5)@2001-01-03, Npoint(1, 0.2)@2001-01-05]}', tnpoint '[Npoint(1, 0.5)@2001-01-01, Npoint(1, 0.5)@2001-01-05]');
+SELECT ST_Length(shortestLine(tnpoint '{[Npoint(2, 0.5)@2001-01-01, Npoint(2, 0.5)@2001-01-03], (Npoint(1, 0.5)@2001-01-03, Npoint(1, 0.2)@2001-01-05]}', tnpoint '[Npoint(1, 0.5)@2001-01-01, Npoint(1, 0.5)@2001-01-05]'));
+-- Two values that share the upper bound of a sequence that excludes it
+SELECT round(tnpoint '[Npoint(1, 0.5)@2001-01-02]' <-> tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02), [Npoint(1, 0.7)@2001-01-02, Npoint(1, 0.9)@2001-01-03]}', 6);
+SELECT round(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02), [Npoint(1, 0.7)@2001-01-02, Npoint(1, 0.9)@2001-01-03]}' <-> tnpoint '[Npoint(1, 0.5)@2001-01-02]', 6);
+SELECT round(tnpoint '[Npoint(1, 0.5)@2001-01-02]' <-> tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02)}', 6);
+SELECT round(tnpoint '[Npoint(1, 0.5)@2001-01-02]' |=| tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02), [Npoint(1, 0.7)@2001-01-02, Npoint(1, 0.9)@2001-01-03]}', 6);
 
+-------------------------------------------------------------------------------

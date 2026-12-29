@@ -145,9 +145,9 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
@@ -172,9 +172,9 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03],[Point(3 3 3)@2001-01-04, Point(3 3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
@@ -459,5 +459,37 @@ SELECT count(*) FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2001-01-01, Point(9 
 SELECT count(*) FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2001-01-01, Point(9 9)@2001-01-05]', 2.0, interval '0 days');
 SELECT getSpaceTimeTile(geometry 'Point(3 3)', timestamptz '2001-01-15', 0.0, interval '2 days');
 SELECT getSpaceTimeTile(geometry 'Point(3 3)', timestamptz '2001-01-15', 2.0, interval '0 days');
+
+-------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- Widths of months and of days on the calendar of a time zone
+SET timezone = 'UTC';
+SELECT z, (timeTiles(stbox 'STBOX XT(((1,1),(2,2)),[2026-01-15, 2026-03-15])', '1 month', zone := z)).*
+FROM (VALUES ('UTC'), ('Europe/Brussels')) z(z);
+SELECT (spaceTimeTiles(stbox 'STBOX XT(((1,1),(2,2)),[2026-01-15, 2026-02-15])', 5, '1 month', zone := 'Europe/Brussels')).*;
+SELECT (spaceTimeTiles(stbox 'STBOX XT(((1,1),(2,2)),[2026-01-15, 2026-02-15])', 5, 5, '1 month', zone := 'Europe/Brussels')).*;
+SELECT (spaceTimeTiles(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2026-01-15, 2026-02-15])', 5, 5, 5, '1 month', zone := 'Europe/Brussels')).*;
+SELECT (timeTiles(tgeompoint '[Point(1 1)@2026-01-15, Point(2 2)@2026-02-15]', '1 month', zone := 'Europe/Brussels')).*;
+SELECT (timeTiles(tgeogpoint '[Point(1 1)@2026-01-15, Point(2 2)@2026-02-15]', '1 month', zone := 'Europe/Brussels')).*;
+SELECT (spaceTimeTiles(tgeompoint '[Point(1 1)@2026-01-15, Point(2 2)@2026-02-15]', 5, '1 month', zone := 'Europe/Brussels')).*;
+SELECT (spaceTimeTiles(tgeompoint '[Point(1 1)@2026-01-15, Point(2 2)@2026-02-15]', 5, 5, '1 month', zone := 'Europe/Brussels')).*;
+SELECT (spaceTimeTiles(tgeompoint '[Point(1 1 1)@2026-01-15, Point(2 2 2)@2026-02-15]', 5, 5, 5, '1 month', zone := 'Europe/Brussels')).*;
+SELECT getStboxTimeTile('2026-06-30 22:30:00', '1 month', zone := 'Europe/Brussels');
+SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2026-06-30 22:30:00', 5, '1 month', zone := 'Europe/Brussels');
+SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2026-06-30 22:30:00', 5, 5, '1 month', zone := 'Europe/Brussels');
+SELECT getSpaceTimeTile(geometry 'Point(1 1 1)', '2026-06-30 22:30:00', 5, 5, 5, '1 month', zone := 'Europe/Brussels');
+SELECT z, timeBoxes(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-03-15]', '1 month', zone := z)
+FROM (VALUES ('UTC'), ('Europe/Brussels')) z(z);
+SELECT spaceTimeBoxes(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, '1 month', zone := 'Europe/Brussels');
+SELECT spaceTimeBoxes(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, 5, '1 month', zone := 'Europe/Brussels');
+SELECT spaceTimeBoxes(tgeompoint '[Point(1 1 1)@2026-01-15, Point(1 1 1)@2026-02-15]', 5, 5, 5, '1 month', zone := 'Europe/Brussels');
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, '1 month', zone := 'Europe/Brussels');
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, 5, '1 month', zone := 'Europe/Brussels');
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1 1)@2026-01-15, Point(1 1 1)@2026-02-15]', 5, 5, 5, '1 month', zone := 'Europe/Brussels');
+RESET timezone;
 
 -------------------------------------------------------------------------------

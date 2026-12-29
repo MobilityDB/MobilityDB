@@ -1186,23 +1186,43 @@ temporal_reachability_filter(const Temporal *temp, double maxspeed)
  *****************************************************************************/
 
 /**
+ * @brief Return the bounds of the time bins of an extent, from the one holding
+ * its lower bound to the one holding its upper bound, included or not
+ * @details The bins of #tstzspan_bin_bounds leave out the one starting at an
+ * exclusive upper bound, which the walks over the instants of a value reach
+ * @param[in] s Extent
+ * @param[in] duration Size of the time bins
+ * @param[in] torigin Time origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
+ * @param[out] count Number of bins, one less than the bounds
+ * @errval NULL
+ */
+static TimestampTz *
+extent_bin_bounds(const Span *s, const Interval *duration,
+  TimestampTz torigin, const text *zone, int *count)
+{
+  Span closed;
+  span_set(s->lower, s->upper, true, true, T_TIMESTAMPTZ, T_TSTZSPAN, &closed);
+  int ntiles = 1;
+  return tstzspan_bin_bounds(&closed, duration, torigin, true, zone, &ntiles,
+    count);
+}
+
+/**
  * @ingroup meos_setspan_transf
  * @brief Return a timestamptz with the precision set to a time bin
  * @param[in] t Time value
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
  * @csqlfn #Timestamptz_tprecision()
  * @errval DT_NOEND
  */
 TimestampTz
 timestamptz_tprecision(TimestampTz t, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(duration, DT_NOEND);
-  if (! ensure_positive_duration(duration))
-    return DT_NOEND;
-  return timestamptz_get_bin(t, duration, torigin);
+  return timestamptz_get_bin(t, duration, torigin, zone);
 }
 
 /**
@@ -1211,21 +1231,32 @@ timestamptz_tprecision(TimestampTz t, const Interval *duration,
  * @param[in] s Timestamptz set
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
  * @csqlfn #Tstzset_tprecision()
  */
 Set *
-tstzset_tprecision(const Set *s, const Interval *duration, TimestampTz torigin)
+tstzset_tprecision(const Set *s, const Interval *duration, TimestampTz torigin,
+  const text *zone)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSET(s, NULL);
-  VALIDATE_NOT_NULL(duration, NULL);
-  if (! ensure_positive_duration(duration))
+  VALIDATE_NOT_NULL(duration, NULL); VALIDATE_NOT_NULL(zone, NULL);
+  TimeGrid grid;
+  if (! time_grid_set(duration, torigin, zone, &grid))
     return NULL;
 
   Datum *values = palloc(sizeof(Datum) * s->count);
   /* Loop for each value */
   for (int i = 0; i < s->count; i++)
-    values[i] = timestamptz_get_bin(SET_VAL_N(s, i), duration, torigin);
+  {
+    TimestampTz lower;
+    if (! time_grid_lower(&grid, DatumGetTimestampTz(SET_VAL_N(s, i)), &lower))
+    {
+      pfree(values);
+      return NULL;
+    }
+    values[i] = TimestampTzGetDatum(lower);
+  }
   return set_make_free(values, s->count, T_TIMESTAMPTZ, ORDER);
 }
 
@@ -1235,26 +1266,25 @@ tstzset_tprecision(const Set *s, const Interval *duration, TimestampTz torigin)
  * @param[in] s Time value
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
  * @csqlfn #Tstzspan_tprecision()
  */
 Span *
 tstzspan_tprecision(const Span *s, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(duration, NULL);
-  if (! ensure_positive_duration(duration))
+  VALIDATE_NOT_NULL(zone, NULL);
+  TimeGrid grid;
+  /* The start of the first bin, the end of the last one, and the others */
+  TimestampTz lower, upper, start, end;
+  if (! time_grid_set(duration, torigin, zone, &grid) ||
+      ! time_grid_bin(&grid, DatumGetTimestampTz(s->lower), &lower, &end) ||
+      ! time_grid_bin(&grid, DatumGetTimestampTz(s->upper), &start, &upper))
     return NULL;
-
-  int64 tunits = interval_units(duration);
-  TimestampTz lower = DatumGetTimestampTz(s->lower);
-  TimestampTz upper = DatumGetTimestampTz(s->upper);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
-  /* We need to add tunits to obtain the end timestamptz of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
-    tunits;
-  return span_make(TimestampTzGetDatum(lower_bin),
-    TimestampTzGetDatum(upper_bin), true, false, T_TIMESTAMPTZ);
+  return span_make(TimestampTzGetDatum(lower), TimestampTzGetDatum(upper),
+    true, false, T_TIMESTAMPTZ);
 }
 
 /**
@@ -1263,41 +1293,34 @@ tstzspan_tprecision(const Span *s, const Interval *duration,
  * @param[in] ss Time value
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
  * @csqlfn #Tstzspanset_tprecision()
  */
 SpanSet *
 tstzspanset_tprecision(const SpanSet *ss, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPANSET(ss, NULL); VALIDATE_NOT_NULL(duration, NULL);
-  if (! ensure_positive_duration(duration))
+  VALIDATE_NOT_NULL(zone, NULL);
+  int count;
+  TimestampTz *bounds = extent_bin_bounds(&ss->span, duration, torigin, zone,
+    &count);
+  if (! bounds)
     return NULL;
-
-  int64 tunits = interval_units(duration);
-  TimestampTz lower = DatumGetTimestampTz(ss->span.lower);
-  TimestampTz upper = DatumGetTimestampTz(ss->span.upper);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
-  /* We need to add tunits to obtain the end timestamptz of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
-    tunits;
-  /* Number of bins */
-  int count = (int) (((int64) upper_bin - (int64) lower_bin) / tunits);
   Span *spans = palloc(sizeof(Span) * count);
-  lower = lower_bin;
-  upper = lower_bin + tunits;
   int nspans = 0;
   /* Loop for each bin */
   for (int i = 0; i < count; i++)
   {
     Span s;
-    span_set(TimestampTzGetDatum(lower),TimestampTzGetDatum(upper),
-      true, false, T_TIMESTAMPTZ, T_TSTZSPAN, &s);
+    span_set(TimestampTzGetDatum(bounds[i]),
+      TimestampTzGetDatum(bounds[i + 1]), true, false, T_TIMESTAMPTZ,
+      T_TSTZSPAN, &s);
     if (overlaps_spanset_span(ss, &s))
       spans[nspans++] = s;
-    lower += tunits;
-    upper += tunits;
   }
+  pfree(bounds);
   return spanset_make_free(spans, nspans, NORMALIZE, ORDER_NO);
 }
 
@@ -1313,13 +1336,18 @@ tstzspanset_tprecision(const SpanSet *ss, const Interval *duration,
  * @param[in] inst Temporal value
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
  */
 TInstant *
 tinstant_tprecision(const TInstant *inst, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
-  assert(inst); assert(duration); assert(positive_duration(duration));
-  TimestampTz lower = timestamptz_get_bin(inst->t, duration, torigin);
+  assert(inst); assert(duration); assert(zone);
+  TimeGrid grid;
+  TimestampTz lower;
+  if (! time_grid_set(duration, torigin, zone, &grid) ||
+      ! time_grid_lower(&grid, inst->t, &lower))
+    return NULL;
   if (inst->temptype == T_TINT || inst->temptype == T_TBIGINT)
     return tinstant_make(Float8GetDatum(datum_double(tinstant_value_p(inst),
       temptype_basetype(inst->temptype))), T_TFLOAT, lower);
@@ -1502,12 +1530,13 @@ tprecision_value(MeosType temptype, const Temporal *temp, Datum *result)
  * @param[in] seq Temporal value
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
  */
 TSequence *
 tsequence_tprecision(const TSequence *seq, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
-  assert(seq); assert(duration); assert(positive_duration(duration));
+  assert(seq); assert(duration); assert(zone);
   assert(seq->temptype == T_TINT || seq->temptype == T_TBIGINT ||
     seq->temptype == T_TFLOAT ||
     seq->temptype == T_TGEOMPOINT || seq->temptype == T_TGEOGPOINT
@@ -1522,19 +1551,15 @@ tsequence_tprecision(const TSequence *seq, const Interval *duration,
 #endif
     );
 
-  int64 tunits = interval_units(duration);
-  TimestampTz lower = DatumGetTimestampTz(seq->period.lower);
-  TimestampTz upper = DatumGetTimestampTz(seq->period.upper);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
-  /* We need to add tunits to obtain the end timestamp of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
-    tunits;
-  /* Number of bins */
-  int count = (int) (((int64) upper_bin - (int64) lower_bin) / tunits);
+  int count;
+  TimestampTz *bounds = extent_bin_bounds(&seq->period, duration, torigin,
+    zone, &count);
+  if (! bounds)
+    return NULL;
   TInstant **ininsts = palloc(sizeof(TInstant *) * seq->count);
   TInstant **outinsts = palloc(sizeof(TInstant *) * count);
-  lower = lower_bin;
-  upper = lower_bin + tunits;
+  int b = 0;   /* Bin being processed, whose bounds follow */
+  TimestampTz lower = bounds[0], upper = bounds[1];
   interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
   /* The value of a bin is a time-weighted average, which an integer type does
    * not carry, so both of them answer it as the float it is */
@@ -1658,8 +1683,11 @@ tsequence_tprecision(const TSequence *seq, const Interval *duration,
           i++;
         }
       }
-      lower = upper;
-      upper += tunits;
+      /* The last bin holds the last instant, so a bin follows this one */
+      assert(b + 1 < count);
+      b++;
+      lower = bounds[b];
+      upper = bounds[b + 1];
     }
   }
   /* Compute the twAvg/twCentroid of the last bin. A sequence whose upper bound
@@ -1706,7 +1734,7 @@ tsequence_tprecision(const TSequence *seq, const Interval *duration,
   TSequence *result = tsequence_make_free(outinsts, l, true, true, interp,
     NORMALIZE);
 #endif /* RGEO */
-  pfree(ininsts);
+  pfree(ininsts); pfree(bounds);
   if (start)
     pfree(start);
   return result;
@@ -1717,12 +1745,13 @@ tsequence_tprecision(const TSequence *seq, const Interval *duration,
  * @param[in] ss Temporal value
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
  */
 TSequenceSet *
 tsequenceset_tprecision(const TSequenceSet *ss, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
-  assert(ss); assert(duration); assert(positive_duration(duration));
+  assert(ss); assert(duration); assert(zone);
   assert(ss->temptype == T_TINT || ss->temptype == T_TBIGINT ||
     ss->temptype == T_TFLOAT ||
     ss->temptype == T_TGEOMPOINT || ss->temptype == T_TGEOGPOINT ||
@@ -1735,19 +1764,13 @@ tsequenceset_tprecision(const TSequenceSet *ss, const Interval *duration,
 #endif
     );
 
-  int64 tunits = interval_units(duration);
-  TimestampTz lower = DatumGetTimestampTz(ss->period.lower);
-  TimestampTz upper = DatumGetTimestampTz(ss->period.upper);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
-  /* We need to add tunits to obtain the end timestamp of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
-    tunits;
-  /* Number of bins */
-  int count = (int) (((int64) upper_bin - (int64) lower_bin) / tunits);
+  int count;
+  TimestampTz *bounds = extent_bin_bounds(&ss->period, duration, torigin, zone,
+    &count);
+  if (! bounds)
+    return NULL;
   TInstant **instants = palloc(sizeof(TInstant *) * count);
   TSequence **sequences = palloc(sizeof(TSequence *) * count);
-  lower = lower_bin;
-  upper = lower_bin + tunits;
   interpType interp = MEOS_FLAGS_GET_INTERP(ss->flags);
   /* The value of a bin is a time-weighted average, which an integer type does
    * not carry, so both of them answer it as the float it is */
@@ -1762,8 +1785,9 @@ tsequenceset_tprecision(const TSequenceSet *ss, const Interval *duration,
   for (int i = 0; i < count; i++)
   {
     Span p;
-    span_set(TimestampTzGetDatum(lower), TimestampTzGetDatum(upper),
-      true, false, T_TIMESTAMPTZ, T_TSTZSPAN, &p);
+    span_set(TimestampTzGetDatum(bounds[i]),
+      TimestampTzGetDatum(bounds[i + 1]), true, false, T_TIMESTAMPTZ,
+      T_TSTZSPAN, &p);
     TSequenceSet *proj = tsequenceset_restrict_tstzspan(ss, &p, REST_AT);
     if (proj)
     {
@@ -1773,7 +1797,7 @@ tsequenceset_tprecision(const TSequenceSet *ss, const Interval *duration,
           PointerGetDatum(tpoint_twcentroid((Temporal *) proj));
       /* We keep only the first instant since the tprecision operation amounts
        * to a granularity change */
-      instants[ninsts++] = tinstant_make(value, temptype_out, lower);
+      instants[ninsts++] = tinstant_make(value, temptype_out, bounds[i]);
       DATUM_FREE(value, basetype_res);
       pfree(proj);
     }
@@ -1791,8 +1815,6 @@ tsequenceset_tprecision(const TSequenceSet *ss, const Interval *duration,
         ninsts = 0;
       }
     }
-    lower += tunits;
-    upper += tunits;
   }
   /* Close the last sequence if any */
   if (ninsts > 0)
@@ -1804,7 +1826,7 @@ tsequenceset_tprecision(const TSequenceSet *ss, const Interval *duration,
     for (int j = 0; j < ninsts; j++)
       pfree(instants[j]);
   }
-  pfree(instants);
+  pfree(instants); pfree(bounds);
   return tsequenceset_make_free(sequences, nseqs, NORMALIZE);
 }
 
@@ -1817,15 +1839,17 @@ tsequenceset_tprecision(const TSequenceSet *ss, const Interval *duration,
  * @param[in] temp Temporal value
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
  * @csqlfn #Temporal_tprecision()
  */
 Temporal *
 temporal_tprecision(const Temporal *temp, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(duration, NULL);
-  if (! ensure_positive_duration(duration))
+  VALIDATE_NOT_NULL(zone, NULL);
+  if (! ensure_bin_duration(duration))
     return NULL;
   if (! ensure_has_twavg_temptype(temp->temptype))
     return NULL;
@@ -1839,7 +1863,12 @@ temporal_tprecision(const Temporal *temp, const Interval *duration,
   if (temp->temptype == T_TRGEOMETRY && temp->subtype == TSEQUENCESET)
   {
     Temporal *tpose = trgeometry_to_tpose(temp);
-    Temporal *res = temporal_tprecision(tpose, duration, torigin);
+    Temporal *res = temporal_tprecision(tpose, duration, torigin, zone);
+    if (! res)
+    {
+      pfree(tpose);
+      return NULL;
+    }
     res->temptype = T_TPOSE;
     Temporal *result = geometry_tpose_to_trgeometry(trgeometry_geom_p(temp), res);
     pfree(res); pfree(tpose);
@@ -1850,13 +1879,13 @@ temporal_tprecision(const Temporal *temp, const Interval *duration,
   {
     case TINSTANT:
       return (Temporal *) tinstant_tprecision((TInstant *) temp, duration,
-        torigin);
+        torigin, zone);
     case TSEQUENCE:
       return (Temporal *) tsequence_tprecision((TSequence *) temp, duration,
-        torigin);
+        torigin, zone);
     default: /* TSEQUENCESET */
       return (Temporal *) tsequenceset_tprecision((TSequenceSet *) temp,
-        duration, torigin);
+        duration, torigin, zone);
   }
 }
 
@@ -1869,13 +1898,18 @@ temporal_tprecision(const Temporal *temp, const Interval *duration,
  * @param[in] inst Temporal value
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
  */
 TInstant *
 tinstant_tsample(const TInstant *inst, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
-  assert(inst); assert(duration); assert(positive_duration(duration));
-  TimestampTz lower = timestamptz_get_bin(inst->t, duration, torigin);
+  assert(inst); assert(duration); assert(zone);
+  TimeGrid grid;
+  TimestampTz lower;
+  if (! time_grid_set(duration, torigin, zone, &grid) ||
+      ! time_grid_lower(&grid, inst->t, &lower))
+    return NULL;
   if (timestamp_cmp_internal(lower, inst->t) == 0)
     return tinstant_copy(inst);
   return NULL;
@@ -1885,39 +1919,38 @@ tinstant_tsample(const TInstant *inst, const Interval *duration,
 /**
  * @brief Return a temporal value sampled according to time bins
  * @param[in] seq Temporal value
- * @param[in] lower_bin,upper_bin First and last bins
- * @param[in] tunits Time size of the tiles in PostgreSQL time units
+ * @param[in] bounds Starts of the bins
+ * @param[in] count Number of bins
  * @param[out] result Output array of temporal instants
  * @note The result is an temporal sequence with discrete interpolation
  */
 int
-tsequence_tsample_iter(const TSequence *seq, TimestampTz lower_bin,
-  TimestampTz upper_bin, int64 tunits, TInstant **result)
+tsequence_tsample_iter(const TSequence *seq, const TimestampTz *bounds,
+  int count, TInstant **result)
 {
   MeosType basetype = temptype_basetype(seq->temptype);
   interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
   const TInstant *start = TSEQUENCE_INST_N(seq, 0);
-  TimestampTz lower = lower_bin;
+  int b = 0; /* Current bin */
   int i; /* Current segment of the sequence */
   int ninsts = 0; /* Number of instants of the result */
   int cmp1;
   if (interp == DISCRETE)
   {
     i = 0; /* Current instant of the sequence */
-    while (i < seq->count && lower < upper_bin)
+    while (i < seq->count && b < count)
     {
-      cmp1 = timestamptz_cmp_internal(start->t, lower);
+      cmp1 = timestamptz_cmp_internal(start->t, bounds[b]);
       /* If the instant is equal to the lower bound of the bin */
       if (cmp1 == 0)
       {
         result[ninsts++] = tinstant_copy(start);
-        lower += tunits;
+        b++;
       }
-      /* Advance the bin if it is after the instant */
+      /* Advance the bin if it is before the instant */
       else if (cmp1 > 0)
       {
-        int times = ceil((double) (start->t - lower) / tunits);
-        lower +=  times * tunits;
+        b++;
         continue;
       }
       if (cmp1 <= 0)
@@ -1936,11 +1969,11 @@ tsequence_tsample_iter(const TSequence *seq, TimestampTz lower_bin,
     const TInstant *end = TSEQUENCE_INST_N(seq, 1);
     bool lower_inc = seq->period.lower_inc;
     i = 1; /* Current segment of the sequence */
-    while (i < seq->count && lower < upper_bin)
+    while (i < seq->count && b < count)
     {
       bool upper_inc = (i == seq->count - 1) ? seq->period.upper_inc : false;
-      cmp1 = timestamptz_cmp_internal(start->t, lower);
-      int cmp2 = timestamptz_cmp_internal(lower, end->t);
+      cmp1 = timestamptz_cmp_internal(start->t, bounds[b]);
+      int cmp2 = timestamptz_cmp_internal(bounds[b], end->t);
       /* If the segment contains the lower bound of the bin */
       if ((cmp1 < 0 || (cmp1 == 0 && lower_inc)) &&
           (cmp2 < 0 || (cmp2 == 0 && upper_inc)))
@@ -1949,15 +1982,15 @@ tsequence_tsample_iter(const TSequence *seq, TimestampTz lower_bin,
         Datum endvalue = (interp == LINEAR || cmp2 == 0) ?
           tinstant_value_p(end) : startvalue;
         Datum value = tsegment_value_at_timestamptz(startvalue, endvalue,
-          start->temptype, start->t, end->t, lower);
-        result[ninsts++] = tinstant_make_intl(value, seq->temptype, lower);
+          start->temptype, start->t, end->t, bounds[b]);
+        result[ninsts++] = tinstant_make_intl(value, seq->temptype, bounds[b]);
         DATUM_FREE(value, basetype);
         /* Advance the bin */
-        lower += tunits;
+        b++;
       }
       /* Advance the bin if it is after the start of the segment */
       else if (cmp1 >= 0)
-        lower += tunits;
+        b++;
       /* Advance the segment if it is after the lower bound of the bin */
       else if (cmp2 >= 0)
       {
@@ -1978,25 +2011,22 @@ tsequence_tsample_iter(const TSequence *seq, TimestampTz lower_bin,
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
  * @param[in] interp Interpolation
+ * @param[in] zone Time zone in which the months and days are counted
  */
 TSequence *
 tsequence_tsample(const TSequence *seq, const Interval *duration,
-  TimestampTz torigin, interpType interp)
+  TimestampTz torigin, interpType interp, const text *zone)
 {
-  assert(seq); assert(duration); assert(positive_duration(duration));
+  assert(seq); assert(duration); assert(zone);
 
-  int64 tunits = interval_units(duration);
-  TimestampTz lower = DatumGetTimestampTz(seq->period.lower);
-  TimestampTz upper = DatumGetTimestampTz(seq->period.upper);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
-  /* We need to add tunits to obtain the end timestamp of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
-    tunits;
-  /* Number of bins */
-  int count = (int) (((int64) upper_bin - (int64) lower_bin) / tunits) + 1;
+  int count;
+  TimestampTz *bounds = extent_bin_bounds(&seq->period, duration, torigin,
+    zone, &count);
+  if (! bounds)
+    return NULL;
   TInstant **instants = palloc(sizeof(TInstant *) * count);
-  int ninsts = tsequence_tsample_iter(seq, lower_bin, upper_bin, tunits,
-    &instants[0]);
+  int ninsts = tsequence_tsample_iter(seq, bounds, count, instants);
+  pfree(bounds);
   return tsequence_make_free(instants, ninsts, true, true, interp, NORMALIZE);
 }
 
@@ -2005,30 +2035,28 @@ tsequence_tsample(const TSequence *seq, const Interval *duration,
  * @param[in] ss Temporal value
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
+ * @param[in] zone Time zone in which the months and days are counted
  */
 TSequence *
 tsequenceset_disc_tsample(const TSequenceSet *ss, const Interval *duration,
-  TimestampTz torigin)
+  TimestampTz torigin, const text *zone)
 {
-  assert(ss); assert(duration); assert(positive_duration(duration));
+  assert(ss); assert(duration); assert(zone);
 
-  int64 tunits = interval_units(duration);
-  TimestampTz lower = tsequenceset_start_timestamptz(ss);
-  TimestampTz upper = tsequenceset_end_timestamptz(ss);
-  TimestampTz lower_bin = timestamptz_get_bin(lower, duration, torigin);
-  /* We need to add tunits to obtain the end timestamp of the last bin */
-  TimestampTz upper_bin = timestamptz_get_bin(upper, duration, torigin) +
-    tunits;
-  /* Number of bins */
-  int count = (int) (((int64) upper_bin - (int64) lower_bin) / tunits) + 1;
+  int count;
+  TimestampTz *bounds = extent_bin_bounds(&ss->period, duration, torigin, zone,
+    &count);
+  if (! bounds)
+    return NULL;
   TInstant **instants = palloc(sizeof(TInstant *) * count);
   /* Loop for each segment */
   int ninsts = 0;
   for (int i = 0; i < ss->count; i++)
   {
-    ninsts += tsequence_tsample_iter(TSEQUENCESET_SEQ_N(ss, i), lower_bin,
-      upper_bin, tunits, &instants[ninsts]);
+    ninsts += tsequence_tsample_iter(TSEQUENCESET_SEQ_N(ss, i), bounds, count,
+      &instants[ninsts]);
   }
+  pfree(bounds);
   return tsequence_make_free(instants, ninsts, true, true, DISCRETE,
     NORMALIZE);
 }
@@ -2039,12 +2067,13 @@ tsequenceset_disc_tsample(const TSequenceSet *ss, const Interval *duration,
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
  * @param[in] interp Interpolation
+ * @param[in] zone Time zone in which the months and days are counted
  */
 TSequenceSet *
 tsequenceset_cont_tsample(const TSequenceSet *ss, const Interval *duration,
-  TimestampTz torigin, interpType interp)
+  TimestampTz torigin, interpType interp, const text *zone)
 {
-  assert(ss); assert(duration); assert(positive_duration(duration));
+  assert(ss); assert(duration); assert(zone);
   assert(interp != DISCRETE);
 
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
@@ -2052,7 +2081,7 @@ tsequenceset_cont_tsample(const TSequenceSet *ss, const Interval *duration,
   for (int i = 0; i < ss->count; i++)
   {
     TSequence *seq = tsequence_tsample(TSEQUENCESET_SEQ_N(ss, i), duration,
-      torigin, interp);
+      torigin, interp, zone);
     if (seq)
       sequences[nseqs++] = seq;
   }
@@ -2065,14 +2094,16 @@ tsequenceset_cont_tsample(const TSequenceSet *ss, const Interval *duration,
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
  * @param[in] interp Interpolation
+ * @param[in] zone Time zone in which the months and days are counted
  */
 Temporal *
 tsequenceset_tsample(const TSequenceSet *ss, const Interval *duration,
-  TimestampTz torigin, interpType interp)
+  TimestampTz torigin, interpType interp, const text *zone)
 {
   return (interp == DISCRETE) ?
-    (Temporal *) tsequenceset_disc_tsample(ss, duration, torigin) :
-    (Temporal *) tsequenceset_cont_tsample(ss, duration, torigin, interp);
+    (Temporal *) tsequenceset_disc_tsample(ss, duration, torigin, zone) :
+    (Temporal *) tsequenceset_cont_tsample(ss, duration, torigin, interp,
+      zone);
 }
 
 /**
@@ -2082,15 +2113,17 @@ tsequenceset_tsample(const TSequenceSet *ss, const Interval *duration,
  * @param[in] duration Size of the time bins
  * @param[in] torigin Time origin of the bins
  * @param[in] interp Interpolation
+ * @param[in] zone Time zone in which the months and days are counted
  * @csqlfn #Temporal_tsample()
  */
 Temporal *
 temporal_tsample(const Temporal *temp, const Interval *duration,
-  TimestampTz torigin, interpType interp)
+  TimestampTz torigin, interpType interp, const text *zone)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(duration, NULL);
-  if (! ensure_positive_duration(duration))
+  VALIDATE_NOT_NULL(zone, NULL);
+  if (! ensure_bin_duration(duration))
     return NULL;
 
   const GSERIALIZED *geom;
@@ -2104,15 +2137,15 @@ temporal_tsample(const Temporal *temp, const Interval *duration,
   {
     case TINSTANT:
       result = (Temporal *) tinstant_tsample((TInstant *) work, duration,
-        torigin);
+        torigin, zone);
       break;
     case TSEQUENCE:
       result = (Temporal *) tsequence_tsample((TSequence *) work, duration,
-        torigin, interp);
+        torigin, interp, zone);
       break;
     default: /* TSEQUENCESET */
       result = (Temporal *) tsequenceset_tsample((TSequenceSet *) work,
-        duration, torigin, interp);
+        duration, torigin, interp, zone);
   }
   if (work != temp)
     pfree(work);

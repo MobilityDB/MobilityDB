@@ -93,6 +93,7 @@ int main(void)
 
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
 
   /* You may substitute the full file path in the first argument of fopen */
   FILE *file = fopen("data/berlinmod_trips.csv", "r");
@@ -148,7 +149,7 @@ int main(void)
     extent = tspatial_extent_transfn(extent, trip_rec.trip);
     /* Get the time of the trip at an hour granularity */
     SpanSet *temptime = temporal_time(trip_rec.trip);
-    SpanSet *ps = tstzspanset_tprecision(temptime, interval, origin);
+    SpanSet *ps = tstzspanset_tprecision(temptime, interval, origin, utc);
     /* Aggregate the time of the trip */
     state = tstzspanset_tcount_transfn(state, ps);
     /* Free memory */
@@ -194,6 +195,7 @@ int main(void)
   meos_free(tcount_seqs);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   return EXIT_SUCCESS;

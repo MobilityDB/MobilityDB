@@ -14,7 +14,7 @@
 |---|---|
 | Version | v0.7.0 |
 | Scope | The values a binding of MEOS holds, the functions it calls on them, and the casts that connect them to the types of its host language |
-| Reference | `meos/include/meos.h` (`timestamptz_to_unix_us`, `timestamptz_to_unix_ms`, `timestamp_to_unix_us`, `date_to_unix_days`, `interval_to_parts` and their inverses), `pgtypes/pg_time.h` (`time_to_parts`, `timetz_to_parts` and their inverses), `meos/src/temporal/span.c`, `meos/test/unix_epoch_test.c`; the MEOS-API catalog (`typeEncodings`, `bindingScope`) |
+| Reference | `meos/include/meos.h` (`timestamptz_to_unix_us`, `timestamptz_to_unix_ms`, `timestamp_to_unix_us`, `date_to_unix_days`, `interval_to_parts` and their inverses), `pgtypes/pg_time.h` (`time_to_parts`, `timetz_to_parts` and their inverses), `meos/src/temporal/span.c`, `meos/test/unix_epoch_test.c`, `meos/include/meos_geo.h` (`geo_from_ewkb`, `geog_from_ewkb`, `geo_as_wkb`, `geo_as_ewkb`, `geo_srid`); the MEOS-API catalog (`typeEncodings`, `bindingScope`) |
 
 ## 1. Scope and intent
 
@@ -188,15 +188,18 @@ an error, which no valid date answers.
 A date is discrete, as an integer is, and the width of a date span runs from
 its first date to its last, as the width of an integer span runs from its
 first value to its last: one day less than the duration of the span. A width
-of 4 days holds 5 days, as `intspan '[1, 2)'` scaled to a width of 4 holds the
-values 1 to 5. A timestamp is continuous, and the width of a `tstzspan` is its
-duration. A binding passes the days of its host's width unchanged.
+of 4 days holds 5 days, as `intspan '[1, 3)'` scaled to a width of 4 holds the
+values 1 to 5. A span of a single value has a width of zero, and scaling it
+gives the span itself. A timestamp is continuous, and the width of a `tstzspan`
+is its duration. A binding passes the days of its host's width unchanged.
 `mobilitydb/test/temporal/sql/003_span.sql` records:
 
 | Statement | Result |
 |---|---|
-| `scale(intspan '[1,2)', 4)` | `[1, 6)` |
-| `scale(datespan '[2001-01-01,2001-01-02)', 4)` | `[2001-01-01, 2001-01-06)` |
+| `scale(intspan '[1,2)', 4)` | `[1, 2)` |
+| `scale(intspan '[1,3)', 4)` | `[1, 6)` |
+| `scale(datespan '[2001-01-01,2001-01-02)', 4)` | `[2001-01-01, 2001-01-02)` |
+| `scale(datespan '[2001-01-01,2001-01-03)', 4)` | `[2001-01-01, 2001-01-06)` |
 | `scale(tstzspan '[2001-01-01,2001-01-02]', '1 hour')` | `[2001-01-01 00:00:00, 2001-01-01 01:00:00]` |
 
 ### 5.4 `interval`
@@ -341,6 +344,86 @@ at one time: `tbool '[true@2001-01-01 08:00:00, true@2001-01-01 08:00:00)'`
 raises "Timestamps for temporal value must be increasing". The cast carries
 every microsecond the host holds, or refuses the time (rule 3).
 
+### 5.11 `geometry` and `geography`
+
+A geometry and a geography are MEOS values in every binding, and MEOS computes
+their operations. Hosts differ in one thing, whether they have a type of the
+same kind, and five rules give one answer over all of them. "The type" below is
+either of the two, each decided on its own, so a host can have one and receive
+the other:
+
+1. **One name.** The types are `geometry` and `geography` in the SQL of every
+   engine, and `Geometry` and `Geography` in every object layer. No binding adds
+   a prefix to either.
+2. **MEOS computes.** A function of MobilityDB over the type calls MEOS. A
+   function of the host never answers in its place: Google S2, which several
+   hosts use, measures on the sphere, and MEOS on the spheroid unless the
+   query asks for the sphere.
+3. **A host that has the type keeps it.** Where the engine has the type itself,
+   that type is the one a column, an argument and a result have. The binding
+   registers none, converts the value to its MEOS value before the call, and
+   converts the result back.
+4. **A host that has none receives it.** Where the engine does not have the
+   type, the binding registers the type under that name. Its bytes are the EWKB
+   `geo_as_ewkb` writes, never the serialization of MEOS. When a later version
+   of the engine brings the type, rule 3 applies and the text of a query stays
+   the same. DuckDB is no such host. Its `geometry` is under rule 3, and its
+   `geography` is the one its main branch has, so MobilityDuck registers
+   neither. Until it is built for a version that has the type, a `GEOMETRY`
+   stands for a geography beside an operand that is geodetic, such as a
+   `tgeogpoint`, and as the result of a function answering a geography. A
+   function whose operands do not state it, as the area of a geography, is
+   absent and listed in `tools/sql-surface-gaps.txt`, since its geometry form
+   answers on the plane.
+5. **The type of another library is reached by a cast.** A type of an
+   extension or a library beside the engine is a host type, and the user casts
+   it. Where that type has the same name too, the engine cannot tell the
+   two apart, and the binding raises an error naming both instead of reading
+   the bytes of one as the other.
+
+The hosts, by the version a binding is built for and the version that brings the
+type:
+
+| Host | Built for | Its own `geometry` | Its own `geography` | Rule |
+|---|---|---|---|---|
+| PostgreSQL (MobilityDB) | 16 to 19 | PostGIS's, whose value is the one MEOS holds | the same | 3 for both |
+| DuckDB (MobilityDuck) | 1.5.6 | yes | none; its main branch has one, for 2.1 | 3 for both; a `GEOMETRY` beside a geodetic operand until then |
+| Spark (MobilitySpark) | 4.0.1 | none; 4.1 has one, off by default, and 4.2 has it on | the same | 4, then 3 |
+| Flink (MobilityFlink) | 2.1.3 | none | none | 4 |
+| NebulaStream (MobilityNebula) | its main branch | none | none | 4 |
+| Python, Java, Go, .NET, JavaScript, Rust | | none in the language | none in the language | the classes of the object layer |
+
+Two libraries have a geography beside the engine, both over S2, and rule 5
+applies to each: the community extension `geography` of DuckDB, whose type is
+named `GEOGRAPHY`, and Apache Sedona on Spark, whose type is `GeographyUDT`.
+Sedona also has a geometry, to which rule 5 applies in the same way.
+
+A conversion passes the standard WKB and the SRID:
+
+| Direction | MEOS function |
+|---|---|
+| host to MEOS | `geo_from_ewkb` for a geometry, which takes the SRID of the host, and `geog_from_ewkb` for a geography |
+| MEOS to host | `geo_as_wkb` with `geo_srid`, or `geo_as_ewkb` where the host reads the SRID from the bytes |
+
+The bytes do not state that a value is geodetic: a geography and the geometry of
+the same coordinates and SRID have the same EWKB. The type of the column states
+it, so a binding reads the bytes of a `geography` with `geog_from_ewkb`, never
+with `geo_from_ewkb`. A geography stating no SRID has the SRID 4326, and one
+whose SRID is not a longitude and latitude system is refused. A host that keeps
+the reference system on the type of a column, as DuckDB does, states the SRID
+there, as `doc/portable_sql.xml` describes for the other spatial types.
+
+A cast to a type of another library follows rule 3 of section 5 as far as that
+library keeps the coordinates. S2 holds a position as a unit vector, so a
+geography cast to it and back can differ in the last digit. DuckDB 1.5.6 with
+its extension `geography` answers:
+
+| Statement | Result |
+|---|---|
+| `s2_astext(s2_geogfromwkb(` WKB of `LINESTRING(0 0,10 10)` `))` | `LINESTRING (0 0, 10 10.000000000000002)` |
+
+A binding therefore never stores a geography in the form of such a library.
+
 ## 6. Types out of binding scope
 
 `numeric`, `box2d` and `box3d` are no class of any object layer.
@@ -423,7 +506,7 @@ follows the same rules in every binding.
 | v0.4.0 | The host types of .NET and JavaScript, the integers of 64 bits of a host whose number holds 2^53 |
 | v0.5.0 | The infinities of a host, refused where they enter a value; the error of a cast under any handler |
 | v0.6.0 | A value built from a host time by a constructor over the cast, never through the host's text of the time |
-| v0.7.0 | A host timestamp counting milliseconds cast through `timestamptz_to_unix_ms` and `unix_ms_to_timestamptz`; the layer a binding writes beside the catalog: errors, initialization, text read back, values moved between threads, no pointer, every method calling MEOS, operands of any subtype, optional families, the documentation of a prefix |
+| v0.7.0 | A host timestamp counting milliseconds cast through `timestamptz_to_unix_ms` and `unix_ms_to_timestamptz`; the layer a binding writes beside the catalog: errors, initialization, text read back, values moved between threads, no pointer, every method calling MEOS, operands of any subtype, optional families, the documentation of a prefix; `geometry` and `geography` over a host with types of its own and one without |
 
 A minor version adds what MEOS and the catalog newly guarantee; a major
 version changes a rule a binding follows.
@@ -431,12 +514,15 @@ version changes a rule a binding follows.
 ## 9. Out of scope
 
 Future: the casts between a geometry and the geometry types of a host's
-libraries.
+libraries beyond the rule of section 5.11: which class of which library each
+binding offers.
 
 ## 10. References
 
 - `doc/specs/meos-finite-values.md`: the numbers a MEOS value holds, which a
   cast to a host number keeps.
+- `doc/specs/meos-geodetic-ops.md`: what the operations of a geography answer.
+- `doc/specs/meos-srid.md`: the SRID of a value, and values of different SRIDs.
 - `doc/specs/meos-wkb-0.9.md`: the binary form a binding reads and writes.
 
 ## 11. References to the implementation

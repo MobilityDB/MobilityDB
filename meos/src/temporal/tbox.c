@@ -1330,20 +1330,12 @@ tbox_shift_scale_value(const TBox *bbox, Datum shift, Datum width,
       (haswidth && ! ensure_positive_datum(width, bbox->span.basetype)))
     return NULL;
 
-  /* Copy the input box to the result */
+  /* Shift and/or scale the span of the box */
   TBox *result = tbox_copy(bbox);
-  /* Shift and/or scale the span of the resulting box */
-  Datum lower = bbox->span.lower;
-  Datum upper = bbox->span.upper;
-  span_bounds_shift_scale_value(shift, width, bbox->span.basetype, hasshift,
-    haswidth, &lower, &upper);
-  result->span.lower = lower;
-  result->span.upper = upper;
-  /* An infinite bound of a float span can give a bound with no value, see
-   * #ensure_finite_result */
-  if (bbox->span.basetype == T_FLOAT8 &&
-      (! ensure_finite_result(DatumGetFloat8(lower)) ||
-       ! ensure_finite_result(DatumGetFloat8(upper))))
+  ShiftScale state;
+  if (! numspan_shift_scale_iter(&result->span, shift, width, hasshift,
+        haswidth, &state) ||
+      ! ensure_finite_span_bounds(&result->span))
   {
     pfree(result);
     return NULL;
@@ -1529,12 +1521,12 @@ tbox_shift_scale_time_intl(const TBox *bbox, const Interval *shift,
 {
   assert(bbox); assert(MEOS_FLAGS_GET_T(bbox->flags)); assert(shift || duration);
   assert(! duration || positive_duration(duration));
-  /* Copy the input period to the result */
-  TBox *result = tbox_copy(bbox);
-  /* Shift and/or scale the resulting period */
+  /* Shift and/or scale the period */
   TimestampTz lower = DatumGetTimestampTz(bbox->period.lower);
   TimestampTz upper = DatumGetTimestampTz(bbox->period.upper);
-  span_bounds_shift_scale_time(shift, duration, &lower, &upper);
+  if (! span_bounds_shift_scale_time(shift, duration, &lower, &upper))
+    return NULL;
+  TBox *result = tbox_copy(bbox);
   result->period.lower = TimestampTzGetDatum(lower);
   result->period.upper = TimestampTzGetDatum(upper);
   return result;
@@ -1630,16 +1622,12 @@ tbigintbox_expand(const TBox *bbox, const int64 i)
   if (! ensure_has_X(T_TBOX, bbox->flags) ||
       ! ensure_span_isof_type(&bbox->span, T_BIGINTSPAN))
     return NULL;
-  /* When the value is negative, ensure that its absolute value is less than
-   * the width of the span */
-  if (i < 0 && llabs(i) >=
-        /* Integer spans are always canonicalized */
-        (DatumGetInt64(bbox->span.upper) - DatumGetInt64(bbox->span.lower) - 1))
+  Span *s = numspan_expand(&bbox->span, Int64GetDatum(i));
+  if (! s)
     return NULL;
-
   TBox *result = tbox_copy(bbox);
-  result->span.lower = Int64GetDatum(DatumGetInt64(result->span.lower) - i);
-  result->span.upper = Int64GetDatum(DatumGetInt64(result->span.upper) + i);
+  result->span = *s;
+  pfree(s);
   return result;
 }
 
@@ -1659,16 +1647,12 @@ tintbox_expand(const TBox *bbox, const int i)
   if (! ensure_has_X(T_TBOX, bbox->flags) || 
       ! ensure_span_isof_type(&bbox->span, T_INTSPAN))
     return NULL;
-  /* When the value is negative, ensure that its absolute value is less than
-   * the width of the span */ 
-  if (i < 0 && abs(i) >=
-        /* Integer spans are always canonicalized */
-        (DatumGetInt32(bbox->span.upper) - DatumGetInt32(bbox->span.lower) - 1))
+  Span *s = numspan_expand(&bbox->span, Int32GetDatum(i));
+  if (! s)
     return NULL;
-
   TBox *result = tbox_copy(bbox);
-  result->span.lower = Int32GetDatum(DatumGetInt32(result->span.lower) - i);
-  result->span.upper = Int32GetDatum(DatumGetInt32(result->span.upper) + i);
+  result->span = *s;
+  pfree(s);
   return result;
 }
 
@@ -1688,22 +1672,12 @@ tfloatbox_expand(const TBox *bbox, const double d)
   if (! ensure_has_X(T_TBOX, bbox->flags) ||
       ! ensure_span_isof_type(&bbox->span, T_FLOATSPAN) || ! ensure_finite(d))
     return NULL;
-  /* When the value is negative, ensure that its absolute value is less than
-   * the width of the span */ 
-  if (d < 0.0 && fabs(d) >=
-        (DatumGetFloat8(bbox->span.upper) - DatumGetFloat8(bbox->span.lower)))
+  Span *s = numspan_expand(&bbox->span, Float8GetDatum(d));
+  if (! s)
     return NULL;
-
   TBox *result = tbox_copy(bbox);
-  result->span.lower = Float8GetDatum(DatumGetFloat8(result->span.lower) - d);
-  result->span.upper = Float8GetDatum(DatumGetFloat8(result->span.upper) + d);
-  /* A bound beyond the largest double raises an error, as #numspan_expand
-   * raises it */
-  if (! ensure_finite_span_bounds(&result->span))
-  {
-    pfree(result);
-    return NULL;
-  }
+  result->span = *s;
+  pfree(s);
   return result;
 }
 

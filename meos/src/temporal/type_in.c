@@ -106,32 +106,6 @@
 
 /*****************************************************************************/
 
-/**
- * @brief Structure used for passing the parse state between the parsing
- * functions
- */
-typedef struct
-{
-  const uint8_t *wkb;     /**< Points to start of WKB */
-  size_t wkb_size;        /**< Expected size of WKB */
-  bool swap_bytes;        /**< Do an endian flip? */
-  uint8_t type;           /**< Current type we are handling */
-  uint8_t spantype;       /**< Current span type we are handling */
-  uint8_t basetype;       /**< Current base type we are handling */
-  uint8_t temptype;       /**< Current temporal type we are handling */
-  uint8_t subtype;        /**< Current temporal subtype we are handling */
-  int32_t srid;           /**< Current SRID we are handling */
-  bool ordered;           /**< Is the set ordered? */
-  bool hasx;              /**< X? */
-  bool hasz;              /**< Z? */
-  bool hast;              /**< T? */
-  bool geodetic;          /**< Geodetic? */
-  bool has_srid;          /**< SRID? */
-  interpType interp;      /**< Interpolation */
-  bool error;             /**< An error was found */
-  const uint8_t *pos;     /**< Current parse position */
-} meos_wkb_parse_state;
-
 extern LWGEOM *parse_geojson(json_object *geojson, int *hasz);
 
 /*****************************************************************************
@@ -2025,7 +1999,7 @@ temporal_from_mfjson(const char *mfjson, MeosType temptype)
 static inline bool
 wkb_parse_state_check(meos_wkb_parse_state *s, size_t next)
 {
-  if (next > (size_t) (s->wkb + s->wkb_size - s->pos))
+  if (next > wkb_bytes_left(s))
   {
     s->error = true;
     meos_error(ERROR, MEOS_ERR_WKB_INPUT,
@@ -2049,7 +2023,7 @@ wkb_parse_state_check(meos_wkb_parse_state *s, size_t next)
 static inline bool
 wkb_length_check(meos_wkb_parse_state *s, int64 len, int64 minlen)
 {
-  if (len < minlen || (uint64) len > (size_t) (s->wkb + s->wkb_size - s->pos))
+  if (len < minlen || (uint64) len > wkb_bytes_left(s))
   {
     s->error = true;
     meos_error(ERROR, MEOS_ERR_WKB_INPUT,
@@ -2074,6 +2048,30 @@ byte_from_wkb_state(meos_wkb_parse_state *s)
   /* Advance position */
   s->pos += MEOS_WKB_BYTE_SIZE;
   return byte_value;
+}
+
+/**
+ * @brief Start reading a WKB array: initialize the parse state and read the
+ * endian flag
+ * @details An invalid endian flag raises no error, which is left to the
+ * caller, while an empty array raises the one of #wkb_parse_state_check
+ * @param[out] s Parse state
+ * @param[in] wkb WKB array
+ * @param[in] size Size of the array
+ * @return False if the array is empty or its endian flag is invalid
+ */
+bool
+wkb_parse_state_start(meos_wkb_parse_state *s, const uint8_t *wkb, size_t size)
+{
+  memset(s, 0, sizeof(meos_wkb_parse_state));
+  s->wkb = s->pos = wkb;
+  s->wkb_size = size;
+  uint8_t wkb_little_endian = byte_from_wkb_state(s);
+  if (s->error || (wkb_little_endian != 1 && wkb_little_endian != 0))
+    return false;
+  /* The bytes are swapped when their order is not the one of the machine */
+  s->swap_bytes = (wkb_little_endian == MEOS_IS_BIG_ENDIAN);
+  return true;
 }
 
 /**
@@ -2279,7 +2277,7 @@ geo_from_wkb_state(meos_wkb_parse_state *s)
   wkb_parse_state s1;
   /* Initialize the state appropriately */
   s1.wkb = s1.pos = s->pos;
-  s1.wkb_size = s->wkb_size - (s->pos - s->wkb);
+  s1.wkb_size = wkb_bytes_left(s);
   s1.swap_bytes = s->swap_bytes;
   s1.check = LW_PARSER_CHECK_ALL;
   s1.lwtype = 0;
@@ -3480,30 +3478,15 @@ temporal_from_wkb_state(meos_wkb_parse_state *s)
 static Datum
 type_from_wkb_read(const uint8_t *wkb, size_t size, MeosType type)
 {
-  /* Initialize the state appropriately */
   meos_wkb_parse_state s;
-  memset(&s, 0, sizeof(meos_wkb_parse_state));
-  s.wkb = s.pos = wkb;
-  s.wkb_size = size;
-  /* Fail when handed incorrect starting byte */
-  uint8_t wkb_little_endian = byte_from_wkb_state(&s);
-  /* An empty string has no starting byte, which raised the error */
-  if (s.error)
-    return 0;
-  if (wkb_little_endian != 1 && wkb_little_endian != 0)
+  if (! wkb_parse_state_start(&s, wkb, size))
   {
-    meos_error(ERROR, MEOS_ERR_WKB_INPUT,
+    /* An empty string has no starting byte, which raised the error */
+    if (! s.error)
+      meos_error(ERROR, MEOS_ERR_WKB_INPUT,
         "Invalid endian flag value in WKB string.");
     return 0;
   }
-  /* Check the endianness of our input */
-  s.swap_bytes = false;
-  /* Machine arch is big endian, request is for little */
-  if (MEOS_IS_BIG_ENDIAN && wkb_little_endian)
-    s.swap_bytes = true;
-  /* Machine arch is little endian, request is for big */
-  else if ((! MEOS_IS_BIG_ENDIAN) && (! wkb_little_endian))
-    s.swap_bytes = true;
 
   /* After consuming the endian flag, set the component flag a true so when
    * reading the base types there is no endian flag */
@@ -3670,21 +3653,11 @@ meos_typeof_hexwkb(const char *hexwkb)
   if (! wkb)
     return T_UNKNOWN;
   meos_wkb_parse_state s;
-  memset(&s, 0, sizeof(meos_wkb_parse_state));
-  s.wkb = s.pos = wkb;
-  s.wkb_size = size / 2;
-  /* Read and validate the endian flag */
-  uint8_t wkb_little_endian = byte_from_wkb_state(&s);
-  if (wkb_little_endian != 0 && wkb_little_endian != 1)
+  if (! wkb_parse_state_start(&s, wkb, size / 2))
   {
     pfree(wkb);
     return T_UNKNOWN;
   }
-  s.swap_bytes = false;
-  if (MEOS_IS_BIG_ENDIAN && wkb_little_endian)
-    s.swap_bytes = true;
-  else if ((! MEOS_IS_BIG_ENDIAN) && (! wkb_little_endian))
-    s.swap_bytes = true;
   /* Read the 16-bit type tag */
   uint16_t wkb_type = (uint16_t) int16_from_wkb_state(&s);
   pfree(wkb);
