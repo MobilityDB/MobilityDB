@@ -246,6 +246,7 @@ tpose_from_mfjson(const char *mfjson)
  * float instants
  * @param[in] inst1 Temporal point
  * @param[in] inst2 Temporal float
+ * @errval NULL
  * @pre The temporal point and the temporal float are synchronized
  */
 static TInstant *
@@ -258,9 +259,9 @@ tgeompoint_tfloat_to_tposeinst(const TInstant *inst1, const TInstant *inst2)
   double radius = DatumGetFloat8(tinstant_value_p(inst2));
   Pose *pose = pose_make_2d(p->x, p->y, radius,
     FLAGS_GET_GEODETIC(gs->gflags), gserialized_get_srid(gs));
-  TInstant *result = tinstant_make(PointerGetDatum(pose), T_TPOSE, inst1->t);
-  pfree(pose);
-  return result;
+  if (! pose)
+    return NULL;
+  return tinstant_make_free(PointerGetDatum(pose), T_TPOSE, inst1->t);
 }
 
 /**
@@ -284,6 +285,8 @@ tposeseq_make(const TSequence *seq1, const TSequence *seq2)
   if (seq1->count == 1)
   {
     TInstant *inst = tgeompoint_tfloat_to_tposeinst(inst1, inst2);
+    if (! inst)
+      return NULL;
     TSequence *result = tinstant_as_tsequence(inst, interp);
     pfree(inst);
     return result;
@@ -296,11 +299,14 @@ tposeseq_make(const TSequence *seq1, const TSequence *seq2)
     inst1 = TSEQUENCE_INST_N(seq1, i);
     inst2 = TSEQUENCE_INST_N(seq2, i);
     instants[i] = tgeompoint_tfloat_to_tposeinst(inst1, inst2);
+    if (! instants[i])
+    {
+      pfree_array((void **) instants, i);
+      return NULL;
+    }
   }
-  TSequence *result = tsequence_make(instants, seq1->count,
-    seq1->period.lower_inc, seq1->period.upper_inc, interp, NORMALIZE);
-  pfree_array((void **) instants, seq1->count);
-  return result;
+  return tsequence_make_free(instants, seq1->count, seq1->period.lower_inc,
+    seq1->period.upper_inc, interp, NORMALIZE);
 }
 
 /**
@@ -323,6 +329,8 @@ tposeseqset_make(const TSequenceSet *ss1, const TSequenceSet *ss2)
   if (ss1->count == 1)
   {
     TSequence *seq = tposeseq_make(seq1, seq2);
+    if (! seq)
+      return NULL;
     TSequenceSet *result = tsequence_as_tsequenceset(seq);
     pfree(seq);
     return result;
@@ -335,9 +343,13 @@ tposeseqset_make(const TSequenceSet *ss1, const TSequenceSet *ss2)
     seq1 = TSEQUENCESET_SEQ_N(ss1, i);
     seq2 = TSEQUENCESET_SEQ_N(ss2, i);
     sequences[i] = tposeseq_make(seq1, seq2);
+    if (! sequences[i])
+    {
+      pfree_array((void **) sequences, i);
+      return NULL;
+    }
   }
-  TSequenceSet *result = tsequenceset_make(sequences, ss1->count, NORMALIZE);
-  return result;
+  return tsequenceset_make_free(sequences, ss1->count, NORMALIZE);
 }
 
 /*****************************************************************************/
