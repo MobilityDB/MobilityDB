@@ -1331,7 +1331,6 @@ tseqarr_compute_bbox(TSequence **sequences, int count, void *box)
 
 /*****************************************************************************/
 
-#if MEOS
 /**
  * @brief Recompute the bounding box of a temporal sequence
  * @param[inout] seq Temporal sequence
@@ -1365,7 +1364,6 @@ tsequenceset_compute_bbox(TSequenceSet *ss)
   pfree(sequences);
   return;
 }
-#endif /* MEOS */
 
 /*****************************************************************************
  * Spans functions for temporal values
