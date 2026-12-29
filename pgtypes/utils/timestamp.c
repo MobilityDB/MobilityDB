@@ -5766,7 +5766,7 @@ interval_part_common(const Interval *interval, const text *units,
 float8
 interval_part(const Interval *interv, const text *units)
 {
-  return interval_part_common(interv, units, false);
+  return DatumGetFloat8(interval_part_common(interv, units, false));
 }
 #endif
 float8
