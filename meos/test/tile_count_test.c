@@ -120,6 +120,51 @@ int main(void)
   check_refused("tbigintbox_value_tiles, a bin past the big integers", r,
     count);
 
+  /* The bins and the fragments of a value, refused in the same way */
+  Span *intspan = intspan_in("[-2000000000, 2000000000)");
+  r = intspan_bins(intspan, 1, 0, true, &count);
+  check_refused("intspan_bins, 4e9 by 1", r, count);
+  SpanSet *intspanset = intspanset_in("{[-2000000000, 0), [5, 2000000000)}");
+  r = intspanset_bins(intspanset, 1, 0, true, &count);
+  check_refused("intspanset_bins, 4e9 by 1", r, count);
+  const char *tnumbers[] = {
+    "{-2000000000@2001-01-01, 2000000000@2001-01-02}",
+    "[-2000000000@2001-01-01, 2000000000@2001-01-02]",
+    "{[-2000000000@2001-01-01, 2000000000@2001-01-02], [5@2001-01-03]}"};
+  for (int i = 0; i < 3; i++)
+  {
+    Temporal *tint = tint_in(tnumbers[i]);
+    int *ibins;
+    r = tint_value_split(tint, 1, 0, true, &ibins, &count);
+    check_refused("tint_value_split, 4e9 by 1", r, count);
+    Temporal *tbigint = tbigint_in(tnumbers[i]);
+    int64 *bbins;
+    r = tbigint_value_split(tbigint, 1, 0, true, &bbins, &count);
+    check_refused("tbigint_value_split, 4e9 by 1", r, count);
+    Temporal *tnumber = tfloat_in(tnumbers[i]);
+    double *fbins;
+    r = tfloat_value_split(tnumber, 1, 0, true, &fbins, &count);
+    check_refused("tfloat_value_split, 4e9 by 1", r, count);
+    check("the bins of a refused split are NULL", ! ibins && ! bbins &&
+      ! fbins);
+    meos_free(tint); meos_free(tbigint); meos_free(tnumber);
+  }
+
+  /* The last day of the timestamps and of the dates ends past them, the day
+   * before ends within them */
+  Span *lastday = tstzspan_in("[294276-12-25, 294276-12-31]");
+  r = tstzspan_bins(lastday, day, torig, true, utc, &count);
+  check_refused("tstzspan_bins, the last day of the timestamps", r, count);
+  Span *daybefore = tstzspan_in("[294276-12-25, 294276-12-30]");
+  r = tstzspan_bins(daybefore, day, torig, true, utc, &count);
+  check_count("tstzspan_bins, up to the day before", r, count, 6);
+  Interval *week = interval_in("7 days", -1);
+  Span *lastweek = datespan_in("[5874897-12-20, 5874897-12-31)");
+  r = datespan_bins(lastweek, week, date_in("2001-01-01"), true, &count);
+  check_refused("datespan_bins, the last week of the dates", r, count);
+  meos_free(intspan); meos_free(intspanset); meos_free(lastday);
+  meos_free(daybefore); meos_free(week); meos_free(lastweek);
+
   /* The product of the dimensions past the largest integer */
   TBox *floatbox = tbox_in("TBOXFLOAT XT([0, 100000],[2001-01-01, 2001-01-31])");
   r = tfloatbox_value_time_tiles(floatbox, 1.0, sec, 0.0, torig, true, utc,
