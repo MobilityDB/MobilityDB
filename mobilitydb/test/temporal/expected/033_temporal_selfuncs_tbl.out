@@ -5164,3 +5164,32 @@ RETURN 'THE END';
 END;
 $$ LANGUAGE 'plpgsql';
 -------------------------------------------------------------------------------
+-- The statistics of a column hold the average width of its values, the fraction
+-- of nulls and the fraction of distinct values
+CREATE TABLE tbl_width AS
+SELECT CASE WHEN i % 4 > 0 THEN set(ARRAY[ST_Point(i, i)]) END AS gs,
+  CASE WHEN i % 4 > 0 THEN spanset(ARRAY[span(i, i + 1)]) END AS ss,
+  CASE WHEN i % 4 > 0 THEN tint(i, t) END AS ti,
+  CASE WHEN i % 4 > 0 THEN ttext(repeat('A', i), t) END AS tt,
+  CASE WHEN i % 4 > 0 THEN tgeompoint(ST_Point(i, i), t) END AS tp
+FROM (SELECT i, timestamptz '2001-01-01' + i * interval '1 hour' AS t FROM generate_series(1, 100) i) x;
+ANALYZE tbl_width;
+WITH widths(attname, width) AS (
+  SELECT 'gs', trunc(avg(pg_column_size(gs))) FROM tbl_width UNION ALL
+  SELECT 'ss', trunc(avg(pg_column_size(ss))) FROM tbl_width UNION ALL
+  SELECT 'ti', trunc(avg(pg_column_size(ti))) FROM tbl_width UNION ALL
+  SELECT 'tt', trunc(avg(pg_column_size(tt))) FROM tbl_width UNION ALL
+  SELECT 'tp', trunc(avg(pg_column_size(tp))) FROM tbl_width )
+SELECT attname, avg_width = width AS same_width, null_frac, n_distinct
+FROM pg_stats JOIN widths USING (attname) WHERE tablename = 'tbl_width' ORDER BY attname COLLATE "C";
+ attname | same_width | null_frac | n_distinct 
+---------+------------+-----------+------------
+ gs      | t          |      0.25 |      -0.75
+ ss      | t          |      0.25 |      -0.75
+ ti      | t          |      0.25 |      -0.75
+ tp      | t          |      0.25 |      -0.75
+ tt      | t          |      0.25 |      -0.75
+(5 rows)
+
+DROP TABLE tbl_width;
+-------------------------------------------------------------------------------
