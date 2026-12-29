@@ -30104,9 +30104,9 @@ relate_segm_meet_position(const Edge *edge, const MeetPoint *m)
  * sign of `(p - q) . (b - a)` (#point_segment_dot_sign_inputs), two
  * crossings by #segment_edge_cross_cmp, and a vertex against a crossing by
  * the sides of the line of that segment (#cross_product_sign): the vertex
- * lies before where it lies strictly on the side of the start of the edge,
- * at the crossing where it lies on the line, and where the start lies on
- * that line, the crossing is the start. Any other meeting is ordered by
+ * lies at the crossing where it lies on the line, after it on the side the
+ * edge runs to, and before it on the other, also where the crossing lies
+ * beyond an end of the edge. Any other meeting is ordered by
  * #meets_order_exact
  */
 static int
@@ -30135,20 +30135,11 @@ relate_segm_meet_order(const Edge *edge, const RelateSegmMeet *ra,
   {
     const MeetPoint *v = va ? a : b;
     const Edge *q = va ? b->q : a->q;
-    int s0 = cross_product_sign(q->x1, q->y1, q->x2, q->y2, q->x1, q->y1,
-      edge->x1, edge->y1);
-    int r;
-    if (s0 == 0)
-    {
-      const double pv[2] = {v->x, v->y};
-      r = point_segment_dot_sign_inputs(pv, ea, ea, eb, 2);
-    }
-    else
-    {
-      int sv = cross_product_sign(q->x1, q->y1, q->x2, q->y2, q->x1, q->y1,
-        v->x, v->y);
-      r = (sv == 0) ? 0 : ((sv == s0) ? -1 : 1);
-    }
+    int side = cross_product_sign(q->x1, q->y1, q->x2, q->y2, q->x1, q->y1,
+      v->x, v->y);
+    int way = cross_product_sign(q->x1, q->y1, q->x2, q->y2, edge->x1,
+      edge->y1, edge->x2, edge->y2);
+    int r = side * way;
     return va ? r : -r;
   }
   return meets_order_exact(edge, false, a, b);
