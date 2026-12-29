@@ -5916,6 +5916,8 @@ SELECT asText(douglasPeuckerSimplify(:seq, 1.0));
 SELECT asText(douglasPeuckerSimplify(:seq, 1.0, false));
 SELECT asText(minDistSimplify(tpose 'Interp=Step;[Pose(Point(0 0), 0.1)@2001-01-01, Pose(Point(1 0), 0.2)@2001-01-02, Pose(Point(4 0), 0.3)@2001-01-03]', 2.0));
 SELECT asText(minDistSimplify(tpose '{[Pose(Point(0 0), 0.1)@2001-01-01, Pose(Point(1 0), 0.2)@2001-01-02, Pose(Point(4 0), 0.3)@2001-01-03], [Pose(Point(9 0), 0.4)@2001-01-05, Pose(Point(20 0), 0.5)@2001-01-06]}', 2.0));
+SELECT asText(minTimeDeltaSimplify(tpose '[GeodPose(Point(1 1),0.1)@2001-01-01, GeodPose(Point(2 2),0.2)@2001-01-02, GeodPose(Point(3 1),0.3)@2001-01-03, GeodPose(Point(4 4),0.4)@2001-01-04]', interval '2 days'));
+SELECT asText(minTimeDeltaSimplify(tpose '[Pose(Point(1 1),0.1)@2001-01-01, Pose(Point(1 1),0.3)@2001-01-02, Pose(Point(1 1),0.9)@2001-01-04, Pose(Point(1 1),0.2)@2001-01-07]', interval '2 days'));
 -------------------------------------------------------------------------------
 -- Extracted from posechain/sql/550_posechain.sql
 -------------------------------------------------------------------------------
