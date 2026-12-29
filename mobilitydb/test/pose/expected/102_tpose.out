@@ -465,6 +465,43 @@ SELECT asText(tpose(tgeompoint '[POINT(1 1)@2001-01-01, POINT(3 3)@2001-01-03]',
  [Pose(POINT(2 2),1)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(3 3),2)@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
+-- A step float keeps its value while the point moves: the result starts a new
+-- sequence where the float changes, and none where it repeats its value
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+                                                                                                                           astext                                                                                                                            
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(2 2),1)@Wed Jan 03 00:00:00 2001 PST), [Pose(POINT(2 2),2)@Wed Jan 03 00:00:00 2001 PST, Pose(POINT(4 4),2)@Fri Jan 05 00:00:00 2001 PST), [Pose(POINT(4 4),3)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+                                                astext                                                
+------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(4 4),1)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tpose(tgeompoint '{[POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03], [POINT(4 4)@2001-01-04, POINT(6 6)@2001-01-05]}',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+                                                                                                                                                    astext                                                                                                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(1 1),1)@Tue Jan 02 00:00:00 2001 PST), [Pose(POINT(1 1),2)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(2 2),2)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(4 4),2)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(6 6),2)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tpose(tgeompoint 'Interp=Step;[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+                                                                             astext                                                                              
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(0 0),2)@Wed Jan 03 00:00:00 2001 PST, Pose(POINT(4 4),3)@Fri Jan 05 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(atTime(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'), timestamptz '2001-01-02'));
+                     astext                      
+-------------------------------------------------
+ Pose(POINT(1 1),1)@Tue Jan 02 00:00:00 2001 PST
+(1 row)
+
 -- The point must be 2D: a Z point resolves against the one declared overload
 -- and meets the kernel's own guard. A tgeogpoint argument is refused one layer
 -- lower, by PostgreSQL's overload resolution, whose message the suite does not

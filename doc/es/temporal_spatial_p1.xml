@@ -1402,7 +1402,7 @@ SELECT asText(makeSimple(tgeompoint '{[Point(0 0 0)@2001-01-01, Point(1 1 1)@200
 				<programlisting role="syntax" xml:space="preserve" format="linespecific">
 geoMeasure(tpoint,tfloat,segmentize boolean=false) → geo
 </programlisting>
-				<para>El último argumento <varname>segmentize</varname> establece si el valor resultado ya sea es un <varname>Linestring M</varname> o un <varname>MultiLinestring M</varname> donde cada componente es un segmento de dos puntos.</para>
+				<para>El último argumento <varname>segmentize</varname> establece si el valor resultado ya sea es un <varname>Linestring M</varname> o un <varname>MultiLinestring M</varname> donde cada componente es un segmento de dos puntos. Un flotante temporal con interpolación escalonada mantiene su valor mientras el punto se mueve, por lo que el resultado comienza un nuevo componente donde cambia el flotante. Sin <varname>segmentize</varname>, un componente donde el punto no se mueve es un punto</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
 SELECT ST_AsText(geoMeasure(tgeompoint '{Point(1 1 1)@2001-01-01,
   Point(2 2 2)@2001-01-02}', '{5@2001-01-01, 5@2001-01-02}'));
@@ -1413,7 +1413,10 @@ SELECT ST_AsText(geoMeasure(tgeogpoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001
 -- GEOMETRYCOLLECTION M (POINT M (1 1 7),LINESTRING M (1 1 5,2 2 5))
 SELECT ST_AsText(geoMeasure(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(1 1)@2001-01-03]', '[5@2001-01-01, 7@2001-01-02, 5@2001-01-03]', true));
--- MULTILINESTRING M ((1 1 5,2 2 5),(2 2 7,1 1 7))
+-- MULTILINESTRING M ((1 1 5,2 2 7),(2 2 7,1 1 5))
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
+-- MULTILINESTRING M ((0 0 1,2 2 1),(2 2 2,4 4 2))
 </programlisting>
 				<para>Una visualización típica de los datos de movilidad es mostrar en un mapa la trayectoria del objeto móvil utilizando diferentes colores según la velocidad. La <xref linkend="figspeed" /> muestra el resultado de la consulta a continuación usando una rampa de color en QGIS.</para>
 				<programlisting language="sql" xml:space="preserve" format="linespecific">
