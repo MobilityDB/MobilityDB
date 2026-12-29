@@ -794,19 +794,19 @@ extern Set *textcat_textset_text(const Set *s, const text *txt);
 extern Set *textset_initcap(const Set *s);
 extern Set *textset_lower(const Set *s);
 extern Set *textset_upper(const Set *s);
-extern TimestampTz timestamptz_tprecision(TimestampTz t, const Interval *duration, TimestampTz torigin);
+extern TimestampTz timestamptz_tprecision(TimestampTz t, const Interval *duration, TimestampTz torigin, const text *zone);
 extern Set *tstzset_scale(const Set *s, const Interval *duration);
 extern Set *tstzset_shift(const Set *s, const Interval *shift);
 extern Set *tstzset_shift_scale(const Set *s, const Interval *shift, const Interval *duration);
-extern Set *tstzset_tprecision(const Set *s, const Interval *duration, TimestampTz torigin);
+extern Set *tstzset_tprecision(const Set *s, const Interval *duration, TimestampTz torigin, const text *zone);
 extern Span *tstzspan_scale(const Span *s, const Interval *duration);
 extern Span *tstzspan_shift(const Span *s, const Interval *shift);
 extern Span *tstzspan_shift_scale(const Span *s, const Interval *shift, const Interval *duration);
-extern Span *tstzspan_tprecision(const Span *s, const Interval *duration, TimestampTz torigin);
+extern Span *tstzspan_tprecision(const Span *s, const Interval *duration, TimestampTz torigin, const text *zone);
 extern SpanSet *tstzspanset_scale(const SpanSet *ss, const Interval *duration);
 extern SpanSet *tstzspanset_shift(const SpanSet *ss, const Interval *shift);
 extern SpanSet *tstzspanset_shift_scale(const SpanSet *ss, const Interval *shift, const Interval *duration);
-extern SpanSet *tstzspanset_tprecision(const SpanSet *ss, const Interval *duration, TimestampTz torigin);
+extern SpanSet *tstzspanset_tprecision(const SpanSet *ss, const Interval *duration, TimestampTz torigin, const text *zone);
 
 /*****************************************************************************
  * Comparison functions for set and span types
@@ -2301,8 +2301,8 @@ extern Temporal *temporal_min_time_delta_simplify(const Temporal *temp, const In
 
 /* Reduction functions for temporal types */
 
-extern Temporal *temporal_tprecision(const Temporal *temp, const Interval *duration, TimestampTz torigin);
-extern Temporal *temporal_tsample(const Temporal *temp, const Interval *duration, TimestampTz torigin, interpType interp);
+extern Temporal *temporal_tprecision(const Temporal *temp, const Interval *duration, TimestampTz torigin, const text *zone);
+extern Temporal *temporal_tsample(const Temporal *temp, const Interval *duration, TimestampTz torigin, interpType interp, const text *zone);
 
 /*****************************************************************************/
 

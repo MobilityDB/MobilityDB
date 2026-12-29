@@ -3887,13 +3887,13 @@ int main(void)
   printf("****************************************************************\n");
 
   /* Temporal *temporal_tprecision(const Temporal *temp, const Interval *duration, TimestampTz origin); */
-  tfloat_result = temporal_tprecision(tfloat1, interv1, tstz1);
+  tfloat_result = temporal_tprecision(tfloat1, interv1, tstz1, utc);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_tprecision(%s, %s, %s): %s\n", tfloat1_out, interv1_out, tstz1_out, char_result);
   meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_tsample(const Temporal *temp, const Interval *duration, TimestampTz origin, interpType interp); */
-  tfloat_result = temporal_tsample(tfloat1, interv1, tstz1, LINEAR);
+  tfloat_result = temporal_tsample(tfloat1, interv1, tstz1, LINEAR, utc);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_tsample(%s, %s, %s, LINEAR): %s\n", tfloat1_out, interv1_out, tstz1_out, char_result);
   meos_free(tfloat_result); meos_free(char_result);

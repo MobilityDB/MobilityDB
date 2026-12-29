@@ -44,6 +44,7 @@
 #include <utils/timestamp.h>
 /* MEOS */
 #include <meos.h>
+#include <pgtypes.h>
 #include "temporal/set.h"
 #include "temporal/span.h"
 #include "temporal/temporal.h"
@@ -69,7 +70,10 @@ Timestamptz_tprecision(PG_FUNCTION_ARGS)
   TimestampTz t = PG_GETARG_TIMESTAMPTZ(0);
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   TimestampTz origin = PG_GETARG_TIMESTAMPTZ(2);
-  PG_RETURN_TIMESTAMPTZ(timestamptz_tprecision(t, duration, origin));
+  text *utc = cstring_to_text("UTC");
+  TimestampTz result = timestamptz_tprecision(t, duration, origin, utc);
+  pfree(utc);
+  PG_RETURN_TIMESTAMPTZ(result);
 }
 
 PGDLLEXPORT Datum Tstzset_tprecision(PG_FUNCTION_ARGS);
@@ -85,7 +89,10 @@ Tstzset_tprecision(PG_FUNCTION_ARGS)
   Set *s = PG_GETARG_SET_P(0);
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   TimestampTz origin = PG_GETARG_TIMESTAMPTZ(2);
-  PG_RETURN_SET_P(tstzset_tprecision(s, duration, origin));
+  text *utc = cstring_to_text("UTC");
+  Set *result = tstzset_tprecision(s, duration, origin, utc);
+  pfree(utc);
+  PG_RETURN_SET_P(result);
 }
 
 PGDLLEXPORT Datum Tstzspan_tprecision(PG_FUNCTION_ARGS);
@@ -101,7 +108,10 @@ Tstzspan_tprecision(PG_FUNCTION_ARGS)
   Span *s = PG_GETARG_SPAN_P(0);
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   TimestampTz origin = PG_GETARG_TIMESTAMPTZ(2);
-  PG_RETURN_SPAN_P(tstzspan_tprecision(s, duration, origin));
+  text *utc = cstring_to_text("UTC");
+  Span *result = tstzspan_tprecision(s, duration, origin, utc);
+  pfree(utc);
+  PG_RETURN_SPAN_P(result);
 }
 
 PGDLLEXPORT Datum Tstzspanset_tprecision(PG_FUNCTION_ARGS);
@@ -117,7 +127,9 @@ Tstzspanset_tprecision(PG_FUNCTION_ARGS)
   SpanSet *ss = PG_GETARG_SPANSET_P(0);
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   TimestampTz origin = PG_GETARG_TIMESTAMPTZ(2);
-  SpanSet *result = tstzspanset_tprecision(ss, duration, origin);
+  text *utc = cstring_to_text("UTC");
+  SpanSet *result = tstzspanset_tprecision(ss, duration, origin, utc);
+  pfree(utc);
   PG_FREE_IF_COPY(ss, 0);
   PG_RETURN_SPANSET_P(result);
 }
@@ -139,7 +151,9 @@ Temporal_tprecision(PG_FUNCTION_ARGS)
   Temporal *temp = PG_GETARG_TEMPORAL_P(0);
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   TimestampTz origin = PG_GETARG_TIMESTAMPTZ(2);
-  Temporal *result = temporal_tprecision(temp, duration, origin);
+  text *utc = cstring_to_text("UTC");
+  Temporal *result = temporal_tprecision(temp, duration, origin, utc);
+  pfree(utc);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_TEMPORAL_P(result);
 }
@@ -158,7 +172,9 @@ Temporal_tsample(PG_FUNCTION_ARGS)
   Interval *duration = PG_GETARG_INTERVAL_P(1);
   TimestampTz origin = PG_GETARG_TIMESTAMPTZ(2);
   interpType interp = input_interp_string(fcinfo, 3);
-  Temporal *result = temporal_tsample(temp, duration, origin, interp);
+  text *utc = cstring_to_text("UTC");
+  Temporal *result = temporal_tsample(temp, duration, origin, interp, utc);
+  pfree(utc);
   PG_FREE_IF_COPY(temp, 0);
   if (! result)
     PG_RETURN_NULL();
