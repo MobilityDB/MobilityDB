@@ -21,7 +21,8 @@
 				<indexterm significance="normal"><primary><varname>minTimeDeltaSimplify</varname></primary></indexterm>
 				<para>Return a temporal float or a temporal geometry/geography simplified ensuring that consecutive values are at least a certain distance or time interval apart &Z_support; &geography_support;</para>
 				<programlisting role="syntax" xml:space="preserve">
-minDistSimplify({tfloat,tgeo},mindist float) → {tfloat,tgeo}
+minDistSimplify({tfloat,tgeompoint,tgeometry},mindist float) →
+  {tfloat,tgeompoint,tgeometry}
 minTimeDeltaSimplify({tfloat,tgeo},mint interval) → {tfloat,tgeo}
 </programlisting>
 				<para>In the case of temporal points, the distance is specified in the units of the coordinate system. The distances are compared exactly. For a temporal geography point <varname>minDistSimplify</varname> raises an error, since the distance on the spheroid has no exact answer: the point is transformed to a planar coordinate system before it is simplified. Notice that simplification applies only to temporal sequences or sequence sets with linear interpolation. In all other cases, a copy of the given temporal value is returned.</para>
