@@ -19,9 +19,9 @@
  **********************************************************************
  *
  * Copyright 2001-2003 Refractions Research Inc.
+ * Copyright 2026 Darafei Praliaskouski <me@komzpa.net>
  *
  **********************************************************************/
-
 
 /** @file
 *
@@ -52,6 +52,11 @@ pointArray_svg_rel(stringbuffer_t* sb, const POINTARRAY *pa, int close_ring, int
 	char sx[OUT_DOUBLE_BUFFER_SIZE];
 	char sy[OUT_DOUBLE_BUFFER_SIZE];
 
+	/* Nothing to render for an empty pointarray or an out-of-range start
+	 * (e.g. an empty component or a 1-point compound curve piece) */
+	if (!pa || (uint32_t)start_at_index >= pa->npoints)
+		return;
+
 	if (precision >= 0)
 	{
 		f = pow(10, precision);
@@ -59,23 +64,28 @@ pointArray_svg_rel(stringbuffer_t* sb, const POINTARRAY *pa, int close_ring, int
 
 	end = close_ring ? pa->npoints : pa->npoints - 1;
 
-	/* Starting point */
-	pt = getPoint2d_cp(pa, start_at_index);
+	/* Starting point: the first point, or the point before start_at_index,
+	 * where the path is already */
+	pt = getPoint2d_cp(pa, start_at_index ? start_at_index - 1 : 0);
 
 	x = round(pt->x*f)/f;
 	y = round(pt->y*f)/f;
 
-	lwprint_double(x, precision, sx);
-	lwprint_double(-y, precision, sy);
-
-	stringbuffer_aprintf(sb, "%s %s l", sx, sy);
+	if (start_at_index)
+		stringbuffer_append(sb, "l");
+	else
+	{
+		lwprint_double(x, precision, sx);
+		lwprint_double(-y, precision, sy);
+		stringbuffer_aprintf(sb, "%s %s l", sx, sy);
+	}
 
 	/* accum */
 	accum_x = x;
 	accum_y = y;
 
 	/* All the following ones */
-	for (i = (start_at_index + 1); i < end; i++)
+	for (i = (start_at_index ? start_at_index : 1); i < end; i++)
 	{
 		pt = getPoint2d_cp(pa, i);
 
@@ -159,12 +169,36 @@ assvg_line(stringbuffer_t* sb, const LWLINE *line, int relative, int precision)
 		pointArray_svg_abs(sb, line->points, 1, precision, 0);
 }
 
-static void pointArray_svg_arc(stringbuffer_t* sb, const POINTARRAY *pa, int close_ring, int relative,  int precision)
+/**
+ * Prints the coordinates of p2, relative to those of p1 where p1 is not NULL.
+ * Both are rounded before they are subtracted, as #pointArray_svg_rel does, so
+ * that the rounding of the steps of a path does not add up.
+ */
+static void
+svg_print_point(const POINT2D *p1, const POINT2D *p2, int precision, char *sx, char *sy)
 {
-	(void) close_ring; /* MEOS */
+	double f = (precision >= 0) ? pow(10, precision) : 1.0;
+	if (!p1)
+	{
+		lwprint_double(p2->x, precision, sx);
+		lwprint_double(-(p2->y), precision, sy);
+		return;
+	}
+	lwprint_double(round(p2->x * f) / f - round(p1->x * f) / f, precision, sx);
+	lwprint_double(-(round(p2->y * f) / f - round(p1->y * f) / f), precision, sy);
+}
+
+static void
+pointArray_svg_arc(stringbuffer_t *sb, const POINTARRAY *pa, int include_start, int alone, int relative, int precision)
+{
 	uint32_t i; //, end;
 	char sx[OUT_DOUBLE_BUFFER_SIZE];
 	char sy[OUT_DOUBLE_BUFFER_SIZE];
+	char sz[OUT_DOUBLE_BUFFER_SIZE];
+
+	/* A circle that is the whole path is drawn from its center, and one that
+	 * other components precede or follow from its first point, to which it returns */
+	int circle_alone = alone && pa->npoints == 3;
 
 	LWDEBUG(2, "pointArray_svg_arc called.");
 
@@ -185,6 +219,34 @@ static void pointArray_svg_arc(stringbuffer_t* sb, const POINTARRAY *pa, int clo
 		t2 = getPoint2d_cp(pa, i - 1);
 		t3 = getPoint2d_cp(pa, i);
 		radius = lw_arc_center(t1, t2, t3, &center);
+		if (radius < 0.0)
+		{
+			/* SVG arc radii must be non-negative. A collinear circular arc
+			 * is linear, but keep its control point so the degenerate path is
+			 * represented exactly even when it lies outside t1-t3. */
+			if ((i == 2) && include_start)
+			{
+				lwprint_double(t1->x, precision, sx);
+				lwprint_double(-(t1->y), precision, sy);
+				stringbuffer_aprintf(sb, "%s %s", sx, sy);
+			}
+			if (relative)
+			{
+				svg_print_point(t1, t2, precision, sx, sy);
+				stringbuffer_aprintf(sb, (i == 2 && !include_start) ? "l %s %s" : " l %s %s", sx, sy);
+				svg_print_point(t2, t3, precision, sx, sy);
+			}
+			else
+			{
+				lwprint_double(t2->x, precision, sx);
+				lwprint_double(-(t2->y), precision, sy);
+				stringbuffer_aprintf(sb, (i == 2 && !include_start) ? "L %s %s" : " L %s %s", sx, sy);
+				lwprint_double(t3->x, precision, sx);
+				lwprint_double(-(t3->y), precision, sy);
+			}
+			stringbuffer_aprintf(sb, " %s %s", sx, sy);
+			continue;
+		}
 		if ( t1->x == t3->x && t1->y == t3->y ){
 			is_circle = LW_TRUE;
 		}
@@ -212,14 +274,16 @@ static void pointArray_svg_arc(stringbuffer_t* sb, const POINTARRAY *pa, int clo
 		/* The side of the t1/t3 line that t2 falls on dictates the sweep
 		direction from t1 to t3. */
 		sweepFlag = (p2_side == -1) ? 1 : 0;
-		if ( (i == 2) && !is_circle ){
+		if ((i == 2) && !(is_circle && circle_alone) && include_start)
+		{
 			/** add MoveTo first point **/
 			lwprint_double(t1->x, precision, sx);
 			lwprint_double(-(t1->y), precision, sy);
 			stringbuffer_aprintf(sb, "%s %s", sx, sy);
 		}
 		/** is circle: need to start at center of circle **/
-		if ( (i == 2) && is_circle){
+		if (is_circle && circle_alone)
+		{
 			/** add MoveTo center of circle **/
 			lwprint_double(center.x, precision, sx);
 			lwprint_double(-(center.y), precision, sy);
@@ -229,22 +293,47 @@ static void pointArray_svg_arc(stringbuffer_t* sb, const POINTARRAY *pa, int clo
 		lwprint_double(0, precision, sy);
 		/** is circle need to handle differently **/
 		if (is_circle){
-			//https://stackoverflow.com/questions/5737975/circle-drawing-with-svgs-arc-path
-			lwprint_double(radius*2, precision, sy);
-			stringbuffer_aprintf(sb, " m %s 0 a %s %s 0 1 0 -%s 0", sx, sx, sx, sy);
-			stringbuffer_aprintf(sb, " a %s %s 0 1 0 %s 0", sx, sx, sy);
+			if (circle_alone)
+			{
+				// https://stackoverflow.com/questions/5737975/circle-drawing-with-svgs-arc-path
+				lwprint_double(radius * 2, precision, sy);
+				stringbuffer_aprintf(sb, " m %s 0 a %s %s 0 1 0 -%s 0", sx, sx, sx, sy);
+				stringbuffer_aprintf(sb, " a %s %s 0 1 0 %s 0", sx, sx, sy);
+			}
+			else
+			{
+				/* The path is at t1 already. Draw the circle
+				 * through the opposite point and back without moving the path. */
+				lwprint_double(2 * (center.x - t1->x), precision, sy);
+				lwprint_double(-2 * (center.y - t1->y), precision, sz);
+				stringbuffer_aprintf(sb, (i == 2 && !include_start) ? "a %s %s 0 1 0 %s %s" : " a %s %s 0 1 0 %s %s", sx, sx, sy, sz);
+				lwprint_double(-2 * (center.x - t1->x), precision, sy);
+				lwprint_double(2 * (center.y - t1->y), precision, sz);
+				stringbuffer_aprintf(sb, " a %s %s 0 1 0 %s %s", sx, sx, sy, sz);
+			}
 		}
 		else {
 			/* Arc radius radius 0 arcflag swipeflag */
 			if (relative){
-				stringbuffer_aprintf(sb, " a %s %s 0 %d %d ", sx, sx, largeArcFlag, sweepFlag);
+				stringbuffer_aprintf(sb,
+						     (i == 2 && !include_start) ? "a %s %s 0 %d %d "
+										: " a %s %s 0 %d %d ",
+						     sx,
+						     sx,
+						     largeArcFlag,
+						     sweepFlag);
 			}
 			else {
-				stringbuffer_aprintf(sb, " A %s %s 0 %d %d ", sx, sx, largeArcFlag, sweepFlag);
+				stringbuffer_aprintf(sb,
+						     (i == 2 && !include_start) ? "A %s %s 0 %d %d "
+										: " A %s %s 0 %d %d ",
+						     sx,
+						     sx,
+						     largeArcFlag,
+						     sweepFlag);
 			}
-			lwprint_double(t3->x, precision, sx);
-			lwprint_double(-(t3->y), precision, sy);
-			/* end point */
+			/* end point, relative to the start of the arc for the command a */
+			svg_print_point(relative ? t1 : NULL, t3, precision, sx, sy);
 			stringbuffer_aprintf(sb, "%s %s", sx, sy);
 		}
 	}
@@ -255,7 +344,7 @@ assvg_circstring(stringbuffer_t* sb, const LWCIRCSTRING *icurve, int relative, i
 {
 	/* Start path with SVG MoveTo */
 	stringbuffer_append(sb, "M ");
-	pointArray_svg_arc(sb, icurve->points, 1, relative, precision);
+	pointArray_svg_arc(sb, icurve->points, 1, 1, relative, precision);
 }
 
 static void
@@ -277,7 +366,7 @@ assvg_compound(stringbuffer_t* sb, const LWCOMPOUND *icompound, int relative, in
 		{
 			case CIRCSTRINGTYPE:
 				tmpc = (LWCIRCSTRING *)geom;
-				pointArray_svg_arc(sb, tmpc->points, 1, relative, precision);
+				pointArray_svg_arc(sb, tmpc->points, i == 0, icompound->ngeoms == 1, relative, precision);
 				break;
 
 			case LINETYPE:
@@ -330,6 +419,37 @@ assvg_polygon(stringbuffer_t* sb, const LWPOLY *poly, int relative, int precisio
 }
 
 static void
+assvg_triangle(stringbuffer_t *sb, const LWTRIANGLE *triangle, int relative, int precision)
+{
+	stringbuffer_append(sb, "M ");
+	if (relative)
+	{
+		pointArray_svg_rel(sb, triangle->points, 0, precision, 0);
+		stringbuffer_append(sb, " z");
+	}
+	else
+	{
+		pointArray_svg_abs(sb, triangle->points, 0, precision, 0);
+		stringbuffer_append(sb, " Z");
+	}
+}
+
+static void
+assvg_collection_members(stringbuffer_t *sb, const LWCOLLECTION *collection, int relative, int precision)
+{
+	uint32_t emitted = 0;
+	for (uint32_t i = 0; i < collection->ngeoms; i++)
+	{
+		const LWGEOM *member = collection->geoms[i];
+		if (lwgeom_is_empty(member))
+			continue;
+		if (emitted++)
+			stringbuffer_append(sb, " ");
+		assvg_geom(sb, member, relative, precision);
+	}
+}
+
+static void
 assvg_multipoint(stringbuffer_t* sb, const LWMPOINT *mpoint, int relative, int precision)
 {
 	const LWPOINT *point;
@@ -349,11 +469,15 @@ assvg_multiline(stringbuffer_t* sb, const LWMLINE *mline, int relative, int prec
 {
 	const LWLINE *line;
 	uint32_t i;
+	uint32_t emitted = 0;
 
 	for (i = 0; i<mline->ngeoms; i++)
 	{
-		if (i) stringbuffer_append(sb, " ");  /* SVG whitespace Separator */
 		line = mline->geoms[i];
+		if (lwgeom_is_empty((LWGEOM *)line))
+			continue;
+		if (emitted++)
+			stringbuffer_append(sb, " "); /* SVG whitespace Separator */
 		assvg_line(sb, line, relative, precision);
 	}
 }
@@ -395,6 +519,10 @@ assvg_multicurve(stringbuffer_t* sb, const LWMCURVE *mcurve, int relative, int p
 			case LINETYPE:
 				tmpl = (LWLINE *)geom;
 				assvg_line(sb, tmpl, relative, precision);
+				break;
+
+			case COMPOUNDTYPE:
+				assvg_compound(sb, (LWCOMPOUND *)geom, relative, precision);
 				break;
 
 			default:
@@ -514,6 +642,10 @@ assvg_geom(stringbuffer_t* sb, const LWGEOM *geom, int relative, int precision)
 		assvg_polygon(sb, (LWPOLY*)geom, relative, precision);
 		break;
 
+	case TRIANGLETYPE:
+		assvg_triangle(sb, (LWTRIANGLE *)geom, relative, precision);
+		break;
+
 	case MULTIPOINTTYPE:
 		assvg_multipoint(sb, (LWMPOINT*)geom, relative, precision);
 		break;
@@ -546,9 +678,17 @@ assvg_geom(stringbuffer_t* sb, const LWGEOM *geom, int relative, int precision)
 		assvg_multisurface(sb, (LWMSURFACE*)geom, relative, precision);
 		break;
 
+	case TINTYPE:
+	case POLYHEDRALSURFACETYPE:
+		assvg_collection_members(sb, (LWCOLLECTION *)geom, relative, precision);
+		break;
+
+	case COLLECTIONTYPE:
+		assvg_collection(sb, (LWCOLLECTION *)geom, relative, precision);
+		break;
+
 	default:
-		lwerror("assvg_geom_buf: '%s' geometry type not supported.",
-		        lwtype_name(type));
+		lwerror("'%s' geometry type not supported.", lwtype_name(type));
 	}
 
 }
@@ -583,6 +723,9 @@ lwgeom_to_svg(const LWGEOM *geom, int precision, int relative)
 	case POLYGONTYPE:
 		assvg_polygon(&sb, (LWPOLY*)geom, relative, precision);
 		break;
+	case TRIANGLETYPE:
+		assvg_triangle(&sb, (LWTRIANGLE *)geom, relative, precision);
+		break;
 	case CIRCSTRINGTYPE:
 		assvg_circstring(&sb, (LWCIRCSTRING*)geom, relative, precision);
 		break;
@@ -607,14 +750,17 @@ lwgeom_to_svg(const LWGEOM *geom, int precision, int relative)
 	case MULTISURFACETYPE:
 		assvg_multisurface(&sb, (LWMSURFACE*)geom, relative, precision);
 		break;
+	case TINTYPE:
+	case POLYHEDRALSURFACETYPE:
+		assvg_collection_members(&sb, (LWCOLLECTION *)geom, relative, precision);
+		break;
 	case COLLECTIONTYPE:
 		assvg_collection(&sb, (LWCOLLECTION*)geom, relative, precision);
 		break;
 
 	default:
-		lwerror("lwgeom_to_svg: '%s' geometry type not supported", lwtype_name(type));
+		lwerror("'%s' geometry type not supported", lwtype_name(type));
 	}
 
 	return stringbuffer_getvarlena(&sb);
 }
-
