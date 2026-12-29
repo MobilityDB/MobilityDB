@@ -30764,7 +30764,8 @@ relate_area_boundary_points(const RelateEdges *are, const RelateEdges *bre,
  * interior of B, then a neighbourhood of that vertex inside A is
  * also inside B, proving II = 2. The rings of an area are closed, so the end
  * of each boundary edge is the start of the one following it, and locating
- * the starts locates every vertex once rather than twice.
+ * the starts locates every vertex once rather than twice. A start that is an
+ * input vertex is located exactly, however near the other boundary it lies.
  */
 static bool
 relate_area_has_vertex_interior(const RelateEdges *self,
@@ -30775,7 +30776,10 @@ relate_area_has_vertex_interior(const RelateEdges *self,
     const Edge *e = self->edges[i];
     if (!relate_area_boundary_edge(e))
       continue;
-    if (relate_point_in_area_index(e->x1, e->y1, other, false) == 0)
+    bool vertex = ! e->ext->cut && ! e->ext->from &&
+      (e->etype != EDGE_POLYARC ||
+        (! e->ext->centred && relate_arc_ends_defined(e)));
+    if (relate_point_in_area_index(e->x1, e->y1, other, vertex) == 0)
       return true;
   }
   return false;
