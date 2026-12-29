@@ -65,6 +65,8 @@ int main(void)
   char *interv_out2 = interval_out(interv_in2, &size_out);
 
   /* Create the result types for the bool functions of the API */
+  /* Number of results that are not the expected ones */
+  int errors = 0;
   bool bool_result;
   int32_t int32_result;
   uint32_t uint32_result;
@@ -198,6 +200,20 @@ int main(void)
   printf("interval_part(%s, \"seconds\"): %lf\n", interv_out1, float8_result);
   meos_free(units);
 
+  /* A field that is not 0, whose bits are not those of 0 */
+  Interval *interv_hm = interval_in("8 hours 30 minutes", -1);
+  text *hour = text_in("hour"), *minute = text_in("minute");
+  double hours = interval_part(interv_hm, hour);
+  double minutes = interval_part(interv_hm, minute);
+  printf("interval_part(8 hours 30 minutes): %lf hours, %lf minutes\n", hours,
+    minutes);
+  if (hours != 8 || minutes != 30)
+  {
+    printf("FAIL interval_part\n");
+    errors++;
+  }
+  meos_free(interv_hm); meos_free(hour); meos_free(minute);
+
   /* Interval *interval_scale(const Interval *interv, int32_t typmod); */
   /* The value below sets the precision to (0) */
   Interval *interv = interval_in("1 hour 1 minute 1.123456789 seconds", 2147418112);
@@ -245,5 +261,5 @@ int main(void)
   /* Finalize MEOS */
   meos_finalize();
 
-  return 0;
+  return errors ? EXIT_FAILURE : EXIT_SUCCESS;
 }
