@@ -13,15 +13,15 @@ drafting the Stream part from. OGC holds no draft of a Stream part. Each
 requirement below is stated with its abstract test, how a working
 implementation answers it, and the test of that implementation's suite that
 measures it. The implementation is MobilityAPI at commit
-[`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62), over
+[`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03), over
 MobilityDB, whose library MEOS computes every value a query answers. Its user
 document is [MobilityAPI and the OGC API
 Standards](https://github.com/MobilityDB/MobilityDB/blob/master/doc/specs/mobilityapi-ogc-api.md)
-v2.1.0, section 5.
+v2.4.0, section 5.
 
 The proposal builds on the document titled "OGC API – Moving Features – Part 4:
 Stream Extension" (labelled YY-999), whose numbering of requirements 1 to 5 it
-keeps; requirements 6 to 12 state what that document leaves to the
+keeps; requirements 6 to 13 state what that document leaves to the
 implementation.
 
 ## 1. Scope
@@ -237,6 +237,21 @@ query SHALL refuse it rather than answer otherwise.
 
 *MobilityAPI.* `engineFor` (`stream.go`); the bridge engines refuse windowed
 aggregation. Measured by `TestEngineForRouting` and `TestMeosTransform`.
+
+### Requirement 13 — the watermark of a result
+
+Each result SHALL carry a `watermark`, the greatest time among the records the
+query reads before it makes the result. A record that arrives late SHALL NOT move
+it back. A query that replays stored data again SHALL start its watermark again.
+
+*Abstract test.* Feed a transform records in time order, one that arrives late and
+a second pass; check the watermark of each result. Check that a window carries the
+time of the record that closes it.
+
+*MobilityAPI.* `eventClock` (`stream_watermark.go`). Measured by `TestMeosWatermark`
+in process, by `TestMeosWindowsOfEachPass` for windows, by `TestBridgeWatermark`
+over the line protocol of a job, and by `TestBridgeJobWatermark` on the Flink and
+Kafka Streams jobs.
 
 ## 4. Points for the drafting group
 

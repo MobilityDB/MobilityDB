@@ -14,7 +14,7 @@
 |---|---|
 | Version | v2.4.0 |
 | Scope | The OGC API conformance classes MobilityAPI declares, what it answers and refuses under each, the points the standards leave open and the resolution it applies, and the routes it serves beyond them |
-| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for section 9 at commit [`687b7c1`](https://github.com/MobilityDB/MobilityAPI/tree/687b7c1): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_gen.go` |
+| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for section 9 at commit [`687b7c1`](https://github.com/MobilityDB/MobilityAPI/tree/687b7c1): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_gen.go` |
 
 ## 1. Scope and intent
 
@@ -166,6 +166,39 @@ query submitted with `"live": true` reads records pushed to it: over HTTP
 names a broker (topic `mfapi/<collectionId>/<mFeatureId>/<tPropertyName>`), or
 from Kafka. Queries run on MEOS in the service by default, or as Flink or
 Kafka Streams jobs when `MFAPI_STREAM_ENGINE` is `flink` or `kafka`.
+
+Each result has a member `watermark`, a MobilityAPI extension: the greatest time
+among the records the query reads before it makes the result.
+
+| records | `watermark` |
+|---|---|
+| in time order | the time of the record the result is made from; for a window, that of the record that closes it, or the last record of a replay |
+| one that arrives late | the greatest time read before it |
+| one whose time cannot be read | the greatest time read before it; absent when none is |
+| the first of a replay that starts again | the time of that record |
+
+A client that draws a stream needs the watermark to tell a time without results
+from a time whose results have not come: no record of an earlier time is
+left to read, save one that arrives late. A Flink job answers the watermark of its stream
+and a Kafka Streams job its stream time, so the three engines answer the same.
+The watermark of a runtime never moves back, so the service gives a job the times
+of each pass of a replay after those of the passes before, and takes the
+difference off the answer.
+
+The alternatives are rejected for these reasons:
+
+- **The client takes the greatest `datetime` it receives.** A window has no
+  `datetime`, and a subscriber that joins late or skips results reads less than
+  the query has.
+- **The watermark in the control plane alone, from the times it sends.** It
+  answers what the service has sent and not what the job has read, which is the
+  question a client asks of a job that falls behind.
+- **The watermark in events of its own.** Each client then reads a second kind of
+  event, and a client that does not know it draws it as a result; a member is
+  ignored by a client that does not read it.
+- **One bound for lateness, as a delay taken off the watermark.** The instants of
+  a temporal value are in time order, so a delay holds back every result for a
+  case that a stored value does not have.
 
 ## 6. Common
 
