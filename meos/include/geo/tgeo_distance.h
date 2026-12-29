@@ -213,8 +213,30 @@ typedef struct
   bool set;        /**< whether a candidate has been recorded */
 } DistNai;
 
-extern TInstant *nai_value_at(const Temporal *temp, TimestampTz t);
-extern TInstant *nai_value_of(const Temporal *temp, TInstant *inst);
+/**
+ * @brief Side of a timestamp on which a temporal value is read, where the
+ * sides differ when two sequences of a sequence set meet at the timestamp
+ */
+typedef enum
+{
+  SIDE_AT,      /**< At the timestamp */
+  SIDE_BEFORE,  /**< Limit of the values before the timestamp */
+  SIDE_AFTER,   /**< Limit of the values after the timestamp */
+} TimeSide;
+
+extern bool temporal_value_at_side(const Temporal *temp, TimestampTz t,
+  TimeSide side, Datum *result);
+extern TimeSide temporal_inst_side(const Temporal *temp, const TInstant *inst);
+extern bool nai_values(const Temporal *temp1, const Temporal *temp2,
+  TimestampTz t, LiftedFunctionInfo *lfinfo, Datum *value1, Datum *value2);
+extern TInstant *nai_inst_make(const Temporal *temp, Datum value,
+  TimestampTz t);
+extern TInstant *nai_value_geo(const Temporal *temp, const GSERIALIZED *gs,
+  TimestampTz t, datum_func2 func);
+extern TInstant *nai_value_at(const Temporal *temp, const Temporal *other,
+  const TInstant *inst);
+extern TInstant *nai_value_of(const Temporal *temp, const Temporal *other,
+  TInstant *inst);
 extern bool dist_geom_build(const GSERIALIZED *gs, DistGeom *g);
 extern void dist_geom_free(DistGeom *g);
 extern bool dist_geom_decompose(const GSERIALIZED *gs, DistGeom *g);

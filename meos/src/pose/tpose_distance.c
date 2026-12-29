@@ -135,7 +135,7 @@ nai_tpose_geo(const Temporal *temp, const GSERIALIZED *gs)
   TInstant *resultgeom = nai_tgeo_geo(tpoint, gs, true);
   /* We do not call the function tgeompointinst_tposeinst to avoid
    * roundoff errors. The closest point may be at an exclusive bound. */
-  TInstant *result = nai_value_of(temp, resultgeom);
+  TInstant *result = nai_value_of(temp, tpoint, resultgeom);
   pfree(tpoint);
   return result;
 }
@@ -160,7 +160,7 @@ nai_tpose_pose(const Temporal *temp, const Pose *pose)
   TInstant *res = nai_tgeo_geo(tpoint, geom, true);
   /* We do not call the function tgeompointinst_tposeinst to avoid
    * roundoff errors. The closest point may be at an exclusive bound. */
-  TInstant *result = nai_value_of(temp, res);
+  TInstant *result = nai_value_of(temp, tpoint, res);
   pfree(geom); pfree(tpoint);
   return result;
 }
@@ -182,11 +182,10 @@ nai_tpose_tpose(const Temporal *temp1, const Temporal *temp2)
   if (dist == NULL)
     return NULL;
 
-  const TInstant *min = temporal_min_inst_p((const Temporal *) dist);
-  TimestampTz t = min->t;
-  pfree(dist);
   /* The closest point may be at an exclusive bound. */
-  return nai_value_at(temp1, t);
+  TInstant *result = nai_value_at(temp1, dist, temporal_min_inst_p(dist));
+  pfree(dist);
+  return result;
 }
 
 /*****************************************************************************

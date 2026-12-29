@@ -794,19 +794,19 @@ extern Set *textcat_textset_text(const Set *s, const text *txt);
 extern Set *textset_initcap(const Set *s);
 extern Set *textset_lower(const Set *s);
 extern Set *textset_upper(const Set *s);
-extern TimestampTz timestamptz_tprecision(TimestampTz t, const Interval *duration, TimestampTz torigin);
+extern TimestampTz timestamptz_tprecision(TimestampTz t, const Interval *duration, TimestampTz torigin, const text *zone);
 extern Set *tstzset_scale(const Set *s, const Interval *duration);
 extern Set *tstzset_shift(const Set *s, const Interval *shift);
 extern Set *tstzset_shift_scale(const Set *s, const Interval *shift, const Interval *duration);
-extern Set *tstzset_tprecision(const Set *s, const Interval *duration, TimestampTz torigin);
+extern Set *tstzset_tprecision(const Set *s, const Interval *duration, TimestampTz torigin, const text *zone);
 extern Span *tstzspan_scale(const Span *s, const Interval *duration);
 extern Span *tstzspan_shift(const Span *s, const Interval *shift);
 extern Span *tstzspan_shift_scale(const Span *s, const Interval *shift, const Interval *duration);
-extern Span *tstzspan_tprecision(const Span *s, const Interval *duration, TimestampTz torigin);
+extern Span *tstzspan_tprecision(const Span *s, const Interval *duration, TimestampTz torigin, const text *zone);
 extern SpanSet *tstzspanset_scale(const SpanSet *ss, const Interval *duration);
 extern SpanSet *tstzspanset_shift(const SpanSet *ss, const Interval *shift);
 extern SpanSet *tstzspanset_shift_scale(const SpanSet *ss, const Interval *shift, const Interval *duration);
-extern SpanSet *tstzspanset_tprecision(const SpanSet *ss, const Interval *duration, TimestampTz torigin);
+extern SpanSet *tstzspanset_tprecision(const SpanSet *ss, const Interval *duration, TimestampTz torigin, const text *zone);
 
 /*****************************************************************************
  * Comparison functions for set and span types
@@ -1323,10 +1323,10 @@ extern int32 int_get_bin(int32 value, int32 vsize, int32 vorigin);
 extern Span *intspan_bins(const Span *s, int32 vsize, int32 vorigin, bool border_inc, int *count);
 extern Span *intspan_get_bin(int32 value, int32 vsize, int32 vorigin);
 extern Span *intspanset_bins(const SpanSet *ss, int32 vsize, int32 vorigin, bool border_inc, int *count);
-extern TimestampTz timestamptz_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin);
-extern Span *tstzspan_bins(const Span *s, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
-extern Span *tstzspan_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin);
-extern Span *tstzspanset_bins(const SpanSet *ss, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
+extern TimestampTz timestamptz_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin, const text *zone);
+extern Span *tstzspan_bins(const Span *s, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern Span *tstzspan_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin, const text *zone);
+extern Span *tstzspanset_bins(const SpanSet *ss, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 
 /*===========================================================================*
  * Functions for temporal boxes
@@ -2301,8 +2301,8 @@ extern Temporal *temporal_min_time_delta_simplify(const Temporal *temp, const In
 
 /* Reduction functions for temporal types */
 
-extern Temporal *temporal_tprecision(const Temporal *temp, const Interval *duration, TimestampTz torigin);
-extern Temporal *temporal_tsample(const Temporal *temp, const Interval *duration, TimestampTz torigin, interpType interp);
+extern Temporal *temporal_tprecision(const Temporal *temp, const Interval *duration, TimestampTz torigin, const text *zone);
+extern Temporal *temporal_tsample(const Temporal *temp, const Interval *duration, TimestampTz torigin, interpType interp, const text *zone);
 
 /*****************************************************************************/
 
@@ -2341,39 +2341,39 @@ extern uint8 *reachabilitystate_serialize(const ReachabilityState *state, size_t
 
 /* Tile functions for temporal types */
 
-extern Span *temporal_time_bins(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
-extern Temporal **temporal_time_split(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, TimestampTz **bins, int *count);
-extern TBox *tbigint_time_boxes(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
+extern Span *temporal_time_bins(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern Temporal **temporal_time_split(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, TimestampTz **bins, int *count);
+extern TBox *tbigint_time_boxes(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 extern Span *tbigint_value_bins(const Temporal *temp, int64 vsize, int64 vorigin, bool border_inc, int *count);
 extern TBox *tbigint_value_boxes(const Temporal *temp, int64 vsize, int64 vorigin, bool border_inc, int *count);
 extern Temporal **tbigint_value_split(const Temporal *temp, int64 vsize, int64 vorigin, bool border_inc, int64 **bins, int *count);
-extern TBox *tbigint_value_time_boxes(const Temporal *temp, int64 vsize, const Interval *duration, int64 vorigin, TimestampTz torigin, bool border_inc, int *count);
-extern Temporal **tbigint_value_time_split(const Temporal *temp, int64 vsize, const Interval *duration, int64 vorigin, TimestampTz torigin, bool border_inc, int64 **value_bins, TimestampTz **time_bins, int *count);
-extern TBox *tbigintbox_time_tiles(const TBox *bbox, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
+extern TBox *tbigint_value_time_boxes(const Temporal *temp, int64 vsize, const Interval *duration, int64 vorigin, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern Temporal **tbigint_value_time_split(const Temporal *temp, int64 vsize, const Interval *duration, int64 vorigin, TimestampTz torigin, bool border_inc, const text *zone, int64 **value_bins, TimestampTz **time_bins, int *count);
+extern TBox *tbigintbox_time_tiles(const TBox *bbox, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 extern TBox *tbigintbox_value_tiles(const TBox *bbox, int64 vsize, int64 vorigin, bool border_inc, int *count);
-extern TBox *tbigintbox_value_time_tiles(const TBox *bbox, int64 vsize, const Interval *duration, int64 vorigin, TimestampTz torigin, bool border_inc, int *count);
-extern TBox *tbox_get_time_tile(TimestampTz t, const Interval *duration, TimestampTz torigin);
+extern TBox *tbigintbox_value_time_tiles(const TBox *bbox, int64 vsize, const Interval *duration, int64 vorigin, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern TBox *tbox_get_time_tile(TimestampTz t, const Interval *duration, TimestampTz torigin, const text *zone);
 extern TBox *tbox_get_value_tile(double value, double vsize, double vorigin);
-extern TBox *tbox_get_value_time_tile(double value, TimestampTz t, double vsize, const Interval *duration, double vorigin, TimestampTz torigin);
-extern TBox *tbox_time_tiles(const TBox *bbox, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
-extern TBox *tfloat_time_boxes(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
+extern TBox *tbox_get_value_time_tile(double value, TimestampTz t, double vsize, const Interval *duration, double vorigin, TimestampTz torigin, const text *zone);
+extern TBox *tbox_time_tiles(const TBox *bbox, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern TBox *tfloat_time_boxes(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 extern Span *tfloat_value_bins(const Temporal *temp, double vsize, double vorigin, bool border_inc, int *count);
 extern TBox *tfloat_value_boxes(const Temporal *temp, double vsize, double vorigin, bool border_inc, int *count);
 extern Temporal **tfloat_value_split(const Temporal *temp, double vsize, double vorigin, bool border_inc, double **bins, int *count);
-extern TBox *tfloat_value_time_boxes(const Temporal *temp, double vsize, const Interval *duration, double vorigin, TimestampTz torigin, bool border_inc, int *count);
-extern Temporal **tfloat_value_time_split(const Temporal *temp, double vsize, const Interval *duration, double vorigin, TimestampTz torigin, bool border_inc, double **value_bins, TimestampTz **time_bins, int *count);
-extern TBox *tfloatbox_time_tiles(const TBox *bbox, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
+extern TBox *tfloat_value_time_boxes(const Temporal *temp, double vsize, const Interval *duration, double vorigin, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern Temporal **tfloat_value_time_split(const Temporal *temp, double vsize, const Interval *duration, double vorigin, TimestampTz torigin, bool border_inc, const text *zone, double **value_bins, TimestampTz **time_bins, int *count);
+extern TBox *tfloatbox_time_tiles(const TBox *bbox, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 extern TBox *tfloatbox_value_tiles(const TBox *bbox, double vsize, double vorigin, bool border_inc, int *count);
-extern TBox *tfloatbox_value_time_tiles(const TBox *bbox, double vsize, const Interval *duration, double vorigin, TimestampTz torigin, bool border_inc, int *count);
-extern TBox *tint_time_boxes(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
+extern TBox *tfloatbox_value_time_tiles(const TBox *bbox, double vsize, const Interval *duration, double vorigin, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern TBox *tint_time_boxes(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 extern Span *tint_value_bins(const Temporal *temp, int32 vsize, int32 vorigin, bool border_inc, int *count);
 extern TBox *tint_value_boxes(const Temporal *temp, int32 vsize, int32 vorigin, bool border_inc, int *count);
 extern Temporal **tint_value_split(const Temporal *temp, int32 vsize, int32 vorigin, bool border_inc, int32 **bins, int *count);
-extern TBox *tint_value_time_boxes(const Temporal *temp, int32 vsize, const Interval *duration, int32 vorigin, TimestampTz torigin, bool border_inc, int *count);
-extern Temporal **tint_value_time_split(const Temporal *temp, int32 vsize, const Interval *duration, int32 vorigin, TimestampTz torigin, bool border_inc, int32 **value_bins, TimestampTz **time_bins, int *count);
-extern TBox *tintbox_time_tiles(const TBox *bbox, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
+extern TBox *tint_value_time_boxes(const Temporal *temp, int32 vsize, const Interval *duration, int32 vorigin, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern Temporal **tint_value_time_split(const Temporal *temp, int32 vsize, const Interval *duration, int32 vorigin, TimestampTz torigin, bool border_inc, const text *zone, int32 **value_bins, TimestampTz **time_bins, int *count);
+extern TBox *tintbox_time_tiles(const TBox *bbox, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 extern TBox *tintbox_value_tiles(const TBox *bbox, int vsize, int vorigin, bool border_inc, int *count);
-extern TBox *tintbox_value_time_tiles(const TBox *bbox, int vsize, const Interval *duration, int vorigin, TimestampTz torigin, bool border_inc, int *count);
+extern TBox *tintbox_value_time_tiles(const TBox *bbox, int vsize, const Interval *duration, int vorigin, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 
 /*****************************************************************************/
 

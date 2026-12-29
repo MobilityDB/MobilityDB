@@ -260,10 +260,13 @@ enum MEOS_WKB_TSUBTYPE
 /*
  * The default origin is Monday 2000-01-03. We don't use PG epoch since it
  * starts on a Saturday. This makes time bins by a week more intuitive and
- * aligns it with date_trunc.
+ * aligns it with date_trunc. The bins of months start at the PG epoch,
+ * 2000-01-01, so that a month, a quarter and a year start on their first day.
  */
 #define JAN_3_2000 (2 * USECS_PER_DAY)
 #define DEFAULT_TIME_ORIGIN (JAN_3_2000)
+#define DEFAULT_DATE_ORIGIN (2)
+#define DEFAULT_MONTH_ORIGIN (0)
 #define DEFAULT_FLOATSPAN_ORIGIN (0.0)
 #define DEFAULT_INTSPAN_ORIGIN (0)
 #define DEFAULT_BIGINTSPAN_ORIGIN (0)
@@ -533,7 +536,8 @@ extern bool not_negative_datum(Datum size, MeosType basetype);
 pg_nodiscard extern bool ensure_not_negative_datum(Datum size, MeosType basetype);
 extern bool positive_datum(Datum size, MeosType basetype);
 pg_nodiscard extern bool ensure_positive_datum(Datum size, MeosType basetype);
-pg_nodiscard extern bool ensure_valid_day_duration(const Interval *duration);
+pg_nodiscard extern bool ensure_bin_duration(const Interval *duration);
+pg_nodiscard extern bool ensure_date_bin_duration(const Interval *duration);
 extern bool positive_duration(const Interval *duration);
 pg_nodiscard extern bool ensure_positive_duration(const Interval *duration);
 extern bool positive_window(const Interval *interv);

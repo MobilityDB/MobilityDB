@@ -55,6 +55,7 @@ int main(void)
 
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
 
   Temporal *tpoint = tgeompoint_in("[Point(1 1)@2020-03-01, Point(10 10)@2020-03-10]");
   Interval *interv = interval_in("2 days", -1);
@@ -73,12 +74,13 @@ int main(void)
   int count;
   if (spacesplit && timesplit)
     result = tgeo_space_time_split(tpoint, 2.0, 2.0, 2.0, interv, sorigin,
-      torigin, bitmatrix, border_inc, &space_bins, &time_bins, &count);
+      torigin, bitmatrix, border_inc, utc, &space_bins, &time_bins, &count);
   else if (spacesplit)
     result = tgeo_space_split(tpoint, 2.0, 2.0, 2.0, sorigin, bitmatrix,
       border_inc, &space_bins, &count);
   else
-    result = temporal_time_split(tpoint, interv, torigin, true, &time_bins,
+    result = temporal_time_split(tpoint, interv, torigin, true, utc,
+      &time_bins,
       &count);
   meos_free(sorigin); meos_free(interv);
 
@@ -125,6 +127,7 @@ int main(void)
   meos_free(time_bins);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   /* Return */

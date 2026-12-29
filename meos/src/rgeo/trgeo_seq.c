@@ -75,12 +75,16 @@ trgeoseq_geom_p(const TSequence *seq)
 
 /**
  * @brief Return the size of the trgeometryseq without reference geometry
+ * @details The sequence that joins two others (#tsequence_join) carries no
+ * reference geometry
  */
 size_t
 trgeoseq_pose_varsize(const TSequence *seq)
 {
-  const GSERIALIZED *geom = trgeoseq_geom_p(seq);
-  return VARSIZE(seq) - DOUBLE_PAD(VARSIZE(geom));
+  size_t size = VARSIZE(seq);
+  if (MEOS_FLAGS_GET_GEOM(seq->flags))
+    size -= DOUBLE_PAD(VARSIZE(trgeoseq_geom_p(seq)));
+  return size;
 }
 
 /**
@@ -89,8 +93,11 @@ trgeoseq_pose_varsize(const TSequence *seq)
 void
 trgeoseq_set_pose(TSequence *seq)
 {
-  SET_VARSIZE(seq, trgeoseq_pose_varsize(seq));
-  MEOS_FLAGS_SET_GEOM(seq->flags, NO_GEOM);
+  if (MEOS_FLAGS_GET_GEOM(seq->flags))
+  {
+    SET_VARSIZE(seq, trgeoseq_pose_varsize(seq));
+    MEOS_FLAGS_SET_GEOM(seq->flags, NO_GEOM);
+  }
   return;
 }
 

@@ -43,7 +43,9 @@ SELECT spaceBoxes(tgeometry 'SRID=3812;[Point(1 1)@2001-01-01, Point(10 10)@2001
 SELECT round(timeBoxes(tgeometry '[Point(1 1)@2001-01-01, Point(10 10)@2001-01-10]', interval '2 days', '2001-01-01'), 6);
 
 /* Errors */
-SELECT round(timeBoxes(tgeometry '[Point(1 1 1)@2001-01-01, Point(10 10 10)@2001-01-10]', interval '2 days', '2001-01-01'));SELECT timeBoxes(tgeometry '[Point(1 1 1)@2001-01-01, Point(10 10 10)@2001-01-10]', interval '2 months', '2001-01-01');
+SELECT round(timeBoxes(tgeometry '[Point(1 1 1)@2001-01-01, Point(10 10 10)@2001-01-10]', interval '2 days', '2001-01-01'));
+SELECT timeBoxes(tgeometry '[Point(1 1 1)@2001-01-01, Point(10 10 10)@2001-01-10]', interval '2 months 1 day', '2001-01-01');
+SELECT timeBoxes(tgeometry '[Point(1 1)@2001-01-01, Point(10 10)@2001-01-10]', interval '2 months', '2001-01-01');
 
 -------------------------------------------------------------------------------
 -- SpaceTime boxes

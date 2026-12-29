@@ -48,6 +48,7 @@ int main(void)
   size_t size_out;
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
 
   /* Create values to test the functions of the API */
@@ -1500,7 +1501,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   meos_free(textset_result); meos_free(char_result);
 
   /* TimestampTz timestamptz_tprecision(TimestampTz t, const Interval *duration, TimestampTz torigin); */
-  tstz_result = timestamptz_tprecision(tstz1, interv1, tstz2);
+  tstz_result = timestamptz_tprecision(tstz1, interv1, tstz2, utc);
   char_result = timestamptz_out(tstz_result, &size_out);
   printf("timestamptz_tprecision(%s, %s, %s): %s\n", tstz1_out, interv1_out, tstz2_out, char_result);
   meos_free(char_result);
@@ -1512,7 +1513,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   meos_free(tstzset_result); meos_free(char_result);
 
   /* Set *tstzset_tprecision(const Set *s, const Interval *duration, TimestampTz torigin); */
-  tstzset_result = tstzset_tprecision(tstzset1, interv1, tstz2);
+  tstzset_result = tstzset_tprecision(tstzset1, interv1, tstz2, utc);
   char_result = set_out(tstzset_result, 0, &size_out);
   printf("tstzset_tprecision(%s, %s, %s): %s\n", tstzset1_out, interv1_out, tstz2_out, char_result);
   meos_free(tstzset_result); meos_free(char_result);
@@ -1530,7 +1531,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   meos_free(tstzspan_result); meos_free(char_result);
 
   /* Span *tstzspan_tprecision(const Span *s, const Interval *duration, TimestampTz torigin); */
-  tstzspan_result = tstzspan_tprecision(tstzspan1, interv1, tstz2);
+  tstzspan_result = tstzspan_tprecision(tstzspan1, interv1, tstz2, utc);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tstzspan_tprecision(%s, %s, %s): %s\n", tstzspan1_out, interv1_out, tstz2_out, char_result);
   meos_free(tstzspan_result); meos_free(char_result);
@@ -1542,7 +1543,8 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   meos_free(tstzspanset_result); meos_free(char_result);
 
   /* SpanSet *tstzspanset_tprecision(spanset1, const Interval *duration, TimestampTz torigin); */
-  tstzspanset_result = tstzspanset_tprecision(tstzspanset1, interv1, tstz2);
+  tstzspanset_result = tstzspanset_tprecision(tstzspanset1, interv1, tstz2,
+    utc);
   char_result = spanset_out(tstzspanset_result, 0, &size_out);
   printf("tstzspanset_tprecision(%s, %s, %s): %s\n", tstzspanset1_out, interv1_out, tstz2_out, char_result);
   meos_free(tstzspanset_result); meos_free(char_result);
@@ -3857,24 +3859,26 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
     int32_in2, char_result);
   meos_free(ispan_result); meos_free(char_result);
 
-  /* TimestampTz timestamptz_get_bin(TimestampTz t, const Interval *duration, TimestampTz torigin); */
-  tstz_result = timestamptz_get_bin(tstz1, interv1, tstz2);
+  /* TimestampTz timestamptz_get_bin(TimestampTz t, const Interval *duration,
+    TimestampTz torigin, const text *zone); */
+  tstz_result = timestamptz_get_bin(tstz1, interv1, tstz2, utc);
   char_result = timestamptz_out(tstz_result, &size_out);
-  printf("timestamptz_get_bin(%s, %s, %s): %s\n", tstz1_out, interv1_out, tstz2_out, char_result);
+  printf("timestamptz_get_bin(%s, %s, %s, UTC): %s\n", tstz1_out, interv1_out, tstz2_out, char_result);
   meos_free(char_result);
 
   /* Span *tstzspan_bins(const Span *s, const Interval *duration,
-    TimestampTz origin, true, int *count); */
-  tstzspan_result = tstzspan_bins(tstzspan1, interv1, tstz2, true, &count);
+    TimestampTz torigin, true, const text *zone, int *count); */
+  tstzspan_result = tstzspan_bins(tstzspan1, interv1, tstz2, true, utc,
+    &count);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tstzspan_bins(%s, %s, %s, true): %s\n", tstzspan1_out, interv1_out,
     tstz2_out, char_result);
   meos_free(tstzspan_result); meos_free(char_result);
 
   /* Span *tstzspanset_bins(spanset1, const Interval *duration,
-    TimestampTz torigin, true, int *count); */
+    TimestampTz torigin, true, const text *zone, int *count); */
   tstzspan_result = tstzspanset_bins(tstzspanset1, interv1, tstz2, true,
-    &count);
+    utc, &count);
   char_result = span_out(tstzspan_result, 0, &size_out);
   printf("tstzspanset_bins(%s, %s, %s, true): %s\n", tstzspanset1_out,
     interv1_out, tstz2_out, char_result);
@@ -3925,6 +3929,7 @@ printf("tstzset_make({%s, %s}): %s\n", tstz1_out, tstz2_out, char_result);
   meos_free(tstzspanset2); meos_free(tstzspanset2_out);
   
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   return 0;

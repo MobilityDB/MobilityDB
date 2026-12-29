@@ -1310,7 +1310,8 @@ SELECT (un).time FROM (SELECT unnest(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1
 					<para>Fragmenta un tpcpoint en fragmentos, uno por cada intervalo de tiempo</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 timeSplit(tpcpoint,duration interval,
-  torigin timestamptz='2000-01-03',borderInc boolean=true) → {(time,tpcpoint)}
+  torigin timestamptz='-infinity',borderInc boolean=true,
+  zone text='UTC') → {(time,tpcpoint)}
 </programlisting>
 					<para>El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se genera el fragmento que comienza en ese borde y solo lo contiene.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">
@@ -2349,7 +2350,8 @@ SELECT (un).time FROM (SELECT unnest(tpcpatchSeq(ARRAY[
 					<para>Fragmenta un tpcpatch en fragmentos, uno por cada intervalo de tiempo</para>
 					<programlisting role="syntax" xml:space="preserve" format="linespecific">
 timeSplit(tpcpatch,duration interval,
-  torigin timestamptz='2000-01-03',borderInc boolean=true) → {(time,tpcpatch)}
+  torigin timestamptz='-infinity',borderInc boolean=true,
+  zone text='UTC') → {(time,tpcpatch)}
 </programlisting>
 					<para>El argumento opcional <varname>borderInc</varname> indica si se incluye el borde superior de la extensión y, por lo tanto, se genera el fragmento que comienza en ese borde y solo lo contiene.</para>
 					<programlisting language="sql" xml:space="preserve" format="linespecific">

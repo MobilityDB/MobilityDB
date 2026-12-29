@@ -479,5 +479,80 @@ ORDER BY n;
 (13 rows)
 
 DROP TABLE tbl_tgeompoint_possel;
+-------------------------------------------------------------------------------
+-- The histogram of the boxes counts the values without extent in a dimension,
+-- the longitudes and latitudes of a geography, and the values beside one
+-- beyond the largest float4, at every statistics target, and a box without Z
+-- is estimated over every Z. The estimate is within a factor of 2 of the rows
+-- kept.
+-------------------------------------------------------------------------------
+CREATE FUNCTION pg_temp.test_estimate(tbl text, op text, box stbox)
+RETURNS TABLE (kept bigint, estimate_ok boolean) LANGUAGE plpgsql AS $$
+DECLARE
+  query text := format('SELECT * FROM %I WHERE temp %s stbox %L', tbl, op, box);
+BEGIN
+  EXECUTE format('SELECT count(*) FROM (%s) t', query) INTO kept;
+  estimate_ok := pg_temp.test_estimated_rows(query) BETWEEN kept / 2 AND kept * 2;
+  RETURN NEXT;
+END;
+$$;
+CREATE TEMP TABLE tbl_histo_xy AS
+SELECT k, tgeompoint(ST_Point(k % 37, k % 41),
+  timestamptz '2001-01-01' + k * interval '1 hour') AS temp
+FROM generate_series(1, 5000) k;
+CREATE TEMP TABLE tbl_histo_geog AS
+SELECT k, setSRID(temp, 4326)::tgeogpoint AS temp FROM tbl_histo_xy;
+CREATE TEMP TABLE tbl_histo_xyz AS
+SELECT k, tgeompoint(ST_MakePoint(k % 37, k % 41, k % 43),
+  timestamptz '2001-01-01' + k * interval '1 hour') AS temp
+FROM generate_series(1, 5000) k;
+CREATE TEMP TABLE tbl_histo_flat AS
+SELECT k, tgeompoint(ST_MakePoint(k % 37, k % 41, 5),
+  timestamptz '2001-01-01' + k * interval '1 hour') AS temp
+FROM generate_series(1, 5000) k;
+CREATE TEMP TABLE tbl_histo_line AS
+SELECT k, tgeompointSeq(ARRAY[
+  tgeompoint(ST_Point(k % 37, k % 41),
+    timestamptz '2001-01-01' + k * interval '1 hour'),
+  tgeompoint(ST_Point(k % 37 + 6, k % 41),
+    timestamptz '2001-01-02' + k * interval '1 hour')]) AS temp
+FROM generate_series(1, 5000) k;
+CREATE TEMP TABLE tbl_histo_far AS
+SELECT k, tgeompoint(ST_Point(CASE WHEN k = 7 THEN 1e300 ELSE k % 37 END,
+  k % 41), timestamptz '2001-01-01' + k * interval '1 hour') AS temp
+FROM generate_series(1, 5000) k;
+CREATE TEMP TABLE tbl_histo_target AS SELECT * FROM tbl_histo_xyz;
+ALTER TABLE tbl_histo_target ALTER COLUMN temp SET STATISTICS 1291;
+ANALYZE tbl_histo_xy, tbl_histo_geog, tbl_histo_xyz, tbl_histo_flat,
+  tbl_histo_line, tbl_histo_far, tbl_histo_target;
+SELECT tbl, op, box, e.*
+FROM (VALUES
+  (1, 'tbl_histo_xy', '&&', stbox 'STBOX X((5,5),(20,20))'),
+  (2, 'tbl_histo_geog', '&&', stbox 'SRID=4326;GEODSTBOX X((5,5),(20,20))'),
+  (3, 'tbl_histo_xyz', '&&', stbox 'STBOX Z((5,5,5),(20,20,20))'),
+  (4, 'tbl_histo_xyz', '&&', stbox 'STBOX X((5,5),(20,20))'),
+  (5, 'tbl_histo_xyz', '<<', stbox 'STBOX X((20,5),(25,20))'),
+  (6, 'tbl_histo_flat', '&&', stbox 'STBOX Z((5,5,0),(20,20,10))'),
+  (7, 'tbl_histo_line', '&&', stbox 'STBOX X((5,5),(20,20))'),
+  (8, 'tbl_histo_far', '&&', stbox 'STBOX X((5,5),(20,20))'),
+  (9, 'tbl_histo_target', '&&', stbox 'STBOX Z((5,5,5),(20,20,20))')
+  ) t(n, tbl, op, box), LATERAL pg_temp.test_estimate(tbl, op, box) e
+ORDER BY n;
+       tbl        | op |                 box                  | kept | estimate_ok 
+------------------+----+--------------------------------------+------+-------------
+ tbl_histo_xy     | && | STBOX X((5,5),(20,20))               |  857 | t
+ tbl_histo_geog   | && | SRID=4326;GEODSTBOX X((5,5),(20,20)) |  857 | t
+ tbl_histo_xyz    | && | STBOX Z((5,5,5),(20,20,20))          |  314 | t
+ tbl_histo_xyz    | && | STBOX X((5,5),(20,20))               |  857 | t
+ tbl_histo_xyz    | << | STBOX X((20,5),(25,20))              | 2705 | t
+ tbl_histo_flat   | && | STBOX Z((5,5,0),(20,20,10))          |  857 | t
+ tbl_histo_line   | && | STBOX X((5,5),(20,20))               | 1117 | t
+ tbl_histo_far    | && | STBOX X((5,5),(20,20))               |  856 | t
+ tbl_histo_target | && | STBOX Z((5,5,5),(20,20,20))          |  314 | t
+(9 rows)
+
+DROP TABLE tbl_histo_xy, tbl_histo_geog, tbl_histo_xyz, tbl_histo_flat,
+  tbl_histo_line, tbl_histo_far, tbl_histo_target;
+DROP FUNCTION pg_temp.test_estimate(text, text, stbox);
 DROP FUNCTION pg_temp.test_estimated_rows(text);
 -------------------------------------------------------------------------------
