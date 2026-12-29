@@ -827,6 +827,35 @@ intersection_temporal_temporal(const Temporal *temp1, const Temporal *temp2,
   }
 }
 
+/**
+ * @brief Synchronize a temporal point and a temporal float that a constructor
+ * combines into one temporal value
+ * @details The synchronization is the one of #intersection_temporal_temporal
+ * without adding crossings. The steps of a float over a point with linear
+ * interpolation are kept as linear sequences, a new one starting where the
+ * float changes, since one linear sequence does not hold them
+ * @param[in] tpoint Temporal point
+ * @param[in] tfloat Temporal float
+ * @param[out] sync1,sync2 Output values
+ * @return Return false if the values do not overlap on time
+ */
+bool
+synchronize_tpoint_tfloat(const Temporal *tpoint, const Temporal *tfloat,
+  Temporal **sync1, Temporal **sync2)
+{
+  assert(tpoint); assert(tfloat); assert(tfloat->temptype == T_TFLOAT);
+  if (! MEOS_FLAGS_LINEAR_INTERP(tpoint->flags) ||
+      ! MEOS_FLAGS_STEP_INTERP(tfloat->flags))
+    return intersection_temporal_temporal(tpoint, tfloat, SYNCHRONIZE_NOCROSS,
+      sync1, sync2);
+
+  Temporal *linear = temporal_set_interp(tfloat, LINEAR);
+  bool result = intersection_temporal_temporal(tpoint, linear,
+    SYNCHRONIZE_NOCROSS, sync1, sync2);
+  pfree(linear);
+  return result;
+}
+
 /*****************************************************************************
  * Version functions
  *****************************************************************************/

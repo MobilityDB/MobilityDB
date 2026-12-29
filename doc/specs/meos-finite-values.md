@@ -120,6 +120,15 @@ crosses such a pixel, and the statistics of a band (`summaryStats` and
 `summaryStatsAgg`) are those of its other pixels: a band holding NaN, 2, 4,
 8, 16 and -0 counts five pixels summing to 30, and a band whose every pixel
 is NaN has no statistics.
+
+### 3.4 Statistics of a column
+
+`ANALYZE` stores the bounds and the lengths of the spans of a column of float
+spans or of temporal floats. A span whose bounds are farther apart than
+`DBL_MAX` is a value without a length: `width` raises the error of section 4,
+and the statistics are those of the other spans, as those of a raster band are
+those of its other pixels. Its row counts as one holding a value.
+
 ## 4. Results
 
 ### 4.1 The rule

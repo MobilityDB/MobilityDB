@@ -437,6 +437,20 @@ SELECT relate(geometry 'Curvepolygon(Circularstring(0 0,1e155 1e155,2e155 0,1e15
   ST_GeometryType(geoUnion(ARRAY[
     geometry 'Curvepolygon(Circularstring(0 0,1e155 1e155,2e155 0,1e155 -1e155,0 0))',
     geometry 'Curvepolygon(Circularstring(1e155 0,2e155 1e155,3e155 0,2e155 -1e155,1e155 0))']));
+-- An area holds the other where both reach furthest right on an arc, the two
+-- points about 5e-17 apart along x
+SELECT relate(geometry 'CurvePolygon(CompoundCurve(CircularString(-0.4 -0.1,0.8 -0.5,0.2 0.7000000000000001),(0.2 0.7000000000000001,-0.4 -0.1)))',
+    geometry 'CurvePolygon(CompoundCurve(CircularString(-0.2 -0.5,1.0 -0.1,0.8 0.5),(0.8 0.5,-0.2 -0.5)))'),
+  contains(geometry 'CurvePolygon(CompoundCurve(CircularString(-0.4 -0.1,0.8 -0.5,0.2 0.7000000000000001),(0.2 0.7000000000000001,-0.4 -0.1)))',
+    geometry 'CurvePolygon(CompoundCurve(CircularString(-0.2 -0.5,1.0 -0.1,0.8 0.5),(0.8 0.5,-0.2 -0.5)))'),
+  covers(geometry 'CurvePolygon(CompoundCurve(CircularString(-0.4 -0.1,0.8 -0.5,0.2 0.7000000000000001),(0.2 0.7000000000000001,-0.4 -0.1)))',
+    geometry 'CurvePolygon(CompoundCurve(CircularString(-0.2 -0.5,1.0 -0.1,0.8 0.5),(0.8 0.5,-0.2 -0.5)))');
+-- An area holds the other beside a half disc that reaches further right than
+-- both by a rounding step
+SELECT relate(geometry 'GeometryCollection(Polygon((-37 0,9.999999999999998 0,9.999999999999998 10,-37 10,-37 0)),CurvePolygon(CompoundCurve(CircularString(3 93,10 100,3 107),(3 107,3 93))))',
+    geometry 'Polygon((-36 4,9.999999999999996 5,-36 6,-36 4))'),
+  contains(geometry 'GeometryCollection(Polygon((-37 0,9.999999999999998 0,9.999999999999998 10,-37 10,-37 0)),CurvePolygon(CompoundCurve(CircularString(3 93,10 100,3 107),(3 107,3 93))))',
+    geometry 'Polygon((-36 4,9.999999999999996 5,-36 6,-36 4))');
 -- Arcs whose points are decimal roundings of points of the circle of the
 -- first lie exactly on other circles: the first crosses it once, inside both,
 -- and the second meets it nowhere
@@ -637,6 +651,13 @@ SELECT n FROM (VALUES
     geometry 'Circularstring(65970697666570 21990232555515,57174604644363 39582418599934,39582418599934 57174604644363)', '1010F0102')
 ) AS t(n, a, b, m)
 WHERE relate(a, b) <> m;
+-- A triangle within a box, a vertex of it a rounding step from a side
+SELECT relate(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
+    geometry 'Polygon((-36 4,9.999999999999998 5,-36 6,-36 4))'),
+  contains(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
+    geometry 'Polygon((-36 4,9.999999999999998 5,-36 6,-36 4))'),
+  covers(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
+    geometry 'Polygon((-36 4,9.999999999999998 5,-36 6,-36 4))');
 -- An input vertex of the circle of an arc a few units past its end, on a
 -- radius up to 7e13, against the arc and the curve polygon it closes with
 -- its chord, both ways round: the pairs whose matrix differs from the exact one
