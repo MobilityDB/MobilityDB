@@ -2386,6 +2386,10 @@ tpointseq_dwithin_edges(const TSequence *seq, Edge **edges, int nedges,
       span_set(TimestampTzGetDatum(inst1->t + exact_lo[j]),
         TimestampTzGetDatum(inst1->t + exact_hi[j]), true, true,
         T_TIMESTAMPTZ, T_TSTZSPAN, &s);
+      /* A bound the sequence excludes may be an instant of another sequence at
+       * another position */
+      if (! inter_span_span(&s, &seq->period, &s))
+        continue;
       meos_array_add_intl(pds, &s);
     }
     int nsel = use_index && contacts ?
@@ -2560,14 +2564,12 @@ tpointseq_dwithin_geom3d(const TSequence *seq, const void *ctx, double dist,
   MeosArray *spans)
 {
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
-  bool lower_inc = seq->period.lower_inc;
   /* A sequence of one instant is the point at rest over one microsecond, whose
    * start is read */
   for (int i = 1; i <= Max(seq->count - 1, 1); i++)
   {
     const TInstant *inst2 = (seq->count == 1) ? inst1 :
       TSEQUENCE_INST_N(seq, i);
-    bool upper_inc = (i < seq->count - 1) ? true : seq->period.upper_inc;
     const POINT3DZ *a = DATUM_POINT3DZ_P(tinstant_value_p(inst1));
     const POINT3DZ *b = DATUM_POINT3DZ_P(tinstant_value_p(inst2));
     int64 D = (seq->count == 1) ? 1 : inst2->t - inst1->t;
@@ -2583,19 +2585,19 @@ tpointseq_dwithin_geom3d(const TSequence *seq, const void *ctx, double dist,
           continue;
         hi = 0;
       }
-      /* A single instant on an exclusive bound is not in the sequence */
-      if (lo == hi && ((lo == 0 && ! lower_inc) || (hi == D && ! upper_inc)))
-        continue;
       Span s;
       span_set(TimestampTzGetDatum(inst1->t + lo),
         TimestampTzGetDatum(inst1->t + hi), true, true, T_TIMESTAMPTZ,
         T_TSTZSPAN, &s);
+      /* A bound the sequence excludes may be an instant of another sequence at
+       * another position */
+      if (! inter_span_span(&s, &seq->period, &s))
+        continue;
       meos_array_add_intl(spans, &s);
     }
     if (periods)
       pfree(periods);
     inst1 = inst2;
-    lower_inc = true;
   }
   return;
 }
