@@ -406,6 +406,7 @@ extern GSERIALIZED *geo_clip_linear_geom(const GSERIALIZED *line,
 extern void geo_edge_ctx_free(void *ctx);
 extern bool geo_covers2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern Temporal *tpoint_linear_inter_geom(const Temporal *temp, const GSERIALIZED *gs, bool clip);
+extern Temporal *tpoint_linear_union_boundary(const Temporal *temp, const GSERIALIZED *gs, const GSERIALIZED *flat);
 extern Temporal *tpoint_linear_inter_geom_ctx(const Temporal *temp, const void *ctx, bool clip);
 extern Temporal *tpoint_linear_dwithin_geom(const Temporal *temp, const GSERIALIZED *gs, double dist);
 extern Temporal *tpoint_linear_dwithin_geom_ctx(const Temporal *temp, const void *ctx, double dist);

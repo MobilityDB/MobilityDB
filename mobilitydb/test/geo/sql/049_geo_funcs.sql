@@ -1437,6 +1437,15 @@ SELECT covers(geometry 'Polygon((0 -2,4 -2,4 2,0 2,0 -2))',
 SELECT contains(geometry 'Polygon((0 0,1 0,1 5,0 0))', geometry 'Point(0.1 0.5)'),
   contains(geometry 'Polygon((0 0,1 0,1 5,0 0))', geometry 'Multipoint(0.1 0.5)'),
   touches(geometry 'Polygon((0 0,1 0,1 5,0 0))', geometry 'Multipoint(0.1 0.5)');
+-- A point on the edge two polygons share is inside their union, and the end of a
+-- line along that edge is the one point of it on the boundary
+SELECT contains(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))', geometry 'Point(2 1)'), touches(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))', geometry 'Point(2 1)');
+SELECT contains(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))', geometry 'Multipoint(2 1,0 0)'), touches(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))', geometry 'Multipoint(2 1,0 0)');
+SELECT contains(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)),((6 0,7 0,8 0,6 0)))', geometry 'Multipoint(2 1,7 0)'), touches(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)),((6 0,7 0,8 0,6 0)))', geometry 'Multipoint(2 1,7 0)');
+SELECT relate(geometry 'MultiPolygon(((1 2,2 2,2 5,1 5,1 2)),((2 3,3 3,3 5,2 5,2 3)))', geometry 'Linestring(2 5,2 3)');
+-- A line on the part of an oblique edge that another polygon leaves on the
+-- boundary touches the two
+SELECT relate(geometry 'GeometryCollection(Polygon((0 0,6 2,0 6,0 0)),Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1)))', geometry 'Linestring(3 1,6 2)'), touches(geometry 'GeometryCollection(Polygon((0 0,6 2,0 6,0 0)),Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1)))', geometry 'Linestring(3 1,6 2)');
 -- The rectangle whose bottom is the top of an arc rising 1e-6 over its chord
 -- touches the arc at that one point, its interior apart from the curve
 -- polygon's

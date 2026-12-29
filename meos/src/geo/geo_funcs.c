@@ -16276,6 +16276,13 @@ wide_root_cmp(DyadicCtx *ctx, const WideRoot *a, const WideRoot *b)
   DyadicWideMark m = dyadic_wide_arena_mark(ar);
   const DyadicWide *X = dyadic_wide_sub(ar, dyadic_wide_mul(ar, a->P, b->Q),
     dyadic_wide_mul(ar, b->P, a->Q));
+  /* Two quotients hold no root */
+  if (a->H->sign == 0 && b->H->sign == 0)
+  {
+    int quot = X->sign * a->Q->sign * b->Q->sign;
+    dyadic_wide_arena_release(ar, m);
+    return quot;
+  }
   const DyadicWide *Y = dyadic_wide_signed(ar, b->Q, a->s);
   const DyadicWide *Z = dyadic_wide_signed(ar, a->Q, - b->s);
   int sign = wide_root_sign(ctx, X, Y, a->H, Z, b->H) * a->Q->sign *
@@ -28513,8 +28520,22 @@ relate_linear_area_edge_intersection(const Edge *line, const Edge *boundary,
       return;
     }
 
-    /* Point intersection */
-    if (relate_meeting_in_linear(NULL, line, boundary, ends) == 0)
+    /* Point intersection. Two edges on one line meeting at one point meet at
+     * an end of each, as a piece of the boundary cut there does: the ends of
+     * the linear geometry on the rest of the input segment of that piece are
+     * not at the meeting */
+    Edge bufl, bufb;
+    const Edge *la = relate_input_edge(line, &bufl);
+    const Edge *lb = relate_input_edge(boundary, &bufb);
+    const double end[2] = {r.t0 < 0.5 ? line->x1 : line->x2,
+      r.t0 < 0.5 ? line->y1 : line->y2};
+    bool along = (r.t0 == 0.0 || r.t0 == 1.0) &&
+      cross_product_sign(la->x1, la->y1, la->x2, la->y2, la->x1, la->y1,
+        lb->x1, lb->y1) == 0 &&
+      cross_product_sign(la->x1, la->y1, la->x2, la->y2, la->x1, la->y1,
+        lb->x2, lb->y2) == 0;
+    if (relate_meeting_in_linear(along ? end : NULL, line, boundary, ends) ==
+        0)
       de9im_add(&m->ib, 0);
     else
       m->bb = 0;
@@ -28645,8 +28666,12 @@ relate_line_piece_on_boundary(const Edge *line, double tm,
     const Edge *b = ra->edges[i];
     if (b->etype != EDGE_POLYSEG || ! relate_edge_nonempty(b))
       continue;
-    if (cross_product_sign(lx1, ly1, lx2, ly2, lx1, ly1, b->x1, b->y1) != 0 ||
-        cross_product_sign(lx1, ly1, lx2, ly2, lx1, ly1, b->x2, b->y2) != 0)
+    Edge bufb;
+    const Edge *bin = relate_input_edge(b, &bufb);
+    if (cross_product_sign(lx1, ly1, lx2, ly2, lx1, ly1, bin->x1,
+          bin->y1) != 0 ||
+        cross_product_sign(lx1, ly1, lx2, ly2, lx1, ly1, bin->x2,
+          bin->y2) != 0)
       continue;
     double t1 = relate_any_edge_parameter(line, b->x1, b->y1);
     double t2 = relate_any_edge_parameter(line, b->x2, b->y2);
@@ -32387,6 +32412,107 @@ relate_union_add_cut(double t, RelateCutKind kind, const Edge *by,
   return;
 }
 
+/* Keep an arc as what cuts another edge (#EdgeCut) */
+static void
+edge_cut_set_arc(const Edge *arc, EdgeCut *cut)
+{
+  cut->p[0] = arc->ext->sx; cut->p[1] = arc->ext->sy;
+  cut->p[2] = arc->ext->mx; cut->p[3] = arc->ext->my;
+  cut->p[4] = arc->ext->ex; cut->p[5] = arc->ext->ey;
+  cut->diameter = arc->ext->diameter;
+  return;
+}
+
+/**
+ * @brief Set what fixes a meeting of two edges of a union, one of them an arc
+ * at least, that a piece of the first holds rounded: an input vertex, or the
+ * edge that cuts it and the root (#EdgeCut)
+ * @details The meetings are those of #relate_area_edge_intersection, in its
+ * order, so the one at the parameter the piece is cut at is that one. A
+ * meeting that function reads in doubles stays rounded
+ * @param[in] e,by Edges
+ * @param[in] t Parameter of the meeting on the first
+ * @param[out] cut What fixes it
+ */
+static void
+relate_union_end_cut(const Edge *e, const Edge *by, double t, EdgeCut *cut)
+{
+  double x[2], y[2];
+  bool overlap;
+  int n = relate_area_edge_intersection(e, by, x, y, &overlap);
+  if (n <= 0 || (e->etype != EDGE_POLYARC && by->etype != EDGE_POLYARC))
+    return;
+  int k = (n == 2 && fabs(relate_any_edge_parameter(e, x[1], y[1]) - t) <
+    fabs(relate_any_edge_parameter(e, x[0], y[0]) - t)) ? 1 : 0;
+  if (e->etype == EDGE_POLYARC && by->etype == EDGE_POLYARC)
+  {
+    int meet, within[2][2];
+    double ex[2], ey[2];
+    if (arc_same_circle(e, by) || ! relate_arc_ends_defined(e) ||
+        ! relate_arc_ends_defined(by))
+      return;
+    int nends = relate_arc_arc_meets_exact(e, by, &meet, within, ex, ey);
+    if (nends < 0 || nends > n)
+      return;
+    if (k >= n - nends)
+    {
+      cut->kind = EDGE_CUT_VERTEX;
+      cut->p[0] = ex[k - (n - nends)];
+      cut->p[1] = ey[k - (n - nends)];
+      return;
+    }
+    /* The crossings come before the ends, the one of the root -1 first */
+    bool first = within[0][0] && within[0][1];
+    cut->kind = EDGE_CUT_ARCARC;
+    cut->sigma = (k == 0 && first) ? -1 : 1;
+    edge_cut_set_arc(by, cut);
+    return;
+  }
+  const Edge *seg = (e->etype == EDGE_POLYARC) ? by : e;
+  const Edge *arc = (e->etype == EDGE_POLYARC) ? e : by;
+  ArcsegMeet m[2];
+  if (arcsegm_meet_exact(seg->x1, seg->y1, seg->x2, seg->y2, arc, m) != n)
+    return;
+  const double vx[4] = {seg->x1, seg->x2, arc->x1, arc->x2};
+  const double vy[4] = {seg->y1, seg->y2, arc->y1, arc->y2};
+  int v = -1;
+  switch (m[k].kind)
+  {
+    case ARCSEG_INTERIOR:
+      break;
+    case ARCSEG_AT_SEGMENT_START:
+      v = 0;
+      break;
+    case ARCSEG_AT_SEGMENT_END:
+      v = 1;
+      break;
+    case ARCSEG_AT_ARC_START:
+      v = 2;
+      break;
+    case ARCSEG_AT_ARC_END:
+      v = 3;
+      break;
+  }
+  if (v >= 0)
+  {
+    cut->kind = EDGE_CUT_VERTEX;
+    cut->p[0] = vx[v]; cut->p[1] = vy[v];
+    return;
+  }
+  cut->kind = EDGE_CUT_SEGARC;
+  /* A touch is the one point of both roots, and either sign names it */
+  cut->sigma = (m[k].sigma == 0) ? 1 : m[k].sigma;
+  cut->smaller = m[k].smaller;
+  if (arc == by)
+    edge_cut_set_arc(by, cut);
+  else
+  {
+    cut->p[0] = seg->x1; cut->p[1] = seg->y1;
+    cut->p[2] = seg->x2; cut->p[3] = seg->y2;
+  }
+  return;
+}
+
 /**
  * @brief Set an end of a piece of an edge of a union to the point it is cut
  * at, keeping what fixes that point exactly
@@ -32394,6 +32520,8 @@ relate_union_add_cut(double t, RelateCutKind kind, const Edge *by,
  * crossing of two segments is a point no double holds: the piece holds it
  * rounded once and keeps the input segment crossing it, so that every
  * question about that end reads the crossing (#relate_segments_intersect)
+ * @note A meeting with an arc is held rounded with what fixes it
+ * (#relate_union_end_cut)
  */
 static void
 relate_union_piece_end(const Edge *e, const RelateCut *cut, int end,
@@ -32419,6 +32547,8 @@ relate_union_piece_end(const Edge *e, const RelateCut *cut, int end,
       return;
     case RELATE_CUT_ROUNDED:
       relate_edge_point(e, cut->t, x, y);
+      if (cut->by)
+        relate_union_end_cut(e, cut->by, cut->t, &piece->ext->met[end]);
       return;
   }
   return;
@@ -32575,6 +32705,9 @@ relate_union_edges(const LWGEOM *geom, MeosArray *all)
       EdgeExt pext = *e->ext;
       piece.ext = &pext;
       piece.ext->crossed[0] = piece.ext->crossed[1] = false;
+      memset(piece.ext->met, 0, sizeof(piece.ext->met));
+      piece.ext->second = e->ext->diameter && e->x1 == e->ext->ex &&
+        e->y1 == e->ext->ey;
       if (t0 > 0.0)
         relate_union_piece_end(e, &cuts[k], 0, &piece);
       if (t1 < 1.0)
@@ -32741,6 +32874,744 @@ relate_dim_mask(const LWGEOM *geom)
     default:
       return 0;
   }
+}
+
+static bool centroid_holds_area(const LWGEOM *geom);
+
+/**
+ * @brief Return true if the boundary of a geometry is the one #geom_boundary
+ * returns, that of its members apart
+ * @details So it is for a point, a line string and a polygon, and for areas
+ * and points where the areas meet nowhere but at vertices they share
+ * (#relate_members_apart), a multipolygon or a multisurface enclosing no area
+ * (#centroid_holds_area) included. A TIN
+ * and a polyhedral surface have no boundary of their members apart, and any
+ * other line has the ends #geom_union_boundary_edges reads
+ * @param[in] geom Geometry
+ */
+bool
+geom_boundary_own(const LWGEOM *geom)
+{
+  assert(geom);
+  int mask = relate_dim_mask(geom);
+  if (! relate_reads_union(geom))
+    return mask != 2 || geom->type == LINETYPE || geom->type == POLYGONTYPE;
+  if ((geom->type == MULTIPOLYGONTYPE && mask == 2) ||
+      (geom->type == MULTISURFACETYPE && ! centroid_holds_area(geom)))
+    return true;
+  return geom->type != TINTYPE && geom->type != POLYHEDRALSURFACETYPE &&
+    ! (mask & 2) && relate_members_apart(geom);
+}
+
+/* Add to an array the segment from the start to the end of each line of a
+ * geometry, whose ends are those of the line: a vertex within it ends two of
+ * its edges, which leaves the number of lines ending there even or odd as it
+ * is (#relate_linear_boundary_points) */
+static void
+geom_line_ends_iter(const LWGEOM *geom, MeosArray *edges)
+{
+  if (! geom || lwgeom_is_empty(geom))
+    return;
+  const LWGEOM *first = geom, *last = geom;
+  switch (geom->type)
+  {
+    case MULTILINETYPE:
+    case MULTICURVETYPE:
+    case COLLECTIONTYPE:
+    {
+      const LWCOLLECTION *col = (const LWCOLLECTION *) geom;
+      for (uint32_t i = 0; i < col->ngeoms; i++)
+        geom_line_ends_iter(col->geoms[i], edges);
+      return;
+    }
+    case COMPOUNDTYPE:
+    {
+      const LWCOLLECTION *col = (const LWCOLLECTION *) geom;
+      for (uint32_t i = 0; i < col->ngeoms; i++)
+        if (! lwgeom_is_empty(col->geoms[i]))
+        {
+          if (first == geom)
+            first = col->geoms[i];
+          last = col->geoms[i];
+        }
+      break;
+    }
+    case LINETYPE:
+    case CIRCSTRINGTYPE:
+      break;
+    default:
+      return;
+  }
+  /* A line string and a circular string hold their points alike */
+  const POINT2D *start = getPoint2d_cp(((const LWLINE *) first)->points, 0);
+  const POINTARRAY *pa = ((const LWLINE *) last)->points;
+  const POINT2D *end = getPoint2d_cp(pa, pa->npoints - 1);
+  Edge e;
+  relate_input_segment(start->x, start->y, end->x, end->y, &e);
+  e.etype = EDGE_LINESEG;
+  edge_array_add(edges, &e);
+  return;
+}
+
+/**
+ * @brief Return the edges of the boundary of a collection, read as the union
+ * of its members, or NULL where the boundary is the one of its members apart
+ * (#geom_boundary_own), as it is where none of its surfaces encloses an area,
+ * or the collection holds both lines and areas, which are read apart
+ * (#geom_area_line_strata)
+ * @details The boundary of areas is that of their union
+ * (#relate_extract_edges), on which a point of the collection is not. That of
+ * lines is the points at which an odd number of them end
+ * (#relate_linear_boundary_points)
+ * @param[in] geom Geometry
+ * @param[in] flat Polygons enclosing no area, whose edges are added to those
+ * of the boundary of the areas @p geom, or NULL
+ * @note The array is released with #edge_array_destroy
+ */
+MeosArray *
+geom_union_boundary_edges(const LWGEOM *geom, const LWGEOM *flat)
+{
+  assert(geom);
+  int mask = relate_dim_mask(geom);
+  assert(! flat || (mask & 6) == 4);
+  if ((mask & 6) == 6 || (! flat && geom_boundary_own(geom)))
+    return NULL;
+  MeosArray *edges;
+  if (mask & 4)
+    edges = relate_extract_edges(geom);
+  else
+  {
+    edges = meos_array_create(sizeof(Edge));
+    geom_line_ends_iter(geom, edges);
+  }
+  int nedges = (int) edges->count;
+  MeosArray *result = meos_array_create(sizeof(Edge));
+  if (mask & 4)
+  {
+    for (int i = 0; i < nedges; i++)
+    {
+      const Edge *e = (const Edge *) meos_array_get_intl(edges, i);
+      if (relate_area_boundary_edge(e))
+        edge_array_add(result, e);
+    }
+    if (result->count == 0)
+    {
+      edge_array_destroy(edges);
+      edge_array_destroy(result);
+      return NULL;
+    }
+    MeosArray *sides = flat ? geom_extract_edges(flat) : NULL;
+    for (int i = 0; sides && i < (int) sides->count; i++)
+    {
+      /* A side is a line of the boundary, a repeated vertex a point */
+      const Edge *side = (const Edge *) meos_array_get_intl(sides, i);
+      Edge e;
+      if (side->x1 == side->x2 && side->y1 == side->y2)
+        edge_set_point(&e, side->x1, side->y1);
+      else
+      {
+        e = *side;
+        e.etype = EDGE_LINESEG;
+      }
+      edge_array_add(result, &e);
+    }
+    if (sides)
+      edge_array_destroy(sides);
+  }
+  else
+  {
+    Edge **ptrs = palloc(sizeof(Edge *) * Max(nedges, 1));
+    for (int i = 0; i < nedges; i++)
+      ptrs[i] = (Edge *) meos_array_get_intl(edges, i);
+    int count;
+    POINT2D *ends = relate_linear_boundary_points(ptrs, nedges, &count);
+    for (int i = 0; i < count; i++)
+    {
+      Edge e;
+      edge_set_point(&e, ends[i].x, ends[i].y);
+      edge_array_add(result, &e);
+    }
+    pfree(ends);
+    pfree(ptrs);
+  }
+  edge_array_destroy(edges);
+  return result;
+}
+
+/* A run of a segment along the line of a piece of the boundary of a union: the
+ * fractions at which the point passes the ends of the piece, in order, and
+ * whether the piece is a side of a polygon enclosing no area */
+typedef struct
+{
+  WideRoot at[2];
+  bool flat;
+} UnionRun;
+
+/* Set the input arc a piece of an arc is one of: the arc of its three points,
+ * or the half of a whole circle it is on, whose second one runs from the end
+ * of the diameter to its start (#emit_arc_edge) */
+static void
+union_input_arc(const Edge *piece, Edge *arc, EdgeExt *store)
+{
+  *arc = *piece;
+  edge_ext_copy_into(arc, store);
+  bool second = piece->ext->diameter && (piece->ext->second ||
+    (piece->x1 == piece->ext->ex && piece->y1 == piece->ext->ey));
+  arc->x1 = second ? store->ex : store->sx;
+  arc->y1 = second ? store->ey : store->sy;
+  arc->x2 = second ? store->sx : store->ex;
+  arc->y2 = second ? store->sy : store->ey;
+  return;
+}
+
+/* Set the arc of a cut (#EdgeCut) of the piece of an edge of a union */
+static void
+union_cut_arc(const EdgeCut *cut, Edge *arc, EdgeExt *store)
+{
+  relate_input_segment(cut->p[0], cut->p[1], cut->p[4], cut->p[5], arc);
+  arc->etype = EDGE_POLYARC;
+  memset(store, 0, sizeof(EdgeExt));
+  store->sx = cut->p[0]; store->sy = cut->p[1];
+  store->mx = cut->p[2]; store->my = cut->p[3];
+  store->ex = cut->p[4]; store->ey = cut->p[5];
+  store->diameter = store->ccw = cut->diameter;
+  arc->ext = store;
+  return;
+}
+
+/**
+ * @brief Set the point an end of a piece of the boundary of a union is, as
+ * the exact order along its input edge reads it (#meets_order_exact)
+ * @param[in] piece Piece
+ * @param[in] input Input edge it is a piece of
+ * @param[in] k End, 0 or 1
+ * @param[out] m Point
+ * @param[out] by,store Room for the edge that cuts the input one there
+ */
+static void
+union_piece_end_meet(const Edge *piece, const Edge *input, int k,
+  MeetPoint *m, Edge *by, EdgeExt *store)
+{
+  const EdgeCut *cut = &piece->ext->met[k];
+  bool segm = (input->etype != EDGE_POLYARC);
+  memset(m, 0, sizeof(MeetPoint));
+  if (piece->ext->cut && piece->ext->crossed[k])
+  {
+    const double *c = piece->ext->crosser[k];
+    relate_input_segment(c[0], c[1], c[2], c[3], by);
+    m->kind = MEET_SEGSEG;
+    m->p = input;
+    m->q = by;
+    return;
+  }
+  switch (cut->kind)
+  {
+    case EDGE_CUT_ROUNDED:
+      m->kind = MEET_VERTEX;
+      m->x = k ? piece->x2 : piece->x1;
+      m->y = k ? piece->y2 : piece->y1;
+      return;
+    case EDGE_CUT_VERTEX:
+      m->kind = MEET_VERTEX;
+      m->x = cut->p[0];
+      m->y = cut->p[1];
+      return;
+    case EDGE_CUT_SEGARC:
+      m->kind = MEET_SEGARC;
+      if (segm)
+        union_cut_arc(cut, by, store);
+      else
+        relate_input_segment(cut->p[0], cut->p[1], cut->p[2], cut->p[3], by);
+      m->p = segm ? input : by;
+      m->q = segm ? by : input;
+      m->sigma = cut->sigma;
+      return;
+    case EDGE_CUT_ARCARC:
+      union_cut_arc(cut, by, store);
+      m->kind = MEET_ARCARC;
+      m->p = input;
+      m->q = by;
+      m->sigma = cut->sigma;
+      return;
+  }
+  return;
+}
+
+/* True where a point of the input edge of a piece of the boundary of a union
+ * is on the piece, ordered exactly against its two ends
+ * (#meets_order_exact). An order that function cannot read, of coordinates out
+ * of its range, leaves the point on the piece */
+static bool
+union_piece_holds(const Edge *piece, const Edge *input, const MeetPoint *m)
+{
+  bool ccw = (input->etype == EDGE_POLYARC && arc_turns_ccw(input));
+  MeetPoint end;
+  Edge by;
+  EdgeExt store;
+  union_piece_end_meet(piece, input, 0, &end, &by, &store);
+  if (meets_order_exact(input, ccw, &end, m) == 1)
+    return false;
+  union_piece_end_meet(piece, input, 1, &end, &by, &store);
+  return meets_order_exact(input, ccw, m, &end) != 1;
+}
+
+/* The fraction at which a point moving linearly meets the circle of an arc,
+ * the first of the two where @p first is set: a root of the squared distance
+ * to its centre less that of its radius, S - R2 of #arc_band_poly */
+static WideRoot
+union_arc_root(DyadicCtx *ctx, const double *c0, const double *c1,
+  const Edge *arc, bool first)
+{
+  DyadicWideArena *ar = &ctx->warena;
+  WidePoly S, Ls, G;
+  const DyadicWide *R2;
+  WideSpan wedge[2];
+  (void) arc_band_poly(ctx, c0, c1, 0.0, 0.0, arc, 0.0, &S, &Ls, &R2, &G,
+    wedge);
+  assert(S.deg == 2);
+  const DyadicWide *C = dyadic_wide_sub(ar, S.c[0], R2);
+  const DyadicWide *AC = dyadic_wide_mul(ar, S.c[2], C);
+  const DyadicWide *AC2 = dyadic_wide_add(ar, AC, AC);
+  WideRoot r;
+  r.P = dyadic_wide_neg(ar, S.c[1]);
+  r.Q = dyadic_wide_add(ar, S.c[2], S.c[2]);
+  r.H = dyadic_wide_sub(ar, dyadic_wide_mul(ar, S.c[1], S.c[1]),
+    dyadic_wide_add(ar, AC2, AC2));
+  r.s = first ? -1 : 1;
+  r.pr = NULL;
+  return r;
+}
+
+/* The fraction at which a point moving linearly passes an event of an edge
+ * (#motion_edge_event_frac), which it does */
+static WideRoot
+union_event_root(DyadicCtx *ctx, const double *c0, const double *c1,
+  const Edge *e, EdgeEvent which)
+{
+  WideFrac f;
+  bool found = motion_edge_event_frac(&ctx->warena, c0, c1, e, which, &f);
+  assert(found);
+  (void) found;
+  return wide_root_quot(ctx, f.p, f.q);
+}
+
+/* The fraction at which a point moving along the line of a piece of a segment
+ * passes an end of it, on the point that end is (#union_piece_end_meet) */
+static WideRoot
+union_piece_end_root(DyadicCtx *ctx, const double *c0, const double *c1,
+  const Edge *piece, const Edge *input, int k)
+{
+  MeetPoint m;
+  Edge by;
+  EdgeExt store;
+  union_piece_end_meet(piece, input, k, &m, &by, &store);
+  if (m.kind == MEET_SEGSEG)
+    return union_event_root(ctx, c0, c1, &by, EDGE_EVENT_LINE);
+  if (m.kind == MEET_SEGARC)
+  {
+    /* The first of the two meetings along the input segment is the first of
+     * the trip where the two run alike */
+    const double a[2] = {input->x1, input->y1}, b[2] = {input->x2, input->y2};
+    bool alike = point_segment_dot_sign_inputs(c1, c0, a, b, 2) > 0;
+    return union_arc_root(ctx, c0, c1, &by,
+      piece->ext->met[k].smaller == alike);
+  }
+  Edge e;
+  edge_set_point(&e, m.x, m.y);
+  return union_event_root(ctx, c0, c1, &e, EDGE_EVENT_NEAR_START);
+}
+
+/* Set the run of a segment along the line of a piece of a segment. Return
+ * false where the point is on the piece at none of its instants */
+static bool
+union_piece_run(DyadicCtx *ctx, const double *c0, const double *c1,
+  const Edge *piece, const WideRoot *f0, const WideRoot *f1, UnionRun *run)
+{
+  Edge buf;
+  const Edge *input = relate_input_edge(piece, &buf);
+  WideRoot at[2];
+  for (int k = 0; k < 2; k++)
+    at[k] = union_piece_end_root(ctx, c0, c1, piece, input, k);
+  int k = (wide_root_cmp(ctx, &at[0], &at[1]) <= 0) ? 0 : 1;
+  run->at[0] = at[k]; run->at[1] = at[1 - k];
+  run->flat = (piece->etype == EDGE_LINESEG);
+  return wide_root_cmp(ctx, &run->at[1], f0) >= 0 &&
+    wide_root_cmp(ctx, &run->at[0], f1) <= 0;
+}
+
+/* The sign of n / D - x, a #GridSignFn, as #wide_frac_grid_sign reads it */
+static int
+wide_root_grid_sign(const void *ctx, int64 n)
+{
+  return wide_root_offset_sign(ctx, n, 0.0);
+}
+
+/* The truncation of D x, for x in [0, 1], as #wide_frac_floor reads it */
+static int64
+wide_root_floor(DyadicCtx *ctx, const WideRoot *x, int64 D)
+{
+  WideRootOffset o = {ctx, x, D};
+  if (wide_root_grid_sign(&o, D) <= 0)
+    return D;
+  return grid_sign_last(&o, wide_root_grid_sign, 0, D,
+    wide_root_approx(x) * (double) D);
+}
+
+/* Add to an array the periods, in whole microseconds, of runs in the order of
+ * their starts. The runs along pieces that meet are one run, whether or not a
+ * whole microsecond is at their common end, so they are merged as fractions
+ * of the segment, exactly, and each run is rounded inward once */
+static void
+union_runs_add_periods(DyadicCtx *ctx, const UnionRun *runs, int count,
+  const WideRoot *f0, int64 D, MeosArray *periods)
+{
+  for (int i = 0; i < count; )
+  {
+    const WideRoot *enter = &runs[i].at[0], *leave = &runs[i].at[1];
+    for (i++; i < count && wide_root_cmp(ctx, &runs[i].at[0], leave) <= 0; i++)
+      if (wide_root_cmp(ctx, &runs[i].at[1], leave) > 0)
+        leave = &runs[i].at[1];
+    int64 period[2] = {0, wide_root_floor(ctx, leave, D)};
+    if (wide_root_cmp(ctx, enter, f0) > 0)
+    {
+      /* The first microsecond not before the start of the run */
+      WideRootOffset o = {ctx, enter, D};
+      period[0] = wide_root_floor(ctx, enter, D);
+      if (wide_root_grid_sign(&o, period[0]) < 0)
+        period[0]++;
+    }
+    if (period[0] <= period[1])
+      meos_array_add_intl(periods, period);
+  }
+  return;
+}
+
+/* True for a piece of a segment, a side of an area or of a polygon enclosing
+ * none, and not for one of an arc or a point */
+static inline bool
+union_piece_is_segm(const Edge *piece)
+{
+  return piece->etype == EDGE_POLYSEG || piece->etype == EDGE_LINESEG;
+}
+
+/* True where a segment moves along the line of a piece of a segment */
+static bool
+union_piece_along(const double *c0, const double *c1, const Edge *piece)
+{
+  if (! union_piece_is_segm(piece))
+    return false;
+  Edge buf;
+  const Edge *input = relate_input_edge(piece, &buf);
+  return cross_product_sign(input->x1, input->y1, input->x2, input->y2,
+      input->x1, input->y1, c0[0], c0[1]) == 0 &&
+    cross_product_sign(input->x1, input->y1, input->x2, input->y2,
+      input->x1, input->y1, c1[0], c1[1]) == 0;
+}
+
+/* Whether the instant at which a point meets a piece is one of a run along
+ * other pieces, which the period of the run states, rounded inward: the
+ * fraction read exactly against those of the runs. A run along a side of a
+ * polygon enclosing no area does not state a contact with an area, which may
+ * hold the rest of the run in its interior */
+static bool
+union_root_on_runs(DyadicCtx *ctx, const WideRoot *at, const Edge *piece,
+  const UnionRun *runs, int nruns)
+{
+  bool area = (piece->etype == EDGE_POLYSEG || piece->etype == EDGE_POLYARC);
+  for (int i = 0; i < nruns; i++)
+    if ((! runs[i].flat || ! area) &&
+        wide_root_cmp(ctx, &runs[i].at[0], at) <= 0 &&
+        wide_root_cmp(ctx, at, &runs[i].at[1]) <= 0)
+      return true;
+  return false;
+}
+
+/**
+ * @brief Return the fractions at which a point moving linearly meets a piece
+ * of an arc of the boundary of a union, two at most
+ * @details The point meets the input arc at two points at most, decided
+ * exactly (#arcsegm_meet_exact), and is on the piece where that point is,
+ * ordered exactly against its ends (#union_piece_holds)
+ * @param[in] ctx Context whose arena holds the values set
+ * @param[in] c0,c1 Point at the start and at the end, which differ
+ * @param[in] piece Piece of an arc
+ * @param[in] f0,f1 Fractions 0 and 1
+ * @param[out] at Fractions, in order
+ */
+static int
+union_arc_piece_roots(DyadicCtx *ctx, const double *c0, const double *c1,
+  const Edge *piece, const WideRoot *f0, const WideRoot *f1, WideRoot at[2])
+{
+  Edge seg, arc;
+  EdgeExt store;
+  relate_input_segment(c0[0], c0[1], c1[0], c1[1], &seg);
+  union_input_arc(piece, &arc, &store);
+  ArcsegMeet am[2];
+  int n = arcsegm_meet_exact(c0[0], c0[1], c1[0], c1[1], &arc, am);
+  int result = 0;
+  for (int i = 0; i < n; i++)
+  {
+    MeetPoint m;
+    memset(&m, 0, sizeof(MeetPoint));
+    m.kind = MEET_VERTEX;
+    switch (am[i].kind)
+    {
+      case ARCSEG_INTERIOR:
+        m.kind = MEET_SEGARC;
+        m.p = &seg;
+        m.q = &arc;
+        /* A touch is the one point of both roots, and either sign names it */
+        m.sigma = (am[i].sigma == 0) ? 1 : am[i].sigma;
+        break;
+      case ARCSEG_AT_SEGMENT_START:
+        m.x = c0[0]; m.y = c0[1];
+        break;
+      case ARCSEG_AT_SEGMENT_END:
+        m.x = c1[0]; m.y = c1[1];
+        break;
+      case ARCSEG_AT_ARC_START:
+        m.x = arc.x1; m.y = arc.y1;
+        break;
+      case ARCSEG_AT_ARC_END:
+        m.x = arc.x2; m.y = arc.y2;
+        break;
+    }
+    if (! union_piece_holds(piece, &arc, &m))
+      continue;
+    if (am[i].kind == ARCSEG_INTERIOR)
+      at[result++] = union_arc_root(ctx, c0, c1, &arc, am[i].smaller);
+    else if (am[i].kind == ARCSEG_AT_SEGMENT_START)
+      at[result++] = *f0;
+    else if (am[i].kind == ARCSEG_AT_SEGMENT_END)
+      at[result++] = *f1;
+    else
+    {
+      Edge e;
+      edge_set_point(&e, m.x, m.y);
+      at[result++] = union_event_root(ctx, c0, c1, &e, EDGE_EVENT_NEAR_START);
+    }
+  }
+  return result;
+}
+
+/* Set the microsecond nearest to a fraction of a segment of D microseconds
+ * (#linear_crossing_nearest). Return false where it is a bound the point is
+ * not at, as a contact dated at a bound of the segment belongs to the bound */
+static bool
+union_root_nearest(DyadicCtx *ctx, const WideRoot *at, const WideRoot *f0,
+  const WideRoot *f1, int64 D, TimestampTz lower, int64 *n)
+{
+  bool start = wide_root_cmp(ctx, at, f0) <= 0;
+  if (start || wide_root_cmp(ctx, at, f1) >= 0)
+  {
+    *n = start ? 0 : D;
+    return true;
+  }
+  WideRootOffset o = {ctx, at, D};
+  TimestampTz t;
+  if (! linear_crossing_nearest(&wide_root_offset_sign, &o, -1, 1,
+        wide_root_approx(at) * (double) D, -1.0, lower, lower + D, &t))
+    return false;
+  *n = t - lower;
+  return true;
+}
+
+/* True where a segment, or the point it is at rest, meets a piece of a segment
+ * on whose line it does not move, where it meets the input one, ordered
+ * exactly (#union_piece_holds) */
+static bool
+union_segm_piece_met(const Edge *seg, const Edge *piece, const Edge *input)
+{
+  bool rest = (seg->x1 == seg->x2 && seg->y1 == seg->y2);
+  if (rest ? ! relate_vertex_on_segment(seg->x1, seg->y1, input) :
+      relate_segments_intersect(seg, input).type == INTERSECT_NONE)
+    return false;
+  if (! piece->ext->cut)
+    return true;
+  MeetPoint m;
+  memset(&m, 0, sizeof(MeetPoint));
+  if (rest)
+  {
+    m.kind = MEET_VERTEX;
+    m.x = seg->x1; m.y = seg->y1;
+  }
+  else
+  {
+    m.kind = MEET_SEGSEG;
+    m.p = input;
+    m.q = seg;
+  }
+  return union_piece_holds(piece, input, &m);
+}
+
+/**
+ * @brief Return the number of periods, in whole microseconds, during which a
+ * point moving linearly is on an edge of the boundary of a union
+ * (#geom_union_boundary_edges) on whose line it does not move
+ * @details A piece ending where another edge cuts its input one ends at a
+ * point no double holds. A point meeting the input edge is on the piece where
+ * that point is, ordered exactly against its ends (#union_piece_holds), and is
+ * dated on the whole input edge. The dates are the periods of a distance of 0
+ * and the instants of a crossing of #motion_edges_dwithin_periods and
+ * #motion_edges_contacts, as for the edges of a line. A moving point meets an
+ * arc as #union_arc_piece_roots tells
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] piece Piece, a segment or, for a point at rest, an arc of the
+ * boundary of areas, or a point of that of lines
+ * @param[in] D Duration of the segment in microseconds
+ * @param[in] lower Timestamp of its start
+ * @param[out] lo,hi Microseconds from the start, room for three times
+ * #MOTION_EDGE_PERIODS
+ */
+static int
+union_piece_motion_periods(const double *c0, const double *c1,
+  const Edge *piece, int64 D, TimestampTz lower, int64 *lo, int64 *hi)
+{
+  assert(c0); assert(c1); assert(piece); assert(lo); assert(hi);
+  assert(D > 0);
+  bool rest = (c0[0] == c1[0] && c0[1] == c1[1]);
+  Edge seg, input = *piece;
+  if (piece->etype == EDGE_POLYARC)
+  {
+    assert(rest);
+    EdgeExt store;
+    union_input_arc(piece, &input, &store);
+    MeetPoint m;
+    memset(&m, 0, sizeof(MeetPoint));
+    m.kind = MEET_VERTEX;
+    m.x = c0[0]; m.y = c0[1];
+    if (! point_on_arc_vertex(c0[0], c0[1], &input) ||
+        ! union_piece_holds(piece, &input, &m))
+      return 0;
+    lo[0] = 0; hi[0] = D;
+    return 1;
+  }
+
+  /* The edge as the input one it is a piece of */
+  if (union_piece_is_segm(piece))
+  {
+    Edge buf;
+    relate_input_segment(c0[0], c0[1], c1[0], c1[1], &seg);
+    input = *relate_input_edge(piece, &buf);
+    if (! union_segm_piece_met(&seg, piece, &input))
+      return 0;
+    if (rest)
+    {
+      lo[0] = 0; hi[0] = D;
+      return 1;
+    }
+    input.etype = EDGE_LINESEG;
+    input.length = input.dx * input.dx + input.dy * input.dy;
+    input.xmin = Min(input.x1, input.x2);
+    input.xmax = Max(input.x1, input.x2);
+    input.ymin = Min(input.y1, input.y2);
+    input.ymax = Max(input.y1, input.y2);
+  }
+
+  const Edge *edges[1] = {&input};
+  MotionEdges me;
+  motion_edges_init(&me, edges, 1, NULL, 0);
+  int count = motion_edges_dwithin_periods(c0, c1, 0.0, 0.0, &me, NULL, 1, 0.0,
+    D, lo, hi);
+  int64 met[2 * MOTION_EDGE_PERIODS];
+  int nmet = motion_edges_contacts(c0, c1, 0.0, 0.0, &me, NULL, 1, D, lower,
+    false, true, met);
+  for (int i = 0; i < nmet; i++)
+  {
+    lo[count] = hi[count] = met[i];
+    count++;
+  }
+  return count;
+}
+
+/**
+ * @brief Add to an array the periods, in whole microseconds, during which a
+ * point moving linearly is on edges of the boundary of a union
+ * (#geom_union_boundary_edges)
+ * @details The point is on an edge along whose line it moves between the
+ * instants at which it passes its ends (#union_runs_add_periods), and on any
+ * other one at the instants at which it meets it (#union_piece_motion_periods,
+ * #union_arc_piece_roots)
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] pieces,count Pieces, segments or arcs of the boundary of areas,
+ * or points of that of lines
+ * @param[in] D Duration of the segment in microseconds
+ * @param[in] lower Timestamp of its start
+ * @param[out] periods Array of pairs of microseconds from the start
+ */
+void
+union_pieces_motion_periods(const double *c0, const double *c1,
+  Edge *const *pieces, int count, int64 D, TimestampTz lower,
+  MeosArray *periods)
+{
+  assert(c0); assert(c1); assert(pieces || count == 0); assert(periods);
+  assert(D > 0);
+  DyadicCtx dctx, *ctx = &dctx;
+  dyadic_ctx_init(ctx, true);
+  DyadicWideArena *ar = &ctx->warena;
+  const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
+  WideRoot f0 = wide_root_quot(ctx, dyadic_wide_zero(ar), one),
+    f1 = wide_root_quot(ctx, one, one);
+  bool moves = (c0[0] != c1[0] || c0[1] != c1[1]);
+  UnionRun *runs = NULL;
+  int nruns = 0;
+  for (int i = 0; i < count && moves; i++)
+  {
+    UnionRun run;
+    if (! union_piece_along(c0, c1, pieces[i]) ||
+        ! union_piece_run(ctx, c0, c1, pieces[i], &f0, &f1, &run))
+      continue;
+    if (! runs)
+      runs = palloc(sizeof(UnionRun) * (count - i));
+    /* The runs are few, so each is put in the order of their starts */
+    int k = nruns++;
+    for (; k > 0 && wide_root_cmp(ctx, &run.at[0], &runs[k - 1].at[0]) < 0;
+         k--)
+      runs[k] = runs[k - 1];
+    runs[k] = run;
+  }
+  union_runs_add_periods(ctx, runs, nruns, &f0, D, periods);
+  for (int i = 0; i < count; i++)
+  {
+    if (moves && union_piece_along(c0, c1, pieces[i]))
+      continue;
+    if (moves && pieces[i]->etype == EDGE_POLYARC)
+    {
+      WideRoot at[2];
+      int n = union_arc_piece_roots(ctx, c0, c1, pieces[i], &f0, &f1, at);
+      for (int j = 0; j < n; j++)
+      {
+        int64 period[2];
+        if (union_root_on_runs(ctx, &at[j], pieces[i], runs, nruns) ||
+            ! union_root_nearest(ctx, &at[j], &f0, &f1, D, lower, &period[0]))
+          continue;
+        period[1] = period[0];
+        meos_array_add_intl(periods, period);
+      }
+      continue;
+    }
+    int64 lo[3 * MOTION_EDGE_PERIODS], hi[3 * MOTION_EDGE_PERIODS];
+    int n = union_piece_motion_periods(c0, c1, pieces[i], D, lower, lo, hi);
+    if (n > 0 && nruns > 0)
+    {
+      Edge buf;
+      bool segm = union_piece_is_segm(pieces[i]);
+      WideRoot at = union_event_root(ctx, c0, c1,
+        segm ? relate_input_edge(pieces[i], &buf) : pieces[i],
+        segm ? EDGE_EVENT_LINE : EDGE_EVENT_NEAR_START);
+      if (union_root_on_runs(ctx, &at, pieces[i], runs, nruns))
+        continue;
+    }
+    for (int j = 0; j < n; j++)
+    {
+      int64 period[2] = {lo[j], hi[j]};
+      meos_array_add_intl(periods, period);
+    }
+  }
+  if (runs)
+    pfree(runs);
+  dyadic_ctx_free(ctx);
+  return;
 }
 
 /**
@@ -33007,6 +33878,86 @@ relate_count_comps(const LWGEOM *geom)
   int result = 0;
   for (uint32_t i = 0; i < col->ngeoms; i++)
     result += relate_count_comps(col->geoms[i]);
+  return result;
+}
+
+/* Return the members of a multipolygon or a multisurface having the dimension
+ * a mask states, as a geometry of its type, where #relate_stratum gathers the
+ * components of a collection */
+static GSERIALIZED *
+relate_mpoly_stratum(const LWGEOM *geom, int mask)
+{
+  const LWCOLLECTION *col = (const LWCOLLECTION *) geom;
+  LWCOLLECTION *members = lwcollection_construct_empty(geom->type,
+    geom->srid, FLAGS_GET_Z(geom->flags), FLAGS_GET_M(geom->flags));
+  for (uint32_t i = 0; i < col->ngeoms; i++)
+    if (relate_dim_mask(col->geoms[i]) == mask)
+      lwcollection_add_lwgeom(members, col->geoms[i]);
+  GSERIALIZED *result = geo_serialize((LWGEOM *) members);
+  /* The members belong to the geometry they were taken from */
+  members->ngeoms = 0;
+  lwcollection_free(members);
+  return result;
+}
+
+/**
+ * @brief Return true if a geometry is a collection of lines and areas, whose
+ * boundary is read from the two apart, with the areas and the lines that the
+ * areas do not cover in the last arguments
+ * @details So is a multipolygon or a multisurface with members enclosing no
+ * area beside areas. A point on such a member is on its boundary,
+ * as for the static relationships of a point and a polygon, while a polygon or
+ * a triangle enclosing no area of a collection is a line, whose interior the
+ * point is in, and is returned in a collection
+ * @param[in] gs Geometry
+ * @param[out] area Areas of the collection
+ * @param[out] line Lines the areas do not cover, NULL where there is none
+ */
+bool
+geom_area_line_strata(const GSERIALIZED *gs, GSERIALIZED **area,
+  GSERIALIZED **line)
+{
+  assert(gs); assert(area); assert(line);
+  uint32_t type = gserialized_get_type(gs);
+  if (type != COLLECTIONTYPE && type != MULTIPOLYGONTYPE &&
+      type != MULTISURFACETYPE)
+    return false;
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (type != COLLECTIONTYPE)
+  {
+    const LWCOLLECTION *col = (const LWCOLLECTION *) geom;
+    int mask = 0;
+    for (uint32_t i = 0; i < col->ngeoms; i++)
+      mask |= relate_dim_mask(col->geoms[i]);
+    bool mixed = (mask & 6) == 6;
+    if (mixed)
+    {
+      *area = relate_mpoly_stratum(geom, 4);
+      *line = relate_mpoly_stratum(geom, 2);
+    }
+    lwgeom_free(geom);
+    return mixed;
+  }
+  bool result = (relate_dim_mask(geom) & 6) == 6;
+  if (result)
+  {
+    int ncomps = relate_count_comps(geom);
+    LWGEOM *areas = relate_stratum(geom, 2, ncomps, NULL, NULL);
+    LWGEOM *lines = relate_stratum(geom, 1, ncomps, areas, NULL);
+    if (lines && lines->type != COLLECTIONTYPE &&
+        lwgeom_dimension(lines) == 2)
+    {
+      LWGEOM **comps = palloc(sizeof(LWGEOM *));
+      comps[0] = lines;
+      lines = (LWGEOM *) lwcollection_construct(COLLECTIONTYPE, geom->srid,
+        NULL, 1, comps);
+    }
+    *area = geo_serialize(areas);
+    *line = lines ? geo_serialize(lines) : NULL;
+    relate_stratum_free(areas, geom);
+    relate_stratum_free(lines, geom);
+  }
+  lwgeom_free(geom);
   return result;
 }
 

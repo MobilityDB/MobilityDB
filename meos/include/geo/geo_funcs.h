@@ -188,6 +188,30 @@ extern void tower_mul_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x,
 extern void tower_pow_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x,
   int64 n, int k, DyadicX *out);
 
+/* What fixes an end of a piece of an edge of a union, that no double holds
+ * where another edge cuts the edge there (#MeetPoint) */
+typedef enum
+{
+  EDGE_CUT_ROUNDED,     /**< The coordinates of the piece alone */
+  EDGE_CUT_VERTEX,      /**< An input vertex, in p[0] and p[1] */
+  EDGE_CUT_SEGARC,      /**< The meeting of a segment and an arc
+                             (#MEET_SEGARC) */
+  EDGE_CUT_ARCARC       /**< The meeting of two arcs (#MEET_ARCARC) */
+} EdgeCutKind;
+
+typedef struct
+{
+  EdgeCutKind kind;
+  int sigma;            /**< The root the meeting is */
+  bool smaller;         /**< Whether it is the first of the two along the
+                             segment */
+  bool diameter;        /**< The arc cutting the edge is one of the circle on
+                             the diameter of its ends */
+  double p[6];          /**< The edge cutting the other one: the ends of a
+                             segment, or the start, the middle and the end
+                             of an arc */
+} EdgeCut;
+
 /**
  * @brief Structure keeping the fields of an edge that a segment does not hold
  */
@@ -262,6 +286,13 @@ typedef struct
   double crosser[2][4];          /**< The input segment crossing a segment
                                       @p cut at an end @p crossed, as x1, y1,
                                       x2, y2 */
+  EdgeCut met[2];                /**< What fixes the start and the end of a
+                                      piece of an edge of a union that an arc
+                                      cuts, or that is one of an arc
+                                      (#relate_union_end_cut) */
+  bool second;                   /**< The piece of an arc of a whole circle is
+                                      one of its second half, from (ex,ey) to
+                                      (sx,sy) */
   bool hulled;                   /**< @p hull holds every point of the arc
                                       (#arc_hull_box), set where the arc is
                                       built from its input points
@@ -499,6 +530,14 @@ extern bool meos_spatialrel(const LWGEOM *g1, const LWGEOM *g2, spatialRel rel,
 extern bool relate_is_areal(const LWGEOM *geom);
 extern bool relate_is_one_point(const LWGEOM *geom);
 extern bool relate_members_apart(const LWGEOM *geom);
+extern bool geom_boundary_own(const LWGEOM *geom);
+extern bool geom_area_line_strata(const GSERIALIZED *gs, GSERIALIZED **area,
+  GSERIALIZED **line);
+extern MeosArray *geom_union_boundary_edges(const LWGEOM *geom,
+  const LWGEOM *flat);
+extern void union_pieces_motion_periods(const double *c0, const double *c1,
+  Edge *const *pieces, int count, int64 D, TimestampTz lower,
+  MeosArray *periods);
 extern void arc_edge_input_circle(Edge *e);
 extern bool relate_members_apart_within(const LWGEOM *geom,
   int64 budget);
