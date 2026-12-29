@@ -789,6 +789,8 @@ tgeompoint_tfloat_to_tcbufferinst(const TInstant *inst1, const TInstant *inst2)
   assert(inst1->t == inst2->t);
   Cbuffer *cb = cbuffer_make(DatumGetGserializedP(tinstant_value_p(inst1)),
     DatumGetFloat8(tinstant_value_p(inst2)));
+  if (! cb)
+    return NULL;
   return tinstant_make_free(PointerGetDatum(cb), T_TCBUFFER, inst1->t);
 }
 
@@ -807,8 +809,15 @@ tgeompoint_tfloat_to_tcbufferseq(const TSequence *seq1, const TSequence *seq2)
   assert(seq1->count == seq2->count);
   TInstant **instants = palloc(sizeof(TInstant *) * seq1->count);
   for (int i = 0; i < seq1->count; i++)
+  {
     instants[i] = tgeompoint_tfloat_to_tcbufferinst(TSEQUENCE_INST_N(seq1, i),
       TSEQUENCE_INST_N(seq2, i));
+    if (! instants[i])
+    {
+      pfree_array((void **) instants, i);
+      return NULL;
+    }
+  }
   return tsequence_make_free(instants, seq1->count, seq1->period.lower_inc,
     seq1->period.upper_inc, MEOS_FLAGS_GET_INTERP(seq1->flags), NORMALIZE_NO);
 }
@@ -828,8 +837,15 @@ tgeompoint_tfloat_to_tcbufferseqset(const TSequenceSet *ss1, const TSequenceSet 
   assert(ss1->count == ss2->count);
   TSequence **sequences = palloc(sizeof(TSequence *) * ss1->count);
   for (int i = 0; i < ss1->count; i++)
+  {
     sequences[i] = tgeompoint_tfloat_to_tcbufferseq(TSEQUENCESET_SEQ_N(ss1, i),
       TSEQUENCESET_SEQ_N(ss2, i));
+    if (! sequences[i])
+    {
+      pfree_array((void **) sequences, i);
+      return NULL;
+    }
+  }
   return tsequenceset_make_free(sequences, ss1->count, NORMALIZE_NO);
 }
 
