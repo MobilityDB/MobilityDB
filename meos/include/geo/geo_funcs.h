@@ -529,6 +529,7 @@ extern bool meos_spatialrel(const LWGEOM *g1, const LWGEOM *g2, spatialRel rel,
   bool *result);
 extern bool relate_is_areal(const LWGEOM *geom);
 extern bool relate_is_one_point(const LWGEOM *geom);
+extern bool relate_reads_union(const LWGEOM *geom);
 extern bool relate_members_apart(const LWGEOM *geom);
 extern bool geom_boundary_own(const LWGEOM *geom);
 extern bool geom_area_line_strata(const GSERIALIZED *gs, GSERIALIZED **area,
@@ -1728,6 +1729,7 @@ extern LWGEOM *lwcircle_make(double x, double y, double radius,
   int32_t srid);
 extern GSERIALIZED *geocircle_make(double x, double y, double radius,
   int32_t srid);
+extern void geom_add_edges(const LWGEOM *geom, MeosArray *edges);
 extern MeosArray *geom_extract_edges(const LWGEOM *geom);
 extern bool geom_every_part_bounds_area(const LWGEOM *geom);
 extern RTree *build_edge_rtree(const Edge *edges, int nedges, int32_t srid);

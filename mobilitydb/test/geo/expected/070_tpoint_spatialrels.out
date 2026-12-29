@@ -3571,6 +3571,13 @@ SELECT aIntersects(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(2.5 1.5)@2001-0
  t
 (1 row)
 
+-- The same on the two polygons stated as a multipolygon
+SELECT aIntersects(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(2.5 1.5)@2001-01-02]', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 0,3 0,3 2,1 2,1 0)))');
+ aintersects 
+-------------
+ t
+(1 row)
+
 SELECT eDisjoint(tgeompoint '[Point(0.5 0.5)@2001-01-01, Point(2.5 1.5)@2001-01-02]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))');
  edisjoint 
 -----------

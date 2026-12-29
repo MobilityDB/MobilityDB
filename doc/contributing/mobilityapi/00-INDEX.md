@@ -25,10 +25,10 @@ and `ogc-filings/` holds the EDR filings (row U5).
 - One row is one MobilityAPI pull request (branch on MobilityDB/MobilityAPI),
   with its tests in the service's suite; a MEOS or MobilityDB change a row needs
   is its own MobilityDB pull request, merged first.
-- Each merged row raises the minor version of `doc/specs/mobilityapi-ogc-api.md`
-  in a MobilityDB pull request, moving its item out of section 12 into the
-  section of its standard; the document states only what MobilityAPI master
-  answers.
+- Each merged row is stated in `doc/specs/mobilityapi-ogc-api.md` in a
+  MobilityDB pull request, moving its item out of section 12 into the section of
+  its standard; the document states only what MobilityAPI master answers, and its
+  version is set with a release alone.
 - Where a standard contradicts itself, the service follows the normative schema
   and the contradiction is drafted as an OGC filing for the owner to submit.
 

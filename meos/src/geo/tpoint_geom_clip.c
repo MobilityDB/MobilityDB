@@ -841,11 +841,9 @@ geo_edge_ctx_build(const GSERIALIZED *gs, bool index)
     pfree(ctx);
     return NULL;
   }
-  /* A member of a collection, a triangle of a TIN and a face of a polyhedral
-   * surface may overlap another, so the face each edge bounds is kept, and a
+  /* Two surfaces may overlap, so the face each edge bounds is kept, and a
    * point is located against each face apart (#dist_geom_collect) */
-  if (geom->type == COLLECTIONTYPE || geom->type == TINTYPE ||
-      geom->type == POLYHEDRALSURFACETYPE)
+  if (relate_reads_union(geom))
   {
     ctx->edges = meos_array_create(sizeof(Edge));
     MeosArray *faces = meos_array_create(sizeof(int));
@@ -3501,8 +3499,7 @@ tpoint_linear_distance_geom(const Temporal *temp, const GSERIALIZED *gs)
   ctx.face = gctx->face;
   ctx.par = gctx->par;
   /* The rings of a surface follow one another (#dist_geom_collect), so a run
-   * holds whole surfaces, those of a face the members of a multipolygon, which
-   * share no interior */
+   * holds the rings of one surface */
   ctx.run = palloc(sizeof(int) * (edges->count + 1));
   ctx.nruns = 0;
   for (int i = 0; i < ctx.nedges; i++)
