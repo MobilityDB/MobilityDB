@@ -14,7 +14,7 @@
 |---|---|
 | Version | v2.1.0 |
 | Scope | The OGC API conformance classes MobilityAPI declares, what it answers and refuses under each, the points the standards leave open and the resolution it applies, and the routes it serves beyond them |
-| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for section 9 at commit [`ef938c5`](https://github.com/MobilityDB/MobilityAPI/tree/ef938c5): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_filter.go`, `sensorthings_filter_sql.go`, `sensorthings_gen.go` |
+| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for section 9 at commit [`b4a76aa`](https://github.com/MobilityDB/MobilityAPI/tree/b4a76aa): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_filter.go`, `sensorthings_filter_sql.go`, `sensorthings_gen.go` |
 
 ## 1. Scope and intent
 
@@ -55,7 +55,7 @@ is also listed under `http://` (section 3.1).
 | OGC API – Common – Part 2: Geospatial Data (OGC 20-024) | collections | `https://` and `http://www.opengis.net/spec/ogcapi-common-2/1.0/conf/collections` |
 | OGC API – Coverages – Part 1: Core (OGC 19-087, 1.0.0rc4 draft) | core, subsetting-spatial, subsetting-temporal, field-selection, geotiff, coveragejson, netcdf | `https://` and `http://www.opengis.net/spec/ogcapi-coverages-1/1.0/conf/<class>` |
 | OGC API – Environmental Data Retrieval 1.1 (OGC 19-086r6) | core, collections, queries, covjson | `http://www.opengis.net/spec/ogcapi-edr-1/1.1/conf/<class>` |
-| OGC SensorThings API 2.0 (OGC 23-019) | datamodel/core | `http://www.opengis.net/spec/sensorthings/2.0/conf-class/<class>` |
+| OGC SensorThings API 2.0 (OGC 23-019) | datamodel/core, api/abstract, api/read, binding/http | `http://www.opengis.net/spec/sensorthings/2.0/conf-class/<class>` |
 
 The service serves 57 operations at commit `68b2b62`, beside those of section 9.
 The API definition at `GET /api` marks each
@@ -341,10 +341,10 @@ same document. The class `covjson` of EDR 1.1 is declared.
 ## 9. SensorThings
 
 The moving features are also read as the entities of OGC SensorThings API 2.0,
-under `/v2.0/`. The service declares its class Core Data Model (A.4). It is
-read-only. It declares each requirement it meets of the reads and of the HTTP
-binding, and neither of their classes (A.6, A.1), whose abstract tests are not all
-in its suite.
+under `/v2.0/`. The service is read-only. It declares the classes Data Model
+(A.4), Read (A.6), Abstract API (A.5), which it meets through its reads, and HTTP
+(A.1). Its suite runs each abstract test of A.1 and A.6 as Annex A writes it, over
+every entity set the store states entities of.
 
 | operation | what it answers |
 |---|---|
@@ -371,9 +371,9 @@ Each document names its context, the part of `$metadata` that describes it.
 | `$format` | JSON, with the metadata `full`, `minimal` or `none` |
 
 - A set is served in pages of 100 entities (`MFAPI_DEFAULT_LIMIT`), and
-  `@nextLink` leads to the next page. A `$top` of up to 10000
-  (`MFAPI_MAX_LIMIT`) is answered whole; a larger one is discarded and the set
-  served in pages of that size.
+  `@nextLink` leads to the next page. `$top` states the size of a page, whose
+  `@nextLink` leads to the entities it leaves out, as Listing 40 and abstract test
+  A.37 have it; one over 10000 (`MFAPI_MAX_LIMIT`) is served in pages of that size.
 - An option is evaluated in the order of clause 9.9.3.2: the filter before the
   count, the order, the page and the distinct values.
 - Identifiers order as text. The results of a set that mixes types order text
@@ -421,6 +421,14 @@ The entity types, their attributes and their relations are generated from the
 normative tables of the standard, which `$metadata` states as well, and the
 suite holds every entity it reads to them. The CSDL of Annex C is informative and
 differs from the tables.
+
+The service adds one optional attribute to them, `interpolation`, on a Thing and on
+a Datastream, since the standard does not say what holds between two
+HistoricalLocations or two Observations. It is `Discrete`, `Step` or `Linear`, the
+names of OGC Moving Features, and `Discrete` for a value that states none, such as
+one of a single instant. `$metadata` describes it. Where a temporal value has
+several sequences, neither the attribute nor the HistoricalLocations say where one
+ends and the next begins.
 
 - An instant is one at which the value is stated: a bound a sequence excludes
   is none, and two sequences meeting at an instant state one. A request at any
