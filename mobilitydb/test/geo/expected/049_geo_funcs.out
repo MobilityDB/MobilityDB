@@ -1222,6 +1222,17 @@ SELECT relate(geometry 'Polygon((-37 0,10 0,10 10,-37 10,-37 0))',
  212FF1FF2 | t        | t
 (1 row)
 
+-- A triangle within another, every vertex of it a rounding step from one side
+SELECT relate(a, b), relate(b, a), contains(a, b), covers(a, b), touches(a, b)
+FROM (VALUES
+  (geometry 'Polygon((-6.315414580073416 8.562942557078966,-8 7.9,-5.458270406153698 2.1910945116872593,-6.315414580073416 8.562942557078966))',
+    geometry 'Polygon((-7.999999999999998 7.899999999999998,-7.999999999999999 7.899999999999999,-6.8979139108998675 5.424636240656953,-7.999999999999998 7.899999999999998))')
+) AS t(a, b);
+  relate   |  relate   | contains | covers | touches 
+-----------+-----------+----------+--------+---------
+ 212FF1FF2 | 2FF1FF212 | t        | t      | f
+(1 row)
+
 -- An input vertex of the circle of an arc a few units past its end, on a
 -- radius up to 7e13, against the arc and the curve polygon it closes with
 -- its chord, both ways round: the pairs whose matrix differs from the exact one
