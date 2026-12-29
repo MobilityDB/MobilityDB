@@ -88,6 +88,7 @@ $(function() {
           <tr><td class="navtabHL"><a class="navtab" href="tgeo__distance_8h_a56001543effe553ca0efeb0d578fa952.html#a56001543effe553ca0efeb0d578fa952">dist_geom_collect</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_aa68f69cdf70f248838cddb6e71e64931.html#aa68f69cdf70f248838cddb6e71e64931">dist_geom_decompose</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_a55faef907b132d538b1a92491cf80192.html#a55faef907b132d538b1a92491cf80192">dist_geom_free</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_ac34f285aab70607a4f3f4994d46f72db.html#ac34f285aab70607a4f3f4994d46f72db">dist_geom_one_face</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_ad77c174005c65ff0e543c31118dc966e.html#ad77c174005c65ff0e543c31118dc966e">dist_geom_point_inside</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_a7e31ece54d3c3ef09a00ca4cee3cbec1.html#a7e31ece54d3c3ef09a00ca4cee3cbec1">dist_nad_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__distance_8h_a4a96ac9fcb33b31b582c548511177c06.html#a4a96ac9fcb33b31b582c548511177c06">dist_nad_init</a></td></tr>
@@ -170,7 +171,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Add to the arrays in the last arguments the edges of a geometry and the face each one bounds. </p>
-<p >A member of a collection, a triangle of a TIN and a face of a polyhedral surface is a face of its own, since two of them may overlap in the plane. The parts of a multipolygon or a multisurface do not overlap, so together they are one face. An edge bounding no region is of no face, -1 </p>
+<p >A member of a collection, a multipolygon or a multisurface, a triangle of a TIN and a face of a polyhedral surface is a face of its own (<a class="el" href="geo__funcs_8h_aeb07205434137347b9e6b041fc881d5e.html#aeb07205434137347b9e6b041fc881d5e" title="Return true if the interior and boundary of a geometry are those of the union of its members rather t...">relate_reads_union</a>), since two of them may overlap in the plane. An edge bounding no region is of no face, -1 </p>
 
 </div>
 </div>
