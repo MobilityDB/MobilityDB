@@ -2070,8 +2070,8 @@ point_distance_filter_side(uint64 bits, void *arg)
   PointDistanceSide *f = (PointDistanceSide *) arg;
   if (bits + 1 == f->cbits)
   {
-    double near = (fabs(f->dm) + f->dmerr) * (1.0 + 0x1p-50);
-    if (near < f->gd * (f->cs - 0.25 * f->gd) * (1.0 - 0x1p-48))
+    double upper = (fabs(f->dm) + f->dmerr) * (1.0 + 0x1p-50);
+    if (upper < f->gd * (f->cs - 0.25 * f->gd) * (1.0 - 0x1p-48))
       return 1;
     if (- (f->dm + f->dmerr) * (1.0 - 0x1p-50) > f->gd * f->cs * (1.0 + 0x1p-48))
       return -1;
@@ -2083,10 +2083,10 @@ point_distance_filter_side(uint64 bits, void *arg)
     return 2;
   point_distance_candidate(f, bits);
   gu = gu * f->f1 * f->f2;
-  double near = (fabs(f->dm) + f->dmerr) * (1.0 + 0x1p-50);
+  double upper = (fabs(f->dm) + f->dmerr) * (1.0 + 0x1p-50);
   if ((f->dm - f->dmerr) * (1.0 - 0x1p-50) > gu * (f->cs + 0.25 * gu) * (1.0 + 0x1p-48))
     return 1;
-  if (near < gu * (f->cs + 0.25 * gu) * (1.0 - 0x1p-48))
+  if (upper < gu * (f->cs + 0.25 * gu) * (1.0 - 0x1p-48))
     return -1;
   return 2;
 }
@@ -3522,9 +3522,9 @@ crossing_ordinate_dd(double a, double rh, double rl, double th, double tl,
 {
   double ph, pl, s1, s2, hi, lo;
   two_product(th, rh, &ph, &pl);
-  double small = pl + th * rl + tl * rh;
+  double tail = pl + th * rl + tl * rh;
   crossing_two_sum(a, ph, &s1, &s2);
-  double low = s2 + small;
+  double low = s2 + tail;
   crossing_two_sum(s1, low, &hi, &lo);
   double at = fabs(th);
   double ar = fabs(rh) * (1.0 + 0x1p-50);
@@ -9019,7 +9019,7 @@ point_arc_offset_sign(const double *p, const Edge *e, double r)
  * is exact for any finite sums either way
  * @param[in] pt The point, the start and the end of the other segment, of
  * each of the four distances
- * @param[in] near Where the nearest point of each lies: 0 the start, 1 the
+ * @param[in] nearest Where the nearest point of each lies: 0 the start, 1 the
  * end, 2 the foot
  * @param[in] want The mask of the distances to compare
  * @param[in] ndims Number of coordinates, 2 or 3
@@ -9027,7 +9027,7 @@ point_arc_offset_sign(const double *p, const Edge *e, double r)
  * not finite
  */
 static int
-segment_square_least(const double *pt[4][3], const int *near, int want,
+segment_square_least(const double *pt[4][3], const int *nearest, int want,
   int ndims)
 {
   /* The differences w = p - s, u = e - s and z = p - e of each, and the
@@ -9094,11 +9094,11 @@ segment_square_least(const double *pt[4][3], const int *near, int want,
     int w = (3 * i) * ndims, u = w + ndims;
     SegmentSquare *s = &sq[i];
     s->nnum = s->nden = 0;
-    if (near[i] < 2)
+    if (nearest[i] < 2)
     {
       /* The start, w . w, or the end, z . z */
       int z = u + ndims;
-      int x = near[i] ? z : w;
+      int x = nearest[i] ? z : w;
       for (int c = 0; c < ndims; c++)
         s->num[s->nnum++] = (PolyTerm) {1.0, 2, {x + c, x + c}};
       s->den[s->nden++] = (PolyTerm) {1.0, 0, {0}};
@@ -9527,7 +9527,7 @@ segment_distance_square(const double *a, const double *b, const double *c,
   /* Where the nearest point of each distance left lies (#linesegm_param_side),
    * and those left, each standing for those equal to it as the same pair of
    * input points */
-  int near[4], group[4], want = 0;
+  int nearest[4], group[4], want = 0;
   for (int i = 0; i < 4; i++)
   {
     group[i] = 0;
@@ -9535,14 +9535,14 @@ segment_distance_square(const double *a, const double *b, const double *c,
       continue;
     const double *p = pt[i][0], *s = pt[i][1], *e = pt[i][2];
     int side = linesegm_param_side(s, e, p, ndims);
-    near[i] = (side < 0) ? 0 : ((side > 0) ? 1 : 2);
+    nearest[i] = (side < 0) ? 0 : ((side > 0) ? 1 : 2);
     group[i] = 1 << i;
     for (int j = 0; j < i; j++)
     {
-      if (! (want & (1 << j)) || near[i] == 2 || near[j] == 2)
+      if (! (want & (1 << j)) || nearest[i] == 2 || nearest[j] == 2)
         continue;
-      const double *qi = (near[i] == 1) ? pt[i][2] : pt[i][1];
-      const double *qj = (near[j] == 1) ? pt[j][2] : pt[j][1];
+      const double *qi = (nearest[i] == 1) ? pt[i][2] : pt[i][1];
+      const double *qj = (nearest[j] == 1) ? pt[j][2] : pt[j][1];
       if (point_pair_eq(pt[i][0], qi, pt[j][0], qj, ndims))
       {
         group[j] |= 1 << i;
@@ -9556,7 +9556,7 @@ segment_distance_square(const double *a, const double *b, const double *c,
   int least_mask = want;
   if (want & (want - 1))
   {
-    least_mask = segment_square_least(pt, near, want, ndims);
+    least_mask = segment_square_least(pt, nearest, want, ndims);
     if (least_mask < 0)
       return -1;
   }
@@ -10935,7 +10935,7 @@ segment_distance_scale_exponent(const double *const *pts, int ndims,
   /* The largest coordinate alone decides the common case, in range */
   if (big == 0.0 || (big >= 0x1p-100 && big <= 0x1p100) || ! isfinite(big))
     return 0;
-  double small = INFINITY;
+  double least = INFINITY;
   for (int i = 0; i < 4; i++)
     for (int k = 0; k < ndims; k++)
     {
@@ -10943,16 +10943,16 @@ segment_distance_scale_exponent(const double *const *pts, int ndims,
       if (isnan(v))
         return 0;
       if (v > 0.0)
-        small = fmin(small, v);
+        least = fmin(least, v);
     }
   int e = ilogb(big);
-  if (ilogb(small) - e < DBL_MIN_EXP - 1)
+  if (ilogb(least) - e < DBL_MIN_EXP - 1)
   {
     if (e < DBL_MAX_EXP - 3)
       return 0;
     /* The largest exact power, which brings the smallest coordinate to the
      * least normal exponent */
-    int e1 = ilogb(small) - (DBL_MIN_EXP - 1);
+    int e1 = ilogb(least) - (DBL_MIN_EXP - 1);
     return (e - e1 < DBL_MAX_EXP - 3) ? e1 : 0;
   }
   return e;

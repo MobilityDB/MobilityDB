@@ -1079,6 +1079,240 @@ bd_sqrt(BoundedDouble a)
   return r;
 }
 
+/*****************************************************************************
+ * Two segments over periods of their own
+ *****************************************************************************/
+
+/**
+ * @brief Return an integer as a bounded double
+ */
+static BoundedDouble
+bd_of_int64(int64 v)
+{
+  BoundedDouble r;
+  r.v = (double) v;
+  r.e = (v > -(INT64CONST(1) << 53) && v < (INT64CONST(1) << 53)) ? 0.0 :
+    BD_U * fabs(r.v) * BD_INFLATE;
+  return r;
+}
+
+/**
+ * @brief Return the sign of a number known as a bounded double, 0 where the
+ * bound does not tell it
+ * @details The smallest normal double covers what a product that underflows
+ * loses
+ */
+static int
+bd_sign(BoundedDouble a)
+{
+  double err = a.e + DBL_MIN;
+  return (a.v > err) - (a.v < - err);
+}
+
+/**
+ * @brief Return coordinate @p k of the difference of two segments over
+ * periods of their own at a timestamp, times the durations of both, exactly
+ * @details Segment i runs from `v[2 i]` to `v[2 i + 1]` over the timestamps of
+ * these ends. The timestamps are subtracted as exact numbers, the longest
+ * period of time exceeding a 64-bit integer
+ */
+static const DyadicWide *
+pointsegms_gap_wide(DyadicWideArena *ar, const double *const v[4],
+  const TimestampTz t[4], int k, TimestampTz at)
+{
+  const DyadicWide *tw[4], *pos[2], *atw = dyadic_wide_of_int64(ar, at);
+  for (int i = 0; i < 4; i++)
+    tw[i] = dyadic_wide_of_int64(ar, t[i]);
+  for (int i = 0; i < 2; i++)
+    pos[i] = dyadic_wide_mul(ar,
+      dyadic_wide_sub(ar, tw[3 - 2 * i], tw[2 - 2 * i]),
+      dyadic_wide_add(ar,
+        dyadic_wide_mul(ar, dyadic_wide_sub(ar, tw[2 * i + 1], atw),
+          dyadic_wide_of_double(ar, v[2 * i][k])),
+        dyadic_wide_mul(ar, dyadic_wide_sub(ar, atw, tw[2 * i]),
+          dyadic_wide_of_double(ar, v[2 * i + 1][k]))));
+  return dyadic_wide_sub(ar, pos[0], pos[1]);
+}
+
+/**
+ * @brief Return the sign of coordinate @p k of the difference of two segments
+ * over periods of their own at a timestamp, and that coordinate with its
+ * bound in the last argument
+ * @details The sign is the one of the doubles where their bound tells it, and
+ * else the exact one (#pointsegms_gap_wide)
+ */
+static int
+pointsegms_gap_sign(DyadicWideArena *ar, const double *const v[4],
+  const TimestampTz t[4], int k, TimestampTz at, BoundedDouble *gap)
+{
+  BoundedDouble pos[2];
+  for (int i = 0; i < 2; i++)
+  {
+    BoundedDouble start = { v[2 * i][k], 0.0 }, end = { v[2 * i + 1][k], 0.0 };
+    if (at == t[2 * i] || at == t[2 * i + 1])
+    {
+      pos[i] = (at == t[2 * i]) ? start : end;
+      continue;
+    }
+    BoundedDouble t0 = bd_of_int64(t[2 * i]);
+    BoundedDouble ratio = bd_div(bd_sub(bd_of_int64(at), t0),
+      bd_sub(bd_of_int64(t[2 * i + 1]), t0));
+    pos[i] = bd_add(start, bd_mul(bd_sub(end, start), ratio));
+  }
+  *gap = bd_sub(pos[0], pos[1]);
+  /* What the operations above lose to underflow */
+  gap->e += DBL_MIN;
+  int result = bd_sign(*gap);
+  if (result != 0)
+    return result;
+  DyadicWideMark mark = dyadic_wide_arena_mark(ar);
+  result = wide_sign(pointsegms_gap_wide(ar, v, t, k, at));
+  dyadic_wide_arena_release(ar, mark);
+  return result;
+}
+
+/**
+ * @brief Return true if the microsecond nearest to the instant at which a
+ * coordinate of the difference of two segments is 0 is proved, set in the
+ * last argument
+ * @details The coordinate moves linearly over the period between its two
+ * bounds, of opposite signs, so the instant is the quotient of the first and
+ * of their difference (#offset_nearest_bounded)
+ * @param[in] gap Coordinate at the bounds of the period
+ * @param[in] lower,upper Period
+ * @param[out] at Microsecond nearest to the instant
+ */
+static bool
+segms_gap_nearest(const BoundedDouble gap[2], TimestampTz lower,
+  TimestampTz upper, TimestampTz *at)
+{
+  if ((double) upper - (double) lower >= (double) FLOATSEGM_FILTER_MAXD / 2.0)
+    return false;
+  int64 d = upper - lower, est;
+  BoundedDouble x = bd_mul(bd_div(gap[0], bd_sub(gap[0], gap[1])),
+    bd_of_int64(d));
+  if (! offset_nearest_bounded(x.v, x.e * BD_INFLATE, d, &est))
+    return false;
+  *at = lower + est;
+  return true;
+}
+
+/**
+ * @brief Return true if two segments over periods of their own meet strictly
+ * inside a period both hold, decided exactly on the doubles of their ends,
+ * dated in the last argument by the microsecond nearest to the meeting
+ * @details The twin of #pointsegm_meet_coord for segments that are not
+ * synchronized. The position of one at the start of the other is a point no
+ * double holds, so the difference of the two is read at the bounds of the
+ * period multiplied by the durations of both segments, which is exact
+ * (#pointsegms_gap_wide)
+ * @param[in] v Coordinates of the start and of the end of the first segment,
+ * and those of the second
+ * @param[in] t Timestamps of these ends
+ * @param[in] n Number of coordinates
+ * @param[in] lower,upper Period, one instant where they are equal
+ * @param[out] slower,supper Sign of the difference of the first coordinate
+ * in which the segments differ at the bound, 0 where they are one there
+ * @param[out] at Microsecond nearest to the meeting, a bound where the
+ * meeting belongs to it, set where the segments meet
+ */
+bool
+pointsegms_meet(const double *const v[4], const TimestampTz t[4], int n,
+  TimestampTz lower, TimestampTz upper, int *slower, int *supper,
+  TimestampTz *at)
+{
+  assert(slower); assert(supper); assert(at);
+  assert(t[0] < t[1]); assert(t[2] < t[3]); assert(lower <= upper);
+  assert(Max(t[0], t[2]) <= lower); assert(upper <= Min(t[1], t[3]));
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  bool meet = (lower < upper);
+  int first = -1;
+  BoundedDouble gfirst[2] = { { 0.0, 0.0 }, { 0.0, 0.0 } };
+  *slower = *supper = 0;
+  for (int k = 0; k < n; k++)
+  {
+    BoundedDouble g[2];
+    int ds = pointsegms_gap_sign(ar, v, t, k, lower, &g[0]);
+    int de = (lower < upper) ?
+      pointsegms_gap_sign(ar, v, t, k, upper, &g[1]) : ds;
+    if (*slower == 0)
+      *slower = ds;
+    if (*supper == 0)
+      *supper = de;
+    if (ds == 0 && de == 0)
+      continue;
+    if (ds == 0 || ds != - de)
+      meet = false;
+    if (first < 0)
+    {
+      first = k;
+      gfirst[0] = g[0]; gfirst[1] = g[1];
+    }
+    /* Two coordinates are 0 at one instant where their cross product is 0 */
+    else if (meet && bd_sign(bd_sub(bd_mul(gfirst[0], g[1]),
+        bd_mul(gfirst[1], g[0]))) != 0)
+      meet = false;
+    /* Neither a meeting nor a common position is left to find */
+    if (! meet && *slower != 0 && *supper != 0)
+      break;
+  }
+  meet = meet && first >= 0;
+  if (meet && (n > 1 || ! segms_gap_nearest(gfirst, lower, upper, at)))
+  {
+    const DyadicWide *s = pointsegms_gap_wide(ar, v, t, first, lower);
+    const DyadicWide *e = pointsegms_gap_wide(ar, v, t, first, upper);
+    /* Every other coordinate is one at the same instant */
+    for (int k = first + 1; k < n && meet; k++)
+      meet = dyadic_wide_product_cmp(ar, s,
+        pointsegms_gap_wide(ar, v, t, k, upper), e,
+        pointsegms_gap_wide(ar, v, t, k, lower)) == 0;
+    /* The microseconds of the period are counted in a 64-bit integer, so one
+     * too long for it is halved, the meeting being where the sign changes */
+    if (meet && (uint64) upper - (uint64) lower > (uint64) PG_INT64_MAX)
+    {
+      TimestampTz mid = lower / 2 + upper / 2;
+      const DyadicWide *m = pointsegms_gap_wide(ar, v, t, first, mid);
+      if (m->sign == s->sign)
+      {
+        s = m; lower = mid;
+      }
+      else
+      {
+        e = m; upper = mid;
+      }
+    }
+    if (meet)
+    {
+      WideFrac f = wide_frac_make(ar, s, dyadic_wide_sub(ar, s, e));
+      wide_frac_nearest(ar, &f, lower, upper, at);
+    }
+  }
+  dyadic_wide_arena_free(ar);
+  return meet;
+}
+
+/**
+ * @brief Return 1 if two temporal geometry point segments over periods of
+ * their own meet strictly inside a period both hold, 0 otherwise
+ * (#pointsegms_meet)
+ * @param[in] values Start and end of the first segment, and of the second
+ * @param[in] t Timestamps of these ends
+ * @param[in] lower,upper Period, one instant where they are equal
+ * @param[out] slower,supper,at Set as #pointsegms_meet does
+ */
+int
+tgeompointsegms_meet(const Datum values[4], const TimestampTz t[4],
+  TimestampTz lower, TimestampTz upper, int *slower, int *supper,
+  TimestampTz *at)
+{
+  double c[4][3];
+  const double *const v[4] = { c[0], c[1], c[2], c[3] };
+  int n = tgeompointsegm_coords(values[0], values[1], values[2], values[3],
+    c[0], c[1], c[2], c[3]);
+  return pointsegms_meet(v, t, n, lower, upper, slower, supper, at) ? 1 : 0;
+}
+
 /**
  * @brief Return the angle of a vector of bounded coordinates, the error
  * unbounded where the vector may be zero or cross the cut of the angle
@@ -2806,6 +3040,9 @@ tpointseqset_to_geomeas_segm(const TSequenceSet *ss, const TSequenceSet *meas)
  * the float values. Otherwise, the M coordinates encode the time information
  * of the temporal point in Unix time, that is, the number of seconds since
  * '1970-01-01'
+ * @note A float with step interpolation over a point with linear
+ * interpolation holds its value while the point moves: the result starts a
+ * new component where the float changes
  * @param[in] tpoint Temporal point
  * @param[in] meas Temporal float, NULL for none
  * @param[in] segmentize When true, in the general case the resulting geometry
@@ -2823,10 +3060,8 @@ tpoint_tfloat_to_geomeas_intl(const Temporal *tpoint, const Temporal *meas,
   Temporal *sync1, *sync2;
   if (meas)
   {
-    /* Return false if the temporal values do not intersect in time
-     * The operation is synchronization without adding crossings */
-    if (! intersection_temporal_temporal(tpoint, meas, SYNCHRONIZE_NOCROSS,
-        &sync1, &sync2))
+    /* Return false if the temporal values do not intersect in time */
+    if (! synchronize_tpoint_tfloat(tpoint, meas, &sync1, &sync2))
       return false;
   }
   else

@@ -627,6 +627,20 @@ tcbuffersegm_intersection_value(Datum start, Datum end, Datum value,
 }
 
 /**
+ * @brief Set the output array to the coordinates of the ends of two temporal
+ * circular buffer segments, the centre and the radius of each
+ * @param[in] ends Start and end of the first segment, and of the second
+ * @param[out] v Coordinates of the ends
+ */
+static void
+tcbuffersegm_coords(const Datum ends[4], double v[4][3])
+{
+  for (int i = 0; i < 4; i++)
+    cbuffer_disc(DatumGetCbufferP(ends[i]), &v[i][0], &v[i][1], &v[i][2]);
+  return;
+}
+
+/**
  * @brief Return a coordinate of the difference of two temporal circular
  * buffer segments that changes sign strictly over their period, where they
  * meet strictly inside it, -1 otherwise, and set in the output array the
@@ -646,8 +660,7 @@ tcbuffersegm_meet_coord(Datum start1, Datum end1, Datum start2, Datum end2,
   double v[4][3])
 {
   const Datum ends[4] = { start1, end1, start2, end2 };
-  for (int i = 0; i < 4; i++)
-    cbuffer_disc(DatumGetCbufferP(ends[i]), &v[i][0], &v[i][1], &v[i][2]);
+  tcbuffersegm_coords(ends, v);
   return pointsegm_meet_coord(v[0], v[1], v[2], v[3], 3);
 }
 
@@ -693,6 +706,26 @@ tcbuffersegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
     return false;
   return tnumbersegm_crossing(v[0][k], v[1][k], v[2][k], v[3][k], lower,
     upper, t);
+}
+
+/**
+ * @brief Return 1 if two temporal circular buffer segments over periods of
+ * their own take one buffer strictly inside a period both hold, 0 otherwise,
+ * the points (x, y, radius) they move meeting there (#pointsegms_meet)
+ * @param[in] values Start and end of the first segment, and of the second
+ * @param[in] t Timestamps of these ends
+ * @param[in] lower,upper Period, one instant where they are equal
+ * @param[out] slower,supper,at Set as #pointsegms_meet does
+ */
+int
+tcbuffersegms_meet(const Datum values[4], const TimestampTz t[4],
+  TimestampTz lower, TimestampTz upper, int *slower, int *supper,
+  TimestampTz *at)
+{
+  double c[4][3];
+  const double *const v[4] = { c[0], c[1], c[2], c[3] };
+  tcbuffersegm_coords(values, c);
+  return pointsegms_meet(v, t, 3, lower, upper, slower, supper, at) ? 1 : 0;
 }
 
 /*****************************************************************************

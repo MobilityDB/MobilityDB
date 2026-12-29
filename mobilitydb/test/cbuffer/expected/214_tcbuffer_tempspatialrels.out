@@ -2130,3 +2130,10 @@ SELECT tTouches(geometry 'GeometryCollection(CurvePolygon(CircularString(2 5.5,5
 (1 row)
 
 -------------------------------------------------------------------------------
+-- Two values that differ do not touch for that
+SELECT tTouches(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(2 2),1)@2001-01-03]', tcbuffer '[Cbuffer(Point(50 50),1)@2001-01-02, Cbuffer(Point(70 70),1)@2001-01-04]');
+                             ttouches                             
+------------------------------------------------------------------
+ [f@Tue Jan 02 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]
+(1 row)
+

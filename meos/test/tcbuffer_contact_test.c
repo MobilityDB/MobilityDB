@@ -257,9 +257,9 @@ main(void)
    * instants read */
   Temporal *moving = tcbuffer_in("[Cbuffer(Point(-0.375 0.25),0.125)"
     "@2001-01-01, Cbuffer(Point(0.875 0.25),0.125)@2001-01-11]");
-  GSERIALIZED *small = geom_in("POLYGON((0 0,0.5 0,0.5 0.5,0 0.5,0 0))", -1);
-  assert(moving != NULL && small != NULL);
-  Temporal *tt = ttouches_tcbuffer_geo(moving, small);
+  GSERIALIZED *square = geom_in("POLYGON((0 0,0.5 0,0.5 0.5,0 0.5,0 0))", -1);
+  assert(moving != NULL && square != NULL);
+  Temporal *tt = ttouches_tcbuffer_geo(moving, square);
   assert(tt != NULL);
   const char *days[] = {"2001-01-02", "2001-01-03", "2001-01-06",
     "2001-01-09", "2001-01-10"};
@@ -271,7 +271,7 @@ main(void)
       &b));
     assert(b == expect[i]);
   }
-  meos_free(tt); meos_free(small); meos_free(moving);
+  meos_free(tt); meos_free(square); meos_free(moving);
 
   printf("tcbuffer_contact_test: every contact answered as its closed form\n");
   meos_finalize();

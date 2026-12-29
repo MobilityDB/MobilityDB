@@ -334,18 +334,18 @@ test_degenerate(void)
 
   /* Two indexes whose boxes are far apart report no pair, and the same two
    * report their single pair once the boxes are made to overlap */
-  SPTree *far = sptree_create_stbox(SPTREE_KDTREE);
+  SPTree *away = sptree_create_stbox(SPTREE_KDTREE);
   STBox *farbox = stbox_in(
     "STBOX XT(((1000,1000),(1001,1001)),[2001-01-01, 2001-01-02])");
-  sptree_insert(far, farbox, 0);
+  sptree_insert(away, farbox, 0);
   check("indexes that share no box report no pair",
-    sptree_join(filled, far, INDEX_OVERLAPS, result) == 0);
+    sptree_join(filled, away, INDEX_OVERLAPS, result) == 0);
 
-  SPTree *near = sptree_create_stbox(SPTREE_KDTREE);
+  SPTree *beside = sptree_create_stbox(SPTREE_KDTREE);
   STBox *nearbox = stbox_in(
     "STBOX XT(((0.5,0.5),(2,2)),[2001-01-01, 2001-01-02])");
-  sptree_insert(near, nearbox, 7);
-  int n = sptree_join(filled, near, INDEX_OVERLAPS, result);
+  sptree_insert(beside, nearbox, 7);
+  int n = sptree_join(filled, beside, INDEX_OVERLAPS, result);
   check("a single overlapping pair is reported once", n == 1);
   int64 id1, id2;
   check("the reported ids are the inserted ones", n == 1 &&
@@ -364,7 +364,7 @@ test_degenerate(void)
   meos_array_destroy(result);
   meos_free(box); meos_free(farbox); meos_free(nearbox); meos_free(laterbox);
   sptree_free(empty1); sptree_free(empty2); sptree_free(filled);
-  sptree_free(far); sptree_free(near); sptree_free(later);
+  sptree_free(away); sptree_free(beside); sptree_free(later);
   return;
 }
 

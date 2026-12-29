@@ -77,6 +77,10 @@ typedef struct
   bool invert;                /**< True if the arguments of the function must be inverted */
   bool discont;               /**< True if the function has instantaneous discontinuities */
   bool ever;                  /**< True/false when computing the ever/always semantics */
+  bool compares;              /**< True if the function answers from the sign of
+                                 the difference of its two arguments alone: a
+                                 comparison of two floats, or the equality of
+                                 two values and its negation */
   tpfunc_unary tpfn_unary;    /**< Turning point function for unary lifts, which
                                  returns the turning points of a segment located
                                  in closed form, however many there are (one for

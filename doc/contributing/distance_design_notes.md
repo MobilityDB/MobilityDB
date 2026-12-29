@@ -223,7 +223,7 @@ a 2D covers, so a 3D pair separated in Z alone is *not* disjoint, while their
 boxes do not overlap. An early answer taken from `overlaps_stbox_stbox` would
 contradict the relationship there. Either restrict the early answer to planar
 2D operands, or take the box miss in 2D — the `gserialized_get_gbox_p` plus
-`gbox_overlaps_2d` reject that `geom_spatialrel` and `geo_covers2d` apply — but
+`gbox_overlaps_2d` reject that `geom_spatialrel` applies — but
 never clear the Z flag by hand.
 
 Soundness of the threshold prune depends on the box enclosing the whole value.

@@ -140,16 +140,16 @@ main(void)
       for (int k = 0; k <= NSAMPLES; k++)
       {
         double t = (double) k / NSAMPLES;
-        bool in = false, near = false;
+        bool in = false, beside = false;
         for (int i = 0; i < n; i++)
         {
           double lo = floatspan_lower(&iv[i]), hi = floatspan_upper(&iv[i]);
           if (t >= lo && t <= hi)
             in = true;
           if (fabs(t - lo) < TOL || fabs(t - hi) < TOL)
-            near = true;
+            beside = true;
         }
-        if (near)
+        if (beside)
           continue;
         Pose *pose = posesegm_interpolate(poses[s], poses[s + 1], t);
         bool meets = placed_edge_meets(pose, a, b, square);
@@ -196,16 +196,16 @@ main(void)
     for (int k = 0; n > 0 && k <= NSAMPLES; k++)
     {
       double t = (double) k / NSAMPLES;
-      bool in = false, near = false;
+      bool in = false, beside = false;
       for (int i = 0; i < n; i++)
       {
         double lo = floatspan_lower(&iv[i]), hi = floatspan_upper(&iv[i]);
         if (t >= lo && t <= hi)
           in = true;
         if (fabs(t - lo) < TOL || fabs(t - hi) < TOL)
-          near = true;
+          beside = true;
       }
-      if (near)
+      if (beside)
         continue;
       Pose *pose = posesegm_interpolate(q1, q2, t);
       if (in != placed_edge_meets(pose, &a, &b, rect))

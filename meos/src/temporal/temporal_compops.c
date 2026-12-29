@@ -142,6 +142,8 @@ eacomp_temporal_temporal(const Temporal *temp1, const Temporal *temp2,
   lfinfo.invert = INVERT_NO;
   lfinfo.discont = MEOS_FLAGS_LINEAR_INTERP(temp1->flags) ||
     MEOS_FLAGS_LINEAR_INTERP(temp2->flags);
+  lfinfo.compares = temp1->temptype == T_TFLOAT || func == &datum2_eq ||
+    func == &datum2_ne;
   lfinfo.ever = ever;
   return eafunc_temporal_temporal(temp1, temp2, &lfinfo);
 }
@@ -2838,6 +2840,8 @@ tcomp_temporal_temporal(const Temporal *temp1, const Temporal *temp2,
   lfinfo.invert = INVERT_NO;
   lfinfo.discont = MEOS_FLAGS_LINEAR_INTERP(temp1->flags) ||
     MEOS_FLAGS_LINEAR_INTERP(temp2->flags);
+  lfinfo.compares = temp1->temptype == T_TFLOAT || func == &datum2_eq ||
+    func == &datum2_ne;
   return tfunc_temporal_temporal(temp1, temp2, &lfinfo);
 }
 
