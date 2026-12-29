@@ -166,6 +166,16 @@ SELECT appendSequence(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-0
 /* Errors */
 SELECT appendSequence(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02]', tnpoint '[Npoint(2, 0.6)@2001-01-03]');
 
+-- Two step sequences that touch at an instant where the route changes
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}';
+SELECT numSequences(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}');
+SELECT routes(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}');
+SELECT asText(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}'::tgeompoint, 6);
+SELECT merge(tnpoint 'Interp=Step;[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02)', tnpoint 'Interp=Step;[Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]');
+SELECT appendSequence(tnpoint 'Interp=Step;{[Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.3)@2001-01-02], [Npoint(1, 0.1)@2001-01-03, Npoint(1, 0.1)@2001-01-04)}', tnpoint 'Interp=Step;[Npoint(2, 0.5)@2001-01-04, Npoint(2, 0.5)@2001-01-05]');
+-- Two step sequences that touch on one route are one sequence
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03]}';
+
 -------------------------------------------------------------------------------
 -- Conversion functions
 -------------------------------------------------------------------------------
