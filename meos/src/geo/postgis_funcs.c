@@ -431,9 +431,16 @@ pip_point_in_tree_ring(const IntervalTree *itree, uint32_t ring,
  * interval tree, exact at every scale
  * @details The PostGIS function @p itree_point_in_multipolygon answers the
  * same question with the sides of the point read in doubles
+ * @param[in] itree Interval tree
+ * @param[in] lwpoint Point
+ * @param[in,out] shared True where the point is on the boundary of several
+ * polygons and inside none: around it they may leave no part of the plane
+ * out, which puts it in the interior of their union, or NULL. A polygon
+ * enclosing no area holds no part of the plane and is not one of them
  */
 static IntervalTreeResult
-pip_point_in_tree(const IntervalTree *itree, const LWPOINT *lwpoint)
+pip_point_in_tree(const IntervalTree *itree, const LWPOINT *lwpoint,
+  bool *shared)
 {
   /* An empty or a nonfinite point is within nothing */
   if (lwpoint_is_empty(lwpoint))
@@ -443,26 +450,37 @@ pip_point_in_tree(const IntervalTree *itree, const LWPOINT *lwpoint)
     return ITREE_OUTSIDE;
 
   /* The rings are indexed polygon after polygon, the exterior ring first */
-  uint32_t first = 0;
+  uint32_t first = 0, nbound = 0;
+  bool bound = false;
   for (uint32_t p = 0; p < itree->numPolys; p++)
   {
     uint32_t nrings = itree->ringCounts[p];
+    IntervalTreeResult loc = ITREE_OUTSIDE;
     /* Outside the exterior ring or inside a hole, the point is outside this
      * polygon, and may be inside another; an empty polygon holds nothing */
     bool inside = nrings > 0;
     for (uint32_t r = 0; r < nrings && inside; r++)
     {
-      IntervalTreeResult loc = pip_point_in_tree_ring(itree, first + r, point);
-      /* The boundary of any ring is a hard stop */
+      loc = pip_point_in_tree_ring(itree, first + r, point);
+      /* A point on a ring is on the boundary of this polygon, and may be
+       * inside another */
       if (loc == ITREE_BOUNDARY)
-        return ITREE_BOUNDARY;
+      {
+        bound = true;
+        if (itree->numPolys > 1 && (r > 0 ||
+            ! ring_encloses_no_area(itree->indexArrays[first])))
+          nbound++;
+        break;
+      }
       inside = (loc == ITREE_INSIDE) == (r == 0);
     }
-    if (inside)
+    if (inside && loc != ITREE_BOUNDARY)
       return ITREE_INSIDE;
     first += nrings;
   }
-  return ITREE_OUTSIDE;
+  if (shared && nbound > 1)
+    *shared = true;
+  return bound ? ITREE_BOUNDARY : ITREE_OUTSIDE;
 }
 
 /**
@@ -472,11 +490,12 @@ pip_point_in_tree(const IntervalTree *itree, const LWPOINT *lwpoint)
  * members outside the polygon to be contained.
  */
 bool
-itree_pip_contains(const IntervalTree *itree, const LWGEOM *lwpoints)
+itree_pip_contains(const IntervalTree *itree, const LWGEOM *lwpoints,
+  bool *shared)
 {
   if (lwgeom_get_type(lwpoints) == POINTTYPE)
   {
-    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints)) ==
+    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints), shared) ==
       ITREE_INSIDE;
   }
   else if (lwgeom_get_type(lwpoints) == MULTIPOINTTYPE)
@@ -496,13 +515,17 @@ itree_pip_contains(const IntervalTree *itree, const LWGEOM *lwpoints)
        * completely inside, we can have as many as we want on the boundary
        * itself. (pip_result == 0)
        */
-      pip_result = pip_point_in_tree(itree, pt);
+      pip_result = pip_point_in_tree(itree, pt, shared);
 
       if (pip_result == ITREE_INSIDE)
         found_completely_inside = true;
 
+      /* No union of the polygons holds the point */
       if (pip_result == ITREE_OUTSIDE)
+      {
+        *shared = false;
         return false;
+      }
     }
     return found_completely_inside;
   }
@@ -523,7 +546,7 @@ itree_pip_covers(const IntervalTree *itree, const LWGEOM *lwpoints)
 {
   if (lwgeom_get_type(lwpoints) == POINTTYPE)
   {
-    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints)) !=
+    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints), NULL) !=
       ITREE_OUTSIDE;
   }
   else if (lwgeom_get_type(lwpoints) == MULTIPOINTTYPE)
@@ -536,7 +559,7 @@ itree_pip_covers(const IntervalTree *itree, const LWGEOM *lwpoints)
       if (lwpoint_is_empty(pt))
         continue;
 
-      if (pip_point_in_tree(itree, pt) == ITREE_OUTSIDE)
+      if (pip_point_in_tree(itree, pt, NULL) == ITREE_OUTSIDE)
         return false;
     }
     return true;
@@ -557,11 +580,12 @@ itree_pip_covers(const IntervalTree *itree, const LWGEOM *lwpoints)
  * lies on the boundary and none inside.
  */
 bool
-itree_pip_touches(const IntervalTree *itree, const LWGEOM *lwpoints)
+itree_pip_touches(const IntervalTree *itree, const LWGEOM *lwpoints,
+  bool *shared)
 {
   if (lwgeom_get_type(lwpoints) == POINTTYPE)
   {
-    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints)) ==
+    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints), shared) ==
       ITREE_BOUNDARY;
   }
   else if (lwgeom_get_type(lwpoints) == MULTIPOINTTYPE)
@@ -580,7 +604,7 @@ itree_pip_touches(const IntervalTree *itree, const LWGEOM *lwpoints)
        * member can undo, so the answer is settled. A member on the boundary
        * supplies the required contact, and one outside contributes nothing.
        */
-      IntervalTreeResult pip_result = pip_point_in_tree(itree, pt);
+      IntervalTreeResult pip_result = pip_point_in_tree(itree, pt, shared);
 
       if (pip_result == ITREE_INSIDE)
         return false;
@@ -607,7 +631,7 @@ itree_pip_intersects(const IntervalTree *itree, const LWGEOM *lwpoints)
 {
   if (lwgeom_get_type(lwpoints) == POINTTYPE)
   {
-    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints)) !=
+    return pip_point_in_tree(itree, lwgeom_as_lwpoint(lwpoints), NULL) !=
       ITREE_OUTSIDE;
   }
   else if (lwgeom_get_type(lwpoints) == MULTIPOINTTYPE)
@@ -620,7 +644,7 @@ itree_pip_intersects(const IntervalTree *itree, const LWGEOM *lwpoints)
       if (lwpoint_is_empty(pt))
         continue;
 
-      if (pip_point_in_tree(itree, pt) != ITREE_OUTSIDE)
+      if (pip_point_in_tree(itree, pt, NULL) != ITREE_OUTSIDE)
         return true;
     }
     return false;
@@ -6935,12 +6959,17 @@ pip_point_in_ring(const POINTARRAY *pa, const POINT2D *pt)
  * @brief Return in the last argument the location of a point relative to the
  * (multi)polygon, read on its serialized form, as the PostGIS function
  * @p itree_point_in_multipolygon locates it
+ * @param[in] gpoly (Multi)polygon
+ * @param[in] pt Point
+ * @param[out] result Location
+ * @param[in,out] shared True where the point is on the boundary of several
+ * polygons and inside none, as #pip_point_in_tree sets it
  * @return False where a ring has fewer than 4 points, which the interval tree
  * leaves out
  */
 static bool
 pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
-  IntervalTreeResult *result)
+  IntervalTreeResult *result, bool *shared)
 {
   lwflags_t flags = gserialized_get_lwflags(gpoly);
   FLAGS_SET_BBOX(flags, 0);
@@ -6976,6 +7005,8 @@ pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
 
   POINTARRAY pa;
   pa.flags = flags;
+  uint32_t nbound = 0;
+  bool bound = false;
   for (uint32_t k = 0; k < npolys; k++)
   {
     uint32_t nrings;
@@ -6990,13 +7021,15 @@ pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
       {
         gs_ptarray_view(&pa, pts, n, flags);
         IntervalTreeResult loc = pip_point_in_ring(&pa, pt);
-        /* The boundary of any ring is a hard stop */
+        /* On a ring, the point is on the boundary of this polygon, and may be
+         * inside another */
         if (loc == ITREE_BOUNDARY)
         {
-          *result = ITREE_BOUNDARY;
-          return true;
+          bound = done = true;
+          if (npolys > 1 && (r > 0 || ! ring_encloses_no_area(&pa)))
+            nbound++;
         }
-        if (r == 0)
+        else if (r == 0)
         {
           /* Outside the exterior ring, the holes are not read */
           if (loc == ITREE_OUTSIDE)
@@ -7016,7 +7049,9 @@ pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
     }
     p = pts;
   }
-  *result = ITREE_OUTSIDE;
+  if (nbound > 1)
+    *shared = true;
+  *result = bound ? ITREE_BOUNDARY : ITREE_OUTSIDE;
   return true;
 }
 
@@ -7028,7 +7063,10 @@ pip_point_in_mpoly(const GSERIALIZED *gpoly, const POINT2D *pt,
  * polygon: whether the polygon intersects, contains, or covers the point. That
  * is the relationship asked for @p INTERSECTS, which is symmetric, in either
  * order. For @p CONTAINS and @p COVERS the caller must place the polygon
- * first, since the reverse direction is a different question
+ * first, since the reverse direction is a different question. A point on the
+ * boundary of several polygons and inside none is in the interior of their
+ * union or on its boundary, which the interiors of the two geometries tell,
+ * the polygons holding every point asked for
  * @note This function is based PostGIS function @p pip_short_circuit bypassing
  * the cache
  */
@@ -7041,6 +7079,8 @@ meos_point_in_polygon(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     rel == TOUCHES);
   const GSERIALIZED *gpoly = gserialized_is_poly(gs1) ? gs1 : gs2;
   const GSERIALIZED *gpoint = gserialized_is_point(gs1) ? gs1 : gs2;
+  const char *patt = (rel == CONTAINS) ? "T********" : "F********";
+  bool shared = false;
   /* A single point is located on the serialized polygon, read in place */
   if (gserialized_get_type(gpoint) == POINTTYPE)
   {
@@ -7049,11 +7089,13 @@ meos_point_in_polygon(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     /* An empty or a nonfinite point is within nothing */
     bool located = gserialized_is_empty(gpoint) ||
       ! (isfinite(pt->x) && isfinite(pt->y)) ||
-      pip_point_in_mpoly(gpoly, pt, &loc);
+      pip_point_in_mpoly(gpoly, pt, &loc, &shared);
     if (located)
     {
       if (rel == INTERSECTS || rel == COVERS)
         return loc != ITREE_OUTSIDE;
+      if (shared)
+        return geom_relate_pattern(gpoly, gpoint, patt);
       if (rel == CONTAINS)
         return loc == ITREE_INSIDE;
       return loc == ITREE_BOUNDARY;
@@ -7073,14 +7115,17 @@ meos_point_in_polygon(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   if (rel == INTERSECTS)
     result = itree_pip_intersects(itree, point);
   else if (rel == CONTAINS)
-    result = itree_pip_contains(itree, point);
+    result = itree_pip_contains(itree, point, &shared);
   else if (rel == COVERS)
     result = itree_pip_covers(itree, point);
   else /* rel == TOUCHES */
-    result = itree_pip_touches(itree, point);
+    result = itree_pip_touches(itree, point, &shared);
   itree_free(itree);
   lwgeom_free(point);
   lwgeom_free(poly);
+  /* A point inside a polygon settles both */
+  if (shared && result == (rel == TOUCHES))
+    return geom_relate_pattern(gpoly, gpoint, patt);
   return result;
 }
 
