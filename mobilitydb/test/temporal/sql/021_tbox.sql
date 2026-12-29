@@ -225,6 +225,7 @@ SELECT shiftScaleTime(tbox 'TBOXFLOAT XT([1.0,2.0],[2001-01-01,2001-01-02])', in
 SELECT shiftValue(tbox 'TBOXBIGINT XT([1,2],[2001-01-01,2001-01-02])', 1::bigint);
 SELECT shiftValue(tbox 'TBOXBIGINT XT([1,2],[2001-01-01,2001-01-02])', -1::bigint);
 SELECT scaleValue(tbox 'TBOXBIGINT XT([1,3],[2001-01-01,2001-01-02])', 4::bigint);
+SELECT scaleValue(tbox 'TBOXINT XT([1,1],[2001-01-01,2001-01-02])', 4);
 SELECT shiftScaleValue(tbox 'TBOXBIGINT XT([1,3],[2001-01-01,2001-01-02])', 1::bigint, 4::bigint);
 
 SELECT expandValue(tbox 'TBOXINT XT([1,2],[2001-01-01,2001-01-02])', 2);

@@ -47,6 +47,8 @@
 
 	<para>El capítulo tiene cuatro partes. Las secciones hasta <xref linkend="portable_sql_host_rasters"/> dan lo que todos los motores responden por igual: la función de cada operador, los agregados, las versiones, las conversiones y los parámetros adicionales, y los rásteres. <xref linkend="portable_sql_porting"/> describe los pocos cambios más que Spark y Flink piden además de las funciones. Las secciones siguientes dan las funciones propias de cada motor, una sección por motor, que comienza con la versión del motor, y <xref linkend="portable_sql_bindings"/> cierra el capítulo con los nombres que las vinculaciones a lenguajes de programación dan a las mismas funciones.</para>
 
+	<para>Entre las primeras, <xref linkend="portable_sql_host_geometries"/> indica quién proporciona las geometrías y geografías de cada motor y cómo las escribe una consulta.</para>
+
 	<sect1 xml:id="portable_sql_set_operations">
 		<title>Operaciones de conjuntos</title>
 
@@ -508,6 +510,61 @@ SELECT meosVersion();
 		<para>Un parámetro adicional es un argumento final con un valor por defecto, que una llamada omite para tomar su valor por defecto, en todos los motores; PostgreSQL permite además que una llamada lo nombre, como en <literal>asText(trip, maxdecimaldigits =&gt; 3)</literal>. Su nombre es el mismo en toda función que lo toma: el orden de los bytes de una salida WKB es <literal>endian</literal>, el número de dígitos decimales de una salida de texto <literal>maxdecimaldigits</literal>, si una tesela o una caja incluye su borde <literal>borderInc</literal>, el origen de una rejilla de tiempo <literal>torigin</literal>, su zona horaria <literal>zone</literal>, y el modelo de la Tierra <literal>spheroid</literal>.</para>
 
 		<para>Una medida, una distancia o una prueba de distancia sobre geografía o sobre un valor geográfico temporal toma el modelo de la Tierra como su último argumento, <literal>spheroid boolean DEFAULT true</literal>: <literal>true</literal> calcula sobre el esferoide y <literal>false</literal> sobre la esfera, como lo hace el argumento <literal>use_spheroid</literal> de PostGIS. Es el último argumento de <varname>distance</varname>, <varname>dwithin</varname>, <varname>length</varname>, <varname>cumulativeLength</varname>, <varname>speed</varname>, <varname>area</varname>, <varname>perimeter</varname>, <varname>centroid</varname>, <varname>shortestLine</varname>, <varname>tDistance</varname>, <varname>nearestApproachDistance</varname>, <varname>nearestApproachInstant</varname>, <varname>setDistance</varname>, <varname>eDwithin</varname>, <varname>aDwithin</varname>, <varname>tDwithin</varname> y <varname>spaceTimeVolume</varname>, entre otras, y de las distancias de similitud como <varname>frechetDistance</varname>. Un operador sobre geografía, como <literal>&lt;-&gt;</literal>, calcula sobre el esferoide; una consulta que quiere la esfera llama a la función del operador con <literal>false</literal>. Las relaciones topológicas, como <varname>eIntersects</varname>, no toman tal argumento.</para>
+	</sect1>
+
+	<sect1 xml:id="portable_sql_host_geometries">
+		<title>Las geometrías y geografías de los motores</title>
+
+		<para>Los tipos <type>geometry</type> y <type>geography</type> tienen el mismo nombre en todos los motores, y MobilityDB no añade un prefijo a ninguno. Un valor <type>geometry</type> está en un plano, y sus longitudes y distancias se dan en la unidad de su sistema de referencia. Un valor <type>geography</type> está sobre la tierra, en longitud y latitud, y sus longitudes y distancias se dan en metros. Las funciones de MobilityDB responden lo mismo para ellos en todos los motores, ya que MEOS las calcula todas, sea cual sea el motor que contiene el valor.</para>
+
+		<para>Lo que cambia es quién proporciona el tipo. Un motor que tiene el tipo lo conserva, de modo que un valor también se pasa a las funciones del motor sin conversión. Un motor que no lo tiene lo recibe de MobilityDB, salvo DuckDB para <type>geography</type>, como se indica más abajo. La consulta se escribe igual en ambos casos, y sigue siendo la misma cuando una versión posterior de un motor trae un tipo que no tenía.</para>
+
+		<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
+			<tgroup cols="4" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="2*"/>
+				<colspec colnum="2" colname="col2" colwidth="2*"/>
+				<colspec colnum="3" colname="col3" colwidth="2*"/>
+				<colspec colnum="4" colname="col4" colwidth="5*"/>
+				<thead>
+					<row>
+						<entry>Motor</entry>
+						<entry>geometry</entry>
+						<entry>geography</entry>
+						<entry>Un valor escrito en una consulta</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row><entry>PostgreSQL</entry><entry>de PostGIS</entry><entry>de PostGIS</entry><entry>geography 'Point(4.35 50.85)'</entry></row>
+					<row><entry>DuckDB</entry><entry>de DuckDB</entry><entry>ninguno</entry><entry>geometry 'Point(4.35 50.85)'</entry></row>
+					<row><entry>Spark</entry><entry>de MobilitySpark</entry><entry>de MobilitySpark</entry><entry>geographyFromText('Point(4.35 50.85)')</entry></row>
+					<row><entry>Flink</entry><entry>de MobilityFlink</entry><entry>de MobilityFlink</entry><entry>geographyFromText('Point(4.35 50.85)')</entry></row>
+					<row><entry>NebulaStream</entry><entry>de MobilityNebula</entry><entry>de MobilityNebula</entry><entry>geographyFromText(VARSIZED('Point(4.35 50.85)'))</entry></row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+
+		<para>Los vehículos que estuvieron en algún momento a menos de 5 kilómetros de un punto, para una columna <varname>trip</varname> de tipo <type>tgeogpoint</type>, son en PostgreSQL</para>
+
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT vehicle FROM Trips
+WHERE eDwithin(trip, geography 'Point(4.35 50.85)', 5000);
+</programlisting>
+		<para>y en Spark y Flink, que no leen literales con tipo,</para>
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT vehicle FROM Trips
+WHERE eDwithin(trip, geographyFromText('Point(4.35 50.85)'), 5000);
+</programlisting>
+
+		<para>La versión de DuckDB para la que se construye MobilityDuck no tiene <type>geography</type>. Una versión posterior lo trae, de modo que MobilityDuck no añade ninguno. Hasta entonces un valor <type>geometry</type> ocupa su lugar junto a un valor que está sobre la tierra. En la consulta siguiente la distancia se da en metros, ya que <varname>trip</varname> es de tipo <type>tgeogpoint</type>.</para>
+		<programlisting language="sql" xml:space="preserve" format="linespecific">
+SELECT vehicle FROM Trips
+WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
+</programlisting>
+		<para>Una función que devuelve un valor <type>geography</type>, como <varname>trajectory</varname> de un <type>tgeogpoint</type>, devuelve un valor <type>geometry</type> en DuckDB. Las funciones que solo toman valores <type>geography</type>, como el área de un valor <type>geography</type>, no están en DuckDB, y las que toman un valor <type>geometry</type> calculan en el plano.</para>
+
+		<para>Un valor <type>geography</type> tiene el SRID 4326 cuando no indica ninguno, y rechaza un SRID que no sea un sistema de longitud y latitud. PostgreSQL y los motores cuyo tipo proviene de MobilityDB guardan el SRID en el valor, y DuckDB guarda el de un valor <type>geometry</type> en el tipo de la columna (<xref linkend="portable_sql_duckdb_srid"/>).</para>
+
+		<para>Una biblioteca junto al motor puede tener un tipo propio, y una consulta convierte sus valores mediante WKB o EWKT. En Spark con Apache Sedona, <literal>ST_GeogFromWKB(asBinary(g))</literal> pasa un valor <type>geography</type> de MobilityDB a Sedona, y <literal>geographyFromEWKT(ST_AsEWKT(g))</literal> lo trae de vuelta. La extensión de la comunidad de DuckDB cuyo tipo también se llama <type>geography</type> es una biblioteca de este tipo, y su tipo no es uno que lean las funciones de MobilityDB.</para>
 	</sect1>
 
 	<sect1 xml:id="portable_sql_host_rasters">

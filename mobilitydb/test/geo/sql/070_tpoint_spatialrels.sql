@@ -918,3 +918,16 @@ SELECT eTouches(tgeompoint '[Point(3 1)@2001-01-01, Point(3 101)@2001-01-01 00:0
 SELECT eTouches(tgeompoint '(Point(8 3)@2001-01-01, Point(9 12)@2001-01-02)', geometry 'MultiPolygon(((0 0,4 0,4 4,0 4,0 0)),((2 1,12 6,2 1,2 1)))');
 -- A trip of one microsecond through an area is not always on its boundary
 SELECT aTouches(tgeompoint '[Point(0 1)@2001-01-01, Point(4 3)@2001-01-01 00:00:00.000001]', geometry 'GeometryCollection(Polygon((0 0,4 0,4 4,0 4,0 0)),Linestring(90 0,92 0))');
+
+-------------------------------------------------------------------------------
+-- Two values that share the upper bound of a sequence that excludes it
+SELECT eDwithin(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', 1);
+SELECT aDisjoint(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}');
+SELECT eDwithin(tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', tgeompoint '[Point(1 1)@2001-01-02]', 1);
+SELECT aDisjoint(tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', tgeompoint '[Point(1 1)@2001-01-02]');
+SELECT eDwithin(tgeompoint '{Point(1 1)@2001-01-02, Point(9 9)@2001-01-05}', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', 1);
+SELECT aDisjoint(tgeompoint '{Point(1 1)@2001-01-02, Point(9 9)@2001-01-05}', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}');
+SELECT eDwithin(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02)}', 1);
+SELECT aDisjoint(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02)}');
+
+-------------------------------------------------------------------------------

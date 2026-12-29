@@ -359,4 +359,29 @@ SELECT ST_Length(shortestLine(tnpoint '{[Npoint(2, 0.5)@2001-01-01, Npoint(2, 0.
          0
 (1 row)
 
+-- Two values that share the upper bound of a sequence that excludes it
+SELECT round(tnpoint '[Npoint(1, 0.5)@2001-01-02]' <-> tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02), [Npoint(1, 0.7)@2001-01-02, Npoint(1, 0.9)@2001-01-03]}', 6);
+                   round                    
+--------------------------------------------
+ {[14.267787@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT round(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02), [Npoint(1, 0.7)@2001-01-02, Npoint(1, 0.9)@2001-01-03]}' <-> tnpoint '[Npoint(1, 0.5)@2001-01-02]', 6);
+                   round                    
+--------------------------------------------
+ {[14.267787@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT round(tnpoint '[Npoint(1, 0.5)@2001-01-02]' <-> tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02)}', 6);
+ round 
+-------
+ 
+(1 row)
+
+SELECT round(tnpoint '[Npoint(1, 0.5)@2001-01-02]' |=| tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02), [Npoint(1, 0.7)@2001-01-02, Npoint(1, 0.9)@2001-01-03]}', 6);
+   round   
+-----------
+ 14.267787
+(1 row)
+
 -------------------------------------------------------------------------------
