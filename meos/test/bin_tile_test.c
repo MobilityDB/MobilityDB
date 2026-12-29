@@ -430,14 +430,14 @@ int main(void)
   check_box("tbox_get_value_tile(15.5, 2.5, 1.5)",
     tbox_get_value_tile(15.5, 2.5, 1.5), "TBOXFLOAT X([14, 16.5))");
   check_box("tbox_get_time_tile(2001-01-15, 1 week, 2001-01-01)",
-    tbox_get_time_tile(t, week, torig),
+    tbox_get_time_tile(t, week, torig, utc),
     "TBOX T([2001-01-15, 2001-01-22))");
   check_box("tbox_get_value_time_tile(15.5, 2001-01-15, 2.5, 1 week)",
-    tbox_get_value_time_tile(15.5, t, 2.5, week, 0.0, torig),
+    tbox_get_value_time_tile(15.5, t, 2.5, week, 0.0, torig, utc),
     "TBOXFLOAT XT([15, 17.5),[2001-01-15, 2001-01-22))");
 
   /* A tile is made of the bins of its value and its timestamp */
-  TBox *tile = tbox_get_value_time_tile(7.25, t, 2.5, hour, 1.5, torig);
+  TBox *tile = tbox_get_value_time_tile(7.25, t, 2.5, hour, 1.5, torig, utc);
   Span *xspan = tile ? tbox_to_floatspan(tile) : NULL;
   Span *tspan = tile ? tbox_to_tstzspan(tile) : NULL;
   Span *xbin = floatspan_get_bin(7.25, 2.5, 1.5);
@@ -460,43 +460,43 @@ int main(void)
     "TBOXFLOAT XT([1, 5],[2001-09-01, 2001-09-02))",
     "TBOXFLOAT XT([1, 5],[2001-09-02, 2001-09-03))",
     "TBOXFLOAT XT([1, 5],[2001-09-03, 2001-09-04))"};
-  TBox *boxes = tbox_time_tiles(floatbox, day, sep1, true, &count1);
+  TBox *boxes = tbox_time_tiles(floatbox, day, sep1, true, utc, &count1);
   check_boxes("tbox_time_tiles(TBOXFLOAT, 1 day, 2001-09-01, true)", boxes,
     count1, float_tiles, 3);
-  boxes = tbox_time_tiles(floatbox, day, sep1, false, &count1);
+  boxes = tbox_time_tiles(floatbox, day, sep1, false, utc, &count1);
   check_boxes("tbox_time_tiles(TBOXFLOAT, 1 day, 2001-09-01, false)", boxes,
     count1, float_tiles, 2);
   const char *int_tiles[] = {
     "TBOXINT XT([1, 6),[2001-09-01, 2001-09-02))",
     "TBOXINT XT([1, 6),[2001-09-02, 2001-09-03))",
     "TBOXINT XT([1, 6),[2001-09-03, 2001-09-04))"};
-  boxes = tbox_time_tiles(intbox, day, sep1, true, &count1);
+  boxes = tbox_time_tiles(intbox, day, sep1, true, utc, &count1);
   check_boxes("tbox_time_tiles(TBOXINT, 1 day, 2001-09-01, true)", boxes,
     count1, int_tiles, 3);
   const char *bigint_tiles[] = {
     "TBOXBIGINT XT([1, 6),[2001-09-01, 2001-09-02))",
     "TBOXBIGINT XT([1, 6),[2001-09-02, 2001-09-03))",
     "TBOXBIGINT XT([1, 6),[2001-09-03, 2001-09-04))"};
-  boxes = tbox_time_tiles(bigintbox, day, sep1, true, &count1);
+  boxes = tbox_time_tiles(bigintbox, day, sep1, true, utc, &count1);
   check_boxes("tbox_time_tiles(TBOXBIGINT, 1 day, 2001-09-01, true)", boxes,
     count1, bigint_tiles, 3);
   const char *time_tiles[] = {
     "TBOX T([2001-01-15, 2001-01-22))", "TBOX T([2001-01-22, 2001-01-29))"};
-  boxes = tbox_time_tiles(timebox, week, torig, true, &count1);
+  boxes = tbox_time_tiles(timebox, week, torig, true, utc, &count1);
   check_boxes("tbox_time_tiles(TBOX T, 1 week, 2001-01-01, true)", boxes,
     count1, time_tiles, 2);
 
   /* The time tiles of a box are those of the function of its value type */
-  TBox *boxes1 = tbox_time_tiles(intbox, hour, sep1, true, &count1);
-  TBox *boxes2 = tintbox_time_tiles(intbox, hour, sep1, true, &count2);
+  TBox *boxes1 = tbox_time_tiles(intbox, hour, sep1, true, utc, &count1);
+  TBox *boxes2 = tintbox_time_tiles(intbox, hour, sep1, true, utc, &count2);
   check_same_boxes("tbox_time_tiles is tintbox_time_tiles", boxes1, count1,
     boxes2, count2);
-  boxes1 = tbox_time_tiles(bigintbox, hour, sep1, false, &count1);
-  boxes2 = tbigintbox_time_tiles(bigintbox, hour, sep1, false, &count2);
+  boxes1 = tbox_time_tiles(bigintbox, hour, sep1, false, utc, &count1);
+  boxes2 = tbigintbox_time_tiles(bigintbox, hour, sep1, false, utc, &count2);
   check_same_boxes("tbox_time_tiles is tbigintbox_time_tiles", boxes1, count1,
     boxes2, count2);
-  boxes1 = tbox_time_tiles(floatbox, hour, sep1, true, &count1);
-  boxes2 = tfloatbox_time_tiles(floatbox, hour, sep1, true, &count2);
+  boxes1 = tbox_time_tiles(floatbox, hour, sep1, true, utc, &count1);
+  boxes2 = tfloatbox_time_tiles(floatbox, hour, sep1, true, utc, &count2);
   check_same_boxes("tbox_time_tiles is tfloatbox_time_tiles", boxes1, count1,
     boxes2, count2);
 
@@ -522,7 +522,7 @@ int main(void)
   check_refused("tstzspan_get_bin, width beyond the integers of 64 bits",
     tstzspan_get_bin(t, huge, torig, utc), MEOS_ERR_VALUE_OUT_OF_RANGE);
   check_refused("tbox_get_time_tile, width beyond the integers of 64 bits",
-    tbox_get_time_tile(t, huge, torig), MEOS_ERR_VALUE_OUT_OF_RANGE);
+    tbox_get_time_tile(t, huge, torig, utc), MEOS_ERR_VALUE_OUT_OF_RANGE);
   meos_free(huge);
   huge = interval_in("106751992 days", -1);
   check_refused("datespan_get_bin, width beyond the integers of 64 bits",
@@ -552,15 +552,15 @@ int main(void)
   check_refused("tbox_get_value_tile, size 0",
     tbox_get_value_tile(15.5, 0.0, 0.0), MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tbox_get_value_time_tile, negative size",
-    tbox_get_value_time_tile(15.5, t, -2.5, week, 0.0, torig),
+    tbox_get_value_time_tile(15.5, t, -2.5, week, 0.0, torig, utc),
     MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tbox_get_time_tile, no duration",
-    tbox_get_time_tile(t, NULL, torig), MEOS_ERR_INVALID_ARG);
+    tbox_get_time_tile(t, NULL, torig, utc), MEOS_ERR_INVALID_ARG);
   check_refused("tbox_time_tiles, no duration",
-    tbox_time_tiles(floatbox, NULL, sep1, true, &count1),
+    tbox_time_tiles(floatbox, NULL, sep1, true, utc, &count1),
     MEOS_ERR_INVALID_ARG);
   check_refused("tbox_time_tiles, duration 0",
-    tbox_time_tiles(intbox, zero, sep1, true, &count1),
+    tbox_time_tiles(intbox, zero, sep1, true, utc, &count1),
     MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tintbox_value_tiles, size 0",
     tintbox_value_tiles(intbox, 0, 0, true, &count1),
@@ -612,12 +612,13 @@ int main(void)
     tfloat_value_boxes(tfloat1, 0.0, 0.0, true, &count1),
     MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tint_time_boxes, no duration",
-    tint_time_boxes(tint1, NULL, torig, true, &count1), MEOS_ERR_INVALID_ARG);
+    tint_time_boxes(tint1, NULL, torig, true, utc,
+      &count1), MEOS_ERR_INVALID_ARG);
   check_refused("tbigint_time_boxes, no duration",
-    tbigint_time_boxes(tbigint1, NULL, torig, true, &count1),
+    tbigint_time_boxes(tbigint1, NULL, torig, true, utc, &count1),
     MEOS_ERR_INVALID_ARG);
   check_refused("tfloat_time_boxes, no duration",
-    tfloat_time_boxes(tfloat1, NULL, torig, true, &count1),
+    tfloat_time_boxes(tfloat1, NULL, torig, true, utc, &count1),
     MEOS_ERR_INVALID_ARG);
   check_refused("tstzspan_bins, no duration",
     tstzspan_bins(tstzspan1, NULL, torig, true, utc, &count1),
@@ -633,7 +634,8 @@ int main(void)
     MEOS_ERR_INVALID_ARG);
   TimestampTz *split_tbins = NULL;
   check_refused("temporal_time_split, no duration",
-    temporal_time_split(tfloat1, NULL, torig, true, &split_tbins, &count1),
+    temporal_time_split(tfloat1, NULL, torig, true, utc,
+      &split_tbins, &count1),
     MEOS_ERR_INVALID_ARG);
   /* A positive size still answers, a float one below one included */
   Span *vbins = tint_value_bins(tint1, 2, 0, true, &count1);
@@ -652,6 +654,7 @@ int main(void)
   meos_free(split_frags); meos_free(split_fbins);
   split_fbins = NULL;
   split_frags = tfloat_value_time_split(tfloatinst, 0.5, day, 0.0, torig, true,
+    utc,
     &split_fbins, &split_tbins, &count1);
   check("tfloat_value_time_split, size 0.5", split_frags && count1 > 0);
   for (int i = 0; split_frags && i < count1; i++)
@@ -661,54 +664,59 @@ int main(void)
   /* The functions tiling and boxing by value and time together take both
    * sizes, so a value size of 0 and a missing duration are refused */
   check_refused("tintbox_value_time_tiles, size 0",
-    tintbox_value_time_tiles(intbox, 0, day, 0, sep1, true, &count1),
+    tintbox_value_time_tiles(intbox, 0, day, 0, sep1, true, utc, &count1),
     MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tintbox_value_time_tiles, no duration",
-    tintbox_value_time_tiles(intbox, 2, NULL, 0, sep1, true, &count1),
+    tintbox_value_time_tiles(intbox, 2, NULL, 0, sep1, true, utc, &count1),
     MEOS_ERR_INVALID_ARG);
   check_refused("tbigintbox_value_time_tiles, size 0",
-    tbigintbox_value_time_tiles(bigintbox, 0, day, 0, sep1, true, &count1),
+    tbigintbox_value_time_tiles(bigintbox, 0, day, 0, sep1, true, utc,
+      &count1),
     MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tbigintbox_value_time_tiles, no duration",
-    tbigintbox_value_time_tiles(bigintbox, 2, NULL, 0, sep1, true, &count1),
+    tbigintbox_value_time_tiles(bigintbox, 2, NULL, 0, sep1, true, utc,
+      &count1),
     MEOS_ERR_INVALID_ARG);
   check_refused("tfloatbox_value_time_tiles, size 0",
-    tfloatbox_value_time_tiles(floatbox, 0.0, day, 0.0, sep1, true, &count1),
+    tfloatbox_value_time_tiles(floatbox, 0.0, day, 0.0, sep1, true, utc,
+      &count1),
     MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tfloatbox_value_time_tiles, no duration",
-    tfloatbox_value_time_tiles(floatbox, 2.0, NULL, 0.0, sep1, true,
+    tfloatbox_value_time_tiles(floatbox, 2.0, NULL, 0.0, sep1, true, utc,
       &count1), MEOS_ERR_INVALID_ARG);
   check_refused("tint_value_time_boxes, size 0",
-    tint_value_time_boxes(tint1, 0, day, 0, torig, true, &count1),
+    tint_value_time_boxes(tint1, 0, day, 0, torig, true, utc, &count1),
     MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tint_value_time_boxes, no duration",
-    tint_value_time_boxes(tint1, 2, NULL, 0, torig, true, &count1),
+    tint_value_time_boxes(tint1, 2, NULL, 0, torig, true, utc, &count1),
     MEOS_ERR_INVALID_ARG);
   check_refused("tbigint_value_time_boxes, size 0",
-    tbigint_value_time_boxes(tbigint1, 0, day, 0, torig, true, &count1),
+    tbigint_value_time_boxes(tbigint1, 0, day, 0, torig, true, utc, &count1),
     MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tbigint_value_time_boxes, no duration",
-    tbigint_value_time_boxes(tbigint1, 2, NULL, 0, torig, true, &count1),
+    tbigint_value_time_boxes(tbigint1, 2, NULL, 0, torig, true, utc, &count1),
     MEOS_ERR_INVALID_ARG);
   check_refused("tfloat_value_time_boxes, size 0",
-    tfloat_value_time_boxes(tfloat1, 0.0, day, 0.0, torig, true, &count1),
+    tfloat_value_time_boxes(tfloat1, 0.0, day, 0.0, torig, true, utc, &count1),
     MEOS_ERR_INVALID_ARG_VALUE);
   check_refused("tfloat_value_time_boxes, no duration",
-    tfloat_value_time_boxes(tfloat1, 2.0, NULL, 0.0, torig, true, &count1),
+    tfloat_value_time_boxes(tfloat1, 2.0, NULL, 0.0, torig, true, utc,
+      &count1),
     MEOS_ERR_INVALID_ARG);
   /* Both sizes still answer, and each function of one dimension answers the
    * grid of its dimension */
-  boxes = tintbox_value_time_tiles(intbox, 2, day, 0, sep1, true, &count1);
+  boxes = tintbox_value_time_tiles(intbox, 2, day, 0, sep1, true, utc,
+    &count1);
   check("tintbox_value_time_tiles, size 2 and 1 day", boxes && count1 > 0);
   meos_free(boxes);
-  vboxes = tfloat_value_time_boxes(tfloat1, 2.0, day, 0.0, torig, true,
+  vboxes = tfloat_value_time_boxes(tfloat1, 2.0, day, 0.0, torig, true, utc,
     &count1);
   check("tfloat_value_time_boxes, size 2 and 1 day", vboxes && count1 > 0);
   meos_free(vboxes);
   boxes = tintbox_value_tiles(intbox, 2, 0, true, &count1);
   check("tintbox_value_tiles, size 2", boxes && count1 > 0);
   meos_free(boxes);
-  boxes = tintbox_time_tiles(intbox, day, sep1, true, &count1);
+  boxes = tintbox_time_tiles(intbox, day, sep1, true, utc, &count1);
   check("tintbox_time_tiles, 1 day", boxes && count1 > 0);
   meos_free(boxes);
   meos_free(tint1); meos_free(tbigint1); meos_free(tfloat1); meos_free(tfloatinst);
@@ -737,7 +745,6 @@ int main(void)
   check_refused("tstzspan_get_bin, infinite timestamp",
     tstzspan_get_bin(timestamptz_in("infinity", -1), hour, torig,
       utc), MEOS_ERR_VALUE_OUT_OF_RANGE);
-  meos_free(utc);
 
   /* The value splits of a continuous sequence over several bins, linear and
    * step, and of a sequence set, whose fragments the caller owns */
@@ -757,23 +764,88 @@ int main(void)
    * the upper border, on the bound of a bin */
   Temporal *tfborder = tfloat_in("{[1@2001-01-01, 2@2001-01-02], "
     "[3@2001-01-08]}");
-  Temporal **tfrags = temporal_time_split(tfborder, week, torig, false, &tbins,
+  Temporal **tfrags = temporal_time_split(tfborder, week, torig, false, utc,
+    &tbins,
     &nsplit);
   check("temporal_time_split, instant at the border left out of the grid",
     tfrags && nsplit == 1 && tbins[0] == torig &&
     temporal_num_instants(tfrags[0]) == 2);
   free_frags(tfrags, nsplit, tbins);
-  tfrags = temporal_time_split(tfborder, week, torig, true, &tbins, &nsplit);
+  tfrags = temporal_time_split(tfborder, week, torig, true, utc,
+    &tbins, &nsplit);
   check("temporal_time_split, instant at the border in the grid",
     tfrags && nsplit == 2 && temporal_num_instants(tfrags[1]) == 1);
   free_frags(tfrags, nsplit, tbins);
-  tfrags = tfloat_value_time_split(tfborder, 5.0, week, 0.0, torig, false,
+  tfrags = tfloat_value_time_split(tfborder, 5.0, week, 0.0, torig, false, utc,
     &fbins, &tbins, &nsplit);
   check("tfloat_value_time_split, instant at the border left out of the grid",
     tfrags && nsplit == 1);
   meos_free(fbins);
   free_frags(tfrags, nsplit, tbins);
   meos_free(tfborder);
+
+  /* The splits, tiles and boxes by the months of a zone, whose origin is the
+   * default one */
+  text *zbrussels = cstring_to_text("Europe/Brussels");
+  Interval *zmonth = interval_in("1 month", -1);
+  TimestampTz zorig = timestamptz_in("-infinity", -1);
+  Temporal *tmonths = tfloat_in("{[1@2026-06-15 00:00+02, "
+    "4@2026-07-15 00:00+02], [6@2026-09-02 00:00+02, "
+    "8@2026-10-01 00:00+02]}");
+  const char *monthstarts[] = {"2026-06-01 00:00+02", "2026-07-01 00:00+02",
+    "2026-09-01 00:00+02", "2026-10-01 00:00+02"};
+  tfrags = temporal_time_split(tmonths, zmonth, zorig, true, zbrussels, &tbins,
+    &nsplit);
+  bool zok = tfrags && nsplit == 4;
+  int zinsts = 0;
+  for (int i = 0; zok && i < nsplit; i++)
+  {
+    zok = tbins[i] == timestamptz_in(monthstarts[i], -1);
+    zinsts += temporal_num_instants(tfrags[i]);
+  }
+  /* The bound of July is an instant of two fragments and the one of October
+   * ends the one of September */
+  check("temporal_time_split, months of a zone", zok && zinsts == 7);
+  free_frags(tfrags, nsplit, tbins);
+  tfrags = temporal_time_split(tmonths, zmonth, zorig, false, zbrussels,
+    &tbins, &nsplit);
+  check("temporal_time_split, months of a zone, no border",
+    tfrags && nsplit == 3);
+  free_frags(tfrags, nsplit, tbins);
+  tfrags = tfloat_value_time_split(tmonths, 5.0, zmonth, 0.0, zorig, true,
+    zbrussels, &fbins, &tbins, &nsplit);
+  check("tfloat_value_time_split, months of a zone", tfrags && nsplit == 4 &&
+    tbins[1] == timestamptz_in(monthstarts[1], -1) && fbins[3] == 5.0);
+  meos_free(fbins);
+  free_frags(tfrags, nsplit, tbins);
+  Span *zbins = temporal_time_bins(tmonths, zmonth, zorig, true, zbrussels,
+    &nsplit);
+  check("temporal_time_bins, months of a zone", zbins && nsplit == 4 &&
+    tstzspan_lower(&zbins[2]) == timestamptz_in(monthstarts[2], -1));
+  meos_free(zbins);
+  TBox *zboxes = tfloat_time_boxes(tmonths, zmonth, zorig, true, zbrussels,
+    &nsplit);
+  check("tfloat_time_boxes, months of a zone", zboxes && nsplit == 4);
+  meos_free(zboxes);
+  /* The tiles of the box hold the month between the two sequences */
+  TBox *zbox = tnumber_to_tbox(tmonths);
+  zboxes = tfloatbox_value_time_tiles(zbox, 5.0, zmonth, 0.0, zorig, true,
+    zbrussels, &nsplit);
+  zok = zboxes && nsplit == 10;
+  TBox *ztile = tbox_in("TBOXFLOAT XT([5, 10),[2026-08-01 00:00+02, "
+    "2026-09-01 00:00+02))");
+  check("tfloatbox_value_time_tiles, months of a zone", zok &&
+    tbox_eq(&zboxes[5], ztile));
+  meos_free(zboxes); meos_free(zbox); meos_free(ztile);
+  ztile = tbox_in("TBOX T([2026-07-01 00:00+02, 2026-08-01 00:00+02))");
+  zbox = tbox_get_time_tile(timestamptz_in("2026-06-30 22:30+00", -1), zmonth,
+    zorig, zbrussels);
+  check("tbox_get_time_tile, months of a zone", zbox && tbox_eq(zbox, ztile));
+  meos_free(zbox); meos_free(ztile);
+  check_refused("temporal_time_split, no zone",
+    temporal_time_split(tmonths, zmonth, zorig, true, NULL, &tbins, &nsplit),
+    MEOS_ERR_INVALID_ARG);
+  meos_free(tmonths); meos_free(zmonth); meos_free(zbrussels);
   Temporal **frags = tfloat_value_split(tfseq, 2.0, 0.0, true, &fbins, &nsplit);
   check("tfloat_value_split, linear sequence over 3 bins",
     frags && nsplit == 3);
@@ -801,7 +873,8 @@ int main(void)
   frags = tbigint_value_split(tbseq, 2, 0, true, NULL, &nsplit);
   check("tbigint_value_split, no bins", frags && nsplit == 3);
   free_frags(frags, nsplit, NULL);
-  frags = tfloat_value_time_split(tfseq, 2.0, day, 0.0, sep1, true, &fbins,
+  frags = tfloat_value_time_split(tfseq, 2.0, day, 0.0, sep1, true, utc,
+    &fbins,
     &tbins, &nsplit);
   check("tfloat_value_time_split, linear sequence", frags && nsplit > 0);
   meos_free(tbins);
@@ -814,7 +887,7 @@ int main(void)
     "87.5175971132703125@2001-01-12 01:57:00+01)");
   Interval *fivemin = interval_in("5 minutes", -1);
   frags = tfloat_value_time_split(tfcut, 5.0, fivemin, 0.0,
-    timestamptz_in("2001-01-01", -1), false, &fbins, &tbins, &nsplit);
+    timestamptz_in("2001-01-01", -1), false, utc, &fbins, &tbins, &nsplit);
   Temporal *merged = frags ? temporal_merge_array(frags, nsplit) : NULL;
   check("tfloat_value_time_split, fragments merging back into the sequence",
     merged && temporal_eq(merged, tfcut));
@@ -826,6 +899,7 @@ int main(void)
   meos_free(week); meos_free(hour); meos_free(zero);
   meos_free(day);
   meos_free(intbox); meos_free(bigintbox); meos_free(floatbox); meos_free(timebox);
+  meos_free(utc);
   meos_finalize();
 
   printf("%d check(s) failed\n", failures);

@@ -1551,13 +1551,13 @@ extern SkipList *skiplist_copy(const SkipList *list);
 
 extern Span *span_bins(const Span *s, Datum vsize, Datum vorigin, bool border_inc, int *count);
 extern Span *spanset_bins(const SpanSet *ss, Datum vsize, Datum vorigin, bool border_inc, int *count);
-extern Span *temporal_time_bins_intl(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, int *count);
+extern Span *temporal_time_bins_intl(const Temporal *temp, const Interval *duration, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 extern Span *tnumber_value_bins(const Temporal *temp, Datum vsize, Datum vorigin, bool border_inc, int *count);
-extern TBox *tnumber_value_time_boxes(const Temporal *temp, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, int *count);
+extern TBox *tnumber_value_time_boxes(const Temporal *temp, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, const text *zone, int *count);
 extern Temporal **tnumber_value_split(const Temporal *temp, Datum vsize, Datum vorigin, bool border_inc, Datum **bins, int *count);
-extern TBox *tbox_value_time_tile(Datum value, TimestampTz t, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, MeosType basetype, MeosType spantype);
-extern TBox *tbox_value_time_tiles(const TBox *bbox, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, int *count);
-extern Temporal **tnumber_value_time_split(const Temporal *temp, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, Datum **value_bins, TimestampTz **time_bins, int *count);
+extern TBox *tbox_value_time_tile(Datum value, TimestampTz t, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, MeosType basetype, MeosType spantype, const text *zone);
+extern TBox *tbox_value_time_tiles(const TBox *bbox, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, const text *zone, int *count);
+extern Temporal **tnumber_value_time_split(const Temporal *temp, Datum vsize, const Interval *duration, Datum vorigin, TimestampTz torigin, bool border_inc, const text *zone, Datum **value_bins, TimestampTz **time_bins, int *count);
 
 /*****************************************************************************/
 
