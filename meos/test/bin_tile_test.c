@@ -845,6 +845,30 @@ int main(void)
   check_refused("temporal_time_split, no zone",
     temporal_time_split(tmonths, zmonth, zorig, true, NULL, &tbins, &nsplit),
     MEOS_ERR_INVALID_ARG);
+  text *zunknown = cstring_to_text("Nowhere/Land");
+  zbins = temporal_time_bins(tmonths, zmonth, zorig, true, zunknown, &nsplit);
+  check("temporal_time_bins, unknown zone", zbins == NULL && nsplit == 0 &&
+    meos_errno() != 0);
+  meos_free(zunknown);
+  /* The start of the last bin of the timestamps is an answer although its end
+   * is past the last timestamp */
+  TimestampTz zlast = timestamptz_in("294276-12-15", -1);
+  TimestampTz zlower = timestamptz_in("294276-12-01", -1);
+  text *zutc = cstring_to_text("UTC");
+  Set *zset = timestamptz_to_set(zlast);
+  Set *zsetprec = tstzset_tprecision(zset, zmonth, zorig, zutc);
+  check("tstzset_tprecision, last bin", zsetprec &&
+    tstzset_start_value(zsetprec) == zlower);
+  Temporal *zinst = tfloat_in("1@294276-12-01");
+  Temporal *zinstprec = temporal_tprecision(zinst, zmonth, zorig, zutc);
+  check("temporal_tprecision, last bin", zinstprec &&
+    temporal_start_timestamptz(zinstprec) == zlower);
+  meos_free(zinstprec);
+  zinstprec = temporal_tsample(zinst, zmonth, zorig, DISCRETE, zutc);
+  check("temporal_tsample, last bin", zinstprec &&
+    temporal_start_timestamptz(zinstprec) == zlower);
+  meos_free(zset); meos_free(zsetprec); meos_free(zinst); meos_free(zinstprec);
+  meos_free(zutc);
   meos_free(tmonths); meos_free(zmonth); meos_free(zbrussels);
   Temporal **frags = tfloat_value_split(tfseq, 2.0, 0.0, true, &fbins, &nsplit);
   check("tfloat_value_split, linear sequence over 3 bins",

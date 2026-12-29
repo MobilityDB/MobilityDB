@@ -80,6 +80,7 @@ int main(void)
 
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
 
   /* Get start time */
@@ -230,11 +231,11 @@ int main(void)
 
     /* Tprecision simplification */
     TimestampTz origin = timestamp_in("2000-01-01", -1);
-    temp = temporal_tprecision(trips[i].trip, secs1, origin);
+    temp = temporal_tprecision(trips[i].trip, secs1, origin, utc);
     tprec_1s += temporal_mem_size(temp);
     no_tprec_1s += temporal_num_instants(temp);
     meos_free(temp);
-    temp = temporal_tprecision(trips[i].trip, secs10, origin);
+    temp = temporal_tprecision(trips[i].trip, secs10, origin, utc);
     tprec_10s += temporal_mem_size(temp);
     no_tprec_10s += temporal_num_instants(temp);
     meos_free(temp); meos_free(secs1); meos_free(secs10);
@@ -277,6 +278,7 @@ cleanup:
   }
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   return exit_value;
