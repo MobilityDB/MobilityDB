@@ -1352,6 +1352,14 @@ typedef struct
                              the two roots along the segment */
 } ArcsegMeet;
 
+/* The meetings of a segment and an arc #arcsegm_meet_exact returns, held for a
+ * second reader of the same pair */
+typedef struct
+{
+  int n;                /**< Their number, as #arcsegm_meet_exact returns it */
+  ArcsegMeet m[2];
+} ArcsegMeets;
+
 extern int arcsegm_meet_exact(double ax, double ay, double bx, double by,
   const Edge *arc, ArcsegMeet out[2]);
 extern bool arcsegm_meet_point(double ax, double ay, double bx, double by,
@@ -1590,6 +1598,30 @@ extern int point_in_polygon_vertex(double x, double y, Edge **edges,
 extern int point_in_polygon_index_into(double x, double y, Edge **edges,
   int nedges, const EdgeIndex *index, double xmax, double reach,
   MeosArray *results, bool vertex, const int *face, uint8 *par);
+/**
+ * @brief Set back to zero the parity of the faces of the region edges a cast
+ * of #point_in_polygon_impl has read
+ * @param[in] edges Edges
+ * @param[in] ids Ids of the edges an index answered, or @p NULL where the
+ * edges are read in order @nullable
+ * @param[in] nread Number of edges read
+ * @param[in] face Face of each edge
+ * @param[in,out] par Parity of each face
+ */
+static inline void
+edges_parity_clear(Edge **edges, const MeosArray *ids, int nread,
+  const int *face, uint8 *par)
+{
+  for (int i = 0; i < nread; i++)
+  {
+    const int id = ids ? INDEX_RESULT_ID_N(ids, i) : i;
+    const EdgeType et = edges[id]->etype;
+    if (et == EDGE_POLYARC || et == EDGE_POLYSEG)
+      par[face[id]] = 0;
+  }
+  return;
+}
+
 /**
  * @brief Return true if a polygon ring turns the same way at every vertex,
  * which is what makes it convex

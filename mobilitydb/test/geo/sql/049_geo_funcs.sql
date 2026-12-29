@@ -664,6 +664,37 @@ FROM (VALUES
   (geometry 'Polygon((-6.315414580073416 8.562942557078966,-8 7.9,-5.458270406153698 2.1910945116872593,-6.315414580073416 8.562942557078966))',
     geometry 'Polygon((-7.999999999999998 7.899999999999998,-7.999999999999999 7.899999999999999,-6.8979139108998675 5.424636240656953,-7.999999999999998 7.899999999999998))')
 ) AS t(a, b);
+-- A line that starts a rounding step outside an area and ends on it, one that
+-- meets the area at its end alone, one along a side and past it, and one through
+-- two vertices, both ways round
+SELECT n, relate(a, b), relate(b, a) FROM (VALUES
+  (1, geometry 'Linestring(1249999.9999999998 -2499999.999999999,3000000 -1000000)',
+    geometry 'Polygon((-4000000 -7000000,4000000 -5000000,3000000 -1000000,-4000000 -7000000))'),
+  (2, geometry 'Linestring(100000000000000 100000000000006,100000000000000 100000000000005)',
+    geometry 'Polygon((100000000000002 100000000000003,100000000000000 100000000000006,100000000000005 100000000000003,100000000000002 100000000000003))'),
+  (3, geometry 'Linestring(1 0,5 0)', geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))'),
+  (4, geometry 'Linestring(-1 -1,5 5)', geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))'),
+  (5, geometry 'Linestring(0 2,4 2)', geometry 'Polygon((0 0,4 0,4 4,2 2,0 4,0 0))')
+) AS t(n, a, b);
+-- A line and an area with arcs, both ways round: a line that crosses an arc a
+-- rounding step from its end, one with an end on an arc, a chord of an area
+-- bounded by arcs alone, a line that touches an arc from inside, a tangent that
+-- starts at the end of an arc, a chord of a half disc, a diameter of one of two
+-- discs from the point where they touch, and a diagonal to a vertex the ring
+-- repeats
+SELECT n, relate(a, b), relate(b, a) FROM (VALUES
+  (1, geometry 'Linestring(-0.1 -0.30000000000000004,0.1 -0.2,0.30000000000000004 -0.1,-0.1 -0.30000000000000004)',
+    geometry 'CurvePolygon(CompoundCurve(CircularString(-0.1 -0.30000000000000004,0.10000000000000003 -0.45,0.1 -0.2),(0.1 -0.2,0.30000000000000004 -0.1),CircularString(0.30000000000000004 -0.1,-0.10000000000000002 0.2,-0.1 -0.30000000000000004)))'),
+  (2, geometry 'MultiLinestring((500000.1 -500000.5,500000.7 -500000.5,500000.7 -500000.3),(500000.7 -500000.5,500000.2982077367 -500000.5))',
+    geometry 'CurvePolygon(CompoundCurve(CircularString(500000.1 -500000.5,500000.4 -500001.10000000003,500000.7 -500000.5),CircularString(500000.7 -500000.5,500000.6 -500000.4,500000.7 -500000.3),CircularString(500000.7 -500000.3,500000.35000000003 -500000.25,500000.1 -500000.5)))'),
+  (3, geometry 'Linestring(3 0,4 2)', geometry 'CurvePolygon(CompoundCurve(CircularString(3 0,4.5 0.5,4 2),CircularString(4 2,2.5 1.5,3 0)))'),
+  (4, geometry 'Linestring(1 1,3 1)', geometry 'CurvePolygon(CompoundCurve(CircularString(0 0,2 2,4 0),CircularString(4 0,2 1,0 0)))'),
+  (5, geometry 'Linestring(5 0,5 -4)', geometry 'CurvePolygon(CompoundCurve(CircularString(5 0,0 5,-5 0),(-5 0,5 0)))'),
+  (6, geometry 'Linestring(3 4,-3 4)', geometry 'CurvePolygon(CompoundCurve(CircularString(5 0,0 5,-5 0),(-5 0,5 0)))'),
+  (7, geometry 'Linestring(1999999999999996 -2000000000000003,1999999999999988 -2000000000000009)',
+    geometry 'MultiSurface(CurvePolygon(CircularString(1999999999999997 -1999999999999996,2000000000000003 -2000000000000004,1999999999999997 -1999999999999996)),CurvePolygon(CircularString(1999999999999988 -2000000000000009,1999999999999996 -2000000000000003,1999999999999988 -2000000000000009)))'),
+  (8, geometry 'Linestring(4 4,0 0)', geometry 'Polygon((0 0,0 0,4 0,4 4,0 4,0 0))')
+) AS t(n, a, b);
 -- An input vertex of the circle of an arc a few units past its end, on a
 -- radius up to 7e13, against the arc and the curve polygon it closes with
 -- its chord, both ways round: the pairs whose matrix differs from the exact one
