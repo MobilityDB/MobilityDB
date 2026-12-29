@@ -1,4 +1,12 @@
-<html><head><meta charset="UTF-8"><title>Comparaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch05.html" title="Capítulo 5. Tipos temporales (Parte 2)"><link rel="prev" href="ch05s03.html" title="Operadores de cuadro delimitador"><link rel="next" href="ch05s05.html" title="Funciones de utilidad"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Comparaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch05s03.html">Anterior</a> </td><th width="60%" align="center">Capítulo 5. Tipos temporales (Parte 2)</th><td width="20%" align="right"> <a accesskey="n" href="ch05s05.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_comparisons"></a>Comparaciones</h2></div></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id790"></a>Comparaciones tradicionales</h3></div></div></div><p>Los operadores de comparación tradicionales (<code class="varname">=</code>, <code class="varname">&lt;</code>, etc.) requieren que los operandos izquierdo y derecho sean del mismo tipo base. Excepto la igualdad y la no igualdad, los otros operadores de comparación no son útiles en el mundo real pero permiten que los índices de árbol B se construyan sobre tipos temporales. Estos operadores comparan los períodos delimitadores (ver la <a class="xref" href="ch02s10.html" title="Comparaciones">“Comparaciones”</a>), después los cuadros delimitadores (ver la <a class="xref" href="ch03s10.html" title="Comparaciones">“Comparaciones”</a>) y si son iguales, entonces la comparación depende del subtipo. Para los valores de instante, primero comparan las marcas de tiempo y, si son iguales, comparan los valores. Para los valores de secuencia, comparan los primeros N instantes, donde N es el mínimo del número de instantes que componen ambos valores. Finalmente, para los valores de conjuntos de secuencias, comparan los primeros N valores de secuencia, donde N es el mínimo del número de secuencias que componen ambos valores. Para un valor temporal de geografía no se comparan los cuadros delimitadores: un punto de la esfera escrito con las longitudes 180 y -180, o en un polo con dos longitudes, es un único valor, que se compara como igual, se ordena y se dispersa igual, mientras que sus cuadros delimitadores difieren.</p><p>Los operadores de igualdad y no igualdad consideran la representación equivalente para diferentes subtipos como se muestra a continuación.
+<html><head><meta charset="UTF-8"><title>Comparaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch05.html" title="Capítulo 5. Tipos temporales (Parte 2)"><link rel="prev" href="ch05s03.html" title="Operadores de cuadro delimitador"><link rel="next" href="ch05s05.html" title="Funciones de utilidad"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Comparaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch05s03.html">Anterior</a> </td><th width="60%" align="center">Capítulo 5. Tipos temporales (Parte 2)</th><td width="20%" align="right"> <a accesskey="n" href="ch05s05.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_comparisons"></a>Comparaciones</h2></div></div></div>
+		
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id790"></a>Comparaciones tradicionales</h3></div></div></div>
+			
+
+			<p>Los operadores de comparación tradicionales (<code class="varname">=</code>, <code class="varname">&lt;</code>, etc.) requieren que los operandos izquierdo y derecho sean del mismo tipo base. Excepto la igualdad y la no igualdad, los otros operadores de comparación no son útiles en el mundo real pero permiten que los índices de árbol B se construyan sobre tipos temporales. Estos operadores comparan los períodos delimitadores (ver la <a class="xref" href="ch02s10.html" title="Comparaciones">“Comparaciones”</a>), después los cuadros delimitadores (ver la <a class="xref" href="ch03s10.html" title="Comparaciones">“Comparaciones”</a>) y si son iguales, entonces la comparación depende del subtipo. Para los valores de instante, primero comparan las marcas de tiempo y, si son iguales, comparan los valores. Para los valores de secuencia, comparan los primeros N instantes, donde N es el mínimo del número de instantes que componen ambos valores. Finalmente, para los valores de conjuntos de secuencias, comparan los primeros N valores de secuencia, donde N es el mínimo del número de secuencias que componen ambos valores. Para un valor temporal de geografía no se comparan los cuadros delimitadores: un punto de la esfera escrito con las longitudes 180 y -180, o en un polo con dos longitudes, es un único valor, que se compara como igual, se ordena y se dispersa igual, mientras que sus cuadros delimitadores difieren.</p>
+
+			<p>Los operadores de igualdad y no igualdad consideran la representación equivalente para diferentes subtipos como se muestra a continuación.
 				</p><pre class="programlisting">
 SELECT tint '1@2001-01-01' = tint '{1@2001-01-01}';
 -- true
@@ -13,10 +21,22 @@ SELECT tgeography '[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-02]' =
   tgeography '{[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-02]}';
 -- true
 </pre><p>
-			</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_eq"></a><a class="indexterm" name="id4412"></a><a class="indexterm" name="id4415"></a><a class="indexterm" name="id4418"></a><a class="indexterm" name="id4421"></a><a class="indexterm" name="id4424"></a><a class="indexterm" name="id4427"></a><a class="indexterm" name="id4430"></a><p>Comparaciones tradicionales</p><pre class="programlisting">
+			</p>
+
+			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_eq"></a>
+					<a class="indexterm" name="id4413"></a>
+					<a class="indexterm" name="id4416"></a>
+					<a class="indexterm" name="id4419"></a>
+				<a class="indexterm" name="id4422"></a>
+					<a class="indexterm" name="id4425"></a>
+				<a class="indexterm" name="id4428"></a>
+				<a class="indexterm" name="id4431"></a>
+					<p>Comparaciones tradicionales</p>
+					<pre class="programlisting">
 ttype {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} ttype → boolean
 cmp(ttype,ttype) → integer
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tint '[1@2001-01-01, 1@2001-01-04)' = tint '[2@2001-01-03, 2@2001-01-05)';
 -- false
 SELECT tint '[1@2001-01-01, 1@2001-01-04)' &lt;&gt; tint '[2@2001-01-03, 2@2001-01-05)';
@@ -31,10 +51,17 @@ SELECT tbigint '[1@2001-01-01, 1@2001-01-04)' &gt;= tbigint '[2@2001-01-03, 2@20
 -- false
 SELECT cmp(tfloat '[1@2001-01-01, 1@2001-01-04)', '[2@2001-01-03, 2@2001-01-05)');
 -- -1
-</pre></li><li class="listitem"><a name="ttype_hash"></a><a class="indexterm" name="id4437"></a><a class="indexterm" name="id4440"></a><p>Valores hash</p><pre class="programlisting">
+</pre>
+				</li><li class="listitem"><a name="ttype_hash"></a>
+					<a class="indexterm" name="id4438"></a>
+					<a class="indexterm" name="id4441"></a>
+					<p>Valores hash</p>
+					<pre class="programlisting">
 hash(ttype) → integer
 hashExtended(ttype,seed bigint) → bigint
-</pre><p>La función <code class="varname">hash</code> devuelve un valor hash de 32 bits y la función <code class="varname">hashExtended</code> un valor hash de 64 bits calculado con la semilla dada. Los valores iguales tienen valores hash iguales, que es en lo que se basan los índices hash, las uniones hash y la agregación hash; esto se cumple entre subtipos, de modo que un instante tiene el valor hash de una secuencia o de un conjunto de secuencias que contiene solo ese instante.</p><pre class="programlisting">
+</pre>
+					<p>La función <code class="varname">hash</code> devuelve un valor hash de 32 bits y la función <code class="varname">hashExtended</code> un valor hash de 64 bits calculado con la semilla dada. Los valores iguales tienen valores hash iguales, que es en lo que se basan los índices hash, las uniones hash y la agregación hash; esto se cumple entre subtipos, de modo que un instante tiene el valor hash de una secuencia o de un conjunto de secuencias que contiene solo ese instante.</p>
+					<pre class="programlisting">
 SELECT hash(tint '1@2001-01-01') = hash(tint '{1@2001-01-01}');
 -- true
 SELECT hash(tfloat '1.5@2001-01-01') = hash(tfloat '{[1.5@2001-01-01]}');
@@ -45,10 +72,34 @@ SELECT hash(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02}') =
 SELECT hashExtended(tint '[1@2001-01-01, 2@2001-01-02]', 0) &lt;&gt;
   hashExtended(tint '[1@2001-01-01, 2@2001-01-02]', 1);
 -- true
-</pre></li></ul></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="ever_always_comparison"></a>Comparaciones alguna vez y siempre</h3></div></div></div><p>Una posible generalización de los operadores de comparación tradicionales (<code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>, etc.) a tipos temporales consiste en determinar si la comparación es alguna vez o siempre verdadera. En este caso, el resultado es un valor booleano. MobilityDB proporciona operadores para probar si la comparación de un valor temporal y un valor del tipo base or dos valores temporales es alguna vez o siempre verdadera. Estos operadores se indican anteponiendo los operadores de comparación tradicionales con, respectivamente, <code class="varname">?</code> (alguna vez) y <code class="varname">%</code> (siempre). Algunos ejemplos son <code class="varname">?=</code>, <code class="varname">%&lt;&gt;</code> o <code class="varname">?&lt;=</code>. La igualdad y la no igualdad alguna vez o siempre están disponibles para todos los tipos temporales, mientras que las desigualdades alguna vez o siempre sólo están disponibles para los tipos temporales cuyo tipo base tiene un orden total definido, es decir, <code class="varname">tint</code>, <code class="varname">tfloat</code> o <code class="varname">ttext</code>. Las comparaciones alguna vez y siempre son operadores inversos: por ejemplo, <code class="varname">?=</code> es el inverso de <code class="varname">%&lt;&gt;</code> y <code class="varname">?&gt;</code> es el inverso de <code class="varname">%&lt;=</code>.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_ever_always"></a><a class="indexterm" name="id4470"></a><a class="indexterm" name="id4473"></a><a class="indexterm" name="id4476"></a><a class="indexterm" name="id4479"></a><a class="indexterm" name="id4482"></a><a class="indexterm" name="id4485"></a><a class="indexterm" name="id4488"></a><a class="indexterm" name="id4491"></a><a class="indexterm" name="id4494"></a><a class="indexterm" name="id4497"></a><a class="indexterm" name="id4500"></a><a class="indexterm" name="id4503"></a><p>Comparaciones alguna vez y siempre</p><pre class="programlisting">
+</pre>
+				</li></ul></div>
+		</div>
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="ever_always_comparison"></a>Comparaciones alguna vez y siempre</h3></div></div></div>
+			
+			<p>Una posible generalización de los operadores de comparación tradicionales (<code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>, etc.) a tipos temporales consiste en determinar si la comparación es alguna vez o siempre verdadera. En este caso, el resultado es un valor booleano. MobilityDB proporciona operadores para probar si la comparación de un valor temporal y un valor del tipo base or dos valores temporales es alguna vez o siempre verdadera. Estos operadores se indican anteponiendo los operadores de comparación tradicionales con, respectivamente, <code class="varname">?</code> (alguna vez) y <code class="varname">%</code> (siempre). Algunos ejemplos son <code class="varname">?=</code>, <code class="varname">%&lt;&gt;</code> o <code class="varname">?&lt;=</code>. La igualdad y la no igualdad alguna vez o siempre están disponibles para todos los tipos temporales, mientras que las desigualdades alguna vez o siempre sólo están disponibles para los tipos temporales cuyo tipo base tiene un orden total definido, es decir, <code class="varname">tint</code>, <code class="varname">tfloat</code> o <code class="varname">ttext</code>. Las comparaciones alguna vez y siempre son operadores inversos: por ejemplo, <code class="varname">?=</code> es el inverso de <code class="varname">%&lt;&gt;</code> y <code class="varname">?&gt;</code> es el inverso de <code class="varname">%&lt;=</code>.</p>
+
+			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_ever_always"></a>
+					<a class="indexterm" name="id4471"></a>
+					<a class="indexterm" name="id4474"></a>
+					<a class="indexterm" name="id4477"></a>
+					<a class="indexterm" name="id4480"></a>
+					<a class="indexterm" name="id4483"></a>
+					<a class="indexterm" name="id4486"></a>
+					<a class="indexterm" name="id4489"></a>
+					<a class="indexterm" name="id4492"></a>
+					<a class="indexterm" name="id4495"></a>
+					<a class="indexterm" name="id4498"></a>
+					<a class="indexterm" name="id4501"></a>
+					<a class="indexterm" name="id4504"></a>
+					<p>Comparaciones alguna vez y siempre</p>
+					<pre class="programlisting">
 {base,ttype} {?=, ?&lt;&gt;, ?&lt;, ?&gt;, ?&lt;=, ?&gt;=} {base,ttype} → boolean
 {base,ttype} {%=, %&lt;&gt;, %&lt;, %&gt;, %&lt;=, %&gt;=} {base,ttype} → boolean
-</pre><p>Los operadores no tienen en cuenta si los límites son inclusivos o no.</p><pre class="programlisting">
+</pre>
+					<p>Los operadores no tienen en cuenta si los límites son inclusivos o no.</p>
+					<pre class="programlisting">
 SELECT tint '[1@2001-01-01, 3@2001-01-04]' ?= 2;
 -- false
 SELECT tgeometry '[Point(0 0)@2001-01-01,
@@ -59,7 +110,8 @@ SELECT tfloat '[1@2001-01-01, 1@2001-01-04)' %= 1;
 SELECT tgeometry '[Linestring(0 0,1 1)@2001-01-01,
   Linestring(1 1,0 0)@2001-01-04)' %= geometry 'Linestring(0 0,1 1)';
 -- true
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tfloat '[1@2001-01-01, 3@2001-01-04)' ?&lt;&gt; 2;
 -- true
 SELECT tgeompoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-04)' ?&lt;&gt;
@@ -70,36 +122,47 @@ SELECT tfloat '[1@2001-01-01, 3@2001-01-04)' %&lt;&gt; 2;
 SELECT tgeogpoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-04)' %&lt;&gt;
   geography 'Point(2 2)';
 -- true
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tint '[1@2001-01-01, 4@2001-01-04]' ?&lt; 2;
 -- true
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' %&lt; 2;
 -- false
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tint '[1@2001-01-03, 1@2001-01-05]' ?&gt; 0;
 -- true
 SELECT tfloat '[1@2001-01-03, 1@2001-01-05)' %&gt; 1;
 -- false
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tint '[1@2001-01-01, 1@2001-01-05]' ?&lt;= 2;
 -- true
 SELECT tfloat '[1@2001-01-01, 1@2001-01-05)' %&lt;= 4;
 -- true
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT ttext '{[AAA@2001-01-01, AAA@2001-01-03),
   [BBB@2001-01-04, BBB@2001-01-05)}' ?&gt; 'AAA'::text;
 -- true
 SELECT ttext '{[AAA@2001-01-01, AAA@2001-01-03),
   [BBB@2001-01-04, BBB@2001-01-05)}' %&gt; 'AAA'::text;
 -- false
-</pre></li><li class="listitem"><a name="ttype_ever_always_overlaps"></a><a class="indexterm" name="id4516"></a><a class="indexterm" name="id4519"></a><p>Superposición alguna vez y siempre</p><pre class="programlisting">
+</pre>
+				</li><li class="listitem"><a name="ttype_ever_always_overlaps"></a>
+					<a class="indexterm" name="id4517"></a>
+					<a class="indexterm" name="id4520"></a>
+					<p>Superposición alguna vez y siempre</p>
+					<pre class="programlisting">
 {tstzspan,tstzspanset,tbool,ttext,tjsonb} ?&amp;&amp; {tstzspan,tstzspanset,tbool,ttext,tjsonb} → boolean
 {tstzspan,tstzspanset,tbool,ttext,tjsonb} %&amp;&amp; {tstzspan,tstzspanset,tbool,ttext,tjsonb} → boolean
 {tbox,tnumber} ?&amp;&amp; {tbox,tnumber} → boolean
 {tbox,tnumber} %&amp;&amp; {tbox,tnumber} → boolean
 {stbox,tgeo} ?&amp;&amp; {stbox,tgeo} → boolean
 {stbox,tgeo} %&amp;&amp; {stbox,tgeo} → boolean
-</pre><p>El operador de cuadros delimitadores <code class="varname">&amp;&amp;</code> (<a class="xref" href="ch05s03.html" title="Operadores de cuadro delimitador">“Operadores de cuadro delimitador”</a>) determina si el cuadro delimitador de un valor temporal se superpone a un cuadro, mientras que <code class="varname">?&amp;&amp;</code> determina si el valor mismo está en el cuadro en algún instante, y <code class="varname">%&amp;&amp;</code> si está en el cuadro en todo instante en que está definido. El cuadro de un booleano, texto o JSONB temporal es un <code class="varname">tstzspan</code>, el de un número temporal un <code class="varname">tbox</code> y el de un geo temporal un <code class="varname">stbox</code>; los bordes de un cuadro espaciotemporal le pertenecen, y un rango, como el rango de valores de un cuadro temporal, contiene sus límites tal como los declara. Un valor cuyo cuadro delimitador se superpone a un cuadro no necesariamente está en él en algún instante. En los ejemplos siguientes, un punto temporal se desplaza de (0,0) a (10,10) entre las 0:00 y las 10:00, de modo que su cuadro delimitador se superpone a un cuadro en la esquina (8,0)–(10,2), en el que el punto nunca entra, y a un cuadro sobre su trayectoria entre las 8:00 y las 10:00, por el que el punto pasa a las 5:00. Del mismo modo, un texto temporal definido el 1 y el 2 de enero y el 4 y el 5 de enero tiene un período delimitador que se superpone a la mañana del 3 de enero, en la que el texto no está definido, y un real temporal que va de 1 a 5 en cuatro días está en el cuadro de los valores 2.5 a 3.5 y nunca en el cuadro de los valores 4.5 a 5 durante sus dos primeros días. Para dos valores temporales, los operadores determinan si los cuadros delimitadores de sus valores se superponen en algún instante, o en todo instante, que ambos valores comparten; para dos puntos o números temporales, si están en la misma posición o tienen el mismo valor, y para dos booleanos, textos o JSONB temporales, si comparten un instante. Dos valores que no comparten ningún instante dan NULL, como su igualdad alguna vez. Un <code class="varname">tstzspanset</code> se lee como los instantes que contiene, no a través del intervalo que lo delimita: un valor definido solo en un hueco del conjunto de intervalos se superpone a su intervalo delimitador y nunca está en el conjunto de intervalos.</p><pre class="programlisting">
+</pre>
+					<p>El operador de cuadros delimitadores <code class="varname">&amp;&amp;</code> (<a class="xref" href="ch05s03.html" title="Operadores de cuadro delimitador">“Operadores de cuadro delimitador”</a>) determina si el cuadro delimitador de un valor temporal se superpone a un cuadro, mientras que <code class="varname">?&amp;&amp;</code> determina si el valor mismo está en el cuadro en algún instante, y <code class="varname">%&amp;&amp;</code> si está en el cuadro en todo instante en que está definido. El cuadro de un booleano, texto o JSONB temporal es un <code class="varname">tstzspan</code>, el de un número temporal un <code class="varname">tbox</code> y el de un geo temporal un <code class="varname">stbox</code>; los bordes de un cuadro espaciotemporal le pertenecen, y un rango, como el rango de valores de un cuadro temporal, contiene sus límites tal como los declara. Un valor cuyo cuadro delimitador se superpone a un cuadro no necesariamente está en él en algún instante. En los ejemplos siguientes, un punto temporal se desplaza de (0,0) a (10,10) entre las 0:00 y las 10:00, de modo que su cuadro delimitador se superpone a un cuadro en la esquina (8,0)–(10,2), en el que el punto nunca entra, y a un cuadro sobre su trayectoria entre las 8:00 y las 10:00, por el que el punto pasa a las 5:00. Del mismo modo, un texto temporal definido el 1 y el 2 de enero y el 4 y el 5 de enero tiene un período delimitador que se superpone a la mañana del 3 de enero, en la que el texto no está definido, y un real temporal que va de 1 a 5 en cuatro días está en el cuadro de los valores 2.5 a 3.5 y nunca en el cuadro de los valores 4.5 a 5 durante sus dos primeros días. Para dos valores temporales, los operadores determinan si los cuadros delimitadores de sus valores se superponen en algún instante, o en todo instante, que ambos valores comparten; para dos puntos o números temporales, si están en la misma posición o tienen el mismo valor, y para dos booleanos, textos o JSONB temporales, si comparten un instante. Dos valores que no comparten ningún instante dan NULL, como su igualdad alguna vez. Un <code class="varname">tstzspanset</code> se lee como los instantes que contiene, no a través del intervalo que lo delimita: un valor definido solo en un hueco del conjunto de intervalos se superpone a su intervalo delimitador y nunca está en el conjunto de intervalos.</p>
+					<pre class="programlisting">
 SELECT tgeompoint '[Point(0 0)@2001-01-01 00:00, Point(10 10)@2001-01-01 10:00]' ?&amp;&amp;
   stbox 'STBOX XT(((8,0),(10,2)),[2001-01-01 00:00, 2001-01-01 10:00])';
 -- false
@@ -137,9 +200,26 @@ SELECT tfloat '[1@2001-01-01, 3@2001-01-03]' %&amp;&amp; tfloat '[3@2001-01-01, 
 SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03]' ?&amp;&amp;
   tgeompoint '[Point(2 0)@2001-01-01, Point(0 2)@2001-01-03]';
 -- true
-</pre></li></ul></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id791"></a>Comparaciones temporales</h3></div></div></div><p>Otra posible generalización de los operadores de comparación tradicionales (<code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>, etc.) a tipos temporales consiste en determinar si la comparación es verdadera o falsa en cada instante. En este caso, el resultado es un booleano temporal. Los operadores de comparación temporal se indican anteponiendo los operadores de comparación tradicionales con <code class="varname">#</code>. Algunos ejemplos son <code class="varname">#=</code> o <code class="varname">#&lt;=</code>. La igualdad y no igualdad temporal están disponibles para todos los tipos temporales, mientras que las desigualdades temporales sólo están disponibles para los tipos temporales cuyo tipo base tiene un orden total definido, es decir, <code class="varname">tint</code>, <code class="varname">tfloat</code> o <code class="varname">ttext</code>.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_tcomp"></a><a class="indexterm" name="id4548"></a><a class="indexterm" name="id4551"></a><a class="indexterm" name="id4554"></a><a class="indexterm" name="id4557"></a><a class="indexterm" name="id4560"></a><a class="indexterm" name="id4563"></a><p>Comparaciones temporales</p><pre class="programlisting">
+</pre>
+				</li></ul></div>
+		</div>
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id791"></a>Comparaciones temporales</h3></div></div></div>
+			
+			<p>Otra posible generalización de los operadores de comparación tradicionales (<code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>, etc.) a tipos temporales consiste en determinar si la comparación es verdadera o falsa en cada instante. En este caso, el resultado es un booleano temporal. Los operadores de comparación temporal se indican anteponiendo los operadores de comparación tradicionales con <code class="varname">#</code>. Algunos ejemplos son <code class="varname">#=</code> o <code class="varname">#&lt;=</code>. La igualdad y no igualdad temporal están disponibles para todos los tipos temporales, mientras que las desigualdades temporales sólo están disponibles para los tipos temporales cuyo tipo base tiene un orden total definido, es decir, <code class="varname">tint</code>, <code class="varname">tfloat</code> o <code class="varname">ttext</code>.</p>
+
+			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_tcomp"></a>
+					<a class="indexterm" name="id4549"></a>
+					<a class="indexterm" name="id4552"></a>
+					<a class="indexterm" name="id4555"></a>
+					<a class="indexterm" name="id4558"></a>
+					<a class="indexterm" name="id4561"></a>
+					<a class="indexterm" name="id4564"></a>
+					<p>Comparaciones temporales</p>
+					<pre class="programlisting">
 {base,ttype} {#=, #&lt;&gt;, #&lt;, #&gt;, #&lt;=, #&gt;=} {base,ttype} → boolean
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tfloat '[1@2001-01-01, 2@2001-01-04)' #= 3;
 -- {[f@2001-01-01, f@2001-01-04)}
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #= tfloat '[4@2001-01-02, 1@2001-01-05)';
@@ -150,7 +230,8 @@ SELECT tgeompoint '[Point(0 0)@2001-01-01,
 SELECT tgeometry '[Point(0 0)@2001-01-01,
   Linestring(1 1,2 2)@2001-01-03]' #= geometry 'Linestring(2 2,1 1)';
 -- {[f@2001-01-01, t@2001-01-03]}
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #&lt;&gt; 2;
 -- {[t@2001-01-01, f@2001-01-02], (t@2001-01-02, 2001-01-04)}
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #&lt;&gt; tfloat '[2@2001-01-02, 2@2001-01-05)';
@@ -158,7 +239,8 @@ SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #&lt;&gt; tfloat '[2@2001-01-02, 2@
 SELECT tgeometry '[Point(0 0)@2001-01-01, Linestring(1 1,2 2)@2001-01-03]' #&lt;&gt;
   geometry 'Linestring(2 2,1 1)';
 -- {[t@2001-01-01, f@2001-01-03]}
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #&lt; 2;
 -- {[t@2001-01-01, f@2001-01-02, f@2001-01-04)}
 SELECT 1 #&gt; tint '[1@2001-01-03, 1@2001-01-05)';
@@ -168,4 +250,7 @@ SELECT tfloat '[1@2001-01-01, 1@2001-01-05)' #&lt;= tfloat '{2@2001-01-03, 3@200
 SELECT 'AAA'::text #&gt; ttext '{[AAA@2001-01-01, AAA@2001-01-03),
   [BBB@2001-01-04, BBB@2001-01-05)}';
 -- {[f@2001-01-01, f@2001-01-03), [t@2001-01-04, t@2001-01-05)}
-</pre></li></ul></div></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch05s03.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch05.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch05s05.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Operadores de cuadro delimitador </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Funciones de utilidad</td></tr></table></div></body></html>
+</pre>
+				</li></ul></div>
+		</div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch05s03.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch05.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch05s05.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Operadores de cuadro delimitador </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Funciones de utilidad</td></tr></table></div></body></html>

@@ -1,6 +1,32 @@
-<html><head><meta charset="UTF-8"><title>Chapter 3. Bounding Box Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="prev" href="ch02s12.html" title="Indexing"><link rel="next" href="ch03s02.html" title="Constructors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Chapter 3. Bounding Box Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s12.html">Prev</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch03s02.html">Next</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="box_types"></a>Chapter 3. Bounding Box Types</h1></div></div></div><div class="toc"><p><b>Table of Contents</b></p><dl class="toc"><dt><span class="sect1"><a href="ch03.html#box_input_output">Input and Output</a></span></dt><dt><span class="sect1"><a href="ch03s02.html">Constructors</a></span></dt><dt><span class="sect1"><a href="ch03s03.html">Conversions</a></span></dt><dt><span class="sect1"><a href="ch03s04.html">Accessors</a></span></dt><dt><span class="sect1"><a href="ch03s05.html">Transformations</a></span></dt><dt><span class="sect1"><a href="ch03s06.html">Spatial Reference System</a></span></dt><dt><span class="sect1"><a href="ch03s07.html">Splitting Operations</a></span></dt><dt><span class="sect1"><a href="ch03s08.html">Set Operations</a></span></dt><dt><span class="sect1"><a href="ch03s09.html">Bounding Box Operations</a></span></dt><dd><dl><dt><span class="sect2"><a href="ch03s09.html#id1341">Topological Operations</a></span></dt><dt><span class="sect2"><a href="ch03s09.html#id1342">Position Operations</a></span></dt></dl></dd><dt><span class="sect1"><a href="ch03s10.html">Comparisons</a></span></dt><dt><span class="sect1"><a href="ch03s11.html">Aggregations</a></span></dt><dt><span class="sect1"><a href="ch03s12.html">Indexing</a></span></dt></dl></div><p>We present next the functions and operators for bounding box types. These functions and operators are polimorhic, that is, their argumentos can be of various types and their result type may depend on the type of the arguments. To express this in the signature of the operators, we use the following notation:</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><p><code class="varname">box</code> represents any bounding box type, that is, <code class="varname">tbox</code> or <code class="varname">stbox</code>,</p></li><li class="listitem"><p><code class="varname">number</code> represents any number base type, that is, <code class="varname">integer</code>, <code class="varname">bigint</code>, or <code class="varname">float</code>,</p></li><li class="listitem"><p><code class="varname">numspan</code> represents any number span type, that is, <code class="varname">intspan</code>, <code class="varname">bigintspan</code>, or <code class="varname">floatspan</code>,</p></li><li class="listitem"><p><code class="varname">numbers</code> represents any number set or range type, such as <code class="varname">integer</code>, <code class="varname">intset</code>, <code class="varname">intspan</code>, or <code class="varname">intspanset</code>,</p></li><li class="listitem"><p><code class="varname">times</code> represents any time type with <code class="varname">timestamptz</code> granularity, that is, <code class="varname">timestamptz</code>, <code class="varname">tstzset</code>, <code class="varname">tstzspan</code>, or <code class="varname">tstzspanset</code>,</p></li><li class="listitem"><p><code class="varname">tnumber</code> represents any temporal number type, that is, <code class="varname">tint</code>, <code class="varname">tbigint</code>, or <code class="varname">tfloat</code>,</p></li><li class="listitem"><p><code class="varname">geo</code> represents the types <code class="varname">geometry</code> or <code class="varname">geography</code>,</p></li><li class="listitem"><p><code class="varname">tgeo</code> represents a temporal geometry/geography type, that is, <code class="varname">tgeometry</code>, <code class="varname">tgeography</code>, <code class="varname">tgeompoint</code>, or <code class="varname">tgeogpoint</code>.</p></li></ul></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="box_input_output"></a>Input and Output</h2></div></div></div><p>
+<html><head><meta charset="UTF-8"><title>Chapter 3. Bounding Box Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="prev" href="ch02s12.html" title="Indexing"><link rel="next" href="ch03s02.html" title="Constructors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Chapter 3. Bounding Box Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s12.html">Prev</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch03s02.html">Next</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="box_types"></a>Chapter 3. Bounding Box Types</h1></div></div></div><div class="toc"><p><b>Table of Contents</b></p><dl class="toc"><dt><span class="sect1"><a href="ch03.html#box_input_output">Input and Output</a></span></dt><dt><span class="sect1"><a href="ch03s02.html">Constructors</a></span></dt><dt><span class="sect1"><a href="ch03s03.html">Conversions</a></span></dt><dt><span class="sect1"><a href="ch03s04.html">Accessors</a></span></dt><dt><span class="sect1"><a href="ch03s05.html">Transformations</a></span></dt><dt><span class="sect1"><a href="ch03s06.html">Spatial Reference System</a></span></dt><dt><span class="sect1"><a href="ch03s07.html">Splitting Operations</a></span></dt><dt><span class="sect1"><a href="ch03s08.html">Set Operations</a></span></dt><dt><span class="sect1"><a href="ch03s09.html">Bounding Box Operations</a></span></dt><dd><dl><dt><span class="sect2"><a href="ch03s09.html#id1341">Topological Operations</a></span></dt><dt><span class="sect2"><a href="ch03s09.html#id1342">Position Operations</a></span></dt></dl></dd><dt><span class="sect1"><a href="ch03s10.html">Comparisons</a></span></dt><dt><span class="sect1"><a href="ch03s11.html">Aggregations</a></span></dt><dt><span class="sect1"><a href="ch03s12.html">Indexing</a></span></dt></dl></div>
+	
+	<p>We present next the functions and operators for bounding box types. These functions and operators are polimorhic, that is, their argumentos can be of various types and their result type may depend on the type of the arguments. To express this in the signature of the operators, we use the following notation:</p>
+
+	<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
+			<p><code class="varname">box</code> represents any bounding box type, that is, <code class="varname">tbox</code> or <code class="varname">stbox</code>,</p>
+		</li><li class="listitem">
+			<p><code class="varname">number</code> represents any number base type, that is, <code class="varname">integer</code>, <code class="varname">bigint</code>, or <code class="varname">float</code>,</p>
+		</li><li class="listitem">
+			<p><code class="varname">numspan</code> represents any number span type, that is, <code class="varname">intspan</code>, <code class="varname">bigintspan</code>, or <code class="varname">floatspan</code>,</p>
+		</li><li class="listitem">
+			<p><code class="varname">numbers</code> represents any number set or range type, such as <code class="varname">integer</code>, <code class="varname">intset</code>, <code class="varname">intspan</code>, or <code class="varname">intspanset</code>,</p>
+		</li><li class="listitem">
+			<p><code class="varname">times</code> represents any time type with <code class="varname">timestamptz</code> granularity, that is, <code class="varname">timestamptz</code>, <code class="varname">tstzset</code>, <code class="varname">tstzspan</code>, or <code class="varname">tstzspanset</code>,</p>
+		</li><li class="listitem">
+			<p><code class="varname">tnumber</code> represents any temporal number type, that is, <code class="varname">tint</code>, <code class="varname">tbigint</code>, or <code class="varname">tfloat</code>,</p>
+		</li><li class="listitem">
+			<p><code class="varname">geo</code> represents the types <code class="varname">geometry</code> or <code class="varname">geography</code>,</p>
+		</li><li class="listitem">
+			<p><code class="varname">tgeo</code> represents a temporal geometry/geography type, that is, <code class="varname">tgeometry</code>, <code class="varname">tgeography</code>, <code class="varname">tgeompoint</code>, or <code class="varname">tgeogpoint</code>.</p>
+		</li></ul></div>
+
+	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="box_input_output"></a>Input and Output</h2></div></div></div>
+		
+			<p>
 				MobilityDB generalizes Open Geospatial Consortium's Well-Known Text (WKT) and Well-Known Binary (WKB) input and output format for all temporal types. We present next the functions for input and output box types.
-			</p><p>A <code class="varname">tbox</code> is composed of a numeric and/or time dimensions. For each dimension, a span given, that is, one of an <code class="varname">intspan</code>, <code class="varname">bigintspan</code>, or a <code class="varname">floatspan</code> for the value dimension and a <code class="varname">tstzspan</code> for the time dimension. Examples of input of <code class="varname">tbox</code> values are as follows:
+			</p>
+
+		<p>A <code class="varname">tbox</code> is composed of a numeric and/or time dimensions. For each dimension, a span given, that is, one of an <code class="varname">intspan</code>, <code class="varname">bigintspan</code>, or a <code class="varname">floatspan</code> for the value dimension and a <code class="varname">tstzspan</code> for the time dimension. Examples of input of <code class="varname">tbox</code> values are as follows:
 			</p><pre class="programlisting">
 -- Both value and time dimensions
 SELECT tbox 'TBOXINT XT([1,3),[2001-01-01,2001-01-02])';
@@ -13,7 +39,9 @@ SELECT tbox 'TBOXFLOAT X((1.5,2.5))';
 -- Only time dimension
 SELECT tbox 'TBOX T((2001-01-01,2001-01-02))';
 </pre><p>
-		</p><p>An <code class="varname">stbox</code> is composed of a spatial and/or time dimensions, where the coordinates of the spatial dimension may be 2D or 3D. For the time dimension a <code class="varname">tstzspan</code> is given and for the spatial dimension minimum and maximum coordinate values are given, where the latter may be Cartesian (planar) or geodetic (spherical). The SRID of the coordinates may be specified; if it is not the case, a value of 0 (unknown) and 4326 (corresponding to WGS84) is assumed, respectively, for planar and geodetic boxes. Geodetic boxes always have a Z dimension to account for the curvature of the underlying sphere or spheroid. Examples of input of <code class="varname">stbox</code> values are as follows:
+		</p>
+
+		<p>An <code class="varname">stbox</code> is composed of a spatial and/or time dimensions, where the coordinates of the spatial dimension may be 2D or 3D. For the time dimension a <code class="varname">tstzspan</code> is given and for the spatial dimension minimum and maximum coordinate values are given, where the latter may be Cartesian (planar) or geodetic (spherical). The SRID of the coordinates may be specified; if it is not the case, a value of 0 (unknown) and 4326 (corresponding to WGS84) is assumed, respectively, for planar and geodetic boxes. Geodetic boxes always have a Z dimension to account for the curvature of the underlying sphere or spheroid. Examples of input of <code class="varname">stbox</code> values are as follows:
 			</p><pre class="programlisting">
 -- Only value dimension with X and Y coordinates
 SELECT stbox 'STBOX X((1.0,2.0),(1.0,2.0))';
@@ -35,28 +63,50 @@ SELECT stbox 'GEODSTBOX T([2001-01-03,2001-01-03])';
 SELECT stbox 'SRID=5676;STBOX XT(((1.0,2.0),(1.0,2.0)),[2001-01-04,2001-01-04])';
 SELECT stbox 'SRID=4326;GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))';
 </pre><p>
-		</p><p>
+		</p>
+
+			<p>
 				We give next the functions for input and output of box types in Well-Known Text (WKT) and Well-Known Binary (WKB) format.
-			</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_asText"></a><a class="indexterm" name="id3210"></a><p>Return the Well-Known Text (WKT) representation</p><pre class="programlisting">
+			</p>
+
+			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_asText"></a>
+					<a class="indexterm" name="id3211"></a>
+					<p>Return the Well-Known Text (WKT) representation</p>
+					<pre class="programlisting">
 asText(box,maxdecimaldigits integer=15) → text
-</pre><p>The <code class="varname">maxdecimaldigits</code> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15). As for every spatial type, the text of an <code class="varname">stbox</code> does not write its SRID, which <code class="varname">asEWKT</code> writes.</p><pre class="programlisting">
+</pre>
+					<p>The <code class="varname">maxdecimaldigits</code> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15). As for every spatial type, the text of an <code class="varname">stbox</code> does not write its SRID, which <code class="varname">asEWKT</code> writes.</p>
+					<pre class="programlisting">
 SELECT asText(tbox 'TBOXFLOAT XT([1.123456789,2.123456789),[2001-01-01,2001-01-02))', 3);
 -- TBOXFLOAT XT([1.123, 2.123),[2001-01-01, 2001-01-02))
 SELECT asText(stbox 'STBOX Z((1.55,1.55,1.55),(2.55,2.55,2.55))', 0);
 -- STBOX Z((2,2,2),(3,3,3))
 SELECT asText(stbox 'SRID=3812;STBOX X((1,1),(2,2))');
 -- STBOX X((1,1),(2,2))
-</pre></li><li class="listitem"><a name="stbox_asEWKT"></a><a class="indexterm" name="id3221"></a><p>Return the Extended Well-Known Text (EWKT) representation of a spatiotemporal box</p><pre class="programlisting">
+</pre>
+				</li><li class="listitem"><a name="stbox_asEWKT"></a>
+					<a class="indexterm" name="id3222"></a>
+					<p>Return the Extended Well-Known Text (EWKT) representation of a spatiotemporal box</p>
+					<pre class="programlisting">
 asEWKT(stbox,maxdecimaldigits integer=15) → text
-</pre><p>The result is the text <code class="varname">asText</code> writes prefixed with the SRID of the box, as every spatial type writes its SRID in its extended representation.</p><pre class="programlisting">
+</pre>
+					<p>The result is the text <code class="varname">asText</code> writes prefixed with the SRID of the box, as every spatial type writes its SRID in its extended representation.</p>
+					<pre class="programlisting">
 SELECT asEWKT(stbox 'SRID=3812;STBOX X((1,1),(2,2))');
 -- SRID=3812;STBOX X((1,1),(2,2))
 SELECT asEWKT(stbox 'SRID=4326;GEODSTBOX Z((1.55,1.55,1.55),(2.55,2.55,2.55))', 0);
 -- SRID=4326;GEODSTBOX Z((2,2,2),(3,3,3))
-</pre></li><li class="listitem"><a name="box_asBinary"></a><a class="indexterm" name="id3230"></a><a class="indexterm" name="id3233"></a><p>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation</p><pre class="programlisting">
+</pre>
+				</li><li class="listitem"><a name="box_asBinary"></a>
+					<a class="indexterm" name="id3231"></a>
+					<a class="indexterm" name="id3234"></a>
+					<p>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation</p>
+					<pre class="programlisting">
 asBinary(box,endian text='') → bytea
 asHexWKB(box,endian text='') → text
-</pre><p>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used. As for every spatial type, the representation of an <code class="varname">stbox</code> does not write its SRID, which <code class="varname">asEWKB</code> and <code class="varname">asHexEWKB</code> write.</p><pre class="programlisting">
+</pre>
+					<p>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used. As for every spatial type, the representation of an <code class="varname">stbox</code> does not write its SRID, which <code class="varname">asEWKB</code> and <code class="varname">asHexEWKB</code> write.</p>
+					<pre class="programlisting">
 SELECT asBinary(tbox 'TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02))');
 -- \x011b0003270001009c57d3c11c000000fc2ef1d51c00000d0001000000000000f03f0000000000000040
 SELECT asBinary(tbox 'TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02))', 'XDR');
@@ -69,30 +119,56 @@ SELECT asHexWKB(tbox 'TBOXFLOAT XT([1,2)[2001-01-01,2001-01-02))', 'XDR');
 -- 00001B0300270100001CC1D3579C0000001CD5F12EFC00000D013FF00000000000004000000000000000
 SELECT asHexWKB(stbox 'STBOX X((1,1),(2,2))');
 -- 01190001000000000000F03F0000000000000040000000000000F03F0000000000000040
-</pre></li><li class="listitem"><a name="stbox_asEWKB"></a><a class="indexterm" name="id3244"></a><a class="indexterm" name="id3247"></a><p>Return the Extended Well-Known Binary (EWKB) or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation of a spatiotemporal box</p><pre class="programlisting">
+</pre>
+				</li><li class="listitem"><a name="stbox_asEWKB"></a>
+					<a class="indexterm" name="id3245"></a>
+					<a class="indexterm" name="id3248"></a>
+					<p>Return the Extended Well-Known Binary (EWKB) or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation of a spatiotemporal box</p>
+					<pre class="programlisting">
 asEWKB(stbox,endian text='') → bytea
 asHexEWKB(stbox,endian text='') → text
-</pre><p>The result is the representation <code class="varname">asBinary</code> and <code class="varname">asHexWKB</code> write with the SRID of the box, as every spatial type writes its SRID in its extended representation.</p><pre class="programlisting">
+</pre>
+					<p>The result is the representation <code class="varname">asBinary</code> and <code class="varname">asHexWKB</code> write with the SRID of the box, as every spatial type writes its SRID in its extended representation.</p>
+					<pre class="programlisting">
 SELECT asEWKB(stbox 'SRID=3812;STBOX X((1,1),(2,2))');
 -- \x01190041e40e0000000000000000f03f0000000000000040000000000000f03f0000000000000040
 SELECT asHexEWKB(stbox 'SRID=3812;STBOX X((1,1),(2,2))', 'XDR');
 -- 0000194100000EE43FF000000000000040000000000000003FF00000000000004000000000000000
-</pre></li><li class="listitem"><a name="boxFromText"></a><a class="indexterm" name="id3257"></a><p>Input from the Well-Known Text (WKT) representation</p><pre class="programlisting">
+</pre>
+				</li><li class="listitem"><a name="boxFromText"></a>
+					<a class="indexterm" name="id3258"></a>
+					<p>Input from the Well-Known Text (WKT) representation</p>
+					<pre class="programlisting">
 boxFromText(text) → box
-</pre><p>In the signature above, <code class="varname">box</code> replaces any box type, that is, <code class="varname">tbox</code> or <code class="varname">stbox</code>. The function is the inverse of <code class="varname">asText</code>: it reads the text a literal of the type is written in, from a constant or from a <code class="varname">text</code> column alike, including the SRID of a spatiotemporal box.</p><pre class="programlisting">
+</pre>
+					<p>In the signature above, <code class="varname">box</code> replaces any box type, that is, <code class="varname">tbox</code> or <code class="varname">stbox</code>. The function is the inverse of <code class="varname">asText</code>: it reads the text a literal of the type is written in, from a constant or from a <code class="varname">text</code> column alike, including the SRID of a spatiotemporal box.</p>
+					<pre class="programlisting">
 SELECT tboxFromText('TBOXFLOAT XT([1,2],[2001-01-01,2001-01-02])');
 -- TBOXFLOAT XT([1, 2],[2001-01-01, 2001-01-02])
 SELECT stboxFromText('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])');
 -- SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-02])
-</pre></li><li class="listitem"><a name="stboxFromEWKT"></a><a class="indexterm" name="id3270"></a><p>Input of a spatiotemporal box from the Extended Well-Known Text (EWKT) representation</p><pre class="programlisting">
+</pre>
+				</li><li class="listitem"><a name="stboxFromEWKT"></a>
+					<a class="indexterm" name="id3271"></a>
+					<p>Input of a spatiotemporal box from the Extended Well-Known Text (EWKT) representation</p>
+					<pre class="programlisting">
 stboxFromEWKT(text) → stbox
-</pre><p>The function is the inverse of <code class="varname">asEWKT</code>, reading the SRID the text states.</p><pre class="programlisting">
+</pre>
+					<p>The function is the inverse of <code class="varname">asEWKT</code>, reading the SRID the text states.</p>
+					<pre class="programlisting">
 SELECT stboxFromEWKT('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])');
 -- SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-02])
-</pre></li><li class="listitem"><a name="boxFromBinary"></a><a class="indexterm" name="id3279"></a><a class="indexterm" name="id3282"></a><p>Input from the Well-Known Binary (WKB) or from the Hexadecimal Well-Known Binary (HexWKB) representation</p><pre class="programlisting">
+</pre>
+				</li><li class="listitem"><a name="boxFromBinary"></a>
+					<a class="indexterm" name="id3280"></a>
+					<a class="indexterm" name="id3283"></a>
+					<p>Input from the Well-Known Binary (WKB) or from the Hexadecimal Well-Known Binary (HexWKB) representation</p>
+					<pre class="programlisting">
 boxFromBinary(bytea) → box
 boxFromHexWKB(text) → box
-</pre><p>In the signatures above, <code class="varname">box</code> replaces any box type, that is, <code class="varname">tbox</code> or <code class="varname">stbox</code>.</p><pre class="programlisting">
+</pre>
+					<p>In the signatures above, <code class="varname">box</code> replaces any box type, that is, <code class="varname">tbox</code> or <code class="varname">stbox</code>.</p>
+					<pre class="programlisting">
 SELECT tboxFromBinary(
   '\x011b0003270001009c57d3c11c000000fc2ef1d51c00000d0001000000000000f03f0000000000000040');
 -- TBOXFLOAT XT([1,2),[2001-01-01,2001-01-02))
@@ -105,13 +181,44 @@ SELECT tboxFromHexWKB(
 SELECT stboxFromHexWKB(
   '01190001000000000000F03F0000000000000040000000000000F03F0000000000000040');
 -- STBOX X((1,1),(2,2))
-</pre></li><li class="listitem"><a name="stboxFromEWKB"></a><a class="indexterm" name="id3293"></a><a class="indexterm" name="id3296"></a><p>Input of a spatiotemporal box from the Extended Well-Known Binary (EWKB) or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p><pre class="programlisting">
+</pre>
+				</li><li class="listitem"><a name="stboxFromEWKB"></a>
+					<a class="indexterm" name="id3294"></a>
+					<a class="indexterm" name="id3297"></a>
+					<p>Input of a spatiotemporal box from the Extended Well-Known Binary (EWKB) or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
+					<pre class="programlisting">
 stboxFromEWKB(bytea) → stbox
 stboxFromHexEWKB(text) → stbox
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT stboxFromEWKB(asEWKB(stbox 'SRID=3812;STBOX X((1,1),(2,2))'));
 -- SRID=3812;STBOX X((1,1),(2,2))
 SELECT stboxFromHexEWKB(
   '01190041E40E0000000000000000F03F0000000000000040000000000000F03F0000000000000040');
 -- SRID=3812;STBOX X((1,1),(2,2))
-</pre></li></ul></div></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s12.html">Prev</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch03s02.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Indexing </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Constructors</td></tr></table></div></body></html>
+</pre>
+				</li></ul></div>
+	</div>
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s12.html">Prev</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch03s02.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Indexing </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Constructors</td></tr></table></div></body></html>

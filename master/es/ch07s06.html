@@ -1,9 +1,17 @@
-<html><head><meta charset="UTF-8"><title>Accessores</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch07.html" title="Capítulo 7. Tipos temporales geométricos (Parte 1)"><link rel="prev" href="ch07s05.html" title="Conversión de tipos"><link rel="next" href="ch07s07.html" title="Transformaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accessores</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch07s05.html">Anterior</a> </td><th width="60%" align="center">Capítulo 7. Tipos temporales geométricos (Parte 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch07s07.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tgeo_accessors"></a>Accessores</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_trajectory"></a><a class="indexterm" name="id5968"></a><a class="indexterm" name="id5971"></a><p>Devuelve la trayectoria o el área atravesada <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+<html><head><meta charset="UTF-8"><title>Accessores</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch07.html" title="Capítulo 7. Tipos temporales geométricos (Parte 1)"><link rel="prev" href="ch07s05.html" title="Conversión de tipos"><link rel="next" href="ch07s07.html" title="Transformaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accessores</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch07s05.html">Anterior</a> </td><th width="60%" align="center">Capítulo 7. Tipos temporales geométricos (Parte 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch07s07.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tgeo_accessors"></a>Accessores</h2></div></div></div>
+		
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_trajectory"></a>
+				<a class="indexterm" name="id5969"></a>
+				<a class="indexterm" name="id5972"></a>
+				<p>Devuelve la trayectoria o el área atravesada <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
-</p><pre class="programlisting">
+</p>
+				<pre class="programlisting">
 trajectory(tpoint,unary_union boolean=false) → geo
 traversedArea(tgeo,unary_union boolean=false) → geo
-</pre><p>Esta función es equivalente a <a class="link" href="ch04s09.html#ttype_getValues"><code class="varname">getValues</code></a> para los valores temporales alphanuméricos. El último argumento indica si se aplica la función PostGIS <a class="ulink" href="https://postgis.net/docs/ST_UnaryUnion.html" target="_top">ST_UnaryUnion</a> para eliminar geometrías redundantes en el resultado. Tenga en cuenta que establecer este argumento como verdadero implica un alto consumo computacional.</p><pre class="programlisting">
+</pre>
+				<p>Esta función es equivalente a <a class="link" href="ch04s09.html#ttype_getValues"><code class="varname">getValues</code></a> para los valores temporales alphanuméricos. El último argumento indica si se aplica la función PostGIS <a class="ulink" href="https://postgis.net/docs/ST_UnaryUnion.html" target="_top">ST_UnaryUnion</a> para eliminar geometrías redundantes en el resultado. Tenga en cuenta que establecer este argumento como verdadero implica un alto consumo computacional.</p>
+				<pre class="programlisting">
 SELECT ST_AsText(trajectory(tgeompoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02,
   Point(0 0)@2001-01-03]'));
 -- LINESTRING(0 0,0 1,0 0)
@@ -16,18 +24,25 @@ SELECT ST_AsText(trajectory(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 1)@2001
 SELECT ST_AsText(trajectory(tgeompoint 'Interp=Step;{[Point(0 0)@2001-01-01,
   Point(0 1)@2001-01-02], [Point(0 1)@2001-01-03, Point(1 1)@2001-01-04]}'));
 -- MULTIPOINT((0 0),(1 1),(0 1))
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT ST_AsText(traversedArea(tgeometry '[Point(1 1)@2001-01-01,
   Linestring(1 1,2 2)@2001-01-02, Point(1 1)@2001-01-03]'));
 -- GEOMETRYCOLLECTION(POINT(1 1),LINESTRING(1 1,2 2))
 SELECT ST_AsText(traversedArea(tgeometry '[Point(1 1)@2001-01-01,
   Linestring(1 1,2 2)@2001-01-02, Point(1 1)@2001-01-03]', true));
 -- LINESTRING(1 1,2 2)
-</pre></li><li class="listitem"><a name="tgeo_spaceTimeVolume"></a><a class="indexterm" name="id5997"></a><p>Devuelve el volumen espacio-temporal, la integral del área sobre el tiempo <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tgeo_spaceTimeVolume"></a>
+				<a class="indexterm" name="id5998"></a>
+				<p>Devuelve el volumen espacio-temporal, la integral del área sobre el tiempo <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 spaceTimeVolume(tgeometry) → float
 spaceTimeVolume(tgeography,spheroid boolean=true) → float
-</pre><p>Una geometría o geografía temporal mantiene cada uno de sus valores hasta su siguiente instante, por lo que el volumen es la suma del área de cada valor por la duración de su intervalo. El tiempo se lee en microsegundos, como lo lee <a class="link" href="ch06s07.html#tnumber_integral"><code class="varname">integral</code></a>, por lo que el resultado está en las unidades cuadradas del valor, metros cuadrados para una geografía, por microsegundos: dividirlo por los microsegundos de una unidad de tiempo, como hacen los ejemplos para un día, lo lee en esa unidad. Para las geografías, el área se calcula por defecto sobre el esferoide WGS 84, y sobre la esfera si el último argumento es falso. Un valor de instantes no mantiene ningún valor durante un intervalo y tiene un volumen cero; un valor con coordenadas Z se rechaza.</p><pre class="programlisting">
+</pre>
+				<p>Una geometría o geografía temporal mantiene cada uno de sus valores hasta su siguiente instante, por lo que el volumen es la suma del área de cada valor por la duración de su intervalo. El tiempo se lee en microsegundos, como lo lee <a class="link" href="ch06s07.html#tnumber_integral"><code class="varname">integral</code></a>, por lo que el resultado está en las unidades cuadradas del valor, metros cuadrados para una geografía, por microsegundos: dividirlo por los microsegundos de una unidad de tiempo, como hacen los ejemplos para un día, lo lee en esa unidad. Para las geografías, el área se calcula por defecto sobre el esferoide WGS 84, y sobre la esfera si el último argumento es falso. Un valor de instantes no mantiene ningún valor durante un intervalo y tiene un volumen cero; un valor con coordenadas Z se rechaza.</p>
+				<pre class="programlisting">
 SELECT spaceTimeVolume(tgeometry '[Polygon((0 0,2 0,2 2,0 2,0 0))@2001-01-01,
   Polygon((1 1,3 1,3 3,1 3,1 1))@2001-01-02]') / (24 * 3600 * 1e6);
 -- 4
@@ -35,11 +50,17 @@ SELECT spaceTimeVolume(tgeometry '{[Polygon((0 0,2 0,2 2,0 2,0 0))@2001-01-01,
   Polygon((0 0,2 0,2 2,0 2,0 0))@2001-01-02], [Polygon((0 0,1 0,1 1,0 1,0 0))@2001-01-03,
   Polygon((0 0,1 0,1 1,0 1,0 0))@2001-01-05]}') / (24 * 3600 * 1e6);
 -- 6
-</pre></li><li class="listitem"><a name="tgeo_centroid"></a><a class="indexterm" name="id6014"></a><p>Devuelve el centroide como un punto temporal <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tgeo_centroid"></a>
+				<a class="indexterm" name="id6015"></a>
+				<p>Devuelve el centroide como un punto temporal <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 centroid(tgeo) → tpoint
 centroid(tgeography,spheroid boolean=true) → tgeogpoint
-</pre><p>Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</p><pre class="programlisting">
+</pre>
+				<p>Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</p>
+				<pre class="programlisting">
 SELECT asText(centroid(tgeometry '[Point(1 1)@2001-01-01, Linestring(1 1,3 3)@2001-01-02,
   Polygon((1 1,4 4,7 1,1 1))@2001-01-03]'));
 -- Interp=Step;[POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-02, POINT(4 2)@2001-01-03]
@@ -48,13 +69,20 @@ SELECT asText(centroid(tgeography '[MultiPoint(1 1,4 4,7 1)@2001-01-01,
 -- Interp=Step;[POINT(4 2.001727)@2001-01-01, POINT(4 2.001727)@2001-01-02]
 SELECT asText(centroid(tgeography '{Linestring(0 0,0 1,1 1)@2001-01-01}', false), 6);
 -- {POINT(0.249967 0.750007)@2001-01-01}
-</pre></li><li class="listitem"><a name="tgeo_getX"></a><a class="indexterm" name="id6029"></a><a class="indexterm" name="id6032"></a><a class="indexterm" name="id6035"></a><p>Devuelve los valores de las coordenadas X/Y/Z como un número flotante temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</pre>
+			</li><li class="listitem"><a name="tgeo_getX"></a>
+				<a class="indexterm" name="id6030"></a>
+				<a class="indexterm" name="id6033"></a>
+				<a class="indexterm" name="id6036"></a>
+				<p>Devuelve los valores de las coordenadas X/Y/Z como un número flotante temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
-</p><pre class="programlisting">
+</p>
+				<pre class="programlisting">
 getX(tpoint) → tfloat
 getY(tpoint) → tfloat
 getZ(tpoint) → tfloat
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT getX(tgeompoint '{Point(1 2)@2001-01-01, Point(3 4)@2001-01-02,
   Point(5 6)@2001-01-03}');
 -- {1@2001-01-01, 3@2001-01-02, 5@2001-01-03}
@@ -73,10 +101,16 @@ SELECT getZ(tgeompoint '{Point(1 2)@2001-01-01, Point(3 4)@2001-01-02,
 SELECT getZ(tgeogpoint 'Interp=Step;
   [Point(1 2 3)@2001-01-01, Point(4 5 6)@2001-01-02, Point(7 8 9)@2001-01-03]');
 -- Interp=Step;[3@2001-01-01, 6@2001-01-02, 9@2001-01-03]
-</pre></li><li class="listitem"><a name="tgeo_isSimple"></a><a class="indexterm" name="id6056"></a><p>Devuelve verdadero si el punto temporal no se auto-intersecta espacialmente <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tgeo_isSimple"></a>
+				<a class="indexterm" name="id6057"></a>
+				<p>Devuelve verdadero si el punto temporal no se auto-intersecta espacialmente <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 isSimple(tpoint) → boolean
-</pre><p>Nótese que un punto temporal de conjunto de secuencias es simple si cada una de las secuencias que lo componen es simple.</p><pre class="programlisting">
+</pre>
+				<p>Nótese que un punto temporal de conjunto de secuencias es simple si cada una de las secuencias que lo componen es simple.</p>
+				<pre class="programlisting">
 SELECT isSimple(tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
   Point(0 0)@2001-01-03]');
 -- false
@@ -86,13 +120,19 @@ SELECT isSimple(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02,
 SELECT isSimple(tgeompoint '{[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02],
   [Point(1 1 1)@2001-01-03, Point(0 0 0)@2001-01-04]}');
 -- true
-</pre></li><li class="listitem"><a name="tgeo_length"></a><a class="indexterm" name="id6071"></a><p>Devuelve la longitud atravesada por el punto temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</pre>
+			</li><li class="listitem"><a name="tgeo_length"></a>
+				<a class="indexterm" name="id6072"></a>
+				<p>Devuelve la longitud atravesada por el punto temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
-</p><pre class="programlisting">
+</p>
+				<pre class="programlisting">
 length(tpoint) → float
 length(geo) → float
 length({geography,tgeogpoint},spheroid boolean=true) → float
-</pre><p>La función <code class="varname">length</code> devuelve la longitud de una geometría o de una geografía, la de una geografía en metros sobre el esferoide, como la función <code class="varname">ST_Length</code> de PostGIS. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</p><pre class="programlisting">
+</pre>
+				<p>La función <code class="varname">length</code> devuelve la longitud de una geometría o de una geografía, la de una geografía en metros sobre el esferoide, como la función <code class="varname">ST_Length</code> de PostGIS. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</p>
+				<pre class="programlisting">
 SELECT length(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02]');
 -- 1.73205080756888
 SELECT length(tgeompoint '[Point(0 0 0)@2001-01-01, Point(1 1 1)@2001-01-02,
@@ -108,12 +148,18 @@ SELECT round(length(geography 'Linestring(4.35 50.85,4.40 50.85)'), 6);
 SELECT round(length(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]',
   false), 3);
 -- 111195.08
-</pre></li><li class="listitem"><a name="tgeo_cumulativeLength"></a><a class="indexterm" name="id6095"></a><p>Devuelve la longitud acumulada atravesada por el punto temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</pre>
+			</li><li class="listitem"><a name="tgeo_cumulativeLength"></a>
+				<a class="indexterm" name="id6096"></a>
+				<p>Devuelve la longitud acumulada atravesada por el punto temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
-</p><pre class="programlisting">
+</p>
+				<pre class="programlisting">
 cumulativeLength(tpoint) → tfloatSeq
 cumulativeLength(tgeogpoint,spheroid boolean=true) → tfloatSeq
-</pre><p>Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</p><pre class="programlisting">
+</pre>
+				<p>Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</p>
+				<pre class="programlisting">
 SELECT round(cumulativeLength(tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
   Point(1 0)@2001-01-03], [Point(1 0)@2001-01-04, Point(0 0)@2001-01-05]}'), 6);
 -- {[0@2001-01-01, 1.414214@2001-01-02, 2.414214@2001-01-03],
@@ -124,12 +170,18 @@ SELECT cumulativeLength(tgeompoint 'Interp=Step;
 SELECT round(cumulativeLength(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]',
   false), 3);
 -- [0@2001-01-01, 111195.08@2001-01-02]
-</pre></li><li class="listitem"><a name="tgeo_speed"></a><a class="indexterm" name="id6117"></a><p>Devuelve la velocidad del punto temporal en unidades por segundo <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</pre>
+			</li><li class="listitem"><a name="tgeo_speed"></a>
+				<a class="indexterm" name="id6118"></a>
+				<p>Devuelve la velocidad del punto temporal en unidades por segundo <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
-</p><pre class="programlisting">
+</p>
+				<pre class="programlisting">
 speed(tpoint) → tfloatSeqSet
 speed(tgeogpoint,spheroid boolean=true) → tfloatSeqSet
-</pre><p>El punto temporal debe tener interpolación linear. Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</p><pre class="programlisting">
+</pre>
+				<p>El punto temporal debe tener interpolación linear. Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</p>
+				<pre class="programlisting">
 SELECT speed(tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
   Point(1 0)@2001-01-03], [Point(1 0)@2001-01-04, Point(0 0)@2001-01-05]}') * 3600 * 24;
 /* Interp=Step;{[1.4142135623731@2001-01-01, 1@2001-01-02, 1@2001-01-03],
@@ -140,47 +192,76 @@ SELECT speed(tgeompoint 'Interp=Step;
 SELECT round(speed(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]',
   false), 6);
 -- Interp=Step;[1.28698@2001-01-01, 1.28698@2001-01-02]
-</pre></li><li class="listitem"><a name="tgeo_twCentroid"></a><a class="indexterm" name="id6139"></a><p>Devuelve el centroide ponderado en el tiempo <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tgeo_twCentroid"></a>
+				<a class="indexterm" name="id6140"></a>
+				<p>Devuelve el centroide ponderado en el tiempo <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 twCentroid(tgeompoint) → point
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT ST_AsText(twCentroid(tgeompoint '{[Point(0 0 0)@2001-01-01,
   Point(0 1 1)@2001-01-02, Point(0 1 1)@2001-01-03, Point(0 0 0)@2001-01-04)}'));
 -- POINT Z (0 0.666666666666667 0.666666666666667)
-</pre></li><li class="listitem"><a name="tgeo_direction"></a><a class="indexterm" name="id6153"></a><p>Devuelve la dirección, es decir, el acimut entre las ubicaciones inicial y final <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</pre>
+			</li><li class="listitem"><a name="tgeo_direction"></a>
+				<a class="indexterm" name="id6154"></a>
+				<p>Devuelve la dirección, es decir, el acimut entre las ubicaciones inicial y final <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
-</p><pre class="programlisting">
+</p>
+				<pre class="programlisting">
 direction(tpoint) → float
-</pre><p>El resultado se expresa en radianes. Es NULL si solo hay una ubicación o si las ubicaciones inicial y final son iguales.</p><pre class="programlisting">
+</pre>
+				<p>El resultado se expresa en radianes. Es NULL si solo hay una ubicación o si las ubicaciones inicial y final son iguales.</p>
+				<pre class="programlisting">
 SELECT round(degrees(direction(tgeompoint '[Point(0 0)@2001-01-01,
   Point(-1 -1)@2001-01-02, Point(1 1)@2001-01-03]'))::numeric, 6);
 -- 45.000000
 SELECT direction(tgeompoint '{[Point(0 0 0)@2001-01-01, Point(0 1 1)@2001-01-02,
   Point(0 1 1)@2001-01-03, Point(0 0 0)@2001-01-04)}');
 -- NULL
-</pre></li><li class="listitem"><a name="tgeo_azimuth"></a><a class="indexterm" name="id6175"></a><p>Devuelve el acimut temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</pre>
+			</li><li class="listitem"><a name="tgeo_azimuth"></a>
+				<a class="indexterm" name="id6176"></a>
+				<p>Devuelve el acimut temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
-</p><pre class="programlisting">
+</p>
+				<pre class="programlisting">
 azimuth(tpoint) → tfloat
-</pre><p>El resultado se expresa en radianes. El azimut es indefinido cuando dos localizaciones sucesivas son iguales y en este caso se añade una brecha de tempo.</p><pre class="programlisting">
+</pre>
+				<p>El resultado se expresa en radianes. El azimut es indefinido cuando dos localizaciones sucesivas son iguales y en este caso se añade una brecha de tempo.</p>
+				<pre class="programlisting">
 SELECT round(degrees(azimuth(tgeompoint '[Point(0 0 0)@2001-01-01,
   Point(1 1 1)@2001-01-02, Point(1 1 1)@2001-01-03, Point(0 0 0)@2001-01-04)')));
 -- Interp=Step;{[45@2001-01-01, 45@2001-01-02], [225@2001-01-03, 225@2001-01-04)}
-</pre></li><li class="listitem"><a name="tgeo_angularDifference"></a><a class="indexterm" name="id6197"></a><p>Devuelve la diferencia angular temporal <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tgeo_angularDifference"></a>
+				<a class="indexterm" name="id6198"></a>
+				<p>Devuelve la diferencia angular temporal <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 angularDifference(tpoint) → tfloat
-</pre><p>El resultado se expresa en grados.</p><pre class="programlisting">
+</pre>
+				<p>El resultado se expresa en grados.</p>
+				<pre class="programlisting">
 SELECT round(angularDifference(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(1 1)@2001-01-03]'), 3);
 -- {0@2001-01-01, 180@2001-01-02, 0@2001-01-03}
 SELECT round(degrees(angularDifference(tgeompoint '{[Point(1 1)@2001-01-01,
   Point(2 2)@2001-01-02], [Point(2 2)@2001-01-03, Point(1 1)@2001-01-04]}')), 3);
 -- {0@2001-01-01, 0@2001-01-02, 0@2001-01-03, 0@2001-01-04}
-</pre></li><li class="listitem"><a name="tgeo_bearing"></a><a class="indexterm" name="id6212"></a><p>Devuelve el rumbo temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</pre>
+			</li><li class="listitem"><a name="tgeo_bearing"></a>
+				<a class="indexterm" name="id6213"></a>
+				<p>Devuelve el rumbo temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
-</p><pre class="programlisting">
+</p>
+				<pre class="programlisting">
 bearing({tpoint,point},{tpoint,point}) → tfloat
-</pre><p>Nótese que esta función no acepta dos puntos geográficos temporales.</p><pre class="programlisting">
+</pre>
+				<p>Nótese que esta función no acepta dos puntos geográficos temporales.</p>
+				<pre class="programlisting">
 SELECT degrees(bearing(tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03]',
   geometry 'Point(2 2)'));
 -- [45@2001-01-01, 0@2001-01-02, 225@2001-01-03]
@@ -190,4 +271,6 @@ SELECT round(degrees(bearing(tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001
 SELECT round(degrees(bearing(tgeompoint '[Point(2 1)@2001-01-01, Point(0 1)@2001-01-03]',
   tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]')), 3);
 -- [243.435@2001-01-01, 116.565@2001-01-03]
-</pre></li></ul></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch07s05.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch07.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch07s07.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Conversión de tipos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Transformaciones</td></tr></table></div></body></html>
+</pre>
+			</li></ul></div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch07s05.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch07.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch07s07.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Conversión de tipos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Transformaciones</td></tr></table></div></body></html>

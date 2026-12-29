@@ -1,8 +1,20 @@
-<html><head><meta charset="UTF-8"><title>Conversions</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s03.html" title="Constructors"><link rel="next" href="ch16s05.html" title="Accessors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Conversions</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s03.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_conversions"></a>Conversions</h2></div></div></div><p>A <code class="varname">tcell</code> value shares the same on-disk representation as <code class="varname">tbigint</code>, and a cell the same representation as <code class="varname">bigint</code>. A cast between them is an assignment cast: it applies in an assignment, such as inserting a <code class="varname">tbigint</code> into a <code class="varname">tcell</code> column, and elsewhere a query states <code class="varname">::</code>, so cell-specific functions cannot be silently called on arbitrary integers.</p><p>A tile converts to the spatiotemporal box of its footprint, which is what gives a table of tiles a spatial index.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tbigint"></a><a class="indexterm" name="id15005"></a><p>Convert between a <code class="varname">tcell</code> and a <code class="varname">tbigint</code></p><pre class="programlisting">
+<html><head><meta charset="UTF-8"><title>Conversions</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s03.html" title="Constructors"><link rel="next" href="ch16s05.html" title="Accessors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Conversions</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s03.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_conversions"></a>Conversions</h2></div></div></div>
+		
+
+		<p>A <code class="varname">tcell</code> value shares the same on-disk representation as <code class="varname">tbigint</code>, and a cell the same representation as <code class="varname">bigint</code>. A cast between them is an assignment cast: it applies in an assignment, such as inserting a <code class="varname">tbigint</code> into a <code class="varname">tcell</code> column, and elsewhere a query states <code class="varname">::</code>, so cell-specific functions cannot be silently called on arbitrary integers.</p>
+
+		<p>A tile converts to the spatiotemporal box of its footprint, which is what gives a table of tiles a spatial index.</p>
+
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tbigint"></a>
+				<a class="indexterm" name="id15009"></a>
+				<p>Convert between a <code class="varname">tcell</code> and a <code class="varname">tbigint</code></p>
+				<pre class="programlisting">
 {bigint,quadbin}::{quadbin,bigint}
 {bigint,s2cell}::{s2cell,bigint}
 {tbigint,ttype}::{ttype,tbigint}
-</pre><p>The cast out of a cell type is a binary coercion, since every cell is an integer. The cast into a cell type checks every value as the text input of the type does and raises an error otherwise, as the MF-JSON and WKB input of the type do: an S2 value must be a cell of its grid, a QUADBIN value a well-formed index of any mode, as the <code class="varname">quadbin</code> type holds, and an H3 value a cell, a directed edge or a vertex, since an H3 index names all three. The <code class="varname">h3index</code> type and its casts to and from <code class="varname">bigint</code> are those of the H3 extension. The cast round trips: casting a cell to an integer and back answers the cell it started from.</p><pre class="programlisting">
+</pre>
+				<p>The cast out of a cell type is a binary coercion, since every cell is an integer. The cast into a cell type checks every value as the text input of the type does and raises an error otherwise, as the MF-JSON and WKB input of the type do: an S2 value must be a cell of its grid, a QUADBIN value a well-formed index of any mode, as the <code class="varname">quadbin</code> type holds, and an H3 value a cell, a directed edge or a vertex, since an H3 index names all three. The <code class="varname">h3index</code> type and its casts to and from <code class="varname">bigint</code> are those of the H3 extension. The cast round trips: casting a cell to an integer and back answers the cell it started from.</p>
+				<pre class="programlisting">
 SELECT (tbigint '590464338553208831@2001-01-01')::th3index;
 -- 831c02fffffffff@2001-01-01
 SELECT (tbigint '5234909528541102079@2001-01-01')::tquadbin;
@@ -13,9 +25,16 @@ SELECT 5234909528541102079::bigint::quadbin;
 -- 48a6227affffffff
 SELECT (tbigint '42@2001-01-01')::tquadbin;
 -- ERROR:  The value 42 does not encode a valid quadbin index
-</pre></li><li class="listitem"><a name="tcell_tgeogpoint"></a><a class="indexterm" name="id15018"></a><p>Cast a temporal cell to a temporal geodetic or planar point of cell centroids</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tcell_tgeogpoint"></a>
+				<a class="indexterm" name="id15022"></a>
+				<p>Cast a temporal cell to a temporal geodetic or planar point of cell centroids</p>
+				<pre class="programlisting">
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
-</pre><p>The conversions follow the rule of <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p><p>The cast of a QUADBIN cell answers a point of the Web-Mercator plane the grid is defined on, while the cast of an S2 cell answers a geodetic one; each grid declares the single cast its own definition calls for. H3 declares both, so it is the one grid where the caller chooses between the geodetic and the SRID-4326 planar representation.</p><pre class="programlisting">
+</pre>
+				<p>The conversions follow the rule of <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
+				<p>The cast of a QUADBIN cell answers a point of the Web-Mercator plane the grid is defined on, while the cast of an S2 cell answers a geodetic one; each grid declares the single cast its own definition calls for. H3 declares both, so it is the one grid where the caller chooses between the geodetic and the SRID-4326 planar representation.</p>
+				<pre class="programlisting">
 SELECT asText((th3index '831c02fffffffff@2001-01-01')::tgeogpoint, 6);
 -- POINT(-144.523991 49.716503)@2001-01-01
 SELECT asText((th3index '831c02fffffffff@2001-01-01')::tgeompoint, 6);
@@ -24,9 +43,15 @@ SELECT asText((tquadbin '48a6227affffffff@2001-01-01')::tgeompoint, 6);
 -- POINT(4.394531 50.847573)@2001-01-01
 SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 -- POINT(4.222019 50.936164)@2001-01-01
-</pre></li><li class="listitem"><a name="raquet_to_stbox"></a><a class="indexterm" name="id15029"></a><p>Convert a Raquet tile into a spatiotemporal box</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="raquet_to_stbox"></a>
+				<a class="indexterm" name="id15033"></a>
+				<p>Convert a Raquet tile into a spatiotemporal box</p>
+				<pre class="programlisting">
 stbox(raquet) → stbox
-</pre><p>Returns the tile footprint: the longitude and latitude envelope of its QUADBIN cell, in SRID 4326 and without a time dimension. The footprint follows from the cell alone, so tiles differing in pixels, dimensions or pixel type share it. The conversion is also available as a cast.</p><pre class="programlisting">
+</pre>
+				<p>Returns the tile footprint: the longitude and latitude envelope of its QUADBIN cell, in SRID 4326 and without a time dimension. The footprint follows from the cell alone, so tiles differing in pixels, dimensions or pixel type share it. The conversion is also available as a cast.</p>
+				<pre class="programlisting">
 -- The footprint of a tile covering the north-eastern quadrant at zoom 1
 SELECT round(stbox(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff',
   'uint8')), 6);
@@ -34,7 +59,9 @@ SELECT round(stbox(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff',
 -- Keep the tiles whose footprint overlaps a region of interest
 SELECT * FROM elevation_tiles WHERE tile::stbox &amp;&amp; stbox 'SRID=4326;
   STBOX X((0,0),(30,30))';
-</pre><p>The footprint carries the <code class="varname">stbox</code> operators, aggregates and operator classes, so a tile table is searched by spatial overlap at any zoom level rather than by an equality test on the QUADBIN cell at a single fixed one. Indexing the conversion gives the tile table a spatial index, and the extent of a set of tiles is the extent of their footprints.</p><pre class="programlisting">
+</pre>
+				<p>The footprint carries the <code class="varname">stbox</code> operators, aggregates and operator classes, so a tile table is searched by spatial overlap at any zoom level rather than by an equality test on the QUADBIN cell at a single fixed one. Indexing the conversion gives the tile table a spatial index, and the extent of a set of tiles is the extent of their footprints.</p>
+				<pre class="programlisting">
 -- A spatial index over the tile footprints
 CREATE INDEX elevation_tiles_gist ON elevation_tiles USING gist (stbox(tile));
 CREATE INDEX elevation_tiles_spgist ON elevation_tiles USING spgist (stbox(tile));
@@ -43,9 +70,15 @@ SELECT extent(stbox(tile)) FROM elevation_tiles;
 -- Tiles a trajectory passes through, at whatever zoom levels the table holds
 SELECT t.tripid, r.tile FROM trips t,
   elevation_tiles r WHERE stbox(r.tile) &amp;&amp; stbox(t.trip);
-</pre></li><li class="listitem"><a name="raster_to_stbox"></a><a class="indexterm" name="id15040"></a><p>Convert a raster into a spatiotemporal box</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="raster_to_stbox"></a>
+				<a class="indexterm" name="id15044"></a>
+				<p>Convert a raster into a spatiotemporal box</p>
+				<pre class="programlisting">
 stbox(raster) → stbox
-</pre><p>Returns the extent of the raster in the reference system the raster itself states, without a time dimension. This is the one shape of a PostGIS <code class="varname">raster</code> the extension states, because PostGIS has no <code class="varname">stbox</code>: the width, height, georeferencing and band properties are read with PostGIS's own accessors, which are not restated here. The conversion is also available as a cast.</p><pre class="programlisting">
+</pre>
+				<p>Returns the extent of the raster in the reference system the raster itself states, without a time dimension. This is the one shape of a PostGIS <code class="varname">raster</code> the extension states, because PostGIS has no <code class="varname">stbox</code>: the width, height, georeferencing and band properties are read with PostGIS's own accessors, which are not restated here. The conversion is also available as a cast.</p>
+				<pre class="programlisting">
 WITH rast AS (
   SELECT ST_MakeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326) AS r
 )
@@ -54,7 +87,9 @@ SELECT stbox(r) AS box, stbox(r) = r::stbox AS cast_agrees FROM rast;
 -- The box states the reference system of the raster, not a fixed one
 SELECT stbox(ST_MakeEmptyRaster(2, 2, 0.0, 2.0, 1.0, -1.0, 0.0, 0.0, 3857));
 -- SRID=3857;STBOX X((0,0),(2,2))
-</pre><p>The extent bears the rotation of the geotransform, so a skewed raster answers the box containing its four rotated corners rather than the one its scale alone would give.</p><pre class="programlisting">
+</pre>
+				<p>The extent bears the rotation of the geotransform, so a skewed raster answers the box containing its four rotated corners rather than the one its scale alone would give.</p>
+				<pre class="programlisting">
 WITH plain AS (
   SELECT ST_MakeEmptyRaster(2, 2, 0.0, 2.0, 1.0, -1.0, 0.0, 0.0, 4326) AS r
 ), skewed AS (
@@ -63,8 +98,11 @@ WITH plain AS (
 SELECT stbox((SELECT r FROM plain)) AS plain_box,
   stbox((SELECT r FROM skewed)) AS skewed_box;
 -- SRID=4326;STBOX X((0,0),(2,2)) | SRID=4326;STBOX X((0,0),(4,2))
-</pre><p>The extent carries the <code class="varname">stbox</code> operators, aggregates and operator classes, so a raster table is searched by spatial overlap and indexed on the conversion.</p><pre class="programlisting">
+</pre>
+				<p>The extent carries the <code class="varname">stbox</code> operators, aggregates and operator classes, so a raster table is searched by spatial overlap and indexed on the conversion.</p>
+				<pre class="programlisting">
 SELECT stbox(ST_MakeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)) &amp;&amp;
   stbox 'SRID=4326;STBOX X((1,1),(2,2))';
 -- t
-</pre></li></ul></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Constructors </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Accessors</td></tr></table></div></body></html>
+</pre>
+			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Constructors </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Accessors</td></tr></table></div></body></html>

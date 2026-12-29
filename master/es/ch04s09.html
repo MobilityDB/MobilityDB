@@ -1,23 +1,44 @@
-<html><head><meta charset="UTF-8"><title>Accesores</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch04.html" title="Capítulo 4. Tipos temporales (Parte 1)"><link rel="prev" href="ch04s08.html" title="Conversión de tipos"><link rel="next" href="ch04s10.html" title="Transformaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accesores</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch04s08.html">Anterior</a> </td><th width="60%" align="center">Capítulo 4. Tipos temporales (Parte 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch04s10.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_accessors"></a>Accesores</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_memSize"></a><a class="indexterm" name="id3837"></a><p>Devuelve el tamaño de la memoria en bytes</p><pre class="programlisting">
+<html><head><meta charset="UTF-8"><title>Accesores</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch04.html" title="Capítulo 4. Tipos temporales (Parte 1)"><link rel="prev" href="ch04s08.html" title="Conversión de tipos"><link rel="next" href="ch04s10.html" title="Transformaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accesores</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch04s08.html">Anterior</a> </td><th width="60%" align="center">Capítulo 4. Tipos temporales (Parte 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch04s10.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_accessors"></a>Accesores</h2></div></div></div>
+		
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_memSize"></a>
+				<a class="indexterm" name="id3838"></a>
+				<p>Devuelve el tamaño de la memoria en bytes</p>
+				<pre class="programlisting">
 memSize(ttype) → integer
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT memSize(tint '{1@2001-01-01, 2@2001-01-02, 3@2001-01-03}');
 -- 176
-</pre></li><li class="listitem"><a name="ttype_tempSubtype"></a><a class="indexterm" name="id3844"></a><p>Devuelve el subtipo temporal</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_tempSubtype"></a>
+				<a class="indexterm" name="id3845"></a>
+				<p>Devuelve el subtipo temporal</p>
+				<pre class="programlisting">
 tempSubtype(ttype) → {'Instant','Sequence','SequenceSet'}
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT tempSubtype(tint '[1@2001-01-01, 2@2001-01-02, 3@2001-01-03]');
 -- Sequence
-</pre></li><li class="listitem"><a name="ttype_tempBasetype"></a><a class="indexterm" name="id3851"></a><p>Devuelve el tipo base</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_tempBasetype"></a>
+				<a class="indexterm" name="id3852"></a>
+				<p>Devuelve el tipo base</p>
+				<pre class="programlisting">
 tempBasetype(ttype) → text
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT tempBasetype(tint '[1@2001-01-01, 2@2001-01-02, 3@2001-01-03]');
 -- integer
 SELECT tempBasetype(tgeompoint 'Point(1 1)@2001-01-01');
 -- geometry
-</pre></li><li class="listitem"><a name="ttype_interp"></a><a class="indexterm" name="id3858"></a><p>Devuelve la interpolación</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_interp"></a>
+				<a class="indexterm" name="id3859"></a>
+				<p>Devuelve la interpolación</p>
+				<pre class="programlisting">
 interp(ttype) → {'None','Discrete','Step','Linear'}
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT interp(tbool 'true@2001-01-01');
 -- None
 SELECT interp(tfloat '{1@2001-01-01, 2@2001-01-02, 3@2001-01-03}');
@@ -34,18 +55,30 @@ SELECT interp(tgeompoint 'Interp=Step;
 SELECT interp(tgeometry '[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-02,
   Polygon((3 3,4 4,5 3,3 3))@2001-01-03]');
 -- Step
-</pre></li><li class="listitem"><a name="ttype_getValue"></a><a class="indexterm" name="id3865"></a><a class="indexterm" name="id3868"></a><p>Devuelve el valor o la marca de tiempo de un instantes</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_getValue"></a>
+				<a class="indexterm" name="id3866"></a>
+				<a class="indexterm" name="id3869"></a>
+				<p>Devuelve el valor o la marca de tiempo de un instantes</p>
+				<pre class="programlisting">
 getValue(ttypeInst) → base
 getTimestamp(ttypeInst) → timestamptz
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT getValue(tint '1@2001-01-01');
 -- 1
 SELECT getTimestamp(tfloat '1@2001-01-01');
 -- 2001-01-01
-</pre></li><li class="listitem"><a name="ttype_getValues"></a><a class="indexterm" name="id3875"></a><a class="indexterm" name="id3878"></a><p>Devuelve los valores o el tiempo en el que se define el valor temporal</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_getValues"></a>
+				<a class="indexterm" name="id3876"></a>
+				<a class="indexterm" name="id3879"></a>
+				<p>Devuelve los valores o el tiempo en el que se define el valor temporal</p>
+				<pre class="programlisting">
 getValues(ttype) → {boolean[],numspanset,set}
 getTime(ttype) → tstzspanset
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT getValues(tbool '[false@2001-01-01, true@2001-01-02, false@2001-01-03]');
 -- {f,t}
 SELECT getValues(tint '[1@2001-01-01, 3@2001-01-02, 1@2001-01-03]');
@@ -63,7 +96,8 @@ SELECT getValues(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03]');
 SELECT getValues(tfloat '{[1@2001-01-01, 2@2001-01-02, 1@2001-01-03],
   [3@2001-01-04, 3@2001-01-05]}');
 -- {[1, 2], [3, 3]}
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT getTime(ttext 'walking@2001-01-01');
 -- {[2001-01-01, 2001-01-01]}
 SELECT getTime(tfloat '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03}');
@@ -72,32 +106,56 @@ SELECT getTime(tint '[1@2001-01-01, 1@2001-01-15)');
 -- {[2001-01-01, 2001-01-15)}
 SELECT getTime(tfloat '{[1@2001-01-01, 1@2001-01-10), [12@2001-01-12, 12@2001-01-15]}');
 -- {[2001-01-01, 2001-01-10), [2001-01-12, 2001-01-15]}
-</pre></li><li class="listitem"><a name="ttype_timeSpan"></a><a class="indexterm" name="id3886"></a><p>Devuelve el período delimitador en el que se define el valor temporal</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_timeSpan"></a>
+				<a class="indexterm" name="id3887"></a>
+				<p>Devuelve el período delimitador en el que se define el valor temporal</p>
+				<pre class="programlisting">
 timeSpan(ttype) → tstzspan
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT timeSpan(tfloat '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03}');
 -- [2001-01-01, 2001-01-03]
 SELECT timeSpan(tint '[1@2001-01-01, 1@2001-01-15)');
 -- [2001-01-01, 2001-01-15)
-</pre></li><li class="listitem"><a name="ttype_startValue"></a><a class="indexterm" name="id3893"></a><a class="indexterm" name="id3896"></a><a class="indexterm" name="id3899"></a><p>Devuelve el valor inicial, final, o enésimo</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_startValue"></a>
+				<a class="indexterm" name="id3894"></a>
+				<a class="indexterm" name="id3897"></a>
+				<a class="indexterm" name="id3900"></a>
+				<p>Devuelve el valor inicial, final, o enésimo</p>
+				<pre class="programlisting">
 startValue(ttype) → base
 endValue(ttype) → base
 valueN(ttype,integer) → base
-</pre><p>La función no tiene en cuenta si los límites son inclusivos o no.</p><pre class="programlisting">
+</pre>
+				<p>La función no tiene en cuenta si los límites son inclusivos o no.</p>
+				<pre class="programlisting">
 SELECT startValue(tfloat '(1@2001-01-01, 2@2001-01-03)');
 -- 1
 SELECT endValue(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05)}');
 -- 5
 SELECT valueN(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05)}', 3);
 -- 3
-</pre></li><li class="listitem"><a name="ttype_valueAtTimestamp"></a><a class="indexterm" name="id3907"></a><p>Devuelve el valor en una marca de tiempo</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_valueAtTimestamp"></a>
+				<a class="indexterm" name="id3908"></a>
+				<p>Devuelve el valor en una marca de tiempo</p>
+				<pre class="programlisting">
 valueAtTimestamp(ttype,timestamptz) → base
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT valueAtTimestamp(tfloat '[1@2001-01-01, 4@2001-01-04)', '2001-01-02');
 -- 2
-</pre></li><li class="listitem"><a name="ttype_duration"></a><a class="indexterm" name="id3914"></a><p>Devuelve el intervalo de tiempo</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_duration"></a>
+				<a class="indexterm" name="id3915"></a>
+				<p>Devuelve el intervalo de tiempo</p>
+				<pre class="programlisting">
 duration(ttype,boundspan boolean=false) → interval
-</pre><p>Se puede poner en verdadero un parámetro adicional para calcular la duración del período limitador, ignorando así los posibles intervalos de tiempo</p><pre class="programlisting">
+</pre>
+				<p>Se puede poner en verdadero un parámetro adicional para calcular la duración del período limitador, ignorando así los posibles intervalos de tiempo</p>
+				<pre class="programlisting">
 SELECT duration(tfloat '{1@2001-01-01, 2@2001-01-03, 2@2001-01-05}');
 -- 00:00:00
 SELECT duration(tfloat '{1@2001-01-01, 2@2001-01-03, 2@2001-01-05}', true);
@@ -109,27 +167,47 @@ SELECT duration(tfloat '{[1@2001-01-01, 2@2001-01-03), [2@2001-01-04, 2@2001-01-
 SELECT duration(tfloat '{[1@2001-01-01, 2@2001-01-03), [2@2001-01-04, 2@2001-01-05)}',
   true);
 -- 4 days
-</pre></li><li class="listitem"><a name="ttype_lowerInc"></a><a class="indexterm" name="id3922"></a><a class="indexterm" name="id3925"></a><p>¿Es el instante inicial/final inclusivo?</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_lowerInc"></a>
+				<a class="indexterm" name="id3923"></a>
+				<a class="indexterm" name="id3926"></a>
+				<p>¿Es el instante inicial/final inclusivo?</p>
+				<pre class="programlisting">
 lowerInc(ttype) → boolean
 upperInc(ttype) → boolean
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT lowerInc(tint '[1@2001-01-01, 2@2001-01-02)');
 -- true
 SELECT upperInc(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-03)}');
 -- false
-</pre></li><li class="listitem"><a name="ttype_numInstants"></a><a class="indexterm" name="id3932"></a><a class="indexterm" name="id3935"></a><p>Devuelve el número o los instantes diferentes</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_numInstants"></a>
+				<a class="indexterm" name="id3933"></a>
+				<a class="indexterm" name="id3936"></a>
+				<p>Devuelve el número o los instantes diferentes</p>
+				<pre class="programlisting">
 numInstants(ttype) → integer
 instants(ttype) → ttypeInst[]
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT numInstants(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-03)}');
 -- 3
 SELECT instants(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-03)}');
 -- {"1@2001-01-01","2@2001-01-02","3@2001-01-03"}
-</pre></li><li class="listitem"><a name="ttype_startInstant"></a><a class="indexterm" name="id3942"></a><a class="indexterm" name="id3945"></a><a class="indexterm" name="id3948"></a><p>Devuelve el instante inicial, final o enésimo</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_startInstant"></a>
+				<a class="indexterm" name="id3943"></a>
+				<a class="indexterm" name="id3946"></a>
+				<a class="indexterm" name="id3949"></a>
+				<p>Devuelve el instante inicial, final o enésimo</p>
+				<pre class="programlisting">
 startInstant(ttype) → ttypeInst
 endInstant(ttype) → ttypeInst
 instantN(ttype,integer) → ttypeInst
-</pre><p>Las funciones no tienen en cuenta si los límites son inclusivos o no.</p><pre class="programlisting">
+</pre>
+				<p>Las funciones no tienen en cuenta si los límites son inclusivos o no.</p>
+				<pre class="programlisting">
 SELECT startInstant(tfloat '{[1@2001-01-01, 2@2001-01-02),
   (2@2001-01-02, 3@2001-01-03)}');
 -- 1@2001-01-01
@@ -137,20 +215,34 @@ SELECT endInstant(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-0
 -- 3@2001-01-03
 SELECT instantN(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-03)}', 3);
 -- 3@2001-01-03
-</pre></li><li class="listitem"><a name="ttype_numTimestamps"></a><a class="indexterm" name="id3956"></a><a class="indexterm" name="id3959"></a><p>Devuelve el número o las marcas de tiempo diferentes</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_numTimestamps"></a>
+				<a class="indexterm" name="id3957"></a>
+				<a class="indexterm" name="id3960"></a>
+				<p>Devuelve el número o las marcas de tiempo diferentes</p>
+				<pre class="programlisting">
 numTimestamps(ttype) → integer
 timestamps(ttype) → timestamptz[]
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT numTimestamps(tfloat '{[1@2001-01-01, 2@2001-01-03),
   [3@2001-01-03, 5@2001-01-05)}');
 -- 3
 SELECT timestamps(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05)}');
 -- {"2001-01-01", "2001-01-03", "2001-01-05"}
-</pre></li><li class="listitem"><a name="ttype_startTimestamp"></a><a class="indexterm" name="id3966"></a><a class="indexterm" name="id3969"></a><a class="indexterm" name="id3972"></a><p>Devuelve la marca de tiempo inicial, final o enésima</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_startTimestamp"></a>
+				<a class="indexterm" name="id3967"></a>
+				<a class="indexterm" name="id3970"></a>
+				<a class="indexterm" name="id3973"></a>
+				<p>Devuelve la marca de tiempo inicial, final o enésima</p>
+				<pre class="programlisting">
 startTimestamp(ttype) → timestamptz
 endTimestamp(ttype) → timestamptz
 timestampN(ttype,integer) → timestamptz
-</pre><p>Las funciones no tienen en cuenta si los límites son inclusivos o no.</p><pre class="programlisting">
+</pre>
+				<p>Las funciones no tienen en cuenta si los límites son inclusivos o no.</p>
+				<pre class="programlisting">
 SELECT startTimestamp(tfloat '[1@2001-01-01, 2@2001-01-03)');
 -- 2001-01-01
 SELECT endTimestamp(tfloat '{[1@2001-01-01, 2@2001-01-03),
@@ -159,20 +251,33 @@ SELECT endTimestamp(tfloat '{[1@2001-01-01, 2@2001-01-03),
 SELECT timestampN(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05)}',
   3);
 -- 2001-01-05
-</pre></li><li class="listitem"><a name="ttype_numSequences"></a><a class="indexterm" name="id3980"></a><a class="indexterm" name="id3983"></a><p>Devuelve el número o las secuencias</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_numSequences"></a>
+				<a class="indexterm" name="id3981"></a>
+				<a class="indexterm" name="id3984"></a>
+				<p>Devuelve el número o las secuencias</p>
+				<pre class="programlisting">
 numSequences({ttypeContSeq,ttypeSeqSet}) → integer
 sequences({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq[]
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT numSequences(tfloat '{[1@2001-01-01, 2@2001-01-03),
   [3@2001-01-03, 5@2001-01-05)}');
 -- 2
 SELECT sequences(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05)}');
 -- {"[1@2001-01-01, 2@2001-01-03)", "[3@2001-01-03, 5@2001-01-05)"}
-</pre></li><li class="listitem"><a name="ttype_startSequence"></a><a class="indexterm" name="id3990"></a><a class="indexterm" name="id3993"></a><a class="indexterm" name="id3996"></a><p>Devuelve la secuencia inicial, final, o enésima</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_startSequence"></a>
+				<a class="indexterm" name="id3991"></a>
+				<a class="indexterm" name="id3994"></a>
+				<a class="indexterm" name="id3997"></a>
+				<p>Devuelve la secuencia inicial, final, o enésima</p>
+				<pre class="programlisting">
 startSequence({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq
 endSequence({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq
 sequenceN({ttypeContSeq,ttypeSeqSet},integer) → ttypeContSeq
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT startSequence(tfloat '{[1@2001-01-01, 2@2001-01-03),
   [3@2001-01-03, 5@2001-01-05)}');
 -- [1@2001-01-01, 2@2001-01-03)
@@ -181,9 +286,14 @@ SELECT endSequence(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-
 SELECT sequenceN(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05)}',
   2);
 -- [3@2001-01-03, 5@2001-01-05)
-</pre></li><li class="listitem"><a name="ttype_segments"></a><a class="indexterm" name="id4003"></a><p>Devuelve los segmentos</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="ttype_segments"></a>
+				<a class="indexterm" name="id4004"></a>
+				<p>Devuelve los segmentos</p>
+				<pre class="programlisting">
 segments({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq[]
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT segments(tint '{[1@2001-01-01, 3@2001-01-02, 2@2001-01-03],
   (3@2001-01-03, 5@2001-01-05]}');
 /* {"[1@2001-01-01, 1@2001-01-02)","[3@2001-01-02, 3@2001-01-03)","[2@2001-01-03]",
@@ -192,4 +302,6 @@ SELECT segments(tfloat '{[1@2001-01-01, 3@2001-01-02, 2@2001-01-03],
   (3@2001-01-03, 5@2001-01-05]}');
 /* {"[1@2001-01-01, 3@2001-01-02)","[3@2001-01-02, 2@2001-01-03]",
    "(3@2001-01-03, 5@2001-01-05]"} */
-</pre></li></ul></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch04s08.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch04.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch04s10.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Conversión de tipos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Transformaciones</td></tr></table></div></body></html>
+</pre>
+			</li></ul></div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch04s08.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch04.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch04s10.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Conversión de tipos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Transformaciones</td></tr></table></div></body></html>

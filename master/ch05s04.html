@@ -1,4 +1,12 @@
-<html><head><meta charset="UTF-8"><title>Comparisons</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch05.html" title="Chapter 5. Temporal Types (Part 2)"><link rel="prev" href="ch05s03.html" title="Bounding Box Operators"><link rel="next" href="ch05s05.html" title="Miscellaneous"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Comparisons</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch05s03.html">Prev</a> </td><th width="60%" align="center">Chapter 5. Temporal Types (Part 2)</th><td width="20%" align="right"> <a accesskey="n" href="ch05s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_comparisons"></a>Comparisons</h2></div></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1343"></a>Traditional Comparisons</h3></div></div></div><p>The traditional comparison operators (<code class="varname">=</code>, <code class="varname">&lt;</code>, and so on) require that the left and right operands be of the same base type. Excepted equality  and inequality, the other comparison operators are not useful in the real world but allow B-tree indexes to be constructed on temporal types. These operators compare the bounding periods (see <a class="xref" href="ch02s10.html" title="Comparisons">the section called “Comparisons”</a>), then the bounding boxes (see <a class="xref" href="ch03s10.html" title="Comparisons">the section called “Comparisons”</a>) and if those are equal, then the comparison depends on the subtype. For instant values, they compare first the timestamps and if those are equal, compare the values. For sequence values, they compare the first N instants, where N is the minimum of the number of composing instants of both values. Finally, for sequence set values, they compare the first N sequence values, where N is the minimum of the number of composing sequences of both values. For a temporal geography value the bounding boxes are not compared: one point of the sphere written with the longitudes 180 and -180, or at a pole with two longitudes, is one value, which compares equal, orders and hashes alike, while its bounding boxes differ.</p><p>The equality and inequality operators consider the equivalent representation for different subtypes as shown next.
+<html><head><meta charset="UTF-8"><title>Comparisons</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch05.html" title="Chapter 5. Temporal Types (Part 2)"><link rel="prev" href="ch05s03.html" title="Bounding Box Operators"><link rel="next" href="ch05s05.html" title="Miscellaneous"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Comparisons</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch05s03.html">Prev</a> </td><th width="60%" align="center">Chapter 5. Temporal Types (Part 2)</th><td width="20%" align="right"> <a accesskey="n" href="ch05s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_comparisons"></a>Comparisons</h2></div></div></div>
+		
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1343"></a>Traditional Comparisons</h3></div></div></div>
+			
+
+			<p>The traditional comparison operators (<code class="varname">=</code>, <code class="varname">&lt;</code>, and so on) require that the left and right operands be of the same base type. Excepted equality  and inequality, the other comparison operators are not useful in the real world but allow B-tree indexes to be constructed on temporal types. These operators compare the bounding periods (see <a class="xref" href="ch02s10.html" title="Comparisons">the section called “Comparisons”</a>), then the bounding boxes (see <a class="xref" href="ch03s10.html" title="Comparisons">the section called “Comparisons”</a>) and if those are equal, then the comparison depends on the subtype. For instant values, they compare first the timestamps and if those are equal, compare the values. For sequence values, they compare the first N instants, where N is the minimum of the number of composing instants of both values. Finally, for sequence set values, they compare the first N sequence values, where N is the minimum of the number of composing sequences of both values. For a temporal geography value the bounding boxes are not compared: one point of the sphere written with the longitudes 180 and -180, or at a pole with two longitudes, is one value, which compares equal, orders and hashes alike, while its bounding boxes differ.</p>
+
+			<p>The equality and inequality operators consider the equivalent representation for different subtypes as shown next.
 				</p><pre class="programlisting">
 SELECT tint '1@2001-01-01' = tint '{1@2001-01-01}';
 -- true
@@ -13,10 +21,23 @@ SELECT tgeography '[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-02]' =
   tgeography '{[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-02]}';
 -- true
 </pre><p>
-			</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_eq"></a><a class="indexterm" name="id4982"></a><a class="indexterm" name="id4985"></a><a class="indexterm" name="id4988"></a><a class="indexterm" name="id4991"></a><a class="indexterm" name="id4994"></a><a class="indexterm" name="id4997"></a><a class="indexterm" name="id5000"></a><p>Traditional comparisons</p><pre class="programlisting">
+			</p>
+
+			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_eq"></a>
+					<a class="indexterm" name="id4983"></a>
+					<a class="indexterm" name="id4986"></a>
+					<a class="indexterm" name="id4989"></a>
+					<a class="indexterm" name="id4992"></a>
+					<a class="indexterm" name="id4995"></a>
+					<a class="indexterm" name="id4998"></a>
+					<a class="indexterm" name="id5001"></a>
+					<p>Traditional comparisons</p>
+					<pre class="programlisting">
 ttype {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} ttype → boolean
 cmp(ttype,ttype) → integer
-</pre><p>Function <code class="varname">cmp</code> returns -1, 0, or 1 depending on whether the first argument is, respectively, less than, equal to, or greater than the second one.</p><pre class="programlisting">
+</pre>
+				<p>Function <code class="varname">cmp</code> returns -1, 0, or 1 depending on whether the first argument is, respectively, less than, equal to, or greater than the second one.</p>
+					<pre class="programlisting">
 SELECT tint '[1@2001-01-01, 1@2001-01-04)' = tint '[2@2001-01-03, 2@2001-01-05)';
 -- false
 SELECT tint '[1@2001-01-01, 1@2001-01-04)' &lt;&gt; tint '[2@2001-01-03, 2@2001-01-05)';
@@ -31,10 +52,17 @@ SELECT tbigint '[1@2001-01-01, 1@2001-01-04)' &gt;= tbigint '[2@2001-01-03, 2@20
 -- false
 SELECT cmp(tfloat '[1@2001-01-01, 1@2001-01-04)', '[2@2001-01-03, 2@2001-01-05)');
 -- -1
-</pre></li><li class="listitem"><a name="ttype_hash"></a><a class="indexterm" name="id5009"></a><a class="indexterm" name="id5012"></a><p>Hash values</p><pre class="programlisting">
+</pre>
+				</li><li class="listitem"><a name="ttype_hash"></a>
+					<a class="indexterm" name="id5010"></a>
+					<a class="indexterm" name="id5013"></a>
+					<p>Hash values</p>
+					<pre class="programlisting">
 hash(ttype) → integer
 hashExtended(ttype,seed bigint) → bigint
-</pre><p>Function <code class="varname">hash</code> returns a 32-bit hash value and function <code class="varname">hashExtended</code> a 64-bit hash value computed with the given seed. Equal values have equal hash values, which is what hash indexes, hash joins, and hash aggregation rely on; this holds across subtypes, so that an instant has the hash value of a sequence or sequence set holding only that instant.</p><pre class="programlisting">
+</pre>
+					<p>Function <code class="varname">hash</code> returns a 32-bit hash value and function <code class="varname">hashExtended</code> a 64-bit hash value computed with the given seed. Equal values have equal hash values, which is what hash indexes, hash joins, and hash aggregation rely on; this holds across subtypes, so that an instant has the hash value of a sequence or sequence set holding only that instant.</p>
+					<pre class="programlisting">
 SELECT hash(tint '1@2001-01-01') = hash(tint '{1@2001-01-01}');
 -- true
 SELECT hash(tfloat '1.5@2001-01-01') = hash(tfloat '{[1.5@2001-01-01]}');
@@ -45,12 +73,35 @@ SELECT hash(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02}') =
 SELECT hashExtended(tint '[1@2001-01-01, 2@2001-01-02]', 0) &lt;&gt;
   hashExtended(tint '[1@2001-01-01, 2@2001-01-02]', 1);
 -- true
-</pre></li></ul></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="ever_always_comparison"></a>Ever and Always Comparisons</h3></div></div></div><p>
+</pre>
+				</li></ul></div>
+		</div>
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="ever_always_comparison"></a>Ever and Always Comparisons</h3></div></div></div>
+			
+			<p>
 				A possible generalization of the traditional comparison operators (<code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>, etc.) to temporal types consists in determining whether the comparison is ever or always true. In this case, the result is a Boolean value. MobilityDB provides operators to test whether the comparison of a temporal value and a value of the base type or two temporal values is ever or always true. These operators are denoted by prefixing the traditional comparison operators with, respectively, <code class="varname">?</code> (ever) and <code class="varname">%</code> (always). Some examples are <code class="varname">?=</code>, <code class="varname">%&lt;&gt;</code>, or <code class="varname">?&lt;=</code>. Ever and always equality and non-equality are available for all temporal types, while ever and always inequalities are only available for temporal types whose base type has a total order defined, that is, <code class="varname">tint</code>, <code class="varname">tfloat</code>, or <code class="varname">ttext</code>. The ever and always comparisons are inverse operators: for example, <code class="varname">?=</code> is the inverse of <code class="varname">%&lt;&gt;</code>, and <code class="varname">?&gt;</code> is the inverse of <code class="varname">%&lt;=</code>.
-			</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_ever_always"></a><a class="indexterm" name="id5042"></a><a class="indexterm" name="id5045"></a><a class="indexterm" name="id5048"></a><a class="indexterm" name="id5051"></a><a class="indexterm" name="id5054"></a><a class="indexterm" name="id5057"></a><a class="indexterm" name="id5060"></a><a class="indexterm" name="id5063"></a><a class="indexterm" name="id5066"></a><a class="indexterm" name="id5069"></a><a class="indexterm" name="id5072"></a><a class="indexterm" name="id5075"></a><p>Ever and always comparisons</p><pre class="programlisting">
+			</p>
+			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_ever_always"></a>
+					<a class="indexterm" name="id5043"></a>
+					<a class="indexterm" name="id5046"></a>
+					<a class="indexterm" name="id5049"></a>
+					<a class="indexterm" name="id5052"></a>
+					<a class="indexterm" name="id5055"></a>
+					<a class="indexterm" name="id5058"></a>
+					<a class="indexterm" name="id5061"></a>
+					<a class="indexterm" name="id5064"></a>
+					<a class="indexterm" name="id5067"></a>
+					<a class="indexterm" name="id5070"></a>
+					<a class="indexterm" name="id5073"></a>
+					<a class="indexterm" name="id5076"></a>
+					<p>Ever and always comparisons</p>
+					<pre class="programlisting">
 {base,ttype} {?=, ?&lt;&gt;, ?&lt;, ?&gt;, ?&lt;=, ?&gt;=} {base,ttype} → boolean
 {base,ttype} {%=, %&lt;&gt;, %&lt;, %&gt;, %&lt;=, %&gt;=} {base,ttype} → boolean
-</pre><p>The operators do not take into account whether the bounds are inclusive or not.</p><pre class="programlisting">
+</pre>
+					<p>The operators do not take into account whether the bounds are inclusive or not.</p>
+					<pre class="programlisting">
 SELECT tint '[1@2001-01-01, 3@2001-01-04]' ?= 2;
 -- false
 SELECT tgeometry '[Point(0 0)@2001-01-01,
@@ -61,7 +112,8 @@ SELECT tfloat '[1@2001-01-01, 1@2001-01-04)' %= 1;
 SELECT tgeometry '[Linestring(0 0,1 1)@2001-01-01,
   Linestring(1 1,0 0)@2001-01-04)' %= geometry 'Linestring(0 0,1 1)';
 -- true
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tfloat '[1@2001-01-01, 3@2001-01-04)' ?&lt;&gt; 2;
 -- true
 SELECT tgeompoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-04)' ?&lt;&gt;
@@ -72,36 +124,47 @@ SELECT tfloat '[1@2001-01-01, 3@2001-01-04)' %&lt;&gt; 2;
 SELECT tgeogpoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-04)' %&lt;&gt;
   geography 'Point(2 2)';
 -- true
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tint '[1@2001-01-01, 4@2001-01-04]' ?&lt; 2;
 -- true
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' %&lt; 2;
 -- false
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tint '[1@2001-01-03, 1@2001-01-05]' ?&gt; 0;
 -- true
 SELECT tfloat '[1@2001-01-03, 1@2001-01-05)' %&gt; 1;
 -- false
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tint '[1@2001-01-01, 1@2001-01-05]' ?&lt;= 2;
 -- true
 SELECT tfloat '[1@2001-01-01, 1@2001-01-05)' %&lt;= 4;
 -- true
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT ttext '{[AAA@2001-01-01, AAA@2001-01-03),
   [BBB@2001-01-04, BBB@2001-01-05)}' ?&gt; 'AAA'::text;
 -- true
 SELECT ttext '{[AAA@2001-01-01, AAA@2001-01-03),
   [BBB@2001-01-04, BBB@2001-01-05)}' %&gt; 'AAA'::text;
 -- false
-</pre></li><li class="listitem"><a name="ttype_ever_always_overlaps"></a><a class="indexterm" name="id5088"></a><a class="indexterm" name="id5091"></a><p>Ever and always overlaps</p><pre class="programlisting">
+</pre>
+				</li><li class="listitem"><a name="ttype_ever_always_overlaps"></a>
+					<a class="indexterm" name="id5089"></a>
+					<a class="indexterm" name="id5092"></a>
+					<p>Ever and always overlaps</p>
+					<pre class="programlisting">
 {tstzspan,tstzspanset,tbool,ttext,tjsonb} ?&amp;&amp; {tstzspan,tstzspanset,tbool,ttext,tjsonb} → boolean
 {tstzspan,tstzspanset,tbool,ttext,tjsonb} %&amp;&amp; {tstzspan,tstzspanset,tbool,ttext,tjsonb} → boolean
 {tbox,tnumber} ?&amp;&amp; {tbox,tnumber} → boolean
 {tbox,tnumber} %&amp;&amp; {tbox,tnumber} → boolean
 {stbox,tgeo} ?&amp;&amp; {stbox,tgeo} → boolean
 {stbox,tgeo} %&amp;&amp; {stbox,tgeo} → boolean
-</pre><p>The bounding box operator <code class="varname">&amp;&amp;</code> (<a class="xref" href="ch05s03.html" title="Bounding Box Operators">the section called “Bounding Box Operators”</a>) tests whether the bounding box of a temporal value overlaps a box, while <code class="varname">?&amp;&amp;</code> tests whether the value itself lies in the box at some instant, and <code class="varname">%&amp;&amp;</code> whether it lies in the box at every instant at which it is defined. The box of a temporal Boolean, text, or JSONB value is a <code class="varname">tstzspan</code>, that of a temporal number a <code class="varname">tbox</code>, and that of a temporal geo an <code class="varname">stbox</code>; the borders of a spatiotemporal box belong to it, and a span, as the value span of a temporal box, contains its bounds as it states them. A value whose bounding box overlaps a box need not lie in it at any instant. In the examples below, a temporal point moves from (0,0) to (10,10) between 0:00 and 10:00, so its bounding box overlaps a box in the corner (8,0)–(10,2), which the point never enters, and a box over its path between 8:00 and 10:00, which the point crosses at 5:00. Likewise, a temporal text defined on 1 and 2 January and on 4 and 5 January has a bounding period that overlaps the morning of 3 January, at which the text is not defined, and a temporal float from 1 to 5 over four days lies in the box of the values 2.5 to 3.5 and never in the box of the values 4.5 to 5 over its first two days. For two temporal values, the operators test whether the bounding boxes of their values overlap at some instant, or at every instant, that both values share; for two temporal points or numbers, whether they are at the same position or have the same value, and for two temporal Booleans, texts, or JSONB values, whether they share an instant. Two values that share no instant answer NULL, as their ever equality does. A <code class="varname">tstzspanset</code> is read as the instants it holds, not through the span bounding it: a value defined only in a hole of the span set overlaps its bounding span and never lies in the span set.</p><pre class="programlisting">
+</pre>
+					<p>The bounding box operator <code class="varname">&amp;&amp;</code> (<a class="xref" href="ch05s03.html" title="Bounding Box Operators">the section called “Bounding Box Operators”</a>) tests whether the bounding box of a temporal value overlaps a box, while <code class="varname">?&amp;&amp;</code> tests whether the value itself lies in the box at some instant, and <code class="varname">%&amp;&amp;</code> whether it lies in the box at every instant at which it is defined. The box of a temporal Boolean, text, or JSONB value is a <code class="varname">tstzspan</code>, that of a temporal number a <code class="varname">tbox</code>, and that of a temporal geo an <code class="varname">stbox</code>; the borders of a spatiotemporal box belong to it, and a span, as the value span of a temporal box, contains its bounds as it states them. A value whose bounding box overlaps a box need not lie in it at any instant. In the examples below, a temporal point moves from (0,0) to (10,10) between 0:00 and 10:00, so its bounding box overlaps a box in the corner (8,0)–(10,2), which the point never enters, and a box over its path between 8:00 and 10:00, which the point crosses at 5:00. Likewise, a temporal text defined on 1 and 2 January and on 4 and 5 January has a bounding period that overlaps the morning of 3 January, at which the text is not defined, and a temporal float from 1 to 5 over four days lies in the box of the values 2.5 to 3.5 and never in the box of the values 4.5 to 5 over its first two days. For two temporal values, the operators test whether the bounding boxes of their values overlap at some instant, or at every instant, that both values share; for two temporal points or numbers, whether they are at the same position or have the same value, and for two temporal Booleans, texts, or JSONB values, whether they share an instant. Two values that share no instant answer NULL, as their ever equality does. A <code class="varname">tstzspanset</code> is read as the instants it holds, not through the span bounding it: a value defined only in a hole of the span set overlaps its bounding span and never lies in the span set.</p>
+					<pre class="programlisting">
 SELECT tgeompoint '[Point(0 0)@2001-01-01 00:00, Point(10 10)@2001-01-01 10:00]' ?&amp;&amp;
   stbox 'STBOX XT(((8,0),(10,2)),[2001-01-01 00:00, 2001-01-01 10:00])';
 -- false
@@ -139,9 +202,26 @@ SELECT tfloat '[1@2001-01-01, 3@2001-01-03]' %&amp;&amp; tfloat '[3@2001-01-01, 
 SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03]' ?&amp;&amp;
   tgeompoint '[Point(2 0)@2001-01-01, Point(0 2)@2001-01-03]';
 -- true
-</pre></li></ul></div></div><div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1344"></a>Temporal Comparisons</h3></div></div></div><p>Another possible generalization of the traditional comparison operators (<code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>,  etc.) to temporal types consists in determining whether the comparison is true or false at each instant. In this case, the result is a temporal Boolean. The temporal comparison operators are denoted by prefixing the traditional comparison operators with <code class="varname">#</code>. Some examples are <code class="varname">#=</code> or <code class="varname">#&lt;=</code>. Temporal equality and non-equality are available for all temporal types, while temporal inequalities are only available for temporal types whose base type has a total order defined, that is, <code class="varname">tint</code>, <code class="varname">tfloat</code>, or <code class="varname">ttext</code>.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_tcomp"></a><a class="indexterm" name="id5120"></a><a class="indexterm" name="id5123"></a><a class="indexterm" name="id5126"></a><a class="indexterm" name="id5129"></a><a class="indexterm" name="id5132"></a><a class="indexterm" name="id5135"></a><p>Temporal comparisons</p><pre class="programlisting">
+</pre>
+				</li></ul></div>
+		</div>
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1344"></a>Temporal Comparisons</h3></div></div></div>
+			
+			<p>Another possible generalization of the traditional comparison operators (<code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>,  etc.) to temporal types consists in determining whether the comparison is true or false at each instant. In this case, the result is a temporal Boolean. The temporal comparison operators are denoted by prefixing the traditional comparison operators with <code class="varname">#</code>. Some examples are <code class="varname">#=</code> or <code class="varname">#&lt;=</code>. Temporal equality and non-equality are available for all temporal types, while temporal inequalities are only available for temporal types whose base type has a total order defined, that is, <code class="varname">tint</code>, <code class="varname">tfloat</code>, or <code class="varname">ttext</code>.</p>
+
+			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_tcomp"></a>
+					<a class="indexterm" name="id5121"></a>
+					<a class="indexterm" name="id5124"></a>
+					<a class="indexterm" name="id5127"></a>
+					<a class="indexterm" name="id5130"></a>
+					<a class="indexterm" name="id5133"></a>
+					<a class="indexterm" name="id5136"></a>
+					<p>Temporal comparisons</p>
+					<pre class="programlisting">
 {base,ttype} {#=, #&lt;&gt;, #&lt;, #&gt;, #&lt;=, #&gt;=} {base,ttype} → boolean
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tfloat '[1@2001-01-01, 2@2001-01-04)' #= 3;
 -- {[f@2001-01-01, f@2001-01-04)}
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #= tfloat '[4@2001-01-02, 1@2001-01-05)';
@@ -152,7 +232,8 @@ SELECT tgeompoint '[Point(0 0)@2001-01-01,
 SELECT tgeometry '[Point(0 0)@2001-01-01,
   Linestring(1 1,2 2)@2001-01-03]' #= geometry 'Linestring(2 2,1 1)';
 -- {[f@2001-01-01, t@2001-01-03]}
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #&lt;&gt; 2;
 -- {[t@2001-01-01, f@2001-01-02], (t@2001-01-02, 2001-01-04)}
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #&lt;&gt; tfloat '[2@2001-01-02, 2@2001-01-05)';
@@ -160,7 +241,8 @@ SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #&lt;&gt; tfloat '[2@2001-01-02, 2@
 SELECT tgeometry '[Point(0 0)@2001-01-01, Linestring(1 1,2 2)@2001-01-03]' #&lt;&gt;
   geometry 'Linestring(2 2,1 1)';
 -- {[t@2001-01-01, f@2001-01-03]}
-</pre><pre class="programlisting">
+</pre>
+					<pre class="programlisting">
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #&lt; 2;
 -- {[t@2001-01-01, f@2001-01-02, f@2001-01-04)}
 SELECT 1 #&gt; tint '[1@2001-01-03, 1@2001-01-05)';
@@ -170,4 +252,7 @@ SELECT tfloat '[1@2001-01-01, 1@2001-01-05)' #&lt;= tfloat '{2@2001-01-03, 3@200
 SELECT 'AAA'::text #&gt; ttext '{[AAA@2001-01-01, AAA@2001-01-03),
   [BBB@2001-01-04, BBB@2001-01-05)}';
 -- {[f@2001-01-01, f@2001-01-03), [t@2001-01-04, t@2001-01-05)}
-</pre></li></ul></div></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch05s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch05.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch05s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Bounding Box Operators </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Miscellaneous</td></tr></table></div></body></html>
+</pre>
+				</li></ul></div>
+		</div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch05s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch05.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch05s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Bounding Box Operators </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Miscellaneous</td></tr></table></div></body></html>

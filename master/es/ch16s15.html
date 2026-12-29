@@ -1,10 +1,21 @@
-<html><head><meta charset="UTF-8"><title>Funciones que devuelven conjuntos</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s14.html" title="Funciones métricas"><link rel="next" href="ch16s16.html" title="Relaciones siempre y alguna vez"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Funciones que devuelven conjuntos</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s14.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s16.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_set_returning"></a>Funciones que devuelven conjuntos</h2></div></div></div><p>Las siguientes funciones auxiliares estáticas devuelven un <code class="varname">cellset</code>, el tipo compañero de colección finita de <code class="varname">cell</code>. Operan sobre una <code class="varname">cell</code> estática o sobre un <code class="varname">cellset</code> y no se elevan a <code class="varname">tcell</code>, quedando la elevación temporal aplazada a la espera de una primitiva <code class="varname">tset&lt;T&gt;</code>.</p><p>Las celdas QUADBIN que cubre una trayectoria son los valores de <a class="link" href="ch16s12.html#tcell_tgeompoint_to_th3"><code class="varname">tquadbin</code></a> sobre ella, que son la clave de unión por la que se lee una tabla Raquet.</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_grid_disk"></a><a class="indexterm" name="id15152"></a><p>Todas las celdas dentro de <code class="varname">k</code> pasos de cuadrícula desde el origen</p><pre class="programlisting">
+<html><head><meta charset="UTF-8"><title>Funciones que devuelven conjuntos</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s14.html" title="Funciones métricas"><link rel="next" href="ch16s16.html" title="Relaciones siempre y alguna vez"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Funciones que devuelven conjuntos</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s14.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s16.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_set_returning"></a>Funciones que devuelven conjuntos</h2></div></div></div>
+		
+		<p>Las siguientes funciones auxiliares estáticas devuelven un <code class="varname">cellset</code>, el tipo compañero de colección finita de <code class="varname">cell</code>. Operan sobre una <code class="varname">cell</code> estática o sobre un <code class="varname">cellset</code> y no se elevan a <code class="varname">tcell</code>, quedando la elevación temporal aplazada a la espera de una primitiva <code class="varname">tset&lt;T&gt;</code>.</p>
+
+		<p>Las celdas QUADBIN que cubre una trayectoria son los valores de <a class="link" href="ch16s12.html#tcell_tgeompoint_to_th3"><code class="varname">tquadbin</code></a> sobre ella, que son la clave de unión por la que se lee una tabla Raquet.</p>
+
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_grid_disk"></a>
+				<a class="indexterm" name="id15156"></a>
+				<p>Todas las celdas dentro de <code class="varname">k</code> pasos de cuadrícula desde el origen</p>
+				<pre class="programlisting">
 gridDisk(h3index,integer) → h3indexset
 gridDisk(quadbin,integer) → quadbinset
 gridDisk(h3indexset,integer) → h3indexset
 gridDisk(quadbinset,integer) → quadbinset
 s2EdgeNeighbors(s2cell) → s2cellset
-</pre><p>El disco incluye el origen, que es todo el disco cuando <code class="varname">k</code> = 0. Su forma sigue a la cuadrícula: en la cuadrícula cuadrada QUADBIN el disco en el paso <code class="varname">k</code> es el bloque de <code class="varname">(2k+1)</code>×<code class="varname">(2k+1)</code> celdas centrado en el origen, recortado a la cuadrícula, que no tiene celdas más allá de sus bordes como en la referencia de CARTO: una columna no da la vuelta en el antimeridiano y una fila no cruza un polo, de modo que el disco de radio 1 de una celda en un borde contiene 6 celdas y el de una esquina 4, mientras que en la cuadrícula hexagonal H3 es el anillo de hexágonos a esa cantidad de pasos y todo lo que hay dentro de él. S2 presenta las cuatro celdas que comparten una arista con el origen y no toma un número de pasos, de modo que responde el disco en <code class="varname">k</code> = 1 menos el propio origen. Un conjunto de celdas da la unión de los discos de sus celdas, que en <code class="varname">k</code> = 1 amplía una cobertura con el anillo de celdas que la rodea, y un disco de radio 1 ampliado un paso es el disco de radio 2 alrededor del mismo origen.</p><pre class="programlisting">
+</pre>
+				<p>El disco incluye el origen, que es todo el disco cuando <code class="varname">k</code> = 0. Su forma sigue a la cuadrícula: en la cuadrícula cuadrada QUADBIN el disco en el paso <code class="varname">k</code> es el bloque de <code class="varname">(2k+1)</code>×<code class="varname">(2k+1)</code> celdas centrado en el origen, recortado a la cuadrícula, que no tiene celdas más allá de sus bordes como en la referencia de CARTO: una columna no da la vuelta en el antimeridiano y una fila no cruza un polo, de modo que el disco de radio 1 de una celda en un borde contiene 6 celdas y el de una esquina 4, mientras que en la cuadrícula hexagonal H3 es el anillo de hexágonos a esa cantidad de pasos y todo lo que hay dentro de él. S2 presenta las cuatro celdas que comparten una arista con el origen y no toma un número de pasos, de modo que responde el disco en <code class="varname">k</code> = 1 menos el propio origen. Un conjunto de celdas da la unión de los discos de sus celdas, que en <code class="varname">k</code> = 1 amplía una cobertura con el anillo de celdas que la rodea, y un disco de radio 1 ampliado un paso es el disco de radio 2 alrededor del mismo origen.</p>
+							<pre class="programlisting">
 SELECT gridDisk(h3index '871fa44a8ffffff', 1);
 /* {"871fa44a8ffffff", "871fa44a9ffffff", "871fa44aaffffff", "871fa44abffffff",
    "871fa44acffffff", "871fa44adffffff", "871fa44aeffffff"} */
@@ -18,11 +29,17 @@ SELECT numValues(gridDisk(gridDisk(quadbin '48a6227affffffff', 1), 1));
 -- 25
 SELECT s2EdgeNeighbors(s2cell '47c3c');
 -- {"47c14", "47c24", "47c34", "47c44"}
-</pre></li><li class="listitem"><a name="tcell_cell_to_children"></a><a class="indexterm" name="id15167"></a><p>Todos los hijos de una celda en la resolución de destino dada</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tcell_cell_to_children"></a>
+				<a class="indexterm" name="id15171"></a>
+				<p>Todos los hijos de una celda en la resolución de destino dada</p>
+				<pre class="programlisting">
 cellToChildren(h3index,integer) → h3indexset
 cellToChildren(quadbin,integer) → quadbinset
 cellToChildren(s2cell,integer) → s2cellset
-</pre><p>El número de hijos es el factor de ramificación de la cuadrícula: cuatro para una celda de árbol cuaternario QUADBIN o S2, siete para una celda H3. La función auxiliar es estática, siendo los hijos un conjunto por instante cuya elevación temporal queda aplazada a la espera de una primitiva <code class="varname">tset&lt;T&gt;</code>.</p><pre class="programlisting">
+</pre>
+				<p>El número de hijos es el factor de ramificación de la cuadrícula: cuatro para una celda de árbol cuaternario QUADBIN o S2, siete para una celda H3. La función auxiliar es estática, siendo los hijos un conjunto por instante cuya elevación temporal queda aplazada a la espera de una primitiva <code class="varname">tset&lt;T&gt;</code>.</p>
+							<pre class="programlisting">
 SELECT cellToChildren(h3index '831c02fffffffff', 4);
 /* {"841c021ffffffff", "841c023ffffffff", "841c025ffffffff", "841c027ffffffff",
    "841c029ffffffff", "841c02bffffffff", "841c02dffffffff"} */
@@ -30,18 +47,30 @@ SELECT cellToChildren(quadbin '48a6227affffffff', 11);
 -- {"48b6227a3fffffff", "48b6227a7fffffff", "48b6227abfffffff", "48b6227affffffff"}
 SELECT cellToChildren(s2cell '47c3c', 8);
 -- {"47c39", "47c3b", "47c3d", "47c3f"}
-</pre></li><li class="listitem"><a name="tcell_compact_cells"></a><a class="indexterm" name="id15176"></a><p>Representación compactada de un conjunto de celdas, fusionándose las celdas más finas en su padre siempre que esté presente el conjunto completo de hijos del padre</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tcell_compact_cells"></a>
+				<a class="indexterm" name="id15180"></a>
+				<p>Representación compactada de un conjunto de celdas, fusionándose las celdas más finas en su padre siempre que esté presente el conjunto completo de hijos del padre</p>
+				<pre class="programlisting">
 compactCells(cellset) → cellset
-</pre><p>Una tesela QUADBIN y una celda S2 son cada una exactamente la unión de sus cuatro hijos, de modo que las celdas de un conjunto QUADBIN o S2 pueden ser de cualquier resolución: se descarta una celda cubierta por una celda más gruesa del conjunto, y cada cuatro hijos de un mismo padre se reemplazan por ese padre, desde la resolución más fina hacia arriba, como la biblioteca S2 normaliza una unión de celdas. Una celda H3 cubre a sus siete hijos solo de forma aproximada, de modo que un conjunto H3 se compacta como lo compacta la biblioteca H3, a partir de celdas de una única resolución, y celdas de dos resoluciones provocan un error. Un conjunto compactado mezcla resoluciones, mientras que <code class="varname">?=</code> compara celdas, de modo que una cobertura compactada se descompacta a la resolución de una trayectoria antes de leer la trayectoria contra ella.</p><pre class="programlisting">
+</pre>
+				<p>Una tesela QUADBIN y una celda S2 son cada una exactamente la unión de sus cuatro hijos, de modo que las celdas de un conjunto QUADBIN o S2 pueden ser de cualquier resolución: se descarta una celda cubierta por una celda más gruesa del conjunto, y cada cuatro hijos de un mismo padre se reemplazan por ese padre, desde la resolución más fina hacia arriba, como la biblioteca S2 normaliza una unión de celdas. Una celda H3 cubre a sus siete hijos solo de forma aproximada, de modo que un conjunto H3 se compacta como lo compacta la biblioteca H3, a partir de celdas de una única resolución, y celdas de dos resoluciones provocan un error. Un conjunto compactado mezcla resoluciones, mientras que <code class="varname">?=</code> compara celdas, de modo que una cobertura compactada se descompacta a la resolución de una trayectoria antes de leer la trayectoria contra ella.</p>
+							<pre class="programlisting">
 SELECT compactCells(cellToChildren(h3index '831c02fffffffff', 4));
 -- {"831c02fffffffff"}
 SELECT compactCells(cellToChildren(quadbin '48a6227affffffff', 12));
 -- {"48a6227affffffff"}
 SELECT compactCells(cellToChildren(s2cell '47c3c', 9));
 -- {"47c3c"}
-</pre></li><li class="listitem"><a name="tcell_uncompact_cells"></a><a class="indexterm" name="id15185"></a><p>Representación descompactada en la resolución dada, la inversa de <code class="varname">compactCells</code></p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tcell_uncompact_cells"></a>
+				<a class="indexterm" name="id15189"></a>
+				<p>Representación descompactada en la resolución dada, la inversa de <code class="varname">compactCells</code></p>
+				<pre class="programlisting">
 uncompactCells(cellset,integer) → cellset
-</pre><p>Una celda más gruesa que la resolución se reemplaza por sus descendientes en la resolución. Una celda más fina que la resolución no puede expresarse en ella y provoca un error, como también un resultado QUADBIN o S2 de más de 4194304 celdas.</p><pre class="programlisting">
+</pre>
+				<p>Una celda más gruesa que la resolución se reemplaza por sus descendientes en la resolución. Una celda más fina que la resolución no puede expresarse en ella y provoca un error, como también un resultado QUADBIN o S2 de más de 4194304 celdas.</p>
+							<pre class="programlisting">
 SELECT numValues(uncompactCells(compactCells(
   cellToChildren(h3index '831c02fffffffff', 4)), 4));
 -- 7
@@ -49,4 +78,5 @@ SELECT numValues(uncompactCells(quadbinset '{48a6227affffffff}', 12));
 -- 16
 SELECT numValues(uncompactCells(compactCells(cellToChildren(s2cell '47c3c', 8)), 9));
 -- 16
-</pre></li></ul></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s14.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s16.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Funciones métricas </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Relaciones siempre y alguna vez</td></tr></table></div></body></html>
+</pre>
+			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s14.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s16.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Funciones métricas </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Relaciones siempre y alguna vez</td></tr></table></div></body></html>

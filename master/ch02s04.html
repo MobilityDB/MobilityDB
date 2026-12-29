@@ -1,20 +1,34 @@
-<html><head><meta charset="UTF-8"><title>Accessors</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch02.html" title="Chapter 2. Set and Span Types"><link rel="prev" href="ch02s03.html" title="Conversions"><link rel="next" href="ch02s05.html" title="Transformations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accessors</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s03.html">Prev</a> </td><th width="60%" align="center">Chapter 2. Set and Span Types</th><td width="20%" align="right"> <a accesskey="n" href="ch02s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2528"></a>Accessors</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_memSize"></a><a class="indexterm" name="id2532"></a><p>Return the memory size in bytes</p><pre class="programlisting">
+<html><head><meta charset="UTF-8"><title>Accessors</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch02.html" title="Chapter 2. Set and Span Types"><link rel="prev" href="ch02s03.html" title="Conversions"><link rel="next" href="ch02s05.html" title="Transformations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accessors</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s03.html">Prev</a> </td><th width="60%" align="center">Chapter 2. Set and Span Types</th><td width="20%" align="right"> <a accesskey="n" href="ch02s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2529"></a>Accessors</h2></div></div></div>
+		
+
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_memSize"></a>
+				<a class="indexterm" name="id2533"></a>
+				<p>Return the memory size in bytes</p>
+				<pre class="programlisting">
 memSize({set,spanset}) → integer
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT memSize(tstzset '{2001-01-01, 2001-01-02, 2001-01-03}');
 -- 48
 SELECT memSize(tstzspanset '{[2001-01-01, 2001-01-02], [2001-01-03, 2001-01-04],
   [2001-01-05, 2001-01-06]}');
 -- 112
-</pre></li><li class="listitem"><a name="setspan_lower"></a><a class="indexterm" name="id2539"></a><a class="indexterm" name="id2542"></a><p>Return the lower or upper bound</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_lower"></a>
+				<a class="indexterm" name="id2540"></a>
+				<a class="indexterm" name="id2543"></a>
+				<p>Return the lower or upper bound</p>
+				<pre class="programlisting">
 lower(spans) → base
 upper(spans) → base
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT lower(tstzspan '[2001-01-01, 2001-01-05)');
 -- 2001-01-01
 SELECT lower(intspanset '{[1,2],[4,5]}');
 --  1
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT lower(tstzspan '[2001-01-01, 2001-01-05)');
 -- 2001-01-01
 SELECT upper(intspanset '{[1,2],[4,5]}');
@@ -23,67 +37,105 @@ SELECT lower(tstzspan '[2001-01-01, 2001-01-05)');
 -- 2001-01-01
 SELECT lower(intspanset '{[1,2],[4,5]}');
 --  1
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT upper(floatspan '[20.5, 25.3)');
 -- 25.3
 SELECT upper(tstzspan '[2001-01-01, 2001-01-05)');
 -- 2001-01-05
-</pre></li><li class="listitem"><a name="setspan_lowerInc"></a><a class="indexterm" name="id2551"></a><a class="indexterm" name="id2554"></a><p>Is the lower or upper bound inclusive?</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_lowerInc"></a>
+				<a class="indexterm" name="id2552"></a>
+				<a class="indexterm" name="id2555"></a>
+				<p>Is the lower or upper bound inclusive?</p>
+				<pre class="programlisting">
 lowerInc(spans) → boolean
 upperInc(spans) → boolean
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT lowerInc(datespan '[2001-01-01, 2001-01-05)');
 -- true
 SELECT lowerInc(intspanset '{[1,2],[4,5]}');
 -- true
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT upper(floatspan '[20.5, 25.3]');
 -- true
 SELECT upperInc(tstzspan '[2001-01-01, 2001-01-05)');
 -- false
-</pre></li><li class="listitem"><a name="setspan_width"></a><a class="indexterm" name="id2562"></a><p>Return the width of the span as a float</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_width"></a>
+				<a class="indexterm" name="id2563"></a>
+				<p>Return the width of the span as a float</p>
+				<pre class="programlisting">
 width(numspan) → float
 width(numspanset,boundspan boolean=false) → float
-</pre><p>An additional parameter can be set to true to compute the width of the bounding span, thus ignoring the potential value gaps</p><pre class="programlisting">
+</pre>
+				<p>An additional parameter can be set to true to compute the width of the bounding span, thus ignoring the potential value gaps</p>
+				<pre class="programlisting">
 SELECT width(floatspan '[1, 3)');
 -- 2
 SELECT width(intspanset '{[1,3),[5,7)}');
 -- 4
 SELECT width(intspanset '{[1,3),[5,7)}', true);
 -- 6
-</pre></li><li class="listitem"><a name="setspan_duration"></a><a class="indexterm" name="id2570"></a><p>Return the duration</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_duration"></a>
+				<a class="indexterm" name="id2571"></a>
+				<p>Return the duration</p>
+				<pre class="programlisting">
 duration({datespan,tstzspan}) → interval
 duration({datespanset,tstzspanset},boundspan boolean=false) → interval
-</pre><p>An additional parameter can be set to true to compute the duration of the bounding time span, thus ignoring the potential time gaps</p><pre class="programlisting">
+</pre>
+				<p>An additional parameter can be set to true to compute the duration of the bounding time span, thus ignoring the potential time gaps</p>
+				<pre class="programlisting">
 SELECT duration(datespan '[2001-01-01, 2001-01-03)');
 -- 2 days
 SELECT duration(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-05)}');
 -- 3 days
 SELECT duration(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-05)}', true);
 -- 4 days
-</pre></li><li class="listitem"><a name="setspan_numValues"></a><a class="indexterm" name="id2578"></a><a class="indexterm" name="id2581"></a><p>Return the (number of) values</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_numValues"></a>
+				<a class="indexterm" name="id2579"></a>
+				<a class="indexterm" name="id2582"></a>
+				<p>Return the (number of) values</p>
+				<pre class="programlisting">
 numValues(set) → integer
 getValues(set) → base[]
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT numValues(intset '{1,3,5,7}');
 -- 4
 SELECT getValues(tstzset '{2001-01-01, 2001-01-03, 2001-01-05, 2001-01-07}');
 -- {"2001-01-01","2001-01-03","2001-01-05","2001-01-07"}
-</pre></li><li class="listitem"><a name="setspan_startValue"></a><a class="indexterm" name="id2588"></a><a class="indexterm" name="id2591"></a><a class="indexterm" name="id2594"></a><p>Return the start, end, or n-th value</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_startValue"></a>
+				<a class="indexterm" name="id2589"></a>
+				<a class="indexterm" name="id2592"></a>
+				<a class="indexterm" name="id2595"></a>
+				<p>Return the start, end, or n-th value</p>
+				<pre class="programlisting">
 startValue(set) → base
 endValue(set) → base
 valueN(set,integer) → base
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT startValue(intset '{1,3,5,7}');
 -- 1
 SELECT endValue(dateset '{2001-01-01, 2001-01-03, 2001-01-05, 2001-01-07}');
 -- 2001-01-07
 SELECT valueN(floatset '{1,3,5,7}',2);
 -- 3
-</pre></li><li class="listitem"><a name="setspan_unnest"></a><a class="indexterm" name="id2601"></a><p>Transform a set into a set of rows, one per value of the set, in the order of the set <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_unnest"></a>
+				<a class="indexterm" name="id2602"></a>
+				<p>Transform a set into a set of rows, one per value of the set, in the order of the set <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 unnest(set) → {base}
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT unnest(intset '{1,3,5}');
 -- 1
 -- 3
@@ -94,79 +146,125 @@ SELECT unnest(textset '{"highway", "car"}');
 SELECT ST_AsText(unnest(geomset '{"Point(1 1)", "Point(2 2)"}'));
 -- POINT(1 1)
 -- POINT(2 2)
-</pre></li><li class="listitem"><a name="setspan_numSpans"></a><a class="indexterm" name="id2615"></a><a class="indexterm" name="id2618"></a><p>Return the (number of) spans</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_numSpans"></a>
+				<a class="indexterm" name="id2616"></a>
+				<a class="indexterm" name="id2619"></a>
+				<p>Return the (number of) spans</p>
+				<pre class="programlisting">
 numSpans(spanset) → integer
 spans(spanset) → span[]
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT numSpans(intspanset '{[1,3),[4,5),[6,7)}');
 -- 3
 SELECT numSpans(datespanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-05),
   [2001-01-06, 2001-01-07)}');
 -- 3
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT spans(floatspanset '{[1,3),[4,4],[6,7)}');
 -- {"[1,3)","[4,4]","[6,7)"}
 SELECT spans(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-04],
   [2001-01-05, 2001-01-06)}');
 -- {"[2001-01-01,2001-01-03)", "[2001-01-04,2001-01-04]", "[2001-01-05,2001-01-06)"}
-</pre></li><li class="listitem"><a name="setspan_startSpan"></a><a class="indexterm" name="id2626"></a><a class="indexterm" name="id2629"></a><a class="indexterm" name="id2632"></a><p>Return the start, end, or n-th span</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_startSpan"></a>
+				<a class="indexterm" name="id2627"></a>
+				<a class="indexterm" name="id2630"></a>
+				<a class="indexterm" name="id2633"></a>
+				<p>Return the start, end, or n-th span</p>
+				<pre class="programlisting">
 startSpan(spanset) → span
 endSpan(spanset) → span
 spanN(spanset,integer) → span
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT startSpan(intspanset '{[1,3),[4,5),[6,7)}');
 -- [1,3)
 SELECT startSpan(datespanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-05),
   [2001-01-06, 2001-01-07)}');
 -- [2001-01-01,2001-01-03)
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT endSpan(floatspanset '{[1,3),[4,4],[6,7)}');
 -- [6,7)
 SELECT endSpan(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-04],
   [2001-01-05, 2001-01-06)}');
 -- [2001-01-05,2001-01-06)
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT spanN(floatspanset '{[1,3),[4,4],[6,7)}',2);
 -- [4,4]
 SELECT spanN(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-04],
   [2001-01-05, 2001-01-06)}', 2);
 -- [2001-01-04,2001-01-04]
-</pre></li><li class="listitem"><a name="setspan_numDates"></a><a class="indexterm" name="id2641"></a><a class="indexterm" name="id2644"></a><p>Return the (number of) different dates</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_numDates"></a>
+				<a class="indexterm" name="id2642"></a>
+				<a class="indexterm" name="id2645"></a>
+				<p>Return the (number of) different dates</p>
+				<pre class="programlisting">
 numDates(datespanset) → integer
 dates(datespanset) → dateset
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT numDates(datespanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
 -- 4
 SELECT dates(datespanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
 -- {2001-01-01, 2001-01-02, 2001-01-03, 2001-01-04}
-</pre></li><li class="listitem"><a name="setspan_startDate"></a><a class="indexterm" name="id2651"></a><a class="indexterm" name="id2654"></a><a class="indexterm" name="id2657"></a><p>Return the start, end, or n-th date</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_startDate"></a>
+				<a class="indexterm" name="id2652"></a>
+				<a class="indexterm" name="id2655"></a>
+				<a class="indexterm" name="id2658"></a>
+				<p>Return the start, end, or n-th date</p>
+				<pre class="programlisting">
 startDate(datespanset) → date
 endDate(datespanset) → date
 dateN(datespanset,integer) → date
-</pre><p>The functions do not take into account whether the bounds are inclusive or not.</p><pre class="programlisting">
+</pre>
+				<p>The functions do not take into account whether the bounds are inclusive or not.</p>
+				<pre class="programlisting">
 SELECT startDate(datespanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
 -- 2001-01-01
 SELECT endDate(datespanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}');
 -- 2001-01-05
 SELECT dateN(datespanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}', 3);
 -- 2001-01-05
-</pre></li><li class="listitem"><a name="setspan_numTimestamps"></a><a class="indexterm" name="id2665"></a><a class="indexterm" name="id2668"></a><p>Return the (number of) different timestamps</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_numTimestamps"></a>
+				<a class="indexterm" name="id2666"></a>
+				<a class="indexterm" name="id2669"></a>
+				<p>Return the (number of) different timestamps</p>
+				<pre class="programlisting">
 numTimestamps(tstzspanset) → integer
 timestamps(tstzspanset) → tstzset
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT numTimestamps(tstzspanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}');
 -- 3
 SELECT timestamps(tstzspanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}');
 -- {"2001-01-01 00:00:00", "2001-01-03 00:00:00", "2001-01-05 00:00:00"}
-</pre></li><li class="listitem"><a name="setspan_startTimestamp"></a><a class="indexterm" name="id2675"></a><a class="indexterm" name="id2678"></a><a class="indexterm" name="id2681"></a><p>Return the start, end, or n-th timestamp</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_startTimestamp"></a>
+				<a class="indexterm" name="id2676"></a>
+				<a class="indexterm" name="id2679"></a>
+				<a class="indexterm" name="id2682"></a>
+				<p>Return the start, end, or n-th timestamp</p>
+				<pre class="programlisting">
 startTimestamp(tstzspanset) → timestamptz
 endTimestamp(tstzspanset) → timestamptz
 timestampN(tstzspanset,integer) → timestamptz
-</pre><p>The functions do not take into account whether the bounds are inclusive or not.</p><pre class="programlisting">
+</pre>
+				<p>The functions do not take into account whether the bounds are inclusive or not.</p>
+				<pre class="programlisting">
 SELECT startTimestamp(tstzspanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
 -- 2001-01-01
 SELECT endTimestamp(tstzspanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}');
 -- 2001-01-05
 SELECT timestampN(tstzspanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}', 3);
 -- 2001-01-05
-</pre></li></ul></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch02.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch02s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Conversions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Transformations</td></tr></table></div></body></html>
+</pre>
+			</li></ul></div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch02.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch02s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Conversions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Transformations</td></tr></table></div></body></html>

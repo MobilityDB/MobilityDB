@@ -1,7 +1,21 @@
-<html><head><meta charset="UTF-8"><title>Bounding Box Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s12.html" title="Latitude and Longitude Conversions"><link rel="next" href="ch16s14.html" title="Metric Functions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Bounding Box Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s12.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s14.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_bbox_ops"></a>Bounding Box Operations</h2></div></div></div><p>The following operators compare the spatiotemporal <span class="emphasis"><em>bounding box</em></span> of temporal cells rather than containment in the cell hierarchy. <code class="varname">tcell</code> is a spatial temporal type: its bounding box is an <code class="varname">stbox</code> that combines the spatial extent of the cell boundaries (their longitude/latitude envelope in SRID 4326), geodetic for an H3 or S2 cell and planar for a QUADBIN cell, with the trajectory's <code class="varname">tstzspan</code> time period. The operators below compare that box along the spatial and/or temporal axes. See the indexing section for the opclasses that make these operators index-capable.</p><div class="note" style="margin-left: 0.5in; margin-right: 0.5in;"><h3 class="title">Note</h3><p>The <code class="varname">@&gt;</code> operator tests spatiotemporal bounding-box containment (spatial extent and time together), <span class="emphasis"><em>not</em></span> containment in the cell hierarchy. To test whether one cell is the ancestor of another at a given resolution, use <a class="link" href="ch16s11.html#tcell_cell_to_parent"><code class="varname">cellToParent</code></a>.</p></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_stbox"></a><a class="indexterm" name="id15599"></a><a class="indexterm" name="id15602"></a><p>Return the spatiotemporal bounding box of a temporal cell, or that box expanded in the spatial dimension by a float value</p><pre class="programlisting">
+<html><head><meta charset="UTF-8"><title>Bounding Box Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s12.html" title="Latitude and Longitude Conversions"><link rel="next" href="ch16s14.html" title="Metric Functions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Bounding Box Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s12.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s14.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_bbox_ops"></a>Bounding Box Operations</h2></div></div></div>
+		
+		<p>The following operators compare the spatiotemporal <span class="emphasis"><em>bounding box</em></span> of temporal cells rather than containment in the cell hierarchy. <code class="varname">tcell</code> is a spatial temporal type: its bounding box is an <code class="varname">stbox</code> that combines the spatial extent of the cell boundaries (their longitude/latitude envelope in SRID 4326), geodetic for an H3 or S2 cell and planar for a QUADBIN cell, with the trajectory's <code class="varname">tstzspan</code> time period. The operators below compare that box along the spatial and/or temporal axes. See the indexing section for the opclasses that make these operators index-capable.</p>
+
+		<div class="note" style="margin-left: 0.5in; margin-right: 0.5in;"><h3 class="title">Note</h3>
+			<p>The <code class="varname">@&gt;</code> operator tests spatiotemporal bounding-box containment (spatial extent and time together), <span class="emphasis"><em>not</em></span> containment in the cell hierarchy. To test whether one cell is the ancestor of another at a given resolution, use <a class="link" href="ch16s11.html#tcell_cell_to_parent"><code class="varname">cellToParent</code></a>.</p>
+		</div>
+
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_stbox"></a>
+				<a class="indexterm" name="id15603"></a>
+				<a class="indexterm" name="id15606"></a>
+				<p>Return the spatiotemporal bounding box of a temporal cell, or that box expanded in the spatial dimension by a float value</p>
+				<pre class="programlisting">
 stbox(tcell) → stbox
 expandSpace(tcell,float) → stbox
-</pre><p>The box is the envelope of the cell boundaries, geodetic for an H3 or S2 cell and planar for a QUADBIN cell, together with the trajectory's time period, so it is the key both index operator classes of the indexing section store.</p><pre class="programlisting">
+</pre>
+				<p>The box is the envelope of the cell boundaries, geodetic for an H3 or S2 cell and planar for a QUADBIN cell, together with the trajectory's time period, so it is the key both index operator classes of the indexing section store.</p>
+				<pre class="programlisting">
 SELECT round(stbox(th3index '871fa44a8ffffff@2001-01-01'), 6);
 /* SRID=4326;GEODSTBOX XT(((4.280027,50.79295),(4.314775,50.815648)),
    [2001-01-01, 2001-01-01]) */
@@ -20,9 +34,19 @@ SELECT round(stbox(ts2cell '47c3c@2001-01-01'), 6);
 SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1), 6);
 /* SRID=4326;GEODSTBOX XT(((2.780069,49.590023),(5.676786,52.283168)),
    [2001-01-01, 2001-01-01]) */
-</pre></li><li class="listitem"><a name="tcell_overlaps"></a><a class="indexterm" name="id15610"></a><a class="indexterm" name="id15613"></a><a class="indexterm" name="id15616"></a><a class="indexterm" name="id15619"></a><a class="indexterm" name="id15622"></a><p>Topological operators</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tcell_overlaps"></a>
+				<a class="indexterm" name="id15614"></a>
+				<a class="indexterm" name="id15617"></a>
+				<a class="indexterm" name="id15620"></a>
+				<a class="indexterm" name="id15623"></a>
+				<a class="indexterm" name="id15626"></a>
+				<p>Topological operators</p>
+				<pre class="programlisting">
 {tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
-</pre><p>Bounding-box overlap, contains, contained-by, same, and adjacent</p><pre class="programlisting">
+</pre>
+				<p>Bounding-box overlap, contains, contained-by, same, and adjacent</p>
+							<pre class="programlisting">
 SELECT th3index '871fa44a8ffffff@2001-01-01' &amp;&amp; tstzspan '[2001-01-01, 2001-01-02]';
 -- t
 SELECT th3index '871fa44a8ffffff@2001-01-01' ~= th3index '871fa44a8ffffff@2001-01-01';
@@ -35,25 +59,49 @@ SELECT ts2cell '47c3c@2001-01-01' &amp;&amp; tstzspan '[2001-01-01, 2001-01-02]'
 -- t
 SELECT ts2cell '47c3c@2001-01-01' ~= ts2cell '47c3c@2001-01-01';
 -- t
-</pre></li><li class="listitem"><a name="tcell_ever_always_overlaps"></a><a class="indexterm" name="id15630"></a><a class="indexterm" name="id15633"></a><p>Ever and always overlaps of a temporal QUADBIN, H3 or S2 cell and a spatiotemporal box</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tcell_ever_always_overlaps"></a>
+				<a class="indexterm" name="id15634"></a>
+				<a class="indexterm" name="id15637"></a>
+				<p>Ever and always overlaps of a temporal QUADBIN, H3 or S2 cell and a spatiotemporal box</p>
+				<pre class="programlisting">
 tquadbin {?&amp;&amp;, %&amp;&amp;} stbox → boolean
 stbox {?&amp;&amp;, %&amp;&amp;} tquadbin → boolean
 th3index {?&amp;&amp;, %&amp;&amp;} stbox → boolean
 stbox {?&amp;&amp;, %&amp;&amp;} th3index → boolean
 ts2cell {?&amp;&amp;, %&amp;&amp;} stbox → boolean
 stbox {?&amp;&amp;, %&amp;&amp;} ts2cell → boolean
-</pre><p>Whether the value lies in a spatiotemporal box at some instant, or at every instant at which it is defined, as <a class="link" href="ch05s04.html#ttype_ever_always_overlaps"><code class="varname">?&amp;&amp;</code> and <code class="varname">%&amp;&amp;</code></a> state it for the temporal geometries; a cell lies in a box when its tile, its H3 cell or its S2 cell, with the boundary points it owns, shares a point with the box, as <a class="link" href="ch16s08.html#tcell_atStbox"><code class="varname">atStbox</code></a> restricts it.</p><pre class="programlisting">
+</pre>
+				<p>Whether the value lies in a spatiotemporal box at some instant, or at every instant at which it is defined, as <a class="link" href="ch05s04.html#ttype_ever_always_overlaps"><code class="varname">?&amp;&amp;</code> and <code class="varname">%&amp;&amp;</code></a> state it for the temporal geometries; a cell lies in a box when its tile, its H3 cell or its S2 cell, with the boundary points it owns, shares a point with the box, as <a class="link" href="ch16s08.html#tcell_atStbox"><code class="varname">atStbox</code></a> restricts it.</p>
+				<pre class="programlisting">
 SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' ?&amp;&amp;
   stbox 'SRID=4326;STBOX X((10,10),(20,20))';
 -- t
 SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&amp;&amp;
   stbox 'SRID=4326;STBOX X((10,10),(20,20))';
 -- f
-</pre></li><li class="listitem"><a name="tcell_position"></a><a class="indexterm" name="id15646"></a><a class="indexterm" name="id15649"></a><a class="indexterm" name="id15652"></a><a class="indexterm" name="id15655"></a><a class="indexterm" name="id15658"></a><a class="indexterm" name="id15661"></a><a class="indexterm" name="id15664"></a><a class="indexterm" name="id15667"></a><a class="indexterm" name="id15670"></a><a class="indexterm" name="id15673"></a><a class="indexterm" name="id15676"></a><a class="indexterm" name="id15679"></a><p>Position operators</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tcell_position"></a>
+				<a class="indexterm" name="id15650"></a>
+				<a class="indexterm" name="id15653"></a>
+				<a class="indexterm" name="id15656"></a>
+				<a class="indexterm" name="id15659"></a>
+				<a class="indexterm" name="id15662"></a>
+				<a class="indexterm" name="id15665"></a>
+				<a class="indexterm" name="id15668"></a>
+				<a class="indexterm" name="id15671"></a>
+				<a class="indexterm" name="id15674"></a>
+				<a class="indexterm" name="id15677"></a>
+				<a class="indexterm" name="id15680"></a>
+				<a class="indexterm" name="id15683"></a>
+				<p>Position operators</p>
+				<pre class="programlisting">
 {stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean
 {stbox,ttype} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,ttype} → boolean
 {tstzspan,stbox,ttype} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,ttype} → boolean
-</pre><p>Relative position along the spatial axes (strictly-left, overlaps-left, overlaps-right, strictly-right; strictly-below, overlaps-below, overlaps-above, strictly-above) and along the time axis (strictly-before, overlaps-before, strictly-after, overlaps-after). The X coordinates of the geodetic box of a <code class="varname">th3index</code> or a <code class="varname">ts2cell</code> are longitudes, which wrap at the antimeridian, so that no such value lies to the left or to the right of another: these two types have no <code class="varname">&lt;&lt;</code>, <code class="varname">&amp;&lt;</code>, <code class="varname">&gt;&gt;</code>, and <code class="varname">&amp;&gt;</code> operators, and their spatial position operators compare latitudes.</p><pre class="programlisting">
+</pre>
+				<p>Relative position along the spatial axes (strictly-left, overlaps-left, overlaps-right, strictly-right; strictly-below, overlaps-below, overlaps-above, strictly-above) and along the time axis (strictly-before, overlaps-before, strictly-after, overlaps-after). The X coordinates of the geodetic box of a <code class="varname">th3index</code> or a <code class="varname">ts2cell</code> are longitudes, which wrap at the antimeridian, so that no such value lies to the left or to the right of another: these two types have no <code class="varname">&lt;&lt;</code>, <code class="varname">&amp;&lt;</code>, <code class="varname">&gt;&gt;</code>, and <code class="varname">&amp;&gt;</code> operators, and their spatial position operators compare latitudes.</p>
+							<pre class="programlisting">
 SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;|
   th3index '871fa44aeffffff@2001-01-01';
 -- f
@@ -61,7 +109,8 @@ SELECT tquadbin '485623ffffffffff@2001-01-01' &lt;&lt; tquadbin '48b6227abffffff
 -- f
 SELECT ts2cell '47c3c3@2001-01-01' |&gt;&gt; ts2cell '54b5c9@2001-01-01';
 -- t
-</pre><pre class="programlisting">
+</pre>
+							<pre class="programlisting">
 SELECT th3index '871fa44a8ffffff@2001-01-01' &lt;&lt;# th3index '871fa44aeffffff@2001-01-05';
 -- t
 SELECT th3index '871fa44a8ffffff@2001-01-01' #&gt;&gt;
@@ -75,4 +124,6 @@ SELECT ts2cell '47c3c@2001-01-01' &lt;&lt;# ts2cell '47c4@2001-01-05';
 -- t
 SELECT ts2cell '47c3c@2001-01-01' #&gt;&gt; ts2cell '47c4@2001-01-05';
 -- f
-</pre></li></ul></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s12.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s14.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Latitude and Longitude Conversions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Metric Functions</td></tr></table></div></body></html>
+</pre>
+			</li></ul></div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s12.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s14.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Latitude and Longitude Conversions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Metric Functions</td></tr></table></div></body></html>

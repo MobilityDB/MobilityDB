@@ -1,26 +1,44 @@
-<html><head><meta charset="UTF-8"><title>Transformations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s09.html" title="Accessors"><link rel="next" href="ch13s11.html" title="Modifications"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s09.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s11.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_transformations"></a>Transformations</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_subtype"></a><a class="indexterm" name="id11502"></a><a class="indexterm" name="id11505"></a><a class="indexterm" name="id11508"></a><p>Transform to another subtype</p><pre class="programlisting">
+<html><head><meta charset="UTF-8"><title>Transformations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s09.html" title="Accessors"><link rel="next" href="ch13s11.html" title="Modifications"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s09.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s11.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_transformations"></a>Transformations</h2></div></div></div>
+		
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_subtype"></a>
+				<a class="indexterm" name="id11506"></a>
+				<a class="indexterm" name="id11509"></a>
+				<a class="indexterm" name="id11512"></a>
+				<p>Transform to another subtype</p>
+				<pre class="programlisting">
 tposeInst(tpose) → tposeInst
 tposeSeq(tpose) → tposeSeq
 tposeSeqSet(tpose) → tposeSeqSet
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT asText(tposeSeq(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', 'discrete'));
 -- {Pose(POINT(1 1),0.5)@2001-01-01}
 SELECT asText(tposeSeq(tpose 'Pose(Point(1 1), 0.5)@2001-01-01'));
 -- [Pose(POINT(1 1),0.5)@2001-01-01]
 SELECT asText(tposeSeqSet(tpose 'Pose(PointZ(1 1 1), 0.5, 0.5, 0.5, 0.5)@2001-01-01'));
 -- {[Pose(POINT Z (1 1 1),0.5,0.5,0.5,0.5)@2001-01-01]}
-</pre></li><li class="listitem"><a name="tpose_setInterp"></a><a class="indexterm" name="id11515"></a><p>Transform to another interpolation</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tpose_setInterp"></a>
+				<a class="indexterm" name="id11519"></a>
+				<p>Transform to another interpolation</p>
+				<pre class="programlisting">
 setInterp(tpose,interp text) → tpose
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT asText(setInterp(tpose 'Pose(Point(1 1),0.2)@2001-01-01','linear'));
 -- [Pose(POINT(1 1),0.2)@2001-01-01]
 SELECT asText(setInterp(tpose '{[Pose(Point Z(1 1 1),1,0,0,0)@2001-01-01],
   [Pose(Point Z(2 2 2),0,0,0,1)@2001-01-02]}', 'discrete'));
 -- {Pose(POINT Z (1 1 1),1,0,0,0)@2001-01-01, Pose(POINT Z (2 2 2),0,0,0,1)@2001-01-02}
-</pre></li><li class="listitem"><a name="tpose_round"></a><a class="indexterm" name="id11522"></a><p>Round the points and the orientations of the temporal pose to the number of decimal places</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tpose_round"></a>
+				<a class="indexterm" name="id11526"></a>
+				<p>Round the points and the orientations of the temporal pose to the number of decimal places</p>
+				<pre class="programlisting">
 round(ttype,integer=0) → ttype
 shiftTime(ttype,interval) → ttype
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT asText(round(tpose '{[Pose(Point(1 1.123456789),0.123456789)@2001-01-01,
   Pose(Point(1 1),0.5)@2001-01-02)}', 3));
 -- {[Pose(POINT(1 1.123),0.123)@2001-01-01, Pose(POINT(1 1),0.5)@2001-01-02)}
@@ -30,17 +48,31 @@ SELECT asEWKT(round(tposechain
 SELECT asEWKT(shiftTime(tposechain 'PoseChain(Pose(Point(1 1), 0.5))@2001-01-01',
   interval '1 day'));
 -- PoseChain(Pose(POINT(1 1),0.5))@2001-01-02
-</pre></li><li class="listitem"><a name="tpose_stops"></a><a class="indexterm" name="id11529"></a><p>Extract the subsequences where the temporal pose stays within an area with a specified maximum size for at least the given duration</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tpose_stops"></a>
+				<a class="indexterm" name="id11533"></a>
+				<p>Extract the subsequences where the temporal pose stays within an area with a specified maximum size for at least the given duration</p>
+				<pre class="programlisting">
 stops(tpose,maxdist float=0.0,minduration interval='0 minutes') → tpose
-</pre><p>The size of the area is the greatest distance between two positions of the subsequence, so a pose that turns in place stays within it, and the distance and the bounds of a stop are as stated for a temporal point in <a class="link" href="ch07s07.html#tgeo_stops"><code class="varname">stops</code></a>.</p><pre class="programlisting">
+</pre>
+				<p>The size of the area is the greatest distance between two positions of the subsequence, so a pose that turns in place stays within it, and the distance and the bounds of a stop are as stated for a temporal point in <a class="link" href="ch07s07.html#tgeo_stops"><code class="varname">stops</code></a>.</p>
+				<pre class="programlisting">
 SELECT asText(stops(tpose '[Pose(Point(1 1),0)@2001-01-01,
   Pose(Point(1 1),0.5)@2001-01-02, Pose(Point(5 5),0.5)@2001-01-03]'));
 -- {[Pose(POINT(1 1),0)@2001-01-01, Pose(POINT(1 1),0.5)@2001-01-02]}
-</pre></li><li class="listitem"><a name="tpose_translate"></a><a class="indexterm" name="id11539"></a><p>Return a temporal value translated by given offsets <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tpose_translate"></a>
+				<a class="indexterm" name="id11543"></a>
+				<p>Return a temporal value translated by given offsets <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 translate(ttype,deltax float,deltay float,deltaz float=0)
   → ttype
-</pre><p>A vertical offset takes a two-dimensional value out of its plane, so the result is three-dimensional.</p><p>The chain of every instant moves its first link, which is expressed in the outer frame of the chain, and keeps the others.</p><p>The motion is a planar map, so a geodetic value raises an error.</p><pre class="programlisting">
+</pre>
+				<p>A vertical offset takes a two-dimensional value out of its plane, so the result is three-dimensional.</p>
+				<p>The chain of every instant moves its first link, which is expressed in the outer frame of the chain, and keeps the others.</p>
+				<p>The motion is a planar map, so a geodetic value raises an error.</p>
+				<pre class="programlisting">
 SELECT asText(translate(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 1, 2), 6);
 -- [Pose(POINT(2 3),0.3)@2001-01-01, Pose(POINT(4 4),1.1)@2001-01-02]
@@ -48,11 +80,18 @@ SELECT asText(translate(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 1, 2, 3), 6);
 /* [Pose(POINT Z (2 3 3),0.988771,0,0,0.149438)@2001-01-01,
    Pose(POINT Z (4 4 3),0.852525,0,0,0.522687)@2001-01-02] */
-</pre></li><li class="listitem"><a name="tpose_rotate"></a><a class="indexterm" name="id11556"></a><p>Return a temporal value rotated counter-clockwise about the origin or about a point <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tpose_rotate"></a>
+				<a class="indexterm" name="id11560"></a>
+				<p>Return a temporal value rotated counter-clockwise about the origin or about a point <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 rotate(ttype,angle float) → ttype
 rotate(ttype,angle float,x0 float,y0 float) → ttype
-</pre><p>The chain of every instant moves its first link, which is expressed in the outer frame of the chain, and keeps the others.</p><p>The motion is a planar map, so a geodetic value raises an error.</p><pre class="programlisting">
+</pre>
+				<p>The chain of every instant moves its first link, which is expressed in the outer frame of the chain, and keeps the others.</p>
+				<p>The motion is a planar map, so a geodetic value raises an error.</p>
+				<pre class="programlisting">
 SELECT asText(rotate(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7, 1, 1), 6);
 -- [Pose(POINT(1 1),1)@2001-01-01, Pose(POINT(1.885467 3.053278),1.8)@2001-01-02]
@@ -60,35 +99,66 @@ SELECT asText(rotate(tposechain '[PoseChain(Pose(Point(1 1),0.3),Pose(Point(2 0)
   PoseChain(Pose(Point(3 2),1.1),Pose(Point(2 0),0.5))@2001-01-02]', 0.7, 1, 1), 6);
 /* [PoseChain(Pose(POINT(1 1),1),Pose(POINT(2 0),0.5))@2001-01-01,
    PoseChain(Pose(POINT(1.885467 3.053278),1.8),Pose(POINT(2 0),0.5))@2001-01-02] */
-</pre></li><li class="listitem"><a name="tpose_rotateX"></a><a class="indexterm" name="id11572"></a><p>Return a temporal value rotated counter-clockwise about the x axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tpose_rotateX"></a>
+				<a class="indexterm" name="id11576"></a>
+				<p>Return a temporal value rotated counter-clockwise about the x axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 rotateX(ttype,angle float) → ttype
-</pre><p>The rotation takes a two-dimensional value out of its plane, so the result is three-dimensional: each position gains the height the rotation gives it, and each orientation is the rotation composed with the angle about the vertical that the value states.</p><p>The chain of every instant moves its first link, which is expressed in the outer frame of the chain, and keeps the others.</p><p>The motion is a planar map, so a geodetic value raises an error.</p><pre class="programlisting">
+</pre>
+				<p>The rotation takes a two-dimensional value out of its plane, so the result is three-dimensional: each position gains the height the rotation gives it, and each orientation is the rotation composed with the angle about the vertical that the value states.</p>
+				<p>The chain of every instant moves its first link, which is expressed in the outer frame of the chain, and keeps the others.</p>
+				<p>The motion is a planar map, so a geodetic value raises an error.</p>
+				<pre class="programlisting">
 SELECT asText(rotateX(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7), 6);
 /* [Pose(POINT Z (1 0.764842 0.644218),0.928825,0.339047,-0.051242,0.140378)@2001-01-01,
    Pose(POINT Z (3 1.529684 1.288435),0.800838,0.292329,-0.179228,0.490998)@2001-01-02] */
-</pre></li><li class="listitem"><a name="tpose_rotateY"></a><a class="indexterm" name="id11589"></a><p>Return a temporal value rotated counter-clockwise about the y axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tpose_rotateY"></a>
+				<a class="indexterm" name="id11593"></a>
+				<p>Return a temporal value rotated counter-clockwise about the y axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 rotateY(ttype,angle float) → ttype
-</pre><p>The rotation takes a two-dimensional value out of its plane, so the result is three-dimensional: each position gains the height the rotation gives it, and each orientation is the rotation composed with the angle about the vertical that the value states.</p><p>The chain of every instant moves its first link, which is expressed in the outer frame of the chain, and keeps the others.</p><p>The motion is a planar map, so a geodetic value raises an error.</p><pre class="programlisting">
+</pre>
+				<p>The rotation takes a two-dimensional value out of its plane, so the result is three-dimensional: each position gains the height the rotation gives it, and each orientation is the rotation composed with the angle about the vertical that the value states.</p>
+				<p>The chain of every instant moves its first link, which is expressed in the outer frame of the chain, and keeps the others.</p>
+				<p>The motion is a planar map, so a geodetic value raises an error.</p>
+				<pre class="programlisting">
 SELECT asText(rotateY(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7), 6);
 /* [Pose(POINT Z (0.764842 1 -0.644218),0.928825,0.051242,0.339047,0.140378)@2001-01-01,
    Pose(POINT Z (2.294527 2 -1.932653),0.800838,0.179228,0.292329,0.490998)@2001-01-02] */
-</pre></li><li class="listitem"><a name="tpose_rotateZ"></a><a class="indexterm" name="id11606"></a><p>Return a temporal value rotated counter-clockwise about the z axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tpose_rotateZ"></a>
+				<a class="indexterm" name="id11610"></a>
+				<p>Return a temporal value rotated counter-clockwise about the z axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 rotateZ(ttype,angle float) → ttype
-</pre><p>The chain of every instant moves its first link, which is expressed in the outer frame of the chain, and keeps the others.</p><p>The motion is a planar map, so a geodetic value raises an error.</p><pre class="programlisting">
+</pre>
+				<p>The chain of every instant moves its first link, which is expressed in the outer frame of the chain, and keeps the others.</p>
+				<p>The motion is a planar map, so a geodetic value raises an error.</p>
+				<pre class="programlisting">
 SELECT asText(rotateZ(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7), 6);
 /* [Pose(POINT(0.120625 1.40906),1)@2001-01-01,
    Pose(POINT(1.006091 3.462337),1.8)@2001-01-02] */
-</pre></li><li class="listitem"><a name="tpose_force2D"></a><a class="indexterm" name="id11622"></a><p>Return a temporal pose projected to the ground <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
-</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tpose_force2D"></a>
+				<a class="indexterm" name="id11626"></a>
+				<p>Return a temporal pose projected to the ground <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
 force2D(tpose) → tpose
-</pre><p>Each instant keeps the x and the y of its position and the yaw of its orientation. The rotation of a segment in three dimensions takes the shortest arc between two quaternions, so the result agrees with the value at the instants, and between them where the rotation is about the vertical. A value in two dimensions stays as it is.</p><pre class="programlisting">
+</pre>
+				<p>Each instant keeps the x and the y of its position and the yaw of its orientation. The rotation of a segment in three dimensions takes the shortest arc between two quaternions, so the result agrees with the value at the instants, and between them where the rotation is about the vertical. A value in two dimensions stays as it is.</p>
+				<pre class="programlisting">
 SELECT asText(force2D(tpose '[Pose(Point(1 1 5),0.7071067811865476,0,0,0.7071067811865476)@2001-01-01,
   Pose(Point(3 2 7),1,0,0,0)@2001-01-02]'), 6);
 -- [Pose(POINT(1 1),1.570796)@2001-01-01, Pose(POINT(3 2),0)@2001-01-02]
-</pre></li></ul></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s09.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s11.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Accessors </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Modifications</td></tr></table></div></body></html>
+</pre>
+			</li></ul></div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s09.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s11.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Accessors </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Modifications</td></tr></table></div></body></html>

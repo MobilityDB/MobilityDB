@@ -1,6 +1,17 @@
-<html><head><meta charset="UTF-8"><title>Comparaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch12.html" title="Capítulo 12. Búferes circulares temporales"><link rel="prev" href="ch12s15.html" title="Relaciones espaciotemporales"><link rel="next" href="ch12s17.html" title="Agregaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Comparaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s15.html">Anterior</a> </td><th width="60%" align="center">Capítulo 12. Búferes circulares temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch12s17.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_comparisons"></a>Comparaciones</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_comp"></a><a class="indexterm" name="id10040"></a><a class="indexterm" name="id10043"></a><a class="indexterm" name="id10046"></a><a class="indexterm" name="id10049"></a><a class="indexterm" name="id10052"></a><a class="indexterm" name="id10055"></a><p>Comparaciones tradicionales</p><pre class="programlisting">
+<html><head><meta charset="UTF-8"><title>Comparaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch12.html" title="Capítulo 12. Búferes circulares temporales"><link rel="prev" href="ch12s15.html" title="Relaciones espaciotemporales"><link rel="next" href="ch12s17.html" title="Agregaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Comparaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s15.html">Anterior</a> </td><th width="60%" align="center">Capítulo 12. Búferes circulares temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch12s17.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_comparisons"></a>Comparaciones</h2></div></div></div>
+		
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_comp"></a>
+				<a class="indexterm" name="id10041"></a>
+				<a class="indexterm" name="id10044"></a>
+				<a class="indexterm" name="id10047"></a>
+				<a class="indexterm" name="id10050"></a>
+				<a class="indexterm" name="id10053"></a>
+				<a class="indexterm" name="id10056"></a>
+				<p>Comparaciones tradicionales</p>
+				<pre class="programlisting">
 tcbuffer {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tcbuffer → boolean
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT tcbuffer '{[Cbuffer(Point(1 1), 0.1)@2001-01-01, 
   Cbuffer(Point(1 1), 0.3)@2001-01-02),
   [Cbuffer(Point(1 1), 0.3)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03]}' =
@@ -14,9 +25,17 @@ SELECT tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01,
   Cbuffer(Point(1 1), 0.5)@2001-01-03]' &lt;
   tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01, Cbuffer(Point(1 1), 0.6)@2001-01-03]';
 -- false
-</pre></li><li class="listitem"><a name="tcbuffer_ever_always"></a><a class="indexterm" name="id10062"></a><a class="indexterm" name="id10065"></a><a class="indexterm" name="id10068"></a><a class="indexterm" name="id10071"></a><p>Comparaciones alguna vez y siempre</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tcbuffer_ever_always"></a>
+				<a class="indexterm" name="id10063"></a>
+				<a class="indexterm" name="id10066"></a>
+				<a class="indexterm" name="id10069"></a>
+				<a class="indexterm" name="id10072"></a>
+				<p>Comparaciones alguna vez y siempre</p>
+				<pre class="programlisting">
 {ttype,base} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {ttype,base} → boolean
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.4)@2001-01-03)' ?= cbuffer 'Cbuffer(Point(1 1), 0.3)';
 -- true
@@ -27,11 +46,18 @@ SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.2)@2001-01-04)' %= cbuffer 'Cbuffer(Point(1 1), 0.2)';
 -- true
-</pre></li><li class="listitem"><a name="tcbuffer_ever_always_overlaps"></a><a class="indexterm" name="id10078"></a><a class="indexterm" name="id10081"></a><p>Superposición alguna vez y siempre</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tcbuffer_ever_always_overlaps"></a>
+				<a class="indexterm" name="id10079"></a>
+				<a class="indexterm" name="id10082"></a>
+				<p>Superposición alguna vez y siempre</p>
+				<pre class="programlisting">
 tcbuffer {?&amp;&amp;, %&amp;&amp;} stbox → boolean
 stbox {?&amp;&amp;, %&amp;&amp;} tcbuffer → boolean
 tcbuffer {?&amp;&amp;, %&amp;&amp;} tcbuffer → boolean
-</pre><p>Si el valor está en un cuadro espaciotemporal en algún instante, o en todo instante en que está definido, tal como lo establecen <a class="link" href="ch05s04.html#ttype_ever_always_overlaps"><code class="varname">?&amp;&amp;</code> y <code class="varname">%&amp;&amp;</code></a> para las geometrías temporales; un búfer circular está en un cuadro cuando lo interseca, tal como lo lee la restricción de un búfer circular temporal a un cuadro. Dos valores se superponen donde los cuadros de sus búferes circulares se superponen en un instante que comparten, es decir, donde la mayor de las distancias de sus centros según x e y es como máximo la suma de sus radios; los cuadros se comparan también entre los instantes de los valores, donde dos búferes en movimiento pueden superponerse solo por un momento, y dos valores que no comparten ningún instante responden NULL.</p><pre class="programlisting">
+</pre>
+				<p>Si el valor está en un cuadro espaciotemporal en algún instante, o en todo instante en que está definido, tal como lo establecen <a class="link" href="ch05s04.html#ttype_ever_always_overlaps"><code class="varname">?&amp;&amp;</code> y <code class="varname">%&amp;&amp;</code></a> para las geometrías temporales; un búfer circular está en un cuadro cuando lo interseca, tal como lo lee la restricción de un búfer circular temporal a un cuadro. Dos valores se superponen donde los cuadros de sus búferes circulares se superponen en un instante que comparten, es decir, donde la mayor de las distancias de sus centros según x e y es como máximo la suma de sus radios; los cuadros se comparan también entre los instantes de los valores, donde dos búferes en movimiento pueden superponerse solo por un momento, y dos valores que no comparten ningún instante responden NULL.</p>
+				<pre class="programlisting">
 SELECT tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01 00:00,
   Cbuffer(Point(10 10), 1)@2001-01-01 10:00]' ?&amp;&amp;
   stbox 'STBOX XT(((8,0),(10,2)),[2001-01-01 00:00, 2001-01-01 10:00])';
@@ -58,9 +84,16 @@ SELECT tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01, Cbuffer(Point(0 0), 1)@2001
   tcbuffer '[Cbuffer(Point(2 0), 1)@2001-01-01, Cbuffer(Point(6 0), 1)@2001-01-02,
   Cbuffer(Point(2 0), 1)@2001-01-03]';
 -- false
-</pre></li><li class="listitem"><a name="tcbuffer_tcomp"></a><a class="indexterm" name="id10092"></a><a class="indexterm" name="id10095"></a><p>Comparaciones temporales</p><p>Dos búferes circulares temporales son iguales en un instante en que sus centros son iguales y sus radios son iguales. Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante.</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tcbuffer_tcomp"></a>
+				<a class="indexterm" name="id10093"></a>
+				<a class="indexterm" name="id10096"></a>
+				<p>Comparaciones temporales</p>
+				<p>Dos búferes circulares temporales son iguales en un instante en que sus centros son iguales y sus radios son iguales. Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante.</p>
+				<pre class="programlisting">
 {ttype,base} {#=, #&lt;&gt;} {ttype,base} → tbool
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.4)@2001-01-03)' #= cbuffer 'Cbuffer(Point(1 1), 0.3)';
 -- {[f@2001-01-01, t@2001-01-02], (f@2001-01-02, f@2001-01-03)}
@@ -68,4 +101,6 @@ SELECT tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.8)@2001-01-03)' #&lt;&gt;
   tcbuffer '[Cbuffer(Point(1 1), 0.3)@2001-01-01, Cbuffer(Point(1 1), 0.7)@2001-01-03)';
 -- {[t@2001-01-01, f@2001-01-02], (t@2001-01-02, t@2001-01-03)}
-</pre></li></ul></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch12s15.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch12.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch12s17.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Relaciones espaciotemporales </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Agregaciones</td></tr></table></div></body></html>
+</pre>
+			</li></ul></div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch12s15.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch12.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch12s17.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Relaciones espaciotemporales </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Agregaciones</td></tr></table></div></body></html>

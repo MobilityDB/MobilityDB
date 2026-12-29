@@ -1,43 +1,76 @@
-<html><head><meta charset="UTF-8"><title>Conversions</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch02.html" title="Chapter 2. Set and Span Types"><link rel="prev" href="ch02s02.html" title="Constructors"><link rel="next" href="ch02s04.html" title="Accessors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Conversions</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s02.html">Prev</a> </td><th width="60%" align="center">Chapter 2. Set and Span Types</th><td width="20%" align="right"> <a accesskey="n" href="ch02s04.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2422"></a>Conversions</h2></div></div></div><p>
+<html><head><meta charset="UTF-8"><title>Conversions</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch02.html" title="Chapter 2. Set and Span Types"><link rel="prev" href="ch02s02.html" title="Constructors"><link rel="next" href="ch02s04.html" title="Accessors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Conversions</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s02.html">Prev</a> </td><th width="60%" align="center">Chapter 2. Set and Span Types</th><td width="20%" align="right"> <a accesskey="n" href="ch02s04.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2423"></a>Conversions</h2></div></div></div>
+		
+		<p>
 			Values of set and span types can be converted to one another or converted to and from PostgreSQL range types using the function <code class="varname">CAST</code> or using the <code class="varname">::</code> notation.
-		</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="base_convert"></a><a class="indexterm" name="id2429"></a><a class="indexterm" name="id2432"></a><a class="indexterm" name="id2435"></a><a class="indexterm" name="id2438"></a><p>Convert a base value to a set, span, or span set value</p><pre class="programlisting">
+		</p>
+
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="base_convert"></a>
+				<a class="indexterm" name="id2430"></a>
+				<a class="indexterm" name="id2433"></a>
+				<a class="indexterm" name="id2436"></a>
+				<a class="indexterm" name="id2439"></a>
+				<p>Convert a base value to a set, span, or span set value</p>
+				<pre class="programlisting">
 base::{set,span,spanset}
 set(base) → set
 span(base) → span
 spanset(base) → spanset
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT CAST(timestamptz '2001-01-01 08:00:00' AS tstzset);
 -- {2001-01-01 08:00:00}
 SELECT timestamptz '2001-01-01 08:00:00'::tstzspan;
 -- [2001-01-01 08:00:00, 2001-01-01 08:00:00]
 SELECT spanset(timestamptz '2001-01-01 08:00:00');
 -- {[2001-01-01 08:00:00, 2001-01-01 08:00:00]}
-</pre></li><li class="listitem"><a name="set_convert"></a><a class="indexterm" name="id2445"></a><a class="indexterm" name="id2448"></a><p>Convert a set value to a span set value</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="set_convert"></a>
+				<a class="indexterm" name="id2446"></a>
+				<a class="indexterm" name="id2449"></a>
+				<p>Convert a set value to a span set value</p>
+				<pre class="programlisting">
 set::spanset
 spanset(set) → spanset
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT spanset(tstzset '{2001-01-01 08:00:00, 2001-01-01 08:15:00, 2001-01-01 08:25:00}');
 /* {[2001-01-01 08:00:00, 2001-01-01 08:00:00], [2001-01-01 08:15:00,
    2001-01-01 08:15:00],
    [2001-01-01 08:25:00, 2001-01-01 08:25:00]} */
-</pre></li><li class="listitem"><a name="geoset_convert"></a><a class="indexterm" name="id2455"></a><a class="indexterm" name="id2458"></a><a class="indexterm" name="id2461"></a><p>Convert a geo set into the collection of its values</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="geoset_convert"></a>
+				<a class="indexterm" name="id2456"></a>
+				<a class="indexterm" name="id2459"></a>
+				<a class="indexterm" name="id2462"></a>
+				<p>Convert a geo set into the collection of its values</p>
+				<pre class="programlisting">
 geomset::geometry
 geogset::geography
 geometry(geomset) → geometry
 geography(geogset) → geography
-</pre><p>The collection takes its type from the types of the values alone, as the PostGIS function <code class="varname">ST_Collect</code> builds it from them, so a set of points, a set of one point included, answers a multipoint.</p><pre class="programlisting">
+</pre>
+				<p>The collection takes its type from the types of the values alone, as the PostGIS function <code class="varname">ST_Collect</code> builds it from them, so a set of points, a set of one point included, answers a multipoint.</p>
+				<pre class="programlisting">
 SELECT ST_AsText(geomset '{"Point(1 1)", "Point(2 2)"}'::geometry);
 -- MULTIPOINT((1 1),(2 2))
 SELECT ST_AsText(geomset '{"Point(1 1)"}'::geometry);
 -- MULTIPOINT((1 1))
 SELECT ST_AsText(geometry(geomset '{"Point(1 1)", "Linestring(0 0,1 1)"}'));
 -- GEOMETRYCOLLECTION(POINT(1 1),LINESTRING(0 0,1 1))
-</pre></li><li class="listitem"><a name="geo_geog_convert"></a><a class="indexterm" name="id2470"></a><a class="indexterm" name="id2473"></a><a class="indexterm" name="id2476"></a><p>Convert between a geometry and a geography</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="geo_geog_convert"></a>
+				<a class="indexterm" name="id2471"></a>
+				<a class="indexterm" name="id2474"></a>
+				<a class="indexterm" name="id2477"></a>
+				<p>Convert between a geometry and a geography</p>
+				<pre class="programlisting">
 geomset::geogset
 geogset::geomset
 geogset(geomset) → geogset
 geomset(geogset) → geomset
-</pre><p><span class="strong"><strong>A spatial value of any type converts to a geometry and to a geography, whether it is planar or geodetic.</strong></span> The conversion changes the type and never the coordinates, so a measure then follows the target: on the plane for a geometry, on the surface of the earth for a geography. As a geography, a value with no SRID has the SRID 4326 and a value in a projected reference system raises an error, as in PostGIS. The rule holds for every spatial type and every temporal one, each of which reaches the same conversion of its geometry or geography values.</p><pre class="programlisting">
+</pre>
+				<p><span class="strong"><strong>A spatial value of any type converts to a geometry and to a geography, whether it is planar or geodetic.</strong></span> The conversion changes the type and never the coordinates, so a measure then follows the target: on the plane for a geometry, on the surface of the earth for a geography. As a geography, a value with no SRID has the SRID 4326 and a value in a projected reference system raises an error, as in PostGIS. The rule holds for every spatial type and every temporal one, each of which reaches the same conversion of its geometry or geography values.</p>
+				<pre class="programlisting">
 SELECT ST_AsEWKT(geometry 'Point(1 2)'::geography);
 -- SRID=4326;POINT(1 2)
 SELECT asEWKT(geomset '{"Point(1 2)"}'::geogset);
@@ -46,27 +79,46 @@ SELECT asEWKT(geogset '{"Point(1 2)"}'::geomset);
 -- SRID=4326;{"POINT(1 2)"}
 SELECT geomset 'SRID=3857;{"Point(1 2)"}'::geogset;
 -- ERROR:  Only lon/lat coordinate systems are supported
-</pre></li><li class="listitem"><a name="span_convert"></a><a class="indexterm" name="id2485"></a><a class="indexterm" name="id2488"></a><p>Convert a span value to a span set value</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="span_convert"></a>
+				<a class="indexterm" name="id2486"></a>
+				<a class="indexterm" name="id2489"></a>
+				<p>Convert a span value to a span set value</p>
+				<pre class="programlisting">
 span::spanset
 spanset(span) → spanset
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT floatspan '[1.5,2.5]'::floatspanset;
 -- {[1.5, 2.5]}
 SELECT tstzspan '[2001-01-01 08:00:00, 2001-01-01 08:30:00)'::tstzspanset;
 -- {[2001-01-01 08:00:00, 2001-01-01 08:30:00)}
-</pre></li><li class="listitem"><a name="setspan_span"></a><a class="indexterm" name="id2495"></a><p>Convert a set or a span set into a span, ignoring the potential time gaps</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="setspan_span"></a>
+				<a class="indexterm" name="id2496"></a>
+				<p>Convert a set or a span set into a span, ignoring the potential time gaps</p>
+				<pre class="programlisting">
 {set,spanset}::span
 span({set,spanset}) → span
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT span(dateset '{2001-01-01, 2001-01-03, 2001-01-05}');
 -- [2001-01-01, 2001-01-06)
 SELECT span(tstzspanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
 -- [2001-01-01, 2001-01-04)
-</pre></li><li class="listitem"><a name="range_convert"></a><a class="indexterm" name="id2502"></a><a class="indexterm" name="id2505"></a><a class="indexterm" name="id2508"></a><p>Convert a span value to and from a PostgreSQL range value</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="range_convert"></a>
+				<a class="indexterm" name="id2503"></a>
+				<a class="indexterm" name="id2506"></a>
+				<a class="indexterm" name="id2509"></a>
+				<p>Convert a span value to and from a PostgreSQL range value</p>
+				<pre class="programlisting">
 {span,range}::{range,span}
 range(span) → range
 span(range) → span
-</pre><p>Notice that PostgreSQL range values accept empty ranges and ranges with infinite values, which are not allowed as span values in MobilityDB</p><pre class="programlisting">
+</pre>
+				<p>Notice that PostgreSQL range values accept empty ranges and ranges with infinite values, which are not allowed as span values in MobilityDB</p>
+				<pre class="programlisting">
 SELECT intspan '[10, 20)'::int4range;
 -- [10,20)
 SELECT tstzspan '[2001-01-01 08:00:00, 2001-01-01 08:30:00)'::tstzrange;
@@ -79,11 +131,18 @@ SELECT int4range '[10,)'::intspan;
 -- ERROR:  Range bounds cannot be infinite
 SELECT tstzrange '[2001-01-01 08:00:00, 2001-01-01 08:30:00)'::tstzspan;
 -- [2001-01-01 08:00:00, 2001-01-01 08:30:00)
-</pre></li><li class="listitem"><a name="multirange_convert"></a><a class="indexterm" name="id2516"></a><a class="indexterm" name="id2519"></a><a class="indexterm" name="id2522"></a><p>Convert a span set value to and from a PostgreSQL multirange value</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="multirange_convert"></a>
+				<a class="indexterm" name="id2517"></a>
+				<a class="indexterm" name="id2520"></a>
+				<a class="indexterm" name="id2523"></a>
+				<p>Convert a span set value to and from a PostgreSQL multirange value</p>
+				<pre class="programlisting">
 {spanset,multirange}::{multirange,spanset}
 multirange(spanset) → multirange
 spanset(multirange) → spanset
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT intspanset '{[1,2],[4,5]}'::int4multirange;
 -- {[1,3),[4,6)}
 SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-04,2001-01-05]}'::tstzmultirange;
@@ -92,4 +151,6 @@ SELECT int4multirange '{[1,2],[4,5]}'::intspanset;
 -- {[1, 3), [4, 6)}
 SELECT tstzmultirange '{[2001-01-01,2001-01-02],[2001-01-04,2001-01-05]}'::tstzspanset;
 -- {[2001-01-01, 2001-01-02], [2001-01-04, 2001-01-05]}
-</pre></li></ul></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s02.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch02.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch02s04.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Constructors </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Accessors</td></tr></table></div></body></html>
+</pre>
+			</li></ul></div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s02.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch02.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch02s04.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Constructors </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Accessors</td></tr></table></div></body></html>

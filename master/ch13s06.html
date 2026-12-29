@@ -1,7 +1,14 @@
-<html><head><meta charset="UTF-8"><title>Input and Output</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s05.html" title="Validity of Temporal Poses and Pose Chains"><link rel="next" href="ch13s07.html" title="Constructors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Input and Output</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s05.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s07.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_inout"></a>Input and Output</h2></div></div></div><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_asText"></a><a class="indexterm" name="id11297"></a><a class="indexterm" name="id11300"></a><p>Return the Well-Known Text (WKT) or the Extended Well-Known Text (EWKT) representation</p><pre class="programlisting">
+<html><head><meta charset="UTF-8"><title>Input and Output</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s05.html" title="Validity of Temporal Poses and Pose Chains"><link rel="next" href="ch13s07.html" title="Constructors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Input and Output</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s05.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s07.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_inout"></a>Input and Output</h2></div></div></div>
+		
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_asText"></a>
+				<a class="indexterm" name="id11301"></a>
+				<a class="indexterm" name="id11304"></a>
+				<p>Return the Well-Known Text (WKT) or the Extended Well-Known Text (EWKT) representation</p>
+				<pre class="programlisting">
 asText({tpose,tposechain,tpose[],tposechain[]}) → {text,text[]}
 asEWKT({tpose,tposechain,tpose[],tposechain[]}) → {text,text[]}
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT asText(tpose 'SRID=4326;
   [Pose(Point(0 0),1)@2001-01-01, Pose(Point(1 1),2)@2001-01-02)');
 -- [Pose(POINT(0 0),1)@2001-01-01, Pose(POINT(1 1),2)@2001-01-02)
@@ -12,9 +19,15 @@ SELECT asEWKT(tpose 'SRID=4326;
 -- SRID=4326;[Pose(POINT(0 0),1)@2001-01-01, Pose(POINT(1 1),2)@2001-01-02)
 SELECT asEWKT(ARRAY[pose 'Pose(SRID=5676;Point(0 0),1)', 'Pose(SRID=5676;Point(1 1),2)']);
 -- {"Pose(SRID=5676;POINT(0 0),1)","Pose(SRID=5676;POINT(1 1),2))"}
-</pre></li><li class="listitem"><a name="tpose_asMFJSON"></a><a class="indexterm" name="id11307"></a><p>Return the Moving Features JSON (MF-JSON) representation</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tpose_asMFJSON"></a>
+				<a class="indexterm" name="id11311"></a>
+				<p>Return the Moving Features JSON (MF-JSON) representation</p>
+				<pre class="programlisting">
 asMFJSON(ttype) → text
-</pre><p>A chain is written as the array of its links, in the order that says in whose frame each of them is read.</p><pre class="programlisting">
+</pre>
+				<p>A chain is written as the array of its links, in the order that says in whose frame each of them is read.</p>
+				<pre class="programlisting">
 SELECT asMFJSON(tpose 'Pose(Point(1 2),0.5)@2001-01-01', 3);
 /* {"type":"MovingPose","bbox":[[1,2],[1,2]],"period":{"begin":"2001-01-01T00:00:00",
    "end":"2001-01-01T00:00:00","lower_inc":true,"upper_inc":true},
@@ -26,12 +39,21 @@ SELECT asMFJSON(tpose 'Pose(Point Z(1 2 3),1,0,0,0)@2001-01-01', 3);
    "lower_inc":true,"upper_inc":true},
    "values":[{"position":{"lat":2,"lon":1,"h":3},"quaternion":{"x":0,"y":0,"z":0,"w":1}}],
    "datetimes":["2001-01-01T00:00:00"],"interpolation":"None"} */
-</pre></li><li class="listitem"><a name="tpose_asBinary"></a><a class="indexterm" name="id11315"></a><a class="indexterm" name="id11318"></a><a class="indexterm" name="id11321"></a><a class="indexterm" name="id11324"></a><p>Return the Well-Known Binary (WKB), the Extended Well-Known Binary (EWKB), the Hexadecimal Well-Known Binary (HexWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tpose_asBinary"></a>
+				<a class="indexterm" name="id11319"></a>
+				<a class="indexterm" name="id11322"></a>
+				<a class="indexterm" name="id11325"></a>
+				<a class="indexterm" name="id11328"></a>
+				<p>Return the Well-Known Binary (WKB), the Extended Well-Known Binary (EWKB), the Hexadecimal Well-Known Binary (HexWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
+				<pre class="programlisting">
 asBinary(ttype,endian text='') → bytea
 asEWKB(ttype,endian text='') → bytea
 asHexWKB(ttype,endian text='') → text
 asHexEWKB(ttype,endian text='') → text
-</pre><p>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used.</p><pre class="programlisting">
+</pre>
+				<p>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used.</p>
+				<pre class="programlisting">
 SELECT asBinary(tpose 'Pose(Point(1 2),1)@2001-01-01');
 -- \x0138000101000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000
 SELECT asEWKB(tpose 'SRID=7844;Pose(Point(1 2),1)@2001-01-01');
@@ -40,11 +62,18 @@ SELECT asHexWKB(tpose 'Pose(Point(1 2),1)@2001-01-01');
 -- 0138000101000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000
 SELECT asHexEWKB(tpose 'SRID=3812;Pose(Point(1 2),1)@2001-01-01');
 -- 01380041E40E000001000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000
-</pre></li><li class="listitem"><a name="tposeFromText"></a><a class="indexterm" name="id11332"></a><a class="indexterm" name="id11335"></a><p>Input from the Well-Known Text (WKT) or from the Extended Well-Known Text (EWKT) representation</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tposeFromText"></a>
+				<a class="indexterm" name="id11336"></a>
+				<a class="indexterm" name="id11339"></a>
+				<p>Input from the Well-Known Text (WKT) or from the Extended Well-Known Text (EWKT) representation</p>
+				<pre class="programlisting">
 tposeFromText(text) → tpose
 tposeFromEWKT(text) → tpose
 tposechainFromText(text) → tposechain
-</pre><p>These functions read the temporal text form alone, as the type input <code class="varname">tpose '...'</code> does. As in the text of every temporal type, a leading brace opens a discrete sequence or a sequence set, and a value inside it may be quoted. A GeoPose document is read by <a class="link" href="ch13s23.html#tpose_geopose_funcs"><code class="varname">tposeFromGeoPose</code></a>.</p><pre class="programlisting">
+</pre>
+				<p>These functions read the temporal text form alone, as the type input <code class="varname">tpose '...'</code> does. As in the text of every temporal type, a leading brace opens a discrete sequence or a sequence set, and a value inside it may be quoted. A GeoPose document is read by <a class="link" href="ch13s23.html#tpose_geopose_funcs"><code class="varname">tposeFromGeoPose</code></a>.</p>
+				<pre class="programlisting">
 SELECT asEWKT(tposeFromText(text '[Pose(Point(1 2),1)@2001-01-01,
   Pose(Point(3 4),2)@2001-01-02]'));
 -- [Pose(POINT(1 2),1)@2001-01-01, Pose(POINT(3 4),2)@2001-01-02]
@@ -59,12 +88,19 @@ SELECT asEWKT(tposechainFromBinary(asBinary(tposechain
 SELECT asEWKT(tposechainFromHexEWKB(asHexEWKB(tposechain 'SRID=5676;
   PoseChain(Pose(Point(1 1), 0.5))@2001-01-01')));
 -- SRID=5676;PoseChain(Pose(POINT(1 1),0.5))@2001-01-01
-</pre></li><li class="listitem"><a name="tposeFromMFJSON"></a><a class="indexterm" name="id11346"></a><a class="indexterm" name="id11349"></a><p>Input from the Moving Features JSON (MF-JSON) representation</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tposeFromMFJSON"></a>
+				<a class="indexterm" name="id11350"></a>
+				<a class="indexterm" name="id11353"></a>
+				<p>Input from the Moving Features JSON (MF-JSON) representation</p>
+				<pre class="programlisting">
 tposeFromMFJSON(text) → tpose
 tposechainFromMFJSON(text) → tposechain
-</pre><p>A pose chain is written as the array of its links, so a
+</pre>
+				<p>A pose chain is written as the array of its links, so a
 					<code class="varname">MovingPoseChain</code> document holds an array of pose objects
-					for every instant</p><pre class="programlisting">
+					for every instant</p>
+				<pre class="programlisting">
 SELECT asEWKT(tposeFromMFJSON(asMFJSON(tpose 'SRID=3812;Pose(Point(1 2),0.5)@2001-01-01',
   3)));
 -- SRID=3812;Pose(POINT(1 2),0.5)@2001-01-01
@@ -74,7 +110,14 @@ SELECT asEWKT(tposeFromMFJSON(asMFJSON(tpose 'SRID=5676;
 SELECT asEWKT(tposechainFromMFJSON(asMFJSON(tposechain 'SRID=3812;
   PoseChain(Pose(Point(1 2),0.5),Pose(Point(3 4),0.25))@2001-01-01', 3)));
 -- SRID=3812;PoseChain(Pose(POINT(1 2),0.5),Pose(POINT(3 4),0.25))@2001-01-01
-</pre></li><li class="listitem"><a name="tposeFromBinary"></a><a class="indexterm" name="id11358"></a><a class="indexterm" name="id11361"></a><a class="indexterm" name="id11364"></a><a class="indexterm" name="id11367"></a><p>Input from the Well-Known Binary (WKB), from the Extended Well-Known Binary (EWKB), from the Hexadecimal Well-Known Binary (HexWKB), or from the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p><pre class="programlisting">
+</pre>
+			</li><li class="listitem"><a name="tposeFromBinary"></a>
+				<a class="indexterm" name="id11362"></a>
+				<a class="indexterm" name="id11365"></a>
+				<a class="indexterm" name="id11368"></a>
+				<a class="indexterm" name="id11371"></a>
+				<p>Input from the Well-Known Binary (WKB), from the Extended Well-Known Binary (EWKB), from the Hexadecimal Well-Known Binary (HexWKB), or from the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
+				<pre class="programlisting">
 tposeFromBinary(bytea) → tpose
 tposeFromEWKB(bytea) → tpose
 tposeFromHexWKB(text) → tpose
@@ -82,7 +125,8 @@ tposeFromHexEWKB(text) → tpose
 tposechainFromBinary(bytea) → tposechain
 tposechainFromHexWKB(text) → tposechain
 tposechainFromHexEWKB(text) → tposechain
-</pre><pre class="programlisting">
+</pre>
+				<pre class="programlisting">
 SELECT asEWKT(tposeFromBinary(
   '\x013a0001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000'));
 -- Pose(POINT(1 2),1)@2001-01-01
@@ -92,4 +136,6 @@ SELECT asEWKT(tposeFromEWKB(
 SELECT asEWKT(tposeFromHexEWKB(
   '013A0041E40E0000E40E0000000000000000F03F...40000000000000F03F009C57D3C11C0000'));
 -- SRID=3812;Pose(POINT(1 2),1)@2001-01-01
-</pre></li></ul></div></div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s05.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s07.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Validity of Temporal Poses and Pose Chains </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Constructors</td></tr></table></div></body></html>
+</pre>
+			</li></ul></div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s05.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s07.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Validity of Temporal Poses and Pose Chains </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Constructors</td></tr></table></div></body></html>
