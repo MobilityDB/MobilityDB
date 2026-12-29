@@ -2245,6 +2245,7 @@ geopointlinearr_make_trajectory(GSERIALIZED **points, int npoints,
     gsarr[0] = geoarr_collect(points, npoints);
     gsarr[1] = geoarr_collect(lines, nlines);
     result = geo_collect_garray(gsarr, 2);
+    pfree(gsarr[0]); pfree(gsarr[1]);
   }
   else if (npoints > 1)
     result = geo_collect_garray(points, npoints);
@@ -2344,7 +2345,8 @@ tpointseqset_linear_trajectory(const TSequenceSet *ss, bool unary_union)
     coll = geopointarr_make_trajectory(points, npoints, STEP);
   else
     coll = geopointlinearr_make_trajectory(points, npoints, lines, nlines);
-  pfree(points); pfree_array((void **) lines, nlines);
+  pfree_array((void **) points, npoints);
+  pfree_array((void **) lines, nlines);
   if (! unary_union)
     return coll;
   GSERIALIZED *result = geom_unary_union(coll);
