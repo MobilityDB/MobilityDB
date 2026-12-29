@@ -133,30 +133,6 @@ rtree_query_srid(const RTree *rtree)
 }
 
 /**
- * @brief Set back to zero the parity of the faces of the region edges a cast
- * of #point_in_polygon_impl has read
- * @param[in] edges Edges
- * @param[in] ids Ids of the edges an index answered, or @p NULL where the
- * edges are read in order @nullable
- * @param[in] nread Number of edges read
- * @param[in] face Face of each edge
- * @param[in,out] par Parity of each face
- */
-static inline void
-edges_parity_clear(Edge **edges, const MeosArray *ids, int nread,
-  const int *face, uint8 *par)
-{
-  for (int i = 0; i < nread; i++)
-  {
-    const int id = ids ? INDEX_RESULT_ID_N(ids, i) : i;
-    const EdgeType et = edges[id]->etype;
-    if (et == EDGE_POLYARC || et == EDGE_POLYSEG)
-      par[face[id]] = 0;
-  }
-  return;
-}
-
-/**
  * @brief Return true if a point is located in a polygon
  * @param[in] x,y Point
  * @param[in] edges,nedges Edges of the polygon
