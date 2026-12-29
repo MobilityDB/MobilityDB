@@ -1899,6 +1899,12 @@ SELECT scaleTime(ttext 'AAA@2001-01-01', '1 day');
 SELECT scaleTime(ttext '{AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03}', '1 day');
 SELECT scaleTime(ttext '[AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03]', '1 day');
 SELECT scaleTime(ttext '{[AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03],[CCC@2001-01-04, CCC@2001-01-05]}', '1 day');
+-- The timestamps are rounded to the nearest microsecond
+SELECT scaleTime(tint '{1@2001-01-01, 2@2001-01-02, 3@2001-01-03, 4@2001-01-04}', '10 microseconds');
+-- Two sequences that meet are joined
+SELECT scaleTime(tfloat '{[1@2001-01-01, 2@2001-01-02), [2@2001-01-02 00:00:00.000001, 3@2001-01-03]}', '1 second');
+/* Errors */
+SELECT scaleTime(tint '{1@2001-01-01, 2@2001-01-01 00:00:00.000001, 3@2001-01-03}', '1 second');
 
 SELECT shiftScaleTime(tbool 't@2001-01-01', '1 day', '1 day');
 SELECT shiftScaleTime(tbool '{t@2001-01-01, f@2001-01-02, t@2001-01-03}', '1 day', '1 day');

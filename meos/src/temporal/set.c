@@ -1942,6 +1942,37 @@ textcat_textset_text_common(const Set *s, const text *txt, bool invert)
 /*****************************************************************************/
 
 /**
+ * @brief Return a set whose values are shifted and/or scaled with its extent
+ * by #datum_shift_scale
+ * @param[in] s Set
+ * @param[in] state Structure set by #shift_scale_init or
+ * #tstz_shift_scale_init from the first and last values of the set
+ */
+static Set *
+set_shift_scale_state(const Set *s, const ShiftScale *state)
+{
+  assert(s); assert(state);
+  /* Copy the input set to the output set */
+  Set *result = set_copy(s);
+  Datum *values = (Datum *) SET_OFFSETS_PTR(result);
+  /* Set the first and last values */
+  values[0] = state->first1;
+  values[s->count - 1] = state->last1;
+  /* Shift and/or scale from the second to the penultimate values */
+  for (int i = 1; i < s->count - 1; i++)
+    values[i] = datum_shift_scale(SET_VAL_N(s, i), state);
+  bool repeated = false;
+  for (int i = 1; state->canmeet && ! repeated && i < s->count; i++)
+    repeated = datum_eq(values[i - 1], values[i], s->basetype);
+  if (! repeated)
+    return result;
+  /* The values that meet are stated once */
+  Set *newset = set_make_exp(values, s->count, s->count, s->basetype, ORDER);
+  pfree(result);
+  return newset;
+}
+
+/**
  * @ingroup meos_internal_setspan_transf
  * @brief Return a number set shifted and/or scaled by two values
  * @param[in] s Set
@@ -1971,25 +2002,7 @@ numset_shift_scale(const Set *s, Datum shift, Datum width, bool hasshift,
       (! ensure_finite_result(DatumGetFloat8(state.first1)) ||
        ! ensure_finite_result(DatumGetFloat8(state.last1))))
     return NULL;
-
-  /* Copy the input set to the output set */
-  Set *result = set_copy(s);
-  Datum *values = (Datum *) SET_OFFSETS_PTR(result);
-  /* Set the first and last values */
-  values[0] = state.first1;
-  values[s->count - 1] = state.last1;
-  /* Shift and/or scale from the second to the penultimate values */
-  for (int i = 1; i < s->count - 1; i++)
-    values[i] = datum_shift_scale(SET_VAL_N(s, i), &state);
-  bool repeated = false;
-  for (int i = 1; state.canmeet && ! repeated && i < s->count; i++)
-    repeated = datum_eq(values[i - 1], values[i], type);
-  if (! repeated)
-    return result;
-  /* The values that meet are stated once */
-  Set *newset = set_make_exp(values, s->count, s->count, type, ORDER);
-  pfree(result);
-  return newset;
+  return set_shift_scale_state(s, &state);
 }
 
 /**
@@ -2008,34 +2021,12 @@ tstzset_shift_scale_intl(const Set *s, const Interval *shift,
   assert(s); assert(s->settype == T_TSTZSET); assert(shift || duration);
   assert(! duration || positive_duration(duration));
   assert(! shift || ! INTERVAL_NOT_FINITE(shift));
-  /* Set the first and last instants */
-  TimestampTz lower, lower1, upper, upper1;
-  lower = lower1 = DatumGetTimestampTz(SET_VAL_N(s, 0));
-  upper = upper1 = DatumGetTimestampTz(SET_VAL_N(s, s->count - 1));
-  if (! timestamps_shift_scale(shift, duration, &lower1, &upper1))
+  ShiftScale state;
+  if (! tstz_shift_scale_init(DatumGetTimestampTz(SET_VAL_N(s, 0)),
+        DatumGetTimestampTz(SET_VAL_N(s, s->count - 1)), shift, duration,
+        &state))
     return NULL;
-  Set *result = set_copy(s);
-  (SET_OFFSETS_PTR(result))[0] = TimestampTzGetDatum(lower1);
-  (SET_OFFSETS_PTR(result))[s->count - 1] = TimestampTzGetDatum(upper1);
-  if (s->count > 1)
-  {
-    /* Shift and/or scale from the second to the penultimate instant */
-    TimestampTz delta = 0; /* make compiler quiet */
-    double scale = 0; /* make compiler quiet */
-    if (shift)
-      delta = lower1 - lower;
-    if (duration)
-      scale = (double) (upper1 - lower1) / (double) (upper - lower);
-    for (int i = 1; i < s->count - 1; i++)
-    {
-      if (shift)
-        (SET_OFFSETS_PTR(result))[i] += delta;
-      if (duration)
-        (SET_OFFSETS_PTR(result))[i] = lower1 +
-          (TimestampTz) ((SET_VAL_N(result, i) - lower1) * scale);
-    }
-  }
-  return result;
+  return set_shift_scale_state(s, &state);
 }
 
 /**
