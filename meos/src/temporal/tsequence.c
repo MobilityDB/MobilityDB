@@ -1857,11 +1857,6 @@ ensure_valid_tinstarr(TInstant **instants, int count, bool merge,
           ! ensure_same_rid_tnpointinst(instants[i - 1], instants[i]))
         return false;
 #endif /* NPOINT */
-#if POSE
-      if (instants[i]->temptype == T_TPOSECHAIN &&
-          ! ensure_same_count_tposechaininst(instants[i - 1], instants[i]))
-        return false;
-#endif /* POSE */
     }
   }
   return true;
