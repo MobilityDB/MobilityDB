@@ -294,8 +294,9 @@ tspatial_stats_histogram(const NDStats *stats, double **values, int *count)
  * - the SRID, 1 when the boxes of the values are geodetic and 0 otherwise, and
  *   the number of dimensions as `int32`, 0 when the statistics have no
  *   histogram, whose bytes end here
- * - for each dimension, the number of cells as `int32` and the lower and upper
- *   bounds of the histogram as `float64`
+ * - for each dimension, the number of cells as `int32` and, as `float64`, the
+ *   lower and upper bounds of the histogram, the average width of the boxes, -1
+ *   when it is not known, and the fraction of the boxes that have no width
  * - the numbers of values in the table, in the sample, with a box, and in the
  *   histogram, and the sum of the cells, as `float64`
  * - the values of the cells as `float64`, the first dimension varying first
@@ -314,7 +315,7 @@ tspatial_stats_serialize(const NDStats *stats, size_t *size_out)
   int ncells = hist ? (int) hist->histogram_cells : 0;
   size_t size = STATS_HEADER_SIZE + 3 * MEOS_WKB_INT4_SIZE;
   if (hist)
-    size += (size_t) ndims * (MEOS_WKB_INT4_SIZE + 2 * MEOS_WKB_DOUBLE_SIZE) +
+    size += (size_t) ndims * (MEOS_WKB_INT4_SIZE + 4 * MEOS_WKB_DOUBLE_SIZE) +
       ((size_t) ncells + ND_STATS_NCOUNTS) * MEOS_WKB_DOUBLE_SIZE;
   uint8_t *result = palloc(size);
   uint8_t *pos = stats_put_header(STATS_KIND_SPATIAL, stats->type, result);
@@ -328,6 +329,9 @@ tspatial_stats_serialize(const NDStats *stats, size_t *size_out)
       pos = int32_to_wkb_buf((int) hist->size[d], pos, WKB_NDR);
       pos = double_to_wkb_buf(hist->extent.min[d], pos, WKB_NDR);
       pos = double_to_wkb_buf(hist->extent.max[d], pos, WKB_NDR);
+      pos = double_to_wkb_buf(nd_stats_widths(hist)[d], pos, WKB_NDR);
+      pos = double_to_wkb_buf(nd_stats_widths(hist)[ND_DIMS + d], pos,
+        WKB_NDR);
     }
     const double counts[ND_STATS_NCOUNTS] = {hist->table_features,
       hist->sample_features, hist->not_null_features,
@@ -380,6 +384,7 @@ nd_stats_get(meos_wkb_parse_state *reader, int ndims)
 {
   ND_STATS header;
   memset(&header, 0, sizeof(ND_STATS));
+  float4 widths[2 * ND_DIMS] = {0.0};
   header.ndims = (float4) ndims;
   /* The bytes that are left bound the number of cells */
   size_t maxcells = Min(wkb_bytes_left(reader) / MEOS_WKB_DOUBLE_SIZE,
@@ -391,7 +396,11 @@ nd_stats_get(meos_wkb_parse_state *reader, int ndims)
     if (reader->error || size < 1 || (size_t) size > maxcells / ncells ||
         ! nd_stats_get_float(reader, &header.extent.min[d]) ||
         ! nd_stats_get_float(reader, &header.extent.max[d]) ||
-        header.extent.min[d] > header.extent.max[d])
+        header.extent.min[d] > header.extent.max[d] ||
+        ! nd_stats_get_float(reader, &widths[d]) ||
+        (widths[d] < 0.0 && widths[d] != -1.0) ||
+        ! nd_stats_get_float(reader, &widths[ND_DIMS + d]) ||
+        widths[ND_DIMS + d] < 0.0 || widths[ND_DIMS + d] > 1.0)
       return NULL;
     header.size[d] = (float4) size;
     ncells *= (size_t) size;
@@ -410,9 +419,9 @@ nd_stats_get(meos_wkb_parse_state *reader, int ndims)
   if (ncells > wkb_bytes_left(reader) / MEOS_WKB_DOUBLE_SIZE)
     return NULL;
   header.histogram_cells = (float4) ncells;
-  ND_STATS *result = palloc0(sizeof(ND_STATS) +
-    (ncells - 1) * sizeof(float4));
+  ND_STATS *result = palloc0(ND_STATS_SIZE(ncells));
   *result = header;
+  memcpy(nd_stats_widths(result), widths, sizeof(widths));
   for (size_t i = 0; i < ncells; i++)
     if (! nd_stats_get_float(reader, &result->value[i]) ||
         result->value[i] < 0.0)

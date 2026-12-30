@@ -161,7 +161,7 @@ ORDER BY m, n;
  b   | &<  | 2000000 | 2001947
  b   | <<# | 1676437 | 1676333
  b   | &<# | 2000000 | 2001000
- s   | &&  |    2220 |   29932
+ s   | &&  |   21762 |   29932
  s   | @>  |     268 |    2545
  s   | <@  |     290 |    2545
  s   | <<  | 2000000 | 1628119
@@ -182,9 +182,26 @@ ORDER BY m;
 -----+--------+--------
  bv  | 739954 | 736620
  bt  | 647125 | 647334
- sv  |  13722 | 159388
+ sv  | 134512 | 159388
  st  | 647125 | 647334
 (4 rows)
+
+-- The statistics of an earlier version, which end with the cells of the
+-- histogram and lack the eight numbers on the widths of the boxes, are read as
+-- such
+UPDATE pg_statistic SET
+  stanumbers1 = stanumbers1[1:cardinality(stanumbers1) - 8],
+  stanumbers2 = stanumbers2[1:cardinality(stanumbers2) - 8]
+WHERE starelid = 'tbl_join_sel'::regclass AND staattnum = (
+  SELECT attnum FROM pg_attribute
+  WHERE attrelid = 'tbl_join_sel'::regclass AND attname = 'sv');
+SELECT pg_temp.test_estimated_rows(
+  'SELECT * FROM tbl_join_sel t1, tbl_join_sel t2 WHERE t1.sv && t2.sv')
+  AS rows;
+ rows  
+-------
+ 13722
+(1 row)
 
 -- The columns of boxes have no statistics, thus one default selectivity
 DROP TABLE IF EXISTS tbl_nostats_sel;

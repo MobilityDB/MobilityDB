@@ -111,6 +111,21 @@ SELECT col, pg_temp.test_estimated_rows(format(
 FROM unnest(ARRAY['bv', 'bt', 'sv', 'st']) WITH ORDINALITY AS c(col, m)
 ORDER BY m;
 
+-- The statistics of an earlier version, which end with the cells of the
+-- histogram and lack the eight numbers on the widths of the boxes, are read as
+-- such
+
+UPDATE pg_statistic SET
+  stanumbers1 = stanumbers1[1:cardinality(stanumbers1) - 8],
+  stanumbers2 = stanumbers2[1:cardinality(stanumbers2) - 8]
+WHERE starelid = 'tbl_join_sel'::regclass AND staattnum = (
+  SELECT attnum FROM pg_attribute
+  WHERE attrelid = 'tbl_join_sel'::regclass AND attname = 'sv');
+
+SELECT pg_temp.test_estimated_rows(
+  'SELECT * FROM tbl_join_sel t1, tbl_join_sel t2 WHERE t1.sv && t2.sv')
+  AS rows;
+
 -- The columns of boxes have no statistics, thus one default selectivity
 
 DROP TABLE IF EXISTS tbl_nostats_sel;
