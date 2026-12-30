@@ -207,6 +207,69 @@ Enumerations</h2></td></tr>
  }</td></tr>
 <tr class="memdesc:ad06cc805fa18b06ac937fd98a9eba0e7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Enumeration that defines the interpolation types used in MEOS.  <a href="meos_8h_ad06cc805fa18b06ac937fd98a9eba0e7.html#ad06cc805fa18b06ac937fd98a9eba0e7">More...</a><br /></td></tr>
 <tr class="separator:ad06cc805fa18b06ac937fd98a9eba0e7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0ef7795f6a16f1de1410c140102870db"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870db">MeosOper</a> { <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba08135a58bdd69e5d6fa779e1a45d720a">UNKNOWN_OP</a> = 0
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba3f66f225e0b0a87c7be82b63f6cdb5c7">EQ_OP</a> = 1
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba3b08c224b7bf164b1fb28b7b37c2071b">NE_OP</a> = 2
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba52e3e8da9b09fb1822f05c559735c0f3">LT_OP</a> = 3
+, <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbac651601a6d9cb11e92a2f131415cbeaf">LE_OP</a> = 4
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbaf406c68615a3c19fdada2f9651532991">GT_OP</a> = 5
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba3cf773750faa5bfc6f64f0dd92ab85b6">GE_OP</a> = 6
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbab96291fe3a80eaa9bd99b77597817c33">ADJACENT_OP</a> = 7
+, <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbaa8d1503743185874e9808ff41fb5836c">UNION_OP</a> = 8
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba70e3b26ad7f7ab25c44fc4b0a48c4417">MINUS_OP</a> = 9
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbad4078d10abda35f0c242f03f4c219254">INTERSECT_OP</a> = 10
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbafff8ab05e0cd0b1eb90e4ba235d08191">OVERLAPS_OP</a> = 11
+, <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbabc2fa9844071819f8d1604d6099b77d9">CONTAINS_OP</a> = 12
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbace0f7997ca075e3beb32805a7d0f75f8">CONTAINED_OP</a> = 13
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbae64c7f3650d28cd551df97df2c306802">SAME_OP</a> = 14
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbae54b9c7f6630f8d947c3ce9b23c735ab">LEFT_OP</a> = 15
+, <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba830ef837c4898b66f62f1442558d2236">OVERLEFT_OP</a> = 16
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba472e10f0b9c73771cfeea06df95f8393">RIGHT_OP</a> = 17
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba25198e33d052a158934afa97faf22bb0">OVERRIGHT_OP</a> = 18
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbad6807119e183cd2c1398f0b621393ca6">BELOW_OP</a> = 19
+, <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbafcfdfdea5600f5ee661e1c49090e6561">OVERBELOW_OP</a> = 20
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba4d447990222e461f063b144b6d4acb83">ABOVE_OP</a> = 21
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba806240eb17a63dc4e79828414928cba3">OVERABOVE_OP</a> = 22
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba10d0ee07cf9aef90f77d592bc0b0d9af">FRONT_OP</a> = 23
+, <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba6dfa3e3bd6a89a7a41ff82cd34dfd970">OVERFRONT_OP</a> = 24
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba64a005425b28214668a6f2d9967f1d0a">BACK_OP</a> = 25
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbaeb5d00a7a9e51474ab67d502c51230cc">OVERBACK_OP</a> = 26
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbab34a72ccc036920a1e780b8989b0541f">BEFORE_OP</a> = 27
+, <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbac3a61b196073d4805eb6867454f6e380">OVERBEFORE_OP</a> = 28
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbaaa03758d9a8e1d2c97fdbeda6a73e623">AFTER_OP</a> = 29
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbac1c8ad823fc179ccec9de511282472af">OVERAFTER_OP</a> = 30
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba12c6bf066c3e5d9db1353c1ccc70a597">EVEREQ_OP</a> = 31
+, <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbaff786e34002f8d066ef4c2b04cc030f2">EVERNE_OP</a> = 32
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbad7cdd6a7d91beaba8201ce63367cc0d0">EVERLT_OP</a> = 33
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbae9bfdcfcaae873d0d7f63b0251c9d379">EVERLE_OP</a> = 34
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbaaf7c640a21d68a5feac6e0ddd85b52dd">EVERGT_OP</a> = 35
+, <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbadbb4809be9625e59dad53843989eeeea">EVERGE_OP</a> = 36
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba76a2e0d9d9a14d41be39164a1129e5b3">ALWAYSEQ_OP</a> = 37
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbaf5f205b84443a272f34b196dd158ae82">ALWAYSNE_OP</a> = 38
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba4778f8593140d31958cef75d73bc087d">ALWAYSLT_OP</a> = 39
+, <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba65dcfd19bd3804257f84fda9b22f5f55">ALWAYSLE_OP</a> = 40
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba47f8e41d999dd84749929304a58acf2b">ALWAYSGT_OP</a> = 41
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbae177cca1a5617c4a5e7e8ab49d550a39">ALWAYSGE_OP</a> = 42
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbaf36ad662692b9ebb6f95090e1e92c3f5">TEMPCONTAINS_OP</a> = 43
+, <br />
+&#160;&#160;<a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba88f8ffa01a3a39c2fadf02a9f890758c">TEMPCONTAINED_OP</a> = 44
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbaa069ddd2948a74a7ee91e44c3e7362cb">EVEROVERLAPS_OP</a> = 45
+, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dbafc169e7eec979fb8b5c819bc7290ca86">ALWAYSOVERLAPS_OP</a> = 46
+<br />
+ }</td></tr>
+<tr class="memdesc:a0ef7795f6a16f1de1410c140102870db"><td class="mdescLeft">&#160;</td><td class="mdescRight">Enumeration that defines the classes of operators used in MEOS.  <a href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870db">More...</a><br /></td></tr>
+<tr class="separator:a0ef7795f6a16f1de1410c140102870db"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae914b0430eccba91c6ee1284e68f36dc"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_8h_ae914b0430eccba91c6ee1284e68f36dc.html#ae914b0430eccba91c6ee1284e68f36dc">SPTreeKind</a> { <a class="el" href="meos_8h_ae914b0430eccba91c6ee1284e68f36dc.html#ae914b0430eccba91c6ee1284e68f36dca03d2b8d626c50e98acde76b29a96dad0">SPTREE_QUADTREE</a>
 , <a class="el" href="meos_8h_ae914b0430eccba91c6ee1284e68f36dc.html#ae914b0430eccba91c6ee1284e68f36dca43448d1fc9dbcaaa542e6135582daeb7">SPTREE_KDTREE</a>
  }</td></tr>
@@ -3199,6 +3262,9 @@ Functions</h2></td></tr>
 <tr class="memitem:ga6a6e745e5cddbeac6b3b8641aee163d6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structSpanStats.html">SpanStats</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__meos__setspan__stats_ga6a6e745e5cddbeac6b3b8641aee163d6.html#ga6a6e745e5cddbeac6b3b8641aee163d6">span_stats_make</a> (const <a class="el" href="structSpan.html">Span</a> *<a class="el" href="sortkey__test_8c_a77119700a6f8c73fa5597813bde088f9.html#a77119700a6f8c73fa5597813bde088f9">spans</a>, int <a class="el" href="datespan__weekdays__test_8c_a9725e9ad21e79e60261573133d554c08.html#a9725e9ad21e79e60261573133d554c08">count</a>, int nbins)</td></tr>
 <tr class="memdesc:ga6a6e745e5cddbeac6b3b8641aee163d6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the statistics of an array of spans.  <a href="group__meos__setspan__stats_ga6a6e745e5cddbeac6b3b8641aee163d6.html#ga6a6e745e5cddbeac6b3b8641aee163d6">More...</a><br /></td></tr>
 <tr class="separator:ga6a6e745e5cddbeac6b3b8641aee163d6"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga55330a73f29fe36b092abff8d7eaef04"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__meos__setspan__stats_ga55330a73f29fe36b092abff8d7eaef04.html#ga55330a73f29fe36b092abff8d7eaef04">span_stats_sel</a> (const <a class="el" href="structSpanStats.html">SpanStats</a> *stats, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870db">MeosOper</a> oper, const <a class="el" href="structSpan.html">Span</a> *<a class="el" href="trgeo__distance_8txt_adf47cd2cc5caf41bf8da9bc59ccd4d68.html#adf47cd2cc5caf41bf8da9bc59ccd4d68">s</a>)</td></tr>
+<tr class="memdesc:ga55330a73f29fe36b092abff8d7eaef04"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the fraction of the spans of a column that satisfy an operator with respect to a constant span, estimated from the statistics of the column.  <a href="group__meos__setspan__stats_ga55330a73f29fe36b092abff8d7eaef04.html#ga55330a73f29fe36b092abff8d7eaef04">More...</a><br /></td></tr>
+<tr class="separator:ga55330a73f29fe36b092abff8d7eaef04"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gae4c3b3ccfa6bd5aee90935ca42179cd2"><td class="memItemLeft" align="right" valign="top">uint8 *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__meos__setspan__stats_gae4c3b3ccfa6bd5aee90935ca42179cd2.html#gae4c3b3ccfa6bd5aee90935ca42179cd2">span_stats_serialize</a> (const <a class="el" href="structSpanStats.html">SpanStats</a> *stats, size_t *size_out)</td></tr>
 <tr class="memdesc:gae4c3b3ccfa6bd5aee90935ca42179cd2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the bytes of the statistics of spans, read back by <a class="el" href="group__meos__setspan__stats_ga8b9cb63fafc5945c220e1218d78d840b.html#ga8b9cb63fafc5945c220e1218d78d840b" title="Return the statistics of spans written by span_stats_serialize.">span_stats_deserialize</a>.  <a href="group__meos__setspan__stats_gae4c3b3ccfa6bd5aee90935ca42179cd2.html#gae4c3b3ccfa6bd5aee90935ca42179cd2">More...</a><br /></td></tr>
 <tr class="separator:gae4c3b3ccfa6bd5aee90935ca42179cd2"><td class="memSeparator" colspan="2">&#160;</td></tr>

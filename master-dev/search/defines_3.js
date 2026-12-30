@@ -25,10 +25,11 @@ var searchData=
   ['constrainlat_22',['constrainLat',['../h3lib__names_8h_a3d33dc399ba6cc30c0e9b1b65c3a8fab.html#a3d33dc399ba6cc30c0e9b1b65c3a8fab',1,'h3lib_names.h']]],
   ['constrainlng_23',['constrainLng',['../h3lib__names_8h_a3477b978f4fc6b48cd7eab7dbdf109a8.html#a3477b978f4fc6b48cd7eab7dbdf109a8',1,'h3lib_names.h']]],
   ['continuous_24',['CONTINUOUS',['../meos_2include_2temporal_2temporal_8h_acf80826c205230fbc6a84ab9c46ff9af.html#acf80826c205230fbc6a84ab9c46ff9af',1,'temporal.h']]],
-  ['countlinkedcoords_25',['countLinkedCoords',['../h3lib__names_8h_aff2d0de4ca75b93c76067d7a7c8195b1.html#aff2d0de4ca75b93c76067d7a7c8195b1',1,'h3lib_names.h']]],
-  ['countlinkedloops_26',['countLinkedLoops',['../h3lib__names_8h_add73fba68257985d9883f06763d3d180.html#add73fba68257985d9883f06763d3d180',1,'h3lib_names.h']]],
-  ['countlinkedpolygons_27',['countLinkedPolygons',['../h3lib__names_8h_a5e9346e09ada1126a57f70f151d687f3.html#a5e9346e09ada1126a57f70f151d687f3',1,'h3lib_names.h']]],
-  ['crossings_28',['CROSSINGS',['../meos_2include_2temporal_2temporal_8h_a048c093fef7b037e36e7f19bf83c5d53.html#a048c093fef7b037e36e7f19bf83c5d53',1,'temporal.h']]],
-  ['crossings_5fno_29',['CROSSINGS_NO',['../meos_2include_2temporal_2temporal_8h_a21881fbfe51a67ecb3bf3d86fd979cb3.html#a21881fbfe51a67ecb3bf3d86fd979cb3',1,'temporal.h']]],
-  ['csv_5fpath_30',['CSV_PATH',['../meos_2examples_2trgeo__distance_8c_a51397e5a9c1b4e9a019d2b372bcaddd1.html#a51397e5a9c1b4e9a019d2b372bcaddd1',1,'trgeo_distance.c']]]
+  ['count_25',['COUNT',['../span__sel__test_8c_a698c124f1c293f98840449d6c5b9d984.html#a698c124f1c293f98840449d6c5b9d984',1,'span_sel_test.c']]],
+  ['countlinkedcoords_26',['countLinkedCoords',['../h3lib__names_8h_aff2d0de4ca75b93c76067d7a7c8195b1.html#aff2d0de4ca75b93c76067d7a7c8195b1',1,'h3lib_names.h']]],
+  ['countlinkedloops_27',['countLinkedLoops',['../h3lib__names_8h_add73fba68257985d9883f06763d3d180.html#add73fba68257985d9883f06763d3d180',1,'h3lib_names.h']]],
+  ['countlinkedpolygons_28',['countLinkedPolygons',['../h3lib__names_8h_a5e9346e09ada1126a57f70f151d687f3.html#a5e9346e09ada1126a57f70f151d687f3',1,'h3lib_names.h']]],
+  ['crossings_29',['CROSSINGS',['../meos_2include_2temporal_2temporal_8h_a048c093fef7b037e36e7f19bf83c5d53.html#a048c093fef7b037e36e7f19bf83c5d53',1,'temporal.h']]],
+  ['crossings_5fno_30',['CROSSINGS_NO',['../meos_2include_2temporal_2temporal_8h_a21881fbfe51a67ecb3bf3d86fd979cb3.html#a21881fbfe51a67ecb3bf3d86fd979cb3',1,'temporal.h']]],
+  ['csv_5fpath_31',['CSV_PATH',['../meos_2examples_2trgeo__distance_8c_a51397e5a9c1b4e9a019d2b372bcaddd1.html#a51397e5a9c1b4e9a019d2b372bcaddd1',1,'trgeo_distance.c']]]
 ];
