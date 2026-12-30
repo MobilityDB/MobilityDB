@@ -543,10 +543,14 @@ SELECT azimuth(geometry 'Point(1 1)', geometry 'Point(1 1)');
 				<para>Devuelve el punto en una fracción de una línea, la parte entre dos fracciones o la fracción más cercana a un punto</para>
 				<programlisting role="syntax" xml:space="preserve">
 lineInterpolatePoint(geometry,float) → geometry
+lineInterpolatePoint(geography,float,spheroid boolean=true) → geography
 lineSubstring(geometry,float,float) → geometry
+lineSubstring(geography,float,float,spheroid boolean=true) → geography
 lineLocatePoint(geometry,geometry) → float
+lineLocatePoint(geography,geography,spheroid boolean=true) → float
 </programlisting>
 				<para>Cada una responde como la función de PostGIS del mismo nombre con el prefijo <varname>ST_</varname>, siendo una fracción una parte de la longitud de la línea entre 0 y 1.</para>
+				<para>Una posición en una línea geográfica está sobre el círculo máximo de su segmento, como las de un <varname>tgeogpoint</varname>. La longitud es la de la función <varname>length</varname>, sobre el esferoide por defecto y sobre la esfera cuando <varname>spheroid</varname> es falso. PostGIS coloca la posición sobre la geodésica del esferoide, que se aleja algunos metros de la línea para segmentos de algunos cientos de kilómetros.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(lineInterpolatePoint(geometry 'Linestring(0 0,4 0,4 3)', 0.25));
 -- POINT(1.75 0)
@@ -554,6 +558,8 @@ SELECT ST_AsText(lineSubstring(geometry 'Linestring(0 0,4 0,4 3)', 0.25, 0.8));
 -- LINESTRING(1.75 0,4 0,4 1.6)
 SELECT lineLocatePoint(geometry 'Linestring(0 0,4 0,4 3)', geometry 'Point(4 4)');
 -- 1
+SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring(0 60,90 60)', 0.5), 6);
+-- POINT(45 67.792346)
 </programlisting>
 			</listitem>
 
@@ -1273,14 +1279,19 @@ SELECT round(speed(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]',
 			</listitem>
 			<listitem xml:id="tgeo_twCentroid">
 				<indexterm significance="normal"><primary><varname>twCentroid</varname></primary></indexterm>
-				<para>Devuelve el centroide ponderado en el tiempo &Z_support;</para>
+				<para>Devuelve el centroide ponderado en el tiempo &Z_support; &geography_support;</para>
 				<programlisting role="syntax" xml:space="preserve">
-twCentroid(tgeompoint) → point
+twCentroid(tgeompoint) → geometry(Point)
+twCentroid(tgeogpoint) → geography(Point)
 </programlisting>
+				<para>El centroide de un punto geográfico temporal es la dirección media, sobre la esfera, de sus posiciones ponderadas por el tiempo pasado en cada una de ellas, como lo responde <varname>centroid</varname> para una geografía. Depende únicamente del tiempo y de ninguna longitud, por lo que no toma el argumento <varname>spheroid</varname>.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(twCentroid(tgeompoint '{[Point(0 0 0)@2001-01-01,
   Point(0 1 1)@2001-01-02, Point(0 1 1)@2001-01-03, Point(0 0 0)@2001-01-04)}'));
 -- POINT Z (0 0.666666666666667 0.666666666666667)
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(170 0)@2001-01-01,
+  Point(-160 0)@2001-01-02]'), 6);
+-- POINT(-175 0)
 </programlisting>
 			</listitem>
 

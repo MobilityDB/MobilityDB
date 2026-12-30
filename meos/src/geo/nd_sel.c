@@ -811,6 +811,235 @@ nd_stats_joinsel_position(const ND_STATS *s1, const ND_STATS *s2, MeosOper oper)
 }
 
 /**
+ * @brief Return the size of the cells of a histogram along a dimension, 0 when
+ * all the boxes have the same single value in it
+ */
+static double
+nd_stats_cell_size(const ND_STATS *stats, int d)
+{
+  return ((double) stats->extent.max[d] - stats->extent.min[d]) /
+    roundf(stats->size[d]);
+}
+
+/**
+ * @brief Return true if the average widths of the boxes of two histograms tell
+ * how many of them meet, that is, if they are known and some boxes have a width
+ * in a dimension that both histograms have
+ */
+static bool
+nd_stats_have_widths(const ND_STATS *s1, const ND_STATS *s2, int ndims)
+{
+  const float4 *widths1 = nd_stats_widths(s1), *widths2 = nd_stats_widths(s2);
+  bool result = false;
+  for (int d = 0; d < ndims; d++)
+  {
+    if (widths1[d] < 0.0 || widths2[d] < 0.0)
+      return false;
+    result |= widths1[d] > 0.0 || widths2[d] > 0.0;
+  }
+  return result;
+}
+
+/**
+ * @brief Return the integral up to a position of the cumulative sum of cells
+ * @param[in] cells,ncells Cells, the i-th one from the position i to i + 1
+ * @param[in] sums,areas The cumulative sum and its integral at each position
+ * @param[in] pos Position
+ */
+static double
+cells_area_until(const double *cells, int ncells, const double *sums,
+  const double *areas, double pos)
+{
+  if (pos <= 0.0)
+    return 0.0;
+  if (pos >= ncells)
+    return areas[ncells] + sums[ncells] * (pos - ncells);
+  int i = (int) pos;
+  double part = pos - i;
+  return areas[i] + part * (sums[i] + part * cells[i] / 2);
+}
+
+/**
+ * @brief Return the sum of the cells up to a position
+ */
+static double
+cells_sum_until(const double *cells, int ncells, const double *sums,
+  double pos)
+{
+  if (pos <= 0.0)
+    return 0.0;
+  if (pos >= ncells)
+    return sums[ncells];
+  int i = (int) pos;
+  return sums[i] + (pos - i) * cells[i];
+}
+
+/**
+ * @brief Return the number of boxes of a line of cells that are in the same
+ * cell as a box, the larger cell of the two histograms
+ * @param[in] cells,ncells,min,cellsize Line of cells along a dimension
+ * @param[in] sums Cumulative sum of the cells
+ * @param[in] from,to Cell of the box
+ * @param[in] last True if the cell is the last one of its histogram
+ */
+static double
+cells_same(const double *cells, int ncells, double min, double cellsize,
+  const double *sums, double from, double to, bool last)
+{
+  /* All the boxes of the line are at one position */
+  if (cellsize <= 0.0)
+  {
+    bool same = (from >= to) ? from == min :
+      from <= min && (min < to || (last && min <= to));
+    return same ? sums[ncells] : 0.0;
+  }
+  double pos1 = (from - min) / cellsize, pos2 = (to - min) / cellsize;
+  if (from >= to)
+    return (pos1 >= 0.0 && pos1 <= ncells) ?
+      cells[Min((int) pos1, ncells - 1)] : 0.0;
+  return (cells_sum_until(cells, ncells, sums, pos2) -
+    cells_sum_until(cells, ncells, sums, pos1)) *
+    Max(cellsize / (to - from), 1.0);
+}
+
+/**
+ * @brief Return the average number of boxes of a line of cells whose center is
+ * at most at a distance of the one of a box, when the centers are uniformly
+ * distributed in their cells
+ * @param[in] cells,ncells,min,cellsize Line of cells along a dimension
+ * @param[in] sums,areas Cumulative sum of the cells and its integral
+ * @param[in] from,to Cell of the box
+ * @param[in] dist Distance
+ */
+static double
+cells_near(const double *cells, int ncells, double min, double cellsize,
+  const double *sums, const double *areas, double from, double to, double dist)
+{
+  /* All the boxes of the line are at one position */
+  if (cellsize <= 0.0)
+  {
+    if (from >= to)
+      return fabs(from - min) <= dist ? sums[ncells] : 0.0;
+    double part = Min(to, min + dist) - Max(from, min - dist);
+    return sums[ncells] * Max(part, 0.0) / (to - from);
+  }
+  double pos1 = (from - min) / cellsize, pos2 = (to - min) / cellsize;
+  double reach = dist / cellsize;
+  double result = (from >= to) ?
+    cells_sum_until(cells, ncells, sums, pos1 + reach) -
+      cells_sum_until(cells, ncells, sums, pos1 - reach) :
+    (cells_area_until(cells, ncells, sums, areas, pos2 + reach) -
+      cells_area_until(cells, ncells, sums, areas, pos1 + reach) -
+      cells_area_until(cells, ncells, sums, areas, pos2 - reach) +
+      cells_area_until(cells, ncells, sums, areas, pos1 - reach)) /
+      (pos2 - pos1);
+  return Max(result, 0.0);
+}
+
+/**
+ * @brief Return the number of pairs of boxes of two histograms that meet, from
+ * the average widths of the boxes
+ * @details Two boxes meet when their centers are at most half the sum of their
+ * widths away in every dimension. The probability of this for two boxes of the
+ * average widths, whose centers are uniformly distributed in their cells, is a
+ * product over the dimensions. Two boxes without width in a dimension meet when
+ * they are equal in it, which the histograms do not tell, as the positions may
+ * be those of a few stops or floors: they are said to meet in the same cell.
+ *
+ * The cells of the second histogram are replaced along one dimension after the
+ * other by those of the first one. The dimensions that the replacement reduces
+ * the most come first, so that the number of cells never exceeds that of the
+ * two histograms. The cells of a dimension that only one of the histograms has
+ * are added up.
+ */
+static double
+nd_stats_meet_widths(const ND_STATS *s1, const ND_STATS *s2, int ndims)
+{
+  int ncells1 = (int) roundf(s1->histogram_cells);
+  int ncells2 = (int) roundf(s2->histogram_cells);
+  int size1[ND_DIMS], size[ND_DIMS];
+  bool done[ND_DIMS] = {false};
+  int ncells = 1, maxsize2 = 1;
+  for (int d = 0; d < ndims; d++)
+  {
+    size1[d] = (int) roundf(s1->size[d]);
+    size[d] = (int) roundf(s2->size[d]);
+    ncells *= size[d];
+    maxsize2 = Max(maxsize2, size[d]);
+  }
+  double *cells = palloc0(sizeof(double) * ncells);
+  for (int i = 0; i < ncells2; i++)
+    cells[i % ncells] += s2->value[i];
+
+  /* A line of cells, their cumulative sum, and the integral of the sum */
+  double *line = palloc(sizeof(double) * maxsize2);
+  double *sums = palloc0(sizeof(double) * ((size_t) maxsize2 + 1));
+  double *areas = palloc0(sizeof(double) * ((size_t) maxsize2 + 1));
+  for (int n = 0; n < ndims; n++)
+  {
+    int dim = 0;
+    for (int d = 1; d < ndims; d++)
+      if (! done[d] && (done[dim] || (double) size1[d] * size[dim] <
+          (double) size1[dim] * size[d]))
+        dim = d;
+    done[dim] = true;
+    /* The cells before the dimension and after it in the order of the array */
+    int before = 1;
+    for (int d = 0; d < dim; d++)
+      before *= size[d];
+    int after = ncells / (before * size[dim]);
+    int newncells = before * size1[dim] * after;
+    double *result = palloc(sizeof(double) * newncells);
+    double min1 = s1->extent.min[dim], min2 = s2->extent.min[dim];
+    double cellsize1 = nd_stats_cell_size(s1, dim);
+    double cellsize2 = nd_stats_cell_size(s2, dim);
+    /* Fraction of the pairs of boxes without width, and half the average of the
+     * sum of the widths of the other pairs */
+    double same = (double) nd_stats_widths(s1)[ND_DIMS + dim] *
+      nd_stats_widths(s2)[ND_DIMS + dim];
+    double dist = (same < 1.0) ? ((double) nd_stats_widths(s1)[dim] +
+      nd_stats_widths(s2)[dim]) / 2 / (1.0 - same) : 0.0;
+    for (int k = 0; k < after; k++)
+      for (int l = 0; l < before; l++)
+      {
+        for (int j = 0; j < size[dim]; j++)
+        {
+          double value = cells[(k * size[dim] + j) * before + l];
+          line[j] = value;
+          areas[j + 1] = areas[j] + sums[j] + value / 2;
+          sums[j + 1] = sums[j] + value;
+        }
+        for (int i = 0; i < size1[dim]; i++)
+        {
+          double from = min1 + i * cellsize1, to = min1 + (i + 1) * cellsize1;
+          /* A difference of cumulative sums has no precision left over a cell
+           * that is negligible for the other histogram: take its position */
+          if (to - from < cellsize2 * 1e-6)
+            from = to = (from + to) / 2;
+          double value = 0.0;
+          if (same > 0.0)
+            value += same * cells_same(line, size[dim], min2, cellsize2, sums,
+              from, to, i == size1[dim] - 1);
+          if (same < 1.0)
+            value += (1.0 - same) * cells_near(line, size[dim], min2,
+              cellsize2, sums, areas, from, to, dist);
+          result[(k * size1[dim] + i) * before + l] = value;
+        }
+      }
+    pfree(cells);
+    cells = result;
+    ncells = newncells;
+    size[dim] = size1[dim];
+  }
+
+  double result = 0.0;
+  for (int i = 0; i < ncells1; i++)
+    result += s1->value[i] * cells[i % ncells];
+  pfree(cells); pfree(line); pfree(sums); pfree(areas);
+  return result;
+}
+
+/**
  * @brief Given two statistics histograms, what is the selectivity
  * of a join driven by an operator?
  * @details Join selectivity is defined as the number of rows returned by the
@@ -825,8 +1054,10 @@ nd_stats_joinsel_position(const ND_STATS *s1, const ND_STATS *s2, MeosOper oper)
  * The operator compares the dimensions both sides have. All the cells of a
  * dimension only one of the histograms has are thus traversed.
  *
- * The estimate of a position operator is that of #nd_stats_joinsel_position, and
- * that of any other operator is the one of the && operator.
+ * This counts a pair of boxes by the part of them that a cell holds. The &&
+ * operator is thus estimated by #nd_stats_meet_widths when the widths of the
+ * boxes are known. The estimate of a position operator is that of
+ * #nd_stats_joinsel_position.
  */
 double
 nd_stats_joinsel(const ND_STATS *s1, const ND_STATS *s2, MeosOper oper)
@@ -888,6 +1119,13 @@ nd_stats_joinsel(const ND_STATS *s1, const ND_STATS *s2, MeosOper oper)
   /* If relation stats do not intersect, join is very very selective. */
   if ( ! nd_box_intersects(&extent1, &extent2, ndims) )
     return 0.0;
+
+  if ( oper == OVERLAPS_OP && nd_stats_have_widths(s1, s2, ndims) )
+  {
+    double result = nd_stats_meet_widths(s1, s2, ndims) /
+      ((double) s1->not_null_features * s2->not_null_features);
+    return isfinite(result) ? clamp_probability(result) : DEFAULT_ND_JOINSEL;
+  }
 
   /*
    * First find the index range of the part of the smaller

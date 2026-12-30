@@ -435,6 +435,23 @@ SELECT array_agg(ST_AsText((dp).geom)) FROM (SELECT ST_DumpPoints(trajectory(tge
 -- SELECT ST_AsText(trajectory(tgeompoint 'Interp=Step;{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02],[Point(1 1)@2001-01-03, Point(2 2)@2001-01-04]}'));
 SELECT array_agg(ST_AsText((dp).geom)) FROM (SELECT ST_DumpPoints(trajectory(tgeompoint 'Interp=Step;{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02],[Point(1 1)@2001-01-03, Point(2 2)@2001-01-04]}'))) AS t(dp);
 
+-------------------------------------------------------------------------------
+-- twCentroid
+-------------------------------------------------------------------------------
+
+SELECT ST_AsText(twCentroid(tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-02]'), 6);
+-- The centroid of a temporal geography point is on the sphere: across the
+-- antimeridian, over a pole, with an instant, a step, a gap and a height
+SELECT ST_AsText(twCentroid(tgeogpoint 'Point(1 1)@2001-01-01'));
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(170 0)@2001-01-01, Point(-160 0)@2001-01-02]'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(0 80)@2001-01-01, Point(180 60)@2001-01-02]'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '{Point(170 0)@2001-01-01, Point(-160 0)@2001-01-02}'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint 'Interp=Step;[Point(10 0)@2001-01-01, Point(20 0)@2001-01-03, Point(90 0)@2001-01-05]'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-02], [Point(20 0)@2001-01-03, Point(20 0)@2001-01-04]}'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '{[Point(10 0)@2001-01-01], [Point(20 0)@2001-01-03]}'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(10 0 100)@2001-01-02, Point Z(10 0 100)@2001-01-03]'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(4.35 50.85)@2001-01-01, Point(4.35 50.85)@2001-01-05]'));
+
 --------------------------------------------------------
 
 -- 2D

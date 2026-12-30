@@ -314,7 +314,7 @@ static int
 line_double(double d)
 {
   GSERIALIZED *gs = geom_in("Linestring(0 0, 3 3)", -1);
-  int r = result(line_interpolate_point(gs, d, false));
+  int r = result(line_interpolate_point(gs, d, false, true));
   meos_free(gs);
   return r;
 }

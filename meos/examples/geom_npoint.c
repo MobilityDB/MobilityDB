@@ -146,7 +146,7 @@ int main(void)
      *   ORDER BY ST_Distance(the_geom, geo) LIMIT 1;
      */
     
-    pos = line_locate_point(rec.the_geom, point);
+    pos = line_locate_point(rec.the_geom, point, true);
     if (pos < 0)
     {
       meos_free(rec.the_geom);

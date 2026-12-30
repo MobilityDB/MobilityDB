@@ -130,10 +130,15 @@ extern GSERIALIZED *geom_solid_from_closed(const GSERIALIZED *gs);
 extern bool meos_point_in_polygon(const GSERIALIZED *gs1,
   const GSERIALIZED *gs2, spatialRel rel);
 
+/* Earth model of a geography */
+
+extern void geog_measure_spheroid(int32_t srid, bool use_spheroid,
+  SPHEROID *s);
+
 /* Functions adapted from lwgeom_lrs.c */
 
 extern LWGEOM *lwgeom_line_interpolate_point(LWGEOM *geom, double fraction,
-  int32_t srid, char repeat);
+  int32_t srid, char repeat, bool spheroid);
 
 /*****************************************************************************/
 
