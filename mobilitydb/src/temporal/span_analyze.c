@@ -170,7 +170,8 @@ span_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     {
       const Set *s = DatumGetSetP(value);
       set_set_span(s, &spans[non_null_cnt]);
-      /* Adjust the size */
+      /* Adjust the size. It is the one of the uncompressed set, from which
+       * the estimate of the rows of occurrences derives the number of values */
       total_width += VARSIZE(s);
     }
     else if(span_type(type))
@@ -184,7 +185,7 @@ span_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
       const SpanSet *ss = DatumGetSpanSetP(value);
       spans[non_null_cnt] = ss->span;
       /* Adjust the size */
-      total_width += VARSIZE(ss);
+      total_width += VARSIZE_ANY(DatumGetPointer(value));
     }
 
     /* Increment non null count */

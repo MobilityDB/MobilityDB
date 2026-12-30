@@ -537,7 +537,8 @@ gbox_ndims(const GBOX* gbox)
  *
  * We will populate an n-d histogram using the provided
  * sample rows. The selectivity estimators (sel and j_oinsel)
- * can then use the histogram
+ * can then use the histogram. The calling function states the fraction of
+ * nulls, the average width and the number of distinct values.
  */
 void
 gserialized_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
@@ -546,13 +547,11 @@ gserialized_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
   MemoryContext old_context;
   int d, i;                       /* Counters */
   int notnull_cnt = 0;            /* # not null rows in the sample */
-  int null_cnt = 0;               /* # null rows in the sample */
   int histogram_features = 0;     /* # rows that actually got counted in the histogram */
 
   ND_STATS *nd_stats;             /* Our histogram */
   size_t nd_stats_size;           /* Size to allocate */
 
-  double total_width = 0;         /* # of bytes used by sample */
   double total_cell_count = 0;    /* # of cells in histogram affected by sample */
 
   ND_BOX sum;                     /* Sum of extents of sample boxes */
@@ -598,8 +597,7 @@ gserialized_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
    *  o read boxes
    *  o find dimensionality of the sample
    *  o find extent of the sample
-   *  o count null-infinite/not-null values
-   *  o compute total_width
+   *  o count not-null values
    *  o compute total features's box area (for avgFeatureArea)
    *  o sum features box coordinates (for standard deviation)
    */
@@ -614,10 +612,7 @@ gserialized_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
 
     /* Skip all NULLs. */
     if (is_null)
-    {
-      null_cnt++;
       continue;
-    }
 
     /*
      * This changes wrt the original PostGIS function. We get a spatial set or
@@ -1012,9 +1007,6 @@ gserialized_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
   stats->staop[stats_slot] = InvalidOid;
   stats->stanumbers[stats_slot] = (float4 *) nd_stats;
   stats->numnumbers[stats_slot] = (int) (nd_stats_size / sizeof(float4));
-  stats->stanullfrac = (float4) null_cnt / sample_rows;
-  stats->stawidth = (int32) (total_width / notnull_cnt);
-  stats->stadistinct = -1.0f;
   stats->stats_valid = true;
   return;
 }
@@ -1054,7 +1046,7 @@ spatialset_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     Set *set = DatumGetSetP(value);
 
     /* How many bytes does this sample use? */
-    total_width += VARSIZE(set);
+    total_width += VARSIZE_ANY(DatumGetPointer(value));
 
     /* Increment our "good feature" count */
     notnull_cnt++;
@@ -1138,7 +1130,7 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     Temporal *temp = DatumGetTemporalP(value);
 
     /* How many bytes does this sample use? */
-    total_width += VARSIZE(temp);
+    total_width += VARSIZE_ANY(DatumGetPointer(value));
 
     /* Remember the period for further usage in histograms */
     temporal_set_tstzspan(temp, &periods[notnull_cnt]);

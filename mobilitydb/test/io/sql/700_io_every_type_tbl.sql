@@ -399,6 +399,11 @@ WITH ais(mmsi, temp) AS (
 SELECT count(*) FROM ais, generate_series(0, 15) AS d
   WHERE asMFJSON(temp, 1, 0, d)::jsonb IS NULL;
 SELECT asEWKT(tcbuffer 'Cbuffer(Point(1 2),1)@2001-01-01'::tgeogpoint);
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', 1.5));
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', -1));
+SET enable_seqscan = off;
+RESET enable_seqscan;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from cbuffer/sql/205_tcbuffer_spatialfuncs.sql
 -------------------------------------------------------------------------------
@@ -4564,6 +4569,9 @@ SELECT tnpointFromHexWKB(asHexWKB(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1,
 SELECT tnpointFromHexWKB(asHexWKB(tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03], [Npoint(2, 0.6)@2001-01-04, Npoint(2, 0.6)@2001-01-05]}', 'XDR'));
 SELECT tnpointFromHexWKB(asHexWKB(tnpoint 'Interp=Step;[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03]', 'XDR'));
 SELECT tnpointFromHexWKB(asHexWKB(tnpoint 'Interp=Step;{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03], [Npoint(2, 0.6)@2001-01-04, Npoint(2, 0.6)@2001-01-05] }', 'XDR'));
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}';
+SELECT asText(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}'::tgeompoint, 6);
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03]}';
 SELECT asText(round(tnpoint 'Npoint(1, 0.5)@2001-01-01'::tgeompoint, 6));
 SELECT asText(round(tnpoint '{Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03}'::tgeompoint, 6));
 SELECT asText(round(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03]'::tgeompoint, 6));

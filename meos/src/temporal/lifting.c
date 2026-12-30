@@ -3073,7 +3073,7 @@ tfunc_tlinearseq_tstepseq_walk(const TSequence *seq1, const TSequence *seq2,
       (ninsts == 1) ? true : lower_inc, (ninsts == 1) ? true : inter->upper_inc,
       LINEAR, lfinfo->reskeep ? NORMALIZE_NO : NORMALIZE);
   pfree_array((void **) tofree, nfree);
-  pfree(instants);
+  pfree_array((void **) instants, ninsts);
   return nseqs;
 }
 
