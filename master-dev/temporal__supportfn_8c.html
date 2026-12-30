@@ -87,11 +87,13 @@ $(function() {
 <p>Index support functions for temporal types.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;assert.h&gt;</code><br />
+<code>#include &lt;math.h&gt;</code><br />
 <code>#include &lt;postgres.h&gt;</code><br />
 <code>#include &lt;access/htup_details.h&gt;</code><br />
 <code>#include &lt;catalog/pg_opfamily.h&gt;</code><br />
 <code>#include &lt;catalog/pg_am_d.h&gt;</code><br />
 <code>#include &lt;catalog/pg_statistic.h&gt;</code><br />
+<code>#include &lt;catalog/pg_type_d.h&gt;</code><br />
 <code>#include &lt;commands/defrem.h&gt;</code><br />
 <code>#include &lt;nodes/supportnodes.h&gt;</code><br />
 <code>#include &lt;nodes/nodeFuncs.h&gt;</code><br />
@@ -201,6 +203,9 @@ Functions</h2></td></tr>
 <tr class="memitem:a3fea779055d0d1c835c18ceff59af1be"><td class="memItemLeft" align="right" valign="top">static Oid&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__supportfn_8c_a3fea779055d0d1c835c18ceff59af1be.html#a3fea779055d0d1c835c18ceff59af1be">opFamilyAmOid</a> (Oid opfamilyoid)</td></tr>
 <tr class="memdesc:a3fea779055d0d1c835c18ceff59af1be"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the access method of an operator family.  <a href="temporal__supportfn_8c_a3fea779055d0d1c835c18ceff59af1be.html#a3fea779055d0d1c835c18ceff59af1be">More...</a><br /></td></tr>
 <tr class="separator:a3fea779055d0d1c835c18ceff59af1be"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a10120af883fd7126169f4fea57538772"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__supportfn_8c_a10120af883fd7126169f4fea57538772.html#a10120af883fd7126169f4fea57538772">radius_expands_box</a> (const Node *radiusarg)</td></tr>
+<tr class="memdesc:a10120af883fd7126169f4fea57538772"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return false if the constant radius of a function within a distance makes the expanded box unsound for the search of an index.  <a href="temporal__supportfn_8c_a10120af883fd7126169f4fea57538772.html#a10120af883fd7126169f4fea57538772">More...</a><br /></td></tr>
+<tr class="separator:a10120af883fd7126169f4fea57538772"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a560a905c36eb6aac78d303cbae82771c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__supportfn_8c_a560a905c36eb6aac78d303cbae82771c.html#a560a905c36eb6aac78d303cbae82771c">span_sel_type</a> (<a class="el" href="meos_2include_2temporal_2meos__catalog_8h_a05df1d1fd2c829ee784b125ed34e8401.html#a05df1d1fd2c829ee784b125ed34e8401">MeosType</a> type)</td></tr>
 <tr class="memdesc:a560a905c36eb6aac78d303cbae82771c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return true if the type belongs to the value domain, whose types are their own bounding box and answer the operators over themselves.  <a href="temporal__supportfn_8c_a560a905c36eb6aac78d303cbae82771c.html#a560a905c36eb6aac78d303cbae82771c">More...</a><br /></td></tr>
 <tr class="separator:a560a905c36eb6aac78d303cbae82771c"><td class="memSeparator" colspan="2">&#160;</td></tr>
