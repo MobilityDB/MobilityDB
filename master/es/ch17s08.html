@@ -1,7 +1,7 @@
 <html><head><meta charset="UTF-8"><title>Agregaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch17.html" title="Capítulo 17. Nubes de puntos temporales"><link rel="prev" href="ch17s07.html" title="Indexación"><link rel="next" href="apa.html" title="Apéndice A. MobilityDB Reference"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Agregaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17s07.html">Anterior</a> </td><th width="60%" align="center">Capítulo 17. Nubes de puntos temporales</th><td width="20%" align="right"> <a accesskey="n" href="apa.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpointcloud_aggregations"></a>Agregaciones</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_extent"></a>
-				<a class="indexterm" name="id18548"></a>
+				<a class="indexterm" name="id18550"></a>
 				<p>Agregado de caja delimitadora sobre una columna de valores tpcpoint, tpcpatch o tpcbox</p>
 				<pre class="programlisting">
 extent({ttype,tpcpatch,tpcbox}) → tpcbox
@@ -13,8 +13,8 @@ SELECT extent(v) FROM (VALUES (tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::times
 -- TPCBOX(ZT(((1,1,1),(2,2,2)),[2001-01-01, 2001-01-02]), 1)
 </pre>
 			</li><li class="listitem"><a name="tpcpoint_tCount"></a>
-				<a class="indexterm" name="id18556"></a>
-				<a class="indexterm" name="id18559"></a>
+				<a class="indexterm" name="id18558"></a>
+				<a class="indexterm" name="id18561"></a>
 				<p>Conteo temporal y conteo por ventana de filas superpuestas en cada marca de tiempo</p>
 				<pre class="programlisting">
 tCount({ttype,tpcpatch}) → tint
@@ -31,7 +31,7 @@ SELECT wCount(v, interval '1 day') FROM (VALUES
 -- {[1@2001-01-01, 2@2001-01-02], (1@2001-01-02, 1@2001-01-03]}
 </pre>
 			</li><li class="listitem"><a name="tpcpatch_tNumPoints"></a>
-				<a class="indexterm" name="id18567"></a>
+				<a class="indexterm" name="id18569"></a>
 				<p>Conteo de puntos de pcpatch por instante, sumado a través de las filas</p>
 				<pre class="programlisting">
 tNumPoints(tpcpatch) → tint
@@ -45,7 +45,7 @@ SELECT tNumPoints(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 -- {2@2001-01-01, 2@2001-01-02}
 </pre>
 			</li><li class="listitem"><a name="tpcpatch_tDensity"></a>
-				<a class="indexterm" name="id18577"></a>
+				<a class="indexterm" name="id18579"></a>
 				<p>Densidad de puntos por instante (<code class="varname">numPoints / área-bbox-xy</code>) sumada a través de las filas</p>
 				<pre class="programlisting">
 tDensity(tpcpatch) → tfloat
@@ -60,7 +60,7 @@ SELECT tDensity(v) FROM (VALUES (tpcpatch(pcpatch(pcpoint(1, 1, 1, 1),
 -- {2@2001-01-01, 2@2001-01-02}
 </pre>
 			</li><li class="listitem"><a name="tpcpoint_mergeAgg"></a>
-				<a class="indexterm" name="id18588"></a>
+				<a class="indexterm" name="id18590"></a>
 								<p>Combina múltiples valores temporales en uno solo con todos los instantes de entrada fusionados en orden temporal</p>
 				<pre class="programlisting">
 merge(tpcpoint) → tpcpoint
@@ -74,8 +74,8 @@ SELECT numInstants(merge(v)) FROM (VALUES (tpcpoint(pcpoint(1, 1, 1, 1),
 -- 2
 </pre>
 			</li><li class="listitem"><a name="tpcpoint_appendInstantAgg"></a>
-				<a class="indexterm" name="id18596"></a>
-				<a class="indexterm" name="id18599"></a>
+				<a class="indexterm" name="id18598"></a>
+				<a class="indexterm" name="id18601"></a>
 												<p>Agregados de construcción en flujo: <code class="varname">appendInstant</code> ensambla instantes en una secuencia; <code class="varname">appendSequence</code> ensambla secuencias en un conjunto de secuencias</p>
 				<pre class="programlisting">
 appendInstant({ttype,tpcpatch}[,interp text[,maxt interval]]) → {ttype,tpcpatch}

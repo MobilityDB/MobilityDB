@@ -1,10 +1,10 @@
 <html><head><meta charset="UTF-8"><title>Bounding Box Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch11.html" title="Chapter 11. Temporal Network Points"><link rel="prev" href="ch11s11.html" title="Spatial Operations"><link rel="next" href="ch11s13.html" title="Distance Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Bounding Box Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch11s11.html">Prev</a> </td><th width="60%" align="center">Chapter 11. Temporal Network Points</th><td width="20%" align="right"> <a accesskey="n" href="ch11s13.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tnpoint_bbox_ops"></a>Bounding Box Operations</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnpoint_routeops"></a>
-				<a class="indexterm" name="id9510"></a>
-				<a class="indexterm" name="id9513"></a>
-				<a class="indexterm" name="id9516"></a>
-				<a class="indexterm" name="id9519"></a>
+				<a class="indexterm" name="id9511"></a>
+				<a class="indexterm" name="id9514"></a>
+				<a class="indexterm" name="id9517"></a>
+				<a class="indexterm" name="id9520"></a>
 				<p>Route operators, which compare the route identifiers a temporal network point visits: contained in, contains, overlaps, and equal</p>
 				<pre class="programlisting">
 {bigint,bigintset,base,ttype} {?@, @?, @@, @=} {bigint,bigintset,npoint,
@@ -26,11 +26,11 @@ SELECT tnpoint '{NPoint(1, 0.3)@2001-01-01,
 -- false
 </pre>
 			</li><li class="listitem"><a name="tnpoint_topo"></a>
-				<a class="indexterm" name="id9526"></a>
-				<a class="indexterm" name="id9529"></a>
-				<a class="indexterm" name="id9532"></a>
-				<a class="indexterm" name="id9535"></a>
-				<a class="indexterm" name="id9538"></a>
+				<a class="indexterm" name="id9527"></a>
+				<a class="indexterm" name="id9530"></a>
+				<a class="indexterm" name="id9533"></a>
+				<a class="indexterm" name="id9536"></a>
+				<a class="indexterm" name="id9539"></a>
 				<p>Topological operators</p>
 				<pre class="programlisting">
 {tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
@@ -48,7 +48,7 @@ SELECT tnpoint '[NPoint(1, 0.3)@2001-01-01,
 -- true
 </pre>
 			</li><li class="listitem"><a name="tnpoint_pos"></a>
-				<a class="indexterm" name="id9545"></a>
+				<a class="indexterm" name="id9546"></a>
 				<p>Position operators</p>
 				<pre class="programlisting">
 {stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean

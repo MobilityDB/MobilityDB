@@ -7,7 +7,7 @@
 			<table class="informaltable" border="1"><colgroup><col><col></colgroup><thead><tr><th align="left">h3-pg</th><th align="left">MobilityDB</th></tr></thead><tbody><tr><td align="left"><code class="varname">h3_latlng_to_cell</code></td><td align="left"><code class="varname">geoToH3Cell</code></td></tr><tr><td align="left"><code class="varname">h3_cell_to_geometry</code>, <code class="varname">h3_cell_to_latlng</code></td><td align="left"><code class="varname">cellToPoint</code></td></tr><tr><td align="left"><code class="varname">h3_cell_to_boundary</code></td><td align="left"><code class="varname">cellToBoundary</code></td></tr><tr><td align="left"><code class="varname">h3_cell_to_parent</code>, <code class="varname">h3_cell_to_children</code></td><td align="left"><code class="varname">cellToParent</code>, <code class="varname">cellToChildren</code></td></tr><tr><td align="left"><code class="varname">h3_get_resolution</code>, <code class="varname">h3_is_valid_cell</code></td><td align="left"><code class="varname">getResolution</code>, <code class="varname">isValidCell</code></td></tr><tr><td align="left"><code class="varname">h3_grid_disk</code></td><td align="left"><code class="varname">gridDisk</code></td></tr><tr><td align="left"><code class="varname">h3_cell_area</code></td><td align="left"><code class="varname">cellArea</code></td></tr></tbody></table>
 		</div>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_h3_get_base_cell_number"></a>
-				<a class="indexterm" name="id15550"></a>
+				<a class="indexterm" name="id15552"></a>
 				<p>Devolver el número de celda base temporal (0–121) de cada celda de una trayectoria</p>
 				<pre class="programlisting">
 th3GetBaseCellNumber(th3index) → tint
@@ -17,7 +17,7 @@ SELECT th3GetBaseCellNumber(th3index '831c02fffffffff@2001-01-01');
 -- 14@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_is_res_class_iii"></a>
-				<a class="indexterm" name="id15557"></a>
+				<a class="indexterm" name="id15559"></a>
 				<p>Devolver un booleano temporal que indica si cada celda tiene orientación de clase III</p>
 				<pre class="programlisting">
 th3IsResClassIii(th3index) → tbool
@@ -28,7 +28,7 @@ SELECT th3IsResClassIii(th3index '871fa44a8ffffff@2001-01-01');
 -- t@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_is_pentagon"></a>
-				<a class="indexterm" name="id15565"></a>
+				<a class="indexterm" name="id15567"></a>
 				<p>Devolver un booleano temporal que indica si cada celda es un pentágono</p>
 				<pre class="programlisting">
 th3IsPentagon(th3index) → tbool
@@ -41,7 +41,7 @@ SELECT th3IsPentagon(th3index '831c02fffffffff@2001-01-01');
 -- f@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_cell_to_center_child"></a>
-				<a class="indexterm" name="id15573"></a>
+				<a class="indexterm" name="id15575"></a>
 				<p>Devolver la celda hija central temporal en la resolución dada</p>
 				<pre class="programlisting">
 th3CellToCenterChild(th3index,integer) → th3index
@@ -55,7 +55,7 @@ SELECT th3CellToCenterChild(th3index '871fa44a8ffffff@2001-01-01');
 -- 881fa44a81fffff@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_cell_to_child_pos"></a>
-				<a class="indexterm" name="id15581"></a>
+				<a class="indexterm" name="id15583"></a>
 				<p>Devolver la posición ordinal (basada en 0) de cada celda entre los hijos de su padre en la resolución dada</p>
 				<pre class="programlisting">
 th3CellToChildPos(th3index,integer) → tbigint
@@ -65,7 +65,7 @@ SELECT th3CellToChildPos(th3index '871fa44a8ffffff@2001-01-01', 6);
 -- 0@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_child_pos_to_cell"></a>
-				<a class="indexterm" name="id15588"></a>
+				<a class="indexterm" name="id15590"></a>
 				<p>Devolver la celda hija temporal en una posición ordinal dada del padre dado, en la resolución de hijo dada</p>
 				<pre class="programlisting">
 th3ChildPosToCell(tbigint,th3index,integer) → th3index
@@ -76,7 +76,7 @@ SELECT th3ChildPosToCell(tbigint '0@2001-01-01', th3index '871fa44a8ffffff@2001-
 -- 881fa44a81fffff@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_grid_ring"></a>
-				<a class="indexterm" name="id15595"></a>
+				<a class="indexterm" name="id15597"></a>
 				<p>Las celdas a <span class="emphasis"><em>exactamente</em></span> <code class="varname">k</code> pasos de cuadrícula desde el origen</p>
 				<pre class="programlisting">
 h3GridRing(h3index,integer) → h3indexset
@@ -88,7 +88,7 @@ SELECT h3GridRing(h3index '871fa44a8ffffff', 1);
    "871fa44adffffff", "871fa44aeffffff"} */
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_grid_path_cells"></a>
-				<a class="indexterm" name="id15605"></a>
+				<a class="indexterm" name="id15607"></a>
 				<p>El camino inclusivo de celdas entre dos celdas de la misma resolución</p>
 				<pre class="programlisting">
 h3GridPathCells(h3index,h3index) → h3indexset
@@ -99,7 +99,7 @@ SELECT h3GridPathCells(h3index '871fa44a8ffffff', h3index '871fa44b1ffffff');
    "871fa44b1ffffff"} */
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_origin_to_directed_edges"></a>
-				<a class="indexterm" name="id15612"></a>
+				<a class="indexterm" name="id15614"></a>
 				<p>Todas las aristas dirigidas salientes de una celda</p>
 				<pre class="programlisting">
 h3OriginToDirectedEdges(h3index) → h3indexset
@@ -111,7 +111,7 @@ SELECT h3OriginToDirectedEdges(h3index '871fa44a8ffffff');
    "1571fa44a8ffffff", "1671fa44a8ffffff"} */
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_cell_to_vertexes"></a>
-				<a class="indexterm" name="id15620"></a>
+				<a class="indexterm" name="id15622"></a>
 				<p>Todos los vértices de una celda</p>
 				<pre class="programlisting">
 h3CellToVertexes(h3index) → h3indexset
@@ -123,7 +123,7 @@ SELECT h3CellToVertexes(h3index '871fa44a8ffffff');
    "2471fa44a8ffffff", "2571fa44a8ffffff"} */
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_get_icosahedron_faces"></a>
-				<a class="indexterm" name="id15628"></a>
+				<a class="indexterm" name="id15630"></a>
 				<p>Los índices de las caras del icosaedro (0..19) que interseca una celda</p>
 				<pre class="programlisting">
 h3GetIcosahedronFaces(h3index) → intset
@@ -133,7 +133,7 @@ SELECT h3GetIcosahedronFaces(h3index '831c02fffffffff');
 -- {6, 11}
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_edge_length"></a>
-				<a class="indexterm" name="id15635"></a>
+				<a class="indexterm" name="id15637"></a>
 				<p>Devolver la longitud temporal de cada arista dirigida de una trayectoria, en la unidad solicitada</p>
 				<pre class="programlisting">
 th3EdgeLength(th3index) → tfloat
@@ -144,7 +144,7 @@ SELECT th3EdgeLength(th3CellsToDirectedEdge(th3index '871fa44a8ffffff@2001-01-01
 -- 1.272084901305088@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_great_circle_distance"></a>
-				<a class="indexterm" name="id15642"></a>
+				<a class="indexterm" name="id15644"></a>
 				<p>Devolver la distancia de círculo máximo temporal entre dos puntos temporales geodésicos (no entre celdas)</p>
 				<pre class="programlisting">
 greatCircleDistance(tgeogpoint,tgeogpoint) → tfloat
@@ -155,7 +155,7 @@ SELECT greatCircleDistance(tgeogpoint 'Point(0 0)@2001-01-01',
 -- 111.19505197522943@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_are_neighbor_cells"></a>
-				<a class="indexterm" name="id15649"></a>
+				<a class="indexterm" name="id15651"></a>
 				<p>Devolver un booleano temporal que indica si dos celdas temporales son vecinas de cuadrícula en cada instante</p>
 				<pre class="programlisting">
 th3AreNeighborCells(th3index,th3index) → tbool
@@ -166,7 +166,7 @@ SELECT th3AreNeighborCells(th3index '880326b885fffff@2001-01-01',
 -- t@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_cells_to_directed_edge"></a>
-				<a class="indexterm" name="id15656"></a>
+				<a class="indexterm" name="id15658"></a>
 				<p>Devolver un identificador de arista dirigida temporal a partir de un par de celdas temporales de origen y destino</p>
 				<pre class="programlisting">
 th3CellsToDirectedEdge(th3index,th3index) → th3index
@@ -177,7 +177,7 @@ SELECT th3CellsToDirectedEdge(th3index '871fa44a8ffffff@2001-01-01',
 -- 1671fa44a8ffffff@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_is_valid_directed_edge"></a>
-				<a class="indexterm" name="id15663"></a>
+				<a class="indexterm" name="id15665"></a>
 				<p>Devolver un booleano temporal que indica en cada instante si el valor es una arista dirigida H3 válida</p>
 				<pre class="programlisting">
 isValidDirectedEdge(tcell) → tbool
@@ -191,8 +191,8 @@ SELECT isValidDirectedEdge(th3index '871fa44a8ffffff@2001-01-01');
 -- f@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_get_directed_edge_origin"></a>
-				<a class="indexterm" name="id15673"></a>
-				<a class="indexterm" name="id15676"></a>
+				<a class="indexterm" name="id15675"></a>
+				<a class="indexterm" name="id15678"></a>
 				<p>Devolver la celda de origen o de destino temporal de una arista dirigida temporal</p>
 				<pre class="programlisting">
 th3GetDirectedEdgeOrigin(th3index) → th3index
@@ -207,7 +207,7 @@ SELECT th3GetDirectedEdgeDestination(th3CellsToDirectedEdge(th3index
 -- 871fa44aeffffff@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_directed_edge_to_boundary"></a>
-				<a class="indexterm" name="id15683"></a>
+				<a class="indexterm" name="id15685"></a>
 				<p>Devolver la frontera poligonal temporal de cada arista dirigida de una trayectoria, como una geografía temporal</p>
 				<pre class="programlisting">
 th3DirectedEdgeToBoundary(th3index) → tgeography
@@ -219,7 +219,7 @@ SELECT ST_NPoints(getValue(th3DirectedEdgeToBoundary(
 -- 3
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_cell_to_vertex"></a>
-				<a class="indexterm" name="id15690"></a>
+				<a class="indexterm" name="id15692"></a>
 				<p>Devolver el vértice H3 temporal en el número de vértice dado</p>
 				<pre class="programlisting">
 th3CellToVertex(th3index,integer) → th3index
@@ -230,7 +230,7 @@ SELECT th3CellToVertex(th3index '871fa44a8ffffff@2001-01-01', 0);
 -- 2071fa44a8ffffff@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_vertex_to_latlng"></a>
-				<a class="indexterm" name="id15698"></a>
+				<a class="indexterm" name="id15700"></a>
 				<p>Devolver las coordenadas geodésicas temporales de cada vértice de una trayectoria</p>
 				<pre class="programlisting">
 th3VertexToPoint(th3index) → tgeogpoint
@@ -241,7 +241,7 @@ SELECT asText(th3VertexToPoint(th3CellToVertex(th3index '871fa44a8ffffff@2001-01
 -- POINT(4.280027 50.807655)@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_is_valid_vertex"></a>
-				<a class="indexterm" name="id15705"></a>
+				<a class="indexterm" name="id15707"></a>
 				<p>Devolver un booleano temporal que indica en cada instante si el valor es un vértice H3 válido</p>
 				<pre class="programlisting">
 isValidVertex(tcell) → tbool
@@ -251,8 +251,8 @@ SELECT isValidVertex(th3CellToVertex(th3index '871fa44a8ffffff@2001-01-01', 0));
 -- t@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_grid_distance"></a>
-				<a class="indexterm" name="id15712"></a>
-				<a class="indexterm" name="id15715"></a>
+				<a class="indexterm" name="id15714"></a>
+				<a class="indexterm" name="id15717"></a>
 				<p>Devolver la distancia temporal en saltos de cuadrícula (número de pasos de una sola celda) entre dos celdas temporales</p>
 				<pre class="programlisting">
 tGridDistance(th3index,th3index) → tbigint
@@ -267,8 +267,8 @@ SELECT th3index '880326b885fffff@2001-01-01' &lt;-&gt; th3index '880326b88dfffff
 -- 1@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_h3_cell_to_local_ij"></a>
-				<a class="indexterm" name="id15724"></a>
-				<a class="indexterm" name="id15727"></a>
+				<a class="indexterm" name="id15726"></a>
+				<a class="indexterm" name="id15729"></a>
 				<p>Convertir entre una celda temporal y un par de coordenadas locales (I, J) temporales relativas a una celda temporal de origen</p>
 				<pre class="programlisting">
 th3CellToLocalIj(th3index,th3index) → tgeompoint

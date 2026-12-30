@@ -181,6 +181,7 @@ aDwithinPairs(tgeom[],tgeom[],float) → setof(i integer,j integer)
 eDwithinPairs(tgeog[],tgeog[],float,spheroid boolean=true) → setof(i integer,j integer)
 aDwithinPairs(tgeog[],tgeog[],float,spheroid boolean=true) → setof(i integer,j integer)
 </pre>
+					<p>A temporal point with linear interpolation is read over continuous time: it is ever within the distance even where it is so between two microseconds only, and always within it only where it never leaves it, not even between two of them. An instant at an exclusive bound is not one of its instants.</p>
 					<p>For geographies, the computation is done on the WGS 84 spheroid by default. If the last argument is false, a faster spherical calculation is used. Geographies are supported as stated in <a class="xref" href="ch08s07.html" title="Planar and Geodetic Computations">the section called “Planar and Geodetic Computations”</a>.</p>
 					<pre class="programlisting">
 SELECT eDwithin(geometry 'Point(1 1 1)',
@@ -216,10 +217,10 @@ SELECT count(*) FROM eDwithinPairs(
 -- 0
 </pre>
 				</li><li class="listitem"><a name="tgeo_eIntersects"></a>
-					<a class="indexterm" name="id7623"></a>
-					<a class="indexterm" name="id7626"></a>
-					<a class="indexterm" name="id7629"></a>
-					<a class="indexterm" name="id7632"></a>
+					<a class="indexterm" name="id7624"></a>
+					<a class="indexterm" name="id7627"></a>
+					<a class="indexterm" name="id7630"></a>
+					<a class="indexterm" name="id7633"></a>
 					<p>Ever or always intersects <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
@@ -255,10 +256,10 @@ SELECT i, j FROM aIntersectsPairs(
 -- 1 | 1
 </pre>
 				</li><li class="listitem"><a name="tgeo_eTouches"></a>
-					<a class="indexterm" name="id7657"></a>
-					<a class="indexterm" name="id7660"></a>
-					<a class="indexterm" name="id7663"></a>
-					<a class="indexterm" name="id7666"></a>
+					<a class="indexterm" name="id7658"></a>
+					<a class="indexterm" name="id7661"></a>
+					<a class="indexterm" name="id7664"></a>
+					<a class="indexterm" name="id7667"></a>
 					<p>Ever or always touches <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
 					<pre class="programlisting">

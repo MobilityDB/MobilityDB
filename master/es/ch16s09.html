@@ -4,9 +4,9 @@
 		<p>Estas funciones convierten una geometría ordinaria (no temporal) en la celda o el conjunto de celdas que la cubre en una resolución dada, y comprueban si una trayectoria de celdas temporales entra alguna vez en ese conjunto de celdas. La salida del conjunto de celdas junto con el predicado de intersección alguna vez forman el prefiltro espacial multiplataforma que usan las consultas portables de BerlinMOD.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_geoToH3Cell"></a>
-				<a class="indexterm" name="id14799"></a>
-				<a class="indexterm" name="id14802"></a>
-				<a class="indexterm" name="id14805"></a>
+				<a class="indexterm" name="id14801"></a>
+				<a class="indexterm" name="id14804"></a>
+				<a class="indexterm" name="id14807"></a>
 				<p>Devolver la celda de una cuadrícula que contiene una geometría de punto en la resolución dada</p>
 				<pre class="programlisting">
 geoToH3Cell(geometry,resolution integer) → h3index
@@ -23,10 +23,10 @@ SELECT geoToS2Cell(geography 'SRID=4326;Point(4.35 50.85)', 10);
 -- 47c3c3
 </pre>
 			</li><li class="listitem"><a name="tcell_geoToH3Set"></a>
-				<a class="indexterm" name="id14817"></a>
-				<a class="indexterm" name="id14820"></a>
-				<a class="indexterm" name="id14823"></a>
-				<a class="indexterm" name="id14826"></a>
+				<a class="indexterm" name="id14819"></a>
+				<a class="indexterm" name="id14822"></a>
+				<a class="indexterm" name="id14825"></a>
+				<a class="indexterm" name="id14828"></a>
 				<p>Devolver el conjunto de celdas de una cuadrícula que cubren una geometría en la resolución dada</p>
 				<pre class="programlisting">
 geoToH3Set(geometry,integer) → h3indexset
@@ -43,8 +43,8 @@ SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10);
 -- {"47c3c3"}
 </pre>
 			</li><li class="listitem"><a name="tcell_ever_always_set"></a>
-				<a class="indexterm" name="id14845"></a>
-				<a class="indexterm" name="id14848"></a>
+				<a class="indexterm" name="id14847"></a>
+				<a class="indexterm" name="id14850"></a>
 				<p>Devolver si una trayectoria de celdas temporales toma alguna vez (siempre) una de las celdas de un conjunto de celdas</p>
 				<pre class="programlisting">
 h3indexset ?= th3index → boolean
