@@ -47,6 +47,10 @@ array to, a lifted one included, by testing it against NULL. So:
 - an untagged array one of whose elements is so read accepts a NULL element without
   saying so;
 - a tagged array none of whose elements is so read states what the code does not do.
+
+The catalog of the bindings reads a @param entry by the name the installed header gives
+the argument, so an entry stating a tag or an output names the argument as the header
+does.
 """
 
 from __future__ import annotations
@@ -72,6 +76,11 @@ PARAM = re.compile(r"@param\[([^\]]*)\]\s+(\w+(?:\s*,\s*\w+)*)")
 # The tag, and a line that opens with it rather than ending a @param entry
 TAG = re.compile(r"(?<![\w@])@nullable\b")
 TAG_LINE = re.compile(r"^\s*\*\s*@nullable\b")
+# What an @param entry states of its argument besides its description
+STATED = re.compile(r"(?<![\w@])@(?:nullable|nullable_elements|freed|borrowed)\b")
+# A function an installed header declares, with its arguments
+DECLARATION = re.compile(r"^extern\s+[^;(){}]*?\b(\w+)\s*(\((?:[^()]|\([^()]*\))*\))\s*;",
+                         re.M)
 # A command Doxygen reads inside a paragraph, so a line opening with it
 # continues the entry above rather than starting another
 INLINE = re.compile(r"@(?:p|c|a|b|e|em|ref|link)\b")
@@ -321,6 +330,36 @@ def element_findings(defs: list[dict]) -> list[tuple[str, str]]:
     return findings
 
 
+def declared_params(root: Path) -> dict[str, set[str]]:
+    """Return the names an installed header gives the arguments of each function, a
+    comment left out, as #params_of answers those of a definition."""
+    out = {}
+    for path in sorted(root.glob("meos/include/meos*.h")):
+        text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", path.read_text(errors="ignore"),
+                      flags=re.S)
+        for m in DECLARATION.finditer(text):
+            args = [re.search(r"\(\s*\*\s*(\w+)\s*\)|(\w+)\s*(?:\[[^\]]*\]\s*)*$", a)
+                    for a in call_args(m.group(2), 0)]
+            out[m.group(1)] = {a.group(1) or a.group(2) for a in args if a}
+    return out
+
+
+def name_findings(defs: list[dict], declared: dict[str, set[str]]) -> list[tuple[str, str]]:
+    """Return each @param entry that states a tag or an output of an argument the
+    installed header names otherwise, beside #element_findings."""
+    out = []
+    for d in defs:
+        if not d["public"] or d["name"] not in declared:
+            continue
+        for arg, (direction, entry) in d["entries"].items():
+            if arg in declared[d["name"]] or not ("out" in direction or STATED.search(entry)):
+                continue
+            out.append((f"{d['rel']}\t{d['name']}\t{arg} named otherwise in the header",
+                        f"{d['rel']}:{d['line']}: {d['name']}() documents {arg}, which its "
+                        f"declaration in the installed header names otherwise"))
+    return out
+
+
 def collect(root: Path) -> list[tuple[str, str]]:
     """Return every finding under meos/src and pgtypes, where the public MEOS
     functions are defined, as #collect of check_error_sentinels.py does under
@@ -426,7 +465,7 @@ def collect(root: Path) -> list[tuple[str, str]]:
                 findings.append((f"{rel}\t{name}\t{arg} unstated",
                                  f"{rel}:{line}: {name}() neither tags {arg} "
                                  f"@nullable nor validates that it is not NULL"))
-    return findings + element_findings(defs)
+    return findings + element_findings(defs) + name_findings(defs, declared_params(root))
 
 
 def main() -> int:
@@ -464,7 +503,8 @@ def main() -> int:
     new = [text for key, text in findings if key not in baseline]
     if new:
         print("Every pointer argument of a public MEOS function either ends its "
-              "@param entry with @nullable or is validated not NULL:\n")
+              "@param entry with @nullable or is validated not NULL, and an entry "
+              "names its argument as the installed header does:\n")
         for text in new:
             print(text)
         return 1
