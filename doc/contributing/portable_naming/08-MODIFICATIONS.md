@@ -83,9 +83,9 @@ and North Star solution"). A sequence set follows the rule of a sequence:
 - a value whose first or last instant is removed starts or ends at the next instant that remains,
   with an inclusive bound; an excluded bound alone is not an instant, so nothing remains.
 
-Branch `fix/delete-connects-only-deleted-gaps`: `tcontseqarr_delete_tstzspanset_iter` of
-`meos/src/temporal/temporal_modif.c`, the manual in English and Spanish and `022_temporal.sql`; its
-pull request comes with its checks, on a master that holds MobilityDB #4405.
+MobilityDB #4416, branch `fix/delete-connects-only-deleted-gaps`: `tcontseqarr_delete_tstzspanset_iter` of
+`meos/src/temporal/temporal_modif.c`, the manual in English and Spanish and `022_temporal.sql`.
+20000 random deletions agree with the answer read off the input; on master 12585 differ from it.
 
 MobilityDB #4405, MERGED as `1b1d028815`: `insert`, `update` and `deleteTime` leave
 apart the fragments of a temporal network point that are on two routes, as `merge` does (the owner,
