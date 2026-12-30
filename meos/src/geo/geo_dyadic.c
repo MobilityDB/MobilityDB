@@ -1676,6 +1676,23 @@ nearest_offset_root_side(DyadicWideArena *ar, const DyadicWide *mid,
   return (sb > 0) ? diff->sign : - diff->sign;
 }
 
+/**
+ * @brief Return x0 D + (d[0] + d[1] + d[2]) n, exactly: the numerator over
+ * @p D of the value at the microsecond @p n of a segment of @p D microseconds
+ * that starts at @p x0 and varies by the sum of @p d
+ */
+DyadicWide *
+wide_linear_value(DyadicWideArena *ar, double x0, const double *d, int64 n,
+  int64 D)
+{
+  const DyadicWide *delta = dyadic_wide_add(ar, dyadic_wide_add(ar,
+    dyadic_wide_of_double(ar, d[0]), dyadic_wide_of_double(ar, d[1])),
+    dyadic_wide_of_double(ar, d[2]));
+  return dyadic_wide_add(ar, dyadic_wide_mul(ar, dyadic_wide_of_double(ar, x0),
+    dyadic_wide_of_int64(ar, D)), dyadic_wide_mul(ar, delta,
+    dyadic_wide_of_int64(ar, n)));
+}
+
 /* The double nearest `n / d`, d > 0, searched from the estimate of
  * #wide_frac_approx */
 double
@@ -3162,7 +3179,7 @@ ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
  * [@p lo, @p hi], its middle with half its width added to its bound, and
  * return true, or false outside the range of #ddb_of_wide
  */
-static bool
+bool
 ddb_of_wide_range(const DyadicWide *lo, const DyadicWide *hi, DDBound *r)
 {
   DDBound l, h;

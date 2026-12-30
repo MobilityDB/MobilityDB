@@ -43,6 +43,7 @@
 #include <meos.h>
 #include <meos_geo.h>
 #include <meos_internal_geo.h>
+#include "geo/postgis_funcs.h"
 
 /*****************************************************************************/
 
@@ -62,6 +63,8 @@ extern int clip_plane_param_cmp(const double *c1, const double *c2,
 
 /* Restriction functions */
 
+extern int geog_polys_locate_lonlat(GeogPolyCover **covers, int npolys,
+  double lon, double lat);
 extern Span *tpointseq_interperiods(const TSequence *seq,
   const GSERIALIZED *gs, int *count);
 extern bool tgeogpoint_geog_periods(const Temporal *temp,

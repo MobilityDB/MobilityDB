@@ -5978,16 +5978,6 @@ period_list_add(PeriodList *list, int64 lo, int64 hi)
   return;
 }
 
-/* Order periods by their start */
-static int
-period_list_cmp(const void *a, const void *b)
-{
-  const int64 *p = (const int64 *) a, *q = (const int64 *) b;
-  if (p[0] != q[0])
-    return (p[0] < q[0]) ? -1 : 1;
-  return (p[1] < q[1]) ? -1 : ((p[1] > q[1]) ? 1 : 0);
-}
-
 /* Sort the periods and merge those that no whole microsecond separates. A
  * period that holds no whole microsecond, [n + 1, n], is kept: the point is
  * within the distance between the microseconds n and n + 1, so the list still
@@ -5997,7 +5987,7 @@ period_list_merge(PeriodList *list)
 {
   if (list->count < 2)
     return;
-  qsort(list->p, list->count, sizeof(int64) * 2, period_list_cmp);
+  qsort(list->p, list->count, sizeof(int64) * 2, period_cmp);
   int n = 0;
   for (int i = 1; i < list->count; i++)
   {
@@ -6251,6 +6241,26 @@ geom_motion3d_ea_within(const void *ctx, const double *c0, const double *c1,
     g->solid ? g->box : NULL, dist, ever, lower_inc, upper_inc);
 }
 
+/* The motion and the solid the gaps between two periods are read against
+ * (#motion3d_gap_inside) */
+typedef struct
+{
+  const GeomMotion3D *g;    /**< Solid */
+  const double *c0, *c1;    /**< Ends of the segment */
+  int64 D;                  /**< Duration of the segment in microseconds */
+} Motion3DGap;
+
+/* Whether a gap, during which the point is on no face, lies inside the solid,
+ * read at an end of the segment where it holds one, whose position is exact, and
+ * at its middle microsecond elsewhere (#PeriodGapFn) */
+static int
+motion3d_gap_inside(const void *ctx, int64 n0, int64 n1)
+{
+  const Motion3DGap *gap = (const Motion3DGap *) ctx;
+  return geom_motion3d_solid_inside(gap->g, gap->c0, gap->c1, gap->D,
+    (n0 == 0) ? 0 : ((n1 == gap->D) ? gap->D : n0 + (n1 - n0) / 2));
+}
+
 /**
  * @brief Return the periods during which a point moving linearly in 3D over a
  * segment of @p D microseconds is within a distance of a geometry
@@ -6398,35 +6408,19 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
         start = list.p[j][1] + 1;
     }
   }
-  period_list_merge(&list);
 
-  /* The inside of a solid, in the gaps that are left */
-  if (solid)
-  {
-    int nsurf = list.count;
-    int64 start = 0;
-    for (int j = 0; j <= nsurf; j++)
-    {
-      int64 end = (j < nsurf) ? list.p[j][0] - 1 : D;
-      if (start <= end && geom_motion3d_solid_inside(g, c0, c1, D,
-            (start == 0) ? 0 : ((end == D) ? D : start + (end - start) / 2)))
-        period_list_add(&list, start, end);
-      if (j < nsurf)
-        start = list.p[j][1] + 1;
-    }
-    period_list_merge(&list);
-  }
-
-  /* Leave out the periods that hold no whole microsecond and add the
-   * instants of the crossings */
-  int n = 0;
-  for (int i = 0; i < list.count; i++)
-    if (list.p[i][0] <= list.p[i][1])
-    {
-      list.p[n][0] = list.p[i][0];
-      list.p[n++][1] = list.p[i][1];
-    }
-  list.count = n;
+  /* The inside of a solid, in the gaps that are left, and the instants of the
+   * crossings */
+  Motion3DGap gap = { g, c0, c1, D };
+  int64 *from = palloc(sizeof(int64) * (list.count + 1)),
+    *to = palloc(sizeof(int64) * (list.count + 1));
+  int nper = within_periods_merge((int64 *) list.p, list.count, D,
+    solid ? &motion3d_gap_inside : NULL, &gap, from, to);
+  list.count = 0;
+  for (int i = 0; i < nper; i++)
+    period_list_add(&list, from[i], to[i]);
+  pfree(from);
+  pfree(to);
   for (int i = 0; i < crossings.count; i++)
     period_list_add(&list, crossings.p[i][0], crossings.p[i][1]);
   if (crossings.p)
@@ -11466,7 +11460,7 @@ geog_cover_pole(const GBOX *box)
 }
 
 /* The sign of a - b - c, exactly (#sum_sign_exact) */
-static inline int
+int
 lon_diff_cmp(double a, double b, double c)
 {
   const double t[3] = { a, - b, - c };

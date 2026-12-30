@@ -1992,14 +1992,16 @@ geog_dwithin_grid_diff(const GeogDWithinGrid *g, BoundedDouble f,
 
 /**
  * @brief Return the fraction of the microsecond @p n of the segment of a grid
- * with its bound, @p n and the duration being exact doubles
+ * with its bound: the rounding of the quotient, and past 2^53 microseconds
+ * those of @p n and of the duration, half a unit of the last place each
  */
 static inline BoundedDouble
 geog_dwithin_grid_frac(const GeogDWithinGrid *g, int64 n)
 {
   BoundedDouble f;
   f.v = (double) n / (double) g->D;
-  f.e = BD_U * f.v * BD_INFLATE;
+  f.e = (g->D <= 2 * FLOATSEGM_FILTER_MAXD ? 1.0 : 3.0) * BD_U * f.v *
+    BD_INFLATE;
   return f;
 }
 
@@ -2190,6 +2192,41 @@ geog_chords_beyond(const BoundedDouble *c, BoundedDouble u, BoundedDouble x2)
 }
 
 /**
+ * @brief Return true where a geography point segment is proved within a
+ * distance of a position over the whole segment, false where it is not proved
+ * @details The near twin of #geog_segms_beyond, on the upper bounds of the
+ * chords of #lonlat_chord2_bounds. The cosine of the angle from the position
+ * to the segment is a sinusoid of the angle swept, concave where it is
+ * positive, so that the angle is largest at an end where it is below a
+ * quarter turn at both. The angle of a chord c <= 1 is at most
+ * c (1 + c^2 / 16), and the geodesic distance at most a^2 / b times the angle,
+ * the greatest radius of curvature
+ * @param[in] p0,p1 Ends of the segment, longitude and latitude
+ * @param[in] q Position
+ * @param[in] dist Distance in the units of the semi-axes, positive
+ * @param[in] a,b Semi-axes of the ellipsoid, equal for a sphere
+ */
+bool
+geog_segm_within_position(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *q, double dist, double a, double b)
+{
+  BoundedDouble x = bd_div(bd_mul(bd_const(dist), bd_const(b)),
+    bd_mul(bd_const(a), bd_const(a))), x2 = bd_mul(x, x);
+  const POINT2D *p[2] = { p0, p1 };
+  for (int k = 0; k < 2; k++)
+  {
+    BoundedDouble lo, c2;
+    lonlat_chord2_bounds(p[k], q, &lo, &c2);
+    if (! (bd_high(c2) <= 1.0))
+      return false;
+    BoundedDouble f = bd_add(bd_const(1.0), bd_div(c2, bd_const(16.0)));
+    if (! bd_pos(bd_sub(x2, bd_mul(c2, bd_mul(f, f)))))
+      return false;
+  }
+  return true;
+}
+
+/**
  * @brief Return true where two geography point segments are proved beyond a
  * distance on the sphere or on the spheroid over the whole segment, false
  * where it is not proved
@@ -2310,6 +2347,28 @@ geog_dwithin_grid_rest_dots(const GeogDWithinGrid *g, BoundedDouble *qa,
 }
 
 /**
+ * @brief Set in @p n the microsecond, a double, of the first root between the
+ * microseconds @p a and @p b of a sinusoid c cos t + s sin t at the limit
+ * @p lim, over a segment of @p D microseconds turning the angle @p om, and
+ * return whether there is one (#geogsegm_sinusoid_roots)
+ */
+static bool
+geogsegm_sinusoid_root_within(double c, double s, double lim, double om,
+  int64 D, int64 a, int64 b, double *n)
+{
+  double frac[6];
+  int nfrac = 0;
+  geogsegm_sinusoid_roots(c, s, lim, om, frac, &nfrac);
+  for (int i = 0; i < nfrac; i++)
+  {
+    *n = frac[i] * (double) D;
+    if (*n >= (double) a && *n <= (double) b)
+      return true;
+  }
+  return false;
+}
+
+/**
  * @brief Return an estimate in microseconds of the one crossing of the
  * distance between the microseconds @p a and @p b of a grid, from which
  * #grid_sign_within starts its search on the exact signs
@@ -2334,16 +2393,10 @@ geog_dwithin_grid_estimate(const GeogDWithinGrid *g, int64 a, int64 b)
   {
     BoundedDouble qa, qc;
     int m = geog_dwithin_grid_rest_dots(g, &qa, &qc);
-    double frac[6];
-    int nfrac = 0;
-    geogsegm_sinusoid_roots(qa.v, qc.v, 1.0 - g->lim2.v / 2.0, g->om[m].v,
-      frac, &nfrac);
-    for (int i = 0; i < nfrac; i++)
-    {
-      double n = frac[i] * D;
-      if (n >= (double) a && n <= (double) b)
-        return n;
-    }
+    double n;
+    if (geogsegm_sinusoid_root_within(qa.v, qc.v, 1.0 - g->lim2.v / 2.0,
+          g->om[m].v, g->D, a, b, &n))
+      return n;
   }
   for (int i = 0; i < 4; i++)
   {
@@ -2387,7 +2440,7 @@ geog_dwithin_grid_monotone(const GeogDWithinGrid *g, const BoundedDouble *dp,
 static BoundedDouble
 geog_angle_offset_bounded(BoundedDouble ang, BoundedDouble om, int64 d)
 {
-  return bd_mul(bd_div(ang, om), bd_const((double) d));
+  return bd_mul(bd_div(ang, om), bd_of_int64(d));
 }
 
 /**
@@ -3150,7 +3203,8 @@ geog_dwithin_surface_set(GeogDWithinSurface *sf, const POINT2D *a0,
   const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
   double a, double b, int64 D)
 {
-  if (D >= FLOATSEGM_FILTER_MAXD ||
+  /* The pairs of doubles hold the microseconds below 2^62 (#ddb_set_int64) */
+  if (D >= INT64CONST(1) << 62 ||
       ! geog_dwithin_grid_set(&sf->sg.g, a0, a1, b0, b1, dist, a, D))
     return false;
   sf->sphere = (a == b);
@@ -3226,10 +3280,10 @@ geog_dwithin_surface_sign(const GeogDWithinSurface *sf, int64 n)
         return side;
     }
     w = geog_spheroid_dwithin_at_dd(g->ends[0], g->ends[1], g->ends[2],
-      g->ends[3], g->dist, sg->a, sg->b, g->D, n, alpha1);
+      g->ends[3], g->dist, sg->a, sg->b, g->D, n, g->D, n, 0.0, alpha1);
     if (w == 2)
       w = geog_spheroid_dwithin_at_wide(g->ends[0], g->ends[1], g->ends[2],
-        g->ends[3], g->dist, sg->a, sg->b, g->D, n, alpha1);
+        g->ends[3], g->dist, sg->a, sg->b, g->D, n, g->D, n, 0.0, alpha1);
   }
   return (w == 2) ? -1 : w;
 }
@@ -3509,7 +3563,18 @@ geog_dwithin_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
   }
   bool okm = spheroid_distance_bounded(sg, Pm[0], Vm[0], Pm[1], Vm[1],
     sg->g.taylor, &sm, NULL, NULL);
-  if (okm && spheroid_dist_side(sg, sm, slope * hw * BD_INFLATE) >= 0)
+  double move = slope * hw * BD_INFLATE;
+  if (okm && spheroid_dist_side(sg, sm, move) >= 0)
+    return DWITHIN_NODE_NONE;
+  /* Where the bounded doubles do not read the distance at the middle, as at a
+   * pole, the pairs of doubles state whether it stays on one side */
+  if (! okm && move < sg->g.dist &&
+      (geog_spheroid_dwithin_at_dd(sg->g.ends[0], sg->g.ends[1],
+         sg->g.ends[2], sg->g.ends[3], sg->g.dist, sg->a, sg->b, D, m, D, m,
+         move, -1.0) == 0 ||
+       geog_spheroid_dwithin_at_dd(sg->g.ends[0], sg->g.ends[1],
+         sg->g.ends[2], sg->g.ends[3], sg->g.dist, sg->a, sg->b, D, m, D, m,
+         - move, -1.0) == 1))
     return DWITHIN_NODE_NONE;
   /* The side of the middle, from the distance read there where it decides
    * it, the chord having left it open */
@@ -3548,8 +3613,6 @@ geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
 {
   assert(D > 0); assert(0 <= n && n <= D); assert(dist > 0.0);
   GeogDWithinSurface sf;
-  /* A fraction of the segment is read from the microsecond and the duration
-   * as exact doubles, as #geogpointsegm_mirror_date reads one */
   if (! geog_dwithin_surface_set(&sf, a0, a1, b0, b1, dist, a, b, D))
     return false;
   int sign = geog_dwithin_surface_sign(&sf, n);
@@ -3641,6 +3704,1471 @@ geog_motion_dwithin_crossings_exact(const POINT2D *a0, const POINT2D *a1,
       maxcross))
     return -1;
   return count;
+}
+
+/*****************************************************************************
+ * Within distance of a geography point segment and an edge of a geography
+ *
+ * The geodetic twin of #point_motion_segm_dwithin_period_exact. The nearest
+ * point of an edge lies inside it over the lune between the planes through
+ * its ends orthogonal to its great circle, where the distance is the one to
+ * that circle, and at the nearer end elsewhere. Over a segment, the sine of
+ * the angle to the circle and the sides of the two planes are each one
+ * sinusoid of the angle of the segment, so that the node of the walk reads
+ * the sinusoids inside the lune and hands the interval to the node of the two
+ * points (#geog_dwithin_node) outside it.
+ *
+ * The distance to an edge on the spheroid is the least geodesic distance over
+ * its points, the positions of its great circle. The least distance on the
+ * unit sphere, scaled by the radii of curvature, answers where it lies clear
+ * of the distance; elsewhere the point of the edge nearest on the spheroid is
+ * read (#spheroid_edge_nearest).
+ *****************************************************************************/
+
+/* A sinusoid c cos(t) + s sin(t) of the angle t a segment has swept, the dot
+ * product of its position with a vector, and a bound on its amplitude */
+typedef struct
+{
+  BoundedDouble c, s;
+  double m;
+} GeogSinusoid;
+
+/**
+ * @brief A geography point segment and an edge of a geography
+ */
+typedef struct
+{
+  GeogDWithinSurface end[2]; /**< The segment against the start and the end of
+                                  the edge at rest */
+  GeogDWithinSurface edge;   /**< The segment against the edge, whose points
+                                  the spheroid reads */
+  const POINT2D *a, *b;      /**< Ends of the edge */
+  GeogSinusoid sine;         /**< Sine of the angle to the great circle of the
+                                  edge */
+  GeogSinusoid lune[2];      /**< Sides of the planes through the start and
+                                  the end of the edge, positive on its side */
+  GeogSinusoid nearer;       /**< Positive nearer the start than the end */
+  BoundedDouble lim_in;      /**< Sine of the angle to the great circle
+                                  within which every position is within the
+                                  distance of it */
+  BoundedDouble lim_out;     /**< Sine beyond which none is, the same on the
+                                  sphere */
+  bool quarter;              /**< True for a distance of a quarter turn or
+                                  more, which every position is within of the
+                                  great circle */
+  int64 nodes;               /**< Nodes the walk may still read */
+} GeogDWithinEdge;
+
+/* The sinusoid of the dot product of the first segment of a grid with @p M */
+static GeogSinusoid
+geog_sinusoid_set(const GeogDWithinGrid *g, const BoundedDouble *M)
+{
+  GeogSinusoid q;
+  q.c = bd_dot3(g->A[0], M);
+  q.s = g->rest[0] ? bd_const(0.0) : bd_dot3(g->C[0], M);
+  double x = bd_mag_up(q.c), y = bd_mag_up(q.s);
+  q.m = sqrt(x * x + y * y) * BD_INFLATE;
+  return q;
+}
+
+/* The value of a sinusoid at the angle of sine @p st and cosine @p ct */
+static inline BoundedDouble
+geog_sinusoid_at(const GeogSinusoid *q, BoundedDouble st, BoundedDouble ct)
+{
+  return bd_add(bd_mul(q->c, ct), bd_mul(q->s, st));
+}
+
+/* The derivative of a sinusoid with respect to its angle */
+static inline BoundedDouble
+geog_sinusoid_slope(const GeogSinusoid *q, BoundedDouble st,
+  BoundedDouble ct)
+{
+  return bd_sub(bd_mul(q->s, ct), bd_mul(q->c, st));
+}
+
+/* 1 or -1 where a value @p v moving by at most @p reach keeps the sign, 0
+ * where it may not */
+static inline int
+geog_sinusoid_side(BoundedDouble v, double reach)
+{
+  if (! bd_valid(v))
+    return 0;
+  return (bd_low(v) > reach) ? 1 : ((bd_high(v) < - reach) ? -1 : 0);
+}
+
+/**
+ * @brief Set the unit normal of the great circle of an edge from @p a, whose
+ * bounded trigonometry is @p arc
+ * @details The formula of #robust_cross_product on the bounded trigonometry
+ * of the edge (#bd_geogsegm_arc), each of whose products keeps its relative
+ * accuracy where the two are near each other, divided by the sine of the
+ * angle between them
+ */
+static void
+bd_geogedge_normal(const POINT2D *a, const GeogArcBounds *arc,
+  BoundedDouble *N)
+{
+  BoundedDouble slo, clo, two = bd_const(2.0);
+  bd_sincos_deg(a->x, 0.0, 0.0, &slo, &clo);
+  /* The longitude halfway, that of a plus half the difference */
+  BoundedDouble sm = bd_add(bd_mul(slo, arc->cd), bd_mul(clo, arc->sd));
+  BoundedDouble cm = bd_sub(bd_mul(clo, arc->cd), bd_mul(slo, arc->sd));
+  BoundedDouble u = bd_mul(bd_mul(arc->sh, arc->ch), arc->cd);
+  BoundedDouble v = bd_mul(bd_mul(arc->sq, arc->cq), arc->sd);
+  BoundedDouble X[3] = { bd_sub(bd_mul(u, sm), bd_mul(v, cm)),
+    bd_neg(bd_add(bd_mul(u, cm), bd_mul(v, sm))),
+    bd_mul(bd_mul(arc->ca, arc->cb), bd_mul(arc->sd, arc->cd)) };
+  for (int i = 0; i < 3; i++)
+    N[i] = bd_div(bd_mul(two, X[i]), arc->sinom);
+  return;
+}
+
+/* The vector product of two vectors of three bounded doubles */
+static inline void
+bd_cross3(const BoundedDouble *x, const BoundedDouble *y, BoundedDouble *r)
+{
+  r[0] = bd_sub(bd_mul(x[1], y[2]), bd_mul(x[2], y[1]));
+  r[1] = bd_sub(bd_mul(x[2], y[0]), bd_mul(x[0], y[2]));
+  r[2] = bd_cross2(x, y);
+  return;
+}
+
+/**
+ * @brief Return the sine of the angle of a distance over a radius up to a
+ * quarter turn, read from its half, setting @p quarter to true, where given,
+ * where the angle is past it
+ * @details M_PI_4 is below pi / 4 and its next double above it, so that a
+ * bound past M_PI_4 is past the quarter turn. An angle whose bound holds the
+ * quarter turn has a sine in [1/2, 1], which leaves every value above 1/2 to
+ * the exact signs
+ */
+static BoundedDouble
+geog_edge_sine(double dist, double radius, bool *quarter)
+{
+  BoundedDouble x = bd_half_angle(dist, radius), sx, cx;
+  if (quarter)
+    *quarter = bd_low(x) > M_PI_4;
+  if (! (bd_high(x) < M_PI_4))
+    return bd_of_range(0.5, 1.0);
+  bd_sincos_rad(x, &sx, &cx);
+  return bd_mul(bd_const(2.0), bd_mul(sx, cx));
+}
+
+/**
+ * @brief Set a geography point segment against an edge over a segment of
+ * @p D microseconds
+ * @return False where the segment is too long for the grid or an end pair is
+ * antipodal
+ */
+static bool
+geog_dwithin_edge_set(GeogDWithinEdge *ed, const POINT2D *p0,
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, double dist,
+  double sa, double sb, int64 D)
+{
+  if (! geog_dwithin_surface_set(&ed->end[0], p0, p1, a, a, dist, sa, sb,
+        D) ||
+      ! geog_dwithin_surface_set(&ed->end[1], p0, p1, b, b, dist, sa, sb,
+        D) || lonlat_same_position(a, b, true))
+    return false;
+  ed->a = a;
+  ed->b = b;
+  ed->nodes = SPHEROID_MAX_NODES;
+  const GeogDWithinGrid *g = &ed->end[0].sg.g;
+  const BoundedDouble *A = g->A[1], *B = ed->end[1].sg.g.A[1];
+  GeogArcBounds arc;
+  bd_geogsegm_arc(a->x, a->y, b->x, b->y, &arc);
+  if (! ed->end[0].sphere &&
+      ! geog_dwithin_surface_set(&ed->edge, p0, p1, a, b, dist, sa, sb, D))
+    return false;
+  BoundedDouble N[3], M[3];
+  bd_geogedge_normal(a, &arc, N);
+  ed->sine = geog_sinusoid_set(g, N);
+  bd_cross3(N, A, M);
+  ed->lune[0] = geog_sinusoid_set(g, M);
+  bd_cross3(B, N, M);
+  ed->lune[1] = geog_sinusoid_set(g, M);
+  bd_sub3(A, B, M);
+  ed->nearer = geog_sinusoid_set(g, M);
+  /* The angles d / Rhi and d / Rlo of the distance, one on the sphere */
+  const SpheroidGrid *sg = &ed->end[0].sg;
+  bool sphere = ed->end[0].sphere;
+  ed->quarter = false;
+  ed->lim_out = geog_edge_sine(dist, sphere ? sa : sg->rlo, &ed->quarter);
+  ed->lim_in = sphere ? ed->lim_out : geog_edge_sine(dist, sg->rhi, NULL);
+  return true;
+}
+
+/* Set the sine and the cosine of the angle a segment has swept at the
+ * microsecond @p n */
+static inline void
+geog_dwithin_edge_angle(const GeogDWithinGrid *g, int64 n, BoundedDouble *st,
+  BoundedDouble *ct)
+{
+  bd_sincos_rad_by(bd_mul(g->om[0], geog_dwithin_grid_frac(g, n)), true, st,
+    ct);
+  return;
+}
+
+/* A sign of a segment against an edge at the microsecond @p n, on bounded
+ * pairs of doubles, then on intervals of exact values */
+static int
+geog_dwithin_edge_exact(const GeogDWithinEdge *ed, int64 n,
+  GeogEdgeSign which)
+{
+  const GeogDWithinGrid *g = &ed->end[0].sg.g;
+  int w = geog_segm_edge_sign_at_dd(g->ends[0], g->ends[1], ed->a, ed->b,
+    g->dist, g->radius, g->D, n, which);
+  return (w != 2) ? w : geog_segm_edge_sign_at_wide(g->ends[0], g->ends[1],
+    ed->a, ed->b, g->dist, g->radius, g->D, n, which);
+}
+
+/* The points of an edge #spheroid_edge_nearest reads, as fractions of it */
+#define SPHEROID_EDGE_FRAC (INT64CONST(1) << 51)
+/* The greatest number of points it reads */
+#define SPHEROID_EDGE_STEPS 12
+/* The angle by which a point of an edge is moved where the geodesic to it is
+ * not read, as next to the equator */
+#define SPHEROID_EDGE_SHIFT 1e-12
+/* The sine from the axis below which a position is read as next to a pole */
+#define SPHEROID_EDGE_POLE 1e-12
+
+/* The geodesic distance @p s of the position @p P to the point @p m of an
+ * edge, and its derivative @p ds with respect to the fraction of the edge */
+static bool
+spheroid_edge_distance(const GeogDWithinEdge *ed, const BoundedDouble *P,
+  int64 m, BoundedDouble *s, BoundedDouble *ds)
+{
+  const SpheroidGrid *sg = &ed->edge.sg;
+  const BoundedDouble zero = bd_const(0.0), V0[3] = { zero, zero, zero };
+  BoundedDouble Q[3], V[3],
+    f = bd_const((double) m / (double) SPHEROID_EDGE_FRAC);
+  geog_dwithin_grid_pos_by(&sg->g, 1, f, false, Q, V);
+  return spheroid_distance_bounded(sg, P, V0, Q, V, false, s, ds, NULL) &&
+    bd_valid(*s) && bd_valid(*ds);
+}
+
+/* The points read of an edge for a position: an enclosure of its least
+ * distance, and the point the precise tiers read, whose distance exceeds the
+ * least one by at most the slack */
+typedef struct
+{
+  double lo, hi;             /**< Bounds of the least distance */
+  int64 m;                   /**< Point, a fraction of #SPHEROID_EDGE_FRAC */
+  double slack;              /**< Bound on its excess over the least one */
+} SpheroidEdgeNearest;
+
+/* Whether the bounds #spheroid_edge_nearest states of the second derivative of
+ * the distance to the points of an edge hold on a spheroid */
+static bool
+spheroid_edge_bounds_hold(const SpheroidGrid *sg)
+{
+  return sg->a >= sg->b && bd_mag_up(sg->ep2) < 1.0;
+}
+
+/**
+ * @brief Set the least geodesic distance on the spheroid from a position to an
+ * edge, enclosed, and a point of the edge next to the nearest one
+ * @details Let f be the distance to the point at the angle t of the edge on
+ * the unit sphere. Its second derivative is Hess(V, V) + <grad, A>, V the
+ * velocity on the ellipsoid, between Rlo = b^2 / a and Rhi = a^2 / b long, and
+ * A its covariant acceleration. The Hessian of a distance s is 0 along the
+ * geodesic and between cot(s / Rlo) / Rlo and 1 / s across it, the Gaussian
+ * curvature being positive and at most 1 / b^2 <= 1 / Rlo^2, up to
+ * s = 1.55 Rlo here. With the metric M^2 dphi^2 + N^2 cos^2 phi dlambda^2 a
+ * great circle of the unit sphere has the acceleration
+ * M sin phi cos phi (3 e^2 / W^2 v^2 + (e'^2 (2 + e'^2 cos^2 phi) -
+ * (N / M)^2 e^2 / W^2) u^2) northward and 2 N e^2 sin phi cos phi / W^2 u v
+ * eastward for the unit velocity (v, u), W^2 = 1 - e^2 sin^2 phi, which is
+ * below 2 Rhi e'^2 for e'^2 below 1: the first is at most 3/2 Rhi e'^2, the
+ * greater of its factors being 3 e'^2 there, and the second Rhi e'^2 / 2.
+ * Hence, where |f'| is at most Rlo / 2,
+ * mu = 3/4 Rlo cot(f / Rlo) - 2 Rhi e'^2 <= f'' <= Rhi^2 / f + 2 Rhi e'^2, mu
+ * positive here: f' never comes back below Rlo / 2 past it, so that f has one
+ * least value over the edge, at least f(c) - f'(c)^2 / (2 mu) for every point
+ * c, and f(c) where c is an end from which f increases.
+ *
+ * Next to the equator the geodesic to the nearest point is not read, or with
+ * wide bounds. The derivative at the point a step of Newton's method leads to
+ * is bounded there from the one at the point read and the bounds of f''
+ * @param[in] ed Segment and edge
+ * @param[in] P Position on the unit sphere
+ * @param[out] nst Least distance and point
+ * @return False where the bounds do not hold it, the point nearest on the unit
+ * sphere being set in @p nst
+ */
+static bool
+spheroid_edge_nearest(const GeogDWithinEdge *ed, const BoundedDouble *P,
+  SpheroidEdgeNearest *nst)
+{
+  const SpheroidGrid *sg = &ed->edge.sg;
+  const GeogDWithinGrid *g = &sg->g;
+  const int64 M = SPHEROID_EDGE_FRAC;
+  /* Factors that round a few products up and down */
+  const double up = 1.0 + 0x1p-40, down = 1.0 - 0x1p-40;
+  double om = g->om[1].v, acc = 2.0 * sg->rhi * bd_mag_up(sg->ep2) * up;
+  /* The nearest point on the unit sphere */
+  double t = atan2(bd_dot3(P, g->C[1]).v, bd_dot3(P, g->A[1]).v) / om;
+  if (t < 0.0 || t > 1.0)
+    t = (bd_dot3(P, ed->end[0].sg.g.A[1]).v >=
+      bd_dot3(P, ed->end[1].sg.g.A[1]).v) ? 0.0 : 1.0;
+  int64 c = llrint(t * (double) M),
+    shift = llrint(Min(SPHEROID_EDGE_SHIFT / om, 0.25) * (double) M);
+  nst->lo = 0.0;
+  nst->hi = nst->slack = INFINITY;
+  nst->m = c;
+  if (! spheroid_edge_bounds_hold(sg))
+    return false;
+  bool shifted = false;
+  for (int i = 0; i < SPHEROID_EDGE_STEPS; i++)
+  {
+    BoundedDouble d, dd;
+    if (! spheroid_edge_distance(ed, P, c, &d, &dd))
+    {
+      if (shifted)
+        break;
+      shifted = true;
+      c += (c < M / 2) ? shift : - shift;
+      if (! spheroid_edge_distance(ed, P, c, &d, &dd))
+        break;
+    }
+    double dlo = bd_low(d), dhi = bd_high(d);
+    if (! (dlo > 0.0) || ! (dhi < 1.55 * sg->rlo))
+      break;
+    nst->hi = Min(nst->hi, dhi);
+    /* The derivatives with respect to the angle */
+    double f1lo = bd_low(dd) / om, f1hi = bd_high(dd) / om;
+    double pad = Max(fabs(f1lo), fabs(f1hi)) * (up - 1.0);
+    f1lo -= pad;
+    f1hi += pad;
+    /* The step of Newton's method with the second derivative on a sphere */
+    double x = d.v / sg->a, sl = dd.v / (om * sg->a),
+      second = (1.0 - Min(sl * sl, 0.99)) / tan(x) * sg->a;
+    double next = (double) c / (double) M - dd.v / (om * om * second);
+    int64 nc = llrint(Max(0.0, Min(1.0, next)) * (double) M);
+    /* The point read, then the one the step leads to */
+    for (int k = 0; k < 2; k++)
+    {
+      int64 p = k ? nc : c;
+      double h = (double) (p - c) / (double) M * om, ha = fabs(h) * up;
+      double plo = dlo - sg->rhi * ha * up, phi = dhi + sg->rhi * ha * up;
+      if (! (plo > 0.0) || ! (phi < 1.55 * sg->rlo))
+        continue;
+      double most = (sg->rhi * sg->rhi / plo + acc) * up,
+        mu = 0.75 * sg->rlo / tan(phi / sg->rlo) * down - acc;
+      double slope = Max(fabs(f1lo), fabs(f1hi)) + ha * most * up, exc;
+      if (! (mu > 0.0))
+        continue;
+      /* An end from which f increases, however steep: at the start the step
+       * goes back and f' lessens by at most ha most, and at the end it goes
+       * forth and f' grows by at most as much */
+      double turn = (ha * most + (Max(fabs(f1lo), fabs(f1hi)) + ha * most) *
+        (up - 1.0)) * up;
+      if ((p == 0 && f1lo - turn >= 0.0) || (p == M && f1hi + turn <= 0.0))
+      {
+        nst->lo = Max(nst->lo, plo * down);
+        nst->m = p;
+        nst->slack = 0.0;
+        continue;
+      }
+      if (! (slope <= sg->rlo / 2.0))
+        continue;
+      /* The bounds of f'' between the two, sharper than mu */
+      double least = ((sg->rlo * sg->rlo - slope * slope * up) / sg->rlo) /
+        tan(phi / sg->rlo) * down - acc;
+      least = Max(least, mu);
+      double glo = f1lo + (h >= 0.0 ? h * least * down : h * most * up),
+        ghi = f1hi + (h >= 0.0 ? h * most * up : h * least * down);
+      double gpad = (Max(fabs(f1lo), fabs(f1hi)) + ha * most) * (up - 1.0);
+      glo -= gpad;
+      ghi += gpad;
+      double gm = Max(fabs(glo), fabs(ghi));
+      exc = gm * gm / (2.0 * mu) * up;
+      nst->lo = Max(nst->lo, (plo - exc) * down);
+      if (exc < nst->slack)
+      {
+        nst->m = p;
+        nst->slack = exc;
+      }
+    }
+    if (nc == c || nst->slack == 0.0 || fabs(dd.v) <= 2.0 * dd.e)
+      break;
+    c = nc;
+  }
+  if (isfinite(nst->slack))
+    return true;
+  /* Next to a pole no geodesic is read from P. The distance from the pole
+   * increases with the angle to it, so that the point t nearest on the unit
+   * sphere, read within 1e-14, is the nearest one but for Rhi times that, and
+   * P is within Rhi rho pi / 2 of the pole, rho its sine from the axis */
+  double rho = bd_mag_up(P[0]) + bd_mag_up(P[1]);
+  if (! (rho < SPHEROID_EDGE_POLE))
+    return false;
+  nst->lo = 0.0;
+  nst->hi = INFINITY;
+  nst->m = llrint(t * (double) M);
+  nst->slack = sg->rhi * (4.0 * rho + 1e-14) * up;
+  return true;
+}
+
+/* The number of steps #spheroid_edge_refine takes */
+#define SPHEROID_REFINE_STEPS 6
+
+/**
+ * @brief Move the point of an edge next to the nearest one at the microsecond
+ * @p n closer to it, on the precise tiers, and bound its excess again
+ * @details The distances at the points c - h, c and c + h state the quotients
+ * l and r on either side of c. Where both are at most Rlo / 4 in magnitude,
+ * |f'(c)| is below Rlo / 2, past which f' does not come back
+ * (#spheroid_edge_nearest), so that f' increases about c, l <= f'(c) <= r and
+ * the excess is at most max(|l|, |r|)^2 / (2 mu). At an end of the edge from
+ * which f increases, f lies above the line of the next two points, so that the
+ * excess is at most the second difference of the three. Where the quotient next
+ * to an end exceeds what f' varies by over h, f'' being at most
+ * Rhi^2 / f + 2 Rhi e'^2, f increases from that end however steep, and the end
+ * is the nearest point
+ * @param[in] ed Segment and edge
+ * @param[in] n Microsecond
+ * @param[in] wide True to read the distances past the pairs of doubles where
+ * these do not hold them closely (#geog_spheroid_distance_at)
+ * @param[in,out] nst Point and slack, the least slack read being kept
+ */
+static void
+spheroid_edge_refine(const GeogDWithinEdge *ed, int64 n, bool wide,
+  SpheroidEdgeNearest *nst)
+{
+  const SpheroidGrid *sg = &ed->edge.sg;
+  const GeogDWithinGrid *g = &sg->g;
+  const int64 M = SPHEROID_EDGE_FRAC;
+  const double up = 1.0 + 0x1p-40, down = 1.0 - 0x1p-40;
+  double om = g->om[1].v, acc = 2.0 * sg->rhi * bd_mag_up(sg->ep2) * up;
+  int64 c = nst->m;
+  if (! spheroid_edge_bounds_hold(sg))
+    return;
+  for (int i = 0; i < SPHEROID_REFINE_STEPS; i++)
+  {
+    DDBound f[3];
+    if (! geog_spheroid_distance_at(g->ends[0], g->ends[1], g->ends[2],
+          g->ends[3], sg->a, sg->b, g->D, n, M, c, wide,
+          &f[1]))
+      return;
+    /* The step where the bound e of the distance f, e / h in the quotients,
+     * weighs as much as the curvature, a^2 h / f, 1e-7 f / a at least */
+    double y = ddb_mag_up(f[1]);
+    y = Max(1e-7 * y, sqrt(y * f[1].e)) / (sg->a * om);
+    int64 h = llrint(Min(y, 0.125) * (double) M);
+    h = Max(h, 1);
+    /* The middle of the three points, within the edge */
+    int64 p = Max(h, Min(M - h, c));
+    for (int k = 0; k < 3; k++)
+      if (! geog_spheroid_distance_at(g->ends[0], g->ends[1], g->ends[2],
+            g->ends[3], sg->a, sg->b, g->D, n, M, p + (k - 1) * h, wide,
+            &f[k]))
+        return;
+    double top = ddb_mag_up(f[1]) + sg->rhi * om * (double) h / (double) M *
+      up;
+    if (! (top < 1.55 * sg->rlo))
+      return;
+    double mu = 0.75 * sg->rlo / tan(top / sg->rlo) * down - acc,
+      ha = (double) h / (double) M * om;
+    DDBound dl = ddb_sub(f[1], f[0]), dr = ddb_sub(f[2], f[1]);
+    double slope = Max(ddb_mag_up(dl), ddb_mag_up(dr)) / ha * up;
+    if (! (mu > 0.0))
+      return;
+    double least = f[1].hi - f[1].e - sg->rhi * ha * up;
+    if (least > 0.0)
+    {
+      double turn = ha * ha * (sg->rhi * sg->rhi / least + acc) * up;
+      if ((p == h && dl.hi * down - dl.e > turn) ||
+          (p == M - h && - dr.hi * down - dr.e > turn))
+      {
+        nst->m = (p == h) ? 0 : M;
+        nst->slack = 0.0;
+        return;
+      }
+    }
+    /* Farther from the nearest point only the step below is taken */
+    bool gentle = slope <= sg->rlo / 4.0;
+    double exc = slope * slope / (2.0 * mu) * up;
+    int64 q = p;
+    if (gentle && ((p == h && ddb_sign(dl) > 0) ||
+        (p == M - h && ddb_sign(dr) < 0)))
+    {
+      q = (p == h) ? 0 : M;
+      exc = ddb_mag_up(ddb_sub(dr, dl));
+    }
+    if (gentle && exc < nst->slack)
+    {
+      nst->m = q;
+      nst->slack = exc;
+    }
+    /* The foot of the perpendicular on a sphere, from any slope */
+    double second = sg->a / tan(f[1].hi / sg->a),
+      mean = (dl.hi + dr.hi) / (2.0 * ha);
+    double next = (double) p - mean / second / om * (double) M;
+    int64 nc = llrint(Max(0.0, Min((double) M, next)));
+    if (nc == p || q != p)
+      return;
+    c = nc;
+  }
+}
+
+/* 1 or 0 where the least distance of an edge at the microsecond @p n is within
+ * the distance or beyond it, from the point and the slack of @p nst on the two
+ * precise tiers of two geography points, the point of the edge being one of its
+ * great circle at a rational fraction; -1 where they do not state it */
+static int
+spheroid_edge_point_sign(const GeogDWithinEdge *ed, int64 n,
+  const SpheroidEdgeNearest *nst)
+{
+  const SpheroidGrid *sg = &ed->edge.sg;
+  const GeogDWithinGrid *g = &sg->g;
+  for (int k = 0; k < 2; k++)
+  {
+    /* Within at the point, then beyond by the slack */
+    double add = k ? nst->slack : 0.0;
+    int w = geog_spheroid_dwithin_at_dd(g->ends[0], g->ends[1], g->ends[2],
+      g->ends[3], g->dist, sg->a, sg->b, g->D, n, SPHEROID_EDGE_FRAC, nst->m,
+      add, -1.0);
+    if (w == 2)
+      w = geog_spheroid_dwithin_at_wide(g->ends[0], g->ends[1], g->ends[2],
+        g->ends[3], g->dist, sg->a, sg->b, g->D, n, SPHEROID_EDGE_FRAC,
+        nst->m, add, -1.0);
+    if (w == 2)
+      return -1;
+    if (w == (k ? 0 : 1))
+      return w;
+    if (k == 0 && nst->slack == 0.0)
+      return 0;
+  }
+  return -1;
+}
+
+/**
+ * @brief Return 1 or 0 where a segment is within the distance of an edge on
+ * the spheroid at the microsecond @p n, or not, decided exactly, -1 where no
+ * precision decides it
+ * @details The position is within the distance where one point of the edge is
+ * (#spheroid_edge_nearest), and beyond it where the distance to that point is
+ * beyond it by the bound on its excess. The signs are read on bounded doubles,
+ * then on the two precise tiers (#spheroid_edge_point_sign), at a point brought
+ * closer to the nearest one where they leave it open (#spheroid_edge_refine)
+ * @param[in] ed Segment and edge
+ * @param[in] n Microsecond
+ * @param[in] side Sides of the lune of the edge
+ */
+static int
+spheroid_edge_sign(const GeogDWithinEdge *ed, int64 n, const int *side)
+{
+  const SpheroidGrid *sg = &ed->edge.sg;
+  const GeogDWithinGrid *g = &sg->g;
+  BoundedDouble P[3], V[3];
+  geog_dwithin_grid_pos_by(g, 0, geog_dwithin_grid_frac(g, n), false, P, V);
+  /* The chords to the ends, the nearest points on the unit sphere outside
+   * the lune */
+  bool beyond = side[0] < 0 || side[1] < 0;
+  for (int k = 0; k < 2; k++)
+  {
+    int w = spheroid_chord_side(&ed->end[k].sg, P, ed->end[k].sg.g.A[1]);
+    if (w == 1)
+      return 1;
+    beyond = beyond && w == 0;
+  }
+  if (beyond)
+    return 0;
+  SpheroidEdgeNearest nst;
+  bool found = spheroid_edge_nearest(ed, P, &nst);
+  if (found)
+  {
+    if (nst.hi <= g->dist)
+      return 1;
+    if (nst.lo > g->dist)
+      return 0;
+    int w = spheroid_edge_point_sign(ed, n, &nst);
+    if (w >= 0)
+      return w;
+  }
+  /* The point the bounded doubles state is not close enough */
+  int w = -1;
+  for (int k = 0; k < 2 && w < 0; k++)
+  {
+    double slack = nst.slack;
+    spheroid_edge_refine(ed, n, k == 1, &nst);
+    if (nst.slack < slack)
+      w = spheroid_edge_point_sign(ed, n, &nst);
+    /* At a distance of 0 of an end, as at a pole, it is read alone */
+    if (w < 0 && k == 0 && (geog_dwithin_surface_sign(&ed->end[0], n) == 1 ||
+        geog_dwithin_surface_sign(&ed->end[1], n) == 1))
+      w = 1;
+  }
+  return w;
+}
+
+/**
+ * @brief Return 1 or 0 where a segment is within the distance of an edge at
+ * the microsecond @p n, or not, decided exactly, -1 where no precision
+ * decides it
+ * @details The position is within the distance of the edge where it is within
+ * the distance of one of its ends, or within that of its great circle on the
+ * inner side of both planes of its lune. Away from the great circle it is
+ * beyond the edge, and outside the lune its ends alone decide. The planes are
+ * read last, where the position is within the distance of the circle and
+ * beyond the two ends: a position on the plane of an end is nearest to that
+ * end, at the distance of the circle, so that no side read there is 0
+ */
+static int
+geog_dwithin_edge_sign(const GeogDWithinEdge *ed, int64 n)
+{
+  const GeogDWithinGrid *g = &ed->end[0].sg.g;
+  if (g->all)
+    return 1;
+  BoundedDouble st, ct;
+  geog_dwithin_edge_angle(g, n, &st, &ct);
+  int strip = 1;
+  if (! ed->quarter)
+  {
+    BoundedDouble v = geog_sinusoid_at(&ed->sine, st, ct);
+    v.v = fabs(v.v);
+    strip = bd_reach_side(v, 0.0, ed->lim_in, ed->lim_out);
+    if (strip == 0)
+      return 0;
+  }
+  int side[2];
+  for (int k = 0; k < 2; k++)
+    side[k] = geog_sinusoid_side(geog_sinusoid_at(&ed->lune[k], st, ct), 0.0);
+  bool inside = side[0] > 0 && side[1] > 0;
+  if (inside && strip == 1)
+    return 1;
+  if (! ed->end[0].sphere)
+    return spheroid_edge_sign(ed, n, side);
+  if (! inside)
+  {
+    for (int k = 0; k < 2; k++)
+    {
+      int w = geog_dwithin_surface_sign(&ed->end[k], n);
+      if (w != 0)
+        return w;
+    }
+    if (side[0] < 0 || side[1] < 0)
+      return 0;
+  }
+  if (strip != 1)
+  {
+    strip = geog_dwithin_edge_exact(ed, n, GEOG_EDGE_STRIP);
+    if (strip != 1)
+      return (strip == 2) ? -1 : 0;
+  }
+  for (int k = 0; k < 2; k++)
+  {
+    if (side[k] > 0)
+      continue;
+    int w = geog_dwithin_edge_exact(ed, n, k ? GEOG_EDGE_END :
+      GEOG_EDGE_START);
+    if (w != 1)
+      return (w == 2) ? -1 : 0;
+  }
+  return 1;
+}
+
+/* The within sign of a segment and an edge at a microsecond
+ * (#geog_dwithin_edge_sign) */
+static int
+geog_dwithin_edge_within_sign(const void *ctx, int64 n)
+{
+  return geog_dwithin_sign_within(geog_dwithin_edge_sign(
+    (const GeogDWithinEdge *) ctx, n));
+}
+
+/* The estimate in microseconds of the one crossing between the microseconds
+ * @p a and @p b of the distance of the great circle of an edge, the root of
+ * its sinusoid at the limit or at its opposite, as
+ * #geog_dwithin_grid_estimate reads the one of a point at rest */
+static double
+geog_dwithin_edge_estimate(const GeogDWithinEdge *ed, int64 a, int64 b,
+  double lim)
+{
+  const GeogDWithinGrid *g = &ed->end[0].sg.g;
+  double n;
+  return geogsegm_sinusoid_root_within(ed->sine.c.v, ed->sine.s.v, lim,
+      g->om[0].v, g->D, a, b, &n) ? n :
+    (double) a + (double) (b - a) / 2.0;
+}
+
+/* Whether both ends of an edge stay beyond the distance of a position that
+ * moves from @p P by at most the angle @p w: their chords c, moving by at most
+ * w, stay past the chord l beyond which no pair is within it where
+ * c^2 > (l + w)^2 */
+static bool
+geog_dwithin_edge_ends_beyond(const GeogDWithinEdge *ed,
+  const BoundedDouble *P, double w)
+{
+  double l = (sqrt(Max(bd_high(ed->end[0].sg.st->chord_out), 0.0)) + w) *
+    (1.0 + 4.0 * DBL_EPSILON);
+  for (int k = 0; k < 2; k++)
+  {
+    BoundedDouble c2 = geog_dwithin_chord2_pts(P, ed->end[k].sg.g.A[1]);
+    if (! bd_valid(c2) || ! (bd_low(c2) > l * l * (1.0 + 4.0 * DBL_EPSILON)))
+      return false;
+  }
+  return true;
+}
+
+/**
+ * @brief Return what the node of the within walk (#dwithin_walk) of a segment
+ * against an edge reads of the microseconds [@p a, @p b], at their middle
+ * @p m
+ * @details Over the interval the segment moves by at most the angle w of its
+ * half width, so that a sinusoid moves by at most w times its amplitude, as
+ * its derivative does. No crossing lies in the interval where the position
+ * stays beyond the distance of the great circle. Where it stays inside the
+ * lune, none lies in it where it stays within that distance, and at most one
+ * where the sine of the angle to the circle keeps its sign and its
+ * derivative does. Where it stays outside the lune and nearer one end, the
+ * interval is the one of the segment against that end at rest. Where it
+ * crosses a plane of the lune within reach of an end, none lies in it
+ * where the chord to the end, moving by at most w, stays within the chord of
+ * the distance. The interval is split at the exact sign of its middle
+ * otherwise
+ */
+static DWithinNode
+geog_dwithin_edge_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
+  double *est, int *side)
+{
+  const GeogDWithinEdge *ed = (const GeogDWithinEdge *) ctx;
+  const GeogDWithinGrid *g = &ed->end[0].sg.g;
+  double w = bd_mag_up(g->om[0]) *
+    ((double) Max(m - a, b - m) / (double) g->D) * BD_INFLATE;
+  BoundedDouble st, ct;
+  geog_dwithin_edge_angle(g, m, &st, &ct);
+  BoundedDouble v = geog_sinusoid_at(&ed->sine, st, ct), mag = v;
+  mag.v = fabs(v.v);
+  double reach = ed->sine.m * w * BD_INFLATE;
+  int strip = ed->quarter ? 1 : bd_reach_side(mag, reach, ed->lim_in,
+    ed->lim_out);
+  if (strip == 0)
+    return DWITHIN_NODE_NONE;
+  int in[2];
+  for (int k = 0; k < 2; k++)
+    in[k] = geog_sinusoid_side(geog_sinusoid_at(&ed->lune[k], st, ct),
+      ed->lune[k].m * w * BD_INFLATE);
+  if (in[0] > 0 && in[1] > 0)
+  {
+    if (strip == 1)
+      return DWITHIN_NODE_NONE;
+    int sv = ed->end[0].sphere ? geog_sinusoid_side(v, reach) : 0;
+    if (sv != 0 && geog_sinusoid_side(geog_sinusoid_slope(&ed->sine, st, ct),
+        reach) != 0)
+    {
+      if (! cross)
+        return DWITHIN_NODE_NONE;
+      *est = geog_dwithin_edge_estimate(ed, a, b, sv * ed->lim_in.v);
+      return DWITHIN_NODE_ONE;
+    }
+  }
+  else if (ed->end[0].sphere && (in[0] < 0 || in[1] < 0))
+  {
+    int nst = geog_sinusoid_side(geog_sinusoid_at(&ed->nearer, st, ct),
+      ed->nearer.m * w * BD_INFLATE);
+    if (nst != 0)
+      return geog_dwithin_node(&ed->end[nst > 0 ? 0 : 1], a, m, b, cross,
+        est, side);
+  }
+  else
+  {
+    /* The chord c to an end stays within the chord l of the distance over the
+     * interval where c + w <= l, that is where c^2 <= (l - w)^2 */
+    double l = sqrt(Max(bd_low(ed->end[0].sg.st->chord_in), 0.0)) *
+      (1.0 - 4.0 * DBL_EPSILON) - w;
+    for (int k = 0; k < 2 && l > 0.0; k++)
+    {
+      BoundedDouble dp[3], dv[3];
+      geog_dwithin_grid_diff(&ed->end[k].sg.g, geog_dwithin_grid_frac(g, m),
+        true, dp, dv);
+      BoundedDouble c2 = geog_dwithin_chord2(dp);
+      if (bd_valid(c2) && bd_high(c2) <= l * l * (1.0 - 4.0 * DBL_EPSILON))
+        return DWITHIN_NODE_NONE;
+    }
+  }
+  if (! ed->end[0].sphere)
+  {
+    /* The least distance moves by at most Rhi w over the interval */
+    const SpheroidGrid *sg = &ed->edge.sg;
+    BoundedDouble P[3], V[3];
+    SpheroidEdgeNearest nst;
+    double move = sg->rhi * w * BD_INFLATE;
+    geog_dwithin_grid_pos_by(&sg->g, 0, geog_dwithin_grid_frac(g, m), false, P,
+      V);
+    if ((in[0] < 0 || in[1] < 0) &&
+        geog_dwithin_edge_ends_beyond(ed, P, w))
+      return DWITHIN_NODE_NONE;
+    bool found = spheroid_edge_nearest(ed, P, &nst);
+    if (! found)
+    {
+      spheroid_edge_refine(ed, m, false, &nst);
+      found = isfinite(nst.slack);
+    }
+    if (found)
+    {
+      if ((nst.hi + move) * (1.0 + 4.0 * DBL_EPSILON) <= g->dist ||
+          (nst.lo - move) * (1.0 - 4.0 * DBL_EPSILON) > g->dist)
+        return DWITHIN_NODE_NONE;
+      /* Where the bounds of the distance and not the motion leave it open, the
+       * two sides are read on pairs of doubles, at a point whose excess is
+       * less than the motion */
+      bool open = nst.hi - nst.lo > move / 4.0 && move < g->dist;
+      if (open && nst.slack > move / 4.0)
+        spheroid_edge_refine(ed, m, false, &nst);
+      if (open &&
+          (geog_spheroid_dwithin_at_dd(g->ends[0], g->ends[1], sg->g.ends[2],
+             sg->g.ends[3], g->dist, sg->a, sg->b, g->D, m,
+             SPHEROID_EDGE_FRAC, nst.m, nst.slack + move, -1.0) == 0 ||
+           geog_spheroid_dwithin_at_dd(g->ends[0], g->ends[1], sg->g.ends[2],
+             sg->g.ends[3], g->dist, sg->a, sg->b, g->D, m,
+             SPHEROID_EDGE_FRAC, nst.m, - move, -1.0) == 1))
+        return DWITHIN_NODE_NONE;
+    }
+  }
+  *side = geog_dwithin_edge_sign(ed, m);
+  return (*side < 0) ? DWITHIN_NODE_FAIL : DWITHIN_NODE_SPLIT;
+}
+
+/**
+ * @brief Return true where a geography point segment is within a distance of
+ * an edge at the microsecond @p n of a segment of @p D
+ * microseconds, set in @p result, decided exactly
+ * (#geog_motion_segm_dwithin_crossings_exact)
+ * @return False where an end pair is antipodal or no precision decides it
+ */
+bool
+geog_motion_segm_dwithin_at_exact(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, double dist, double sa, double sb,
+  int64 D, int64 n, bool *result)
+{
+  assert(D > 0); assert(0 <= n && n <= D); assert(dist > 0.0);
+  if (lonlat_same_position(a, b, false))
+    return geog_motion_dwithin_at_exact(p0, p1, a, a, dist, sa, sb, D, n,
+      result);
+  GeogDWithinEdge ed;
+  if (! geog_dwithin_edge_set(&ed, p0, p1, a, b, dist, sa, sb, D))
+    return false;
+  int sign = geog_dwithin_edge_sign(&ed, n);
+  *result = (sign == 1);
+  return sign >= 0;
+}
+
+/**
+ * @brief Return the number of crossings of a distance by a
+ * geography point segment and an edge of a geography over a segment of @p D
+ * microseconds, dated as #geog_motion_dwithin_crossings_exact dates those of
+ * two segments; -1 where an end pair is antipodal, a sign is not decided or
+ * more than @p maxcross crossings are found
+ * @details The geodetic twin of #point_motion_segm_dwithin_period_exact. The
+ * answer at every microsecond is the exact one (#geog_dwithin_edge_sign), so
+ * that a within period holds exactly the whole microseconds at which the
+ * segment is within the distance of the edge. An edge of one position is that
+ * position at rest
+ * @param[in] p0,p1 Ends of the segment, longitude and latitude
+ * @param[in] a,b Ends of the edge
+ * @param[in] dist Distance in the units of the semi-axes, positive, below
+ * 1.5 b^2 / a where they differ (#spheroid_edge_nearest)
+ * @param[in] sa,sb Semi-axes, equal for a sphere
+ * @param[in] D Duration of the segment in microseconds
+ * @param[out] in0 Whether the two are within the distance at the start
+ * @param[out] dated Microseconds dating the crossings, increasing
+ * @param[out] after Values after each crossing
+ * @param[in] maxcross Number of crossings @p dated holds
+ * @pre `0 < D`
+ */
+int
+geog_motion_segm_dwithin_crossings_exact(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, double dist, double sa, double sb,
+  int64 D, bool *in0, int64 *dated, bool *after, int maxcross)
+{
+  assert(D > 0); assert(dist > 0.0);
+  if (lonlat_same_position(a, b, false))
+    return geog_motion_dwithin_crossings_exact(p0, p1, a, a, dist, sa, sb,
+      D, in0, dated, after, maxcross);
+  GeogDWithinEdge ed;
+  if (! geog_dwithin_edge_set(&ed, p0, p1, a, b, dist, sa, sb, D))
+    return -1;
+  int s0 = geog_dwithin_edge_sign(&ed, 0);
+  if (s0 < 0)
+    return -1;
+  *in0 = (s0 == 1);
+  const GeogDWithinGrid *g = &ed.end[0].sg.g;
+  if (g->all || g->rest[0])
+    return 0;
+  int s1 = geog_dwithin_edge_sign(&ed, D), count = 0;
+  if (s1 < 0)
+    return -1;
+  DWithinWalker w = { &ed, &geog_dwithin_edge_node,
+    &geog_dwithin_edge_within_sign, &ed.nodes };
+  if (! dwithin_walk(&w, 0, D, s0 == 1, s1 == 1, dated, after, &count,
+      maxcross))
+    return -1;
+  return count;
+}
+
+/* A geography point segment one of whose degrees moves linearly in time, from
+ * the one of @p start by the sum of @p d (#geog_motion_degrees_set) */
+typedef struct
+{
+  POINT2D start;             /**< Position at the start */
+  double d[3];               /**< Terms of the degrees it moves by */
+  bool lat;                  /**< True for the latitude */
+} GeogMotionDegrees;
+
+/**
+ * @brief Set the degrees of a geography point segment where one of them moves
+ * linearly in time, and return whether one does
+ * @details Along the equator the longitude does, by the shorter way between
+ * the two, along a meridian the latitude does, and over a pole the angle from
+ * the start, the latitude going on past the pole on the meridian of the start
+ * up to 180 less that of the end, or -180 less it, on the side of the sum of
+ * the two latitudes
+ */
+static bool
+geog_motion_degrees_set(const POINT2D *p0, const POINT2D *p1,
+  GeogMotionDegrees *md)
+{
+  md->start = *p0;
+  md->lat = ! (p0->y == 0.0 && p1->y == 0.0);
+  if (! md->lat)
+  {
+    md->d[0] = p1->x;
+    md->d[1] = - p0->x;
+    /* The difference of the longitudes brought into [-180, 180] */
+    md->d[2] = (lon_diff_cmp(p1->x, p0->x, 180.0) > 0) ? -360.0 :
+      (lon_diff_cmp(p1->x, p0->x, -180.0) < 0) ? 360.0 : 0.0;
+    return true;
+  }
+  /* A pole lies on the meridian of the other end */
+  bool pole0 = fabs(p0->y) == 90.0, pole1 = fabs(p1->y) == 90.0;
+  const POINT2D e0 = { p0->x, 0.0 }, e1 = { p1->x, 0.0 };
+  md->d[1] = - p0->y;
+  if (pole0 || pole1 || lonlat_same_position(&e0, &e1, false))
+  {
+    if (pole0)
+      md->start.x = p1->x;
+    md->d[0] = p1->y;
+    md->d[2] = 0.0;
+    return true;
+  }
+  md->d[0] = (p0->y > - p1->y) ? 180.0 : -180.0;
+  md->d[2] = - p1->y;
+  return p0->y != - p1->y && lonlat_same_position(&e0, &e1, true);
+}
+
+/**
+ * @brief Return true where @p x0 + (@p d[0] + @p d[1] + @p d[2]) n / D is a
+ * double, set in @p x (#wide_linear_value)
+ */
+static bool
+linear_value_exact(double x0, const double *d, int64 n, int64 D, double *x)
+{
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  /* Only the double nearest the quotient can equal it */
+  const DyadicWide *wd = dyadic_wide_of_int64(ar, D),
+    *num = wide_linear_value(ar, x0, d, n, D);
+  double v = dyadic_wide_nearest_quotient(num, wd);
+  bool found = dyadic_wide_cmp(dyadic_wide_mul(ar,
+    dyadic_wide_of_double(ar, v), wd), num) == 0;
+  if (found)
+    *x = v;
+  dyadic_wide_arena_free(ar);
+  return found;
+}
+
+/**
+ * @brief Return true where the position of a geography point segment at
+ * @p n / @p D of its duration is proved to be two doubles of degrees, set in
+ * @p q
+ * @details The ends are the positions the segment states. Where one of the
+ * degrees moves linearly in time (#geog_motion_degrees_set) a position is a
+ * rational number of degrees (#linear_value_exact). The middle of a segment
+ * between two opposite latitudes lies on the equator, halfway
+ */
+static bool
+geog_motion_position_exact(const POINT2D *p0, const POINT2D *p1, int64 D,
+  int64 n, POINT2D *q)
+{
+  if (n == 0 || n == D)
+  {
+    *q = (n == 0) ? *p0 : *p1;
+    return true;
+  }
+  GeogMotionDegrees md;
+  double hi, lo, rest;
+  if (geog_motion_degrees_set(p0, p1, &md))
+  {
+    *q = md.start;
+    if (! md.lat)
+      return linear_value_exact(p0->x, md.d, n, D, &q->x);
+    if (! linear_value_exact(p0->y, md.d, n, D, &q->y))
+      return false;
+    if (fabs(q->y) <= 90.0)
+      return true;
+    /* Past the pole, on the meridian of the end */
+    q->x = p1->x;
+    two_diff(md.d[0], q->y, &hi, &lo);
+    q->y = hi;
+    return lo == 0.0;
+  }
+  const POINT4D m0 = { p0->x, p0->y, 0.0, 0.0 }, m1 = { p1->x, p1->y, 0.0,
+    0.0 };
+  double twice[3];
+  if (2 * n != D || geogpointsegm_middle(&m0, &m1, twice) != 1)
+    return false;
+  /* Twice the longitude, moved by a turn into its range */
+  two_diff(twice[0], - twice[1], &hi, &lo);
+  q->y = 0.0;
+  two_diff(hi / 2.0, hi > 0.0 ? twice[2] / 2.0 : - twice[2] / 2.0, &q->x,
+    &rest);
+  return lo == 0.0 && rest == 0.0;
+}
+
+/**
+ * @brief Set the position of a geography point segment at the microsecond
+ * @p n of a segment of @p D microseconds, rounded to the doubles of its
+ * degrees, and a bound on the angle from it to the exact one
+ * @details The bound is 0 where the position is proved to be two doubles of
+ * degrees, as at the ends (#geog_motion_position_exact)
+ * @return False where the ends of the segment are antipodal or the bound does
+ * not hold
+ */
+bool
+geog_motion_position(const POINT2D *p0, const POINT2D *p1, int64 D, int64 n,
+  POINT2D *q, double *err)
+{
+  assert(D > 0); assert(0 <= n && n <= D);
+  *err = 0.0;
+  if (lonlat_same_position(p0, p1, false))
+  {
+    *q = *p0;
+    return true;
+  }
+  if (geog_motion_position_exact(p0, p1, D, n, q))
+    return true;
+  GeogDWithinGrid g;
+  if (! geog_dwithin_grid_set(&g, p0, p1, p0, p0, 1.0, 1.0, D))
+    return false;
+  BoundedDouble P[3], V[3];
+  geog_dwithin_grid_pos_by(&g, 0, geog_dwithin_grid_frac(&g, n), false, P, V);
+  POINT3D v = { P[0].v, P[1].v, P[2].v };
+  GEOGRAPHIC_POINT gp;
+  cart2geog(&v, &gp);
+  q->x = fmax(-180.0, fmin(180.0, rad2deg(gp.lon)));
+  q->y = fmax(-90.0, fmin(90.0, rad2deg(gp.lat)));
+  double u[4];
+  lonlat_vector_bounded(q->x, q->y, u);
+  BoundedDouble Q[3];
+  for (int i = 0; i < 3; i++)
+    Q[i] = (BoundedDouble) { u[i], u[3] };
+  BoundedDouble c2 = geog_dwithin_chord2_pts(P, Q);
+  if (! isfinite(c2.v) || ! isfinite(c2.e) || ! (bd_high(c2) < 0x1p-40))
+    return false;
+  /* The angle of a chord c below 2^-20 is at most c (1 + c^2) */
+  *err = sqrt(bd_high(c2)) * (1.0 + 0x1p-30);
+  return true;
+}
+
+/*****************************************************************************
+ * A geography point segment meeting an edge of a geography
+ *
+ * A segment moves along an arc of less than a half turn, so that the sign of
+ * its side of a great circle through the centre changes once at most. Where
+ * it meets an edge is told by the signs of the four ends, and when by the
+ * microsecond at which such a sign changes, each sign exact.
+ *****************************************************************************/
+
+/* The sign of the side of the end @p from of an edge, positive towards its
+ * other end @p to, on which a position of its great circle lies: 0 at that end
+ * and at its antipode, 2 where it is not decided */
+static int
+geog_edge_end_sign(const POINT2D *from, const POINT2D *to, const POINT2D *p)
+{
+  if (lonlat_same_position(from, p, false) ||
+      lonlat_same_position(from, p, true))
+    return 0;
+  return geodetic_order_sign(from, to, p);
+}
+
+/* A sign of a geography point segment against an edge along its duration */
+typedef struct
+{
+  GeogDWithinEdge ed;        /**< The two, over twice the microseconds */
+  const POINT2D *p0, *p1;    /**< Ends of the segment */
+  GeogEdgeSign which;        /**< Sign read */
+  bool below;                /**< Whether the sign at the start is below 0 */
+  bool undecided;            /**< Set where a sign is not decided */
+  int64 open;                /**< Microsecond where it is not, -1 for none */
+} GeogMotionSign;
+
+/* The sinusoid whose sign is read */
+static inline const GeogSinusoid *
+geog_motion_sinusoid(const GeogMotionSign *ms)
+{
+  return (ms->which == GEOG_EDGE_LEFT) ? &ms->ed.sine :
+    &ms->ed.lune[ms->which == GEOG_EDGE_START ? 0 : 1];
+}
+
+/**
+ * @brief Return the sign of a segment against an edge at the half microsecond
+ * @p n: -1, 0 or 1, and 2 where it is not decided
+ * @details The sign is read on bounded doubles, then on the position where it
+ * is proved to be two doubles of degrees (#geog_motion_position_exact) and,
+ * for the side of the great circle, at the middle of the segment
+ * (#geodetic_middle_on_circle) and where one of the degrees moves linearly in
+ * time (#geodetic_motion_on_circle), each of which proves a sign of 0, then on
+ * bounded pairs of doubles and on intervals of exact values
+ * @pre The segment lies on the great circle of the edge for the sides of its
+ * ends (#GEOG_EDGE_START, #GEOG_EDGE_END)
+ */
+static int
+geog_motion_sign_at(const GeogMotionSign *ms, int64 n)
+{
+  const GeogDWithinEdge *ed = &ms->ed;
+  const GeogDWithinGrid *g = &ed->end[0].sg.g;
+  BoundedDouble st, ct;
+  geog_dwithin_edge_angle(g, n, &st, &ct);
+  int side = geog_sinusoid_side(geog_sinusoid_at(geog_motion_sinusoid(ms),
+    st, ct), 0.0);
+  if (side != 0)
+    return side;
+  bool left = (ms->which == GEOG_EDGE_LEFT);
+  POINT2D p;
+  if (geog_motion_position_exact(ms->p0, ms->p1, g->D, n, &p))
+  {
+    if (! left)
+      return (ms->which == GEOG_EDGE_START) ?
+        geog_edge_end_sign(ed->a, ed->b, &p) :
+        geog_edge_end_sign(ed->b, ed->a, &p);
+    double va[4], vb[4], vp[4];
+    lonlat_vector_bounded(ed->a->x, ed->a->y, va);
+    lonlat_vector_bounded(ed->b->x, ed->b->y, vb);
+    lonlat_vector_bounded(p.x, p.y, vp);
+    return geodetic_side(ed->a, ed->b, &p, va, vb, vp);
+  }
+  if (left && 2 * n == g->D &&
+      geodetic_middle_on_circle(ed->a, ed->b, ms->p0, ms->p1))
+    return 0;
+  GeogMotionDegrees md;
+  if (left && geog_motion_degrees_set(ms->p0, ms->p1, &md) &&
+      geodetic_motion_on_circle(ed->a, ed->b, &md.start, md.lat, md.d, n,
+        g->D))
+    return 0;
+  int w = geog_dwithin_edge_exact(ed, n, ms->which);
+  return (w == 2) ? 2 : (w ? 1 : -1);
+}
+
+/* The sign at a microsecond or a half after it (#LinearSignFn) */
+static int
+geog_motion_sign_half(const void *ctx, int64 m, double half)
+{
+  GeogMotionSign *ms = (GeogMotionSign *) ctx;
+  int sign = geog_motion_sign_at(ms, 2 * m + (half == 0.5 ? 1 : 0));
+  if (sign == 2)
+  {
+    ms->undecided = true;
+    return 0;
+  }
+  return sign;
+}
+
+/* Whether the sign at a microsecond is below 0 as at the start, 2 where it is
+ * not decided, the side #geog_motion_sign_first gives #monotone_search */
+static int
+geog_motion_sign_beyond(uint64 key, void *arg)
+{
+  GeogMotionSign *ms = (GeogMotionSign *) arg;
+  int64 n = key;
+  int sign = geog_motion_sign_at(ms, 2 * n);
+  if (sign == 2)
+  {
+    ms->open = n;
+    return 2;
+  }
+  return (sign < 0) == ms->below;
+}
+
+/* The change of a sign in microseconds, computed in doubles, the start of the
+ * search for it */
+static double
+geog_motion_sign_estimate(const GeogMotionSign *ms, int64 D)
+{
+  const GeogSinusoid *q = geog_motion_sinusoid(ms);
+  double n;
+  return geogsegm_sinusoid_root_within(q->c.v, q->s.v, 0.0,
+      ms->ed.end[0].sg.g.om[0].v, D, 0, D, &n) ? n : (double) D / 2.0;
+}
+
+/* Set a segment and an edge whose signs are read over @p D microseconds; no
+ * side of a great circle reads the distance nor the radius */
+static bool
+geog_motion_sign_set(GeogMotionSign *ms, const POINT2D *p0,
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, int64 D)
+{
+  ms->p0 = p0;
+  ms->p1 = p1;
+  ms->undecided = false;
+  ms->open = -1;
+  return D < INT64CONST(1) << 61 &&
+    geog_dwithin_edge_set(&ms->ed, p0, p1, a, b, 1.0, 1.0, 1.0, 2 * D);
+}
+
+/**
+ * @brief Return the side of the great circle through @p a and @p b on which a
+ * geography point segment lies at the microsecond @p n of @p D, exactly: 1 on
+ * the left, -1 on the right, 0 on the circle, 2 where it is not decided
+ */
+int
+geog_motion_segm_side_at(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, int64 D, int64 n)
+{
+  GeogMotionSign ms;
+  if (! geog_motion_sign_set(&ms, p0, p1, a, b, D))
+    return 2;
+  ms.which = GEOG_EDGE_LEFT;
+  return geog_motion_sign_at(&ms, 2 * n);
+}
+
+/**
+ * @brief Set in @p n the first microsecond at which a sign of a segment is
+ * not below 0 where it is at the start (@p below), or is below 0 where it is
+ * not at the start
+ * @return False where a sign is not decided
+ * @pre The sign at the end is on the other side than the one at the start
+ */
+static bool
+geog_motion_sign_first(GeogMotionSign *ms, GeogEdgeSign which, bool below,
+  int64 D, int64 *n)
+{
+  ms->which = which;
+  ms->below = below;
+  uint64 key = 0;
+  if (! monotone_search((uint64) ceil(geog_motion_sign_estimate(ms, D)),
+      (uint64) D, &geog_motion_sign_beyond, ms, 0, &key))
+    return false;
+  *n = key;
+  return true;
+}
+
+/**
+ * @brief Set the microseconds [@p lo, @p hi] of a geography point segment
+ * enclosing the instant between two microseconds at which it crosses the great
+ * circle of an edge, at most two apart, `hi < lo` where it crosses none
+ * @details An arc of less than a half turn meets the great circle once at
+ * most, or lies on it, so that it crosses the circle where its ends lie on
+ * opposite sides of it (#geodetic_side), and at an end on the circle only
+ * there. The first microsecond on the side of the end
+ * (#geog_motion_sign_first) closes the bracket; where no precision tells the
+ * side at a microsecond, the crossing lies between the ones about it
+ * @param[in] p0,p1 Ends of the segment, longitude and latitude
+ * @param[in] a,b Ends of the edge
+ * @param[in] D Duration of the segment in microseconds
+ * @param[out] lo,hi Bracket
+ * @return False where an end pair is antipodal or the side of an end is not
+ * decided
+ */
+bool
+geog_motion_segm_circle_bracket(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, int64 D, int64 *lo, int64 *hi)
+{
+  *lo = 1;
+  *hi = 0;
+  double va[4], vb[4], v0[4], v1[4];
+  lonlat_vector_bounded(a->x, a->y, va);
+  lonlat_vector_bounded(b->x, b->y, vb);
+  lonlat_vector_bounded(p0->x, p0->y, v0);
+  lonlat_vector_bounded(p1->x, p1->y, v1);
+  int s0 = geodetic_side(a, b, p0, va, vb, v0);
+  int s1 = geodetic_side(a, b, p1, va, vb, v1);
+  if (s0 == 2 || s1 == 2)
+    return false;
+  if (s0 * s1 >= 0)
+    return true;
+  GeogMotionSign ms;
+  int64 n;
+  if (! geog_motion_sign_set(&ms, p0, p1, a, b, D))
+    return false;
+  bool first = geog_motion_sign_first(&ms, GEOG_EDGE_LEFT, s0 < 0, D, &n);
+  if (! first && ms.open < 0)
+    return false;
+  *lo = (first ? n : ms.open) - 1;
+  *hi = first ? n : ms.open + 1;
+  return true;
+}
+
+/**
+ * @brief Set in @p n the microsecond nearest to the instant at which a sign of
+ * a segment changes (#linear_crossing_nearest)
+ * @return 1, 0 where it is a bound of the segment, to which the instant
+ * belongs, and -1 where a sign is not decided
+ */
+static int
+geog_motion_sign_nearest(GeogMotionSign *ms, GeogEdgeSign which, int sstart,
+  int64 D, TimestampTz lower, int64 *n)
+{
+  ms->which = which;
+  TimestampTz t;
+  bool in = linear_crossing_nearest(&geog_motion_sign_half, ms, sstart,
+    - sstart, geog_motion_sign_estimate(ms, D), -1.0, lower, lower + D, &t);
+  if (ms->undecided)
+    return -1;
+  *n = t - lower;
+  return in ? 1 : 0;
+}
+
+/**
+ * @brief Set the whole microseconds [@p lo, @p hi] a segment on the great
+ * circle of an edge spends on the edge, `hi < lo` for a stretch between two
+ * microseconds, and return 1, 0 where it never lies on the edge, -1 where a
+ * sign is not decided
+ * @details A position of the circle lies on the edge where it is on the side
+ * of its start and of its end, or at one of them, each of which holds over one
+ * interval of the segment, the sine of an arc of less than a half turn
+ * changing its sign once at most
+ */
+static int
+geog_motion_edge_stretch(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, int64 D, int64 *lo, int64 *hi)
+{
+  GeogMotionSign ms;
+  bool set = false;
+  *lo = 0;
+  *hi = D;
+  for (int k = 0; k < 2; k++)
+  {
+    const POINT2D *from = k ? b : a, *to = k ? a : b;
+    int s0 = geog_edge_end_sign(from, to, p0),
+      s1 = geog_edge_end_sign(from, to, p1);
+    if (s0 == 2 || s1 == 2)
+      return -1;
+    if (s0 < 0 && s1 < 0)
+      return 0;
+    if (s0 >= 0 && s1 >= 0)
+      continue;
+    if (! set && ! geog_motion_sign_set(&ms, p0, p1, a, b, D))
+      return -1;
+    set = true;
+    int64 n;
+    if (! geog_motion_sign_first(&ms, k ? GEOG_EDGE_END : GEOG_EDGE_START,
+        s0 < 0, D, &n))
+      return -1;
+    if (s0 < 0)
+      *lo = Max(*lo, n);
+    else
+      *hi = Min(*hi, n - 1);
+  }
+  return 1;
+}
+
+/**
+ * @brief Set the period [@p lo, @p hi], in microseconds from its start, at
+ * which a geography point segment lies on an edge of a geography, decided
+ * exactly, and return 1, 0 where it never does, -1 where a sign is not decided
+ * @details The geodetic twin, at a distance of 0, of
+ * #point_motion_segm_dwithin_period_exact and of #motion_edges_contacts. An
+ * end of the segment on the edge is the microsecond of its bound. Otherwise:
+ * - on the great circle of the edge, the segment lies on it over a stretch,
+ *   stated by the whole microseconds it holds (#geog_motion_edge_stretch);
+ * - elsewhere it crosses the edge once at most, where the ends of each lie on
+ *   opposite sides of the other (#geodetic_side) and the two orientations
+ *   name one position rather than two antipodal ones. It meets an edge of a
+ *   line at the microsecond nearest to the crossing, and one of a polygon at
+ *   the crossing where it is a whole microsecond. A crossing of a polygon
+ *   between two microseconds gives a period with `hi < lo`, which only splits
+ *   the microseconds before it from those after it (#within_periods_merge);
+ * - an edge of one position is met at the microsecond nearest to the instant
+ *   at which the segment passes it.
+ * @param[in] p0,p1 Ends of the segment, neither one position nor antipodal
+ * @param[in] v0,v1 Their unit vectors (#lonlat_vector_bounded)
+ * @param[in] a,b Ends of the edge, not antipodal
+ * @param[in] va,vb Their unit vectors
+ * @param[in] area True for an edge of a polygon
+ * @param[in] D Duration of the segment in microseconds
+ * @param[in] lower Timestamp of the start of the segment
+ * @param[out] lo,hi Period
+ */
+int
+geog_motion_segm_meet_period(const POINT2D *p0, const POINT2D *p1,
+  const double *v0, const double *v1, const POINT2D *a, const POINT2D *b,
+  const double *va, const double *vb, bool area, int64 D, TimestampTz lower,
+  int64 *lo, int64 *hi)
+{
+  assert(D > 0);
+  GeogMotionSign ms;
+  int on;
+  if (lonlat_same_position(a, b, false))
+  {
+    int side = geodetic_side(p0, p1, a, v0, v1, va);
+    if (side != 0)
+      return (side == 2) ? -1 : 0;
+    on = geog_edge_holds_lonlat(p0, p1, a);
+    if (on != 1)
+      return (on == 2) ? -1 : 0;
+    bool first = lonlat_same_position(a, p0, false);
+    if (first || lonlat_same_position(a, p1, false))
+    {
+      *lo = *hi = first ? 0 : D;
+      return 1;
+    }
+    /* The segment passes the position from the side away from its own end */
+    if (! geog_motion_sign_set(&ms, p0, p1, a, p1, D))
+      return -1;
+    on = geog_motion_sign_nearest(&ms, GEOG_EDGE_START, -1, D, lower, lo);
+    *hi = *lo;
+    return on;
+  }
+  int s0 = geodetic_side(a, b, p0, va, vb, v0);
+  int s1 = geodetic_side(a, b, p1, va, vb, v1);
+  if (s0 == 2 || s1 == 2)
+    return -1;
+  if (s0 * s1 > 0)
+    return 0;
+  if (s0 == 0 && s1 == 0)
+    return geog_motion_edge_stretch(p0, p1, a, b, D, lo, hi);
+  if (s0 == 0 || s1 == 0)
+  {
+    /* The two circles meet at this end and at its antipode only */
+    on = geog_edge_holds_lonlat(a, b, s0 == 0 ? p0 : p1);
+    *lo = *hi = (s0 == 0) ? 0 : D;
+    return (on == 2) ? -1 : on;
+  }
+  int ta = geodetic_side(p0, p1, a, v0, v1, va);
+  int tb = geodetic_side(p0, p1, b, v0, v1, vb);
+  if (ta == 2 || tb == 2)
+    return -1;
+  /* Where the segment starts on the left of the edge, it crosses the edge
+   * where the edge ends on the left of the segment and starts on its right;
+   * the reverse crosses its antipode */
+  if (ta == s0 || tb == - s0)
+    return 0;
+  if (! geog_motion_sign_set(&ms, p0, p1, a, b, D))
+    return -1;
+  if (! area)
+  {
+    on = geog_motion_sign_nearest(&ms, GEOG_EDGE_LEFT, s0, D, lower, lo);
+    *hi = *lo;
+    return on;
+  }
+  /* The microsecond that may lie on the edge, where the sign is 0 and hence
+   * not below it, is the first one not below 0 or the last one before the
+   * first below 0 */
+  int64 n;
+  if (! geog_motion_sign_first(&ms, GEOG_EDGE_LEFT, s0 < 0, D, &n))
+    return -1;
+  *lo = (s0 < 0) ? n : n - 1;
+  on = geog_motion_sign_at(&ms, 2 * *lo);
+  if (on == 2)
+    return -1;
+  *hi = *lo;
+  if (on != 0)
+  {
+    *lo = n;
+    *hi = n - 1;
+  }
+  return 1;
 }
 
 /**

@@ -1922,6 +1922,10 @@ SELECT shiftScaleTime(ttext 'AAA@2001-01-01', '1 day', '1 day');
 SELECT shiftScaleTime(ttext '{AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03}', '1 day', '1 day');
 SELECT shiftScaleTime(ttext '[AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03]', '1 day', '1 day');
 SELECT shiftScaleTime(ttext '{[AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03],[CCC@2001-01-04, CCC@2001-01-05]}', '1 day', '1 day');
+/* Every timestamp moves by as much time as the first one */
+SELECT shiftTime(tint '[1@2001-01-01, 2@2001-01-30 23:00, 3@2001-01-31]', '1 month');
+SELECT shiftTime(tint '{[1@2001-07-01, 2@2001-07-02], [1@2001-10-30, 2@2001-10-31]}', '2 months');
+SELECT timeSpan(shiftTime(tint '{[1@2001-07-01, 2@2001-07-02], [1@2001-10-30, 2@2001-10-31]}', '2 months'));
 
 /* Errors */
 SELECT scaleTime(tfloat '1@2001-01-01', '0');

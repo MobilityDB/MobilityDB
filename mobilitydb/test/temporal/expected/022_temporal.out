@@ -8356,6 +8356,25 @@ SELECT shiftScaleTime(ttext '{[AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03],[
  {["AAA"@Tue Jan 02 00:00:00 2001 PST, "BBB"@Tue Jan 02 06:00:00 2001 PST, "AAA"@Tue Jan 02 12:00:00 2001 PST], ["CCC"@Tue Jan 02 18:00:00 2001 PST, "CCC"@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
+/* Every timestamp moves by as much time as the first one */
+SELECT shiftTime(tint '[1@2001-01-01, 2@2001-01-30 23:00, 3@2001-01-31]', '1 month');
+                                            shifttime                                             
+--------------------------------------------------------------------------------------------------
+ [1@Thu Feb 01 00:00:00 2001 PST, 2@Fri Mar 02 23:00:00 2001 PST, 3@Sat Mar 03 00:00:00 2001 PST]
+(1 row)
+
+SELECT shiftTime(tint '{[1@2001-07-01, 2@2001-07-02], [1@2001-10-30, 2@2001-10-31]}', '2 months');
+                                                              shifttime                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[1@Sat Sep 01 00:00:00 2001 PDT, 2@Sun Sep 02 00:00:00 2001 PDT], [1@Mon Dec 31 00:00:00 2001 PST, 2@Tue Jan 01 00:00:00 2002 PST]}
+(1 row)
+
+SELECT timeSpan(shiftTime(tint '{[1@2001-07-01, 2@2001-07-02], [1@2001-10-30, 2@2001-10-31]}', '2 months'));
+                           timespan                           
+--------------------------------------------------------------
+ [Sat Sep 01 00:00:00 2001 PDT, Tue Jan 01 00:00:00 2002 PST]
+(1 row)
+
 /* Errors */
 SELECT scaleTime(tfloat '1@2001-01-01', '0');
 ERROR:  The interval must be positive: @ 0

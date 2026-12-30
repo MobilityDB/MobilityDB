@@ -2253,7 +2253,7 @@ dggs_arc_geog_poly_spans(const DggsArc *arc, const LWPOLY *poly,
  * @param[in] lon,lat Position, in degrees
  * @errval INT_MAX
  */
-static int
+int
 geog_polys_locate_lonlat(GeogPolyCover **covers, int npolys, double lon,
   double lat)
 {
