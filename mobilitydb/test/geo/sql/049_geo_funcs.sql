@@ -1544,6 +1544,21 @@ FROM (VALUES
   (geometry 'Linestring(2000000000000007 -1999999999999991,2000000000000006.8 -1999999999999991)',
     geometry 'MultiSurface(CurvePolygon(CircularString(1999999999999994 -1999999999999992,2000000000000006 -2000000000000008,1999999999999994 -1999999999999992),CircularString(2000000000000000 -2000000000000002,2000000000000003.5 -2000000000000001.5,2000000000000001 -1999999999999999,1999999999999996 -1999999999999999,2000000000000000 -2000000000000002)),CurvePolygon(CircularString(2000000000000012 -1999999999999986,2000000000000012 -1999999999999996,2000000000000012 -1999999999999986)))')
 ) AS t(a, b);
+-- A line of an arc against the disc of a whole circle: one that enters the disc
+-- from a point of the circle and ends within it, one that starts and ends on
+-- the circle and runs outside, one that runs beside it, and one that leaves the
+-- disc again near the point it enters at, 2e15 from the origin
+SELECT relate(a, b), relate(b, a), touches(a, b), intersects(a, b)
+FROM (VALUES
+  (geometry 'CircularString(0.5 -1.0,-1.1 -0.2,0.1 -0.8)',
+    geometry 'CurvePolygon(CircularString(0.5 -1.0,-0.5 1.0,0.5 -1.0))'),
+  (geometry 'CircularString(-0.5 0.5,0.7000000000000001 -0.1,0.5 0.5)',
+    geometry 'CurvePolygon(CircularString(0.5 -0.5,-0.5 0.5,0.5 -0.5))'),
+  (geometry 'CircularString(500001 -500000.39999999997,500000.2 -500001,499999.6 -500000.2)',
+    geometry 'CurvePolygon(CircularString(500000.8 -499999.8,499999.8 -500000.8,500000.8 -499999.8))'),
+  (geometry 'CircularString(1999999999999988 -2000000000000005,1999999999999992.25 -2000000000000006.75,1999999999999990.5 -2000000000000011)',
+    geometry 'CurvePolygon(CircularString(2000000000000012 -1999999999999995,1999999999999988 -2000000000000005,2000000000000012 -1999999999999995))')
+) AS t(a, b);
 -- The rectangle whose bottom is the top of an arc rising 1e-6 over its chord
 -- touches the arc at that one point, its interior apart from the curve
 -- polygon's
