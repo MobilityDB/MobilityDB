@@ -2063,6 +2063,19 @@ stbox_expand_space(const STBox *bbox, double d)
     pfree(result);
     return NULL;
   }
+  /* A bound beyond the largest double raises an error, as #tfloatbox_expand
+   * raises it. The filters calling #stbox_expand_space_set read the box alone,
+   * where an infinite bound excludes nothing. */
+  if (! ensure_finite_result(result->xmin) ||
+      ! ensure_finite_result(result->xmax) ||
+      ! ensure_finite_result(result->ymin) ||
+      ! ensure_finite_result(result->ymax) ||
+      ! ensure_finite_result(result->zmin) ||
+      ! ensure_finite_result(result->zmax))
+  {
+    pfree(result);
+    return NULL;
+  }
   return result;
 }
 

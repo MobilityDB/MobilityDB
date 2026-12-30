@@ -2353,7 +2353,7 @@ ea_dwithin_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * disjoint from it. Reuse the ever-disjoint coverage kernel on the expanded
    * buffer; a geometry that has no edge decomposition returns -1 and keeps
    * the traversed-area path below. */
-  Temporal *temp_exp = tcbuffer_expand(temp, dist);
+  Temporal *temp_exp = tcbuffer_expand_intl(temp, dist);
   int native = edisjoint_tcbuffer_geo_native(temp_exp, gs);
   pfree(temp_exp);
   if (native >= 0)

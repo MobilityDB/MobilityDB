@@ -624,6 +624,50 @@ SELECT appendSequence(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-0
 /* Errors */
 SELECT appendSequence(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02]', tnpoint '[Npoint(2, 0.6)@2001-01-03]');
 ERROR:  All network points composing a temporal sequence must have same route identifier
+-- Two step sequences that touch at an instant where the route changes
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}';
+                                                                                             tnpoint                                                                                              
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.1)@Tue Jan 02 00:00:00 2001 PST), [NPoint(2,0.5)@Tue Jan 02 00:00:00 2001 PST, NPoint(2,0.5)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT numSequences(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}');
+ numsequences 
+--------------
+            2
+(1 row)
+
+SELECT routes(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}');
+ routes 
+--------
+ {1, 2}
+(1 row)
+
+SELECT asText(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}'::tgeompoint, 6);
+                                                                                                                        astext                                                                                                                        
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[POINT(76.536785 83.771215)@Mon Jan 01 00:00:00 2001 PST, POINT(76.536785 83.771215)@Tue Jan 02 00:00:00 2001 PST), [POINT(24.981714 80.969651)@Tue Jan 02 00:00:00 2001 PST, POINT(24.981714 80.969651)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT merge(tnpoint 'Interp=Step;[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02)', tnpoint 'Interp=Step;[Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]');
+                                                                                              merge                                                                                               
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.1)@Tue Jan 02 00:00:00 2001 PST), [NPoint(2,0.5)@Tue Jan 02 00:00:00 2001 PST, NPoint(2,0.5)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT appendSequence(tnpoint 'Interp=Step;{[Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.3)@2001-01-02], [Npoint(1, 0.1)@2001-01-03, Npoint(1, 0.1)@2001-01-04)}', tnpoint 'Interp=Step;[Npoint(2, 0.5)@2001-01-04, Npoint(2, 0.5)@2001-01-05]');
+                                                                                                                                       appendsequence                                                                                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[NPoint(1,0.3)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.3)@Tue Jan 02 00:00:00 2001 PST], [NPoint(1,0.1)@Wed Jan 03 00:00:00 2001 PST, NPoint(1,0.1)@Thu Jan 04 00:00:00 2001 PST), [NPoint(2,0.5)@Thu Jan 04 00:00:00 2001 PST, NPoint(2,0.5)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+-- Two step sequences that touch on one route are one sequence
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03]}';
+                                                                      tnpoint                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.5)@Tue Jan 02 00:00:00 2001 PST, NPoint(1,0.5)@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
 -------------------------------------------------------------------------------
 -- Conversion functions
 -------------------------------------------------------------------------------
@@ -2119,6 +2163,81 @@ SELECT insert(
   tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02]',
   tnpoint '[Npoint(1, 0.9)@2001-01-02, Npoint(1, 0.9)@2001-01-03]');
 ERROR:  The temporal values have different value at their common timestamp Tue Jan 02 00:00:00 2001 PST
+-- Values on two routes are left apart, whether they are connected or not
+SELECT insert(tnpoint '[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02]', tnpoint '[Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.6)@2001-01-04]');
+                                                                                        insert                                                                                        
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.2)@Tue Jan 02 00:00:00 2001 PST], [NPoint(2,0.5)@Wed Jan 03 00:00:00 2001 PST, NPoint(2,0.6)@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+SELECT insert(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02]}', tnpoint '[Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.6)@2001-01-04]');
+                                                                                        insert                                                                                        
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.2)@Tue Jan 02 00:00:00 2001 PST], [NPoint(2,0.5)@Wed Jan 03 00:00:00 2001 PST, NPoint(2,0.6)@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+SELECT insert(tnpoint 'Interp=Step;[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02]', tnpoint 'Interp=Step;[Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.6)@2001-01-04]');
+                                                                                              insert                                                                                              
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.2)@Tue Jan 02 00:00:00 2001 PST], [NPoint(2,0.5)@Wed Jan 03 00:00:00 2001 PST, NPoint(2,0.6)@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+SELECT update(tnpoint '[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02, Npoint(1, 0.4)@2001-01-05]', tnpoint '[Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.6)@2001-01-04]');
+                                                                                                                                                           update                                                                                                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.1)@Tue Jan 02 00:00:00 2001 PST, NPoint(1,0.2)@Wed Jan 03 00:00:00 2001 PST), [NPoint(2,0.5)@Wed Jan 03 00:00:00 2001 PST, NPoint(2,0.6)@Thu Jan 04 00:00:00 2001 PST], (NPoint(1,0.3)@Thu Jan 04 00:00:00 2001 PST, NPoint(1,0.4)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT update(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02], [Npoint(1, 0.4)@2001-01-04, Npoint(1, 0.5)@2001-01-05]}', tnpoint '[Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.6)@2001-01-03 12:00:00]');
+                                                                                                                                     update                                                                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.1)@Tue Jan 02 00:00:00 2001 PST], [NPoint(2,0.5)@Wed Jan 03 00:00:00 2001 PST, NPoint(2,0.6)@Wed Jan 03 12:00:00 2001 PST], [NPoint(1,0.4)@Thu Jan 04 00:00:00 2001 PST, NPoint(1,0.5)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT deleteTime(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.3)@2001-01-03), [Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.7)@2001-01-05]}', tstzspan '[2001-01-02, 2001-01-04]');
+                                                                                      deletetime                                                                                      
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.2)@Tue Jan 02 00:00:00 2001 PST), (NPoint(2,0.6)@Thu Jan 04 00:00:00 2001 PST, NPoint(2,0.7)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT deleteTime(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-03), [Npoint(2, 0.5)@2001-01-03, Npoint(2, 0.5)@2001-01-05]}', tstzspanset '{[2001-01-02, 2001-01-04]}');
+                                                                                            deletetime                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.1)@Tue Jan 02 00:00:00 2001 PST), (NPoint(2,0.5)@Thu Jan 04 00:00:00 2001 PST, NPoint(2,0.5)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT deleteTime(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.3)@2001-01-03), [Npoint(1, 0.5)@2001-01-03, Npoint(1, 0.7)@2001-01-05]}', tstzspan '[2001-01-02, 2001-01-04]');
+                                                                                     deletetime                                                                                     
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.2)@Tue Jan 02 00:00:00 2001 PST, NPoint(1,0.6)@Thu Jan 04 00:00:00 2001 PST, NPoint(1,0.7)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+/* Errors */
+SELECT insert(tnpoint '[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02]', tnpoint '[Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.6)@2001-01-03]');
+ERROR:  The temporal values have different value at their common timestamp Tue Jan 02 00:00:00 2001 PST
+SELECT insert(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02]}', tnpoint '{[Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.6)@2001-01-03]}');
+ERROR:  The temporal values have different value at their common timestamp Tue Jan 02 00:00:00 2001 PST
+-- A gap ends a sequence, and the next one is on any route
+WITH temp(inst) AS (VALUES (tnpoint 'Npoint(1, 0.1)@2001-01-01'), (tnpoint 'Npoint(1, 0.2)@2001-01-02'), (tnpoint 'Npoint(2, 0.5)@2001-01-05'), (tnpoint 'Npoint(2, 0.6)@2001-01-06'))
+SELECT appendInstant(inst, NULL, NULL, interval '1 day' ORDER BY inst) FROM temp;
+                                                                                    appendinstant                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.2)@Tue Jan 02 00:00:00 2001 PST], [NPoint(2,0.5)@Fri Jan 05 00:00:00 2001 PST, NPoint(2,0.6)@Sat Jan 06 00:00:00 2001 PST]}
+(1 row)
+
+WITH temp(inst) AS (VALUES (tnpoint 'Npoint(1, 0.1)@2001-01-01'), (tnpoint 'Npoint(1, 0.2)@2001-01-02'), (tnpoint 'Npoint(2, 0.5)@2001-01-05'), (tnpoint 'Npoint(3, 0.6)@2001-01-08'))
+SELECT appendInstant(inst, 'step', NULL, interval '1 day' ORDER BY inst) FROM temp;
+                                                                                           appendinstant                                                                                            
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;{[NPoint(1,0.1)@Mon Jan 01 00:00:00 2001 PST, NPoint(1,0.2)@Tue Jan 02 00:00:00 2001 PST], [NPoint(2,0.5)@Fri Jan 05 00:00:00 2001 PST], [NPoint(3,0.6)@Mon Jan 08 00:00:00 2001 PST]}
+(1 row)
+
+/* Errors */
+WITH temp(inst) AS (VALUES (tnpoint 'Npoint(1, 0.1)@2001-01-01'), (tnpoint 'Npoint(2, 0.5)@2001-01-02'))
+SELECT appendInstant(inst, NULL, NULL, interval '1 day' ORDER BY inst) FROM temp;
+ERROR:  All network points composing a temporal sequence must have same route identifier
+SELECT appendInstant(tnpoint '[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02)', tnpoint 'Npoint(2, 0.7)@2001-01-02');
+ERROR:  All network points composing a temporal sequence must have same route identifier
 SELECT deleteTime(tnpoint 'Npoint(1, 0.5)@2001-01-01', timestamptz '2001-01-01');
  deletetime 
 ------------
