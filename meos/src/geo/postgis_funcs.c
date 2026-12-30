@@ -4568,13 +4568,14 @@ geom_faces_planes(GeomFaces *gf)
 }
 
 /**
- * @brief Return true if a serialized geometry is a solid bounded by a
- * polyhedral surface
+ * @brief Return true if a serialized geometry is a solid, bounded by a
+ * polyhedral surface or by a TIN
  */
 static bool
 geom_is_solid(const GSERIALIZED *gs)
 {
-  return gserialized_get_type(gs) == POLYHEDRALSURFACETYPE &&
+  uint32_t type = gserialized_get_type(gs);
+  return (type == POLYHEDRALSURFACETYPE || type == TINTYPE) &&
     FLAGS_GET_SOLID(gserialized_get_lwflags(gs));
 }
 
@@ -4584,11 +4585,11 @@ geom_is_solid(const GSERIALIZED *gs)
  * it is
  * @details A closed polyhedral surface bounds a volume, as #lwgeom_dimension
  * answers, and the body of a temporal rigid geometry is that volume, so a
- * point inside it meets the body. Text and WKB do not carry the solid flag,
- * so every value takes it here, from the closedness of its surface
- * (#lwgeom_is_closed), whose edges are matched by their exact coordinates,
- * and never from its input. A geometry flagged already is kept, so a value
- * rebuilt from another one does not test its surface again
+ * point inside it meets the body. A body given as the surface alone takes the
+ * solid flag here, from the closedness of the surface (#lwgeom_is_closed),
+ * whose edges are matched by their exact coordinates. A geometry flagged
+ * already is kept, so a body given as a solid and a value rebuilt from another
+ * one do not test it again
  * @param[in] gs Geometry
  */
 GSERIALIZED *
@@ -4669,7 +4670,7 @@ geom_faces_gs_count(const uint8_t *p, size_t ptsize, bool solid,
         {
           uint32_t subtype;
           memcpy(&subtype, p + off, 4);
-          if (subtype == POLYHEDRALSURFACETYPE)
+          if (subtype == POLYHEDRALSURFACETYPE || subtype == TINTYPE)
             return false;
         }
         if (! geom_faces_gs_count(p + off, ptsize, solid, narrs, nfaces,

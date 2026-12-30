@@ -252,6 +252,10 @@ static void lwtype_from_wkb_state(wkb_parse_state *s, uint32_t wkb_type)
 		case WKB_TIN_TYPE:
 			s->lwtype = TINTYPE;
 			break;
+		case WKB_SOLID_TYPE:
+			/* No type of its own: read as a surface with the solid flag */
+			s->lwtype = WKB_SOLID_TYPE;
+			break;
 		case WKB_TRIANGLE_TYPE:
 			s->lwtype = TRIANGLETYPE;
 			break;
@@ -770,6 +774,71 @@ static LWCOLLECTION* lwcollection_from_wkb_state(wkb_parse_state *s)
 	return col;
 }
 
+/**
+* SOLID
+* Read a solid, the array of the shells that bound it. A solid is held as its
+* shell with the solid flag, so it has at most one shell, and it is no member
+* of a collection, whose members keep no flag of their own.
+*/
+static LWGEOM* lwsolid_from_wkb_state(wkb_parse_state *s)
+{
+	int8_t has_z = s->has_z;
+	int8_t has_m = s->has_m;
+	int32_t srid = s->srid;
+	uint32_t nshells = integer_from_wkb_state(s);
+	LWGEOM *shell = NULL;
+
+	if ( s->error )
+		return NULL;
+
+	/* The depth of a geometry on its own is 1 */
+	if ( s->depth > 1 )
+	{
+		lwerror("A solid cannot be a member of a collection");
+		s->error = LW_TRUE;
+		return NULL;
+	}
+	if ( nshells > 1 )
+	{
+		lwerror("A solid with interior shells is not supported");
+		s->error = LW_TRUE;
+		return NULL;
+	}
+
+	if ( nshells == 0 )
+		shell = lwcollection_as_lwgeom(
+			lwcollection_construct_empty(POLYHEDRALSURFACETYPE, srid, has_z, has_m));
+	else
+	{
+		s->depth++;
+		shell = lwgeom_from_wkb_state(s);
+		s->depth--;
+		if ( ! shell )
+			return NULL;
+		if ( (shell->type != POLYHEDRALSURFACETYPE && shell->type != TINTYPE) ||
+			FLAGS_GET_Z(shell->flags) != has_z || FLAGS_GET_M(shell->flags) != has_m )
+		{
+			lwgeom_free(shell);
+			lwerror("The shell of a solid must be a polyhedral surface or a TIN of its dimensions");
+			s->error = LW_TRUE;
+			return NULL;
+		}
+		/* What an open shell bounds is not told */
+		if ( s->check & LW_PARSER_CHECK_CLOSURE && ! lwgeom_is_empty(shell) &&
+			! lwgeom_is_closed(shell) )
+		{
+			lwgeom_free(shell);
+			lwerror("A solid must have a closed shell");
+			s->error = LW_TRUE;
+			return NULL;
+		}
+		/* The SRID of a solid is its own, whatever its shell states */
+		lwgeom_set_srid(shell, srid);
+	}
+	FLAGS_SET_SOLID(shell->flags, 1);
+	return shell;
+}
+
 
 /**
 * GEOMETRY
@@ -856,6 +925,9 @@ LWGEOM* lwgeom_from_wkb_state(wkb_parse_state *s)
 		case TINTYPE:
 		case COLLECTIONTYPE:
 			return (LWGEOM*)lwcollection_from_wkb_state(s);
+			break;
+		case WKB_SOLID_TYPE:
+			return lwsolid_from_wkb_state(s);
 			break;
 
 		/* Unknown type! */

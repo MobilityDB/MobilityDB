@@ -117,6 +117,7 @@
 #define WKB_POLYHEDRALSURFACE_TYPE 15
 #define WKB_TIN_TYPE 16
 #define WKB_TRIANGLE_TYPE 17
+#define WKB_SOLID_TYPE 25 /* ST_BRepSolid of ISO/IEC 13249-3, as SFCGAL writes it */
 
 
 /**

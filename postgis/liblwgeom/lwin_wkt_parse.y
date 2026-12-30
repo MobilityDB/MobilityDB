@@ -143,6 +143,7 @@ int lwgeom_parse_wkt(LWGEOM_PARSER_RESULT *parser_result, char *wktstr, int pars
 %token SEMICOLON_TOK
 %token TRIANGLE_TOK TIN_TOK
 %token POLYHEDRALSURFACE_TOK
+%token SOLID_TOK
 
 %token <doublevalue> DOUBLE_TOK
 %token <stringvalue> DIMENSIONALITY_TOK
@@ -181,6 +182,9 @@ int lwgeom_parse_wkt(LWGEOM_PARSER_RESULT *parser_result, char *wktstr, int pars
 %type <geometryvalue> polygon_list
 %type <geometryvalue> polygon_untagged
 %type <geometryvalue> polyhedralsurface
+%type <geometryvalue> shell
+%type <geometryvalue> shell_list
+%type <geometryvalue> solid
 %type <geometryvalue> ring_list
 %type <geometryvalue> surface_list
 %type <geometryvalue> tin
@@ -224,6 +228,9 @@ int lwgeom_parse_wkt(LWGEOM_PARSER_RESULT *parser_result, char *wktstr, int pars
 %destructor { lwgeom_free($$); } patch
 %destructor { lwgeom_free($$); } polygon_untagged
 %destructor { lwgeom_free($$); } polyhedralsurface
+%destructor { lwgeom_free($$); } shell
+%destructor { lwgeom_free($$); } shell_list
+%destructor { lwgeom_free($$); } solid
 %destructor { lwgeom_free($$); } tin
 %destructor { lwgeom_free($$); } triangle
 %destructor { lwgeom_free($$); } triangle_untagged
@@ -250,6 +257,7 @@ geometry_no_srid :
 	multicurve { $$ = $1; } |
 	tin { $$ = $1; } |
 	polyhedralsurface { $$ = $1; } |
+	solid { $$ = $1; } |
 	triangle { $$ = $1; } |
 	geometrycollection { $$ = $1; } ;
 
@@ -312,6 +320,28 @@ polyhedralsurface :
 		{ $$ = wkt_parser_collection_finalize(POLYHEDRALSURFACETYPE, NULL, $2); WKT_ERROR(); } |
 	POLYHEDRALSURFACE_TOK EMPTY_TOK
 		{ $$ = wkt_parser_collection_finalize(POLYHEDRALSURFACETYPE, NULL, NULL); WKT_ERROR(); } ;
+
+solid :
+	SOLID_TOK LBRACKET_TOK shell_list RBRACKET_TOK
+		{ $$ = wkt_parser_solid_finalize($3, NULL); WKT_ERROR(); } |
+	SOLID_TOK DIMENSIONALITY_TOK LBRACKET_TOK shell_list RBRACKET_TOK
+		{ $$ = wkt_parser_solid_finalize($4, $2); WKT_ERROR(); } |
+	SOLID_TOK DIMENSIONALITY_TOK EMPTY_TOK
+		{ $$ = wkt_parser_solid_finalize(NULL, $2); WKT_ERROR(); } |
+	SOLID_TOK EMPTY_TOK
+		{ $$ = wkt_parser_solid_finalize(NULL, NULL); WKT_ERROR(); } ;
+
+shell_list :
+	shell_list COMMA_TOK shell
+		{ $$ = wkt_parser_solid_add_shell($1,$3); WKT_ERROR(); } |
+	shell
+		{ $$ = $1; } ;
+
+shell :
+	LBRACKET_TOK patch_list RBRACKET_TOK
+		{ $$ = wkt_parser_collection_finalize(POLYHEDRALSURFACETYPE, $2, NULL); WKT_ERROR(); } |
+	tin
+		{ $$ = $1; } ;
 
 multipolygon :
 	MPOLYGON_TOK LBRACKET_TOK polygon_list RBRACKET_TOK

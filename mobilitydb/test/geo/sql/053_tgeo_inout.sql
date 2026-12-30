@@ -197,3 +197,66 @@ select asEWKB(tgeometry 'SRID=5676;Point(1 1)@2001-01-01', 'ABCD');
 SELECT astext('{}'::geometry[]);
 
 ----------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- A solid is written and read as such, SOLID in the text and type 25 in the
+-- binary, the one shell that bounds it inside, whereas a closed polyhedral
+-- surface is its faces: the point inside is within a unit of the solid of a
+-- 3D box and of what its text and its binary read back, and not of the surface
+
+SELECT asText(stbox 'STBOX Z((1,1,1),(5,5,5))'::geometry);
+SELECT asEWKT(stbox 'SRID=5676;STBOX Z((1,1,1),(5,5,5))'::geometry);
+SELECT asText(geometryFromText('Solid Z((((0 0 0,0 1.123456789 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1.123456789 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1.123456789 0,0 0 1,1 0 0))))'), 3);
+WITH g(kind, geom) AS (VALUES
+  (1, stbox 'SRID=5676;STBOX Z((1,1,1),(5,5,5))'::geometry),
+  (2, geometry 'SRID=5676;PolyhedralSurface Z(((1 1 1,1 5 1,5 5 1,5 1 1,1 1 1)),((1 1 5,5 1 5,5 5 5,1 5 5,1 1 5)),((1 1 1,1 1 5,1 5 5,1 5 1,1 1 1)),((5 1 1,5 5 1,5 5 5,5 1 5,5 1 1)),((1 1 1,5 1 1,5 1 5,1 1 5,1 1 1)),((1 5 1,1 5 5,5 5 5,5 5 1,1 5 1)))'))
+SELECT kind, eDwithin(tgeompoint 'SRID=5676;Point(3 3 3)@2001-01-01', geom, 1) AS value,
+  eDwithin(tgeompoint 'SRID=5676;Point(3 3 3)@2001-01-01', geometryFromEWKT(asEWKT(geom)), 1) AS text,
+  eDwithin(tgeompoint 'SRID=5676;Point(3 3 3)@2001-01-01', geometryFromEWKB(asEWKB(geom)), 1) AS binary,
+  eDwithin(tgeompoint 'SRID=5676;Point(3 3 3)@2001-01-01', geometryFromEWKB(asEWKB(geom, 'XDR')), 1) AS xdr,
+  eDwithin(tgeompoint 'SRID=5676;Point(3 3 3)@2001-01-01', geometryFromHexEWKB(asHexEWKB(geom)), 1) AS hex
+FROM g ORDER BY kind;
+-- The binary states the number of shells and each shell as a surface of its own
+SELECT asHexEWKB(geometryFromEWKT('SRID=5676;Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))'), 'NDR');
+SELECT asHexEWKB(geometryFromEWKT('SRID=5676;Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))'), 'XDR');
+-- The SRID of a solid is its own, whatever its shell states
+SELECT asEWKT(geometryFromHexEWKB('01190000A02C16000001000000010F0000A0E610000000000000'));
+-- A shell of triangles is a TIN and keeps its name, and a solid may be empty
+SELECT asText(geometryFromText('Solid Z(Tin Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))'));
+SELECT asEWKT(geometryFromEWKB(asEWKB(geometryFromEWKT('SRID=5676;Solid Z(Tin Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))'))));
+SELECT asText(geometryFromText('Solid Z empty')), asText(geometryFromEWKB(asEWKB(geometryFromText('Solid Z empty'))));
+-- The holes of the faces bound the solid as their outer rings do
+WITH g(geom) AS (VALUES (geometryFromText('Solid Z((((0 0 0,0 9 0,9 9 0,9 0 0,0 0 0),(6 3 0,6 6 0,3 6 0,3 3 0,6 3 0)),((9 0 9,9 9 9,0 9 9,0 0 9,9 0 9),(3 3 9,3 6 9,6 6 9,6 3 9,3 3 9)),((0 0 0,9 0 0,9 0 9,0 0 9,0 0 0)),((9 0 0,9 9 0,9 9 9,9 0 9,9 0 0)),((9 9 0,0 9 0,0 9 9,9 9 9,9 9 0)),((0 9 0,0 0 0,0 0 9,0 9 9,0 9 0)),((3 3 9,6 3 9,6 3 0,3 3 0,3 3 9)),((6 3 9,6 6 9,6 6 0,6 3 0,6 3 9)),((6 6 9,3 6 9,3 6 0,6 6 0,6 6 9)),((3 6 9,3 3 9,3 3 0,3 6 0,3 6 9))))')))
+SELECT asText(geom) = upper(replace('Solid Z((((0 0 0,0 9 0,9 9 0,9 0 0,0 0 0),(6 3 0,6 6 0,3 6 0,3 3 0,6 3 0)),((9 0 9,9 9 9,0 9 9,0 0 9,9 0 9),(3 3 9,3 6 9,6 6 9,6 3 9,3 3 9)),((0 0 0,9 0 0,9 0 9,0 0 9,0 0 0)),((9 0 0,9 9 0,9 9 9,9 0 9,9 0 0)),((9 9 0,0 9 0,0 9 9,9 9 9,9 9 0)),((0 9 0,0 0 0,0 0 9,0 9 9,0 9 0)),((3 3 9,6 3 9,6 3 0,3 3 0,3 3 9)),((6 3 9,6 6 9,6 6 0,6 3 0,6 3 9)),((6 6 9,3 6 9,3 6 0,6 6 0,6 6 9)),((3 6 9,3 3 9,3 3 0,3 6 0,3 6 9))))', 'Solid Z(', 'Solid Z (')) AS astext,
+  geometryFromEWKB(asEWKB(geom)) = geom AS binary,
+  eDwithin(tgeompoint 'Point(1.5 1.5 4.5)@2001-01-01', geom, 0.5) AS inside,
+  eDwithin(tgeompoint 'Point(4.5 4.5 4.5)@2001-01-01', geom, 0.5) AS tunnel FROM g;
+-- What lies inside a solid meets it, whichever surface bounds it
+WITH g(kind, geom) AS (VALUES
+  (1, geometryFromText('Solid Z((((0 0 0,0 9 0,9 0 0,0 0 0)),((0 0 0,0 0 9,0 9 0,0 0 0)),((0 0 0,9 0 0,0 0 9,0 0 0)),((9 0 0,0 9 0,0 0 9,9 0 0))))')),
+  (2, geometryFromText('Solid Z(Tin Z(((0 0 0,0 9 0,9 0 0,0 0 0)),((0 0 0,0 0 9,0 9 0,0 0 0)),((0 0 0,9 0 0,0 0 9,0 0 0)),((9 0 0,0 9 0,0 0 9,9 0 0))))')),
+  (3, geometryFromText('Tin Z(((0 0 0,0 9 0,9 0 0,0 0 0)),((0 0 0,0 0 9,0 9 0,0 0 0)),((0 0 0,9 0 0,0 0 9,0 0 0)),((9 0 0,0 9 0,0 0 9,9 0 0)))')))
+SELECT kind, eDwithin(tgeompoint 'Point(1.8 1.8 1.8)@2001-01-01', geom, 0.5) FROM g ORDER BY kind;
+-- The values of a temporal geometry
+SELECT asEWKT(tgeometry 'SRID=5676;[Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))@2001-01-01, Point(1 1 1)@2001-01-02]');
+WITH t(temp) AS (SELECT tgeometry 'SRID=5676;[Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))@2001-01-01, Point(1 1 1)@2001-01-02]')
+SELECT tgeometryFromEWKT(asEWKT(temp)) = temp AS text, tgeometryFromEWKB(asEWKB(temp)) = temp AS binary,
+  tgeometryFromHexEWKB(asHexEWKB(temp)) = temp AS hex, asEWKT(tgeometryFromEWKB(asEWKB(temp))) = asEWKT(temp) AS written
+FROM t;
+/* Errors */
+-- A second shell bounds a cavity, which the shell of a solid does not hold
+SELECT geometryFromText('Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))),(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))');
+SELECT geometryFromHexEWKB('0119000080020000000000000000');
+-- The members of a collection
+SELECT geometryFromText('GeometryCollection Z(Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)))))');
+SELECT geometryFromText('GeometryCollection Z(Point Z(1 1 1),Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)))))');
+SELECT geometryFromHexEWKB('010700008001000000011900008000000000');
+-- What bounds a solid is a polyhedral surface or a TIN of the same dimensions
+SELECT geometryFromText('Solid Z(((0 0 0,0 1 0,1 0 0,0 0 0)))');
+SELECT geometryFromHexEWKB('0119000080010000000101000080000000000000F03F00000000000000400000000000000840');
+SELECT geometryFromHexEWKB('011900008001000000010F00000000000000');
+SELECT geometryFromText('Solid M(Tin Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))');
+-- An open shell does not tell what it bounds
+SELECT geometryFromText('Solid Z((((0 0 0,0 9 0,9 9 0,9 0 0,0 0 0),(6 3 0,6 6 0,3 6 0,3 3 0,6 3 0)),((9 0 9,9 9 9,0 9 9,0 0 9,9 0 9),(3 3 9,3 6 9,6 6 9,6 3 9,3 3 9)),((0 0 0,9 0 0,9 0 9,0 0 9,0 0 0)),((9 0 0,9 9 0,9 9 9,9 0 9,9 0 0)),((9 9 0,0 9 0,0 9 9,9 9 9,9 9 0)),((0 9 0,0 0 0,0 0 9,0 9 9,0 9 0)),((3 3 9,6 3 9,6 3 0,3 3 0,3 3 9)),((6 3 9,6 6 9,6 6 0,6 3 0,6 3 9)),((6 6 9,3 6 9,3 6 0,6 6 0,6 6 9))))');
+SELECT geometryFromText('Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0))))');
+SELECT geometryFromHexEWKB('011900008001000000' || substr(asHexEWKB(geometryFromText('PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))'), 'NDR'), 1));

@@ -46,7 +46,10 @@ const char *parser_error_messages[] =
 	"incontinuous compound curve",
 	"triangle must have exactly 4 points",
 	"geometry has too many points",
-	"parse error - invalid geometry"
+	"parse error - invalid geometry",
+	"a solid with interior shells is not supported",
+	"a solid cannot be a member of a collection",
+	"a solid must have a closed shell"
 };
 
 /* MEOS: the reentrant parser has no global yylloc; these helper-set errors
@@ -712,6 +715,14 @@ LWGEOM* wkt_parser_collection_new(LWGEOM *geom)
 		return NULL;
 	}
 
+	/* The members of a collection keep no solid flag of their own */
+	if( lwgeom_is_solid(geom) )
+	{
+		lwgeom_free(geom);
+		SET_PARSER_ERROR(PARSER_ERROR_SOLIDMEMBER);
+		return NULL;
+	}
+
 	/* Create our geometry array */
 	geoms = lwalloc(sizeof(LWGEOM*) * ngeoms);
 	geoms[0] = geom;
@@ -837,6 +848,15 @@ LWGEOM* wkt_parser_collection_add_geom(LWGEOM *col, LWGEOM *geom)
 		return NULL;
 	}
 
+	/* The members of a collection keep no solid flag of their own */
+	if( lwgeom_is_solid(geom) )
+	{
+		lwgeom_free(col);
+		lwgeom_free(geom);
+		SET_PARSER_ERROR(PARSER_ERROR_SOLIDMEMBER);
+		return NULL;
+	}
+
 	return lwcollection_as_lwgeom(lwcollection_add_lwgeom(lwgeom_as_lwcollection(col), geom));
 }
 
@@ -892,6 +912,57 @@ LWGEOM* wkt_parser_collection_finalize(int lwtype, LWGEOM *geom, char *dimension
 	geom->type = lwtype;
 
 	return geom;
+}
+
+/**
+* A solid is held as the one shell that bounds it, so a second shell, which
+* bounds a cavity, is refused
+*/
+LWGEOM* wkt_parser_solid_add_shell(LWGEOM *solid, LWGEOM *shell)
+{
+	lwgeom_free(solid);
+	lwgeom_free(shell);
+	SET_PARSER_ERROR(PARSER_ERROR_SOLIDSHELLS);
+	return NULL;
+}
+
+/**
+* Make a solid of the shell that bounds it, a polyhedral surface or a TIN, or
+* the empty solid when there is none
+*/
+LWGEOM* wkt_parser_solid_finalize(LWGEOM *shell, char *dimensionality)
+{
+	int lwtype = shell ? shell->type : POLYHEDRALSURFACETYPE;
+	LWGEOM *solid;
+
+	/* A TIN states its own dimensions, which are those of the solid */
+	if ( shell && dimensionality && lwtype == TINTYPE && ! lwgeom_is_empty(shell) )
+	{
+		lwflags_t flags = wkt_dimensionality(dimensionality);
+		if ( FLAGS_GET_Z(flags) != FLAGS_GET_Z(shell->flags) ||
+		     FLAGS_GET_M(flags) != FLAGS_GET_M(shell->flags) )
+		{
+			lwgeom_free(shell);
+			SET_PARSER_ERROR(PARSER_ERROR_MIXDIMS);
+			return NULL;
+		}
+	}
+
+	solid = wkt_parser_collection_finalize(lwtype, shell, dimensionality);
+	if ( ! solid )
+		return NULL;
+
+	/* Apply check for an open shell, which does not tell what it bounds, if requested. */
+	if ( (global_parser_result.parser_check_flags & LW_PARSER_CHECK_CLOSURE) &&
+	     ! lwgeom_is_empty(solid) && ! lwgeom_is_closed(solid) )
+	{
+		lwgeom_free(solid);
+		SET_PARSER_ERROR(PARSER_ERROR_SOLIDOPEN);
+		return NULL;
+	}
+
+	FLAGS_SET_SOLID(solid->flags, 1);
+	return solid;
 }
 
 void
