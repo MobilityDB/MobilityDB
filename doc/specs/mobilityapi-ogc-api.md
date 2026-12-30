@@ -14,7 +14,7 @@
 |---|---|
 | Version | v2.1.0 |
 | Scope | The OGC API conformance classes MobilityAPI declares, what it answers and refuses under each, the points the standards leave open and the resolution it applies, and the routes it serves beyond them |
-| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for section 9 at commit [`9b7f132`](https://github.com/MobilityDB/MobilityAPI/tree/9b7f132): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_filter.go`, `sensorthings_filter_sql.go`, `sensorthings_window.go`, `sensorthings_gen.go`, `sensorthings_mqtt.go`, `sensorthings_notify.go` |
+| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for the stream engines of section 5 at commit [`54531a0`](https://github.com/MobilityDB/MobilityAPI/tree/54531a0): `stream.go` (`engineFor`), `stream_positions.go`, `tutorial-stream/`; for section 9 at commit [`9b7f132`](https://github.com/MobilityDB/MobilityAPI/tree/9b7f132): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_filter.go`, `sensorthings_filter_sql.go`, `sensorthings_window.go`, `sensorthings_gen.go`, `sensorthings_mqtt.go`, `sensorthings_notify.go` |
 
 ## 1. Scope and intent
 
@@ -164,8 +164,44 @@ pointwise operations the catalog states) instead of a window aggregate. A
 query submitted with `"live": true` reads records pushed to it: over HTTP
 (`.../tproperties/{tPropertyName}/ingest`), over MQTT when `MFAPI_MQTT_BROKER`
 names a broker (topic `mfapi/<collectionId>/<mFeatureId>/<tPropertyName>`), or
-from Kafka. Queries run on MEOS in the service by default, or as Flink or
-Kafka Streams jobs when `MFAPI_STREAM_ENGINE` is `flink` or `kafka`.
+from Kafka.
+
+A query runs on a stream engine, which its member `engine` names, or else
+`MFAPI_STREAM_ENGINE` for the service:
+
+| `engine` | a transform of a temporal property | the positions of a feature or of a collection |
+|---|---|---|
+| `meos-local`, the default | MEOS in the service | the service, without MEOS |
+| `flink` | a job of Flink, calling MEOS | the same job |
+| `kafka` | a job of Kafka Streams, calling MEOS | the same job |
+| `nebula` | a query of MobilityNebula, calling MEOS | the same job |
+
+The results are the same on each engine, so a client reads one stream and needs
+no change when the engine changes. The `cquery` link names the engine that runs the
+query. A query is refused with 501 when it names an engine the service has no job for.
+
+The service hands a job one line a record, its value and its event time in
+microseconds since 1970, and reads one line back, the answer and the watermark
+of the job. For a query over positions the lines are these:
+
+| line | content |
+|---|---|
+| to the job | the feature, the longitude, the latitude, the height if any, the event time |
+| from the job | the feature, the position as the MF-JSON of a temporal point MEOS builds, the watermark |
+
+The time and the sequence of a result come from the record the service sent, since
+Nebula counts time in unsigned milliseconds, which hold neither a time before 1970 nor
+a microsecond.
+
+The alternatives are rejected for these reasons:
+
+- **Another address or another kind of event for the positions of an engine.** Each
+  viewer then holds code for an engine, where one stream serves them all.
+- **A quantity computed by the job beside each position, such as its speed.** It is a
+  new member that every client has to learn; a query over a temporal property
+  streams it.
+- **Positions kept from the engines, as the service streams them itself.** The
+  watermark then states what the service has sent and not what the job has read.
 
 Each result has a member `watermark`, a MobilityAPI extension: the greatest time
 among the records the query reads before it makes the result.
@@ -179,8 +215,9 @@ among the records the query reads before it makes the result.
 
 A client that draws a stream needs the watermark to tell a time without results
 from a time whose results have not come: no record of an earlier time is
-left to read, save one that arrives late. A Flink job answers the watermark of its stream
-and a Kafka Streams job its stream time, so the three engines answer the same.
+left to read, save one that arrives late. A Flink job answers the watermark of its
+stream, a Kafka Streams job its stream time and a Nebula job the greatest event time
+read, so every engine answers the same.
 The watermark of a runtime never moves back, so the service gives a job the times
 of each pass of a replay after those of the passes before, and takes the
 difference off the answer.
@@ -589,7 +626,7 @@ among them, are refused with 400: MEOS unites the values on the plane alone.
 collection of geographies is measured on the spheroid; it is refused with 400
 over a moving point, which has no area, over a geometry in longitude and
 latitude, whose area MEOS measures on the plane alone, and over a value with Z.
-Aggregations run on MEOS in the service; the Flink and Kafka Streams engines
+Aggregations run on MEOS in the service; the Flink, Kafka Streams and Nebula engines
 serve no windowed aggregation.
 
 An extension changes no answer a declared class defines.
