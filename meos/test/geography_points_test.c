@@ -37,7 +37,8 @@
  * answers NULL. The positions at a fraction of the length of a geography line,
  * the part between two fractions, the fraction of a position and the
  * time-weighed centroid are those on the sphere, not those in the plane of the
- * degrees.
+ * degrees. The positions along a geometry line of length zero are all its end,
+ * and an empty line of a multiline has no part.
  *
  * The program can be build as follows
  * @code
@@ -146,6 +147,32 @@ positions(void)
   return;
 }
 
+/* Positions along a line of the plane */
+static void
+planar_positions(void)
+{
+  /* Every point of a line of length zero is its end */
+  GSERIALIZED *line = geom_in("Linestring(1 1,1 1)", -1);
+  check(line_interpolate_point(line, 0.25, true, true),
+    "MultiPoint(1 1,1 1,1 1,1 1)", false);
+  check(line_interpolate_point(line, 0.25, false, true), "Point(1 1)", false);
+  meos_free(line);
+  line = geom_in("Linestring Z(1 1 2,1 1 5)", -1);
+  check(line_interpolate_point(line, 0.5, true, true),
+    "MultiPoint Z(1 1 5,1 1 5)", false);
+  meos_free(line);
+  line = geom_in("Linestring(0 0,10 0)", -1);
+  check(line_interpolate_point(line, 0.25, true, true),
+    "MultiPoint(2.5 0,5 0,7.5 0,10 0)", false);
+  meos_free(line);
+  /* An empty line of a multiline has no part */
+  line = geom_in("MultiLinestring((0 0,2 0),empty,(5 0,7 0))", -1);
+  check(line_substring(line, 0.25, 0.75, true),
+    "MultiLinestring((1 0,2 0),(5 0,6 0))", false);
+  meos_free(line);
+  return;
+}
+
 /* Main program */
 int main(void)
 {
@@ -165,6 +192,7 @@ int main(void)
     "Point Z(0 60 1)", "Point Z(90 60 2)", false);
 
   positions();
+  planar_positions();
 
   meos_finalize();
   printf("geography_points_test: OK\n");

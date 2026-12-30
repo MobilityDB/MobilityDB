@@ -2468,6 +2468,19 @@ SELECT ST_AsText(lineSubstring(geometry 'Linestring(0 0,4 0,4 3)', 0.25, 0.8));
  LINESTRING(1.75 0,4 0,4 1.6)
 (1 row)
 
+-- An empty line of a multiline has no part
+SELECT ST_AsText(lineSubstring(geometry 'MultiLinestring((0 0,2 0),empty,(5 0,7 0))', 0.25, 0.75));
+              st_astext               
+--------------------------------------
+ MULTILINESTRING((1 0,2 0),(5 0,6 0))
+(1 row)
+
+SELECT ST_AsText(lineSubstring(geography 'MultiLinestring((0 0,1 0),empty,(2 0,3 0))', 0.25, 0.75), 6);
+                st_astext                 
+------------------------------------------
+ MULTILINESTRING((0.5 0,1 0),(2 0,2.5 0))
+(1 row)
+
 SELECT lineLocatePoint(geometry 'Linestring(0 0,4 0,4 3)', geometry 'Point(4 4)');
  linelocatepoint 
 -----------------
