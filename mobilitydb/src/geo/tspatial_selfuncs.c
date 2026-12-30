@@ -214,8 +214,8 @@ nd_box_ratio_overleft(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overleft(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the right of b1 */
-  delta = b2->max[X_DIM] - b1->max[X_DIM];
+  /* b2 is partially to the right of b1, the rest satisfies the operator */
+  delta = b1->max[X_DIM] - b2->min[X_DIM];
   width = b2->max[X_DIM] - b2->min[X_DIM];
   return delta / width;
 }
@@ -252,8 +252,8 @@ nd_box_ratio_overright(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overright(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the left of b1 */
-  delta = b1->min[X_DIM] - b2->min[X_DIM];
+  /* b2 is partially to the left of b1, the rest satisfies the operator */
+  delta = b2->max[X_DIM] - b1->min[X_DIM];
   width = b2->max[X_DIM] - b2->min[X_DIM];
   return delta / width;
 }
@@ -290,8 +290,8 @@ nd_box_ratio_overbelow(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overbelow(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the above of b1 */
-  delta = b2->max[Y_DIM] - b1->max[Y_DIM];
+  /* b2 is partially to the above of b1, the rest satisfies the operator */
+  delta = b1->max[Y_DIM] - b2->min[Y_DIM];
   width = b2->max[Y_DIM] - b2->min[Y_DIM];
   return delta / width;
 }
@@ -328,8 +328,8 @@ nd_box_ratio_overabove(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overabove(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the below of b1 */
-  delta = b1->min[Y_DIM] - b2->min[Y_DIM];
+  /* b2 is partially to the below of b1, the rest satisfies the operator */
+  delta = b2->max[Y_DIM] - b1->min[Y_DIM];
   width = b2->max[Y_DIM] - b2->min[Y_DIM];
   return delta / width;
 }
@@ -366,8 +366,8 @@ nd_box_ratio_overfront(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overfront(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the back of b1 */
-  delta = b2->max[Z_DIM] - b1->max[Z_DIM];
+  /* b2 is partially to the back of b1, the rest satisfies the operator */
+  delta = b1->max[Z_DIM] - b2->min[Z_DIM];
   width = b2->max[Z_DIM] - b2->min[Z_DIM];
   return delta / width;
 }
@@ -404,8 +404,8 @@ nd_box_ratio_overback(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overback(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the front of b1 */
-  delta = b1->min[Z_DIM] - b2->min[Z_DIM];
+  /* b2 is partially to the front of b1, the rest satisfies the operator */
+  delta = b2->max[Z_DIM] - b1->min[Z_DIM];
   width = b2->max[Z_DIM] - b2->min[Z_DIM];
   return delta / width;
 }
