@@ -4263,11 +4263,7 @@ nai_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
   const DistEarth *sp = NULL;
   if (MEOS_FLAGS_GET_GEODETIC(temp->flags))
   {
-    spheroid_init_from_srid(gserialized_get_srid(gs), &earth.s);
-    if (! spheroid)
-      earth.s.a = earth.s.b = earth.s.radius;
-    if (earth.s.a == earth.s.b)
-      earth.s.f = earth.s.e_sq = 0.0;
+    geog_measure_spheroid(gserialized_get_srid(gs), spheroid, &earth.s);
     earth.tree = lwgeom_calculate_circ_tree(geo);
     sp = &earth;
   }
@@ -5045,13 +5041,7 @@ geography_shortestline_internal(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 
   /* Initialize spheroid */
   SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs1), &s);
-  
-  /* Set to sphere if requested */
-  if ( ! use_spheroid )
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(gserialized_get_srid(gs1), use_spheroid, &s);
 
   LWGEOM *geo1 = lwgeom_from_gserialized(gs1);
   if (! geo1)

@@ -2432,11 +2432,7 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
   TDwithinGeogPoints gp;
   memset(&gp, 0, sizeof(TDwithinGeogPoints));
   gp.dist = dist;
-  spheroid_init_from_srid(tspatial_srid(temp1), &gp.sp.s);
-  if (! spheroid)
-    gp.sp.s.a = gp.sp.s.b = gp.sp.s.radius;
-  if (gp.sp.s.a == gp.sp.s.b)
-    gp.sp.s.f = gp.sp.s.e_sq = 0.0;
+  geog_measure_spheroid(tspatial_srid(temp1), spheroid, &gp.sp.s);
   /* A segment adds two sequences per crossing at most, and its bounds */
   return tdwithin_loop(&tdwithin_geogpoints_inst, &tdwithin_geogpoints_segm,
     2 * GEOG_DWITHIN_MAXCROSS + 4, 2, &gp, temp1, temp2,
@@ -3482,11 +3478,7 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
   memset(&gg, 0, sizeof(TDwithinGeogGeog));
   gg.dist = dist;
   GeogSegmGeog *sg = &gg.sg;
-  spheroid_init_from_srid(tspatial_srid(temp), &sg->sph);
-  if (! spheroid)
-    sg->sph.a = sg->sph.b = sg->sph.radius;
-  if (sg->sph.a == sg->sph.b)
-    sg->sph.f = sg->sph.e_sq = 0.0;
+  geog_measure_spheroid(tspatial_srid(temp), spheroid, &sg->sph);
   sg->geom = lwgeom_from_gserialized(gs);
   if (! sg->geom)
     return NULL;

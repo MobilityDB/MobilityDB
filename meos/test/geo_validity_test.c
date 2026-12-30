@@ -382,15 +382,15 @@ int main(void)
   GSERIALIZED *lpoint = geom_in("Point(4 4)", -1);
   GSERIALIZED *eline = geom_in("Linestring empty", -1);
   GSERIALIZED *epoint = geom_in("Point empty", -1);
-  double frac = line_locate_point(eline, lpoint);
+  double frac = line_locate_point(eline, lpoint, true);
   printf("line_locate_point(Linestring empty, Point(4 4)): %g, errno %d\n",
     frac, meos_errno());
   assert(frac == -1.0 && meos_errno() == 0);
-  frac = line_locate_point(lline, epoint);
+  frac = line_locate_point(lline, epoint, true);
   printf("line_locate_point(line, Point empty): %g, errno %d\n", frac,
     meos_errno());
   assert(frac == -1.0 && meos_errno() == 0);
-  frac = line_locate_point(lline, lpoint);
+  frac = line_locate_point(lline, lpoint, true);
   printf("line_locate_point(line, Point(4 4)): %g, errno %d\n", frac,
     meos_errno());
   assert(frac == 1.0 && meos_errno() == 0);
