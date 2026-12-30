@@ -2316,6 +2316,13 @@ geo_from_wkb_state(meos_wkb_parse_state *s)
   GSERIALIZED *result = s->geodetic ?
     geog_serialize(geo) : geom_serialize(geo);
   lwgeom_free(geo);
+  /* A geometry whose members have other dimensions than its own has no
+   * serialized form, which liblwgeom reports */
+  if (! result)
+  {
+    s->error = true;
+    return NULL;
+  }
   /* A coordinate that is not finite is refused, as #geo_from_ewkb refuses
    * it, so that the reference geometry of a temporal rigid geometry holds
    * none */
