@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: line_interpolate_point</title>
+<title>MobilityDB: line_locate_point</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -103,36 +103,36 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__spatial_gad120a185ea580937eaf6af8f1cac3f9b.html#gad120a185ea580937eaf6af8f1cac3f9b">geom_symdifference2d</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__spatial_ga329fd600ff3ca48ce8f147a0388a20cb.html#ga329fd600ff3ca48ce8f147a0388a20cb">geom_unary_union</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__spatial_ga21dfe410ec990647f4deb880f2d46eb0.html#ga21dfe410ec990647f4deb880f2d46eb0">geom_union2d</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="group__meos__geo__base__spatial_ga5a85427fdf2021b563f66e972704f7ad.html#ga5a85427fdf2021b563f66e972704f7ad">line_interpolate_point</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__spatial_gaee7f2a7a0216b5f05d61e65f48d9695e.html#gaee7f2a7a0216b5f05d61e65f48d9695e">line_locate_point</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__spatial_gabe7d54f4147a85f9e6a91ea42a2855a3.html#gabe7d54f4147a85f9e6a91ea42a2855a3">line_substring</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__spatial_ga5eef65c4c5cbdb2a3ff9eff056c04683.html#ga5eef65c4c5cbdb2a3ff9eff056c04683">line_interpolate_point</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__geo__base__spatial_gaf3171c6e1e150fd127bab8d082f12a3c.html#gaf3171c6e1e150fd127bab8d082f12a3c">line_locate_point</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__spatial_ga7ee504878ee83ba7d35126130c8858de.html#ga7ee504878ee83ba7d35126130c8858de">line_substring</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="ga5a85427fdf2021b563f66e972704f7ad" name="ga5a85427fdf2021b563f66e972704f7ad"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga5a85427fdf2021b563f66e972704f7ad">&#9670;&#160;</a></span>line_interpolate_point()</h2>
+<a id="gaf3171c6e1e150fd127bab8d082f12a3c" name="gaf3171c6e1e150fd127bab8d082f12a3c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gaf3171c6e1e150fd127bab8d082f12a3c">&#9670;&#160;</a></span>line_locate_point()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> * line_interpolate_point </td>
+          <td class="memname">double line_locate_point </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> *&#160;</td>
-          <td class="paramname"><em>gs</em>, </td>
+          <td class="paramname"><em>gs1</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>fraction</em>, </td>
+          <td class="paramtype">const <a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> *&#160;</td>
+          <td class="paramname"><em>gs2</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>repeat</em>&#160;</td>
+          <td class="paramname"><em>spheroid</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -142,17 +142,19 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Interpolate one or several points from a line. </p>
+<p>Locate a point into a line. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geometry </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">fraction</td><td>Value in [0,1] representing the distance where the point is located </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">repeat</td><td>True when obtaining several points </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">gs1</td><td>Line </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">gs2</td><td>Point </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">spheroid</td><td>True to measure a geography on the spheroid, false on the sphere </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>PostGIS function: <code>LWGEOM_line_interpolate_point(PG_FUNCTION_ARGS)</code> </dd></dl>
-<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__geo__base__accessor_gae473b3005397b59050cce2b383f48ed1.html#gae473b3005397b59050cce2b383f48ed1" title="Return the point of a line at a fraction of its length.">Line_interpolate_point()</a> </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>The fraction of the length of the line at which it comes closest to the point, or -1.0 with no error for an empty line or point, which have no position to locate </dd>
+<dd>
+On error return -1.0 </dd></dl>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__geo__base__accessor_ga4f1895cbd6fae9e3ecc978400ff5a09d.html#ga4f1895cbd6fae9e3ecc978400ff5a09d" title="Return the fraction of the length of a line at which it comes closest to a point.">Line_locate_point()</a> </dd></dl>
 
 </div>
 </div>
