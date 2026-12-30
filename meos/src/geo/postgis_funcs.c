@@ -9969,6 +9969,9 @@ geom_serialize(LWGEOM *lwgeom)
 {
   size_t ret_size;
   GSERIALIZED *result = gserialized_from_lwgeom(lwgeom, &ret_size);
+  /* The error of a geometry that has no serialized form is already raised */
+  if (! result)
+    return NULL;
   SET_VARSIZE(result, ret_size);
   return result;
 }
@@ -9984,6 +9987,9 @@ geog_serialize(LWGEOM *lwgeom)
   lwgeom_set_geodetic(lwgeom, true);
   size_t ret_size;
   GSERIALIZED *result = gserialized_from_lwgeom(lwgeom, &ret_size);
+  /* The error of a geometry that has no serialized form is already raised */
+  if (! result)
+    return NULL;
   /** Set geodetic **/
   FLAGS_SET_GEODETIC(result->gflags, 1);
   SET_VARSIZE(result, ret_size);
@@ -13200,7 +13206,7 @@ geom_in(const char *str, int32 typmod)
     lwgeom_free(lwgeom);
   }
 
-  if (typmod >= 0)
+  if (result && typmod >= 0)
     result = postgis_valid_typmod(result, typmod);
 
   /* Don't free the parser result (and hence lwgeom) until we have done */
@@ -14029,7 +14035,7 @@ geog_from_lwgeom(LWGEOM *lwgeom, int32 typmod)
   result = geog_serialize(lwgeom);
 
   /* Check for typmod agreement */
-  if (typmod >= 0)
+  if (result && typmod >= 0)
     result = postgis_valid_typmod(result, typmod);
 
   return result;
