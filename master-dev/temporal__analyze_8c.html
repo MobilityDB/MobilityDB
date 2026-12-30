@@ -91,6 +91,7 @@ $(function() {
 <code>#include &lt;utils/typcache.h&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos_8h_source.html">meos.h</a>&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos__internal_8h_source.html">meos_internal.h</a>&gt;</code><br />
+<code>#include &quot;<a class="el" href="tbox_8h_source.html">temporal/tbox.h</a>&quot;</code><br />
 <code>#include &quot;temporal/temporal.h&quot;</code><br />
 <code>#include &quot;<a class="el" href="mobilitydb_2pg__include_2pg__temporal_2meos__catalog_8h_source.html">pg_temporal/meos_catalog.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="span__analyze_8h_source.html">pg_temporal/span_analyze.h</a>&quot;</code><br />
@@ -103,6 +104,18 @@ Macros</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:a50626ddb95fe8765da7959e3fd948e02"><td class="memItemLeft" align="right" valign="top">Datum&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__analyze_8c_a50626ddb95fe8765da7959e3fd948e02.html#a50626ddb95fe8765da7959e3fd948e02">box_analyze</a> (FunctionCallInfo fcinfo, void(*func)(VacAttrStats *, AnalyzeAttrFetchFunc, int, double))</td></tr>
+<tr class="memdesc:a50626ddb95fe8765da7959e3fd948e02"><td class="mdescLeft">&#160;</td><td class="mdescRight">Generic analyze function for columns of boxes, as <a class="el" href="temporal__analyze_8c_a84182d7fbfe014532e43c6f896138c23.html#a84182d7fbfe014532e43c6f896138c23" title="Generic analyze function for temporal columns.">temporal_analyze</a> is for temporal columns.  <a href="temporal__analyze_8c_a50626ddb95fe8765da7959e3fd948e02.html#a50626ddb95fe8765da7959e3fd948e02">More...</a><br /></td></tr>
+<tr class="separator:a50626ddb95fe8765da7959e3fd948e02"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a668e6216244ef649f339c7e0c4eab82c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__analyze_8c_a668e6216244ef649f339c7e0c4eab82c.html#a668e6216244ef649f339c7e0c4eab82c">box_compute_stats_std</a> (VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc, int samplerows, double totalrows)</td></tr>
+<tr class="memdesc:a668e6216244ef649f339c7e0c4eab82c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the statistics that PostgreSQL keeps for a column of boxes and leave the slots before the last one to those of the dimensions.  <a href="temporal__analyze_8c_a668e6216244ef649f339c7e0c4eab82c.html#a668e6216244ef649f339c7e0c4eab82c">More...</a><br /></td></tr>
+<tr class="separator:a668e6216244ef649f339c7e0c4eab82c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3f552504a62e9cfff6a2890efb5f944c"><td class="memItemLeft" align="right" valign="top">Datum&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__analyze_8c_a3f552504a62e9cfff6a2890efb5f944c.html#a3f552504a62e9cfff6a2890efb5f944c">Tbox_analyze</a> (PG_FUNCTION_ARGS)</td></tr>
+<tr class="memdesc:a3f552504a62e9cfff6a2890efb5f944c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the statistics for temporal box columns.  <a href="temporal__analyze_8c_a3f552504a62e9cfff6a2890efb5f944c.html#a3f552504a62e9cfff6a2890efb5f944c">More...</a><br /></td></tr>
+<tr class="separator:a3f552504a62e9cfff6a2890efb5f944c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aaca016219882f624fcf4c364d7c2baab"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__analyze_8c_aaca016219882f624fcf4c364d7c2baab.html#aaca016219882f624fcf4c364d7c2baab">tbox_compute_stats</a> (VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc, int samplerows, double totalrows)</td></tr>
+<tr class="memdesc:aaca016219882f624fcf4c364d7c2baab"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the statistics for temporal box columns (callback function)  <a href="temporal__analyze_8c_aaca016219882f624fcf4c364d7c2baab.html#aaca016219882f624fcf4c364d7c2baab">More...</a><br /></td></tr>
+<tr class="separator:aaca016219882f624fcf4c364d7c2baab"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a84182d7fbfe014532e43c6f896138c23"><td class="memItemLeft" align="right" valign="top">Datum&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__analyze_8c_a84182d7fbfe014532e43c6f896138c23.html#a84182d7fbfe014532e43c6f896138c23">temporal_analyze</a> (FunctionCallInfo fcinfo, void(*func)(VacAttrStats *, AnalyzeAttrFetchFunc, int, double))</td></tr>
 <tr class="memdesc:a84182d7fbfe014532e43c6f896138c23"><td class="mdescLeft">&#160;</td><td class="mdescRight">Generic analyze function for temporal columns.  <a href="temporal__analyze_8c_a84182d7fbfe014532e43c6f896138c23.html#a84182d7fbfe014532e43c6f896138c23">More...</a><br /></td></tr>
 <tr class="separator:a84182d7fbfe014532e43c6f896138c23"><td class="memSeparator" colspan="2">&#160;</td></tr>

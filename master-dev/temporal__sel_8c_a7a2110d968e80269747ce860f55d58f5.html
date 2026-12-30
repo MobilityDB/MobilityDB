@@ -133,11 +133,11 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Determine whether the value, the time, or both dimensions are taken into account for estimating the join selectivity of an operator on temporal numbers. </p>
+<p>Determine whether the value, the time, or both dimensions are taken into account for estimating the join selectivity of an operator on temporal numbers and their boxes. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">oper</td><td>Operator </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">type1,type2</td><td>Types of the operands, one of them a temporal number </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">type1,type2</td><td>Types of the operands, one of them a temporal number or a box </td></tr>
     <tr><td class="paramdir">[out]</td><td class="paramname">value,time</td><td>Dimensions of the operator </td></tr>
   </table>
   </dd>

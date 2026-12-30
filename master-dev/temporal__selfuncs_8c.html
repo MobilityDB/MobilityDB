@@ -95,11 +95,15 @@ $(function() {
 <code>#include &quot;<a class="el" href="stbox_8h_source.html">geo/stbox.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="tspatial__stats_8h_source.html">geo/tspatial_stats.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="mobilitydb_2pg__include_2pg__temporal_2meos__catalog_8h_source.html">pg_temporal/meos_catalog.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="span__analyze_8h_source.html">pg_temporal/span_analyze.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="span__selfuncs_8h_source.html">pg_temporal/span_selfuncs.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="tspatial__selfuncs_8h_source.html">pg_geo/tspatial_selfuncs.h</a>&quot;</code><br />
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:a39d16dad575f206d25b8211e1586240a"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__selfuncs_8c_a39d16dad575f206d25b8211e1586240a.html#a39d16dad575f206d25b8211e1586240a">joinsel_have_hist</a> (PlannerInfo *<a class="el" href="trgeo__distance_8txt_a9a0fa80bfa49c0fc0c5a754a79d0d5a7.html#a9a0fa80bfa49c0fc0c5a754a79d0d5a7">root</a>, List *args, SpecialJoinInfo *sjinfo, int kind)</td></tr>
+<tr class="memdesc:a39d16dad575f206d25b8211e1586240a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return true if the two columns of a join have a histogram of a kind.  <a href="temporal__selfuncs_8c_a39d16dad575f206d25b8211e1586240a.html#a39d16dad575f206d25b8211e1586240a">More...</a><br /></td></tr>
+<tr class="separator:a39d16dad575f206d25b8211e1586240a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a79f98f2c79b226e17eec345ba32082bf"><td class="memItemLeft" align="right" valign="top">static Selectivity&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="temporal__selfuncs_8c_a79f98f2c79b226e17eec345ba32082bf.html#a79f98f2c79b226e17eec345ba32082bf">sel_dim_product</a> (Selectivity selec, Selectivity dimselec)</td></tr>
 <tr class="memdesc:a79f98f2c79b226e17eec345ba32082bf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the product of the selectivity estimated so far and that of one more dimension, negative when either is negative, that is, when the column has no statistics for a dimension.  <a href="temporal__selfuncs_8c_a79f98f2c79b226e17eec345ba32082bf.html#a79f98f2c79b226e17eec345ba32082bf">More...</a><br /></td></tr>
 <tr class="separator:a79f98f2c79b226e17eec345ba32082bf"><td class="memSeparator" colspan="2">&#160;</td></tr>
