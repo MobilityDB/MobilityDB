@@ -128,13 +128,15 @@ $(function() {
 <p>Append a sequence to a temporal value. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in,out]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> value </td></tr>
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> value (freed by the call when <code>expand</code> is true) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">seq</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> sequence </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">expand</td><td>True when reserving space for additional sequences </td></tr>
   </table>
   </dd>
 </dl>
 <dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__temporal__modif_ga6e217d6d6cab84efdf0ba957e2ea1658.html#ga6e217d6d6cab84efdf0ba957e2ea1658" title="Append a sequence to a temporal value.">Temporal_append_tsequence()</a> </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>When the temporal value passed as first argument has space for adding the sequence, the function returns the temporal value. Otherwise, a NEW temporal value is returned and the input value is freed. </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>The input value is consumed exactly when expandable mode is requested, so that the calling function must never free it in that mode. When an error occurs the input value is not consumed. In the PostgreSQL build the input value is freed by the calling context instead </dd></dl>
 
 </div>
 </div>

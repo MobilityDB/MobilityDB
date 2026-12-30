@@ -153,7 +153,7 @@ $(function() {
 <p>Append an instant to a temporal sequence set. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in,out]</td><td class="paramname">ss</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> sequence set </td></tr>
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">ss</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> sequence set (freed by the call when <code>expand</code> is true) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">inst</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> instant </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">maxdist</td><td>Maximum distance for defining a gap </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">maxt</td><td>Maximum time interval for defining a gap (accepts <code>NULL</code>) </td></tr>
@@ -166,7 +166,7 @@ $(function() {
 <dl class="section note"><dt>Note</dt><dd>The input sequence set is consumed exactly when expandable mode is requested, so that the calling function must never free it in that mode. In the PostgreSQL build the input sequence set is freed by the calling context instead </dd>
 <dd>
 Always use the function to overwrite the existing sequence set as in: <div class="fragment"><div class="line">ss = <a class="code hl_function" href="group__meos__internal__temporal__modif_gad31c8d508977fac3dc05995b286ef8b5.html#gad31c8d508977fac3dc05995b286ef8b5">tsequenceset_append_tinstant</a>(ss, inst, ...);</div>
-<div class="ttc" id="agroup__meos__internal__temporal__modif_gad31c8d508977fac3dc05995b286ef8b5_html_gad31c8d508977fac3dc05995b286ef8b5"><div class="ttname"><a href="group__meos__internal__temporal__modif_gad31c8d508977fac3dc05995b286ef8b5.html#gad31c8d508977fac3dc05995b286ef8b5">tsequenceset_append_tinstant</a></div><div class="ttdeci">TSequenceSet * tsequenceset_append_tinstant(TSequenceSet *ss, const TInstant *inst, double maxdist, const Interval *maxt, bool expand)</div><div class="ttdoc">Append an instant to a temporal sequence set.</div><div class="ttdef"><b>Definition:</b> temporal_modif.c:2007</div></div>
+<div class="ttc" id="agroup__meos__internal__temporal__modif_gad31c8d508977fac3dc05995b286ef8b5_html_gad31c8d508977fac3dc05995b286ef8b5"><div class="ttname"><a href="group__meos__internal__temporal__modif_gad31c8d508977fac3dc05995b286ef8b5.html#gad31c8d508977fac3dc05995b286ef8b5">tsequenceset_append_tinstant</a></div><div class="ttdeci">TSequenceSet * tsequenceset_append_tinstant(TSequenceSet *ss, const TInstant *inst, double maxdist, const Interval *maxt, bool expand)</div><div class="ttdoc">Append an instant to a temporal sequence set.</div><div class="ttdef"><b>Definition:</b> temporal_modif.c:2009</div></div>
 </div><!-- fragment --> </dd></dl>
 
 </div>

@@ -9,11 +9,12 @@ var searchData=
   ['ais_5ftransform_2ec_6',['ais_transform.c',['../ais__transform_8c.html',1,'']]],
   ['ais_5ftransform_5ffull_2ec_7',['ais_transform_full.c',['../ais__transform__full_8c.html',1,'']]],
   ['allocator_5ftest_2ec_8',['allocator_test.c',['../allocator__test_8c.html',1,'']]],
-  ['append_5finstant_5ferror_5ftest_2ec_9',['append_instant_error_test.c',['../append__instant__error__test_8c.html',1,'']]],
-  ['append_5finstant_5fgap_5ftest_2ec_10',['append_instant_gap_test.c',['../append__instant__gap__test_8c.html',1,'']]],
-  ['arc_5fcross_5funit_2ec_11',['arc_cross_unit.c',['../arc__cross__unit_8c.html',1,'']]],
-  ['arc_5fdistance_5ftest_2ec_12',['arc_distance_test.c',['../arc__distance__test_8c.html',1,'']]],
-  ['arithmetic_5foverflow_5ftest_2ec_13',['arithmetic_overflow_test.c',['../arithmetic__overflow__test_8c.html',1,'']]],
-  ['array_5fvalidity_5ftest_2ec_14',['array_validity_test.c',['../array__validity__test_8c.html',1,'']]],
-  ['avg_5fvalue_5ftest_2ec_15',['avg_value_test.c',['../avg__value__test_8c.html',1,'']]]
+  ['append_5fconsumed_5ftest_2ec_9',['append_consumed_test.c',['../append__consumed__test_8c.html',1,'']]],
+  ['append_5finstant_5ferror_5ftest_2ec_10',['append_instant_error_test.c',['../append__instant__error__test_8c.html',1,'']]],
+  ['append_5finstant_5fgap_5ftest_2ec_11',['append_instant_gap_test.c',['../append__instant__gap__test_8c.html',1,'']]],
+  ['arc_5fcross_5funit_2ec_12',['arc_cross_unit.c',['../arc__cross__unit_8c.html',1,'']]],
+  ['arc_5fdistance_5ftest_2ec_13',['arc_distance_test.c',['../arc__distance__test_8c.html',1,'']]],
+  ['arithmetic_5foverflow_5ftest_2ec_14',['arithmetic_overflow_test.c',['../arithmetic__overflow__test_8c.html',1,'']]],
+  ['array_5fvalidity_5ftest_2ec_15',['array_validity_test.c',['../array__validity__test_8c.html',1,'']]],
+  ['avg_5fvalue_5ftest_2ec_16',['avg_value_test.c',['../avg__value__test_8c.html',1,'']]]
 ];
