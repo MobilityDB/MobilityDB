@@ -379,3 +379,13 @@ SELECT b, asText(th3index(trip, 10, b)),
 FROM t, (VALUES (true), (false)) bb(b);
 
 -------------------------------------------------------------------------------
+-- Conversion of a temporal cell into the temporal geometry and geography of its polygon
+-------------------------------------------------------------------------------
+
+SELECT asEWKT(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]'::tgeometry, 6);
+SELECT asEWKT(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]'::tgeography, 6);
+SELECT interp(tgeometry(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]'));
+SELECT th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]'::tgeography = cellToBoundary(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]');
+SELECT tgeometry(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]') = cellToBoundary(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]')::tgeometry;
+
+-------------------------------------------------------------------------------

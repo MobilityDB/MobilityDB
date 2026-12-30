@@ -76,6 +76,19 @@ FROM (SELECT transform(tpcbox(pcpoint(101, 4.35, 50.85, 10)), 102) AS b) t;
 SELECT transform(tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 101), 102);
 
 -------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+
+-- The geometry takes the SRID the schema of the pcid states
+SELECT ST_AsEWKT(set(ARRAY[pcpoint(101, 4.35, 50.85, 10), pcpoint(101, 3.72, 51.05, 5)])::geometry);
+SELECT ST_AsEWKT(set(ARRAY[pcpoint(101, 4.35, 50.85, 10), pcpoint(101, 3.72, 51.05, 5)])::geography);
+SELECT ST_AsEWKT(ST_ReducePrecision(set(ARRAY[transform(pcpoint(101, 4.35, 50.85, 10), 104)])::geometry, 0.0000001));
+SELECT ST_AsEWKT(set(ARRAY[pcpatch(pcpoint(101, 4.35, 50.85, 10), pcpoint(101, 3.72, 51.05, 5))])::geometry);
+SELECT ST_SRID(set(ARRAY[transform(pcpoint(101, 4.35, 50.85, 10), 102)])::geometry);
+/* Errors */
+SELECT set(ARRAY[transform(pcpoint(101, 4.35, 50.85, 10), 102)])::geography;
+
+-------------------------------------------------------------------------------
 
 DELETE FROM pointcloud_schemas WHERE pcid IN (101, 102, 103, 104);
 

@@ -274,6 +274,7 @@ extern Temporal **tgeompoint_h3index_split(const Temporal *temp,
   int32 resolution, bool border_inc, H3Index **cells, int *count);
 extern Temporal *th3index_to_tgeogpoint(const Temporal *temp);
 extern Temporal *th3index_to_tgeompoint(const Temporal *temp);
+extern Temporal *th3index_to_tgeometry(const Temporal *temp);
 
 extern Set    *h3index_to_set(H3Index cell);
 

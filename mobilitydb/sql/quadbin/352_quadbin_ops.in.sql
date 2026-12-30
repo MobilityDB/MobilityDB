@@ -154,6 +154,19 @@ CREATE FUNCTION cellToBoundary(quadbin)
   AS 'MODULE_PATHNAME', 'Quadbin_cell_to_boundary'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+-- The set of cells converts to the collection of their polygons
+CREATE FUNCTION geometry(quadbinset)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(quadbinset)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geog'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (quadbinset AS geometry) WITH FUNCTION geometry(quadbinset);
+CREATE CAST (quadbinset AS geography) WITH FUNCTION geography(quadbinset);
+
 /******************************************************************************
  * Area
  *

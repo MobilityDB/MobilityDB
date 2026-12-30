@@ -1365,6 +1365,70 @@ SELECT round(degrees(bearing(tgeompoint '[Point(2 1)@2001-01-01, Point(0 1)@2001
 		</itemizedlist>
 	</sect1>
 
+	<sect1 xml:id="tgeo_drawing">
+		<title>Dibujar valores</title>
+		<para>Un valor de un tipo espacial o espaciotemporal se dibuja, o se exporta a un formato, convirtiéndolo en una geometría y escribiendo la geometría. La conversión depende únicamente del tipo y el formato de la función que lo escribe, de modo que toda función de PostGIS que escribe una geometría se aplica a cada tipo. La <xref linkend="tgeo_drawing_table"/> da la conversión de cada tipo.</para>
+		<para>El nombre de la conversión indica si la geometría lleva el tiempo. La conversión con <varname>::</varname> de un punto temporal en una geometría o una geografía escribe el tiempo de cada instante en la coordenada M. Las funciones <varname>trajectory</varname> y <varname>traversedArea</varname> no lo escriben nunca. Un valor único, o un conjunto de valores, no tiene tiempo, y su conversión no calcula ninguna coordenada M.</para>
+		<table xml:id="tgeo_drawing_table" frame="all">
+			<title>Conversión de un valor en la geometría que lo dibuja</title>
+			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Valor</entry>
+						<entry>Geometría</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry>Un búfer circular, punto de red, segmento de red, pose, cadena de poses, parche o caja espaciotemporal</entry>
+						<entry><varname>valor::geometry</varname></entry>
+					</row>
+					<row>
+						<entry>Una celda</entry>
+						<entry><varname>cellToBoundary(valor)</varname></entry>
+					</row>
+					<row>
+						<entry>Un conjunto de valores espaciales</entry>
+						<entry><varname>valor::geometry</varname></entry>
+					</row>
+					<row>
+						<entry>Un punto temporal</entry>
+						<entry><varname>trajectory(valor)</varname>, o <varname>valor::geometry</varname> para conservar el tiempo en M</entry>
+					</row>
+					<row>
+						<entry>Un punto de red, una pose o una cadena de poses temporal, o un punto temporal de una nube de puntos</entry>
+						<entry><varname>trajectory(valor::tgeompoint)</varname>, las posiciones, que para una cadena de poses son las de su última pose</entry>
+					</row>
+					<row>
+						<entry>Una geometría temporal o un búfer circular temporal</entry>
+						<entry><varname>traversedArea(valor)</varname></entry>
+					</row>
+					<row>
+						<entry>Una geometría rígida temporal</entry>
+						<entry><varname>traversedArea(valor)</varname> para el cuerpo en cada instante, <varname>traversedArea(valor, true)</varname> para la región que cubre</entry>
+					</row>
+					<row>
+						<entry>Una celda temporal o un parche temporal</entry>
+						<entry><varname>traversedArea(valor::tgeometry)</varname>; para una celda, también <varname>trajectory(valor::tgeompoint)</varname>, los centros</entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</table>
+		<para>Las siguientes consultas escriben un dibujo en SVG con la función de PostGIS <varname>ST_AsSVG</varname>.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT ST_AsSVG(trajectory(tgeompoint '[Point(0 0)@2001-01-01, Point(4 1)@2001-01-02]'));
+-- M 0 0 L 4 -1
+SELECT ST_AsSVG(trajectory((tpose '[Pose(Point(0 0),0)@2001-01-01,
+  Pose(Point(4 1),1)@2001-01-02]')::tgeompoint));
+-- M 0 0 L 4 -1
+SELECT ST_AsSVG(traversedArea((tquadbin '[48a6227affffffff@2001-01-01,
+  48a6227bffffffff@2001-01-02]')::tgeometry), 0, 3);
+/* M 4.219 -50.736 L 4.57 -50.736 4.57 -50.958 4.219 -50.958 Z
+   M 4.57 -50.736 L 4.922 -50.736 4.922 -50.958 4.57 -50.958 Z */
+</programlisting>
+		<para>Una imagen en PNG se escribe a partir de las mismas geometrías con las funciones de PostGIS raster <varname>ST_AsRaster</varname> y <varname>ST_AsPNG</varname>, siempre que el parámetro <varname>postgis.gdal_enabled_drivers</varname> habilite el controlador <varname>PNG</varname>, y GeoJSON con <varname>ST_AsGeoJSON</varname>.</para>
+	</sect1>
+
 	<sect1 xml:id="tgeo_transformations">
 		<title>Transformaciones</title>
 		<itemizedlist>
