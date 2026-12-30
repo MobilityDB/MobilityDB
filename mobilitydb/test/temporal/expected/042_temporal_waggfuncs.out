@@ -436,6 +436,19 @@ SELECT wmax(temp, interval '1 day') FROM (VALUES (tfloat '[5@2001-01-01, 9@2001-
  {[5@Mon Jan 01 00:00:00 2001 PST, 9@Tue Jan 02 00:00:00 2001 PST, 9@Wed Jan 03 00:00:00 2001 PST, 1@Thu Jan 11 00:00:00 2001 PST]}
 (1 row)
 
+-- A month after the end of the segment comes before a month after its start
+SELECT wmin(temp, interval '1 month') FROM (VALUES (tfloat '[1@2001-01-30 23:00, 2@2001-01-31 01:00]')) t(temp);
+                                wmin                                
+--------------------------------------------------------------------
+ {[1@Tue Jan 30 23:00:00 2001 PST, 1@Wed Feb 28 23:00:00 2001 PST]}
+(1 row)
+
+SELECT wmax(temp, interval '1 month') FROM (VALUES (tfloat '[2@2001-01-30 23:00, 1@2001-01-31 01:00]')) t(temp);
+                                wmax                                
+--------------------------------------------------------------------
+ {[2@Tue Jan 30 23:00:00 2001 PST, 2@Wed Feb 28 23:00:00 2001 PST]}
+(1 row)
+
 -- A step sequence holds its values in runs, and a held last value that
 -- differs from the one before it is a run of its own, within the window of
 -- every instant up to a window after it

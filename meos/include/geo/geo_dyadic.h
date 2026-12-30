@@ -442,6 +442,40 @@ dyadic_wide_neg(DyadicWideArena *ar, const DyadicWide *a)
 }
 
 /**
+ * @brief Multiply a value by 2^e in place, exactly, by moving its exponent;
+ * a zero keeps the exponent 0 that #dyadic_wide_normalize gives it
+ */
+static inline void
+dyadic_wide_ldexp(DyadicWide *a, int e)
+{
+  if (a->sign != 0)
+    a->exp += e;
+  return;
+}
+
+/**
+ * @brief Return the middle (a + b) / 2 of two values, exactly
+ */
+static inline DyadicWide *
+dyadic_wide_mid(DyadicWideArena *ar, const DyadicWide *a, const DyadicWide *b)
+{
+  DyadicWide *m = dyadic_wide_add(ar, a, b);
+  dyadic_wide_ldexp(m, -1);
+  return m;
+}
+
+/**
+ * @brief Return a copy of a value times 2^e, exactly (#dyadic_wide_ldexp)
+ */
+static inline DyadicWide *
+dyadic_wide_scaled(DyadicWideArena *ar, const DyadicWide *a, int e)
+{
+  DyadicWide *r = dyadic_wide_signed(ar, a, 1);
+  dyadic_wide_ldexp(r, e);
+  return r;
+}
+
+/**
  * @brief Return the sign of a value, -1, 0 or 1
  */
 static inline int
@@ -1222,6 +1256,108 @@ two_sum(double a, double b, double *x, double *y)
   *y = (a - av) + (b - bv);
 }
 
+/** Relative slack of the bound of #sum_point_orient_filter, above the relative
+ * error of the few roundings that form it, about 2^-50 */
+#define SUM_FILTER_SLACK 0x1p-40
+/** Absolute margin of the bound of #sum_point_orient_filter, above the error a
+ * gradual underflow adds to it */
+#define SUM_FILTER_TINY 0x1p-1000
+
+/**
+ * @brief A point of the plane held by rounded coordinates and their errors:
+ * each coordinate is the exact sum of the two doubles (#two_sum), or lies no
+ * further than the error from the rounded one, as the middle of an interval
+ * holds it
+ */
+typedef struct
+{
+  double x, y;               /**< Rounded coordinates */
+  double ex, ey;             /**< Errors of the rounding */
+} SumPoint;
+
+/**
+ * @brief Return the sign of the cross product `(b - a) x (c - a)` where
+ * doubles tell it, 0 where they do not
+ * @details The cross product is read in doubles on the rounded coordinates
+ * and answered where its magnitude exceeds a bound on its error.
+ * With `u = 2^-53`, rounding to the nearest:
+ * - A difference `d` of two rounded coordinates is within `2u |d|` of their
+ *   exact difference, so within `e_d = 2u |d| + |e1| + |e2|` of the
+ *   difference of the exact coordinates, `e1` and `e2` their errors.
+ * - A product `d d'` is then within `|d| e_d' + |d'| e_d + e_d e_d'` of the
+ *   exact one, and its rounding within `2u` of its magnitude.
+ * - The difference of the two products rounds within `2u` of its magnitude.
+ * The bound, the sum of these, is widened by #SUM_FILTER_SLACK and
+ * #SUM_FILTER_TINY for the roundings that form it and for underflow. A
+ * coordinate or an error that is not finite, and a product that overflows,
+ * make the bound infinite or undefined, which tells nothing
+ */
+static inline int
+sum_point_orient_filter(const SumPoint *a, const SumPoint *b,
+  const SumPoint *c)
+{
+  const double u2 = 0x1p-52;
+  double ux = b->x - a->x, uy = b->y - a->y;
+  double vx = c->x - a->x, vy = c->y - a->y;
+  double eux = u2 * fabs(ux) + fabs(a->ex) + fabs(b->ex);
+  double euy = u2 * fabs(uy) + fabs(a->ey) + fabs(b->ey);
+  double evx = u2 * fabs(vx) + fabs(a->ex) + fabs(c->ex);
+  double evy = u2 * fabs(vy) + fabs(a->ey) + fabs(c->ey);
+  double l = ux * vy, r = uy * vx, o = l - r;
+  double bound = fabs(ux) * evy + fabs(vy) * eux + eux * evy +
+    fabs(uy) * evx + fabs(vx) * euy + euy * evx +
+    u2 * (fabs(l) + fabs(r) + fabs(o));
+  if (fabs(o) > bound * (1.0 + SUM_FILTER_SLACK) + SUM_FILTER_TINY)
+    return (o > 0.0) ? 1 : -1;
+  return 0;
+}
+
+/**
+ * @brief Return one bound on the error of the cross product
+ * #sum_point_orient_filter reads, for any three of the points given
+ * @details The bound of that filter for differences as large as the extent `w`
+ * of the points, which no rounded difference of two of them exceeds, rounding
+ * being monotone, and for errors as large as the greatest one: with
+ * `e = 2u w + 2 max |e_i|` it is `4 w e + 2 e^2 + 2u 4 w^2`, widened in the
+ * same way. A coordinate or an error that is not finite makes it infinite
+ * @param[in] p,n The points
+ */
+static inline double
+sum_points_orient_bound(const SumPoint *p, uint32_t n)
+{
+  const double u2 = 0x1p-52;
+  double xmin = INFINITY, xmax = -INFINITY, ymin = INFINITY, ymax = -INFINITY;
+  double err = 0.0, finite = 0.0;
+  for (uint32_t i = 0; i < n; i++)
+  {
+    double ei = Max(fabs(p[i].ex), fabs(p[i].ey));
+    xmin = Min(xmin, p[i].x); xmax = Max(xmax, p[i].x);
+    ymin = Min(ymin, p[i].y); ymax = Max(ymax, p[i].y);
+    err = Max(err, ei);
+    finite += 0.0 * (p[i].x + p[i].y + p[i].ex + p[i].ey);
+  }
+  if (n == 0 || isnan(finite))
+    return INFINITY;
+  double w = Max(xmax - xmin, ymax - ymin);
+  double e = u2 * w + 2.0 * err;
+  return (4.0 * w * e + 2.0 * e * e + u2 * (4.0 * w * w)) *
+    (1.0 + SUM_FILTER_SLACK) + SUM_FILTER_TINY;
+}
+
+/**
+ * @brief Return what #sum_point_orient_filter answers of three points, read
+ * first against the bound #sum_points_orient_bound gives for all of theirs
+ */
+static inline int
+sum_point_orient_bounded(const SumPoint *a, const SumPoint *b,
+  const SumPoint *c, double bound)
+{
+  double o = (b->x - a->x) * (c->y - a->y) - (b->y - a->y) * (c->x - a->x);
+  if (fabs(o) > bound)
+    return (o > 0.0) ? 1 : -1;
+  return sum_point_orient_filter(a, b, c);
+}
+
 /**
  * @brief Return the rounded sum of the squares of values each held as `d + e`,
  * its rounded value and the error of that rounding, and set the terms that
@@ -1305,6 +1441,94 @@ ddb_is_double(DDBound a)
 }
 
 /**
+ * @brief Return a double as a bounded value, held exactly
+ */
+static pg_attribute_always_inline DDBound
+ddb_of_double(double x)
+{
+  DDBound r = { x, 0.0, 0.0 };
+  return r;
+}
+
+/**
+ * @brief Return the opposite of a bounded value, exactly
+ */
+static pg_attribute_always_inline DDBound
+ddb_neg(DDBound a)
+{
+  DDBound r = { - a.hi, - a.lo, a.e };
+  return r;
+}
+
+/**
+ * @brief Return the magnitude of a bounded value, exactly
+ */
+static pg_attribute_always_inline DDBound
+ddb_abs(DDBound a)
+{
+  return (a.hi < 0.0) ? ddb_neg(a) : a;
+}
+
+/**
+ * @brief Return the value of a bounded value, its bound dropped: the exact
+ * pair of doubles at the middle of what it encloses
+ */
+static pg_attribute_always_inline DDBound
+ddb_mid(DDBound a)
+{
+  DDBound r = { a.hi, a.lo, 0.0 };
+  return r;
+}
+
+/**
+ * @brief Return pi as a bounded value (#DDB_PI_HI, #DDB_PI_LO, #DDB_PI_ERR)
+ */
+static pg_attribute_always_inline DDBound
+ddb_pi(void)
+{
+  DDBound r = { DDB_PI_HI, DDB_PI_LO, DDB_PI_ERR };
+  return r;
+}
+
+/**
+ * @brief Return 180 / pi as a bounded value (#DDB_DEG_HI, #DDB_DEG_LO,
+ * #DDB_DEG_ERR)
+ */
+static pg_attribute_always_inline DDBound
+ddb_deg(void)
+{
+  DDBound r = { DDB_DEG_HI, DDB_DEG_LO, DDB_DEG_ERR };
+  return r;
+}
+
+/**
+ * @brief Return the bounded value that bounds nothing, 0 within an infinite
+ * bound
+ */
+static pg_attribute_always_inline DDBound
+ddb_unbounded(void)
+{
+  DDBound r = { 0.0, 0.0, INFINITY };
+  return r;
+}
+
+/**
+ * @brief Return a bounded value times a power of two @p k, possibly
+ * negative, as #arcseg_f_scale scales a filtered value
+ * @details The product is exact while no part of it falls below the normal
+ * doubles. A power below one may round it below them, an absolute loss the
+ * bound carries as #ddb_mul carries its own, an exact zero excepted
+ */
+static pg_attribute_always_inline DDBound
+ddb_scale(DDBound a, double k)
+{
+  DDBound r = { a.hi * k, a.lo * k, a.e * fabs(k) };
+  if (fabs(k) < 1.0 && ! ddb_is_zero(a))
+    r.e += DDB_TINY;
+  return r;
+}
+
+/**
  * @brief Return the product of two pairs of doubles, the value of #ddb_mul
  * without its bound, which is left 0: the error is the caller's to state
  */
@@ -1344,9 +1568,7 @@ dd_add(DDBound a, DDBound b)
 static pg_attribute_always_inline DDBound
 dd_sub(DDBound a, DDBound b)
 {
-  b.hi = - b.hi;
-  b.lo = - b.lo;
-  return dd_add(a, b);
+  return dd_add(a, ddb_neg(b));
 }
 
 /**
@@ -1361,10 +1583,7 @@ ddb_mul(DDBound a, DDBound b)
 {
   DDBound r;
   if (ddb_is_zero(a) || ddb_is_zero(b))
-  {
-    r.hi = r.lo = r.e = 0.0;
-    return r;
-  }
+    return ddb_of_double(0.0);
   if (ddb_is_double(a) && ddb_is_double(b))
   {
     two_product(a.hi, b.hi, &r.hi, &r.lo);
@@ -1410,9 +1629,7 @@ ddb_add(DDBound a, DDBound b)
 static pg_attribute_always_inline DDBound
 ddb_sub(DDBound a, DDBound b)
 {
-  b.hi = - b.hi;
-  b.lo = - b.lo;
-  return ddb_add(a, b);
+  return ddb_add(a, ddb_neg(b));
 }
 
 /**
@@ -1457,11 +1674,13 @@ triple_product_filter(const double *u, const double *v, const double *w,
   return 0;
 }
 
-extern bool ddb_sqrt(DDBound a, DDBound *r);
 extern double ddb_mag_up(DDBound a);
 extern double ddb_low(DDBound a);
 extern bool ddb_div(DDBound a, DDBound b, DDBound *r);
+extern DDBound ddb_div_int(DDBound a, int k);
+extern bool ddb_sqrt(DDBound a, DDBound *r);
 extern bool ddb_nearest_double(DDBound a, double *result);
+extern bool ddb_sincos(DDBound x, DDBound *s, DDBound *c);
 extern bool ddb_sincos_degrees_fraction(DDBound deg, int num, int den,
   DDBound *s, DDBound *c);
 extern bool ddb_atan2_degrees_bound(DDBound Y, DDBound X, DDBound *deg);
@@ -2004,10 +2223,10 @@ point_segment_dd_dot(const double *p, const double *a, const double *b,
     {
       two_diff(b[k], a[k], &u[k].hi, &u[k].lo);
       two_diff(p[k], a[k], &w[k].hi, &w[k].lo);
+      u[k].e = w[k].e = 0.0;
     }
     else
-      u[k].hi = u[k].lo = w[k].hi = w[k].lo = 0.0;
-    u[k].e = w[k].e = 0.0;
+      u[k] = w[k] = ddb_of_double(0.0);
   }
   *N = ddb_dot3(w, u);
   *D = ddb_dot3(u, u);
@@ -2047,7 +2266,7 @@ ddb_cross3(const DDBound *a, const DDBound *b, DDBound *r)
         (p2 == 0.0 && a[j].hi != 0.0 && b[i].hi != 0.0);
       if (! under && isfinite(p1) && p1 == p2 && e1 == e2)
       {
-        r[c].hi = r[c].lo = r[c].e = 0.0;
+        r[c] = ddb_of_double(0.0);
         continue;
       }
       two_diff(p1, p2, &s, &se);
@@ -2122,6 +2341,24 @@ arcseg_f_scale(ArcsegFilter a, double k)
   if (fabs(k) < 1.0 && ! (a.v == 0.0 && a.e == 0.0))
     r.e += 4.0 * DBL_MIN;
   return r;
+}
+
+/* The cross product a x b of two filtered vectors, as #ival_cross reads two
+ * intervals */
+static inline ArcsegFilter
+arcseg_f_cross(ArcsegFilter ax, ArcsegFilter ay, ArcsegFilter bx,
+  ArcsegFilter by)
+{
+  return arcseg_f_sub(arcseg_f_mul(ax, by), arcseg_f_mul(ay, bx));
+}
+
+/* The dot product a . b of two filtered vectors, as #ival_dot reads two
+ * intervals */
+static inline ArcsegFilter
+arcseg_f_dot(ArcsegFilter ax, ArcsegFilter ay, ArcsegFilter bx,
+  ArcsegFilter by)
+{
+  return arcseg_f_add(arcseg_f_mul(ax, bx), arcseg_f_mul(ay, by));
 }
 
 /* The sign a filtered value carries, or 2 where its bound cannot tell. The
@@ -2236,14 +2473,7 @@ dx_scale(DyadicCtx *ctx, DyadicX a, double k)
   }
   if (ctx->dd)
   {
-    r.d.hi = a.d.hi * k;
-    r.d.lo = a.d.lo * k;
-    r.d.e = a.d.e * fabs(k);
-    /* A power below one may round below the range of normal doubles, an
-     * absolute loss the bound carries as #ddb_mul carries its own, an exact
-     * zero excepted */
-    if (fabs(k) < 1.0 && ! ddb_is_zero(a.d))
-      r.d.e += DDB_TINY;
+    r.d = ddb_scale(a.d, k);
     return r;
   }
   if (! ctx->wide)
@@ -2254,8 +2484,7 @@ dx_scale(DyadicCtx *ctx, DyadicX a, double k)
   int e;
   frexp(k, &e);
   r.w = dyadic_wide_signed(&ctx->warena, a.w, (k < 0.0) ? -1 : 1);
-  if (r.w->sign != 0)
-    r.w->exp += e - 1;
+  dyadic_wide_ldexp(r.w, e - 1);
   return r;
 }
 

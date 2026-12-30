@@ -195,6 +195,27 @@ tseqarr_normalize(TSequence **sequences, int count, int *newcount)
 }
 
 /**
+ * @brief Return true where two consecutive sequences of an array join
+ * (#tsequence_join_test), so that its normalization (#tseqarr_normalize)
+ * differs from the array itself
+ * @param[in] sequences Array of temporal sequences
+ * @param[in] count Number of elements in the input array
+ * @pre Each sequence in the input array is normalized
+ */
+bool
+tseqarr_join_any(TSequence **sequences, int count)
+{
+  for (int i = 1; i < count; i++)
+  {
+    bool removelast, removefirst;
+    if (tsequence_join_test(sequences[i - 1], sequences[i], &removelast,
+        &removefirst))
+      return true;
+  }
+  return false;
+}
+
+/**
  * @brief Return the distance between two datums
  * @param[in] value1,value2 Values
  * @param[in] type Type of the values
@@ -384,10 +405,12 @@ tsequenceset_make_exp(TSequence **sequences, int count, int maxcount,
   if (! ensure_valid_tseqarr(sequences, count))
     return NULL;
 
-  /* Normalize the array of sequences */
+  /* Normalize the array of sequences, which is itself where no two
+   * consecutive sequences join */
   TSequence **normseqs = (TSequence **) sequences;
   int newcount = count;
-  if (normalize && count > 1)
+  bool norm = normalize && count > 1 && tseqarr_join_any(sequences, count);
+  if (norm)
     normseqs = tseqarr_normalize(sequences, count, &newcount);
 
   /* Get the bounding box size */
@@ -461,7 +484,7 @@ tsequenceset_make_exp(TSequence **sequences, int count, int maxcount,
   /* The room reserved for the pieces an expandable value may add */
   if (memsize > pdata + pos)
     memset(((char *) result) + pdata + pos, 0, memsize - pdata - pos);
-  if (normalize && count > 1)
+  if (norm)
     pfree_array((void **) normseqs, newcount);
   return result;
 }
