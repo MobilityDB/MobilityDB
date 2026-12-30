@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: span_sel_contained</title>
+<title>MobilityDB: span_joinsel_scalar</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -84,58 +84,60 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="span__sel_8c_ac90c66beb83b2a9a5476c771860a51a0.html#ac90c66beb83b2a9a5476c771860a51a0">length_hist_bsearch</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="span__sel_8c_a95feeca2edbc22dee2273c5e2b601ade.html#a95feeca2edbc22dee2273c5e2b601ade">span_bound_bsearch</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="span__sel_8c_a6e2c705f7108e97cd322e40509f8940a.html#a6e2c705f7108e97cd322e40509f8940a">span_bound_distance</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__sel_8c_abfd6655eea6f5a3331ec5b6f587a6aca.html#abfd6655eea6f5a3331ec5b6f587a6aca">span_joinsel_default</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__sel_8c_a575c190287880f96a6ae47716a0c2c88.html#a575c190287880f96a6ae47716a0c2c88">span_joinsel_oper</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="span__sel_8c_a029d110cd556c56bc6ed038f24370be6.html#a029d110cd556c56bc6ed038f24370be6">span_joinsel_scalar</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="span__sel_8c_ae7eb3448088acc9a805ded120d5989c8.html#ae7eb3448088acc9a805ded120d5989c8">span_position</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="span__sel_8c_af899155dadc2517b05b86ed09a77046e.html#af899155dadc2517b05b86ed09a77046e">span_sel_contained</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="span__sel_8c_a8b354c22fac70b4ce0c58df300845aff.html#a8b354c22fac70b4ce0c58df300845aff">span_sel_contains</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__sel_8c_a1cd0cbdda81cf8c1a1934db00fba9ac0.html#a1cd0cbdda81cf8c1a1934db00fba9ac0">span_sel_contained</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__sel_8c_aba049db8947ba688ae973f4b7b264203.html#aba049db8947ba688ae973f4b7b264203">span_sel_contains</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="span__sel_8c_a521e3a991ff0486bb033b55bd7d86256.html#a521e3a991ff0486bb033b55bd7d86256">span_sel_default</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="span__sel_8c_a1cabf5e62c7cab2e92a869aca6ca6926.html#a1cabf5e62c7cab2e92a869aca6ca6926">span_sel_overlaps</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="span__sel_8c_aa1c06b2cd830dc84cf7a2ccfdab9cab6.html#aa1c06b2cd830dc84cf7a2ccfdab9cab6">span_sel_scalar</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__sel_8c_ac9c034bd0acbdc8e065cd477c226dfd0.html#ac9c034bd0acbdc8e065cd477c226dfd0">span_sel_scalar</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__sel_8c_a76a51ff9a7bd866b7a1e2dea5819086d.html#a76a51ff9a7bd866b7a1e2dea5819086d">span_stats_deserialize_bounds</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__setspan__stats_gac6e915ff314f4fc9b35041253dca7ab4.html#gac6e915ff314f4fc9b35041253dca7ab4">span_stats_joinsel</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__setspan__stats_ga55330a73f29fe36b092abff8d7eaef04.html#ga55330a73f29fe36b092abff8d7eaef04">span_stats_sel</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="af899155dadc2517b05b86ed09a77046e" name="af899155dadc2517b05b86ed09a77046e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af899155dadc2517b05b86ed09a77046e">&#9670;&#160;</a></span>span_sel_contained()</h2>
+<a id="a029d110cd556c56bc6ed038f24370be6" name="a029d110cd556c56bc6ed038f24370be6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a029d110cd556c56bc6ed038f24370be6">&#9670;&#160;</a></span>span_joinsel_scalar()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">double span_sel_contained </td>
+          <td class="memname">static double span_joinsel_scalar </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structSpanBound.html">SpanBound</a> *&#160;</td>
-          <td class="paramname"><em>const_lower</em>, </td>
+          <td class="paramname"><em>hist1</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="structSpanBound.html">SpanBound</a> *&#160;</td>
-          <td class="paramname"><em>const_upper</em>, </td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nhist1</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">const <a class="el" href="structSpanBound.html">SpanBound</a> *&#160;</td>
-          <td class="paramname"><em>hist_lower</em>, </td>
+          <td class="paramname"><em>hist2</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>hist_nvalues</em>, </td>
+          <td class="paramname"><em>nhist2</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const double *&#160;</td>
-          <td class="paramname"><em>hist_length</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>hist_length_nvalues</em>&#160;</td>
+          <td class="paramtype">bool equal&#160;</td>
+          <td class="paramname"><em>UNUSED</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -143,10 +145,24 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
 
-<p>Calculate selectivity of "var &lt;@ const" operator, i.e., estimate the fraction of spans that fall within the constant lower and upper bounds. </p>
-<p >This uses the histograms of span lower bounds and span lengths, on the assumption that the span lengths are independent of the lower bounds. </p>
+<p>Given two histograms of span bounds, estimate the fraction of values in the first histogram that are less than (or equal to, if <code>equal</code> argument is true) a value in the second histogram. </p>
+<p >This function is used for estimating the join selectivity for all span operators. This estimation is described in the following paper:</p>
+<p >Diogo Repas, Zhicheng Luo, Maxime Schoemans, and Mahmoud Sakr, 2022 Selectivity Estimation of Inequality Joins In Databases <a href="https://doi.org/10.48550/arXiv.2206.07396">https://doi.org/10.48550/arXiv.2206.07396</a></p>
+<p >The attributes being joined will be treated as random variables that follow a distribution modeled by a Probability Density Function (PDF). Let the two attributes be denoted X, Y. This function finds the probability <a class="el" href="index__structure__test_8c_afcb6af1fe1e462eee771edc1ada9a6bf.html#afcb6af1fe1e462eee771edc1ada9a6bf">P(X &lt; Y)</a>. Note that the PDFs of the two variables can easily be obtained from their bounds histogram, respectively <code>hist1</code> and <code>hist2</code>.</p>
+<p >Let the PDF of X, Y be denoted as f_X, f_Y. The probability <a class="el" href="index__structure__test_8c_afcb6af1fe1e462eee771edc1ada9a6bf.html#afcb6af1fe1e462eee771edc1ada9a6bf">P(X &lt; Y)</a> can be formalized as follows: <a class="el" href="index__structure__test_8c_afcb6af1fe1e462eee771edc1ada9a6bf.html#afcb6af1fe1e462eee771edc1ada9a6bf">P(X &lt; Y)</a>= integral_-inf^inf( integral_-inf^y ( f_X(x) * f_Y(y) dx dy ) ) = integral_-inf^inf( F_X(y) * f_Y(y) dy ) where F_X(y) denote the Cumulative Distribution Function of X at y. Note that F_X is the restriction (non-join) selectivity estimation, which is implemented using the function <code>span_sel_scalar</code>.</p>
+<p >Now given the histograms of the two attributes X, Y, we note the following:</p><ul>
+<li>The PDF of Y is a step (that is, constant piece-wise) function where each piece is defined in a bin of Y's histogram</li>
+<li>The CDF of X is linear piece-wise, where each piece is defined in a bin of X's histogram) This leads to the conclusion that their product (used to calculate the equation above) is also linear piece-wise. A new piece starts whenever either the bin of X or the bin of Y changes. By performing a parallel scan of the two span bound histograms of X and Y, we evaluate one piece of the result between every two consecutive span bounds in the union of the two histograms.</li>
+</ul>
+<p >Given that the product F_X * f_y is linear in the interval between every two consecutive span bounds, let them be denoted <code>prev</code>, <code>cur</code>, it can be shown that the above formula can be discretized into the following: <a class="el" href="index__structure__test_8c_afcb6af1fe1e462eee771edc1ada9a6bf.html#afcb6af1fe1e462eee771edc1ada9a6bf">P(X &lt; Y)</a> = 0.5 * sum_0^{n+m-1} ( ( F_X(prev) + F_X(cur) ) * ( F_Y(cur) - F_Y(prev) ) ) where n, m are the lengths of the two histograms.</p>
+<p >As such, it is possible to fully compute the join selectivity as a summation of CDFs, iterating over the bounds of the two histograms. This maximizes code reuse, since the CDF is computed using the <code>span_sel_scalar</code> function, which is used for restriction (non-join) selectivity estimation. </p>
 
 </div>
 </div>

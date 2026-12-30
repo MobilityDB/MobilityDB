@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: span_sel_contains</title>
+<title>MobilityDB: DEFAULT_TEMP_JOINSEL</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -81,11 +81,10 @@ $(function() {
         <table>
           <tr><td class="navtab"><a class="navtab" href="span__stats_8h_aac60a3a0db1073d4b3d22a5b54ac56f0.html#aac60a3a0db1073d4b3d22a5b54ac56f0">DEFAULT_INEQ_SEL</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="span__stats_8h_a8101ce893ef29b054178db08575ba30c.html#a8101ce893ef29b054178db08575ba30c">DEFAULT_RANGE_INEQ_SEL</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="span__stats_8h_abf121b2180c4cc182d508d872d4e0328.html#abf121b2180c4cc182d508d872d4e0328">DEFAULT_TEMP_JOINSEL</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="span__stats_8h_a23b949db1944254d7ca5b431745f1097.html#a23b949db1944254d7ca5b431745f1097">DEFAULT_TEMP_SEL</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="span__stats_8h_af899155dadc2517b05b86ed09a77046e.html#af899155dadc2517b05b86ed09a77046e">span_sel_contained</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="span__stats_8h_a8b354c22fac70b4ce0c58df300845aff.html#a8b354c22fac70b4ce0c58df300845aff">span_sel_contains</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="span__stats_8h_aab576fc2b18a143908621c6aa7ab9191.html#aab576fc2b18a143908621c6aa7ab9191">span_joinsel_default</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="span__stats_8h_a521e3a991ff0486bb033b55bd7d86256.html#a521e3a991ff0486bb033b55bd7d86256">span_sel_default</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="span__stats_8h_aa1c06b2cd830dc84cf7a2ccfdab9cab6.html#aa1c06b2cd830dc84cf7a2ccfdab9cab6">span_sel_scalar</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="span__stats_8h_af2991be5b23f1f6b777bb15dd6919bea.html#af2991be5b23f1f6b777bb15dd6919bea">span_stats_get</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="span__stats_8h_a8bb56745676f2b71fb6a828f665cf8cf.html#a8bb56745676f2b71fb6a828f665cf8cf">span_stats_put</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="span__stats_8h_ad464bb5699ed0df9dbaa1b87ef6fa01e.html#ad464bb5699ed0df9dbaa1b87ef6fa01e">span_stats_size</a></td></tr>
@@ -101,58 +100,17 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a8b354c22fac70b4ce0c58df300845aff" name="a8b354c22fac70b4ce0c58df300845aff"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a8b354c22fac70b4ce0c58df300845aff">&#9670;&#160;</a></span>span_sel_contains()</h2>
+<a id="abf121b2180c4cc182d508d872d4e0328" name="abf121b2180c4cc182d508d872d4e0328"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abf121b2180c4cc182d508d872d4e0328">&#9670;&#160;</a></span>DEFAULT_TEMP_JOINSEL</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">double span_sel_contains </td>
-          <td>(</td>
-          <td class="paramtype">const <a class="el" href="structSpanBound.html">SpanBound</a> *&#160;</td>
-          <td class="paramname"><em>const_lower</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const <a class="el" href="structSpanBound.html">SpanBound</a> *&#160;</td>
-          <td class="paramname"><em>const_upper</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const <a class="el" href="structSpanBound.html">SpanBound</a> *&#160;</td>
-          <td class="paramname"><em>hist_lower</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>hist_nvalues</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const double *&#160;</td>
-          <td class="paramname"><em>hist_length</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>hist_length_nvalues</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
+          <td class="memname">#define DEFAULT_TEMP_JOINSEL&#160;&#160;&#160;0.001</td>
         </tr>
       </table>
 </div><div class="memdoc">
-
-<p>Calculate selectivity of "var @&gt; const" operator, i.e., estimate the fraction of spans that contain the constant lower and upper bounds. </p>
-<p >This uses the histograms of span lower bounds and span lengths, on the assumption that the span lengths are independent of the lower bounds. </p>
 
 </div>
 </div>
