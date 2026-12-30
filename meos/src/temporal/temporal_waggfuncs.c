@@ -241,8 +241,8 @@ tcontseq_extend(const TSequence *seq, const Interval *interv, bool min,
       }
       else
       {
-        /* Extend a end value for the duration of the window */
-        TimestampTz upper = add_timestamptz_interval(seq->period.upper,
+        /* Extend the end value of the segment for the duration of the window */
+        TimestampTz upper = add_timestamptz_interval(inst2->t,
           (Interval *) interv);
         instants[0] = inst1;
         instants[1] = inst2;

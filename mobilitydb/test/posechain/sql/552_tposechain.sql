@@ -35,6 +35,16 @@ SELECT tposechainFromMFJSON('{"type":"MovingPoseChain","values":[[]],"datetimes"
 
 SELECT tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]';
 SELECT tposechain '{PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02}';
+-- The sequences of a set hold the same number of links, and so do two values that are put together
+SELECT tposechain '{[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0))@2001-01-02], [PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-03, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-04]}';
+SELECT tposechainSeqSet(ARRAY[tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]']);
+SELECT tposechainSeqSetGaps(ARRAY[tposechain 'PoseChain(Pose(Point(0 0), 0))@2001-01-01', 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02']);
+SELECT merge(tposechain 'PoseChain(Pose(Point(0 0), 0))@2001-01-01', tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02');
+SELECT merge(ARRAY[tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]']);
+SELECT insert(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0))@2001-01-02]', tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-03, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-04]');
+SELECT update(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0))@2001-01-02]', tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-03]');
+SELECT appendInstant(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02');
+SELECT appendSequence(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]');
 
 -------------------------------------------------------------------------------
 -- Comparison against a chain of another length

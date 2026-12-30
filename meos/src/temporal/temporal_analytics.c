@@ -3084,8 +3084,8 @@ tsequenceset_min_time_delta_simplify(const TSequenceSet *ss,
  * @param[in] mint Minimum time interval
  * @note The function applies only for temporal sequences or sequence sets with
  * linear interpolation. In all other cases, it returns a copy of the temporal
- * value. A temporal circular buffer or pose keeps its instants at the
- * timestamps its simplified point projection keeps.
+ * value. The time interval between two instants does not depend on their
+ * values, so geodetic values are simplified as planar ones.
  * @csqlfn #Temporal_min_time_delta_simplify()
  */
 Temporal *
@@ -3101,18 +3101,6 @@ temporal_min_time_delta_simplify(const Temporal *temp, const Interval *mint)
   if (temp->subtype == TINSTANT || ! MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return temporal_copy(temp);
   assert(temptype_subtype(temp->subtype));
-  /* A circular buffer, a pose or a point cloud point simplifies through its
-   * point projection */
-  if (! tnumber_type(temp->temptype) && ! tgeo_type_all(temp->temptype))
-  {
-    Temporal *point = temporal_simplify_projection(temp);
-    if (! point)
-      return NULL;
-    Temporal *simp = temporal_min_time_delta_simplify(point, mint);
-    Temporal *result = temporal_simplify_restore(temp, simp);
-    pfree(point); pfree(simp);
-    return result;
-  }
   if (temp->subtype == TSEQUENCE)
     return (Temporal *) tsequence_min_time_delta_simplify((TSequence *) temp,
       mint);

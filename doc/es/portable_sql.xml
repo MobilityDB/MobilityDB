@@ -488,6 +488,20 @@
 		</informaltable>
 	</sect1>
 
+	<sect1 xml:id="portable_sql_null_elements">
+		<title>NULL en una matriz</title>
+		<para>Una función que toma una matriz, o una lista en DuckDB, rechaza la que contiene un elemento NULL, en todos los motores: <literal>set(ARRAY[1, NULL])</literal> genera el error <literal>null array element not allowed in this context</literal>. Un NULL se acepta solo donde tiene un significado: en la ruta o las claves de una función JSON, que lo lee como lo hace PostgreSQL, en las opciones de creación de una función que escribe un ráster, donde no indica ninguna opción, y en los valores de <varname>setValues</varname>, donde es un píxel sin datos. Las funciones de PostGIS <varname>ST_Collect</varname> y <varname>ST_Union</varname> omiten un elemento NULL, mientras que <varname>collect</varname> y <varname>geoUnion</varname> lo rechazan.</para>
+
+		<para>Una agregación omite una fila NULL, como toda agregación de SQL. Para dejar fuera los elementos NULL de una matriz, elimínelos antes de la llamada, como sigue en PostgreSQL y en DuckDB.</para>
+		<programlisting language="sql" xml:space="preserve">
+-- PostgreSQL
+SELECT set(array_remove(ARRAY[1, NULL, 2], NULL));
+-- DuckDB
+SELECT set(list_filter([1, NULL, 2], lambda x: x IS NOT NULL));
+-- {1, 2}
+</programlisting>
+	</sect1>
+
 	<sect1 xml:id="portable_sql_versions">
 		<title>Versiones</title>
 

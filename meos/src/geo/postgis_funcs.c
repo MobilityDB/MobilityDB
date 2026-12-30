@@ -4381,6 +4381,24 @@ geom_face_box_add(GeomFace *face, const double *v, int ndims)
 }
 
 /**
+ * @brief Set the box of the vertices of a face on its first @p ndims
+ * coordinates
+ * @pre The face has a ring (#geom_faces_gs_count)
+ */
+static void
+geom_face_box_rings(GeomFace *face, int ndims)
+{
+  assert(face->nrings > 0);
+  geom_face_box_start(face, ndims);
+  POINTARRAY *const *rings = face->rings;
+  size_t st = geom_pa_stride(rings[0]);
+  for (uint32_t r = 0; r < face->nrings; r++)
+    for (uint32_t i = 0; i < rings[r]->npoints; i++)
+      geom_face_box_add(face, geom_pa_point(rings[r], st, i), ndims);
+  return;
+}
+
+/**
  * @brief Set the box on x and y of the vertices of a face, once, where the 2D
  * inside test reads the face (#geom_faces_inside2d)
  * @pre The face has a ring (#geom_faces_gs_count)
@@ -4388,16 +4406,10 @@ geom_face_box_add(GeomFace *face, const double *v, int ndims)
 static void
 geom_face_box(GeomFace *face)
 {
-  assert(face->nrings > 0);
   if (face->boxed)
     return;
   face->boxed = true;
-  geom_face_box_start(face, 2);
-  POINTARRAY *const *rings = face->rings;
-  size_t st = geom_pa_stride(rings[0]);
-  for (uint32_t r = 0; r < face->nrings; r++)
-    for (uint32_t i = 0; i < rings[r]->npoints; i++)
-      geom_face_box_add(face, geom_pa_point(rings[r], st, i), 2);
+  geom_face_box_rings(face, 2);
   return;
 }
 
@@ -5311,17 +5323,6 @@ geom_faces_meet(const GeomFaces *g1, const GeomFaces *g2, double dist)
   return geom_faces_walk(g1, g2, dist, true, true);
 }
 
-/** Directions of the rays of #geom_faces_solid_point, none along an axis */
-static const double GEOM_SOLID_RAY[8][3] = {
-  {1.0, 0.6180339887498949, 0.4142135623730951},
-  {0.4142135623730951, 1.0, 0.7320508075688772},
-  {0.7320508075688772, 0.2360679774997897, 1.0},
-  {-1.0, 0.3819660112501051, 0.5857864376269049},
-  {0.5857864376269049, -1.0, 0.2679491924311228},
-  {0.2679491924311228, 0.7639320225002103, -1.0},
-  {-0.8284271247461901, -0.4641016151377546, 1.0},
-  {1.0, -0.5355339059327378, -0.6457513110645906}};
-
 /**
  * @brief Return 1 if a point lies inside the solid a closed surface of faces
  * bounds, 0 if it lies outside, and -1 where no ray of
@@ -5359,7 +5360,7 @@ geom_faces_solid_point(const GeomFaces *g, const double *p)
   double len = 1.0;
   for (int k = 0; k < 3; k++)
     len += hi[k] - lo[k];
-  for (int r = 0; r < 8; r++)
+  for (int r = 0; r < GEOM_SOLID_RAYS; r++)
   {
     const double *d = GEOM_SOLID_RAY[r];
     double q[3];
@@ -5368,7 +5369,8 @@ geom_faces_solid_point(const GeomFaces *g, const double *p)
     /* The segment meets an edge of a face only where it crosses the plane of
      * the face strictly, the point lying on no face and the end past the box
      * on none: an edge of that face coplanar with the segment may hold the
-     * crossing, and the next direction is taken */
+     * crossing, and the next direction is taken. A vertex repeated is an edge
+     * of no length, coplanar with every segment, and holds none */
     bool generic = true;
     int count = 0;
     for (uint32_t i = 0; i < g->nfaces && generic; i++)
@@ -5387,10 +5389,13 @@ geom_faces_solid_point(const GeomFaces *g, const double *p)
       {
         const POINTARRAY *pa = f->rings[j];
         for (uint32_t v = 1; v < pa->npoints && generic; v++)
-          if (vector_triple_sign(p, q, p,
-                (const double *) getPoint2d_cp(pa, v - 1), p,
-                (const double *) getPoint2d_cp(pa, v)) == 0)
+        {
+          const double *a = (const double *) getPoint2d_cp(pa, v - 1);
+          const double *b = (const double *) getPoint2d_cp(pa, v);
+          if (! point_eq(a, b, 3) &&
+              vector_triple_sign(p, q, p, a, p, b) == 0)
             generic = false;
+        }
       }
       if (generic && geom_face_inside(f, p, q))
         count++;
@@ -5913,44 +5918,44 @@ geom_dwithin3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist)
  *****************************************************************************/
 
 /**
- * @brief Face of a geometry in 3D as a moving point reads it
- * @details Where the vertices of the face lie exactly in one plane, three of
- * them span it. Otherwise the plane is the one liblwgeom fits to the exterior
- * ring (#define_plane), as #geom_dwithin3d_intl reads such a face
- */
-typedef struct
-{
-  const GeomFace *face;      /**< Rings, and the vertices spanning the plane */
-  double point[3], nrm[3];   /**< Point and normal of the fitted plane */
-  bool fitted;               /**< Whether the plane is the fitted one */
-  int axis;                  /**< An axis the normal is not parallel to */
-  double lo[3], hi[3];       /**< Box of the vertices */
-} MotionFace;
-
-/* The side of the plane a moving point reads of a face on which a point lies:
- * -1, 0 or 1 */
-static int
-motion_face_side(const MotionFace *f, const double *p)
-{
-  const double zero[3] = { 0.0, 0.0, 0.0 };
-  return f->fitted ?
-    point_segment_dot_sign_inputs(p, f->point, zero, f->nrm, 3) :
-    geom_face_side(f->face, p);
-}
-
-/**
  * @brief Geometry in 3D that a moving point is read against
  * (#geom_motion3d_make)
  */
 typedef struct
 {
-  const GSERIALIZED *gs;     /**< Geometry, which the arrays reference */
-  GeomFaces gf;              /**< Its points, segments and faces */
-  MotionFace *faces;         /**< Its faces, those on a line left out */
-  uint32_t nfaces;           /**< Their number */
-  uint32_t *owner;           /**< For each point array of @p gf, the number of
-                                  the face it is a ring of, from 1, or 0 */
+  GeomFaces gf;              /**< Its points, segments and faces, those on a
+                                  line left out */
+  Motion3DPart *parts;       /**< Its segments and points, then its faces */
+  int nsegms, nparts;        /**< Number of segments and points, and of parts */
+  double (*fitted)[2][3];    /**< Point and normal of the plane fitted to a face
+                                  whose vertices are not in one, or NULL */
+  bool flat;                 /**< Whether each face lies in one plane */
+  bool solid;                /**< Whether it is the solid its faces bound */
+  double box[6];             /**< Its three least coordinates, then its three
+                                  greatest */
 } GeomMotion3D;
+
+/* The side of the plane a moving point reads of a face on which a point lies:
+ * -1, 0 or 1 */
+static int
+motion3d_face_side(const GeomMotion3D *g, const Motion3DPart *f,
+  const double *p)
+{
+  const double zero[3] = { 0.0, 0.0, 0.0 };
+  return f->nrm ? point_segment_dot_sign_inputs(p, f->a, zero, f->nrm, 3) :
+    geom_face_side(&g->gf.faces[f->face], p);
+}
+
+/* Whether a moving point whose segment crosses the plane it reads of a face is
+ * inside the face there (#geom_face_inside, #point_motion_face_crossed) */
+static bool
+motion3d_face_crossed(const GeomMotion3D *g, const Motion3DPart *f,
+  const double *c0, const double *c1)
+{
+  return f->nrm ? point_motion_face_crossed(c0, c1, f->a, f->b, f->c, f->nrm,
+    f->axis, f->rings, f->nrings) :
+    geom_face_inside(&g->gf.faces[f->face], c0, c1);
+}
 
 /* A list of periods in microseconds, growing as they are added */
 typedef struct
@@ -6009,18 +6014,6 @@ period_list_merge(PeriodList *list)
   return;
 }
 
-/* Return true if the boxes of a segment and of a part of a geometry lie
- * farther apart than a distance along an axis */
-static inline bool
-motion3d_boxes_beyond(const double *lo1, const double *hi1, const double *lo2,
-  const double *hi2, double dist)
-{
-  for (int k = 0; k < 3; k++)
-    if (lo2[k] - hi1[k] > dist || lo1[k] - hi2[k] > dist)
-      return true;
-  return false;
-}
-
 /**
  * @brief Free a geometry a moving point is read against
  */
@@ -6029,19 +6022,67 @@ geom_motion3d_free(void *ctx)
 {
   GeomMotion3D *g = (GeomMotion3D *) ctx;
   geom_faces_free(&g->gf);
-  if (g->faces)
-    pfree(g->faces);
-  if (g->owner)
-    pfree(g->owner);
+  if (g->parts)
+    pfree(g->parts);
+  if (g->fitted)
+    pfree(g->fitted);
   pfree(g);
   return;
 }
 
+/* Set the part of a face, or return false where no plane is read of it. The
+ * box of a face in one plane is set with its plane (#geom_face_plane). A plane
+ * is fitted by liblwgeom to the exterior ring of a face whose vertices
+ * do not lie in one (#define_plane), as #geom_dwithin3d_intl reads such a
+ * face. The inside of the face on that plane is read along an axis and passes
+ * the rings there, so the box of the part is open along it */
+static bool
+geom_motion3d_face(GeomFace *face, bool flat, double fitted[2][3],
+  Motion3DPart *part)
+{
+  memset(part, 0, sizeof(Motion3DPart));
+  part->a = face->a;
+  part->b = face->b;
+  part->c = face->c;
+  part->axis = face->axis;
+  part->rings = face->rings;
+  part->nrings = face->nrings;
+  int open = 0;
+  if (! flat)
+  {
+    PLANE3D pl;
+    if (! define_plane(face->rings[0], &pl))
+      return false;
+    double *point = fitted[0], *nrm = fitted[1];
+    point[0] = pl.pop.x; point[1] = pl.pop.y; point[2] = pl.pop.z;
+    nrm[0] = pl.pv.x; nrm[1] = pl.pv.y; nrm[2] = pl.pv.z;
+    int m = 0;
+    for (int k = 1; k < 3; k++)
+      if (fabs(nrm[k]) >= fabs(nrm[m]))
+        m = k;
+    if (nrm[m] == 0.0)
+      return false;
+    part->a = point;
+    part->nrm = nrm;
+    part->axis = (m + 1) % 3;
+    open = m;
+    geom_face_box_rings(face, 3);
+  }
+  memcpy(part->lo, face->lo, sizeof(part->lo));
+  memcpy(part->hi, face->hi, sizeof(part->hi));
+  if (! flat)
+  {
+    part->lo[open] = -INFINITY;
+    part->hi[open] = INFINITY;
+  }
+  return true;
+}
+
 /**
  * @brief Return a geometry in 3D prepared to be read against a moving point
- * (#geom_motion3d_dwithin_periods), or NULL for one that is not of points,
- * segments and faces (#geom_faces_init): a geometry with an arc, or with a
- * solid inside a collection
+ * (#geom_motion3d_dwithin_periods, #geom_motion3d_ea_within), or NULL for one
+ * that is not of points, segments and faces (#geom_faces_init): a geometry with
+ * an arc, or with a solid inside a collection
  * @param[in] gs Geometry, which the result references
  * @pre The geometry has Z and is not empty
  */
@@ -6050,79 +6091,164 @@ geom_motion3d_make(const GSERIALIZED *gs)
 {
   assert(gs); assert(FLAGS_GET_Z(gs->gflags));
   GeomMotion3D *g = palloc0(sizeof(GeomMotion3D));
-  g->gs = gs;
-  if (! geom_faces_init(&g->gf, gs, false))
+  g->solid = geom_is_solid(gs);
+  g->flat = true;
+  for (int k = 0; k < 6; k++)
+    g->box[k] = (k < 3) ? INFINITY : -INFINITY;
+  GeomFaces *gf = &g->gf;
+  if (! geom_faces_init(gf, gs, false))
   {
     geom_motion3d_free(g);
     return NULL;
   }
-  if (g->gf.nfaces)
+  uint32_t n = gf->nfaces;
+  for (uint32_t i = 0; i < gf->narrs; i++)
+    n += gf->arrs[i]->npoints;
+  g->parts = palloc0(sizeof(Motion3DPart) * Max(n, 1));
+  /* The segments and the points, and the first one of each point array */
+  int *first = palloc(sizeof(int) * Max(gf->npas, 1));
+  for (uint32_t i = 0; i < gf->narrs; i++)
   {
-    g->faces = palloc(sizeof(MotionFace) * g->gf.nfaces);
-    g->owner = palloc0(sizeof(uint32_t) * g->gf.npas);
+    const POINTARRAY *pa = gf->arrs[i];
+    size_t st = geom_pa_stride(pa);
+    first[pa - gf->pas] = g->nsegms;
+    for (uint32_t v = (pa->npoints == 1) ? 0 : 1; v < pa->npoints; v++)
+    {
+      Motion3DPart *part = &g->parts[g->nsegms++];
+      part->b = geom_pa_point(pa, st, v);
+      part->a = (pa->npoints == 1) ? part->b : geom_pa_point(pa, st, v - 1);
+      part->face = -1;
+      memcpy(part->lo, part->a, sizeof(part->lo));
+      memcpy(part->hi, part->a, sizeof(part->hi));
+      geom_box_extend(part->lo, part->hi, part->b, 3);
+      geom_box_extend(g->box, &g->box[3], part->lo, 3);
+      geom_box_extend(g->box, &g->box[3], part->hi, 3);
+    }
   }
-  for (uint32_t i = 0; i < g->gf.nfaces; i++)
+  g->nparts = g->nsegms;
+  /* The faces, those whose rings lie on one line being their segments alone */
+  uint32_t nfaces = 0;
+  for (uint32_t i = 0; i < gf->nfaces; i++)
   {
-    GeomFace *face = &g->gf.faces[i];
-    MotionFace *f = &g->faces[g->nfaces];
-    int s = geom_face_plane(face);
+    int s = geom_face_plane(&gf->faces[i]);
     if (s == 0)
       continue;
-    f->face = face;
-    f->fitted = (s < 0);
-    f->axis = face->axis;
-    if (f->fitted)
+    gf->faces[nfaces] = gf->faces[i];
+    if (s < 0)
     {
-      PLANE3D pl;
-      if (! define_plane(face->rings[0], &pl))
-        continue;
-      f->point[0] = pl.pop.x; f->point[1] = pl.pop.y; f->point[2] = pl.pop.z;
-      f->nrm[0] = pl.pv.x; f->nrm[1] = pl.pv.y; f->nrm[2] = pl.pv.z;
-      int m = 0;
-      for (int k = 1; k < 3; k++)
-        if (fabs(f->nrm[k]) > fabs(f->nrm[m]))
-          m = k;
-      if (f->nrm[m] == 0.0)
-        continue;
-      f->axis = (m + 1) % 3;
+      g->flat = false;
+      if (! g->fitted)
+        g->fitted = palloc(sizeof(double[2][3]) * gf->nfaces);
     }
-    for (int k = 0; k < 3; k++)
+    Motion3DPart *part = &g->parts[g->nparts];
+    if (! geom_motion3d_face(&gf->faces[nfaces], s > 0,
+          (s > 0) ? NULL : g->fitted[nfaces], part))
+      continue;
+    part->face = (int) nfaces++;
+    /* Its edges, the segments of its rings */
+    for (uint32_t r = 0; r < part->nrings; r++)
     {
-      f->lo[k] = DBL_MAX;
-      f->hi[k] = - DBL_MAX;
+      Motion3DPart *edge = &g->parts[first[part->rings[r] - gf->pas]];
+      for (uint32_t v = 1; v < part->rings[r]->npoints; v++)
+        (edge++)->face = g->nparts;
     }
-    for (uint32_t r = 0; r < face->nrings; r++)
-    {
-      size_t st = geom_pa_stride(face->rings[r]);
-      g->owner[face->rings[r] - g->gf.pas] = g->nfaces + 1;
-      for (uint32_t v = 0; v < face->rings[r]->npoints; v++)
-      {
-        const double *p = geom_pa_point(face->rings[r], st, v);
-        for (int k = 0; k < 3; k++)
-        {
-          f->lo[k] = Min(f->lo[k], p[k]);
-          f->hi[k] = Max(f->hi[k], p[k]);
-        }
-      }
-    }
-    g->nfaces++;
+    g->nparts++;
   }
+  pfree(first);
+  gf->nfaces = nfaces;
   return g;
 }
 
-/* Return true if a point moving linearly from c0 to c1 is within a distance of
- * the solid at the microsecond m of its segment of D microseconds */
+/* Whether a point moving linearly in 3D is inside a solid at the microsecond m
+ * of its segment of D microseconds, at which it is on no face. A filter: the
+ * position in doubles is within 2^-48 of the magnitudes it combines, and where
+ * the box of no face comes that near it, no face stands between it and the
+ * exact one, so #geom_faces_solid_point answers for both; an end of the segment
+ * is held exactly. Any other position is read exactly
+ * (#point_motion_solid_inside) */
 static bool
-motion3d_solid_within(const GeomMotion3D *g, const double *c0,
-  const double *c1, double dist, int64 D, int64 m)
+geom_motion3d_solid_inside(const GeomMotion3D *g, const double *c0,
+  const double *c1, int64 D, int64 m)
 {
-  double f = (double) m / (double) D;
-  GSERIALIZED *point = geopoint_make(c0[0] + f * (c1[0] - c0[0]),
-    c0[1] + f * (c1[1] - c0[1]), c0[2] + f * (c1[2] - c0[2]), true, false,
-    gserialized_get_srid(g->gs));
-  bool result = geom_dwithin3d_intl(point, g->gs, dist);
-  pfree(point);
-  return result;
+  double p[3];
+  bool clear = g->flat;
+  if (m == 0 || m == D)
+    memcpy(p, (m == 0) ? c0 : c1, sizeof(p));
+  else
+  {
+    double lo[3], hi[3], f = (double) m / (double) D;
+    for (int k = 0; k < 3; k++)
+    {
+      double err = 0x1p-48 * (fabs(c0[k]) + fabs(c1[k]));
+      p[k] = c0[k] + f * (c1[k] - c0[k]);
+      lo[k] = p[k] - err;
+      hi[k] = p[k] + err;
+      clear = clear && isfinite(lo[k]) && isfinite(hi[k]);
+    }
+    for (int i = g->nsegms; i < g->nparts && clear; i++)
+      clear = motion3d_boxes_beyond(lo, hi, g->parts[i].lo, g->parts[i].hi,
+        0.0);
+  }
+  int inside = clear ? geom_faces_solid_point(&g->gf, p) : -1;
+  return (inside >= 0) ? inside == 1 :
+    point_motion_solid_inside(c0, c1, D, m, g->parts, g->nparts, g->box);
+}
+
+/**
+ * @brief Return true if a point moving linearly in 3D over a segment is ever,
+ * or always, within a distance of a geometry, decided exactly over continuous
+ * time (#motion3d_ea_within)
+ * @details A point farther than the distance from every part is inside a solid
+ * throughout or never, so its start tells (#geom_motion3d_solid_inside)
+ * @param[in] ctx Geometry (#geom_motion3d_make)
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] dist Distance, finite and not negative
+ * @param[in] ever True for ever, false for always
+ * @param[in] lower_inc,upper_inc Whether the segment holds its start and its
+ * end
+ */
+bool
+geom_motion3d_ea_within(const void *ctx, const double *c0, const double *c1,
+  double dist, bool ever, bool lower_inc, bool upper_inc)
+{
+  assert(ctx); assert(dist >= 0.0);
+  const GeomMotion3D *g = (const GeomMotion3D *) ctx;
+  double lo[3], hi[3];
+  memcpy(lo, c0, sizeof(lo));
+  memcpy(hi, c0, sizeof(hi));
+  geom_box_extend(lo, hi, c1, 3);
+  if (g->solid)
+  {
+    bool apart = true;
+    for (int i = 0; i < g->nparts && apart; i++)
+      apart = motion3d_boxes_beyond(lo, hi, g->parts[i].lo, g->parts[i].hi,
+        dist);
+    if (apart)
+      return geom_motion3d_solid_inside(g, c0, c1, 1, 0);
+  }
+  /* A point whose ends lie strictly on the two sides of a face goes through
+   * it, or not, between the bounds, and one whose ends lie strictly on one side
+   * does not meet it. At a zero distance the faces, which come after the
+   * segments, are then settled unless an end lies in the plane of one */
+  int nparts = g->nparts;
+  if (ever)
+  {
+    bool settled = (dist == 0.0 && ! g->solid);
+    for (int i = g->nsegms; i < g->nparts; i++)
+    {
+      const Motion3DPart *f = &g->parts[i];
+      if (motion3d_boxes_beyond(lo, hi, f->lo, f->hi, 0.0))
+        continue;
+      int side = motion3d_face_side(g, f, c0) * motion3d_face_side(g, f, c1);
+      if (side < 0 && motion3d_face_crossed(g, f, c0, c1))
+        return true;
+      settled = settled && side != 0;
+    }
+    if (settled)
+      nparts = g->nsegms;
+  }
+  return motion3d_ea_within(c0, c1, g->parts, nparts,
+    g->solid ? g->box : NULL, dist, ever, lower_inc, upper_inc);
 }
 
 /**
@@ -6140,9 +6266,15 @@ motion3d_solid_within(const GeomMotion3D *g, const double *c0,
  * of a face there, its foot on the plane cannot cross an edge, since it would
  * be within the distance of that edge. So the foot is inside the face
  * throughout or never, and one microsecond tells (#point_motion_face_inside).
+ * Where the vertices of a face do not lie in one plane, its edges lie off the
+ * plane that is fitted to them, and the instants at which the foot crosses an
+ * edge as #wide_foot_in_rings reads it are taken instead
+ * (#point_motion_foot_periods).
  *
  * A solid also holds its inside. In a gap that is left, the point does not
- * cross the surface, and one microsecond tells here as well.
+ * cross the surface, and one microsecond tells here as well: an end of the
+ * segment where the gap reaches one, and its middle otherwise
+ * (#geom_motion3d_solid_inside).
  *
  * A period is the whole microseconds it holds, and one that holds none is left
  * out. At a distance of zero, a line the point crosses, a point it passes and
@@ -6160,9 +6292,6 @@ motion3d_solid_within(const GeomMotion3D *g, const double *c0,
  * @param[out] count Number of periods
  * @return Pairs of microseconds from the start of the segment, in order and
  * apart from each other, or NULL where there is none
- * @note Where the vertices of a face do not lie exactly in one plane, its edges
- * lie off the plane that is read, and the answer near them is as approximate as
- * that plane
  * @pre The distance is finite and not negative and `D > 0`
  */
 int64 *
@@ -6173,7 +6302,7 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
   const GeomMotion3D *g = (const GeomMotion3D *) ctx;
   /* The periods, and the instants at which the point crosses a part */
   PeriodList list = {NULL, 0, 0}, crossings = {NULL, 0, 0};
-  bool solid = geom_is_solid(g->gs), dated = (dist == 0.0 && ! solid);
+  bool solid = g->solid, dated = (dist == 0.0 && ! solid);
   int64 n1, n2, m;
   double lo[3], hi[3];
   for (int k = 0; k < 3; k++)
@@ -6182,54 +6311,40 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
     hi[k] = Max(c0[k], c1[k]);
   }
 
-  /* The points and the segments */
-  for (uint32_t i = 0; i < g->gf.narrs; i++)
+  /* The points and the segments, whether an edge is crossed being read once for
+   * the edges of a face */
+  int owner = -1;
+  bool crossed = dated;
+  for (int i = 0; i < g->nsegms; i++)
   {
-    const POINTARRAY *pa = g->gf.arrs[i];
-    size_t st = geom_pa_stride(pa);
-    /* Whether the edges are crossed, not known before one is met */
-    uint32_t owner = (dated && g->owner) ? g->owner[pa - g->gf.pas] : 0;
-    int crossed = dated ? (owner ? -1 : 1) : 0;
-    for (uint32_t v = (pa->npoints == 1) ? 0 : 1; v < pa->npoints; v++)
+    const Motion3DPart *e = &g->parts[i];
+    if (motion3d_boxes_beyond(lo, hi, e->lo, e->hi, dist) ||
+        point_motion_segm_dwithin_period_exact(c0, c1, 0.0, 0.0, e->a, e->b, 3,
+          dist, D, &n1, &n2) == 0)
+      continue;
+    period_list_add(&list, n1, n2);
+    if (dated && e->face != owner)
     {
-      const double *b = geom_pa_point(pa, st, v);
-      const double *a = (pa->npoints == 1) ? b : geom_pa_point(pa, st, v - 1);
-      double elo[3], ehi[3];
-      for (int k = 0; k < 3; k++)
-      {
-        elo[k] = Min(a[k], b[k]);
-        ehi[k] = Max(a[k], b[k]);
-      }
-      if (! motion3d_boxes_beyond(lo, hi, elo, ehi, dist) &&
-          point_motion_segm_dwithin_period_exact(c0, c1, 0.0, 0.0, a, b, 3,
-            dist, D, &n1, &n2) > 0)
-      {
-        period_list_add(&list, n1, n2);
-        if (crossed < 0)
-        {
-          const MotionFace *f = &g->faces[owner - 1];
-          crossed = motion_face_side(f, c0) != 0 ||
-            motion_face_side(f, c1) != 0;
-        }
-        if (crossed && point_motion_segm_crossing_nearest(c0, c1, a, b, D,
-              lower, &m))
-          period_list_add(&crossings, m, m);
-      }
+      const Motion3DPart *f = &g->parts[Max(e->face, 0)];
+      owner = e->face;
+      crossed = owner < 0 || motion3d_face_side(g, f, c0) != 0 ||
+        motion3d_face_side(g, f, c1) != 0;
     }
+    if (crossed && point_motion_segm_crossing_nearest(c0, c1, e->a, e->b, D,
+          lower, &m))
+      period_list_add(&crossings, m, m);
   }
   period_list_merge(&list);
 
   /* The inside of the faces, in the gaps between these periods */
   int nedge = list.count;
-  for (uint32_t i = 0; i < g->nfaces; i++)
+  for (int i = g->nsegms; i < g->nparts; i++)
   {
-    const MotionFace *f = &g->faces[i];
+    const Motion3DPart *f = &g->parts[i];
     if (motion3d_boxes_beyond(lo, hi, f->lo, f->hi, dist))
       continue;
-    const double *a = f->fitted ? f->point : f->face->a;
-    const double *nrm = f->fitted ? f->nrm : NULL;
-    int within = point_motion_plane_dwithin_period_exact(c0, c1, a,
-      f->face->b, f->face->c, nrm, dist, D, &n1, &n2);
+    int within = point_motion_plane_dwithin_period_exact(c0, c1, f->a, f->b,
+      f->c, f->nrm, dist, D, &n1, &n2);
     if (! within)
       continue;
     /* A point that crosses the plane is on it at one instant, which may lie
@@ -6237,14 +6352,11 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
      * crosses the face there */
     if (dist == 0.0 && within == 1)
     {
-      if (f->fitted ?
-            point_motion_face_inside(c0, c1, D, n2, a, NULL, NULL, nrm,
-              f->axis, f->face->rings, f->face->nrings) :
-            geom_face_inside(f->face, c0, c1))
+      if (motion3d_face_crossed(g, f, c0, c1))
       {
         period_list_add(&list, n1, n2);
-        if (dated && point_motion_plane_crossing_nearest(c0, c1, a,
-              f->face->b, f->face->c, nrm, D, lower, &m))
+        if (dated && point_motion_plane_crossing_nearest(c0, c1, f->a,
+              f->b, f->c, f->nrm, D, lower, &m))
           period_list_add(&crossings, m, m);
       }
       continue;
@@ -6257,14 +6369,30 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
       period_list_add(&list, n1, n2);
       continue;
     }
+    /* The edges lie off a fitted plane, so the point is not near the edge its
+     * foot crosses, and the crossings of the foot tell */
+    if (f->nrm)
+    {
+      int nfeet;
+      int64 *feet = point_motion_foot_periods(c0, c1, D, f->a, f->nrm, f->axis,
+        f->rings, f->nrings, &nfeet);
+      for (int j = 0; j < nfeet; j++)
+      {
+        int64 from = Max(feet[2 * j], n1), to = Min(feet[2 * j + 1], n2);
+        if (from <= to + 1)
+          period_list_add(&list, from, to);
+      }
+      pfree(feet);
+      continue;
+    }
     int64 start = 0;
     for (int j = 0; j <= nedge; j++)
     {
       int64 end = (j < nedge) ? list.p[j][0] - 1 : D;
       int64 from = Max(start, n1), to = Min(end, n2);
       if (from <= to && point_motion_face_inside(c0, c1, D,
-            from + (to - from) / 2, a, f->face->b, f->face->c, nrm, f->axis,
-            f->face->rings, f->face->nrings))
+            from + (to - from) / 2, f->a, f->b, f->c, f->nrm, f->axis,
+            f->rings, f->nrings))
         period_list_add(&list, from, to);
       if (j < nedge)
         start = list.p[j][1] + 1;
@@ -6280,8 +6408,8 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
     for (int j = 0; j <= nsurf; j++)
     {
       int64 end = (j < nsurf) ? list.p[j][0] - 1 : D;
-      if (start <= end && motion3d_solid_within(g, c0, c1, dist, D,
-            start + (end - start) / 2))
+      if (start <= end && geom_motion3d_solid_inside(g, c0, c1, D,
+            (start == 0) ? 0 : ((end == D) ? D : start + (end - start) / 2)))
         period_list_add(&list, start, end);
       if (j < nsurf)
         start = list.p[j][1] + 1;
