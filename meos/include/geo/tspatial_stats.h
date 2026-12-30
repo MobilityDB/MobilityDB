@@ -41,6 +41,7 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_geo.h>
+#include "temporal/meos_catalog.h"
 #include "geo/nd_stats.h"
 
 /*****************************************************************************/
@@ -56,6 +57,13 @@ struct NDStats
   bool geodetic;        /**< True when the boxes of the values are geodetic */
   ND_STATS *histogram;  /**< Histogram of the boxes, NULL when no value has a box @nullable */
 };
+
+/*****************************************************************************/
+
+extern bool tspatial_sel_dimensions(const STBox *bbox, MeosOper oper,
+  bool *space, bool *time);
+extern void tspatial_joinsel_dimensions(MeosOper oper, MeosType type1,
+  MeosType type2, bool *space, bool *time);
 
 /*****************************************************************************/
 
