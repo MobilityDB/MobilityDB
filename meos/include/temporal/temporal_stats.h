@@ -59,6 +59,8 @@ struct TemporalStats
 extern double temporal_sel_default(MeosOper oper);
 extern bool temporal_sel_dimensions(bool tnumber, MeosOper oper, bool *value,
   bool *time);
+pg_nodiscard extern bool ensure_same_stats_type(MeosType type1,
+  MeosType type2);
 extern void tnumber_joinsel_dimensions(MeosOper oper, MeosType type1,
   MeosType type2, bool *value, bool *time);
 
