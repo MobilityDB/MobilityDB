@@ -1083,7 +1083,8 @@ tinterrel_tcbuffer_geo_dist(const Temporal *temp, const GSERIALIZED *gs,
   /* A geometry that has no edge decomposition: expand the radius by the
    * distance (a no-op for a zero distance) and fall back to the traversed-area
    * path */
-  const Temporal *tw = (dist > 0.0) ? tcbuffer_expand(temp, dist) : temp;
+  const Temporal *tw = (dist > 0.0) ? tcbuffer_expand_intl(temp, dist) :
+    temp;
   switch (temp->subtype)
   {
     case TINSTANT:

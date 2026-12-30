@@ -1670,6 +1670,30 @@ tcbuffer_scale_pow2(const Temporal *temp, double scale)
 }
 
 /**
+ * @brief Return a temporal circular buffer with the radius expanded by a
+ * distance, whose radii may exceed the largest double
+ * @details The relationships within a distance read the result and never
+ * return it: an infinite radius reaches every point
+ * @param[in] temp Temporal circular buffer
+ * @param[in] dist Distance
+ */
+Temporal *
+tcbuffer_expand_intl(const Temporal *temp, double dist)
+{
+  assert(temp); assert(temp->temptype == T_TCBUFFER);
+  assert(temptype_subtype(temp->subtype));
+  switch (temp->subtype)
+  {
+    case TINSTANT:
+      return (Temporal *) tcbufferinst_expand((TInstant *) temp, dist);
+    case TSEQUENCE:
+      return (Temporal *) tcbufferseq_expand((TSequence *) temp, dist);
+    default: /* TSEQUENCESET */
+      return (Temporal *) tcbufferseqset_expand((TSequenceSet *) temp, dist);
+  }
+}
+
+/**
  * @ingroup meos_cbuffer_transf
  * @brief Return a temporal circular buffer with the radius expanded by a
  * distance
@@ -1688,17 +1712,19 @@ tcbuffer_expand(const Temporal *temp, double dist)
   VALIDATE_TCBUFFER(temp, NULL);
   if (! ensure_finite(dist))
     return NULL;
-
-  assert(temptype_subtype(temp->subtype));
-  switch (temp->subtype)
+  /* A radius that is negative or beyond the largest double raises an error */
+  int count;
+  const TInstant **instants = temporal_insts_p(temp, &count);
+  bool valid = true;
+  for (int i = 0; i < count && valid; i++)
   {
-    case TINSTANT:
-      return (Temporal *) tcbufferinst_expand((TInstant *) temp, dist);
-    case TSEQUENCE:
-      return (Temporal *) tcbufferseq_expand((TSequence *) temp, dist);
-    default: /* TSEQUENCESET */
-      return (Temporal *) tcbufferseqset_expand((TSequenceSet *) temp, dist);
+    double radius = dist +
+      cbuffer_radius(DatumGetCbufferP(tinstant_value_p(instants[i])));
+    valid = ensure_finite_result(radius) &&
+      ensure_not_negative_datum(Float8GetDatum(radius), T_FLOAT8);
   }
+  pfree(instants);
+  return valid ? tcbuffer_expand_intl(temp, dist) : NULL;
 }
 
 /**
