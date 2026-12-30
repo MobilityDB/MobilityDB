@@ -6495,6 +6495,63 @@ arr_piece_clear_all(const Arr *a, const ArrPiece *p, double lox, double hix,
   return true;
 }
 
+/* Whether a ring is walked along a piece */
+static bool
+arr_ring_holds(const uint32_t *rp, const uint32_t *roff, uint32_t x,
+  uint32_t piece)
+{
+  for (uint32_t k = roff[x]; k < roff[x + 1]; k++)
+    if (rp[k] == piece)
+      return true;
+  return false;
+}
+
+/*
+ * Whether ring x lies within the ring y bounding the region from outside, read
+ * where the two touch: 1, 0, or 2 where they share no node. Ring y turns
+ * counterclockwise and passes each of its nodes once (#arr_walk_loops), so
+ * its inside at a node lies counterclockwise of the piece leaving it and
+ * before the one arriving, in the exact order of the pieces around the node
+ * (#arr_order_nodes), and x, which never crosses y, lies where its own piece
+ * leaving the node does
+ */
+static int
+arr_ring_within_at_node(const Arr *a, const uint32_t *rp, const uint32_t *roff,
+  uint32_t x, uint32_t y)
+{
+  for (uint32_t k = roff[x]; k < roff[x + 1]; k++)
+  {
+    uint32_t v = arr_walk_from(&a->pieces[rp[k]]);
+    uint32_t in = UINT32_MAX, out = UINT32_MAX;
+    for (uint32_t m = roff[y]; m < roff[y + 1]; m++)
+    {
+      if (arr_walk_from(&a->pieces[rp[m]]) == v)
+        out = rp[m];
+      if (arr_walk_to(&a->pieces[rp[m]]) == v)
+        in = rp[m];
+    }
+    if (in == UINT32_MAX || out == UINT32_MAX)
+      continue;
+    const ArrHalf *h = &a->halves[a->hoff[v]];
+    uint32_t deg = a->hoff[v + 1] - a->hoff[v];
+    uint32_t hx = deg, hi = deg, ho = deg;
+    for (uint32_t m = 0; m < deg; m++)
+    {
+      bool flip = a->pieces[h[m].piece].flip;
+      if (h[m].piece == rp[k] && h[m].out != flip)
+        hx = m;
+      if (h[m].piece == out && h[m].out != flip)
+        ho = m;
+      if (h[m].piece == in && h[m].out == flip)
+        hi = m;
+    }
+    if (hx == deg || hi == deg || ho == deg)
+      return 2;
+    return (hx + deg - ho) % deg < (hi + deg - ho) % deg;
+  }
+  return 2;
+}
+
 /*
  * Whether ring x lies within ring y: 1, 0, or 2 where it cannot be told.
  * The rings bound one region, so they never cross, and x lies within y
@@ -6562,11 +6619,14 @@ arr_ring_within(const Arr *a, const uint32_t *rp, const uint32_t *roff,
  * fewer; every other ring is a shell. A ring lies within another only where
  * the box of its nodes lies within the box of the other's pieces
  * (#arr_ring_box), so the rings asked of each other are the pairs whose
- * boxes of pieces meet (#arr_box_pairs), each asked both ways
+ * boxes of pieces meet (#arr_box_pairs), each asked both ways. Where the
+ * nodes of a ring are too close to another to be told from it, the outermost
+ * ring, the one holding the piece @p outer, lies within no other, and a ring
+ * touching it is told where it does (#arr_ring_within_at_node)
  */
 static ArrangeStatus
 arr_surfaces(const Arr *a, uint32_t nrings, const uint32_t *rp,
-  const uint32_t *roff, int32_t *owner)
+  const uint32_t *roff, uint32_t outer, int32_t *owner)
 {
   double (*box)[4] = palloc(sizeof(double[4]) * Max(nrings, 1u));
   double (*nbox)[4] = palloc(sizeof(double[4]) * Max(nrings, 1u));
@@ -6590,6 +6650,10 @@ arr_surfaces(const Arr *a, uint32_t nrings, const uint32_t *rp,
       if (bx[0] < by[0] || bx[1] > by[1] || bx[2] < by[2] || bx[3] > by[3])
         continue;
       int r = arr_ring_within(a, rp, roff, x, y, mark);
+      if (r == 2 && arr_ring_holds(rp, roff, x, outer))
+        r = 0;
+      else if (r == 2 && arr_ring_holds(rp, roff, y, outer))
+        r = arr_ring_within_at_node(a, rp, roff, x, y);
       if (r == 2)
         st = ARR_SHELLS;
       else if (r == 1)
@@ -8217,7 +8281,7 @@ arr_finish(Arr *a, ArrPair *pairs, uint32_t npairs, MeosArray ***rings,
     if (st == ARR_ANSWERED && owner)
     {
       *owner = palloc(sizeof(int32_t) * Max(*nrings, 1u));
-      st = arr_surfaces(a, *nrings, rp, roff, *owner);
+      st = arr_surfaces(a, *nrings, rp, roff, outer, *owner);
       if (st != ARR_ANSWERED)
       {
         pfree(*owner);

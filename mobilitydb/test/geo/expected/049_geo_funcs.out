@@ -755,6 +755,39 @@ SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1.5,
  t
 (1 row)
 
+-- Where the distance is the radius of the arc, the segment normal to it ends
+-- at its centre: the strip of the half circle of radius 1 is the half disc of
+-- radius 2, holding no point below its diameter, and a square cap adds the
+-- square past the end, whose corner is that centre. One unit in the last
+-- place past the radius the strip runs through the centre
+SELECT ST_AsText(round(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=flat'), 6));
+                                   st_astext                                    
+--------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE((0 0,2 0),CIRCULARSTRING(2 0,0 2,-2 0),(-2 0,0 0)))
+(1 row)
+
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=flat'), ST_Point(0, -0.001)) AS below_centre;
+ below_centre 
+--------------
+ f
+(1 row)
+
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=square'), ST_Point(0.001, -0.5)) AS in_square_at_centre;
+ in_square_at_centre 
+---------------------
+ t
+(1 row)
+
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)',
+  1.0000000000000002, 'endcap=flat'), ST_Point(0, 1.999)) AS in_strip_at_ulp;
+ in_strip_at_ulp 
+-----------------
+ t
+(1 row)
+
 -- The buffer of a geometry of several components is their union
 SELECT ST_GeometryType(buffer(geometry 'Multipoint(0 0,10 0)', 1));
  st_geometrytype 

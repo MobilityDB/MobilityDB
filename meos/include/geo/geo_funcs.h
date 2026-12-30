@@ -543,6 +543,8 @@ extern void union_pieces_motion_periods(const double *c0, const double *c1,
   Edge *const *pieces, int count, int64 D, TimestampTz lower,
   MeosArray *periods);
 extern void arc_edge_input_circle(Edge *e);
+extern void edge_disk_circle(const double *p, double r, Edge *c,
+  EdgeExt *ext);
 extern bool relate_members_apart_within(const LWGEOM *geom,
   int64 budget);
 extern int offset_x_cmp(double x, double o, double p);
