@@ -15,8 +15,8 @@ PostgreSQL stores and the estimates its planner reads are the same before and af
 regression suites holding estimates state, and a defect found on the way is its own pull request,
 before the move, so that a move never changes an answer.
 
-**TAKEN.** The session "PR 4022 statistics plan" takes the tasks ST3 to ST14 since 2026-12-28, in
-order, one pull request at a time.
+**TAKEN.** The session "PR 4022 statistics plan" takes the tasks ST3 to ST15 since 2026-12-28, one
+pull request at a time, ST15 after ST9 and the others in order.
 
 **THE NAMES.** Each MEOS function takes its name as its siblings do: the operand type first, then
 the role, as `span_union_transfn` and `set_extent_transfn` are named. The names, the opaque types,
@@ -42,14 +42,15 @@ the bytes and the SQL access are the rulings of [the index](00-INDEX.md#the-ruli
 | Task | Content | Pull request or branch |
 |---|---|---|
 | ST6 | The statistics of temporal values in MEOS: the time dimension, and the value dimension of temporal numbers, as statistics of spans (ST3); `Temporal_analyze` calls the builders | MobilityDB #4428 |
-| ST7 | The selectivity and join selectivity of the temporal and temporal number operators in MEOS (`tnumber_joinsel_components` and the default estimates). `temporal_oper_sel` and `temporal_oper_sel_family` read the SQL types of the operands and stay in the extension, and `sel_dim_product` moves with ST9 | MobilityDB #4430 |
+| ST7 | The selectivity and join selectivity of the temporal and temporal number operators in MEOS (`tnumber_joinsel_components` and the default estimates). `temporal_oper_sel` and `temporal_oper_sel_family` read the SQL types of the operands and stay in the extension | MobilityDB #4430 |
 
 ## Part IV: spatial values
 
 | Task | Content | Pull request or branch |
 |---|---|---|
-| ST8 | The multidimensional histogram in MEOS (`meos/src/geo/`): the boxes of `tspatial_analyze.c` (`nd_box_*`, `nd_stats_value_index`, `nd_box_array_distribution`), keeping the attribution of PostGIS's `gserialized_estimate.c`; `Tspatial_analyze`, `Spatialset_analyze` and the geometry sets call the builder. Before the move, ANALYZE stores the average width of the values, the histogram counts every spatial value, and the box of a geodetic pose is geodetic | TAKEN: session "PR 4022 statistics plan", branch `meos/nd-histogram`; the defects are #4402 (average width), #4391 (histogram), #4403 (expansion into bounds the type refuses), and #4422 (box of a geodetic pose) |
-| ST9 | The selectivity and join selectivity of the spatial and spatiotemporal operators in MEOS (the ratios and positions of `tspatial_selfuncs.c`, `tspatial_joinsel_components`, `sel_dim_product`) | TAKEN: session "PR 4022 statistics plan", after three defects of the estimates, each its own PR: a column without Z joined with one with Z is read as at Z = 0 (branch `fix/joinsel-mixed-dimensions`), an over position operator counts the part of a cell that does not satisfy it (branch `fix/position-cell-part`), and a join on a position operator is estimated as `&&` (branch `fix/joinsel-position-operators`) |
+| ST8 | The multidimensional histogram in MEOS (`meos/src/geo/`): the boxes of `tspatial_analyze.c` (`nd_box_*`, `nd_stats_value_index`, `nd_box_array_distribution`), keeping the attribution of PostGIS's `gserialized_estimate.c`; `Tspatial_analyze`, `Spatialset_analyze` and the geometry sets call the builder. Before the move, ANALYZE stores the average width of the values, the histogram counts every spatial value, and the box of a geodetic pose is geodetic | MobilityDB #4440; the defects are #4402 (average width), #4391 (histogram), #4403 (expansion into bounds the type refuses), and #4422 (box of a geodetic pose) |
+| ST9 | The selectivity and join selectivity of the spatial and spatiotemporal operators in MEOS (the ratios and positions of `tspatial_selfuncs.c`, `tspatial_joinsel_components`). `sel_dim_product` combines what the planner functions read from `pg_statistic` and stays in the extension. Before the move, a column without Z joined with one with Z is estimated on the dimensions both have, an over position operator counts the part of a cell that satisfies it, and a join on a position operator is estimated on the dimension it compares | TAKEN: session "PR 4022 statistics plan", branch `meos/spatial-sel`, on ST8; the defects are #4433 (dimensions), #4438 (part of a cell) and #4439 (join on a position operator) |
+| ST15 | The statistics of the columns of boxes. The types `tbox`, `stbox` and `tpcbox` name no function of `ANALYZE`, so that the estimate of a bounding box operator over such a column is the default one. Each type names one, as the span and the temporal types do: it samples the boxes and calls the builders of ST3 for the periods and the value spans and the builder of ST8 for the space | queued after ST9, session "PR 4022 statistics plan" |
 
 ## Part V: the hosts
 
