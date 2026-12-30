@@ -222,14 +222,19 @@ arr_quadrant_clamp(Ival p, double k)
  * grows monotonically with the angle over [0, 4); u and v are the dot and the
  * cross product of the radius to the start with the radius to the point. A
  * point the arithmetic cannot place on either side of the start is read just
- * after it, since every point asked about stands within the arc. A centred
- * arc starts at the point of its circle furthest along -x, the radius (-r, 0)
+ * after it, since every point asked about stands within the arc, unless an
+ * arc that is not centred turns past three quarters of its circle, where the
+ * point may stand just before its end as well. A centred arc starts at the
+ * point of its circle furthest along -x, the radius (-r, 0)
  */
 static Ival
 arr_arc_position(const Edge *arc, Ival cx, Ival cy, Ival px, Ival py)
 {
   Ival qx = ival_sub(px, cx), qy = ival_sub(py, cy);
   Ival u, v;
+  /* Whether the arc may turn past three quarters of its circle, asked only
+   * where the point is not told from its start */
+  bool past = false;
   if (arc->ext->centred)
   {
     /* The radius to the start is (-r, 0): u = -r qx and v = -r qy, the
@@ -242,6 +247,14 @@ arr_arc_position(const Edge *arc, Ival cx, Ival cy, Ival px, Ival py)
     Ival sx = ival_sub(ival(arc->ext->sx), cx), sy = ival_sub(ival(arc->ext->sy), cy);
     u = ival_dot(sx, sy, qx, qy);
     v = ival_cross(sx, sy, qx, qy);
+    if (v.lo < 0.0 && v.hi >= 0.0 && u.hi >= 0.0 && ! arc->ext->diameter)
+    {
+      Ival ex = ival_sub(ival(arc->ext->ex), cx);
+      Ival ey = ival_sub(ival(arc->ext->ey), cy);
+      Ival ve = ival_cross(sx, sy, ex, ey);
+      past = ival_dot(sx, sy, ex, ey).hi >= 0.0 &&
+        (arc_turns_ccw(arc) ? ve.lo < 0.0 : ve.hi > 0.0);
+    }
   }
   if (! arc_turns_ccw(arc))
     v = ival_neg(v);
@@ -297,7 +310,7 @@ arr_arc_position(const Edge *arc, Ival cx, Ival cy, Ival px, Ival py)
     res = ival_hull(res, arr_quadrant_clamp(p, 2.0)); any = true;
   }
   /* v <= 0, u >= 0: 3 + u / (u - v) in [3, 4), unless it is the start */
-  if (v.lo < 0.0 && u.hi >= 0.0 && v.hi < 0.0)
+  if (v.lo < 0.0 && u.hi >= 0.0 && (v.hi < 0.0 || past))
   {
     Ival vv = {v.lo, ival_fmin(v.hi, 0.0)}, uu = {ival_fmax(u.lo, 0.0), u.hi};
     Ival p = ival_add(ival(3.0), ival_div(uu, ival_sub(uu, vv)));
@@ -1891,10 +1904,8 @@ arr_meet_arcs(Arr *a, uint32_t i, uint32_t j)
       arr_same(x, y, other->x2, other->y2);
     if (! on)
     {
-      int r = arr_on_arc(a, oid, ival(x), ival(y));
-      if (r == 2)
-        return ARR_MEETING;
-      on = (r == 1);
+      /* Every point of its circle lies within a centred arc */
+      on = other->ext->centred || point_on_arc_vertex(x, y, other);
       inner = inner || on;
     }
     if (! on)
@@ -4394,6 +4405,74 @@ arr_winding_at(const Arr *a, const uint32_t *cpieces, const uint32_t *coff,
   return true;
 }
 
+/**
+ * @brief Return the winding number around an input vertex of the edges of the
+ * other components than its own, counted edge by edge and exactly
+ * @details The ray from the vertex along the positive x axis crosses a
+ * segment as #point_segm_ray_parity tells it, and an arc where it crosses its
+ * chord or where the part of the disc the two bound holds the vertex, not
+ * both (#point_arc_ray_parity): the first turns around the vertex as the
+ * chord runs, up or down, the second as the arc turns. Every point is moved
+ * alike there, so the crossings add up along each ring. The circle of an arc
+ * is read off its input points, where the intervals of #arr_winding_at place
+ * no point of a circle whose centre lies far beyond the arc
+ * @param[in] a Arrangement
+ * @param[in] comp,cn The nodes of the component of the vertex
+ * @param[in] px,py The vertex
+ * @param[out] w The winding number
+ * @return false where the edges are stretches, an edge the ray may cross ends
+ * at a tangent point or is an offset, or the vertex lies on the circle of a
+ * centred arc
+ */
+static bool
+arr_winding_edges(Arr *a, const uint32_t *comp, uint32_t cn, double px,
+  double py, int *w)
+{
+  *w = 0;
+  /* An end of a stretch may be a crossing, which no double holds */
+  if (a->sup)
+    return false;
+  bool *own = palloc0(sizeof(bool) * a->nnodes);
+  for (uint32_t c = 0; c < cn; c++)
+    own[comp[c]] = true;
+  const double p[2] = {px, py};
+  bool result = true;
+  for (uint32_t i = 0; i < a->n && result; i++)
+  {
+    const Edge *e = &a->e[i];
+    const double *b = a->box[i];
+    int32_t weight = arr_weight(a, i);
+    if (b[3] < py || b[2] > py || b[1] < px || weight == 0 ||
+        own[arr_node_rep(a, a->start[i])])
+      continue;
+    if (e->ext->from || e->ext->offset)
+      result = false;
+    else if (e->ext->centred)
+    {
+      int side = arc_circle_side(e, px, py);
+      result = (side != 0);
+      if (side > 0)
+        *w += a->ccw[i] ? weight : - weight;
+    }
+    else
+    {
+      const double from[2] = {e->x1, e->y1}, to[2] = {e->x2, e->y2};
+      bool chord = point_segm_ray_parity(p, from, to);
+      if (chord)
+        *w += (e->y2 > e->y1) ? weight : - weight;
+      if (arr_is_arc(e))
+      {
+        ExactArc arc;
+        exact_arc_from_edge(e, &arc);
+        if (point_arc_ray_parity(p, &arc) != chord)
+          *w += a->ccw[i] ? weight : - weight;
+      }
+    }
+  }
+  pfree(own);
+  return result;
+}
+
 /* Set @p x to two doubles whose sum is the x of the point where a common
  * tangent touches one of two circles of one radius whose centres are at one
  * y or at one x (#tangent_point_round): the centre's x where the tangent runs
@@ -5477,6 +5556,15 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
             coff, (const double (*)[4]) lbox, nlab, &px, &py) &&
           arr_winding_at(a, cpieces, coff, (const double (*)[4]) lbox, nlab,
             ival(px), py, &outside);
+      /* And exactly from a vertex of it, over whole edges, where the edges
+       * the ray may cross are ones of input points (#arr_winding_edges) */
+      for (uint32_t c = 0; c < cn && ! told; c++)
+        if (a->nodes[comp[c]].vertex)
+        {
+          told = arr_winding_edges(a, comp, cn, a->nodes[comp[c]].x,
+            a->nodes[comp[c]].y, &outside);
+          break;
+        }
       /* And from points within the edges leaving a node of it, held by
        * intervals and rounded once (#arr_edge_inner_point) */
       for (uint32_t c = 0; c < cn && ! told; c++)
