@@ -465,6 +465,43 @@ SELECT asText(tpose(tgeompoint '[POINT(1 1)@2001-01-01, POINT(3 3)@2001-01-03]',
  [Pose(POINT(2 2),1)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(3 3),2)@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
+-- A step float keeps its value while the point moves: the result starts a new
+-- sequence where the float changes, and none where it repeats its value
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+                                                                                                                           astext                                                                                                                            
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(2 2),1)@Wed Jan 03 00:00:00 2001 PST), [Pose(POINT(2 2),2)@Wed Jan 03 00:00:00 2001 PST, Pose(POINT(4 4),2)@Fri Jan 05 00:00:00 2001 PST), [Pose(POINT(4 4),3)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+                                                astext                                                
+------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(4 4),1)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tpose(tgeompoint '{[POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03], [POINT(4 4)@2001-01-04, POINT(6 6)@2001-01-05]}',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+                                                                                                                                                    astext                                                                                                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(1 1),1)@Tue Jan 02 00:00:00 2001 PST), [Pose(POINT(1 1),2)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(2 2),2)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(4 4),2)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(6 6),2)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tpose(tgeompoint 'Interp=Step;[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+                                                                             astext                                                                              
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;[Pose(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(0 0),2)@Wed Jan 03 00:00:00 2001 PST, Pose(POINT(4 4),3)@Fri Jan 05 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(atTime(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'), timestamptz '2001-01-02'));
+                     astext                      
+-------------------------------------------------
+ Pose(POINT(1 1),1)@Tue Jan 02 00:00:00 2001 PST
+(1 row)
+
 -- The point must be 2D: a Z point resolves against the one declared overload
 -- and meets the kernel's own guard. A tgeogpoint argument is refused one layer
 -- lower, by PostgreSQL's overload resolution, whose message the suite does not
@@ -2296,9 +2333,9 @@ SELECT asText(deleteTime(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 
 (1 row)
 
 SELECT asText(deleteTime(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', tstzspan '[2001-01-01, 2001-01-02]'));
-                                                                                                      astext                                                                                                      
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(Pose(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                            astext                                                                             
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', tstzspanset '{[2001-01-01, 2001-01-02]}'));
@@ -2320,9 +2357,9 @@ SELECT asText(deleteTime(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 
 (1 row)
 
 SELECT asText(deleteTime(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', tstzspanset '{[2001-01-01, 2001-01-02]}'));
-                                                                                                      astext                                                                                                      
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(Pose(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                            astext                                                                             
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -3240,3 +3277,47 @@ SELECT asText(stops(tpose '[GeodPose(Point(4.35 50.85),0)@2001-01-01, GeodPose(P
 /* Errors */
 SELECT stops(tpose 'Pose(Point(1 1),0)@2001-01-01');
 ERROR:  Input must be a temporal sequence (set) with linear interpolation
+-------------------------------------------------------------------------------
+-- A discrete instant at the bound a sequence excludes and the next one includes
+SELECT asText(tpose(tgeompoint '{Point(1 1)@2001-01-01, Point(3 3)@2001-01-03, Point(5 5)@2001-01-05}', tfloat '{[1@2001-01-01, 1@2001-01-03), [2@2001-01-03, 2@2001-01-05), [3@2001-01-05]}'));
+                                                                       astext                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+ {Pose(POINT(1 1),1)@Mon Jan 01 00:00:00 2001 PST, Pose(POINT(3 3),2)@Wed Jan 03 00:00:00 2001 PST, Pose(POINT(5 5),3)@Fri Jan 05 00:00:00 2001 PST}
+(1 row)
+
+-------------------------------------------------------------------------------
+-- The box of a geodetic pose is geodetic, whatever the subtype of the value
+SELECT stbox(pose 'GeodPose(Point(8 47),0.5)');
+                stbox                 
+--------------------------------------
+ SRID=4326;GEODSTBOX X((8,47),(8,47))
+(1 row)
+
+SELECT stbox(poseset '{"GeodPose(Point(8 47),0.5)", "GeodPose(Point(9 48),0.5)"}');
+                stbox                 
+--------------------------------------
+ SRID=4326;GEODSTBOX X((8,47),(9,48))
+(1 row)
+
+SELECT stbox(tpose 'GeodPose(Point(8 47),0.5)@2001-01-01');
+                                                stbox                                                 
+------------------------------------------------------------------------------------------------------
+ SRID=4326;GEODSTBOX XT(((8,47),(8,47)),[Mon Jan 01 00:00:00 2001 PST, Mon Jan 01 00:00:00 2001 PST])
+(1 row)
+
+SELECT stbox(tpose '[GeodPose(Point(8 47),0.5)@2001-01-01, GeodPose(Point(9 48),0.5)@2001-01-02]');
+                                                stbox                                                 
+------------------------------------------------------------------------------------------------------
+ SRID=4326;GEODSTBOX XT(((8,47),(9,48)),[Mon Jan 01 00:00:00 2001 PST, Tue Jan 02 00:00:00 2001 PST])
+(1 row)
+
+SELECT tpose 'GeodPose(Point(8 47),0.5)@2001-01-01' &&
+  tpose '[GeodPose(Point(8 47),0.5)@2001-01-01, GeodPose(Point(9 48),0.5)@2001-01-02]';
+ ?column? 
+----------
+ t
+(1 row)
+
+/* Errors */
+SELECT tpose 'GeodPose(Point(8 47),0.5)@2001-01-01' && tpose 'SRID=4326;Pose(Point(8 47),0.5)@2001-01-01';
+ERROR:  Operation on mixed planar and geodetic coordinates

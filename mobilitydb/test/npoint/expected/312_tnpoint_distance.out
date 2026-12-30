@@ -339,3 +339,49 @@ SELECT round(tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Np
 (1 row)
 
 -------------------------------------------------------------------------------
+-- The nearest approach at a timestamp where two sequences meet: the value is the
+-- one of the nearest sequence, also when that one excludes the timestamp
+SELECT nearestApproachInstant(tnpoint '{[Npoint(2, 0.5)@2001-01-01, Npoint(2, 0.5)@2001-01-03], (Npoint(1, 0.5)@2001-01-03, Npoint(1, 0.2)@2001-01-05]}', npoint 'Npoint(1, 0.5)');
+           nearestapproachinstant           
+--------------------------------------------
+ NPoint(1,0.5)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT nearestApproachInstant(tnpoint '{[Npoint(2, 0.5)@2001-01-01, Npoint(2, 0.5)@2001-01-03], (Npoint(1, 0.5)@2001-01-03, Npoint(1, 0.2)@2001-01-05]}', tnpoint '[Npoint(1, 0.5)@2001-01-01, Npoint(1, 0.5)@2001-01-05]');
+           nearestapproachinstant           
+--------------------------------------------
+ NPoint(1,0.5)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT ST_Length(shortestLine(tnpoint '{[Npoint(2, 0.5)@2001-01-01, Npoint(2, 0.5)@2001-01-03], (Npoint(1, 0.5)@2001-01-03, Npoint(1, 0.2)@2001-01-05]}', tnpoint '[Npoint(1, 0.5)@2001-01-01, Npoint(1, 0.5)@2001-01-05]'));
+ st_length 
+-----------
+         0
+(1 row)
+
+-- Two values that share the upper bound of a sequence that excludes it
+SELECT round(tnpoint '[Npoint(1, 0.5)@2001-01-02]' <-> tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02), [Npoint(1, 0.7)@2001-01-02, Npoint(1, 0.9)@2001-01-03]}', 6);
+                   round                    
+--------------------------------------------
+ {[14.267787@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT round(tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02), [Npoint(1, 0.7)@2001-01-02, Npoint(1, 0.9)@2001-01-03]}' <-> tnpoint '[Npoint(1, 0.5)@2001-01-02]', 6);
+                   round                    
+--------------------------------------------
+ {[14.267787@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT round(tnpoint '[Npoint(1, 0.5)@2001-01-02]' <-> tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02)}', 6);
+ round 
+-------
+ 
+(1 row)
+
+SELECT round(tnpoint '[Npoint(1, 0.5)@2001-01-02]' |=| tnpoint '{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.2)@2001-01-02), [Npoint(1, 0.7)@2001-01-02, Npoint(1, 0.9)@2001-01-03]}', 6);
+   round   
+-----------
+ 14.267787
+(1 row)
+
+-------------------------------------------------------------------------------

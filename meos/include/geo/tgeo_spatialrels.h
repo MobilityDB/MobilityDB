@@ -48,13 +48,12 @@
 
 extern Temporal *tpoint_linear_dwithin_geom3d(const Temporal *temp,
   const GSERIALIZED *gs, double dist);
-extern int tpoint_linear_ever_inter_geom(const Temporal *temp,
-  const GSERIALIZED *gs);
-extern int tpoint_linear_always_dwithin_geom(const Temporal *temp,
-  const GSERIALIZED *gs, double dist);
+extern int tpoint_linear_ea_dwithin_geom3d(const Temporal *temp,
+  const GSERIALIZED *gs, double dist, bool ever);
+extern int tpoint_linear_ea_dwithin_geom(const Temporal *temp,
+  const GSERIALIZED *gs, double dist, bool ever);
 extern Datum datum_geom_contains(Datum geom1, Datum geom2);
 extern Datum datum_geom_covers(Datum geom1, Datum geom2);
-extern Datum datum_geo_covers2d(Datum geom1, Datum geom2);
 extern Datum datum_geom_disjoint2d(Datum geom1, Datum geom2);
 extern Datum datum_geom_disjoint3d(Datum geom1, Datum geom2);
 extern Datum datum_geog_disjoint(Datum geog1, Datum geog2);

@@ -1,0 +1,11 @@
+-------------------------------------------------------------------------------
+-- An interval is infinite from PostgreSQL 17 on
+-------------------------------------------------------------------------------
+/* Errors */
+SELECT shift(tstzspan '[2001-01-01,2001-01-02]', '-infinity');
+ERROR:  The interval must be finite
+SELECT shiftScale(tstzspan '[2001-01-01,2001-01-02]', 'infinity', '1 hour');
+ERROR:  The interval must be finite
+SELECT expand(tstzspan '[2001-01-01,2001-01-02]', interval 'infinity');
+ERROR:  The interval must be finite
+-------------------------------------------------------------------------------

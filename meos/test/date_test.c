@@ -77,6 +77,8 @@ int main(void)
   Numeric numeric_result;
   DateADT date_result;
   char *char_result;
+  /* Number of results that are not the expected ones */
+  int errors = 0;
   Timestamp ts_result;
   TimestampTz tstz_result;
 
@@ -92,11 +94,16 @@ int main(void)
   printf("add_date_int(%s, 15): %s\n", date1_out, char_result);
   meos_free(char_result);
 
-  /* DateADT add_date_interval(DateADT date, Interval *interv); */
-  date_result = add_date_interval(date1, interv_in);
-  char_result = date_out(date_result, &size_out);
+  /* Timestamp add_date_interval(DateADT date, Interval *interv); */
+  ts_result = add_date_interval(date1, interv_in);
+  char_result = timestamp_out(ts_result, &size_out);
   printf("add_date_interval(%s, %s): %s\n", date1_out, interv_out, char_result);
   meos_free(char_result);
+  if (ts_result != timestamp_in("2025-03-01 08:00:00", -1))
+  {
+    printf("FAIL add_date_interval\n");
+    errors++;
+  }
 
   /* int32_t cmp_date_timestamp(DateADT date, Timestamp ts); */
   int32_result = cmp_date_timestamp(date1, tstz_in);
@@ -294,11 +301,16 @@ int main(void)
   printf("minus_date_int(%s, 3): %s\n", date1_out, char_result);
   meos_free(char_result);
 
-  /* DateADT minus_date_interval(DateADT date, Interval *span); */
-  date_result = minus_date_interval(date1, interv_in);
-  char_result = date_out(date_result, &size_out);
+  /* Timestamp minus_date_interval(DateADT date, Interval *interv); */
+  ts_result = minus_date_interval(date1, interv_in);
+  char_result = timestamp_out(ts_result, &size_out);
   printf("minus_date_interval(%s, %s): %s\n", date1_out, interv_out, char_result);
   meos_free(char_result);
+  if (ts_result != timestamp_in("2025-02-28 16:00:00", -1))
+  {
+    printf("FAIL minus_date_interval\n");
+    errors++;
+  }
 
   /* bool ne_date_date(DateADT date1, DateADT date2); */
   bool_result = ne_date_date(date1, date2);
@@ -343,5 +355,5 @@ int main(void)
   /* Finalize MEOS */
   meos_finalize();
 
-  return 0;
+  return errors ? EXIT_FAILURE : EXIT_SUCCESS;
 }

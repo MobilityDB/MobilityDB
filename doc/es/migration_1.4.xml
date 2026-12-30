@@ -8,7 +8,8 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<appendix xml:id="migrating_1.4">
+<appendix xmlns="http://docbook.org/ns/docbook"
+  xml:id="migrating_1.4">
 	<title>Migración de la versión 1.3 a la versión 1.4</title>
 	<para>
 		La versión 1.4 renombra, cambia la signatura de o elimina funciones y operadores SQL de la versión 1.3. La mayoría de los cambios dan a MobilityDB un único dialecto SQL en PostgreSQL, DuckDB, Apache Spark y Apache Flink, que nombran cada función de la misma manera; los demás corrigen una función que respondía incorrectamente o eliminan una cuya pregunta responde exactamente otra función. Este apéndice enumera cada nombre de la versión 1.3 afectado y lo que lo reemplaza.
@@ -22,7 +23,7 @@
 		<para>
 			Por ello la versión 1.4 conserva, como alias obsoletos, los nombres de la versión 1.3 de los tipos temporales, espaciotemporales y de puntos de red enumerados en <xref linkend="migrating_1.4_deprecated"/> y <xref linkend="migrating_1.4_signatures"/>. Cada uno responde como su reemplazo, lleva un comentario que lo nombra, visible por ejemplo con el comando <varname>\df+</varname> de <varname>psql</varname>, y se elimina en la versión 1.5. Una consulta o una vista que llama a uno de ellos funciona en la versión 1.4 y debe reescribirse con su reemplazo antes de pasar a la versión 1.5. Las consultas siguientes enumeran las funciones obsoletas de una base de datos y las vistas que las llaman.
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 -- The deprecated functions and aggregates of the database
 SELECT oid::regprocedure, obj_description(oid, 'pg_proc')
 FROM pg_proc
@@ -243,6 +244,13 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 		</para>
 		<para>
 			La versión 1.4 da a MobilityDB un único dialecto SQL en sus enlaces SQL por lotes y de flujo, PostgreSQL, DuckDB, Apache Spark y Apache Flink, que nombran cada función de la misma manera. Un nombre de función debe por lo tanto estar libre en cada uno de estos motores. Las funciones de comparación alguna vez, siempre y temporales se nombran con un cuantificador de una letra, <varname>e</varname>, <varname>a</varname> o <varname>t</varname>, seguido de la comparación escrita por completo: un nombre más corto como <varname>eLt</varname> coincidiría con la función <varname>elt</varname> de Apache Spark y Apache Flink. Los operadores conservan sus símbolos. La tabla siguiente da las funciones detrás de cada operador en ambas versiones.
+		</para>
+	</sect1>
+
+	<sect1 xml:id="migrating_1.4_time_bins">
+		<title>Intervalos de tiempo</title>
+		<para>
+			Las funciones que dividen el tiempo en intervalos o mosaicos, fragmentan, muestrean o reducen la precisión temporal aceptan duraciones de meses y años, que la versión 1.3 rechaza, y toman una zona horaria como último argumento, <literal>'UTC'</literal> por defecto (véase la <xref linkend="time_bins"/>). El origen por defecto es la medianoche en esa zona horaria, mientras que la versión 1.3 toma la medianoche en la zona horaria de la sesión. Una consulta de la versión 1.3 con una duración de días o semanas y sin origen conserva sus intervalos nombrando la zona horaria de la sesión, como en <literal>getBin(t, '1 day', zone := 'Europe/Brussels')</literal>; sus intervalos comienzan entonces a la medianoche local también en verano, mientras que los de la versión 1.3 comienzan a la una. Una duración de horas conserva sus intervalos cuando el desfase de la zona horaria el 3 de enero de 2000 es un múltiplo de la duración.
 		</para>
 	</sect1>
 

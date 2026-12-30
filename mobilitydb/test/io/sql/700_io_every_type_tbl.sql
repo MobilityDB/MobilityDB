@@ -96,6 +96,18 @@ SELECT asText(tcbuffer '[Cbuffer(Point(1 1), 0.123456789)@2001-01-01, Cbuffer(Po
 SELECT asText(tcbuffer '{[Cbuffer(Point(1 1), 0.123456789)@2001-01-01, Cbuffer(Point(1 1), 0.523456789)@2001-01-02, Cbuffer(Point(1 1), 0.123456789)@2001-01-03],[Cbuffer(Point(2 2), 0.723456789)@2001-01-04, Cbuffer(Point(2 2), 0.723456789)@2001-01-05]}', 6);
 SELECT asText(tcbuffer 'Interp=Step;[Cbuffer(Point(1 1), 0.123456789)@2001-01-01, Cbuffer(Point(1 1), 0.523456789)@2001-01-02, Cbuffer(Point(1 1), 0.123456789)@2001-01-03]', 6);
 SELECT asText(tcbuffer 'Interp=Step;{[Cbuffer(Point(1 1), 0.123456789)@2001-01-01, Cbuffer(Point(1 1), 0.523456789)@2001-01-02, Cbuffer(Point(1 1), 0.123456789)@2001-01-03],[Cbuffer(Point(2 2), 0.723456789)@2001-01-04, Cbuffer(Point(2 2), 0.723456789)@2001-01-05]}', 6);
+SELECT asText(tcbuffer(tgeompoint '[POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-02)',
+  tfloat '[1@2001-01-01, 2@2001-01-02)'));
+SELECT asText(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT asText(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+SELECT asText(tcbuffer(tgeompoint '{[POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03], [POINT(4 4)@2001-01-04, POINT(6 6)@2001-01-05]}',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+SELECT asText(tcbuffer(tgeompoint 'Interp=Step;[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT asText(atTime(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'), timestamptz '2001-01-02'));
 SELECT asText(tcbufferFromBinary(asBinary(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01')));
 SELECT asText(tcbufferFromBinary(asBinary(tcbuffer '{Cbuffer(Point(1 1), 0.3)@2001-01-01, Cbuffer(Point(1 1), 0.5)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03}')));
 SELECT asText(tcbufferFromBinary(asBinary(tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03]')));
@@ -387,6 +399,11 @@ WITH ais(mmsi, temp) AS (
 SELECT count(*) FROM ais, generate_series(0, 15) AS d
   WHERE asMFJSON(temp, 1, 0, d)::jsonb IS NULL;
 SELECT asEWKT(tcbuffer 'Cbuffer(Point(1 2),1)@2001-01-01'::tgeogpoint);
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', 1.5));
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', -1));
+SET enable_seqscan = off;
+RESET enable_seqscan;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from cbuffer/sql/205_tcbuffer_spatialfuncs.sql
 -------------------------------------------------------------------------------
@@ -431,6 +448,8 @@ SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),2)@2001-01-01, Cbuffer(Poi
 SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(10 0),5)@2001-01-05]', tcbuffer '[Cbuffer(Point(3 0),0)@2001-01-01, Cbuffer(Point(13 0),0)@2001-01-05]'), 6);
 SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(579857.891 6033318.651),10000)@2025-01-01 16:35:22+01, Cbuffer(Point(907012.682 6077040.908),10000)@2025-01-01 16:35:26+01]', tcbuffer '[Cbuffer(Point(861632.965 6071043.606),10000)@2025-01-01 16:35:21+01, Cbuffer(Point(861552.021 6071027.955),10000)@2025-01-01 16:35:32+01]'), 3);
 SELECT asText(tdistance(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(10 0),5)@2001-01-05]', cbuffer 'Cbuffer(Point(5 6),0)'), 6);
+SELECT asText(nearestApproachInstant(tcbuffer '{[Cbuffer(Point(20 0),0.5)@2001-01-01, Cbuffer(Point(20 0),0.5)@2001-01-03], (Cbuffer(Point(5 0),0.5)@2001-01-03, Cbuffer(Point(0 0),0.5)@2001-01-05]}', geometry 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tcbuffer '{[Cbuffer(Point(20 0),0.5)@2001-01-01, Cbuffer(Point(20 0),0.5)@2001-01-03], (Cbuffer(Point(5 0),0.5)@2001-01-03, Cbuffer(Point(0 0),0.5)@2001-01-05]}', tcbuffer '{[Cbuffer(Point(50 0),0.5)@2001-01-01, Cbuffer(Point(50 0),0.5)@2001-01-02, Cbuffer(Point(50 0),0.5)@2001-01-03), [Cbuffer(Point(6 0),0.5)@2001-01-03, Cbuffer(Point(6 0),0.5)@2001-01-05]}'));
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/049_geo_equality.sql
@@ -1751,6 +1770,8 @@ SELECT asText(appendInstant(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-
 SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', tgeompoint 'Point(3 3)@2001-01-02'));
 SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', tgeompoint 'Point(3 3 3)@2001-01-03'));
 SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', tgeompoint 'SRID=5676;Point(3 3)@2001-01-03'));
+SELECT asText(appendInstant(tgeogpoint '[Point(1 5)@2001-01-01, Point(3 1)@2001-01-02)', tgeogpoint 'Point(3 1)@2001-01-02'));
+SELECT asText(appendInstant(tgeogpoint '(Point(1 5)@2001-01-01, Point(3 1)@2001-01-02)', tgeogpoint 'Point(3 1)@2001-01-02'));
 SELECT asText(merge(tgeompoint 'Point(1 1)@2001-01-01', tgeompoint 'Point(1 1)@2001-01-02'));
 SELECT asText(merge(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', tgeompoint '{Point(1 1)@2001-01-03, Point(2 2)@2001-01-04, Point(1 1)@2001-01-05}'));
 SELECT asText(merge(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', tgeompoint '{Point(2 2)@2001-01-04, Point(1 1)@2001-01-05}'));
@@ -3065,7 +3086,10 @@ SELECT asText(minusGeometry(tgeompoint '{[Point(1 1)@2001-01-01, Point(3 3)@2001
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Point(1 1)@2001-01-01', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Point(5 5)@2001-01-01', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);
 SELECT asText(minusGeometry(tgeogpoint 'SRID=4326;Point(5 5)@2001-01-01', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);
+SELECT asText(round(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6));
+SELECT asText(round(minusGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6));
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-170 65)@2001-01-01, Point(-100 65)@2001-01-03]', geography 'SRID=4326;Polygon((-150 60,-150 70,-120 70,-120 60,-150 60))'), 6);
+SELECT asText(round(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(7 1)@2001-01-09]', geography 'SRID=4326;Multipolygon(((0 0,0 2,2 2,2 0,0 0)),((4 0,4 2,6 2,6 0,4 0)))'), 6));
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Interp=Step;[Point(1 1)@2001-01-01, Point(5 5)@2001-01-02, Point(1 1)@2001-01-03]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;{Point(1 1)@2001-01-01, Point(5 5)@2001-01-02}', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);
 SELECT asText(atGeometry(tgeompoint 'Interp=Step;[Point(1 1 1)@2001-01-01, Point(1 1 1.25)@2001-01-02, Point(3 0 0)@2001-01-03, Point(1.5 1.5 0)@2001-01-04]', geometry 'Triangle Z((0 0 3,3 0 0,0 3 0,0 0 3))'));
@@ -3284,9 +3308,9 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
@@ -3308,9 +3332,9 @@ SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Point(1 1 1)@2001-01-01', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03}', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
-SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
+SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint, 6) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03],[Point(3 3 3)@2001-01-04, Point(3 3 3)@2001-01-05]}', 2.0, interval '2 days') AS sp) t;
 SELECT ST_AsText((sp).point) AS point, (sp).time, astext((sp).tpoint) AS tpoint
 FROM (SELECT spaceTimeSplit(tgeompoint 'Interp=Step;[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]', 2.0, interval '2 days') AS sp) t;
@@ -3336,6 +3360,15 @@ FROM (VALUES (true), (false)) AS m(bitmatrix),
     '[Point(-135 10)@2001-01-01, Point(-45 -10)@2001-01-03]',
     90.0, bitmatrix := m.bitmatrix) s
 GROUP BY bitmatrix ORDER BY bitmatrix;
+SET timezone = 'UTC';
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, '1 month', zone := 'Europe/Brussels');
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, 5, '1 month', zone := 'Europe/Brussels');
+SELECT ST_AsText(point) AS point, time, asText(tpoint) AS tpoint
+FROM spaceTimeSplit(tgeompoint '[Point(1 1 1)@2026-01-15, Point(1 1 1)@2026-02-15]', 5, 5, 5, '1 month', zone := 'Europe/Brussels');
+RESET timezone;
+RESET ALL;
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/064_tgeo_distance.sql
 -------------------------------------------------------------------------------
@@ -3572,6 +3605,14 @@ SELECT asText(nearestApproachInstant(tgeogpoint '[Point(0 1)@2001-01-01, Point(0
 SELECT asText(nearestApproachInstant(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', false));
 SELECT asText(NearestApproachInstant(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', geometry 'Point(1 1)'));
 SELECT asText(shortestLine(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', geometry 'Point(1 1)'));
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-03), [Point(10 0)@2001-01-03, Point(10 0)@2001-01-05]}', tgeompoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-03], [Point(100 0)@2001-01-04, Point(100 0)@2001-01-05]}'));
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02], [Point(5 0)@2001-01-03, Point(9 0)@2001-01-04]}', tgeompoint '{[Point(7 0)@2001-01-01, Point(7 0)@2001-01-02], [Point(9 0)@2001-01-04, Point(9 0)@2001-01-05]}'));
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(0 0)@2001-01-01, Point(5 0)@2001-01-03), [Point(20 0)@2001-01-03, Point(20 0)@2001-01-05]}', geometry 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', geometry 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tgeompoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+SELECT asText(nearestApproachInstant(tgeompoint 'Interp=Step;{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint 'Interp=Step;{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+SELECT asText(nearestApproachInstant(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', geography 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeogpoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/068_tgeo_aggfuncs.sql
 -------------------------------------------------------------------------------
@@ -4533,6 +4574,9 @@ SELECT tnpointFromHexWKB(asHexWKB(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1,
 SELECT tnpointFromHexWKB(asHexWKB(tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03], [Npoint(2, 0.6)@2001-01-04, Npoint(2, 0.6)@2001-01-05]}', 'XDR'));
 SELECT tnpointFromHexWKB(asHexWKB(tnpoint 'Interp=Step;[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03]', 'XDR'));
 SELECT tnpointFromHexWKB(asHexWKB(tnpoint 'Interp=Step;{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03], [Npoint(2, 0.6)@2001-01-04, Npoint(2, 0.6)@2001-01-05] }', 'XDR'));
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}';
+SELECT asText(tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(2, 0.5)@2001-01-02, Npoint(2, 0.5)@2001-01-03]}'::tgeompoint, 6);
+SELECT tnpoint 'Interp=Step;{[Npoint(1, 0.1)@2001-01-01, Npoint(1, 0.1)@2001-01-02), [Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03]}';
 SELECT asText(round(tnpoint 'Npoint(1, 0.5)@2001-01-01'::tgeompoint, 6));
 SELECT asText(round(tnpoint '{Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03}'::tgeompoint, 6));
 SELECT asText(round(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03]'::tgeompoint, 6));
@@ -5361,6 +5405,16 @@ SELECT asText(tpose(tgeompoint '[POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-02)',
   tfloat '[2@2001-01-03, 3@2001-01-04)')) IS NULL;
 SELECT asText(tpose(tgeompoint '[POINT(1 1)@2001-01-01, POINT(3 3)@2001-01-03]',
   tfloat '[1@2001-01-02, 3@2001-01-04]'));
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+SELECT asText(tpose(tgeompoint '{[POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03], [POINT(4 4)@2001-01-04, POINT(6 6)@2001-01-05]}',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+SELECT asText(tpose(tgeompoint 'Interp=Step;[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT asText(atTime(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'), timestamptz '2001-01-02'));
 SELECT asText(tpose(tgeompoint 'POINT Z(1 1 1)@2001-01-01', tfloat '1@2001-01-01'));
 SELECT asText(tposeInst(tpose 'Pose(Point(1 1), 0.5)@2001-01-01'));
 SELECT asText(setInterp(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', 'discrete'));
@@ -5602,6 +5656,7 @@ SELECT asText(stops(tpose '[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1 1),0.5)@
 SELECT asText(stops(tpose '{[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1.5 1),0)@2001-01-02, Pose(Point(5 5),0)@2001-01-03], [Pose(Point(9 9),0)@2001-01-05, Pose(Point(9 9),0)@2001-01-07]}', 1.0, '36 hours'));
 SELECT asText(stops(tpose '[Pose(Point(1 1 1),1,0,0,0)@2001-01-01, Pose(Point(1 1 9),1,0,0,0)@2001-01-02, Pose(Point(5 5 9),1,0,0,0)@2001-01-03]'));
 SELECT asText(stops(tpose '[GeodPose(Point(4.35 50.85),0)@2001-01-01, GeodPose(Point(4.3501 50.85),0)@2001-01-02, GeodPose(Point(4.40 50.85),0)@2001-01-03]', 10.0));
+SELECT asText(tpose(tgeompoint '{Point(1 1)@2001-01-01, Point(3 3)@2001-01-03, Point(5 5)@2001-01-05}', tfloat '{[1@2001-01-01, 1@2001-01-03), [2@2001-01-03, 2@2001-01-05), [3@2001-01-05]}'));
 -------------------------------------------------------------------------------
 -- Extracted from pose/sql/103_pose_geopose.sql
 -------------------------------------------------------------------------------
@@ -5801,6 +5856,8 @@ SELECT asText(nearestApproachInstant(tpose '[Pose(Point(0 0),0)@2001-01-01, Pose
 SELECT asText(nearestApproachInstant(
   tpose '[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-05]',
   tpose '[Pose(Point(0 2),0)@2001-01-01, Pose(Point(4 2),0)@2001-01-05]'));
+SELECT asText(nearestApproachInstant(tpose '{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', geometry 'Point(6 0)'));
+SELECT asText(nearestApproachInstant(tpose '{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', tpose '{[Pose(Point(50 0),0)@2001-01-01, Pose(Point(50 0),0)@2001-01-02, Pose(Point(50 0),0)@2001-01-03), [Pose(Point(6 0),0)@2001-01-03, Pose(Point(6 0),0)@2001-01-05]}'));
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from pose/sql/114_tpose_tempspatialrels.sql
@@ -5864,6 +5921,8 @@ SELECT asText(douglasPeuckerSimplify(:seq, 1.0));
 SELECT asText(douglasPeuckerSimplify(:seq, 1.0, false));
 SELECT asText(minDistSimplify(tpose 'Interp=Step;[Pose(Point(0 0), 0.1)@2001-01-01, Pose(Point(1 0), 0.2)@2001-01-02, Pose(Point(4 0), 0.3)@2001-01-03]', 2.0));
 SELECT asText(minDistSimplify(tpose '{[Pose(Point(0 0), 0.1)@2001-01-01, Pose(Point(1 0), 0.2)@2001-01-02, Pose(Point(4 0), 0.3)@2001-01-03], [Pose(Point(9 0), 0.4)@2001-01-05, Pose(Point(20 0), 0.5)@2001-01-06]}', 2.0));
+SELECT asText(minTimeDeltaSimplify(tpose '[GeodPose(Point(1 1),0.1)@2001-01-01, GeodPose(Point(2 2),0.2)@2001-01-02, GeodPose(Point(3 1),0.3)@2001-01-03, GeodPose(Point(4 4),0.4)@2001-01-04]', interval '2 days'));
+SELECT asText(minTimeDeltaSimplify(tpose '[Pose(Point(1 1),0.1)@2001-01-01, Pose(Point(1 1),0.3)@2001-01-02, Pose(Point(1 1),0.9)@2001-01-04, Pose(Point(1 1),0.2)@2001-01-07]', interval '2 days'));
 -------------------------------------------------------------------------------
 -- Extracted from posechain/sql/550_posechain.sql
 -------------------------------------------------------------------------------
@@ -5969,6 +6028,7 @@ SELECT tposechainFromMFJSON('{"type":"MovingPose","values":[{"position":{"lat":2
 SELECT tposechainFromMFJSON('{"type":"MovingPoseChain","values":[[]],"datetimes":["2001-01-01T00:00:00+00"],"interpolation":"None"}');
 SELECT tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]';
 SELECT tposechain '{PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02}';
+SELECT tposechain '{[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0))@2001-01-02], [PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-03, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-04]}';
 SELECT asEWKT(round(valueAtTimestamp(
   appendInstant(
     tposechain(posechain(ARRAY[pose(ST_Point(0,0), 0), pose(ST_Point(10,0), 0)]),
@@ -7662,6 +7722,9 @@ SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2
 SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1 1),0.5)@2001-01-02, Pose(Point(5 5),0.5)@2001-01-03]'));
 SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1.5 1),0)@2001-01-02, Pose(Point(5 5),0)@2001-01-03]', 1.0, '1 day'));
 SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), -3)@2001-01-01 00:00:00, Pose(Point(0 0), -0.125)@2001-01-01 00:00:02.875, Pose(Point(0 0), 3)@2001-01-01 00:00:06]');
+SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 0),0)@2001-01-02), [Pose(Point(5 0),0)@2001-01-02, Pose(Point(9 0),0)@2001-01-03]}');
+SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(5 0),0)@2001-01-02), [Pose(Point(5 0),0)@2001-01-02, Pose(Point(10 0),0)@2001-01-03], [Pose(Point(20 0),0)@2001-01-04, Pose(Point(20 0),0)@2001-01-05]}');
+SELECT asText(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),0)@2001-01-02), [Pose(Point(5 0),0)@2001-01-02, Pose(Point(5 0),0)@2001-01-03]}');
 -------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/151_trgeo_inout.sql
 -------------------------------------------------------------------------------
@@ -7964,6 +8027,8 @@ RESET ALL;
 -------------------------------------------------------------------------------
 
 SELECT asText(tDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02]', tgeompoint '[Point(5 0 7)@2001-01-01, Point(5 0 7)@2001-01-02]'));
+SELECT asText(nearestApproachInstant(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', geometry 'Point(6.5 0)'));
+SELECT asText(nearestApproachInstant(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-03], (Pose(Point(5 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-05]}', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(50 0),0)@2001-01-01, Pose(Point(50 0),0)@2001-01-02, Pose(Point(50 0),0)@2001-01-03), [Pose(Point(6 0),0)@2001-01-03, Pose(Point(6 0),0)@2001-01-05]}'));
 -------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/169_trgeo_distance_trgeo.sql
 -------------------------------------------------------------------------------

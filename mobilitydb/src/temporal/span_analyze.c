@@ -56,6 +56,7 @@
 #include <meos.h>
 #include <meos_internal.h>
 #include "temporal/set.h"
+#include "temporal/span_stats.h"
 #include "temporal/type_util.h"
 /* MobilityDB */
 #include "pg_temporal/meos_catalog.h"
@@ -63,150 +64,65 @@
 /*****************************************************************************/
 
 /**
- * @brief Compute statistics for span type columns and for the time dimension
- * of temporal types whose subtype is not instant
+ * @brief Store in the slots of a column the statistics of the spans of its
+ * values, which #span_stats_make computes
  *
  * @param[in] stats Structure storing statistics information
- * @param[in] non_null_cnt Number of rows that are not null
- * @param[in] slot_idx Index of the slot where the statistics will be stored
- * @param[in] lowers,uppers Arrays of span bounds
- * @param[in] lengths Arrays of span lengths
- * @param[in] valuedim True for computing the histogram of the value dimension,
+ * @param[in] spans Array of the spans of the rows that are not null
+ * @param[in] count Number of elements in the array
+ * @param[in,out] slot_idx Index of the slot where the statistics will be stored
+ * @param[in] valuedim True for storing the statistics of the value dimension,
  * false for the time dimension
  */
 void
-span_compute_stats_generic(VacAttrStats *stats, int non_null_cnt, int *slot_idx,
-  SpanBound *lowers, SpanBound *uppers, float8 *lengths, bool valuedim)
+span_compute_stats_generic(VacAttrStats *stats, const Span *spans, int count,
+  int *slot_idx, bool valuedim)
 {
 #if POSTGRESQL_VERSION_NUMBER >= 170000
-  int num_hist, num_bins = stats->attstattarget;
+  int num_bins = stats->attstattarget;
 #else
-  int num_hist, num_bins = stats->attr->attstattarget;
+  int num_bins = stats->attr->attstattarget;
 #endif
-  Datum *bound_hist_values, *length_hist_values;
 
-  /* Must copy the target values into anl_context */
+  /* The histograms must be allocated in anl_context */
   MemoryContext old_cxt = MemoryContextSwitchTo(stats->anl_context);
+  SpanStats *sstats = span_stats_make(spans, count, num_bins);
 
-  /*
-   * Generate a bounds histogram and a length histogram slot entries
-   * if there are at least two values.
-   */
-  if (non_null_cnt >= 2)
+  /* Generate a bounds histogram slot entry if there are at least two values */
+  if (sstats->nbounds > 0)
   {
-    /* Generate a bounds histogram slot entry */
-
-    /* Sort bound values */
-    qsort(lowers, (size_t) non_null_cnt, sizeof(SpanBound),
-      span_bound_qsort_cmp);
-    qsort(uppers, (size_t) non_null_cnt, sizeof(SpanBound),
-      span_bound_qsort_cmp);
-
-    num_hist = non_null_cnt;
-    if (num_hist > num_bins)
-      num_hist = num_bins + 1;
-
-    bound_hist_values = palloc(sizeof(Datum) * num_hist);
-
-    /*
-     * The object of this loop is to construct spans from first and
-     * last entries in lowers[] and uppers[] along with evenly-spaced
-     * values in between. So the i'th value is a span of lowers[(i *
-     * (nvals - 1)) / (num_hist - 1)] and uppers[(i * (nvals - 1)) /
-     * (num_hist - 1)]. But computing that subscript directly risks
-     * integer overflow when the stats target is more than a couple
-     * thousand.  Instead we add (nvals - 1) / (num_hist - 1) to pos
-     * at each step, tracking the integral and fractional parts of the
-     * sum separately.
-     */
-    int delta = (non_null_cnt - 1) / (num_hist - 1);
-    int deltafrac = (non_null_cnt - 1) % (num_hist - 1);
-    int pos = 0, posfrac = 0;
-
-    for (int i = 0; i < num_hist; i++)
-    {
-      bound_hist_values[i] = PointerGetDatum(
-        span_make(lowers[pos].val, uppers[pos].val, lowers[pos].inclusive,
-          uppers[pos].inclusive, uppers[pos].basetype));
-      pos += delta;
-      posfrac += deltafrac;
-      if (posfrac >= (num_hist - 1))
-      {
-        /* fractional part exceeds 1, carry to integer part */
-        pos++;
-        posfrac -= (num_hist - 1);
-      }
-    }
-
+    Datum *bound_hist_values = palloc(sizeof(Datum) * sstats->nbounds);
+    for (int i = 0; i < sstats->nbounds; i++)
+      bound_hist_values[i] = PointerGetDatum(&sstats->bounds[i]);
     stats->stakind[*slot_idx] = valuedim ?
       STATISTIC_KIND_VALUE_BOUNDS_HISTOGRAM :
       STATISTIC_KIND_TIME_BOUNDS_HISTOGRAM;
-    stats->staop[*slot_idx] = meosoper_oid(LT_OP, lowers[0].basetype,
-      lowers[0].basetype);
+    stats->staop[*slot_idx] = meosoper_oid(LT_OP, sstats->basetype,
+      sstats->basetype);
     stats->stavalues[*slot_idx] = bound_hist_values;
-    stats->numvalues[*slot_idx] = num_hist;
-    stats->statypid[*slot_idx] = meostype_oid(lowers[0].spantype);
+    stats->numvalues[*slot_idx] = sstats->nbounds;
+    stats->statypid[*slot_idx] = meostype_oid(sstats->spantype);
     stats->statyplen[*slot_idx] = sizeof(Span);
     stats->statypbyval[*slot_idx] = false;
     stats->statypalign[*slot_idx] = 'd';
     (*slot_idx)++;
-
-    /* Generate a length histogram slot entry. */
-
-    /*
-     * Ascending sort of span lengths for further filling of histogram
-     */
-    qsort(lengths, (size_t) non_null_cnt, sizeof(float8), float8_qsort_cmp);
-
-    num_hist = non_null_cnt;
-    if (num_hist > num_bins)
-      num_hist = num_bins + 1;
-
-    length_hist_values = palloc(sizeof(Datum) * num_hist);
-
-    /*
-     * The object of this loop is to copy the first and last lengths[]
-     * entries along with evenly-spaced values in between. So the i'th
-     * value is lengths[(i * (nvals - 1)) / (num_hist - 1)]. But
-     * computing that subscript directly risks integer overflow when
-     * the stats target is more than a couple thousand.  Instead we
-     * add (nvals - 1) / (num_hist - 1) to pos at each step, tracking
-     * the integral and fractional parts of the sum separately.
-     */
-    delta = (non_null_cnt - 1) / (num_hist - 1);
-    deltafrac = (non_null_cnt - 1) % (num_hist - 1);
-    pos = posfrac = 0;
-
-    for (int i = 0; i < num_hist; i++)
-    {
-      length_hist_values[i] = Float8GetDatum(lengths[pos]);
-      pos += delta;
-      posfrac += deltafrac;
-      if (posfrac >= (num_hist - 1))
-      {
-        /* fractional part exceeds 1, carry to integer part */
-        pos++;
-        posfrac -= (num_hist - 1);
-      }
-    }
   }
-  else
-  {
-    /*
-     * Even when we don't create the histogram, store an empty array
-     * to mean "no histogram". We can't just leave stavalues NULL,
-     * because get_attstatsslot() errors if you ask for stavalues, and
-     * it's NULL.
-     */
-    length_hist_values = palloc(0);
-    num_hist = 0;
-  }
+
+  /*
+   * Generate a length histogram slot entry. Even when there is no histogram,
+   * store an empty array to mean "no histogram". We can't just leave stavalues
+   * NULL, because get_attstatsslot() errors if you ask for stavalues, and it's
+   * NULL.
+   */
+  Datum *length_hist_values = palloc(sizeof(Datum) * sstats->nlengths);
+  for (int i = 0; i < sstats->nlengths; i++)
+    length_hist_values[i] = Float8GetDatum(sstats->lengths[i]);
   stats->stakind[*slot_idx] = valuedim ?
       STATISTIC_KIND_VALUE_LENGTH_HISTOGRAM :
       STATISTIC_KIND_TIME_LENGTH_HISTOGRAM;
   stats->staop[*slot_idx] = Float8LessOperator;
   stats->stavalues[*slot_idx] = length_hist_values;
-  stats->numvalues[*slot_idx] = num_hist;
+  stats->numvalues[*slot_idx] = sstats->nlengths;
   stats->statypid[*slot_idx] = FLOAT8OID;
   stats->statyplen[*slot_idx] = sizeof(float8);
   stats->statypbyval[*slot_idx] = true;
@@ -232,10 +148,8 @@ span_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
   double total_width = 0;
   MeosType type = oid_meostype(stats->attrtypid);
 
-  /* Allocate memory to hold span bounds and lengths of the sample spans */
-  SpanBound *lowers = palloc(sizeof(SpanBound) * samplerows);
-  SpanBound *uppers = palloc(sizeof(SpanBound) * samplerows);
-  float8 *lengths = palloc(sizeof(float8) * samplerows);
+  /* Allocate memory to hold the (bounding) spans of the sample values */
+  Span *spans = palloc(sizeof(Span) * samplerows);
 
   /* Loop over the sample span values. */
   for (int i = 0; i < samplerows; i++)
@@ -250,39 +164,29 @@ span_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
       continue;
     }
 
-    /* Get the (bounding) span and deserialize it for further analysis. */
+    /* Remember the (bounding) span for further usage in histograms */
     assert(set_type(type) || span_type(type) || spanset_type(type));
-    Span *span;
-    SpanBound lower, upper;
     if (set_type(type))
     {
       const Set *s = DatumGetSetP(value);
-      Span sp;
-      set_set_span(s, &sp);
-      span_deserialize(&sp, &lower, &upper);
-      /* Adjust the size */
+      set_set_span(s, &spans[non_null_cnt]);
+      /* Adjust the size. It is the one of the uncompressed set, from which
+       * the estimate of the rows of occurrences derives the number of values */
       total_width += VARSIZE(s);
     }
     else if(span_type(type))
     {
-      span = DatumGetSpanP(value);
-      span_deserialize(span, &lower, &upper);
+      spans[non_null_cnt] = *DatumGetSpanP(value);
       /* Adjust the size */
       total_width += sizeof(Span);
     }
     else /* spanset_type(type) */
     {
       const SpanSet *ss = DatumGetSpanSetP(value);
-      span_deserialize(&ss->span, &lower, &upper);
+      spans[non_null_cnt] = ss->span;
       /* Adjust the size */
-      total_width += VARSIZE(ss);
+      total_width += VARSIZE_ANY(DatumGetPointer(value));
     }
-
-    /* Remember bounds and length for further usage in histograms */
-    lowers[non_null_cnt] = lower;
-    uppers[non_null_cnt] = upper;
-    lengths[non_null_cnt] = distance_value_value_double(upper.val, lower.val,
-      upper.basetype);
 
     /* Increment non null count */
     non_null_cnt++;
@@ -311,8 +215,7 @@ span_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
      * statistics for tstzspan are stored in the value in slots 2 and 3 */
     bool value = numspan_type(type);
     int slot_idx = value ? 0 : 2;
-    span_compute_stats_generic(stats, non_null_cnt, &slot_idx, lowers, uppers,
-      lengths, numspan_type(type));
+    span_compute_stats_generic(stats, spans, non_null_cnt, &slot_idx, value);
   }
   else if (null_cnt > 0)
   {
@@ -323,7 +226,7 @@ span_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     stats->stadistinct = 0.0;  /* unknown */
   }
 
-  pfree(lowers); pfree(uppers); pfree(lengths);
+  pfree(spans);
   return;
 }
 

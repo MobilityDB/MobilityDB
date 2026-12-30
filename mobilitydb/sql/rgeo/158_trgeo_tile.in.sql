@@ -52,30 +52,30 @@ CREATE FUNCTION spaceBoxes(trgeometry, xsize float, ysize float,
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION timeBoxes(trgeometry, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   AS 'MODULE_PATHNAME', 'Trgeometry_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION spaceTimeBoxes(trgeometry, xsize float, ysize float,
     zsize float, duration interval, sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   AS 'MODULE_PATHNAME', 'Trgeometry_space_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeBoxes(trgeometry, xsize float, duration interval,
     sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   AS 'MODULE_PATHNAME', 'Trgeometry_space_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION spaceTimeBoxes(trgeometry, xsize float, ysize float, duration interval,
     sorigin geometry DEFAULT 'Point(0 0 0)',
-    torigin timestamptz DEFAULT '2000-01-03', bitmatrix boolean DEFAULT TRUE,
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity', bitmatrix boolean DEFAULT TRUE,
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS stbox[]
   AS 'MODULE_PATHNAME', 'Trgeometry_space_time_boxes'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

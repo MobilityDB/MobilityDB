@@ -114,6 +114,52 @@ SELECT asText(tcbuffer 'Interp=Step;{[Cbuffer(Point(1 1), 0.123456789)@2001-01-0
 (1 row)
 
 -------------------------------------------------------------------------------
+-- From a temporal point and a temporal float
+SELECT asText(tcbuffer(tgeompoint '[POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-02)',
+  tfloat '[1@2001-01-01, 2@2001-01-02)'));
+                                                  astext                                                  
+----------------------------------------------------------------------------------------------------------
+ [Cbuffer(POINT(1 1),1)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(2 2),2)@Tue Jan 02 00:00:00 2001 PST)
+(1 row)
+
+-- A step float keeps its value while the point moves: the result starts a new
+-- sequence where the float changes, and none where it repeats its value
+SELECT asText(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+                                                                                                                                   astext                                                                                                                                   
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Cbuffer(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(2 2),1)@Wed Jan 03 00:00:00 2001 PST), [Cbuffer(POINT(2 2),2)@Wed Jan 03 00:00:00 2001 PST, Cbuffer(POINT(4 4),2)@Fri Jan 05 00:00:00 2001 PST), [Cbuffer(POINT(4 4),3)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+                                                   astext                                                   
+------------------------------------------------------------------------------------------------------------
+ {[Cbuffer(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(4 4),1)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tcbuffer(tgeompoint '{[POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03], [POINT(4 4)@2001-01-04, POINT(6 6)@2001-01-05]}',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+                                                                                                                                                             astext                                                                                                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Cbuffer(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(1 1),1)@Tue Jan 02 00:00:00 2001 PST), [Cbuffer(POINT(1 1),2)@Tue Jan 02 00:00:00 2001 PST, Cbuffer(POINT(2 2),2)@Wed Jan 03 00:00:00 2001 PST], [Cbuffer(POINT(4 4),2)@Thu Jan 04 00:00:00 2001 PST, Cbuffer(POINT(6 6),2)@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asText(tcbuffer(tgeompoint 'Interp=Step;[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+                                                                                  astext                                                                                  
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Interp=Step;[Cbuffer(POINT(0 0),1)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(0 0),2)@Wed Jan 03 00:00:00 2001 PST, Cbuffer(POINT(4 4),3)@Fri Jan 05 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(atTime(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'), timestamptz '2001-01-02'));
+                       astext                       
+----------------------------------------------------
+ Cbuffer(POINT(1 1),1)@Tue Jan 02 00:00:00 2001 PST
+(1 row)
+
+-------------------------------------------------------------------------------
 -- Maximum decimal digits
 SELECT asText(tcbufferFromBinary(asBinary(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01')));
                         astext                        
@@ -2317,9 +2363,9 @@ SELECT asText(deleteTime(tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer
 (1 row)
 
 SELECT asText(deleteTime(tcbuffer '{[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03], [Cbuffer(Point(2 2), 0.6)@2001-01-04, Cbuffer(Point(2 2), 0.6)@2001-01-05]}', tstzspan '[2001-01-01, 2001-01-02]'));
-                                                                                                            astext                                                                                                            
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(Cbuffer(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Cbuffer(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Cbuffer(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Cbuffer(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                                 astext                                                                                 
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Cbuffer(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Cbuffer(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Cbuffer(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tcbuffer 'Cbuffer(Point(1 1), 0.5)@2001-01-01', tstzspanset '{[2001-01-01, 2001-01-02]}'));
@@ -2341,9 +2387,9 @@ SELECT asText(deleteTime(tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer
 (1 row)
 
 SELECT asText(deleteTime(tcbuffer '{[Cbuffer(Point(1 1), 0.2)@2001-01-01, Cbuffer(Point(1 1), 0.4)@2001-01-02, Cbuffer(Point(1 1), 0.5)@2001-01-03], [Cbuffer(Point(2 2), 0.6)@2001-01-04, Cbuffer(Point(2 2), 0.6)@2001-01-05]}', tstzspanset '{[2001-01-01, 2001-01-02]}'));
-                                                                                                            astext                                                                                                            
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(Cbuffer(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Cbuffer(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Cbuffer(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Cbuffer(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                                 astext                                                                                 
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Cbuffer(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Cbuffer(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Cbuffer(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -3073,3 +3119,63 @@ SELECT asEWKT(tcbuffer 'Cbuffer(Point(1 2),1)@2001-01-01'::tgeogpoint);
 
 SELECT tcbuffer 'SRID=3857;Cbuffer(Point(1 2),1)@2001-01-01'::tgeogpoint;
 ERROR:  Only lon/lat coordinate systems are supported
+-------------------------------------------------------------------------------
+-- An expanded radius that is negative or beyond the largest double raises an
+-- error, and the relationships within a distance answer at every distance
+-------------------------------------------------------------------------------
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', 1.5));
+                                                    astext                                                    
+--------------------------------------------------------------------------------------------------------------
+ [Cbuffer(POINT(1 1),2.5)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(2 2),3.5)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', -1));
+                                                  astext                                                  
+----------------------------------------------------------------------------------------------------------
+ [Cbuffer(POINT(1 1),0)@Mon Jan 01 00:00:00 2001 PST, Cbuffer(POINT(2 2),1)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 2)@2001-01-02]', -1.5);
+ERROR:  The value cannot be negative: -0.500000
+SELECT expand(tcbuffer 'Cbuffer(Point(1 1), 1e308)@2001-01-01', 1.5e308);
+ERROR:  value out of range: overflow
+SELECT expand(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 1e308)@2001-01-02]', 1.5e308);
+ERROR:  value out of range: overflow
+SELECT aDwithin(tcbuffer '[Cbuffer(Point(1 1), 1)@2001-01-01, Cbuffer(Point(2 2), 1e308)@2001-01-02]', geometry 'Linestring(0 0,5 5)', 1.5e308);
+ adwithin 
+----------
+ t
+(1 row)
+
+-- An index does not change the answer
+CREATE TEMP TABLE tbl_tcbuffer_far AS
+SELECT k, tcbuffer(cbuffer(ST_Point(k, k), 1), timestamptz '2001-01-01') AS temp
+FROM generate_series(1, 100) k;
+CREATE INDEX tbl_tcbuffer_far_idx ON tbl_tcbuffer_far USING gist(temp);
+SET enable_seqscan = off;
+SELECT COUNT(*) FROM tbl_tcbuffer_far WHERE eDwithin(temp, cbuffer 'Cbuffer(Point(1 1),1e308)', 1.5e308);
+ count 
+-------
+   100
+(1 row)
+
+SELECT COUNT(*) FROM tbl_tcbuffer_far WHERE eDwithin(temp, cbuffer 'Cbuffer(Point(1 1),1)', 10);
+ count 
+-------
+     9
+(1 row)
+
+EXPLAIN (COSTS OFF) SELECT COUNT(*) FROM tbl_tcbuffer_far WHERE eDwithin(temp, cbuffer 'Cbuffer(Point(1 1),1)', 10);
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate
+   ->  Index Scan using tbl_tcbuffer_far_idx on tbl_tcbuffer_far
+         Index Cond: (temp && expandspace(stbox('Cbuffer(0101000000000000000000F03F000000000000F03F,1)'::cbuffer), '10'::double precision))
+         Filter: edwithin(temp, 'Cbuffer(0101000000000000000000F03F000000000000F03F,1)'::cbuffer, '10'::double precision)
+(4 rows)
+
+/* Errors */
+SELECT COUNT(*) FROM tbl_tcbuffer_far WHERE eDwithin(temp, cbuffer 'Cbuffer(Point(1 1),1)', -5);
+ERROR:  The value cannot be negative: -5.000000
+RESET enable_seqscan;
+DROP TABLE tbl_tcbuffer_far;

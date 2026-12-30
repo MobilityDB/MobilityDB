@@ -95,6 +95,12 @@ extern int tinstarr_remove_duplicates(TInstant **instants, int count);
 
 extern Datum datum_add(Datum l, Datum r, MeosType type);
 extern Datum datum_sub(Datum l, Datum r, MeosType type);
+pg_nodiscard extern bool datum_add_in_range(Datum l, Datum r, MeosType type,
+  Datum *result);
+pg_nodiscard extern bool datum_sub_in_range(Datum l, Datum r, MeosType type,
+  Datum *result);
+pg_nodiscard extern bool timestamptz_shift_in_range(TimestampTz t,
+  const Interval *interv, TimestampTz *result);
 extern Datum datum_mul(Datum l, Datum r, MeosType type);
 extern Datum datum_div(Datum l, Datum r, MeosType type);
 

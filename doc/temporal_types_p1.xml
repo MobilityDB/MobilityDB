@@ -8,7 +8,8 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="ttype_p1">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xml:id="ttype_p1">
 	<title>Temporal Types (Part 1)</title>
 
 	<sect1 xml:id="ttype_introduction">
@@ -17,7 +18,7 @@
 			MobilityDB provides several temporal types based on PostgreSQL or PostGIS types, namely, <varname>tbool</varname>, <varname>tint</varname>, <varname>tbigint</varname>, <varname>tfloat</varname>, <varname>ttext</varname>, <varname>tgeometry</varname>, <varname>tgeography</varname>, <varname>tgeompoint</varname>, and <varname>tgeogpoint</varname>, which are, respectively, based on the base types <varname>boolean</varname>, <varname>integer</varname>, <varname>bigint</varname>, <varname>float</varname>, <varname>text</varname>, <varname>geometry</varname>, and <varname>geography</varname>, where <varname>tgeometry</varname> and <varname>tgeography</varname> accept arbitrary geometries/geographies, while <varname>tgeompoint</varname> and <varname>tgeogpoint</varname> only accept 2D or 3D points with Z dimension. In addition, MobilityDB provides other specific spatial types, namely, <varname>cbuffer</varname> (circular buffer), <varname>npoint</varname> (network point), and <varname>pose</varname>, and its corresponding spatiotemporal types, namely, <varname>tcbuffer</varname>, <varname>tnpoint</varname>, <varname>tpose</varname> and <varname>trgeometry</varname> (temporal rigid geometry). In this chapter and the next one we present the functions and operators available for all temporal types, while the specific functions for the spatiotemporal types will be given in subsequenct chapters. At a conceptual level, the temporal types are organized in the hierarchy depicted in <xref linkend="ttype_fig" />.
 		</para>
 
-		<figure xml:id="ttype_fig" float="start">
+		<figure xml:id="ttype_fig" floatstyle="[htbp]">
 			<title>Hierarchy of temporal types in MobilityDB.</title>
 			<mediaobject>
 				<imageobject><imagedata format="PDF" width="100%" scalefit="1" fileref="images/ttype.pdf"/></imageobject>
@@ -36,14 +37,14 @@
 
 		<para>
 			A temporal value of <emphasis>instant</emphasis> subtype (briefly, <emphasis>an instant value</emphasis>) represents the value at a time instant, for example
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT tfloat '17@2018-01-01 08:00:00';
 </programlisting>
 		</para>
 
 		<para>
 			A temporal value of <emphasis>sequence</emphasis> subtype (briefly, a <emphasis>sequence value</emphasis>) represents the evolution of the value during a sequence of time instants, where the values between these instants are interpolated using a discrete, step, or a linear function (see above). An example is as follows:
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 -- Discrete interpolation
 SELECT tfloat '{17@2018-01-01 08:00:00, 17.5@2018-01-01 08:05:00,
   18@2018-01-01 08:10:00}';
@@ -57,7 +58,7 @@ SELECT tfloat '(10@2018-01-01 08:00:00, 20@2018-01-01 08:05:00, 15@2018-01-01 08
 
 		<para>
 			As can be seen, a sequence value has a lower and an upper bound that can be inclusive (represented by ‘<varname>[</varname>’ and ‘<varname>]</varname>’) or exclusive (represented by ‘<varname>(</varname>' and ‘<varname>)</varname>'). By definition, both bounds must be inclusive when the interpolation is discrete or when the sequence has a single instant (called an <emphasis>instantaneous sequence</emphasis>), as the next example
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT tint '[10@2018-01-01 08:00:00]';
 </programlisting>
 			Sequence values must be <emphasis>uniform</emphasis>, that is, they must be composed of instant values of the same base type. Sequence values with step or linear interpolation are referred to as <emphasis>continuous sequences</emphasis>.
@@ -65,7 +66,7 @@ SELECT tint '[10@2018-01-01 08:00:00]';
 
 		<para>
 			The value of a temporal sequence is interpreted by assuming that the period of time defined by every pair of consecutive values <varname>v1@t1</varname> and <varname>v2@t2</varname> is lower inclusive and upper exclusive, unless they are the first or the last instants of the sequence and in that case the bounds of the whole sequence apply. Furthermore, the value taken by the temporal sequence between two consecutive instants depends on whether the interpolation is step or linear. For example, the temporal sequence above represents that the value is <varname>10</varname> during <varname>(2018-01-01 08:00:00, 2018-01-01 08:05:00)</varname>, <varname>20</varname> during <varname>[2018-01-01 08:05:00, 2018-01-01 08:10:00)</varname>, and <varname>15</varname> at the end instant <varname>2018-01-01 08:10:00</varname>. On the other hand, the following temporal sequence
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT tfloat '(10@2018-01-01 08:00:00, 20@2018-01-01 08:05:00, 15@2018-01-01 08:10:00]';
 </programlisting>
 			represents that the value evolves linearly from <varname>10</varname> to <varname>20</varname> during <varname>(2018-01-01 08:00:00, 2018-01-01 08:05:00)</varname> and evolves from <varname>20</varname> to <varname>15</varname> during <varname>[2018-01-01 08:05:00, 2018-01-01 08:10:00]</varname>.
@@ -73,7 +74,7 @@ SELECT tfloat '(10@2018-01-01 08:00:00, 20@2018-01-01 08:05:00, 15@2018-01-01 08
 
 		<para>
 			Finally, a temporal value of <emphasis>sequence set</emphasis> subtype (briefly, a <emphasis>sequence set value</emphasis>) represents the evolution of the value at a set of sequences, where the values between these sequences are unknown. An example is as follows:
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT tfloat '{[17@2018-01-01 08:00:00, 17.5@2018-01-01 08:05:00],
   [18@2018-01-01 08:10:00, 18@2018-01-01 08:15:00]}';
 </programlisting>
@@ -82,7 +83,7 @@ SELECT tfloat '{[17@2018-01-01 08:00:00, 17.5@2018-01-01 08:05:00],
 
 		<para>
 			Continuous sequence values are converted into <emphasis>normal form</emphasis> so that equivalent values have identical representations. For this, consecutive instant values are merged when possible. For step interpolation, three consecutive instant values can be merged into two if they have the same value. For linear interpolation, three consecutive instant values can be merged into two if the linear functions defining the evolution of values are the same. This is decided exactly on the stored values, so that a value in normal form is its own normal form and a value read back from its binary representation is the value written. The interpolation of geodetic points follows the great circle, and a geodetic point is merged where the stored values prove it on that path: on the equator, on one meridian, or at the middle of a segment that a half turn exchanges, at the middle of its period. The pieces into which a restriction cuts a value merge back into it, since an instant a restriction adds holds the value the segment takes at its timestamp. Examples of transformation into normal form are as follows.
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-01, 2@2001-01-03, 2@2001-01-04, 2@2001-01-05)';
 -- [1@2001-01-01, 2@2001-01-03, 2@2001-01-05)
 SELECT asText(tgeompoint '[Point(1 1)@2001-01-01 08:00:00, Point(1 1)@2001-01-01 08:05:00,
@@ -98,7 +99,7 @@ SELECT asText(tgeompoint '[Point(1 1)@2001-01-01 08:00:00, Point(2 2)@2001-01-01
 
 		<para>
 			Similary, temporal sequence set values are converted into normal form. For this, consecutive sequence values are merged when possible. Examples of transformation into a normal form are as follows.
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT tint '{[1@2001-01-01, 1@2001-01-03), [2@2001-01-03, 2@2001-01-05)}';
 -- '{[1@2001-01-01, 2@2001-01-03, 2@2001-01-05)}'
 SELECT tfloat '{[1@2001-01-01, 2@2001-01-03), [2@2001-01-03, 3@2001-01-05]}';
@@ -122,7 +123,7 @@ SELECT asText(tgeompoint '{[Point(1 1)@2001-01-01 08:00:00,
 
 		<para>
 			Temporal types support <emphasis>type modifiers</emphasis> (or <varname>typmod</varname> in PostgreSQL terminology), which specify additional information for a column definition. For example, in the following table definition:
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 CREATE TABLE Department(DeptNo integer, DeptName varchar(25), NoEmps tint(Sequence));
 </programlisting>
 			the type modifier for the type <varname>varchar</varname> is the value 25, which indicates the maximum length of the values of the column, while the type modifier for the type <varname>tint</varname> is the string <varname>Sequence</varname>, which restricts the subtype of the values of the column to be sequences. In the case of temporal alphanumeric types (that is, <varname>tbool</varname>, <varname>tint</varname>, <varname>tbigint</varname>, <varname>tfloat</varname>, and <varname>ttext</varname>), the possible values for the type modifier are <varname>Instant</varname>, <varname>Sequence</varname>, and <varname>SequenceSet</varname>. If no type modifier is specified for a column, values of any subtype are allowed.
@@ -130,7 +131,7 @@ CREATE TABLE Department(DeptNo integer, DeptName varchar(25), NoEmps tint(Sequen
 
 		<para>
 			On the other hand, in the case of temporal geometry types (that is, <varname>tgeompoint</varname> <varname>tgeogpoint</varname>, <varname>tgeometry</varname>, or <varname>tgeography</varname>) the type modifier may be used to specify the subtype, the geometry type, and/or the spatial reference identifier (SRID). For example, in the following table definition:
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 CREATE TABLE Flight(FlightNo integer, Route tgeogpoint(Sequence, PointZ, 4326));
 CREATE TABLE Storm(StormId integer, Route tgeography(Sequence, Linestring, 4326));
 </programlisting>
@@ -162,7 +163,7 @@ CREATE TABLE Storm(StormId integer, Route tgeography(Sequence, Linestring, 4326)
 	<sect1 xml:id="ttype_examples">
 		<title>Examples of Temporal Types</title>
 		<para>Examples of usage of temporal alphanumeric types are given next.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 CREATE TABLE Department(DeptNo integer, DeptName varchar(25), NoEmps tint);
 INSERT INTO Department VALUES
   (10, 'Research', tint '[10@2001-01-01, 12@2001-04-01, 12@2001-08-01)'),
@@ -193,7 +194,7 @@ SELECT tsum(NoEmps) FROM Department;
    18@2001-06-01, 6@2001-08-01, 6@2001-10-01)} */
 </programlisting>
 		<para>Examples of usage of temporal point types are given next.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 CREATE TABLE Trips(CarId integer, TripId integer, Trip tgeompoint);
 INSERT INTO Trips VALUES
   (10, 1, tgeompoint '{[Point(0 0)@2001-01-01 08:00:00, Point(2 0)@2001-01-01 08:10:00,
@@ -264,7 +265,7 @@ SELECT T1.CarId, T2.CarId, T1.Trip &lt;-&gt; T2.Trip FROM Trips T1,
 		<para>
 			An error is raised whenever one of these constraints are not satisfied. Examples of incorrect temporal values are as follows.
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 -- Incorrect value for base type
 SELECT tbool '1.5@2001-01-01 08:00:00';
 -- Base type value is not a point
@@ -299,7 +300,7 @@ SELECT tint '{[1@2001-01-01 08:00:00, 1@2001-01-01 10:00:00),
 		<para>
 			A common way to generalize the traditional operations to the temporal types is to apply the operation <emphasis>at each instant</emphasis>, which yields a temporal value as result. In that case, the operation is only defined on the intersection of the temporal extents of the operands; if the temporal extents are disjoint, then the result is null. For example, the temporal comparison operators, such as <varname>#&lt;</varname>, test whether the values taken by their operands at each instant satisfy the condition and return a temporal Boolean. Examples of the various generalizations of the operators are given next.
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 -- Temporal comparison
 SELECT tfloat '[2@2001-01-01, 2@2001-01-03)' #&lt; tfloat '[1@2001-01-01, 3@2001-01-03)';
 -- {[f@2001-01-01, f@2001-01-02], (t@2001-01-02, t@2001-01-03)}
@@ -321,7 +322,7 @@ SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00, Point(0 1)@2001-01-03 08:10:
 		<para>
 			Another common requirement is to determine whether the operands <emphasis>ever</emphasis> or <emphasis>always</emphasis> satisfy a condition with respect to an operation. These can be obtained by applying the ever or always comparison operators. These operators are denoted by prefixing the traditional comparison operators with, respectively, <varname>?</varname> (ever) and <varname>%</varname> (always). Examples of ever and always comparison operators are given next.
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 -- Does the operands ever intersect?
 SELECT eIntersects(tgeompoint '[Point(0 1)@2001-01-01, Point(3 1)@2001-01-04)',
   geometry 'Polygon((1 0,1 2,2 2,2 0,1 0))') ?= true;
@@ -404,7 +405,7 @@ SELECT (tfloat '[1@2001-01-01, 3@2001-01-03)' #&lt;
 		<para>
 			An <emphasis>instant value</emphasis> is a couple of the form <varname>v@t</varname>, where <varname>v</varname> is a value of the base type and <varname>t</varname> is a <varname>timestamptz</varname> value. The temporal extent of an instant value is a single timestamp. Examples of instant values are as follows:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tbool 'true@2001-01-01 08:00:00';
 SELECT tint '1@2001-01-01 08:00:00';
 SELECT tbigint '5@2001-01-01 08:00:00';
@@ -418,7 +419,7 @@ SELECT tgeography 'Polygon((0 0,1 1,2 0,0 0))@2017-01-01 08:00:05';
 		<para>
 			A <emphasis>sequence value</emphasis> is a set of values <varname>v1@t1,...,vn@tn</varname> delimited by lower and upper bounds, which can be inclusive (represented by ‘<varname>[</varname>’ and ‘<varname>]</varname>’) or exclusive (represented by ‘<varname>(</varname>’ and ‘<varname>)</varname>’). A sequence value composed of a single couple <varname>v@t</varname> is called an <emphasis>instantaneous sequence</emphasis>. Sequence values have an associated <emphasis>interpolation function</emphasis> which may be discrete, linear, or step. By definition, the lower and upper bounds of an instantaneous sequence or of a sequence value with discrete interpolation are inclusive. The temporal extent of a sequence value with discrete interpolation is a timestamp set. Examples of sequence values with discrete interpolation are as follows.
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tbool '{true@2001-01-01 08:00:00, false@2001-01-03 08:00:00}';
 SELECT tint '{1@2001-01-01 08:00:00, 2@2001-01-03 08:00:00}';
 SELECT tbigint '{1@2001-01-01 08:00:00}'; -- Instantaneous sequence
@@ -434,7 +435,7 @@ SELECT tgeography '{Point(0 0)@2017-01-01 08:00:00,
 		<para>
 			The temporal extent of a sequence value with linear or step interpolation is a period defined by the first and last instants as well as the lower and upper bounds. Examples of sequence values with linear interpolation are as follows:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tbool '[true@2001-01-01 08:00:00, true@2001-01-03 08:00:00]';
 SELECT tint '[1@2001-01-01 08:00:00, 1@2001-01-03 08:00:00]';
 SELECT tfloat '[2.5@2001-01-01 08:00:00, 3@2001-01-03 08:00:00, 1@2001-01-04 08:00:00]';
@@ -451,7 +452,7 @@ SELECT tgeography '[Point(0 0)@2017-01-01 08:00:00,
 		<para>
 			Sequence values whose base type is continuous may specify that the interpolation is step with the prefix <varname>Interp=Step</varname>. If this is not specified, it is supposed that the interpolation is linear by default. Example of sequence values with step interpolation are given next:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tfloat 'Interp=Step;[2.5@2001-01-01 08:00:00, 3@2001-01-01 08:10:00]';
 SELECT tgeompoint 'Interp=Step;[Point(0 0)@2017-01-01 08:00:00,
   Point(1 1)@2017-01-01 08:05:00, Point(1 1)@2017-01-01 08:10:00)';
@@ -467,7 +468,7 @@ SELECT tgeogpoint 'Interp=Step;
 		<para>
 			The prefix <varname>Interp=Linear</varname> states the default linear interpolation explicitly. A temporal type whose values cannot be interpolated linearly, such as <varname>tint</varname> or <varname>tgeometry</varname>, refuses this prefix, as shown next:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tfloat 'Interp=Linear;[2.5@2001-01-01 08:00:00, 3@2001-01-01 08:10:00]';
 -- [2.5@2001-01-01 08:00:00+01, 3@2001-01-01 08:10:00+01]
 SELECT tgeometry 'Interp=Linear;[Point(0 0)@2017-01-01 08:00:00,
@@ -477,7 +478,7 @@ ERROR:  The temporal type cannot have linear interpolation
 		<para>
 			A <emphasis>sequence set value</emphasis> is a set <varname>{v1,...,vn}</varname> where every <varname>vi</varname> is a sequence value. The interpolation of sequence set values can only be linear or step, not discrete. All sequences composing a sequence set value must have the same interpolation. The temporal extent of a sequence set value is a set of periods. Examples of sequence set values with linear interpolation are as follows:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tbool '{[false@2001-01-01 08:00:00, false@2001-01-03 08:00:00),
   [true@2001-01-03 08:00:00], (false@2001-01-04 08:00:00, false@2001-01-06 08:00:00]}';
 SELECT tint '{[1@2001-01-01 08:00:00, 1@2001-01-03 08:00:00),
@@ -500,7 +501,7 @@ SELECT tgeography '{[Point(0 0)@2017-01-01 08:00:00,
 		<para>
 			Sequence set values whose base type is continuous may specify that the interpolation is step with the prefix <varname>Interp=Step</varname>. If this is not specified, it is supposed that the interpolation is linear by default. Example of sequence set values with step interpolation are given next:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tfloat 'Interp=Step;{[1@2001-01-01 08:00:00, 2@2001-01-03 08:00:00,
   2@2001-01-04 08:00:00, 3@2001-01-06 08:00:00]}';
 SELECT tgeompoint 'Interp=Step;
@@ -514,20 +515,20 @@ SELECT tgeogpoint 'Interp=Step;
 		<para>
 			For temporal geometries, it is possible to specify the spatial reference identifier (SRID) using the Extended Well-Known Text (EWKT) representation as follows:
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tgeompoint 'SRID=5435;[Point(0 0)@2001-01-01,Point(0 1)@2001-01-02]'
 SELECT tgeography 'SRID=7844;[Point(0 0)@2001-01-01,Linestring(1 0,0 1)@2001-01-02]';
 </programlisting>
 		<para>
 			All component geometries of a temporal geometry will then be of the given SRID. Furthermore, each component geometry can specify its SRID with the EWKT format as in the following example
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tgeompoint '[SRID=5435;Point(0 0)@2001-01-01,SRID=5435;Point(0 1)@2001-01-02]';
 </programlisting>
 		<para>
 			An error is raised if the component geometries are not all in the same SRID or if the SRID of a component geometry is different from the one of the temporal point, as shown below.
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tgeompoint '[SRID=5435;Point(0 0)@2001-01-01,SRID=4326;Point(0 1)@2001-01-02]';
 -- ERROR: Geometry SRID (4326) does not match temporal type SRID (5435)
 SELECT tgeography 'SRID=7844;
@@ -537,7 +538,7 @@ SELECT tgeography 'SRID=7844;
 		<para>
 			If not specified, the default SRID for temporal geometric points is 0 (unknown) and for temporal geographies is 4326 (WGS 84). Temporal geometries with step interpolation may also specify the SRID, as shown next.
 		</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tgeompoint 'SRID=5435,Interp=Step;[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]';
 SELECT tgeogpoint 'Interp=Step;
   [SRID=4326;Point(0 0)@2001-01-01, SRID=4326;Point(0 1)@2001-01-02]';
@@ -550,11 +551,11 @@ SELECT tgeogpoint 'Interp=Step;
 			<listitem xml:id="ttype_asText">
 				<indexterm significance="normal"><primary><varname>asText</varname></primary></indexterm>
 				<para>Return the Well-Known Text (WKT) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asText(ttype,maxdecimaldigits integer=15) → text
 </programlisting>
 					<para>The <varname>maxdecimaldigits</varname> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15).</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tfloat '[10.55@2001-01-01, 25.55@2001-01-02]', 0);
 -- [11@2001-01-01, 26@2001-01-02]
 SELECT asText(tgeometry '[Point(1.55 1.55)@2001-01-01,
@@ -566,7 +567,7 @@ SELECT asText(tgeometry '[Point(1.55 1.55)@2001-01-01,
 			<listitem xml:id="ttype_asMFJSON">
 				<indexterm significance="normal"><primary><varname>asMFJSON</varname></primary></indexterm>
 				<para>Return the Moving Features JSON (MF-JSON) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asMFJSON(ttype,options integer=0,flags integer=0,maxdecimaldigits integer=15) → bytea
 </programlisting>
 				<para>The <varname>options</varname> argument can be used to add a bounding box in the MFJSON output:</para>
@@ -581,7 +582,7 @@ asMFJSON(ttype,options integer=0,flags integer=0,maxdecimaldigits integer=15) �
 					<listitem><para>2: JSON_C_TO_STRING_PRETTY</para></listitem>
 				</itemizedlist>
 				<para>The <varname>maxdecimaldigits</varname> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15).</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asMFJSON(tbool 't@2001-01-01 18:00:00', 1);
 /* {"type":"MovingBoolean","period":{"begin":"2001-01-01T18:00:00",
    "end":"2001-01-01T18:00:00","lowerInc":true,"upperInc":true},
@@ -611,12 +612,12 @@ SELECT asMFJSON(tgeometry '{[Point(1 1)@2001-01-01 18:00:00+02,
 				<indexterm significance="normal"><primary><varname>asBinary</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>asHexWKB</varname></primary></indexterm>
 				<para>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asBinary(ttype,endian text='') → bytea
 asHexWKB(ttype,endian text='') → text
 </programlisting>
 				<para>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(tbool 'true@2001-01-01');
 -- \x011a000101009c57d3c11c0000
 SELECT asBinary(tfloat '1.5@2001-01-01');
@@ -631,11 +632,11 @@ SELECT asHexWKB(ttext 'AAA@2001-01-01');
 			<listitem xml:id="ttypeFromText">
 				<indexterm significance="normal"><primary><varname>ttypeFromText</varname></primary></indexterm>
 				<para>Input from the Well-Known Text (WKT) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ttypeFromText(text) → ttype
 </programlisting>
 				<para>There is one function per temporal type, the name of the function has as prefix the name of the type, which is <varname>tbool</varname>, <varname>tint</varname>, <varname>tfloat</varname> or <varname>ttext</varname> in the examples below. The function is the inverse of <varname>asText</varname>: it reads the text a literal of the type is written in, from a constant or from a <varname>text</varname> column alike, so that <literal>tintFromText(col)</literal> and <literal>col::tint</literal> give the same value. The function of a spatiotemporal type is given in <link linkend="tspatialFromText"><varname>tspatialFromText</varname></link> and that of <varname>tjsonb</varname> in <link linkend="tjsonbFromText"><varname>tjsonbFromText</varname></link>.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tboolFromText('[true@2001-01-01, false@2001-01-03]');
 -- [t@2001-01-01, f@2001-01-03]
 SELECT tintFromText('[1@2001-01-01, 2@2001-01-02]');
@@ -652,11 +653,11 @@ SELECT tintFromText(t) FROM (VALUES (text '[1@2001-01-01, 2@2001-01-02]')) v(t);
 			<listitem xml:id="ttypeFromMFJSON">
 				<indexterm significance="normal"><primary><varname>ttypeFromMFJSON</varname></primary></indexterm>
 				<para>Input from the Moving Features JSON (MF-JSON) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ttypeFromMFJSON(bytea) → ttype
 </programlisting>
 				<para>There is one function per temporal type, the name of the function has as prefix the name of the type, which is <varname>tbool</varname> or <varname>tint</varname> in the examples below.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tboolFromMFJSON(text '{"type":"MovingBoolean",
   "period":{"begin":"2001-01-01T18:00:00+01", "end":"2001-01-01T18:00:00+01",
   "lowerInc":true,"upperInc":true}, "values":[true],
@@ -689,12 +690,12 @@ SELECT asText(tgeometryFromMFJSON(text '{"type":"MovingGeometry",
 				<indexterm significance="normal"><primary><varname>ttypeFromBinary</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>ttypeFromHexWKB</varname></primary></indexterm>
 				<para>Input from the Well-Known Binary (WKB) or from the Hexadecimal Well-Known Binary (HexWKB) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ttypeFromBinary(bytea) → ttype
 ttypeFromHexWKB(text) → ttype
 </programlisting>
 				<para>There is one function per temporal type, the name of the function has as prefix the name of the type, which is <varname>tbool</varname> or <varname>tint</varname> in the examples below.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tboolFromBinary('\x011a000101009c57d3c11c0000');
 -- t@2001-01-01
 SELECT tintFromBinary('\x000023010000000100001cc1d3579c00');
@@ -727,14 +728,14 @@ SELECT ttextFromHexWKB('01290001040000000000000041414100009C57D3C11C0000');
 			<listitem xml:id="ttype_const">
 				<indexterm significance="normal"><primary><varname>ttype</varname></primary></indexterm>
 				<para>Constructors for temporal types having a constant value</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ttype(base,timestamptz) → ttypeInst
 ttype(base,tstzset) → ttypeDiscSeq
 ttype(base,tstzspan,interp text='linear') → ttypeContSeq
 ttype(base,tstzspanset,interp text='linear') → ttypeSeqSet
 </programlisting>
 				<para>These contructors have two arguments, a base type and a time value, where the latter is a <varname>timestamptz</varname>, a <varname>tstzset</varname>, a <varname>tstzspan</varname>, or a <varname>tstzspanset</varname> value for constructing, respectively, an instant, a sequence with discrete interpolation, a sequence with linear or step interpolation, or a sequence set value. The functions for sequence or sequence set values with continuous base type have an optional third argument stating whether the resulting temporal value has linear or step interpolation. Linear interpolation is assumed by default if the argument is not specified.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tbool(true, timestamptz '2001-01-01');
 SELECT tint(1, timestamptz '2001-01-01');
 SELECT tfloat(1.5, tstzset '{2001-01-01, 2001-01-02}');
@@ -750,12 +751,12 @@ SELECT tgeography('SRID=7844;Point(0 0)',
 			<listitem xml:id="ttypeSeq">
 				<indexterm significance="normal"><primary><varname>ttypeSeq</varname></primary></indexterm>
 				<para>Constructors for temporal types of sequence subtype</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ttypeSeq(ttypeInst[],interp text={'step','linear'},lowerInc boolean=true,
   upperInc boolean=true) → ttypeSeq
 </programlisting>
 				<para>These contructors have a first mandatory argument, which is an array of values of the corresponding instant values and additional optional arguments. The second argument states the interpolation. If the argument is not given, it is by default step for discrete base types such as integer, and linear for continuous base types such as float. An error is raised when linear interpolation is stated for temporal values with discrete base types. For continuous sequences, the third and fourth arguments are Boolean values stating, respectively, whether the left and right bounds are inclusive or exclusive. These arguments are assumed to be true by default if they are not specified.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tboolSeq(ARRAY[tbool 'true@2001-01-01 08:00:00','false@2001-01-01 08:05:00'],
   'discrete');
 SELECT tintSeq(ARRAY[tint '1@2001-01-01 08:00:00', '2@2001-01-01 08:05:00']);
@@ -775,13 +776,13 @@ SELECT tgeographySeq(ARRAY[tgeography 'Point(1 1)@2001-01-01 08:00:00',
 				<indexterm significance="normal"><primary><varname>ttypeSeqSet</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>ttypeSeqSetGaps</varname></primary></indexterm>
 				<para>Constructors for temporal types of sequence set subtype</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ttypeSeqSet(ttypeContSeq[]) → ttypeSeqSet
 ttypeSeqSetGaps(ttypeInst[],maxt interval=NULL,maxdist float=NULL,
   interp text='linear') → ttypeSeqSet
 </programlisting>
 				<para>A first set of contructors have a single argument, which is an array of values of the corresponding <emphasis>sequence</emphasis> values. The interpolation of the resulting temporal value depends on the interpolation of the composing sequences. An error is raised if the sequences composing the array have different interpolation.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tboolSeqSet(ARRAY[tbool '[false@2001-01-01 08:00:00, false@2001-01-01 08:05:00)',
   '[true@2001-01-01 08:05:00]','(false@2001-01-01 08:05:00, false@2001-01-01 08:10:00)']);
 SELECT tintSeqSet(ARRAY[tint '[1@2001-01-01 08:00:00, 2@2001-01-01 08:05:00,
@@ -806,7 +807,7 @@ SELECT tfloatSeqSet(ARRAY[tfloat 'Interp=Step;
 </programlisting>
 				<para>Another set of constructors for sequence set values have as first argument an array of the corresponding <emphasis>instant</emphasis> values, and two optional arguments stating a maximum time interval and a maximum distance such that a gap is introduced between sequences of the result whenever two consecutive input instants have a time gap or a distance greater than these values. For temporal geometries, the distance is specified in units of the coordinate system. When none of the gap arguments are given, the resulting value will be a singleton sequence set. In addition, when the base type is continuous, an additional last argument states whether the interpolation is step or linear. It this argument is not specified it is assumed to be linear by default.</para>
 				<para>The parameters of the function depend on the temporal type. For example, the interpolation parameter is not allowed for temporal types with discrete subtype such as <varname>tint</varname>. Similarly, the parameter <varname>maxdist</varname> is not allowed for scalar types such as <varname>ttext</varname> that do not have a standard distance function.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tintSeqSetGaps(ARRAY[tint '1@2001-01-01', '3@2001-01-02', '4@2001-01-03',
   '5@2001-01-05']);
 -- {[1@2001-01-01, 3@2001-01-02, 4@2001-01-03, 5@2001-01-05]}
@@ -841,10 +842,10 @@ SELECT asText(tgeompointSeqSetGaps(ARRAY[tgeompoint 'Point(1 1)@2001-01-01',
 			<listitem xml:id="ttype_tstzspan">
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Convert a temporal value to a timestamptz span</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ttype::tstzspan
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-01, 2@2001-01-03]'::tstzspan;
 -- [2001-01-01, 2001-01-03]
 SELECT ttext '(A@2001-01-01, B@2001-01-03, C@2001-01-05]'::tstzspan;
@@ -863,10 +864,10 @@ SELECT tgeompoint '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03]'::tstzspan;
 			<listitem xml:id="ttype_memSize">
 				<indexterm significance="normal"><primary><varname>memSize</varname></primary></indexterm>
 				<para>Return the memory size in bytes</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 memSize(ttype) → integer
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT memSize(tint '{1@2001-01-01, 2@2001-01-02, 3@2001-01-03}');
 -- 176
 </programlisting>
@@ -875,10 +876,10 @@ SELECT memSize(tint '{1@2001-01-01, 2@2001-01-02, 3@2001-01-03}');
 			<listitem xml:id="ttype_tempSubtype">
 				<indexterm significance="normal"><primary><varname>tempSubtype</varname></primary></indexterm>
 				<para>Return the temporal type</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tempSubtype(ttype) → {'Instant','Sequence','SequenceSet'}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tempSubtype(tint '[1@2001-01-01, 2@2001-01-02, 3@2001-01-03]');
 -- Sequence
 </programlisting>
@@ -887,10 +888,10 @@ SELECT tempSubtype(tint '[1@2001-01-01, 2@2001-01-02, 3@2001-01-03]');
 			<listitem xml:id="ttype_tempBasetype">
 				<indexterm significance="normal"><primary><varname>tempBasetype</varname></primary></indexterm>
 				<para>Return the base type</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tempBasetype(ttype) → text
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tempBasetype(tint '[1@2001-01-01, 2@2001-01-02, 3@2001-01-03]');
 -- integer
 SELECT tempBasetype(tgeompoint 'Point(1 1)@2001-01-01');
@@ -901,10 +902,10 @@ SELECT tempBasetype(tgeompoint 'Point(1 1)@2001-01-01');
 			<listitem xml:id="ttype_interp">
 				<indexterm significance="normal"><primary><varname>interp</varname></primary></indexterm>
 				<para>Return the interpolation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 interp(ttype) → {'None','Discrete','Step','Linear'}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT interp(tbool 'true@2001-01-01');
 -- None
 SELECT interp(tfloat '{1@2001-01-01, 2@2001-01-02, 3@2001-01-03}');
@@ -928,11 +929,11 @@ SELECT interp(tgeometry '[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-02,
 				<indexterm significance="normal"><primary><varname>getValue</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>getTimestamp</varname></primary></indexterm>
 				<para>Return the value or the timestamp of an instant</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 getValue(ttypeInst) → base
 getTimestamp(ttypeInst) → timestamptz
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT getValue(tint '1@2001-01-01');
 -- 1
 SELECT getTimestamp(tfloat '1@2001-01-01');
@@ -944,11 +945,11 @@ SELECT getTimestamp(tfloat '1@2001-01-01');
 				<indexterm significance="normal"><primary><varname>getValues</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>getTime</varname></primary></indexterm>
 				<para>Return the values or the time on which a temporal value is defined</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 getValues(ttype) → {boolean[],numspanset,set}
 getTime(ttype) → tstzspanset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT getValues(tbool '[false@2001-01-01, true@2001-01-02, false@2001-01-03]');
 -- {f,t}
 SELECT getValues(tint '[1@2001-01-01, 3@2001-01-02, 1@2001-01-03]');
@@ -967,7 +968,7 @@ SELECT getValues(tfloat '{[1@2001-01-01, 2@2001-01-02, 1@2001-01-03],
   [3@2001-01-04, 3@2001-01-05]}');
 -- {[1, 2], [3, 3]}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT getTime(ttext 'walking@2001-01-01');
 -- {[2001-01-01, 2001-01-01]}
 SELECT getTime(tfloat '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03}');
@@ -982,10 +983,10 @@ SELECT getTime(tfloat '{[1@2001-01-01, 1@2001-01-10), [12@2001-01-12, 12@2001-01
 			<listitem xml:id="ttype_timeSpan">
 				<indexterm significance="normal"><primary><varname>timeSpan</varname></primary></indexterm>
 				<para>Return the bounding period on which a temporal value is defined</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 timeSpan(ttype) → tstzspan
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT timeSpan(tfloat '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03}');
 -- [2001-01-01, 2001-01-03]
 SELECT timeSpan(tint '[1@2001-01-01, 1@2001-01-15)');
@@ -998,13 +999,13 @@ SELECT timeSpan(tint '[1@2001-01-01, 1@2001-01-15)');
 				<indexterm significance="normal"><primary><varname>endValue</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>valueN</varname></primary></indexterm>
 				<para>Return the start, end, or n-th  value</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 startValue(ttype) → base
 endValue(ttype) → base
 valueN(ttype,integer) → base
 </programlisting>
 				<para>The functions do not take into account whether the bounds are inclusive or not.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT startValue(tfloat '(1@2001-01-01, 2@2001-01-03)');
 -- 1
 SELECT endValue(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05)}');
@@ -1017,10 +1018,10 @@ SELECT valueN(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05
 			<listitem xml:id="ttype_valueAtTimestamp">
 				<indexterm significance="normal"><primary><varname>valueAtTimestamp</varname></primary></indexterm>
 				<para>Return the value at a timestamp</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 valueAtTimestamp(ttype,timestamptz) → base
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT valueAtTimestamp(tfloat '[1@2001-01-01, 4@2001-01-04)', '2001-01-02');
 -- 2
 </programlisting>
@@ -1029,11 +1030,11 @@ SELECT valueAtTimestamp(tfloat '[1@2001-01-01, 4@2001-01-04)', '2001-01-02');
 			<listitem xml:id="ttype_duration">
 				<indexterm significance="normal"><primary><varname>duration</varname></primary></indexterm>
 				<para>Return the time interval</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 duration(ttype,boundspan boolean=false) → interval
 </programlisting>
 				<para>An additional parameter can be set to true to compute the duration of the bounding time span, thus ignoring the potential time gaps</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT duration(tfloat '{1@2001-01-01, 2@2001-01-03, 2@2001-01-05}');
 -- 00:00:00
 SELECT duration(tfloat '{1@2001-01-01, 2@2001-01-03, 2@2001-01-05}', true);
@@ -1052,11 +1053,11 @@ SELECT duration(tfloat '{[1@2001-01-01, 2@2001-01-03), [2@2001-01-04, 2@2001-01-
 				<indexterm significance="normal"><primary><varname>lowerInc</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>upperInc</varname></primary></indexterm>
 				<para>Is the start/end instant inclusive?</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 lowerInc(ttype) → boolean
 upperInc(ttype) → boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT lowerInc(tint '[1@2001-01-01, 2@2001-01-02)');
 -- true
 SELECT upperInc(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-03)}');
@@ -1068,11 +1069,11 @@ SELECT upperInc(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-
 				<indexterm significance="normal"><primary><varname>numInstants</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>instants</varname></primary></indexterm>
 				<para>Return the (number of) different instants</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 numInstants(ttype) → integer
 instants(ttype) → ttypeInst[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT numInstants(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-03)}');
 -- 3
 SELECT instants(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-03)}');
@@ -1085,13 +1086,13 @@ SELECT instants(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-
 				<indexterm significance="normal"><primary><varname>endInstant</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>instantN</varname></primary></indexterm>
 				<para>Return the start, end, or n-th instant</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 startInstant(ttype) → ttypeInst
 endInstant(ttype) → ttypeInst
 instantN(ttype,integer) → ttypeInst
 </programlisting>
 				<para>The functions do not take into account whether the bounds are inclusive or not.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT startInstant(tfloat '{[1@2001-01-01, 2@2001-01-02),
   (2@2001-01-02, 3@2001-01-03)}');
 -- 1@2001-01-01
@@ -1106,11 +1107,11 @@ SELECT instantN(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-
 				<indexterm significance="normal"><primary><varname>numTimestamps</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>timestamps</varname></primary></indexterm>
 				<para>Return the (number of) different timestamps</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 numTimestamps(ttype) → integer
 timestamps(ttype) → timestamptz[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT numTimestamps(tfloat '{[1@2001-01-01, 2@2001-01-03),
   [3@2001-01-03, 5@2001-01-05)}');
 -- 3
@@ -1124,13 +1125,13 @@ SELECT timestamps(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-0
 				<indexterm significance="normal"><primary><varname>endTimestamp</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>timestampN</varname></primary></indexterm>
 				<para>Return the start, end, or n-th timestamp</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 startTimestamp(ttype) → timestamptz
 endTimestamp(ttype) → timestamptz
 timestampN(ttype,integer) → timestamptz
 </programlisting>
 				<para>The functions do not take into account whether the bounds are inclusive or not.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT startTimestamp(tfloat '[1@2001-01-01, 2@2001-01-03)');
 -- 2001-01-01
 SELECT endTimestamp(tfloat '{[1@2001-01-01, 2@2001-01-03),
@@ -1146,11 +1147,11 @@ SELECT timestampN(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-0
 				<indexterm significance="normal"><primary><varname>numSequences</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>sequences</varname></primary></indexterm>
 				<para>Return the (number of) sequences</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 numSequences({ttypeContSeq,ttypeSeqSet}) → integer
 sequences({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT numSequences(tfloat '{[1@2001-01-01, 2@2001-01-03),
   [3@2001-01-03, 5@2001-01-05)}');
 -- 2
@@ -1164,12 +1165,12 @@ SELECT sequences(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01
 				<indexterm significance="normal"><primary><varname>endSequence</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>sequenceN</varname></primary></indexterm>
 				<para>Return the start, end, or n-th sequence</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 startSequence({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq
 endSequence({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq
 sequenceN({ttypeContSeq,ttypeSeqSet},integer) → ttypeContSeq
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT startSequence(tfloat '{[1@2001-01-01, 2@2001-01-03),
   [3@2001-01-03, 5@2001-01-05)}');
 -- [1@2001-01-01, 2@2001-01-03)
@@ -1184,10 +1185,10 @@ SELECT sequenceN(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01
 			<listitem xml:id="ttype_segments">
 				<indexterm significance="normal"><primary><varname>segments</varname></primary></indexterm>
 				<para>Return the segments</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 segments({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT segments(tint '{[1@2001-01-01, 3@2001-01-02, 2@2001-01-03],
   (3@2001-01-03, 5@2001-01-05]}');
 /* {"[1@2001-01-01, 1@2001-01-02)","[3@2001-01-02, 3@2001-01-03)","[2@2001-01-03]",
@@ -1210,7 +1211,7 @@ SELECT segments(tfloat '{[1@2001-01-01, 3@2001-01-02, 2@2001-01-03],
 				<indexterm significance="normal"><primary><varname>ttypeSeq</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>ttypeSeqSet</varname></primary></indexterm>
 				<para>Transform a temporal value to another subtype</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ttypeInst(ttype) → ttypeInst
 ttypeSeq(ttype) → ttypeSeq
 ttypeSeq(ttype,interp text) → ttypeSeq
@@ -1218,7 +1219,7 @@ ttypeSeqSet(ttype) → ttypeSeqSet
 ttypeSeqSet(ttype,interp text) → ttypeSeqSet
 </programlisting>
 				<para>Without an interpolation the value keeps its own, an instant taking the default interpolation of its type; with one, the value takes the interpolation given.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tboolInst(tbool '{[true@2001-01-01]}');
 -- t@2001-01-01
 SELECT tboolInst(tbool '{[true@2001-01-01, true@2001-01-02]}');
@@ -1235,10 +1236,10 @@ SELECT tfloatSeqSet(tfloat '{2.5@2001-01-01, 1.5@2001-01-02, 3.5@2001-01-03}');
 			<listitem xml:id="ttype_setInterp">
 				<indexterm significance="normal"><primary><varname>setInterp</varname></primary></indexterm>
 				<para>Transform a temporal value to another interpolation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 setInterp(ttype,interp text) → ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT setInterp(tbool 'true@2001-01-01','discrete');
 -- {t@2001-01-01}
 SELECT setInterp(tfloat '{[1@2001-01-01], [2@2001-01-02], [1@2001-01-03]}', 'discrete');
@@ -1261,12 +1262,12 @@ SELECT setInterp(tgeometry '[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-
 				<indexterm significance="normal"><primary><varname>segmentMinDuration</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>segmentMaxDuration</varname></primary></indexterm>
 				<para>Return a temporal boolean stating whether each segment of a continuous temporal sequence (set) has, respectively, at least or at most a given duration</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 segmentMinDuration(ttype,interval,strict boolean=true) → tbool
 segmentMaxDuration(ttype,interval,strict boolean=true) → tbool
 </programlisting>
 				<para>If <varname>strict</varname> is not specified, the value <varname>true</varname> is assumed by default, and therefore the function checks whether the segment duration is strictly less than or greater than the interval. If the argument is set to <varname>false</varname>, the function checks whether the segment duration is less/greater than or <emphasis>equal to</emphasis> the interval.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT segmentMinDuration(tfloat '[1@2001-01-01, 0@2001-01-03, -1@2001-01-04,
   -1@2001-01-06]', '1 day');
 -- {[t@2001-01-01, f@2001-01-03, t@2001-01-04, t@2001-01-06]}
@@ -1287,13 +1288,15 @@ SELECT segmentMaxDuration(tfloat '[1@2001-01-01, 0@2001-01-03, -1@2001-01-04,
 				<indexterm significance="normal"><primary><varname>scaleTime</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>shiftScaleTime</varname></primary></indexterm>
 				<para>Shift and/or scale the time span of a temporal value by one or two intervals</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 shiftTime(ttype,interval) → ttype
 scaleTime(ttype,interval) → ttype
 shiftScaleTime(ttype,interval,interval) → ttype
 </programlisting>
 				<para>The given intervals must be strictly greater than zero. If the time span of the temporal value is zero (for example, for a temporal instant), the result of a scale operation is the temporal value.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<para>An interval of months or years is counted from the first timestamp, and every timestamp of the value moves by as much time as the first one, so that the timestamps keep their order and their distances.</para>
+				<para>The timestamps of the result are rounded to the nearest microsecond. An error is raised when two instants would have the same timestamp.</para>
+				<programlisting language="sql" xml:space="preserve">
 SELECT shiftTime(tint '{1@2001-01-01, 2@2001-01-03, 1@2001-01-05}', '1 day');
 -- {1@2001-01-02, 2@2001-01-04, 1@2001-01-06}
 SELECT shiftTime(tfloat '[1@2001-01-01, 2@2001-01-03]', '1 day');
@@ -1327,6 +1330,8 @@ SELECT asText(shiftScaleTime(tgeometry '{[Point(1 1)@2001-01-01,
 /* {[POINT(1 1)@2001-01-02 00:00:00, LINESTRING(1 1,2 2)@2001-01-02 06:00:00, 
    POINT(1 1)@2001-01-02 12:00:00], [POINT(2 2)@2001-01-02 18:00:00, 
    POLYGON((1 1,2 2,3 1,1 1))@2001-01-03 00:00:00]} */
+SELECT shiftTime(tint '{1@2001-01-01, 2@2001-01-30, 1@2001-01-31}', '1 month');
+-- {1@2001-02-01, 2@2001-03-02, 1@2001-03-03}
 </programlisting>
 			</listitem>
 
@@ -1337,7 +1342,7 @@ SELECT asText(shiftScaleTime(tgeometry '{[Point(1 1)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>occurrenceOrigins</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>occurrences</varname></primary></indexterm>
 				<para>Return the occurrences of a periodic temporal value &SRF;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 weekdays(datespan,integer) → dateset
 origins(dateset,zone text) → tstzset
 origins(dateset,zone text,interval) → tstzset
@@ -1347,7 +1352,7 @@ occurrences(ttype,ref timestamptz,origins tstzset,period tstzspan) →
   {(timestamptz,ttype)}
 </programlisting>
 				<para>A periodic phenomenon, such as a trip of a timetable run on many days, is a temporal value describing one run from a reference origin, its template, with the set of origins at which it runs again. The function <varname>weekdays</varname> returns the dates of a date span that fall on the days of the week given as a mask, bit 0 for Monday to bit 6 for Sunday as ISO 8601 numbers them, so that 31 is Monday to Friday and 96 the weekend, or NULL when no date does: it is the weekly rule of a schedule, to which the dates added and removed apply as the union and difference of date sets. The function <varname>origins</varname> returns the origins of a set of service days in a time zone: the origin of a day is its local noon minus twelve hours, as the General Transit Feed Specification measures the times of a service day, which is the local midnight except on the days of a daylight-saving change. Given a local time, an interval from the local midnight, it returns instead the instants at which the clock of the zone reads that time on each day, as <varname>(date + interval) AT TIME ZONE zone</varname> does, for the schedules that state the starts of their runs in clock times: a time past 24:00 falls on the next day, a time that the clock skips or reads twice on the day of a change is read as PostgreSQL reads it, and two days that an interval of months reads as the same time give one instant. On the day of a change the two forms can place a run one hour apart: a feed of the General Transit Feed Specification whose producer writes the clock times of its timetable keeps them by taking the origins of each run from its local start time. The function <varname>occurrence</varname> returns the template shifted by the elapsed duration from the reference origin to an origin, so that every instant keeps its distance from the origin. The function <varname>occurrenceOrigins</varname> returns the origins whose occurrence has a period overlapping the period given, found by binary search, or NULL when there is none, and the table function <varname>occurrences</varname> returns those occurrences with their origins, building no other occurrence.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SET timezone TO 'UTC';
 SELECT weekdays(datespan '[2026-12-24, 2027-01-06)', 96);
 -- {2026-12-26, 2026-12-27, 2027-01-02, 2027-01-03}
@@ -1370,7 +1375,7 @@ SELECT * FROM occurrences(tint '[1@2026-01-14 23:30:00, 2@2026-01-15 00:30:00]',
    2026-01-15 23:00:00+00 | [1@2026-01-15 23:30:00+00, 2@2026-01-16 00:30:00+00] */
 </programlisting>
 				<para>The template and its origins are measured as a schedule measures its trips. The General Transit Feed Specification states the times of a trip as elapsed durations from the origin of its service day, so that the template built for one service day, shifted to the origin of another, is the scheduled run of that day, the day of a daylight-saving change included. In the second example below, a trip of 2026-03-27 runs from 00:30 to 01:30 in Zurich and occurs on 2026-03-29, the day on which the clocks advance at 02:00, again from 00:30 to 01:30: the two origins are 47 hours apart, and a shift by whole days of 24 hours would place that occurrence one hour off. The origins need not be the starts of days: the trips that share their stops and the elapsed times between them share one template, whose origins are the starts of the trips. The weekly rule of a calendar, its added dates and its removed dates give the service dates as one expression over date sets, as in the first example, where the Sundays of two weeks gain 1 April and lose 5 April, and <varname>origins</varname> turns them into origins once, so that no calendar rule is evaluated when the occurrences are queried. When its arguments are constants, the planner estimates the rows of <varname>occurrences</varname> as the number of its occurrences, at least one, and when the origins are read from a column, from the statistics of that column. A mask of days outside 0 to 127 is an invalid parameter value, SQLSTATE 22023, and a time zone that is not known is an error.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SET timezone TO 'UTC';
 SELECT origins(weekdays(datespan '[2026-03-23, 2026-04-06)', 64) +
   dateset '{2026-04-01}' - dateset '{2026-04-05}', 'Europe/Zurich');
@@ -1392,10 +1397,10 @@ SELECT origins(dateset '{2026-07-15}', 'Not/AZone');
 			<listitem xml:id="ttype_unnest">
 				<indexterm significance="normal"><primary><varname>unnest</varname></primary></indexterm>
 				<para>Transform a nonlinear temporal value into a set of rows, each one is a pair composed of a base value and a period set during which the temporal value has the base value &SRF;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 unnest(ttype) → {(value,time)}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT (un).value, (un).time
 FROM (SELECT unnest(tfloat '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03}') AS un) t;
 -- 1 | {[2001-01-01, 2001-01-01], [2001-01-03, 2001-01-03]}

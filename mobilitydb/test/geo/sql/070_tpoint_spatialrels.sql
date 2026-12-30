@@ -758,6 +758,9 @@ SELECT aDwithin(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]', tge
 SELECT eIntersects(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]');
 SELECT eIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]');
 SELECT eIntersects(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', tgeompoint '[Point(0 1)@2001-01-01, Point(2 1)@2001-01-03]');
+-- Two points that meet at an instant of neither
+SELECT eIntersects(t1, t2), aDisjoint(t1, t2), eDisjoint(t1, t2), aIntersects(t1, t2)
+  FROM (SELECT tgeompoint '[Point(2 2)@2001-01-01 00:00:01, Point(2 2)@2001-01-01 00:00:10]', tgeompoint '[Point(1 3)@2001-01-01, Point(3 1)@2001-01-01 00:00:06]') AS t(t1, t2);
 SELECT eDisjoint(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', tgeompoint '[Point(0 1)@2001-01-01, Point(2 1)@2001-01-03]');
 SELECT aIntersects(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]');
 SELECT aDisjoint(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]', tgeompoint '[Point(0 1)@2001-01-01, Point(2 1)@2001-01-03]');
@@ -846,6 +849,9 @@ SELECT aDwithin(tgeompoint '[Point(-0.1 0)@2001-01-01, Point(0.6 0)@2001-01-02]'
 /* The always quantifier in 3D: the box of the line contains the point, which the line climbs away from */
 SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 0,10 0 10)', 2);
 SELECT aDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 0,10 0 10)', 8);
+-- One of the two alone has Z, at the distance exactly: 20, 21, 29
+SELECT aDwithin(tgeompoint '[Point Z(-20 21 7)@2001-01-01, Point Z(0 0 7)@2001-01-02]', geometry 'Linestring(0 0,40 -42)', 29);
+SELECT aDwithin(tgeompoint '[Point(-20 21)@2001-01-01, Point(0 0)@2001-01-02]', geometry 'Linestring Z(0 0 7,40 -42 7)', 28.999999999999996);
 
 /* A point in 3D under a polygon is disjoint from it, for every interpolation */
 SELECT aIntersects(t, g), eDisjoint(t, g), eIntersects(t, g), aDisjoint(t, g), aDwithin(t, g, 0)
@@ -912,3 +918,53 @@ SELECT eTouches(tgeompoint '[Point(3 1)@2001-01-01, Point(3 101)@2001-01-01 00:0
 SELECT eTouches(tgeompoint '(Point(8 3)@2001-01-01, Point(9 12)@2001-01-02)', geometry 'MultiPolygon(((0 0,4 0,4 4,0 4,0 0)),((2 1,12 6,2 1,2 1)))');
 -- A trip of one microsecond through an area is not always on its boundary
 SELECT aTouches(tgeompoint '[Point(0 1)@2001-01-01, Point(4 3)@2001-01-01 00:00:00.000001]', geometry 'GeometryCollection(Polygon((0 0,4 0,4 4,0 4,0 0)),Linestring(90 0,92 0))');
+
+-------------------------------------------------------------------------------
+-- Two values that share the upper bound of a sequence that excludes it
+SELECT eDwithin(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', 1);
+SELECT aDisjoint(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}');
+SELECT eDwithin(tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', tgeompoint '[Point(1 1)@2001-01-02]', 1);
+SELECT aDisjoint(tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', tgeompoint '[Point(1 1)@2001-01-02]');
+SELECT eDwithin(tgeompoint '{Point(1 1)@2001-01-02, Point(9 9)@2001-01-05}', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}', 1);
+SELECT aDisjoint(tgeompoint '{Point(1 1)@2001-01-02, Point(9 9)@2001-01-05}', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02), [Point(1 1)@2001-01-02, Point(3 3)@2001-01-03]}');
+SELECT eDwithin(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02)}', 1);
+SELECT aDisjoint(tgeompoint '[Point(1 1)@2001-01-02]', tgeompoint '{[Point(5 5)@2001-01-01, Point(6 6)@2001-01-02)}');
+
+-------------------------------------------------------------------------------
+
+-- A bound a point does not hold is not an instant at which it is within the
+-- distance, in 3D and in 2D
+SELECT eIntersects(tgeompoint '(Point Z(0 0 0)@2001-01-01, Point Z(3 0 0)@2001-01-01 00:00:00.000005]', geometry 'Point Z(0 0 0)');
+SELECT aDisjoint(tgeompoint '(Point Z(0 0 0)@2001-01-01, Point Z(3 0 0)@2001-01-01 00:00:00.000005]', geometry 'Point Z(0 0 0)');
+SELECT eDwithin(tgeompoint '(Point Z(0 0 0)@2001-01-01, Point Z(3 0 0)@2001-01-01 00:00:00.000005]', geometry 'Point Z(0 0 0)', 0);
+SELECT eIntersects(tgeompoint '[Point Z(0 0 0)@2001-01-01, Point Z(3 0 0)@2001-01-01 00:00:00.000005]', geometry 'Point Z(0 0 0)');
+SELECT eDwithin(tgeompoint '(Point Z(0 0 0)@2001-01-01, Point Z(3 0 0)@2001-01-01 00:00:00.000005]', geometry 'Linestring Z(0 1 -5,0 1 5)', 1);
+SELECT eIntersects(tgeompoint '[Point Z(3 0 0)@2001-01-01, Point Z(0 0 0)@2001-01-01 00:00:00.000005)', geometry 'Polygon Z((0 -1 -1,0 1 -1,0 1 1,0 -1 1,0 -1 -1))');
+SELECT eDwithin(tgeompoint '(Point(0 0)@2001-01-01, Point(3 0)@2001-01-01 00:00:00.000005]', geometry 'Linestring(0 1,-1 1)', 1);
+SELECT eDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(3 0)@2001-01-01 00:00:00.000005]', geometry 'Linestring(0 1,-1 1)', 1);
+SELECT eIntersects(tgeompoint '(Point(0 0)@2001-01-01, Point(3 0)@2001-01-01 00:00:00.000005]', geometry 'Linestring Z(0 -1 5,0 1 5)');
+SELECT eIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(3 0)@2001-01-01 00:00:00.000005]', geometry 'Linestring Z(0 -1 5,0 1 5)');
+-- A point is always within the distance over continuous time, not at the whole
+-- microseconds alone: here it leaves it between two of them, or just does not
+SELECT aDwithin(tgeompoint '[Point Z(-3 0 0)@2001-01-01, Point Z(3 0 0)@2001-01-01 00:00:00.000003]', geometry 'GeometryCollection Z(Point Z(-2 0 0),Point Z(2 0 0))', 1.9);
+SELECT aDwithin(tgeompoint '[Point Z(-3 0 0)@2001-01-01, Point Z(3 0 0)@2001-01-01 00:00:00.000003]', geometry 'GeometryCollection Z(Point Z(-2 0 0),Point Z(2 0 0))', 2);
+SELECT aIntersects(tgeompoint '[Point Z(-3 0 0)@2001-01-01, Point Z(3 0 0)@2001-01-01 00:00:00.000003]', geometry 'GeometryCollection Z(Linestring Z(-3 0 0,-1 0 0),Linestring Z(1 0 0,3 0 0))');
+SELECT eDisjoint(tgeompoint '[Point Z(-3 0 0)@2001-01-01, Point Z(3 0 0)@2001-01-01 00:00:00.000003]', geometry 'GeometryCollection Z(Linestring Z(-3 0 0,-1 0 0),Linestring Z(1 0 0,3 0 0))');
+SELECT aIntersects(tgeompoint '[Point Z(-3 0 0)@2001-01-01, Point Z(3 0 0)@2001-01-01 00:00:00.000003]', geometry 'GeometryCollection Z(Polygon Z((-3 -1 0,0 -1 0,0 1 0,-3 1 0,-3 -1 0)),Polygon Z((0 -1 0,3 -1 0,3 1 0,0 1 0,0 -1 0)))');
+SELECT eDisjoint(tgeompoint '[Point Z(-3 0 0)@2001-01-01, Point Z(3 0 0)@2001-01-01 00:00:00.000003]', geometry 'GeometryCollection Z(Polygon Z((-3 -1 0,0 -1 0,0 1 0,-3 1 0,-3 -1 0)),Polygon Z((0 -1 0,3 -1 0,3 1 0,0 1 0,0 -1 0)))');
+-- A solid holds its inside
+SELECT aIntersects(tgeompoint '[Point Z(1 1 1)@2001-01-01, Point Z(3 2 2)@2001-01-01 00:00:00.000001]', geometry(stbox 'STBOX Z((0,0,0),(4,4,4))'));
+SELECT aIntersects(tgeompoint '[Point Z(1 1 1)@2001-01-01, Point Z(7 1 1)@2001-01-01 00:00:00.000001)', geometry(stbox 'STBOX Z((0,0,0),(4,4,4))'));
+SELECT eIntersects(tgeompoint '[Point Z(1 1 1)@2001-01-01, Point Z(7 1 1)@2001-01-01 00:00:00.000001)', geometry(stbox 'STBOX Z((0,0,0),(4,4,4))'));
+SELECT aDwithin(tgeompoint '[Point Z(1 1 1)@2001-01-01, Point Z(7 1 1)@2001-01-01 00:00:00.000001)', geometry(stbox 'STBOX Z((0,0,0),(4,4,4))'), 3);
+-- The vertices of the polygon lie in no plane, and the one fitted to them passes
+-- under all of them where the point crosses it
+SELECT eIntersects(tgeompoint '(Point Z(1 1 -20)@2001-01-01, Point Z(1 1 20)@2001-01-01 00:00:00.00004]', geometry 'Polygon Z((0 0 0,8 0 0,8 8 8,0 8 0,0 0 0))');
+-- The foot on the fitted plane enters the polygon far from the edge it crosses
+SELECT eDwithin(tgeompoint '[Point Z(-5 1.25 0)@2001-01-01, Point Z(7 1.25 0)@2001-01-01 00:00:00.000012]', geometry 'Polygon Z((0 0 1,10 0 -1,10 10 1,0 10 -1,0 0 1))', 0.25);
+SELECT aDwithin(tgeompoint '[Point Z(-5 1.25 0)@2001-01-01, Point Z(7 1.25 0)@2001-01-01 00:00:00.000012]', geometry 'Polygon Z((0 0 1,10 0 -1,10 10 1,0 10 -1,0 0 1))', 0.25);
+-- The foot on the fitted plane is on the boundary of the polygon at the start
+-- alone
+SELECT eDwithin(tgeompoint '[Point Z(7 0 8)@2001-01-01, Point Z(7 -1 8)@2001-01-01 00:00:00.000004]', geometry 'Polygon Z((-2 0 0,0 8 0,7 8 8,9 0 8,-2 0 0))', 0.5);
+-- The foot on the fitted plane follows two edges that double back on its line
+SELECT aDwithin(tgeompoint '[Point Z(0 8 8)@2001-01-01, Point Z(0 0 8)@2001-01-01 00:00:00.000008]', geometry 'Polygon Z((0 0 0,-2 8 0,0 8 8,1.5 2 8,0 6 8,0.5 0 4,0 0 0))', 0.25);

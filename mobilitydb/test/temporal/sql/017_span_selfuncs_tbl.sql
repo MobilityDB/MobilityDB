@@ -2122,4 +2122,35 @@ FROM (VALUES (tstzspan '[2001-06-01, 2001-06-08]'),
 ORDER BY w.c;
 DROP TABLE tbl_span_bins;
 
+-- The estimates of a join between short spans, long spans, and spans of the
+-- second half of the year, in both orders of the operands
+CREATE TEMP TABLE tbl_span_short AS
+SELECT span(t, t + interval '1 hour' * (1 + (g * 7919) % 24)) AS s
+FROM (SELECT g, timestamptz '2001-01-01' + interval '1 hour' * ((g * 3571) % 8760)
+  AS t FROM generate_series(1, 500) g) x;
+CREATE TEMP TABLE tbl_span_long AS
+SELECT span(t, t + interval '1 hour' * (240 + (g * 7919) % 720)) AS s
+FROM (SELECT g, timestamptz '2001-01-01' + interval '1 hour' * ((g * 3571) % 8760)
+  AS t FROM generate_series(1, 500) g) x;
+CREATE TEMP TABLE tbl_span_late AS
+SELECT span(t, t + interval '1 hour' * (1 + (g * 7919) % 24)) AS s
+FROM (SELECT g, timestamptz '2001-07-01' + interval '1 hour' * ((g * 3571) % 4380)
+  AS t FROM generate_series(1, 500) g) x;
+ANALYZE tbl_span_short;
+ANALYZE tbl_span_long;
+ANALYZE tbl_span_late;
+SELECT a, o.op, b,
+  pg_temp.span_rows(q, true) BETWEEN 0.8 * pg_temp.span_rows(q, false)
+    AND 1.25 * pg_temp.span_rows(q, false) AS within_a_quarter
+FROM (VALUES ('short', 'long'), ('long', 'short'), ('short', 'late'),
+    ('late', 'short')) t(a, b),
+  (VALUES ('@>'), ('<@'), ('&&'), ('<<#'), ('&<#'), ('#>>'), ('#&>')) o(op),
+  LATERAL (SELECT format('SELECT 1 FROM tbl_span_%s x, tbl_span_%s y WHERE x.s %s y.s',
+    a, b, o.op) AS q) f
+WHERE pg_temp.span_rows(q, false) >= 1000
+ORDER BY a COLLATE "C", b COLLATE "C", o.op COLLATE "C";
+DROP TABLE tbl_span_short;
+DROP TABLE tbl_span_long;
+DROP TABLE tbl_span_late;
+
 -------------------------------------------------------------------------------

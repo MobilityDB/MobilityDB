@@ -214,8 +214,8 @@ nd_box_ratio_overleft(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overleft(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the right of b1 */
-  delta = b2->max[X_DIM] - b1->max[X_DIM];
+  /* b2 is partially to the right of b1, the rest satisfies the operator */
+  delta = b1->max[X_DIM] - b2->min[X_DIM];
   width = b2->max[X_DIM] - b2->min[X_DIM];
   return delta / width;
 }
@@ -252,8 +252,8 @@ nd_box_ratio_overright(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overright(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the left of b1 */
-  delta = b1->min[X_DIM] - b2->min[X_DIM];
+  /* b2 is partially to the left of b1, the rest satisfies the operator */
+  delta = b2->max[X_DIM] - b1->min[X_DIM];
   width = b2->max[X_DIM] - b2->min[X_DIM];
   return delta / width;
 }
@@ -290,8 +290,8 @@ nd_box_ratio_overbelow(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overbelow(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the above of b1 */
-  delta = b2->max[Y_DIM] - b1->max[Y_DIM];
+  /* b2 is partially to the above of b1, the rest satisfies the operator */
+  delta = b1->max[Y_DIM] - b2->min[Y_DIM];
   width = b2->max[Y_DIM] - b2->min[Y_DIM];
   return delta / width;
 }
@@ -328,8 +328,8 @@ nd_box_ratio_overabove(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overabove(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the below of b1 */
-  delta = b1->min[Y_DIM] - b2->min[Y_DIM];
+  /* b2 is partially to the below of b1, the rest satisfies the operator */
+  delta = b2->max[Y_DIM] - b1->min[Y_DIM];
   width = b2->max[Y_DIM] - b2->min[Y_DIM];
   return delta / width;
 }
@@ -366,8 +366,8 @@ nd_box_ratio_overfront(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overfront(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the back of b1 */
-  delta = b2->max[Z_DIM] - b1->max[Z_DIM];
+  /* b2 is partially to the back of b1, the rest satisfies the operator */
+  delta = b1->max[Z_DIM] - b2->min[Z_DIM];
   width = b2->max[Z_DIM] - b2->min[Z_DIM];
   return delta / width;
 }
@@ -404,8 +404,8 @@ nd_box_ratio_overback(const ND_BOX *b1, const ND_BOX *b2)
   else if (nd_box_overback(b2, b1))
     return 1.0;
 
-  /* b2 is partially to the front of b1 */
-  delta = b1->min[Z_DIM] - b2->min[Z_DIM];
+  /* b2 is partially to the front of b1, the rest satisfies the operator */
+  delta = b2->max[Z_DIM] - b1->min[Z_DIM];
   width = b2->max[Z_DIM] - b2->min[Z_DIM];
   return delta / width;
 }
@@ -594,12 +594,17 @@ geo_sel(VariableStatData *vardata, const STBox *box, MeosOper oper)
   /* Determine the cells to traverse */
   memset(&search_ibox, 0, sizeof(ND_IBOX));
   if (bboxop)
+  {
     /* Traverse only the cells that overlap the box */
     for (d = 0; d < ndims; d++)
     {
       search_ibox.min[d] = nd_ibox.min[d];
       search_ibox.max[d] = nd_ibox.max[d];
     }
+    /* and all the cells of a dimension the box does not have */
+    for (d = ndims; d < nd_stats->ndims; d++)
+      search_ibox.max[d] = (int) (nd_stats->size[d] - 1);
+  }
   else
   {
     /* Initialize to traverse all the cells */
@@ -639,7 +644,7 @@ geo_sel(VariableStatData *vardata, const STBox *box, MeosOper oper)
 
   /* Initialize the counter */
   memset(at, 0, sizeof(int) * ND_DIMS);
-  for (d = 0; d < ndims; d++)
+  for (d = 0; d < nd_stats->ndims; d++)
     at[d] = search_ibox.min[d];
 
   /* Move through all the overlap values and sum them */
@@ -665,7 +670,7 @@ geo_sel(VariableStatData *vardata, const STBox *box, MeosOper oper)
     /* Add the pro-rated count for this cell to the overall total */
     total_count += (double) cell_count * ratio;
   }
-  while (nd_increment(&search_ibox, (int) ndims, at));
+  while (nd_increment(&search_ibox, (int) nd_stats->ndims, at));
 
   /* Scale by the number of features in our histogram to get the proportion */
   selec = total_count / nd_stats->histogram_features;
@@ -736,8 +741,138 @@ pg_get_nd_stats(const Oid tableid, AttrNumber att_num, int mode, bool only_paren
 }
 
 /**
+ * @brief Return the dimension a position operator compares, -1 for the other
+ * operators
+ */
+static int
+position_oper_dim(MeosOper oper)
+{
+  switch (oper)
+  {
+    case LEFT_OP:
+    case OVERLEFT_OP:
+    case RIGHT_OP:
+    case OVERRIGHT_OP:
+      return X_DIM;
+    case BELOW_OP:
+    case OVERBELOW_OP:
+    case ABOVE_OP:
+    case OVERABOVE_OP:
+      return Y_DIM;
+    case FRONT_OP:
+    case OVERFRONT_OP:
+    case BACK_OP:
+    case OVERBACK_OP:
+      return Z_DIM;
+    default:
+      return -1;
+  }
+}
+
+/**
+ * @brief Return an array with the sum of the cells of a histogram at each
+ * position along a dimension
+ * @param[in] stats Histogram
+ * @param[in] dim Dimension
+ * @param[out] size Number of elements in the output array
+ */
+static double *
+nd_stats_dim_counts(const ND_STATS *stats, int dim, int *size)
+{
+  int ncells = (int) roundf(stats->histogram_cells);
+  int stride = 1;
+  for (int d = 0; d < dim; d++)
+    stride *= (int) roundf(stats->size[d]);
+  *size = (int) roundf(stats->size[dim]);
+  double *result = palloc0(sizeof(double) * *size);
+  for (int i = 0; i < ncells; i++)
+    result[(i / stride) % *size] += stats->value[i];
+  return result;
+}
+
+/**
+ * @brief Return the probability that a value of a range is less than one of
+ * another range, both uniformly distributed
+ */
+static double
+range_prob_before(double min1, double max1, double min2, double max2)
+{
+  double width1 = max1 - min1, width2 = max2 - min2;
+  if (max1 < min2)
+    return 1.0;
+  if (min1 >= max2)
+    return 0.0;
+  /* A range without width is a single value */
+  if (width1 <= 0.0)
+    return Min((max2 - min1) / width2, 1.0);
+  if (width2 <= 0.0)
+    return Min((min2 - min1) / width1, 1.0);
+  /* Integrate over the second range the part of the first one before it */
+  double from = Max(min1, min2), to = Min(max1, max2);
+  double result = 0.0;
+  if (to > from)
+    result = (to - from) * ((from + to) / 2 - min1) / width1;
+  if (max2 > max1)
+    result += max2 - Max(max1, min2);
+  return result / width2;
+}
+
+/**
  * @brief Given two statistics histograms, what is the selectivity
- * of a join driven by the && operator?
+ * of a join driven by a position operator?
+ * @details The operator compares a single dimension. The cells of each
+ * histogram are thus summed along it, and the products of the sums are added
+ * up, each weighted by the probability that the position in the first
+ * histogram satisfies the operator with respect to the one in the second.
+ */
+static float8
+geo_joinsel_position(const ND_STATS *s1, const ND_STATS *s2, MeosOper oper)
+{
+  int dim = position_oper_dim(oper);
+  assert(dim >= 0);
+  /* The default estimate of a position operator when a column lacks the
+   * dimension */
+  if (dim >= (int) roundf(s1->ndims) || dim >= (int) roundf(s2->ndims))
+    return DEFAULT_INEQ_SEL;
+
+  /* Not to extend after a value is not to have it before, and conversely */
+  bool after = (oper == RIGHT_OP || oper == ABOVE_OP || oper == BACK_OP ||
+    oper == OVERLEFT_OP || oper == OVERBELOW_OP || oper == OVERFRONT_OP);
+  bool over = (oper == OVERLEFT_OP || oper == OVERBELOW_OP ||
+    oper == OVERFRONT_OP || oper == OVERRIGHT_OP || oper == OVERABOVE_OP ||
+    oper == OVERBACK_OP);
+
+  int size1, size2;
+  double *counts1 = nd_stats_dim_counts(s1, dim, &size1);
+  double *counts2 = nd_stats_dim_counts(s2, dim, &size2);
+  double min1 = s1->extent.min[dim], min2 = s2->extent.min[dim];
+  double cellsize1 = (s1->extent.max[dim] - min1) / size1;
+  double cellsize2 = (s2->extent.max[dim] - min2) / size2;
+  double val = 0.0;
+  for (int i = 0; i < size1; i++)
+  {
+    double from1 = min1 + i * cellsize1, to1 = min1 + (i + 1) * cellsize1;
+    for (int j = 0; j < size2; j++)
+    {
+      double from2 = min2 + j * cellsize2, to2 = min2 + (j + 1) * cellsize2;
+      double prob = after ? range_prob_before(from2, to2, from1, to1) :
+        range_prob_before(from1, to1, from2, to2);
+      val += counts1[i] * counts2[j] * (over ? 1.0 - prob : prob);
+    }
+  }
+  pfree(counts1); pfree(counts2);
+
+  float8 result = val /
+    ((double) s1->histogram_features * s2->histogram_features);
+  if (! isfinite(result))
+    return DEFAULT_INEQ_SEL;
+  CLAMP_PROBABILITY(result);
+  return result;
+}
+
+/**
+ * @brief Given two statistics histograms, what is the selectivity
+ * of a join driven by an operator?
  * @details Join selectivity is defined as the number of rows returned by the
  * join operator divided by the number of rows that an unconstrained join
  * would return (nrows1*nrows2).
@@ -746,9 +881,15 @@ pg_get_nd_stats(const Oid tableid, AttrNumber att_num, int mode, bool only_paren
  * of one histogram, and multiply the cell value by the
  * proportion of the cells in the other histogram the cell
  * overlaps: val += val1 * ( val2 * overlap_ratio )
+ *
+ * The operator compares the dimensions both sides have. All the cells of a
+ * dimension only one of the histograms has are thus traversed.
+ *
+ * The estimate of a position operator is that of #geo_joinsel_position, and
+ * that of any other operator is the one of the && operator.
  */
 float8
-geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
+geo_joinsel(const ND_STATS *s1, const ND_STATS *s2, MeosOper oper)
 {
   int ncells1, ncells2;
   int ndims1, ndims2, ndims;
@@ -778,6 +919,9 @@ geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
     return FALLBACK_ND_SEL;
   }
 
+  if ( position_oper_dim(oper) >= 0 )
+    return geo_joinsel_position(s1, s2, oper);
+
   /* We need to know how many cells each side has... */
   ncells1 = (int) roundf(s1->histogram_cells);
   ncells2 = (int) roundf(s2->histogram_cells);
@@ -805,7 +949,8 @@ geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
   /* Get the ndims as ints */
   ndims1 = (int) roundf(s1->ndims);
   ndims2 = (int) roundf(s2->ndims);
-  ndims = Max(ndims1, ndims2);
+  /* The operator compares the dimensions both sides have */
+  ndims = Min(ndims1, ndims2);
 
   /* Get the extents */
   extent1 = s1->extent;
@@ -821,6 +966,12 @@ geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
    */
   if ( ! nd_box_overlap(s1, &extent2, &ibox1) )
     return FALLBACK_ND_JOINSEL;
+  /* Traverse all the cells of a dimension the other histogram does not have */
+  for ( d = ndims; d < ndims1; d++ )
+  {
+    ibox1.min[d] = 0;
+    ibox1.max[d] = (int) roundf(s1->size[d]) - 1;
+  }
 
   /* Initialize counters / constants on s1 */
   for ( d = 0; d < ndims1; d++ )
@@ -856,6 +1007,12 @@ geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
 
     /* Find the cells of s2 that cell1 overlaps.. */
     nd_box_overlap(s2, &nd_cell1, &ibox2);
+    /* and all the cells of a dimension s1 does not have */
+    for ( d = ndims; d < ndims2; d++ )
+    {
+      ibox2.min[d] = 0;
+      ibox2.max[d] = size2[d] - 1;
+    }
 
     /* Initialize counter */
     for ( d = 0; d < ndims2; d++ )
@@ -882,7 +1039,7 @@ geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
       }
 
       /* Calculate overlap ratio of the cells */
-      ratio2 = nd_box_ratio_overlaps(&nd_cell1, &nd_cell2, Max(ndims1, ndims2));
+      ratio2 = nd_box_ratio_overlaps(&nd_cell1, &nd_cell2, ndims);
 
       /* Multiply the cell counts, scaled by overlap ratio */
       val2 = s2->value[nd_stats_value_index(s2, at2)];

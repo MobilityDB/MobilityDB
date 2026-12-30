@@ -410,7 +410,7 @@ overlaps_spanset_span(const SpanSet *ss, const Span *s)
     const Span *s1 = SPANSET_SP_N(ss, i);
     if (overlaps_span_span(s1, s))
       return true;
-    if (s->upper < s1->upper)
+    if (datum_lt(s->upper, s1->upper, s->basetype))
       break;
   }
   return false;
@@ -2044,7 +2044,7 @@ intersection_spanset_span(const SpanSet *ss, const Span *s)
     Span s2;
     if (inter_span_span(s1, s, &s2))
       spans[nspans++] = s2;
-    if (s->upper < s1->upper)
+    if (datum_lt(s->upper, s1->upper, s->basetype))
       break;
   }
   return spanset_make_free(spans, nspans, NORMALIZE_NO, ORDER_NO);

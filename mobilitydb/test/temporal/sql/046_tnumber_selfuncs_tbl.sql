@@ -930,3 +930,46 @@ FROM (SELECT stakind2, stavalues2::text::float[] AS lengths FROM pg_statistic
 DROP TABLE tbl_tnumber_lengths;
 
 -------------------------------------------------------------------------------
+-- The statistics of a column hold finite lengths, near the largest double as
+-- well. A span longer than it is left out of the histograms, and its row counts
+-- as one with a value.
+CREATE TEMP TABLE tbl_far_lengths AS
+SELECT span(-v, v) AS fs, format('[%s@2001-01-01, %s@2001-01-02]', -v, v)::tfloat AS tf
+FROM (VALUES (1.0::float), (2.0::float), (4e307::float), (8e307::float)) t(v);
+ANALYZE tbl_far_lengths;
+SELECT a.attname, stavalues2::text::float[] AS lengths
+FROM pg_statistic s JOIN pg_attribute a ON s.starelid = a.attrelid AND s.staattnum = a.attnum
+WHERE starelid = 'tbl_far_lengths'::regclass ORDER BY attnum;
+-- The estimates are in [0, 1], also for a constant longer than the largest double
+SELECT op, c, spanSel('tbl_far_lengths'::regclass, 'fs', format('%s(floatspan,floatspan)', op)::regoperator,
+  c::floatspan) BETWEEN 0 AND 1 AS valid
+FROM unnest(ARRAY['@>', '<@', '&&', '<<', '&<', '&>', '>>']) op,
+  unnest(ARRAY['[-7e307, 7e307]', '[-1.7e308, 1.7e308]']) c
+ORDER BY 1, 2;
+INSERT INTO tbl_far_lengths VALUES
+  ('[-1.7e308, 1.7e308]', '[-1.7e308@2001-01-01, 1.7e308@2001-01-02]');
+ANALYZE tbl_far_lengths;
+SELECT a.attname, stanullfrac, stavalues2::text::float[] AS lengths
+FROM pg_statistic s JOIN pg_attribute a ON s.starelid = a.attrelid AND s.staattnum = a.attnum
+WHERE starelid = 'tbl_far_lengths'::regclass ORDER BY attnum;
+-- Every span of the column is longer than the largest double
+DELETE FROM tbl_far_lengths WHERE upper(fs) < 1e308;
+ANALYZE tbl_far_lengths;
+SELECT a.attname, stanullfrac, stakind1, COALESCE(cardinality(stavalues1::text::float[]), 0) AS lengths
+FROM pg_statistic s JOIN pg_attribute a ON s.starelid = a.attrelid AND s.staattnum = a.attnum
+WHERE starelid = 'tbl_far_lengths'::regclass ORDER BY attnum;
+SELECT COUNT(*) FROM tbl_far_lengths WHERE fs @> 1.0;
+/* Errors */
+SELECT width(fs) FROM tbl_far_lengths;
+DROP TABLE tbl_far_lengths;
+
+-------------------------------------------------------------------------------
+-- The planner estimates the comparison of a column of temporal numbers with a
+-- box of another number type, whose execution raises the error
+
+EXPLAIN (COSTS OFF) SELECT * FROM tbl_tint WHERE temp && tbox 'TBOXFLOAT X([1,50])';
+EXPLAIN (COSTS OFF) SELECT * FROM tbl_tfloat WHERE temp @> tbox 'TBOXINT XT([1,50],[2001-01-01, 2001-01-03])';
+/* Errors */
+SELECT COUNT(*) FROM tbl_tint WHERE temp && tbox 'TBOXFLOAT X([1,50])';
+
+-------------------------------------------------------------------------------

@@ -79,6 +79,7 @@ typedef struct GeogPolyCover GeogPolyCover;
 #define GEOG_LOCATE_BOUNDARY 2
 extern GeogPolyCover *geog_poly_cover_make(const LWPOLY *poly);
 extern void geog_poly_cover_free(GeogPolyCover *pc);
+extern int lon_diff_cmp(double a, double b, double c);
 extern int geog_poly_cover_lonlat(const GeogPolyCover *pc, double lon,
   double lat);
 extern int geog_poly_locate_lonlat(const GeogPolyCover *pc, double lon,
@@ -121,6 +122,8 @@ extern void *geom_motion3d_make(const GSERIALIZED *gs);
 extern void geom_motion3d_free(void *ctx);
 extern int64 *geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
   const double *c1, double dist, int64 D, TimestampTz lower, int *count);
+extern bool geom_motion3d_ea_within(const void *ctx, const double *c0,
+  const double *c1, double dist, bool ever, bool lower_inc, bool upper_inc);
 extern double geom_distance2d_disc_witness(const double *c, double r,
   const GSERIALIZED *gs, double *seg, bool *inside);
 extern GSERIALIZED *geom_solid_from_closed(const GSERIALIZED *gs);

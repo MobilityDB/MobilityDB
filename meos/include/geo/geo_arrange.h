@@ -95,6 +95,18 @@ typedef struct
 
 extern ArrangeStatus arrange_relate_areas(const MeosArray *edges,
   const int32_t *weights, const int32_t members[2], int8_t cells[3][3]);
+extern ArrangeStatus arrange_relate_line_area(const MeosArray *edges,
+  uint32_t nline, const int32_t *weights, int32_t members, int8_t cells[3][3]);
+/**
+ * @brief What is handed each stretch of the boundary of a region, the part of
+ * one edge between two meetings, in the sense of the edge
+ * (#arrange_region_stretches)
+ */
+typedef void (*ArrStretchFn)(void *state, const Edge *e,
+  const MeetPoint *from, const MeetPoint *to);
+
+extern ArrangeStatus arrange_region_stretches(const MeosArray *edges,
+  const int32_t *weights, int32_t members, ArrStretchFn fn, void *state);
 extern ArrangeStatus arrange_wound_boundary(const MeosArray *edges,
   MeosArray ***rings, uint32_t *nrings);
 extern ArrangeStatus arrange_wound_surfaces(const MeosArray *edges,

@@ -157,9 +157,9 @@ int main(void)
   /* The point (1,2,3) is to the left of, below, in front of and before a box
    * spanning 5 to 6 on each axis at a later time, the box answers the
    * converse, and the point only does not extend past itself */
-  TPCBox *far = tpcbox_in("TPCBOX(ZT(((5,5,5),(6,6,6)),"
+  TPCBox *away = tpcbox_in("TPCBOX(ZT(((5,5,5),(6,6,6)),"
     "[2030-01-01,2030-01-02]), 1)");
-  assert(far != NULL);
+  assert(away != NULL);
   struct {
     const char *op;
     bool (*box_temp)(const TPCBox *, const Temporal *);
@@ -203,8 +203,8 @@ int main(void)
   };
   for (size_t i = 0; i < sizeof(posops) / sizeof(posops[0]); i++)
   {
-    bool temp_box = posops[i].temp_box(tpcpoint, far);
-    bool box_temp = posops[i].box_temp(far, tpcpoint);
+    bool temp_box = posops[i].temp_box(tpcpoint, away);
+    bool box_temp = posops[i].box_temp(away, tpcpoint);
     bool temp_temp = posops[i].temp_temp(tpcpoint, tpcpoint);
     printf("%s: point-box %d, box-point %d, point-point %d\n", posops[i].op,
       temp_box, box_temp, temp_temp);
@@ -213,7 +213,7 @@ int main(void)
     assert(temp_temp == posops[i].self);
     assert(meos_errno() == 0);
   }
-  meos_free(far);
+  meos_free(away);
 
   /* The schema is cleared again, the state a value read earlier meets when
    * its schema is gone */

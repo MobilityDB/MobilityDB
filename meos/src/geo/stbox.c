@@ -1915,12 +1915,13 @@ stbox_shift_scale_time_intl(const STBox *bbox, const Interval *shift,
 {
   assert(bbox); assert(MEOS_FLAGS_GET_T(bbox->flags)); assert(shift || duration);
   assert(! duration || positive_duration(duration));
-  /* Copy the input period to the result */
-  STBox *result = stbox_copy(bbox);
-  /* Shift and/or scale the resulting period */
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
+  /* Shift and/or scale the period */
   TimestampTz lower = DatumGetTimestampTz(bbox->period.lower);
   TimestampTz upper = DatumGetTimestampTz(bbox->period.upper);
-  span_bounds_shift_scale_time(shift, duration, &lower, &upper);
+  if (! span_bounds_shift_scale_time(shift, duration, &lower, &upper))
+    return NULL;
+  STBox *result = stbox_copy(bbox);
   result->period.lower = TimestampTzGetDatum(lower);
   result->period.upper = TimestampTzGetDatum(upper);
   return result;
@@ -1938,6 +1939,8 @@ stbox_shift_time(const STBox *bbox, const Interval *shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(shift, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_has_T(T_STBOX, bbox->flags))
     return NULL;
   return stbox_shift_scale_time_intl(bbox, shift, NULL);
@@ -1977,6 +1980,8 @@ stbox_shift_scale_time(const STBox *bbox, const Interval *shift,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(shift, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_has_T(T_STBOX, bbox->flags) ||
       ! ensure_positive_duration(duration))
     return NULL;
@@ -2063,6 +2068,19 @@ stbox_expand_space(const STBox *bbox, double d)
     pfree(result);
     return NULL;
   }
+  /* A bound beyond the largest double raises an error, as #tfloatbox_expand
+   * raises it. The filters calling #stbox_expand_space_set read the box alone,
+   * where an infinite bound excludes nothing. */
+  if (! ensure_finite_result(result->xmin) ||
+      ! ensure_finite_result(result->xmax) ||
+      ! ensure_finite_result(result->ymin) ||
+      ! ensure_finite_result(result->ymax) ||
+      ! ensure_finite_result(result->zmin) ||
+      ! ensure_finite_result(result->zmax))
+  {
+    pfree(result);
+    return NULL;
+  }
   return result;
 }
 
@@ -2079,6 +2097,8 @@ stbox_expand_time(const STBox *bbox, const Interval *interv)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(interv, NULL);
+  if (! ensure_finite_interval(interv))
+    return NULL;
   if (! ensure_has_T(T_STBOX, bbox->flags))
     return NULL;
   Span *s = tstzspan_expand(&bbox->period, interv);

@@ -335,12 +335,13 @@ CREATE FUNCTION occurrences(ts2cell, ref timestamptz, origins tstzset,
   SUPPORT temporal_occurrences_supportfn
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tprecision(ts2cell, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03')
+  torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS ts2cell
   AS 'MODULE_PATHNAME', 'Temporal_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tsample(ts2cell, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03', interp text DEFAULT 'discrete')
+  torigin timestamptz DEFAULT '-infinity', interp text DEFAULT 'discrete',
+  zone text DEFAULT 'UTC')
   RETURNS ts2cell
   AS 'MODULE_PATHNAME', 'Temporal_tsample'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -635,8 +636,8 @@ CREATE TYPE time_ts2cell AS (
 );
 
 CREATE FUNCTION timeSplit(ts2cell, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS setof time_ts2cell
   AS 'MODULE_PATHNAME', 'Temporal_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

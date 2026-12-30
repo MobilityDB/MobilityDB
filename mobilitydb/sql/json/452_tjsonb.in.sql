@@ -455,7 +455,8 @@ CREATE FUNCTION occurrences(tjsonb, ref timestamptz, origins tstzset,
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tsample(tjsonb, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03', interp text DEFAULT 'discrete')
+  torigin timestamptz DEFAULT '-infinity', interp text DEFAULT 'discrete',
+  zone text DEFAULT 'UTC')
   RETURNS tjsonb
   AS 'MODULE_PATHNAME', 'Temporal_tsample'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -622,8 +623,8 @@ CREATE TYPE time_tjsonb AS (
 );
 
 CREATE FUNCTION timeSplit(tjsonb, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS setof time_tjsonb
   AS 'MODULE_PATHNAME', 'Temporal_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

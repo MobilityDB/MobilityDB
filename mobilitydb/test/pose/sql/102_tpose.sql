@@ -119,6 +119,19 @@ SELECT asText(tpose(tgeompoint '[POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-02)',
 SELECT asText(tpose(tgeompoint '[POINT(1 1)@2001-01-01, POINT(3 3)@2001-01-03]',
   tfloat '[1@2001-01-02, 3@2001-01-04]'));
 
+-- A step float keeps its value while the point moves: the result starts a new
+-- sequence where the float changes, and none where it repeats its value
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+SELECT asText(tpose(tgeompoint '{[POINT(0 0)@2001-01-01, POINT(2 2)@2001-01-03], [POINT(4 4)@2001-01-04, POINT(6 6)@2001-01-05]}',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+SELECT asText(tpose(tgeompoint 'Interp=Step;[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT asText(atTime(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
+  tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'), timestamptz '2001-01-02'));
+
 -- The point must be 2D: a Z point resolves against the one declared overload
 -- and meets the kernel's own guard. A tgeogpoint argument is refused one layer
 -- lower, by PostgreSQL's overload resolution, whose message the suite does not
@@ -870,3 +883,18 @@ SELECT asText(stops(tpose '[Pose(Point(1 1 1),1,0,0,0)@2001-01-01, Pose(Point(1 
 SELECT asText(stops(tpose '[GeodPose(Point(4.35 50.85),0)@2001-01-01, GeodPose(Point(4.3501 50.85),0)@2001-01-02, GeodPose(Point(4.40 50.85),0)@2001-01-03]', 10.0));
 /* Errors */
 SELECT stops(tpose 'Pose(Point(1 1),0)@2001-01-01');
+
+-------------------------------------------------------------------------------
+-- A discrete instant at the bound a sequence excludes and the next one includes
+SELECT asText(tpose(tgeompoint '{Point(1 1)@2001-01-01, Point(3 3)@2001-01-03, Point(5 5)@2001-01-05}', tfloat '{[1@2001-01-01, 1@2001-01-03), [2@2001-01-03, 2@2001-01-05), [3@2001-01-05]}'));
+
+-------------------------------------------------------------------------------
+-- The box of a geodetic pose is geodetic, whatever the subtype of the value
+SELECT stbox(pose 'GeodPose(Point(8 47),0.5)');
+SELECT stbox(poseset '{"GeodPose(Point(8 47),0.5)", "GeodPose(Point(9 48),0.5)"}');
+SELECT stbox(tpose 'GeodPose(Point(8 47),0.5)@2001-01-01');
+SELECT stbox(tpose '[GeodPose(Point(8 47),0.5)@2001-01-01, GeodPose(Point(9 48),0.5)@2001-01-02]');
+SELECT tpose 'GeodPose(Point(8 47),0.5)@2001-01-01' &&
+  tpose '[GeodPose(Point(8 47),0.5)@2001-01-01, GeodPose(Point(9 48),0.5)@2001-01-02]';
+/* Errors */
+SELECT tpose 'GeodPose(Point(8 47),0.5)@2001-01-01' && tpose 'SRID=4326;Pose(Point(8 47),0.5)@2001-01-01';

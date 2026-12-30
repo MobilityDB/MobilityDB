@@ -8,20 +8,22 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="ttype_p2">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="ttype_p2">
 	<title>Tipos temporales (Parte 2)</title>
 
 	<sect1 xml:id="ttype_modifications">
 		<title>Modificaciones</title>
 		<para>
-			A continuación, explicamos la semántica de las operaciones de modificación (es decir, <varname>insert</varname>, <varname>update</varname> y <varname>delete</varname>) para tipos temporales. Estas operaciones tienen una semántica similar a las operaciones correspondientes para tablas temporales de tiempo de aplicación (<emphasis>application-time temporal tables</emphasis>) introducidas en el estándar <ulink url="https://en.wikipedia.org/wiki/SQL:2011">SQL:2011</ulink>. La principal diferencia es que SQL usa marcas de tiempo de tuplas (donde las marcas de tiempo se adjuntan a las tuplas), mientras que los valores temporales en MobilityDB usan marcas de tiempo de atributos (donde las marcas de tiempo se adjuntan a los valores de los atributos). Please refer to this <ulink url="https://www.researchgate.net/publication/387302901_Reconciling_tuple_and_attribute_timestamping_for_temporal_data_warehouses">article</ulink> for a detailed discussion about tuple versus attribute timestamping in temporal databases.
+			A continuación, explicamos la semántica de las operaciones de modificación (es decir, <varname>insert</varname>, <varname>update</varname> y <varname>delete</varname>) para tipos temporales. Estas operaciones tienen una semántica similar a las operaciones correspondientes para tablas temporales de tiempo de aplicación (<emphasis>application-time temporal tables</emphasis>) introducidas en el estándar <link xl:href="https://en.wikipedia.org/wiki/SQL:2011">SQL:2011</link>. La principal diferencia es que SQL usa marcas de tiempo de tuplas (donde las marcas de tiempo se adjuntan a las tuplas), mientras que los valores temporales en MobilityDB usan marcas de tiempo de atributos (donde las marcas de tiempo se adjuntan a los valores de los atributos). Please refer to this <link xl:href="https://www.researchgate.net/publication/387302901_Reconciling_tuple_and_attribute_timestamping_for_temporal_data_warehouses">article</link> for a detailed discussion about tuple versus attribute timestamping in temporal databases.
 		</para>
 
 		<para>
 			La operación <varname>insert</varname> agrega a un valor temporal los instantes de otro sin modificar los instantes existentes, como se ilustra en la <xref linkend="insert_fig" />.
 		</para>
 
-		<figure xml:id="insert_fig" float="start">
+		<figure xml:id="insert_fig" floatstyle="[htbp]">
 			<title>Operación de inserción para valores temporales.</title>
 			<mediaobject>
 				<imageobject><imagedata format="PDF" scale='100' fileref="../images/insert.pdf"/></imageobject>
@@ -31,14 +33,14 @@
 		</figure>
 
 		<para>
-			Como se muestra en la figura, los valores temporales solo pueden intersectarse en su límite y, en ese caso, deben tener el mismo valor de base en sus marcas de tiempo comunes; de lo contrario, se genera un error. El resultado de la operación es la unión de los instantes para ambos valores temporales, como se muestra en el primer resultado de la figura. Esto es equivalente a una operación <varname>merge</varname> que se explica a continuación. Alternativamente, como se muestra en el segundo resultado de la figura, los fragmentos insertados que son disjuntos con el valor original se conectan al último instante anterior y al primer instante posterior al fragmento. Se utiliza un parámetro booleano <varname>connect</varname> para elegir entre los dos resultados, y el parámetro es verdadero por defecto. Nótese que esto solo se aplica a valores temporales continuos.
+			Como se muestra en la figura, los valores temporales solo pueden intersectarse en su límite y, en ese caso, deben tener el mismo valor de base en sus marcas de tiempo comunes; de lo contrario, se genera un error. El resultado de la operación es la unión de los instantes para ambos valores temporales, como se muestra en el primer resultado de la figura. Esto es equivalente a una operación <varname>merge</varname> que se explica a continuación. Alternativamente, como se muestra en el segundo resultado de la figura, los fragmentos insertados que son disjuntos con el valor original se conectan al último instante anterior y al primer instante posterior al fragmento. Se utiliza un parámetro booleano <varname>connect</varname> para elegir entre los dos resultados, y el parámetro es verdadero por defecto. Dos fragmentos de un punto de red temporal en rutas distintas, que una misma secuencia no puede contener, quedan separados cualquiera que sea el parámetro. Nótese que esto solo se aplica a valores temporales continuos.
 		</para>
 
 		<para>
 			La operación <varname>update</varname> reemplaza los instantes en un primer valor temporal con los de un segundo valor como se ilustra en la <xref linkend="update_delete_fig" />.
 		</para>
 
-		<figure xml:id="update_delete_fig" float="start">
+		<figure xml:id="update_delete_fig" floatstyle="[htbp]">
 			<title>Operaciones de actualización y supresión para valores temporales.</title>
 			<mediaobject>
 				<imageobject><imagedata format="PDF" scale='100' fileref="../images/update_delete.pdf"/></imageobject>
@@ -61,7 +63,7 @@
 			</listitem>
 
 			<listitem>
-				<para>El segundo caso, que se muestra como el resultado inferior de la figura, se usa para eliminar valores erróneos (por ejemplo, detectados como valores atípicos) sin introducir una brecha de tiempo, o para eliminar una brecha de tiempo. En este caso, los valores en el fragmento del valor temporal se eliminan y el último instante anterior y el primer instante posterior a une fragmento suprimido se conectan. Este comportamiento se especifica estableciendo un parámetro booleano adicional de la operación. Nótese que esto solo se aplica a valores temporales continuos.</para>
+				<para>El segundo caso, que se muestra como el resultado inferior de la figura, se usa para eliminar valores erróneos (por ejemplo, detectados como valores atípicos) sin introducir una brecha de tiempo, o para eliminar una brecha de tiempo. En este caso, los valores en el fragmento del valor temporal se eliminan y el último instante anterior y el primer instante posterior a un fragmento suprimido se conectan. Como en una operación <varname>insert</varname>, dos puntos de red en rutas distintas quedan separados. Las secuencias consecutivas de un conjunto de secuencias se conectan cuando el valor de tiempo cubre por completo cada brecha de tiempo entre ellas, mientras que una brecha de tiempo que cubre solo en parte permanece. Este comportamiento se especifica estableciendo un parámetro booleano adicional de la operación. Nótese que esto solo se aplica a valores temporales continuos.</para>
 			</listitem>
 		</orderedlist>
 
@@ -69,7 +71,7 @@
 			La <xref linkend="modif_sql_fig" /> muestra las operaciones de modificación equivalentes para tablas temporales en el estándar SQL. Intuitivamente, estas figuras se obtienen girando 90 grados en el sentido de las agujas del reloj las figuras correspondientes para los valores temporales (<xref linkend="insert_fig" /> y <xref linkend="update_delete_fig" />). Esto se debe al hecho de que en SQL, las tuplas consecutivas ordenadas por tiempo generalmente se conectan a través de las funciones de ventana <varname>LEAD</varname> y <varname>LAG</varname>.
 		</para>
 
-		<figure xml:id="modif_sql_fig" float="start">
+		<figure xml:id="modif_sql_fig" floatstyle="[htbp]">
 			<title>Operaciones de modificación para tablas temporales en SQL.</title>
 			<mediaobject>
 				<imageobject><imagedata format="PDF" scale='100' fileref="../images/modif_sql.pdf"/></imageobject>
@@ -82,10 +84,10 @@
 			<listitem xml:id="ttype_insert">
 				<indexterm significance="normal"><primary><varname>insert</varname></primary></indexterm>
 				<para>Inserta un valor temporal en otro</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 insert(ttype,ttype,connect boolean=true) → ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT insert(tint '{1@2001-01-01, 3@2001-01-03, 5@2001-01-05}',
   tint '{3@2001-01-03, 7@2001-01-07}');
 -- {1@2001-01-01, 3@2001-01-03, 5@2001-01-05, 7@2001-01-07}
@@ -109,10 +111,10 @@ SELECT asText(insert(tgeompoint '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01
 			<listitem xml:id="ttype_update">
 				<indexterm significance="normal"><primary><varname>update</varname></primary></indexterm>
 				<para>Actualiza un valor temporal con otro</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 update(ttype,ttype,connect boolean=true) → ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT update(tint '{1@2001-01-01, 3@2001-01-03, 5@2001-01-05}',
   tint '{5@2001-01-03, 7@2001-01-07}');
 -- {1@2001-01-01, 5@2001-01-03, 5@2001-01-05, 7@2001-01-07}
@@ -135,10 +137,10 @@ SELECT asText(update( tgeometry '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-03,
 			<listitem xml:id="ttype_deleteTime">
 				<indexterm significance="normal"><primary><varname>deleteTime</varname></primary></indexterm>
 				<para>Elimina de un valor temporal un valor de tiempo</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 deleteTime(ttype,times,connect boolean=true) → ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT deleteTime(tint '[1@2001-01-01, 1@2001-01-03]', timestamptz '2001-01-02', false);
 -- {[1@2001-01-01, 1@2001-01-02), (1@2001-01-02, 1@2001-01-03]}
 SELECT deleteTime(tbigint '[1@2001-01-01, 1@2001-01-03]', timestamptz '2001-01-04');
@@ -149,21 +151,20 @@ SELECT deleteTime(tfloat '[1@2001-01-01, 4@2001-01-02, 2@2001-01-04, 5@2001-01-0
 SELECT asText(deleteTime(tgeompoint '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02],
   [Point(3 3 3)@2001-01-04, Point(3 3 3)@2001-01-05]}',
   tstzspan '[2001-01-02, 2001-01-04]'));
-/* {[POINT Z (1 1 1)@2001-01-01, POINT Z (2 2 2)@2001-01-02, POINT Z (3 3 3)@2001-01-04,
-   POINT Z (3 3 3)@2001-01-05]} */
+-- {[POINT Z (1 1 1)@2001-01-01, POINT Z (3 3 3)@2001-01-05]}
 </programlisting>
 			</listitem>
 
 			<listitem xml:id="ttype_appendInstant">
 				<indexterm significance="normal"><primary><varname>appendInstant</varname></primary></indexterm>
 								<para>Anexa un instante temporal a un valor temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 appendInstant(ttype,ttypeInst,interp text=NULL) → ttype
 appendInstant(ttypeInst,interp text=NULL,maxdist float=NULL,
   maxt interval=NULL) → ttypeSeq
 </programlisting>
-				<para>La primera versión de la función devuelve el resultado de agregar el segundo argumento al primero. Si cualquiera de las entradas es NULL, se devuelve NULL. La segunda versión, la <emphasis>agregación</emphasis> <varname>appendInstant</varname>, devuelve el resultado de agregar sucesivamente un conjunto de filas de valores temporales. Esto significa que funciona de la misma manera que las funciones <varname>SUM()</varname> y <varname>AVG()</varname> y, como la mayoría de los agregados, también ignora los valores NULL. Dos argumentos opcionales establecen una distancia máxima y un intervalo de tiempo máximo de modo que se introduce una brecha de tiempo cada vez que dos instantes consecutivos tienen una distancia o un intervalo de tiempo mayor que estos valores. Para puntos temporales, la distancia se especifica en unidades del sistema de coordenadas. Si uno de estos argumentos no se dan, no se tiene en cuenta para determinar las brechas. La distancia máxima es un argumento de los tipos cuyos valores tienen una distancia: los números, puntos, geometrías y geografías temporales, los búferes circulares, los puntos de red, las poses y las geometrías rígidas; los demás tipos temporales toman solo la interpolación y el intervalo de tiempo máximo, como en <varname>appendInstant(ttext, interp text, maxt interval)</varname>. Sobre una sola fila la agregación devuelve una secuencia de un instante. DuckDB, Apache Spark y Apache Flink llaman a esta agregación <varname>appendInstantAgg</varname> (<xref linkend="portable_sql_porting_names"/>).</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<para>La primera versión de la función devuelve el resultado de agregar el segundo argumento al primero. Si cualquiera de las entradas es NULL, se devuelve NULL. La segunda versión, la <emphasis>agregación</emphasis> <varname>appendInstant</varname>, devuelve el resultado de agregar sucesivamente un conjunto de filas de valores temporales. Esto significa que funciona de la misma manera que las funciones <varname>SUM()</varname> y <varname>AVG()</varname> y, como la mayoría de los agregados, también ignora los valores NULL. Dos argumentos opcionales establecen una distancia máxima y un intervalo de tiempo máximo de modo que se introduce una brecha de tiempo cada vez que dos instantes consecutivos tienen una distancia o un intervalo de tiempo mayor que estos valores. Para puntos temporales, la distancia se especifica en unidades del sistema de coordenadas. Si uno de estos argumentos no se dan, no se tiene en cuenta para determinar las brechas. Una secuencia con interpolación discreta toma cada instante cualesquiera que sean los dos argumentos, ya que no tiene valor entre sus instantes. La distancia máxima es un argumento de los tipos cuyos valores tienen una distancia: los números, puntos, geometrías y geografías temporales, los búferes circulares, los puntos de red, las poses y las geometrías rígidas; los demás tipos temporales toman solo la interpolación y el intervalo de tiempo máximo, como en <varname>appendInstant(ttext, interp text, maxt interval)</varname>. Sobre una sola fila la agregación devuelve una secuencia de un instante. DuckDB, Apache Spark y Apache Flink llaman a esta agregación <varname>appendInstantAgg</varname> (<xref linkend="portable_sql_porting_names"/>).</para>
+				<programlisting language="sql" xml:space="preserve">
 SELECT appendInstant(tint '1@2001-01-01', tint '1@2001-01-02');
 -- [1@2001-01-01, 1@2001-01-02]
 SELECT appendInstant(tbigint '1@2001-01-01', tbigint '1@2001-01-02', 'discrete');
@@ -182,7 +183,7 @@ SELECT asText(appendInstant(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-
 /* {[POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-02], [LINESTRING(2 2,3 3)@2001-01-04, 
    POINT(3 3)@2001-01-05, LINESTRING(1 1,2 2)@2001-01-06]} */
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 WITH temp(inst) AS (
   SELECT tfloat '1@2001-01-01' UNION SELECT tfloat '2@2001-01-02' UNION
   SELECT tfloat '3@2001-01-03' UNION SELECT tfloat '4@2001-01-04' UNION
@@ -206,7 +207,7 @@ SELECT asText(appendInstant(inst ORDER BY inst)) FROM temp;
    POINT(4 4)@2001-01-04, POINT(5 5)@2001-01-05] */
 </programlisting>
 				<para>Observe que en la primera consulta con <varname>tfloat</varname>, las observaciones intermedias fueron eliminadas por el proceso de normalización ya que eran redundantes debido a la interpolación lineal. Este no es el caso de la segunda consulta con interpolación discreta o la tercera consulta con <varname>tgeogpoint</varname>, donde se utilizan coordenadas geodésicas.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 WITH temp(inst) AS (
   SELECT tfloat '1@2001-01-01' UNION SELECT tfloat '2@2001-01-02' UNION
   SELECT tfloat '4@2001-01-04' UNION SELECT tfloat '5@2001-01-05' UNION
@@ -228,12 +229,12 @@ SELECT asText(appendInstant(inst, NULL, sqrt(2), '1 day' ORDER BY inst)) FROM te
 			<listitem xml:id="ttype_appendSequence">
 				<indexterm significance="normal"><primary><varname>appendSequence</varname></primary></indexterm>
 								<para>Anexa una secuencia temporal a un valor temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 appendSequence(ttype,ttypeSeq) → {ttypeSeq,ttypeSeqSet}
 appendSequence(ttypeSeq) → {ttypeSeq,ttypeSeqSet}
 </programlisting>
 				<para>La primera versión de la función devuelve el resultado de agregar el segundo argumento al primero. Si cualquiera de las entradas es NULL, se devuelve NULL. La segunda versión, la <emphasis>agregación</emphasis> <varname>appendSequence</varname>, devuelve el resultado de agregar sucesivamente un conjunto de filas de valores temporales. Esto significa que funciona de la misma manera que las funciones <varname>SUM()</varname> y <varname>AVG()</varname> y, como la mayoría de los agregados, también ignora los valores NULL. El nombre <varname>appendSequence</varname> designa la misma función de agregación y se mantiene por compatibilidad con versiones anteriores.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT appendSequence(tint '1@2001-01-01', tint '{2@2001-01-02, 3@2001-01-03}');
 -- {1@2001-01-01, 2@2001-01-02, 3@2001-01-03}
 SELECT appendSequence(tbigint '[1@2001-01-01, 2@2001-01-02]',
@@ -256,13 +257,13 @@ SELECT asText(appendSequence(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001
 			<listitem xml:id="ttype_merge">
 				<indexterm significance="normal"><primary><varname>merge</varname></primary></indexterm>
 								<para>Fusiona los valores temporales</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 merge(ttype,ttype) → ttype
 merge(ttype[]) → ttype
 merge(ttype) → ttype
 </programlisting>
 				<para>Los valores temporales solo pueden intersectar en su límite. En ese caso, para todos los tipos temporales excepto <varname>tgeometry</varname> y <varname>tgeography</varname>, sus valores de base en las marcas de tiempo comunes deben ser los mismos, de lo contrario se genera un error. Para los tipos <varname>tgeometry</varname> y <varname>tgeography</varname>, si el valor en sus marcas de tiempo comunes es diferente, el valor resultante después de la <varname>merge</varname> será la unión espacial de los valores. La razón de un comportamiento diferente para estos tipos es que son los únicos tipos temporales que no son tipos <emphasis>escalares</emphasis>, es decir, su valor en una marca de tiempo dada no es un único elemento del dominio del tipo base, sino más bien un subconjunto de su dominio. Un operando NULL de la función sobre dos valores se ignora, de modo que <literal>merge(v, NULL)</literal> devuelve <literal>v</literal>. La función <varname>merge</varname> es una función de <emphasis>agregación</emphasis> que devuelve el resultado de agregar sucesivamente un conjunto de filas de valores temporales. Esto significa que funciona de la misma manera que las funciones <varname>SUM()</varname> y <varname>AVG()</varname> y, como la mayoría de los agregados, también ignora los valores NULL. El nombre <varname>merge</varname> designa la misma función de agregación y se mantiene por compatibilidad con versiones anteriores.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT merge(tint '1@2001-01-01', tint '1@2001-01-02');
 -- {1@2001-01-01, 1@2001-01-02}
 SELECT merge(tbigint '[1@2001-01-01, 2@2001-01-02]',
@@ -282,7 +283,7 @@ SELECT asText(merge(tgeometry 'Linestring(1 1,5 1)@2001-01-01',
   tgeometry '{Linestring(5 1,10 1)@2001-01-01, Point(3 3)@2001-01-02}'));
 -- {LINESTRING(1 1,5 1,10 1)@2001-01-01, POINT(3 3)@2001-01-02}  
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT merge(ARRAY[tint '1@2001-01-01', '1@2001-01-02']);
 -- {1@2001-01-01, 1@2001-01-02}
 SELECT merge(ARRAY[tint '{1@2001-01-01, 2@2001-01-02}', '{2@2001-01-02, 3@2001-01-03}']);
@@ -308,7 +309,7 @@ SELECT asText(merge(ARRAY[tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01
   '{[Linestring(2 2,1 1)@2001-01-02, Point(1 1)@2001-01-03]}']));
 -- {[POINT(1 1)@2001-01-01, LINESTRING(2 2,1 1)@2001-01-02, POINT(1 1)@2001-01-03]}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 WITH temp(inst) AS (
 SELECT tfloat '1@2001-01-01' UNION SELECT tfloat '2@2001-01-02' UNION
 SELECT tfloat '3@2001-01-03' UNION SELECT tfloat '4@2001-01-04' UNION
@@ -334,7 +335,7 @@ SELECT tfloat '5@2001-01-05' ) SELECT merge(inst) FROM temp;
 				<indexterm significance="normal"><primary><varname>atSpanset</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusSpanset</varname></primary></indexterm>
 				<para>Restringe a (al complemento de) un valor o un conjunto de valores o, para un número temporal, un span o un conjunto de spans de valores</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atValue(ttype,base) → ttype
 minusValue(ttype,base) → ttype
 atValues(ttype,values) → ttype
@@ -344,7 +345,7 @@ minusSpan(tnumber,span) → tnumber
 atSpanset(tnumber,spanset) → tnumber
 minusSpanset(tnumber,spanset) → tnumber
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT atValue(tint '[1@2001-01-01, 1@2001-01-15)', 1);
 -- [1@2001-01-01, 1@2001-01-15)
 SELECT atValues(tfloat '[1@2001-01-01, 4@2001-01-4)', floatset '{1, 3, 5}');
@@ -363,7 +364,7 @@ SELECT asText(atValue(tgeometry '[Point(0 0)@2001-01-01, Linestring(0 0,2 2)@200
   Linestring(0 0,2 2)@2001-01-03]', geometry 'Linestring(0 0,2 2)'));
 -- {[LINESTRING(0 0,2 2)@2001-01-02, LINESTRING(0 0,2 2)@2001-01-03]}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT minusValue(tint '[1@2001-01-01, 2@2001-01-02, 2@2001-01-03)', 1);
 -- {[2@2001-01-02, 2@2001-01-03)}
 SELECT minusValues(tfloat '[1@2001-01-01, 4@2001-01-4)', floatset '{2, 3}');
@@ -393,11 +394,11 @@ SELECT asText(minusValue(tgeometry '[Point(0 0)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>atTime</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusTime</varname></primary></indexterm>
 				<para>Restringe a (al complemento de) un valor de tiempo</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atTime(ttype,times) → ttype
 minusTime(ttype,times) → ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT atTime(tfloat '[1@2001-01-01, 5@2001-01-05)', timestamptz '2001-01-02');
 -- 2@2001-01-02
 SELECT atTime(tbigint '[1@2001-01-01, 1@2001-01-15)', tstzset '{2001-01-01, 2001-01-03}');
@@ -409,7 +410,7 @@ SELECT atTime(tint '[1@2001-01-01, 1@2001-01-15)',
   tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-05)}');
 -- {[1@2001-01-01, 1@2001-01-03),[1@2001-01-04, 1@2001-01-05)}
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT minusTime(tfloat '[1@2001-01-01, 5@2001-01-05)', timestamptz '2001-01-02');
 -- {[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 5@2001-01-05)}
 SELECT minusTime(tint '[1@2001-01-01, 1@2001-01-15)', tstzset '{2001-01-02, 2001-01-03}');
@@ -429,11 +430,11 @@ SELECT minusTime(tint '[1@2001-01-01, 1@2001-01-15)',
 				<indexterm significance="normal"><primary><varname>beforeTimestamp</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>afterTimestamp</varname></primary></indexterm>
 				<para>Mantiene los instantes de un valor temporal que son anteriores o posteriores a una marca de tiempo, o iguales a ella</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 beforeTimestamp(ttype,timestamptz,strict boolean=true) → ttype
 afterTimestamp(ttype,timestamptz,strict boolean=true) → ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT beforeTimestamp(tint '[1@2001-01-01, 1@2001-01-03]', timestamptz '2001-01-02');
 -- [1@2001-01-01, 1@2001-01-02)
 SELECT beforeTimestamp(tint '[1@2001-01-01, 1@2001-01-03]', timestamptz '2001-01-01');
@@ -473,14 +474,14 @@ SELECT asText(afterTimestamp(tgeompoint '{[Point(1 1 1)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>spanDistance</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spansetDistance</varname></primary></indexterm>
 				<para>Devolver la distancia entre un intervalo o un conjunto de intervalos de timestamptz y el intervalo de tiempo de un valor temporal o de una caja</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 spanDistance(tstzspan,{ttype,tbox,stbox}) → interval
 spanDistance({ttype,tbox,stbox},tstzspan) → interval
 spansetDistance(tstzspanset,{ttype,tbox,stbox}) → interval
 spansetDistance({ttype,tbox,stbox},tstzspanset) → interval
 </programlisting>
 				<para>El intervalo de tiempo de un valor temporal o de una caja con dimensión temporal tiene una distancia a un intervalo o un conjunto de intervalos de timestamptz, la que separa sus intervalos de tiempo delimitadores. Estas funciones no tienen operador, ya que el operador <varname>&lt;-&gt;</varname> con un operando temporal devuelve la distancia temporal (véase <xref linkend="portable_sql_distance"/>).</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT spanDistance(tfloat '[1@2001-01-01, 2@2001-01-03]', tstzspan '[2001-01-05, 2001-01-06]');
 -- 2 days
 SELECT spansetDistance(tstzspanset '{[2001-01-05, 2001-01-06], [2001-01-08, 2001-01-09]}',
@@ -500,7 +501,7 @@ SELECT spansetDistance(tstzspanset '{[2001-01-05, 2001-01-06], [2001-01-08, 2001
 			<para>Los operadores de comparación tradicionales (<varname>=</varname>, <varname>&lt;</varname>, etc.) requieren que los operandos izquierdo y derecho sean del mismo tipo base. Excepto la igualdad y la no igualdad, los otros operadores de comparación no son útiles en el mundo real pero permiten que los índices de árbol B se construyan sobre tipos temporales. Estos operadores comparan los períodos delimitadores (ver la <xref linkend="setspan_comparisons" />), después los cuadros delimitadores (ver la <xref linkend="box_comparisons" />) y si son iguales, entonces la comparación depende del subtipo. Para los valores de instante, primero comparan las marcas de tiempo y, si son iguales, comparan los valores. Para los valores de secuencia, comparan los primeros N instantes, donde N es el mínimo del número de instantes que componen ambos valores. Finalmente, para los valores de conjuntos de secuencias, comparan los primeros N valores de secuencia, donde N es el mínimo del número de secuencias que componen ambos valores. Para un valor temporal de geografía no se comparan los cuadros delimitadores: un punto de la esfera escrito con las longitudes 180 y -180, o en un polo con dos longitudes, es un único valor, que se compara como igual, se ordena y se dispersa igual, mientras que sus cuadros delimitadores difieren.</para>
 
 			<para>Los operadores de igualdad y no igualdad consideran la representación equivalente para diferentes subtipos como se muestra a continuación.
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tint '1@2001-01-01' = tint '{1@2001-01-01}';
 -- true
 SELECT tfloat '1.5@2001-01-01' = tfloat '[1.5@2001-01-01]';
@@ -526,11 +527,11 @@ SELECT tgeography '[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-02]' =
 				<indexterm significance="normal"><primary><varname>&gt;=</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>cmp</varname></primary></indexterm>
 					<para>Comparaciones tradicionales</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 ttype {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} ttype → boolean
 cmp(ttype,ttype) → integer
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-01, 1@2001-01-04)' = tint '[2@2001-01-03, 2@2001-01-05)';
 -- false
 SELECT tint '[1@2001-01-01, 1@2001-01-04)' &lt;&gt; tint '[2@2001-01-03, 2@2001-01-05)';
@@ -552,12 +553,12 @@ SELECT cmp(tfloat '[1@2001-01-01, 1@2001-01-04)', '[2@2001-01-03, 2@2001-01-05)'
 					<indexterm significance="normal"><primary><varname>hash</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>hashExtended</varname></primary></indexterm>
 					<para>Valores hash</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 hash(ttype) → integer
 hashExtended(ttype,seed bigint) → bigint
 </programlisting>
 					<para>La función <varname>hash</varname> devuelve un valor hash de 32 bits y la función <varname>hashExtended</varname> un valor hash de 64 bits calculado con la semilla dada. Los valores iguales tienen valores hash iguales, que es en lo que se basan los índices hash, las uniones hash y la agregación hash; esto se cumple entre subtipos, de modo que un instante tiene el valor hash de una secuencia o de un conjunto de secuencias que contiene solo ese instante.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT hash(tint '1@2001-01-01') = hash(tint '{1@2001-01-01}');
 -- true
 SELECT hash(tfloat '1.5@2001-01-01') = hash(tfloat '{[1.5@2001-01-01]}');
@@ -592,12 +593,12 @@ SELECT hashExtended(tint '[1@2001-01-01, 2@2001-01-02]', 0) &lt;&gt;
 					<indexterm significance="normal"><primary><varname>%&lt;=</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>%&gt;=</varname></primary></indexterm>
 					<para>Comparaciones alguna vez y siempre</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 {base,ttype} {?=, ?&lt;&gt;, ?&lt;, ?&gt;, ?&lt;=, ?&gt;=} {base,ttype} → boolean
 {base,ttype} {%=, %&lt;&gt;, %&lt;, %&gt;, %&lt;=, %&gt;=} {base,ttype} → boolean
 </programlisting>
 					<para>Los operadores no tienen en cuenta si los límites son inclusivos o no.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-01, 3@2001-01-04]' ?= 2;
 -- false
 SELECT tgeometry '[Point(0 0)@2001-01-01,
@@ -609,7 +610,7 @@ SELECT tgeometry '[Linestring(0 0,1 1)@2001-01-01,
   Linestring(1 1,0 0)@2001-01-04)' %= geometry 'Linestring(0 0,1 1)';
 -- true
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tfloat '[1@2001-01-01, 3@2001-01-04)' ?&lt;&gt; 2;
 -- true
 SELECT tgeompoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-04)' ?&lt;&gt;
@@ -621,25 +622,25 @@ SELECT tgeogpoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-04)' %&lt;&gt;
   geography 'Point(2 2)';
 -- true
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-01, 4@2001-01-04]' ?&lt; 2;
 -- true
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' %&lt; 2;
 -- false
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-03, 1@2001-01-05]' ?&gt; 0;
 -- true
 SELECT tfloat '[1@2001-01-03, 1@2001-01-05)' %&gt; 1;
 -- false
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-01, 1@2001-01-05]' ?&lt;= 2;
 -- true
 SELECT tfloat '[1@2001-01-01, 1@2001-01-05)' %&lt;= 4;
 -- true
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT ttext '{[AAA@2001-01-01, AAA@2001-01-03),
   [BBB@2001-01-04, BBB@2001-01-05)}' ?&gt; 'AAA'::text;
 -- true
@@ -653,7 +654,7 @@ SELECT ttext '{[AAA@2001-01-01, AAA@2001-01-03),
 					<indexterm significance="normal"><primary><varname>?&amp;&amp;</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>%&amp;&amp;</varname></primary></indexterm>
 					<para>Superposición alguna vez y siempre</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 {tstzspan,tstzspanset,tbool,ttext,tjsonb} ?&amp;&amp; {tstzspan,tstzspanset,tbool,ttext,tjsonb} → boolean
 {tstzspan,tstzspanset,tbool,ttext,tjsonb} %&amp;&amp; {tstzspan,tstzspanset,tbool,ttext,tjsonb} → boolean
 {tbox,tnumber} ?&amp;&amp; {tbox,tnumber} → boolean
@@ -662,7 +663,7 @@ SELECT ttext '{[AAA@2001-01-01, AAA@2001-01-03),
 {stbox,tgeo} %&amp;&amp; {stbox,tgeo} → boolean
 </programlisting>
 					<para>El operador de cuadros delimitadores <varname>&amp;&amp;</varname> (<xref linkend="ttype_bbox"/>) determina si el cuadro delimitador de un valor temporal se superpone a un cuadro, mientras que <varname>?&amp;&amp;</varname> determina si el valor mismo está en el cuadro en algún instante, y <varname>%&amp;&amp;</varname> si está en el cuadro en todo instante en que está definido. El cuadro de un booleano, texto o JSONB temporal es un <varname>tstzspan</varname>, el de un número temporal un <varname>tbox</varname> y el de un geo temporal un <varname>stbox</varname>; los bordes de un cuadro espaciotemporal le pertenecen, y un rango, como el rango de valores de un cuadro temporal, contiene sus límites tal como los declara. Un valor cuyo cuadro delimitador se superpone a un cuadro no necesariamente está en él en algún instante. En los ejemplos siguientes, un punto temporal se desplaza de (0,0) a (10,10) entre las 0:00 y las 10:00, de modo que su cuadro delimitador se superpone a un cuadro en la esquina (8,0)–(10,2), en el que el punto nunca entra, y a un cuadro sobre su trayectoria entre las 8:00 y las 10:00, por el que el punto pasa a las 5:00. Del mismo modo, un texto temporal definido el 1 y el 2 de enero y el 4 y el 5 de enero tiene un período delimitador que se superpone a la mañana del 3 de enero, en la que el texto no está definido, y un real temporal que va de 1 a 5 en cuatro días está en el cuadro de los valores 2.5 a 3.5 y nunca en el cuadro de los valores 4.5 a 5 durante sus dos primeros días. Para dos valores temporales, los operadores determinan si los cuadros delimitadores de sus valores se superponen en algún instante, o en todo instante, que ambos valores comparten; para dos puntos o números temporales, si están en la misma posición o tienen el mismo valor, y para dos booleanos, textos o JSONB temporales, si comparten un instante. Dos valores que no comparten ningún instante dan NULL, como su igualdad alguna vez. Un <varname>tstzspanset</varname> se lee como los instantes que contiene, no a través del intervalo que lo delimita: un valor definido solo en un hueco del conjunto de intervalos se superpone a su intervalo delimitador y nunca está en el conjunto de intervalos.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tgeompoint '[Point(0 0)@2001-01-01 00:00, Point(10 10)@2001-01-01 10:00]' ?&amp;&amp;
   stbox 'STBOX XT(((8,0),(10,2)),[2001-01-01 00:00, 2001-01-01 10:00])';
 -- false
@@ -718,10 +719,10 @@ SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03]' ?&amp;&amp;
 					<indexterm significance="normal"><primary><varname>#&lt;=</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>#&gt;=</varname></primary></indexterm>
 					<para>Comparaciones temporales</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 {base,ttype} {#=, #&lt;&gt;, #&lt;, #&gt;, #&lt;=, #&gt;=} {base,ttype} → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tfloat '[1@2001-01-01, 2@2001-01-04)' #= 3;
 -- {[f@2001-01-01, f@2001-01-04)}
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #= tfloat '[4@2001-01-02, 1@2001-01-05)';
@@ -733,7 +734,7 @@ SELECT tgeometry '[Point(0 0)@2001-01-01,
   Linestring(1 1,2 2)@2001-01-03]' #= geometry 'Linestring(2 2,1 1)';
 -- {[f@2001-01-01, t@2001-01-03]}
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #&lt;&gt; 2;
 -- {[t@2001-01-01, f@2001-01-02], (t@2001-01-02, 2001-01-04)}
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #&lt;&gt; tfloat '[2@2001-01-02, 2@2001-01-05)';
@@ -742,7 +743,7 @@ SELECT tgeometry '[Point(0 0)@2001-01-01, Linestring(1 1,2 2)@2001-01-03]' #&lt;
   geometry 'Linestring(2 2,1 1)';
 -- {[t@2001-01-01, f@2001-01-03]}
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' #&lt; 2;
 -- {[t@2001-01-01, f@2001-01-02, f@2001-01-04)}
 SELECT 1 #&gt; tint '[1@2001-01-03, 1@2001-01-05)';
@@ -764,10 +765,10 @@ SELECT 'AAA'::text #&gt; ttext '{[AAA@2001-01-01, AAA@2001-01-03),
 			<listitem xml:id="mobilitydb_version">
 				<indexterm significance="normal"><primary><varname>mobilitydbVersion</varname></primary></indexterm>
 				<para>Versión de la extensión MobilityDB</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mobilitydbVersion() → text
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mobilitydbVersion();
 -- MobilityDB 1.4.0
 </programlisting>
@@ -776,10 +777,10 @@ SELECT mobilitydbVersion();
 			<listitem xml:id="mobilitydb_full_version">
 				<indexterm significance="normal"><primary><varname>mobilitydbFullVersion</varname></primary></indexterm>
 				<para>Versión de la extensión MobilityDB y de sus dependencias</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mobilitydbFullVersion() → text
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mobilitydbFullVersion();
 /* MobilityDB 1.4.0, MEOS 1.4.0, PostgreSQL 17.2, PostGIS 3.5.2, PROJ 9.2.0,
    JSON-C 0.13.1 */
@@ -789,10 +790,10 @@ SELECT mobilitydbFullVersion();
 			<listitem xml:id="meos_version">
 				<indexterm significance="normal"><primary><varname>meosVersion</varname></primary></indexterm>
 				<para>Versión de la biblioteca MEOS</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 meosVersion() → text
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT meosVersion();
 -- MEOS 1.4.0
 </programlisting>
@@ -801,10 +802,10 @@ SELECT meosVersion();
 			<listitem xml:id="meos_full_version">
 				<indexterm significance="normal"><primary><varname>meosFullVersion</varname></primary></indexterm>
 				<para>Versión de la biblioteca MEOS y de sus dependencias</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 meosFullVersion() → text
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT meosFullVersion();
 /* MEOS 1.4.0, PostgreSQL 17.2, PostGIS 3.5.2, PROJ 9.2.0, JSON-C 0.13.1 */
 </programlisting>

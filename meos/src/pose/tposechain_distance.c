@@ -155,8 +155,9 @@ nai_tposechain_geo(const Temporal *temp, const GSERIALIZED *gs)
   if (! tpose)
     return NULL;
   TInstant *inst = nai_tpose_geo(tpose, gs);
+  TInstant *result = nai_value_of(temp, tpose, inst);
   pfree(tpose);
-  return nai_value_of(temp, inst);
+  return result;
 }
 
 /**
@@ -183,8 +184,9 @@ nai_tposechain_posechain(const Temporal *temp, const PoseChain *pc)
     return NULL;
   }
   TInstant *inst = nai_tpose_pose(tpose, pose);
+  TInstant *result = nai_value_of(temp, tpose, inst);
   pfree(tpose); pfree(pose);
-  return nai_value_of(temp, inst);
+  return result;
 }
 
 /**
@@ -210,8 +212,9 @@ nai_tposechain_tposechain(const Temporal *temp1, const Temporal *temp2)
     return NULL;
   }
   TInstant *inst = nai_tpose_tpose(tpose1, tpose2);
+  TInstant *result = nai_value_of(temp1, tpose1, inst);
   pfree(tpose1); pfree(tpose2);
-  return nai_value_of(temp1, inst);
+  return result;
 }
 
 /*****************************************************************************

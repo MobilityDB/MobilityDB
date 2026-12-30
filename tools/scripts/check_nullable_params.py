@@ -39,6 +39,14 @@ it, in its own body or in the body of the function it hands the argument to. So:
 - a tagged argument that is also validated states two contracts at once;
 - an untagged argument the body tests against NULL accepts NULL without saying so;
 - an untagged argument with no validation leaves its contract unstated.
+
+An array of texts whose elements may be NULL carries @nullable_elements in the same
+entry. The function reads such an element, itself or through a function it hands the
+array to, a lifted one included, by testing it against NULL. So:
+
+- an untagged array one of whose elements is so read accepts a NULL element without
+  saying so;
+- a tagged array none of whose elements is so read states what the code does not do.
 """
 
 from __future__ import annotations
@@ -67,6 +75,17 @@ TAG_LINE = re.compile(r"^\s*\*\s*@nullable\b")
 # A command Doxygen reads inside a paragraph, so a line opening with it
 # continues the entry above rather than starting another
 INLINE = re.compile(r"@(?:p|c|a|b|e|em|ref|link)\b")
+# The tag of an array whose elements may be NULL, and a line that opens with it
+ELEMENTS_TAG = re.compile(r"(?<![\w@])@nullable_elements\b")
+ELEMENTS_LINE = re.compile(r"^\s*\*\s*@nullable_elements\b")
+# A test of an element of an array against NULL, and the one that raises, beside
+# #NULL_TEST and #REFUSAL, which read the argument itself
+ELEMENT_TEST = (r"(?:!\s*{0}\[[^\]]+\](?!\s*(?:->|\[))|\b{0}\[[^\]]+\]\s*[=!]=\s*NULL\b"
+                r"|\bif\s*\(\s*{0}\[[^\]]+\]\s*\)|\b{0}\[[^\]]+\]\s*\?)")
+ELEMENT_REFUSAL = (r"\bif\s*\(\s*(?:!\s*{0}\[[^\]]+\]|{0}\[[^\]]+\]\s*==\s*NULL)\s*\)"
+                   r"\s*\{{?\s*meos_error\s*\(")
+# The function a lifted call names, and the array it is given
+LIFTED = re.compile(r"&\s*([a-z_][a-z0-9_]*)\b")
 # The prose form the tag replaces
 PROSE = re.compile(r"may be\s+`?NULL`?|can be\s+`?NULL`?|`?NULL`?\s+is allowed",
                    re.I)
@@ -168,6 +187,10 @@ def definitions(path: Path, rel: str) -> tuple[list[dict], list[tuple[str, str]]
                   f"{rel}:{i + 1}: @nullable ends the @param entry of the "
                   f"argument it qualifies, never a line of its own")
                  for i, ln in enumerate(lines) if TAG_LINE.match(ln)]
+    misplaced += [(f"{rel}\t@nullable_elements line\t{ln.strip()}",
+                   f"{rel}:{i + 1}: @nullable_elements ends the @param entry of the "
+                   f"array it qualifies, never a line of its own")
+                  for i, ln in enumerate(lines) if ELEMENTS_LINE.match(ln)]
     defs = []
     for i, line in enumerate(lines):
         m = FUNC_DEF.match(line)
@@ -221,6 +244,81 @@ def definitions(path: Path, rel: str) -> tuple[list[dict], list[tuple[str, str]]
             "params": params, "entries": entries, "guarded": guarded,
             "calls": calls, "text": text, "testtext": testtext})
     return defs, misplaced
+
+
+def is_text_array(ctype: str) -> bool:
+    """Whether a parameter type, as #params_of answers it, is an array of texts."""
+    return re.sub(r"\s+|\bconst\b", "", ctype) == "text**"
+
+
+def element_readers(by_name: dict[str, dict]) -> dict[str, set[str]]:
+    """Return, for each function, its arrays of texts one of whose elements may be
+    NULL: the function tests the element against NULL without raising, or hands the
+    array to a function that does, closed over the calls as the validators of #collect
+    are. A lifted function receives the array as a Datum and is named by its address,
+    so the array reaches every array of texts of the functions that one calls."""
+    reads = {name: set() for name in by_name}
+    arrays = {name: [n for t, n in d["params"] if is_text_array(t)]
+              for name, d in by_name.items()}
+    for name, d in by_name.items():
+        for n in arrays[name]:
+            text = re.sub(ELEMENT_REFUSAL.format(re.escape(n)), "meos_error(", d["text"])
+            if re.search(ELEMENT_TEST.format(re.escape(n)), text):
+                reads[name].add(n)
+
+    def lifted_reads(d, n):
+        """Whether d hands n as a Datum to a lifted function that reads its elements,
+        the call #hands_to_validator of #collect does not follow."""
+        if not re.search(r"\bPointerGetDatum\(\s*" + re.escape(n) + r"\s*\)", d["text"]):
+            return False
+        return any(reads.get(callee)
+                   for f in LIFTED.findall(d["text"]) if f in by_name
+                   for callee in CALL.findall(by_name[f]["text"]))
+
+    changed = True
+    while changed:
+        changed = False
+        for name, d in by_name.items():
+            for n in arrays[name]:
+                if n in reads[name]:
+                    continue
+                handed = any(
+                    arg == n and callee in by_name and
+                    pos < len(by_name[callee]["params"]) and
+                    by_name[callee]["params"][pos][1] in reads[callee]
+                    for arg, callee, pos, _ in d["calls"])
+                if handed or lifted_reads(d, n):
+                    reads[name].add(n)
+                    changed = True
+    return reads
+
+
+def element_findings(defs: list[dict]) -> list[tuple[str, str]]:
+    """Return every public function whose @nullable_elements tags disagree with the
+    elements it reads (#element_readers), as #collect does for @nullable."""
+    by_name = {}
+    for d in defs:
+        by_name.setdefault(d["name"], d)
+    reads = element_readers(by_name)
+    findings = []
+    for d in defs:
+        if not d["public"]:
+            continue
+        rel, line, name = d["rel"], d["line"], d["name"]
+        for ctype, arg in d["params"]:
+            direction, entry = d["entries"].get(arg, ("in", ""))
+            tagged = bool(ELEMENTS_TAG.search(entry))
+            read = is_text_array(ctype) and direction == "in" and arg in reads[name]
+            if tagged and not read:
+                findings.append((f"{rel}\t{name}\t{arg} elements tagged unread",
+                                 f"{rel}:{line}: {name}() tags {arg} "
+                                 f"@nullable_elements and reads no NULL element"))
+            elif read and not tagged:
+                findings.append((f"{rel}\t{name}\t{arg} elements read untagged",
+                                 f"{rel}:{line}: {name}() reads a NULL element of "
+                                 f"{arg}: end its @param entry with "
+                                 f"@nullable_elements"))
+    return findings
 
 
 def collect(root: Path) -> list[tuple[str, str]]:
@@ -328,7 +426,7 @@ def collect(root: Path) -> list[tuple[str, str]]:
                 findings.append((f"{rel}\t{name}\t{arg} unstated",
                                  f"{rel}:{line}: {name}() neither tags {arg} "
                                  f"@nullable nor validates that it is not NULL"))
-    return findings
+    return findings + element_findings(defs)
 
 
 def main() -> int:

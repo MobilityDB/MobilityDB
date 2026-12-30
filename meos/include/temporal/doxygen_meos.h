@@ -257,6 +257,10 @@
  * @defgroup meos_setspan_bin Bin functions
  * @ingroup meos_setspan
  * @brief Bin functions for set and span types
+ *
+ * @defgroup meos_setspan_stats Statistics functions
+ * @ingroup meos_setspan
+ * @brief Statistics functions for span types
  */
 
 /*****************************************************************************/
@@ -389,6 +393,10 @@
  * @defgroup meos_temporal_agg Aggregate functions
  * @ingroup meos_temporal
  * @brief Aggregate functions for temporal types
+ *
+ * @defgroup meos_temporal_stats Statistics functions
+ * @ingroup meos_temporal
+ * @brief Statistics functions for temporal types
  *
  * @defgroup meos_temporal_analytics Analytics functions
  * @ingroup meos_temporal

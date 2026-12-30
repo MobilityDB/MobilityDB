@@ -283,13 +283,6 @@ typedef struct
                                       to (ex,ey), a point no double holds;
                                       false where that end is the point its
                                       coordinates hold */
-  double crosser[2][4];          /**< The input segment crossing a segment
-                                      @p cut at an end @p crossed, as x1, y1,
-                                      x2, y2 */
-  EdgeCut met[2];                /**< What fixes the start and the end of a
-                                      piece of an edge of a union that an arc
-                                      cuts, or that is one of an arc
-                                      (#relate_union_end_cut) */
   bool second;                   /**< The piece of an arc of a whole circle is
                                       one of its second half, from (ex,ey) to
                                       (sx,sy) */
@@ -297,6 +290,15 @@ typedef struct
                                       (#arc_hull_box), set where the arc is
                                       built from its input points
                                       (#emit_arc_edge) */
+  /* The members from here on hold what another one states they hold, and an
+   * edge is given a record without them set (#edge_ext_attach) */
+  double crosser[2][4];          /**< The input segment crossing a segment
+                                      @p cut at an end @p crossed, as x1, y1,
+                                      x2, y2 */
+  EdgeCut met[2];                /**< What fixes the start and the end of a
+                                      piece of an edge of a union that an arc
+                                      cuts, or that is one of an arc
+                                      (#relate_union_end_cut) */
   double hull[4];                /**< Where @p hulled, a box holding every
                                       point of the arc, its bounds rounded
                                       outwards: xmin, ymin, xmax, ymax */
@@ -499,7 +501,8 @@ exact_arc_chord_side(const ExactArc *arc)
 extern LWGEOM *meos_oriented_envelope(const LWGEOM *geom);
 extern LWGEOM *meos_areal_union(const LWGEOM *geom);
 extern bool areal_add_weighted_edges(const LWGEOM *geom, int32_t unit,
-  MeosArray *edges, MeosArray *weights, int32_t *members);
+  const MeosArray *known, MeosArray *edges, MeosArray *weights,
+  int32_t *members);
 extern void edges_add_half_circles(MeosArray *edges, const POINT2D *a,
   const POINT2D *m);
 extern LWGEOM *meos_disc_sweep_union(const POINT2D *centres,
@@ -837,6 +840,18 @@ geom_box_extend(double *lo, double *hi, const double *v, int ndims)
       hi[k] = v[k];
   }
   return;
+}
+
+/* Return true if the boxes of a segment and of a part of a geometry lie
+ * farther apart than a distance along an axis */
+static inline bool
+motion3d_boxes_beyond(const double *lo1, const double *hi1, const double *lo2,
+  const double *hi2, double dist)
+{
+  for (int k = 0; k < 3; k++)
+    if (lo2[k] - hi1[k] > dist || lo1[k] - hi2[k] > dist)
+      return true;
+  return false;
 }
 
 /**
@@ -1184,6 +1199,30 @@ typedef int (*GridSignFn)(const void *ctx, int64 n);
 #define GRID_SIGN_UNDECIDED (-2)
 extern bool grid_sign_within(const void *ctx, GridSignFn fn, int64 lo,
   int64 hi, double est, bool entering, int64 *n);
+/* What the node of a within walk reads of its interval (#dwithin_walk) */
+typedef enum
+{
+  DWITHIN_NODE_FAIL,    /**< Not decided */
+  DWITHIN_NODE_NONE,    /**< No crossing in the interval */
+  DWITHIN_NODE_ONE,     /**< At most one, dated from the estimate */
+  DWITHIN_NODE_SPLIT,   /**< Split at the middle, of the side set */
+} DWithinNode;
+/* The node of a within walk over [a, b], read at its middle m: where
+ * @p cross, the ends disagree and an estimate of the one crossing may be set
+ * in @p est; for a split, the side of the middle, 1 within, in @p side */
+typedef DWithinNode (*DWithinNodeFn)(const void *ctx, int64 a, int64 m,
+  int64 b, bool cross, double *est, int *side);
+/* A within walk: its operands, its node, its within sign (#grid_sign_within)
+ * and the nodes it may still read, NULL for no budget */
+typedef struct
+{
+  const void *ctx;
+  DWithinNodeFn node;
+  GridSignFn sign;
+  int64 *budget;
+} DWithinWalker;
+extern bool dwithin_walk(const DWithinWalker *w, int64 a, int64 b, bool wa,
+  bool wb, int64 *dated, bool *after, int *count, int maxcross);
 extern int point_motion_dwithin_period_exact(const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
   double ra0, double ra1, double rb0, double rb1, double d, int64 D,
@@ -1198,11 +1237,17 @@ extern int motion_edges_reach_search(const RTree *rtree, MeosArray *result,
 extern int motion_edges_dwithin_periods(const double *c0, const double *c1,
   double r0, double r1, const MotionEdges *me, const Edge *const *cand,
   int ncand, double d, int64 D, int64 *lo, int64 *hi);
+extern int period_cmp(const void *a, const void *b);
+/* Whether the gap of whole microseconds [n0, n1] between two within periods
+ * lies in the area of a geometry, 1 or 0, -1 where it is not decided */
+typedef int (*PeriodGapFn)(const void *ctx, int64 n0, int64 n1);
+extern int within_periods_merge(int64 *per, int np, int64 D,
+  PeriodGapFn inside, const void *ctx, int64 *lo, int64 *hi);
 extern int motion_edges_always_within(const double *c0, const double *c1,
   const MotionEdges *me, const Edge *const *cand, int ncand, double d);
-extern int motion_edges_ever_meets(const double *c0, const double *c1,
-  const MotionEdges *me, const Edge *const *cand, int ncand, bool lower_inc,
-  bool upper_inc);
+extern int motion_edges_ever_within(const double *c0, const double *c1,
+  const MotionEdges *me, const Edge *const *cand, int ncand, double d,
+  bool lower_inc, bool upper_inc);
 extern int motion_edges_contacts(const double *c0, const double *c1,
   double r0, double r1, const MotionEdges *me, const Edge *const *cand,
   int ncand, int64 D, TimestampTz lower, bool first, bool points,
@@ -1219,26 +1264,134 @@ extern bool point_motion_segm_crossing_nearest(const double *c0,
 extern bool point_motion_plane_crossing_nearest(const double *c0,
   const double *c1, const double *a, const double *b, const double *c,
   const double *nrm, int64 D, TimestampTz lower, int64 *m);
+extern int64 *point_motion_foot_periods(const double *c0, const double *c1,
+  int64 D, const double *a, const double *nrm, int axis,
+  POINTARRAY *const *rings, uint32_t nrings, int *count);
+extern bool point_motion_face_crossed(const double *c0, const double *c1,
+  const double *a, const double *b, const double *c, const double *nrm,
+  int axis, POINTARRAY *const *rings, uint32_t nrings);
 extern bool point_motion_face_inside(const double *c0, const double *c1,
   int64 D, int64 m, const double *a, const double *b, const double *c,
   const double *nrm, int axis, POINTARRAY *const *rings, uint32_t nrings);
+
+/** Number of the directions of #GEOM_SOLID_RAY */
+#define GEOM_SOLID_RAYS 8
+extern const double GEOM_SOLID_RAY[GEOM_SOLID_RAYS][3];
+
+/**
+ * @brief Segment, point or face of a geometry in 3D as a moving point reads it
+ * (#motion3d_ea_within)
+ * @details Where the vertices of a face lie exactly in one plane, three of
+ * them span it. Otherwise the plane is a fitted one, given by a point and a
+ * normal
+ */
+typedef struct
+{
+  const double *a, *b, *c;     /**< The ends @p a and @p b of the segment,
+                                    equal for a point, or three points that span
+                                    the plane of the face, @p a alone being read
+                                    where the plane is fitted */
+  const double *nrm;           /**< Normal of the fitted plane, or NULL */
+  int axis;                    /**< An axis the normal is not parallel to, the
+                                    one after the axis nearest to it where the
+                                    plane is fitted */
+  POINTARRAY *const *rings;    /**< Rings of the face, NULL for a segment */
+  uint32_t nrings;             /**< Number of rings */
+  int face;                    /**< For a segment, the part of the face it is an
+                                    edge of, and for a face, its number among
+                                    the faces, -1 for none */
+  double lo[3], hi[3];         /**< Box */
+} Motion3DPart;
+extern bool point_motion_solid_inside(const double *c0, const double *c1,
+  int64 D, int64 m, const Motion3DPart *parts, int nparts, const double *box);
+extern bool motion3d_ea_within(const double *c0, const double *c1,
+  const Motion3DPart *parts, int nparts, const double *box, double d, bool ever,
+  bool lower_inc, bool upper_inc);
 extern bool point_motion_dwithin_at_exact(const double *a0,
   const double *a1, const double *b0, const double *b1, int ndims,
   double ra0, double ra1, double rb0, double rb1, double d, int64 D,
   int64 n);
-/* Their geodetic twins, two geography point segments on the sphere
- * (tpoint_spatialfuncs.c) */
+/* Their geodetic twins, two geography point segments on the sphere or on the
+ * spheroid of semi-axes a and b (tpoint_spatialfuncs.c) */
 extern bool geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
-  const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
-  int64 n, bool *result);
+  const POINT2D *b0, const POINT2D *b1, double dist, double a, double b,
+  int64 D, int64 n, bool *result);
+extern bool geog_segm_within_position(const POINT2D *p0,
+  const POINT2D *p1, const POINT2D *q, double dist, double a, double b);
+extern bool geog_segms_beyond(const POINT2D *a0, const POINT2D *a1,
+  const POINT2D *b0, const POINT2D *b1, double dist, double a, double b);
 extern int geog_motion_dwithin_crossings_exact(const POINT2D *a0,
   const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
-  double radius, int64 D, bool *in0, int64 *dated, bool *after,
+  double a, double b, int64 D, bool *in0, int64 *dated, bool *after,
   int maxcross);
 /* Their precise tier (geo_trig.c) */
 extern int geog_motion_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
   int64 n);
+/* Their precise tiers on the spheroid of semi-axes a and b
+ * (tpoint_spatialfuncs.c, geo_trig.c) */
+extern int geog_spheroid_dwithin_at_wide(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double a, double b, int64 D, int64 n, int64 D1, int64 n1, double slack,
+  double start);
+extern bool geog_arc_z_range(double zlo, double zhi, double t, double *lo,
+  double *hi);
+extern int64 spheroid_sqrt_coef(int j);
+extern void spheroid_series_tails(double x, double w, int J, double *t1,
+  double *t3);
+extern double spheroid_search_start(double start, double sb1, double cb1,
+  double sb2, double cb2, double lam);
+extern bool geog_spheroid_distance_at(const POINT2D *a0, const POINT2D *a1,
+  const POINT2D *b0, const POINT2D *b1, double a, double b, int64 D, int64 n,
+  int64 D1, int64 n1, bool wide, DDBound *s);
+extern int geog_spheroid_dwithin_at_dd(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double a, double b, int64 D, int64 n, int64 D1, int64 n1, double slack,
+  double start);
+extern int geog_sphere_dwithin_at_dd(const POINT2D *a0,
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
+  double radius, int64 D, int64 n);
+/* The signs of a geography point segment against an edge of a geography: within
+ * the distance of the great circle of the edge, on the side of the edge of its
+ * start and of its end, the lune over which the nearest point of the edge lies
+ * inside it, and on the left of that great circle */
+typedef enum
+{
+  GEOG_EDGE_STRIP,
+  GEOG_EDGE_START,
+  GEOG_EDGE_END,
+  GEOG_EDGE_LEFT,
+} GeogEdgeSign;
+extern int geog_segm_edge_sign_at_dd(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, double dist, double radius, int64 D,
+  int64 n, GeogEdgeSign which);
+extern int geog_segm_edge_sign_at_wide(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, double dist, double radius, int64 D,
+  int64 n, GeogEdgeSign which);
+/* A geography point segment against an edge of a geography
+ * (tpoint_spatialfuncs.c) */
+extern bool geog_motion_segm_dwithin_at_exact(const POINT2D *p0,
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, double dist,
+  double sa, double sb, int64 D, int64 n, bool *result);
+extern int geog_motion_segm_dwithin_crossings_exact(const POINT2D *p0,
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, double dist,
+  double sa, double sb, int64 D, bool *in0, int64 *dated, bool *after,
+  int maxcross);
+extern bool geog_motion_segm_circle_bracket(const POINT2D *p0,
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, int64 D, int64 *lo,
+  int64 *hi);
+extern bool geog_motion_position(const POINT2D *p0, const POINT2D *p1,
+  int64 D, int64 n, POINT2D *q, double *err);
+extern int geog_motion_segm_side_at(const POINT2D *p0, const POINT2D *p1,
+  const POINT2D *a, const POINT2D *b, int64 D, int64 n);
+extern int geog_motion_segm_meet_period(const POINT2D *p0,
+  const POINT2D *p1, const double *v0, const double *v1, const POINT2D *a,
+  const POINT2D *b, const double *va, const double *vb, bool area, int64 D,
+  TimestampTz lower, int64 *lo, int64 *hi);
+/* The fractions of a geography segment at which a sinusoid of the fraction
+ * takes a value (tspatial_tempspatialrels.c) */
+extern void geogsegm_sinusoid_roots(double a, double b, double c, double om,
+  double *frac, int *nfrac);
 /* Two convex bodies in rigid motion, decided on their poses (geo_trig.c) */
 extern int angle_step_turns(double a0, double a1);
 extern int rigid_convex_apart(const double *axy, int na,
@@ -1300,6 +1453,14 @@ typedef struct
                              the two roots along the segment */
 } ArcsegMeet;
 
+/* The meetings of a segment and an arc #arcsegm_meet_exact returns, held for a
+ * second reader of the same pair */
+typedef struct
+{
+  int n;                /**< Their number, as #arcsegm_meet_exact returns it */
+  ArcsegMeet m[2];
+} ArcsegMeets;
+
 extern int arcsegm_meet_exact(double ax, double ay, double bx, double by,
   const Edge *arc, ArcsegMeet out[2]);
 extern bool arcsegm_meet_point(double ax, double ay, double bx, double by,
@@ -1326,18 +1487,21 @@ extern void edge_array_reserve(MeosArray *edges, size_t n);
 
 /**
  * @brief Give an edge the record of the fields a plain segment does not hold
- * in @p store, every one of them zero
+ * in @p store, every one of them zero but those that hold what another one
+ * states: @p crosser where @p crossed is set, @p met beyond its kind, and
+ * @p hull where @p hulled is set
  */
 static inline void
 edge_ext_attach(Edge *e, EdgeExt *store)
 {
-  *store = (EdgeExt) {0};
+  memset(store, 0, offsetof(EdgeExt, crosser));
+  store->met[0].kind = store->met[1].kind = EDGE_CUT_ROUNDED;
   e->ext = store;
 }
 
 /**
  * @brief Give an edge a record of the fields a plain segment does not hold,
- * every one of them zero, and return it
+ * set as #edge_ext_attach sets them, and return it
  * @param[in,out] e Edge
  * @param[out] store Record of a block the caller keeps until the edges are
  * released, or NULL for a record the edge owns @nullable
@@ -1384,6 +1548,8 @@ extern void edges_add_segment(MeosArray *edges, const POINT2D *a,
   const POINT2D *b);
 extern void edges_add_arc(MeosArray *edges, const POINT2D *a,
   const POINT2D *m, const POINT2D *b);
+extern void edges_add_known_arc(MeosArray *edges, const POINT2D *a,
+  const POINT2D *m, const POINT2D *b, const MeosArray *known, uint32_t *next);
 extern void edges_add_circle(MeosArray *edges, double cx, double cy,
   double radius, bool ccw, EdgeExt *store);
 extern int ring_area_sign(const POINTARRAY *pa);
@@ -1470,6 +1636,55 @@ typedef struct
                              sense it turns; 0 for a touching */
 } TowerMeet;
 
+/* The crossing interior to two segments, which @p sign, the orientation of
+ * the second end of the second against the first, carries as the sign of
+ * the cross product of their directions (#TowerMeet), as #towerseg_meet
+ * and the arrangement's offsets of consecutive segments write it */
+static inline void
+towerseg_crossing_meet(TowerMeet *out, const Edge *p, const Edge *q,
+  int sign)
+{
+  memset(out, 0, sizeof(TowerMeet));
+  out->m.kind = MEET_LINES;
+  out->m.p = p; out->m.q = q;
+  out->end_p = out->end_q = -1;
+  out->sign = sign;
+  return;
+}
+
+/* Whether a segment between tangent points runs from a vertex V of the input,
+ * the point of the circle of radius zero about V, which its doubles hold
+ * (#TangentPoint), to where the offset of an edge from or to V touches the
+ * circle of the distance about V, as a bevel join runs at a right turn
+ * (#edges_add_tangent_segment): that end is V plus side r rot(d) / |d|, d the
+ * edge of its pair (#tangent_point_bounds), so the segment lies on the line
+ * d . (X - V) = 0. @p end asks for V at the first end (0), the second (1) or
+ * either (-1); @p at receives the end at V and @p vx, @p vy its coordinates,
+ * as #towerseg_crossing_meet is shared by #towerseg_meet and the
+ * arrangement */
+static inline bool
+towerseg_vertex_spoke(const Edge *e, int end, int *at, double *vx,
+  double *vy)
+{
+  const TangentPoint *a = e->ext->from, *b = e->ext->to;
+  if (! a || ! b || (end >= 0 && (end ? b : a)->r1 != 0.0) ||
+      (a->r1 == 0.0) == (b->r1 == 0.0) || a->r1 != a->r2 ||
+      b->r1 != b->r2 || a->along || b->along)
+    return false;
+  *at = (b->r1 == 0.0) ? 1 : 0;
+  const TangentPoint *v = *at ? b : a, *o = *at ? a : b;
+  *vx = v->k ? v->c2x : v->c1x;
+  *vy = v->k ? v->c2y : v->c1y;
+  return o->r1 > 0.0 && o->side != 0 &&
+    (o->k ? o->c2x : o->c1x) == *vx && (o->k ? o->c2y : o->c1y) == *vy;
+}
+
+extern bool tangent_ends_place(const TangentPoint *from,
+  const TangentPoint *to, double pf[6], double pt[6]);
+extern void tangent_point_place(const TangentPoint *tp, double p[6]);
+extern void edges_add_placed_segment(MeosArray *edges,
+  const TangentPoint *from, const TangentPoint *to, const double pf[6],
+  const double pt[6], EdgeExt *store);
 extern void edges_add_tangent_segment(MeosArray *edges,
   const TangentPoint *from, const TangentPoint *to, EdgeExt *store);
 extern void edges_add_tangent_arc(MeosArray *edges, double cx, double cy,
@@ -1538,6 +1753,30 @@ extern int point_in_polygon_vertex(double x, double y, Edge **edges,
 extern int point_in_polygon_index_into(double x, double y, Edge **edges,
   int nedges, const EdgeIndex *index, double xmax, double reach,
   MeosArray *results, bool vertex, const int *face, uint8 *par);
+/**
+ * @brief Set back to zero the parity of the faces of the region edges a cast
+ * of #point_in_polygon_impl has read
+ * @param[in] edges Edges
+ * @param[in] ids Ids of the edges an index answered, or @p NULL where the
+ * edges are read in order @nullable
+ * @param[in] nread Number of edges read
+ * @param[in] face Face of each edge
+ * @param[in,out] par Parity of each face
+ */
+static inline void
+edges_parity_clear(Edge **edges, const MeosArray *ids, int nread,
+  const int *face, uint8 *par)
+{
+  for (int i = 0; i < nread; i++)
+  {
+    const int id = ids ? INDEX_RESULT_ID_N(ids, i) : i;
+    const EdgeType et = edges[id]->etype;
+    if (et == EDGE_POLYARC || et == EDGE_POLYSEG)
+      par[face[id]] = 0;
+  }
+  return;
+}
+
 /**
  * @brief Return true if a polygon ring turns the same way at every vertex,
  * which is what makes it convex
@@ -2882,6 +3121,10 @@ extern int geodetic_side(const POINT2D *a, const POINT2D *b,
   const POINT2D *c, const double *va, const double *vb, const double *vc);
 extern int geodetic_order_sign(const POINT2D *a, const POINT2D *b,
   const POINT2D *c);
+extern bool geodetic_middle_on_circle(const POINT2D *a, const POINT2D *b,
+  const POINT2D *c, const POINT2D *d);
+extern bool geodetic_motion_on_circle(const POINT2D *a, const POINT2D *b,
+  const POINT2D *c, bool lat, const double *d, int64 n, int64 D);
 extern bool lonlat_same_position(const POINT2D *a, const POINT2D *b,
   bool antipode);
 

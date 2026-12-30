@@ -39,3 +39,49 @@ FROM (SELECT spaceTimeSplit(:seq, 2.0, interval '1 day', geometry 'Point(0 0 0)'
   '2001-01-01') AS q) t;
 
 -------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+-- Widths of months on the calendar of a time zone: the answers are those of
+-- the temporal point, and those of UTC are others
+-------------------------------------------------------------------------------
+
+SELECT timeBoxes(temp, '1 month', zone := 'Europe/Brussels') =
+  timeBoxes(temp::tgeompoint, '1 month', zone := 'Europe/Brussels') AS agrees_geo,
+  timeBoxes(temp, '1 month', zone := 'Europe/Brussels') <>
+  timeBoxes(temp, '1 month') AS other_utc
+FROM (SELECT tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2026-01-15'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 3.0, 0.0]::float[]), '2026-03-15'::timestamptz)]) AS temp) t;
+SELECT spaceTimeBoxes(temp, 2.0, '1 month', zone := 'Europe/Brussels') =
+  spaceTimeBoxes(temp::tgeompoint, 2.0, '1 month', zone := 'Europe/Brussels') AS agrees_geo,
+  spaceTimeBoxes(temp, 2.0, '1 month', zone := 'Europe/Brussels') <>
+  spaceTimeBoxes(temp, 2.0, '1 month') AS other_utc
+FROM (SELECT tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2026-01-15'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 3.0, 0.0]::float[]), '2026-03-15'::timestamptz)]) AS temp) t;
+SELECT spaceTimeBoxes(temp, 2.0, 2.0, '1 month', zone := 'Europe/Brussels') =
+  spaceTimeBoxes(temp::tgeompoint, 2.0, 2.0, '1 month', zone := 'Europe/Brussels') AS agrees_geo,
+  spaceTimeBoxes(temp, 2.0, 2.0, '1 month', zone := 'Europe/Brussels') <>
+  spaceTimeBoxes(temp, 2.0, 2.0, '1 month') AS other_utc
+FROM (SELECT tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2026-01-15'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 3.0, 0.0]::float[]), '2026-03-15'::timestamptz)]) AS temp) t;
+SELECT spaceTimeBoxes(temp, 2.0, 2.0, 2.0, '1 month', zone := 'Europe/Brussels') =
+  spaceTimeBoxes(temp::tgeompoint, 2.0, 2.0, 2.0, '1 month', zone := 'Europe/Brussels') AS agrees_geo,
+  spaceTimeBoxes(temp, 2.0, 2.0, 2.0, '1 month', zone := 'Europe/Brussels') <>
+  spaceTimeBoxes(temp, 2.0, 2.0, 2.0, '1 month') AS other_utc
+FROM (SELECT tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2026-01-15'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 3.0, 0.0]::float[]), '2026-03-15'::timestamptz)]) AS temp) t;
+SELECT (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp, 2.0, '1 month', zone := 'Europe/Brussels')) =
+  (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp::tgeompoint, 2.0, '1 month', zone := 'Europe/Brussels')) AS agrees_geo,
+  (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp, 2.0, '1 month', zone := 'Europe/Brussels')) <>
+  (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp, 2.0, '1 month')) AS other_utc
+FROM (SELECT tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2026-01-15'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 3.0, 0.0]::float[]), '2026-03-15'::timestamptz)]) AS temp) t;
+SELECT (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp, 2.0, 2.0, '1 month', zone := 'Europe/Brussels')) =
+  (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp::tgeompoint, 2.0, 2.0, '1 month', zone := 'Europe/Brussels')) AS agrees_geo,
+  (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp, 2.0, 2.0, '1 month', zone := 'Europe/Brussels')) <>
+  (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp, 2.0, 2.0, '1 month')) AS other_utc
+FROM (SELECT tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2026-01-15'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 3.0, 0.0]::float[]), '2026-03-15'::timestamptz)]) AS temp) t;
+SELECT (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp, 2.0, 2.0, 2.0, '1 month', zone := 'Europe/Brussels')) =
+  (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp::tgeompoint, 2.0, 2.0, 2.0, '1 month', zone := 'Europe/Brussels')) AS agrees_geo,
+  (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp, 2.0, 2.0, 2.0, '1 month', zone := 'Europe/Brussels')) <>
+  (SELECT array_agg(time ORDER BY time, ST_AsText(point)) FROM spaceTimeSplit(temp, 2.0, 2.0, 2.0, '1 month')) AS other_utc
+FROM (SELECT tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2026-01-15'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 3.0, 0.0]::float[]), '2026-03-15'::timestamptz)]) AS temp) t;
+/* Errors */
+SELECT timeBoxes(temp, '1 month', zone := 'Nowhere/Land')
+FROM (SELECT tpcpointSeq(ARRAY[tpcpoint(PC_MakePoint(1, ARRAY[1.0, 1.0, 0.0]::float[]), '2026-01-15'::timestamptz), tpcpoint(PC_MakePoint(1, ARRAY[3.0, 3.0, 0.0]::float[]), '2026-03-15'::timestamptz)]) AS temp) t;
+
+-------------------------------------------------------------------------------
