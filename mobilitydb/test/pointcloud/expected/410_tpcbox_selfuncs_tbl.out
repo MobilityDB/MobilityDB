@@ -1,9 +1,6 @@
 -------------------------------------------------------------------------------
--- The planner estimates the rows a box-by-box operator of the tpcbox selects
--- with the spatiotemporal selectivity functions, as for the stbox: each
--- estimate is the default selectivity of the operator's kind (overlaps,
--- contains, same, position), never the half of the table the planner assumes
--- for an operator declaring no selectivity function.
+-- The rows that the planner estimates over a column of boxes, from the
+-- statistics of each dimension, and the rows kept
 -------------------------------------------------------------------------------
 CREATE FUNCTION pg_temp.test_estimated_rows(query text)
 RETURNS bigint LANGUAGE plpgsql AS $$
@@ -14,6 +11,15 @@ BEGIN
   RETURN (plan -> 0 -> 'Plan' ->> 'Plan Rows')::bigint;
 END;
 $$;
+CREATE FUNCTION pg_temp.test_kept_rows(query text)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE
+  kept bigint;
+BEGIN
+  EXECUTE 'SELECT COUNT(*) FROM (' || query || ') t' INTO kept;
+  RETURN kept;
+END;
+$$;
 DROP TABLE IF EXISTS tbl_tpcbox_sel;
 NOTICE:  table "tbl_tpcbox_sel" does not exist, skipping
 CREATE TEMP TABLE tbl_tpcbox_sel AS
@@ -22,44 +28,49 @@ FROM tbl_tpcbox t1, generate_series(1, 100) t2(k);
 ANALYZE tbl_tpcbox_sel;
 SELECT op, pg_temp.test_estimated_rows(format(
   'SELECT * FROM tbl_tpcbox_sel WHERE b %s tpcboxZT(0, 0, 0, 50, 50, 50, '
-  'tstzspan ''[2001-03-01, 2001-06-01]'', 1)', op)) AS rows
+  'tstzspan ''[2001-03-01, 2001-06-01]'', 1)', op))
+  AS rows,
+  pg_temp.test_kept_rows(format(
+  'SELECT * FROM tbl_tpcbox_sel WHERE b %s tpcboxZT(0, 0, 0, 50, 50, 50, '
+  'tstzspan ''[2001-03-01, 2001-06-01]'', 1)', op)) AS kept
 FROM unnest(ARRAY['&&', '@>', '<@', '~=', '-|-', '<<', '&<', '>>', '&>',
   '<<|', '&<|', '|>>', '|&>', '<</', '&</', '/>>', '/&>', '<<#', '&<#', '#>>',
   '#&>']) WITH ORDINALITY AS t(op, n)
 ORDER BY n;
- op  | rows 
------+------
- &&  |   50
- @>  |   20
- <@  |   20
- ~=  |   10
- -|- |   10
- <<  | 3333
- &<  | 3333
- >>  | 3333
- &>  | 3333
- <<| | 3333
- &<| | 3333
- |>> | 3333
- |&> | 3333
- <</ | 3333
- &</ | 3333
- />> | 3333
- /&> | 3333
- <<# | 3333
- &<# | 3333
- #>> | 3333
- #&> | 3333
+ op  | rows  | kept  
+-----+-------+-------
+ &&  |   169 |   900
+ @>  |     1 |     0
+ <@  |   169 |     0
+ ~=  |    10 |     0
+ -|- |     1 |     0
+ <<  |  3148 |  1100
+ &<  |  6451 |  4000
+ >>  |  3549 |  2400
+ &>  |  6852 |  4500
+ <<| |  2810 |  1100
+ &<| |  5943 |  3500
+ |>> |  4057 |  2400
+ |&> |  7190 |  4800
+ <</ |     1 |     0
+ &</ |  3224 |  1300
+ />> |  6776 |  5100
+ /&> | 10000 | 10000
+ <<# |  1078 |  1000
+ &<# |  5011 |  5000
+ #>> |  4989 |  5000
+ #&> |  8922 |  9000
 (21 rows)
 
 SELECT pg_temp.test_estimated_rows(
   'SELECT * FROM tbl_tpcbox_sel t1, tbl_tpcbox_sel t2 WHERE t1.b && t2.b')
   AS rows;
-  rows  
---------
- 100000
+ rows 
+------
+   82
 (1 row)
 
 DROP TABLE tbl_tpcbox_sel;
+DROP FUNCTION pg_temp.test_kept_rows(text);
 DROP FUNCTION pg_temp.test_estimated_rows(text);
 -------------------------------------------------------------------------------
