@@ -432,9 +432,9 @@ extern GSERIALIZED *geom_oriented_envelope(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_symdifference2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern GSERIALIZED *geom_unary_union(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_union2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern GSERIALIZED *line_interpolate_point(const GSERIALIZED *gs, double distance_fraction, bool repeat);
-extern double line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern GSERIALIZED *line_substring(const GSERIALIZED *gs, double origin, double to);
+extern GSERIALIZED *line_interpolate_point(const GSERIALIZED *gs, double distance_fraction, bool repeat, bool spheroid);
+extern double line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid);
+extern GSERIALIZED *line_substring(const GSERIALIZED *gs, double origin, double to, bool spheroid);
 
 /* Spatial relationship functions */
 

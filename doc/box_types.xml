@@ -62,7 +62,7 @@ SELECT tbox 'TBOX T((2001-01-01,2001-01-02))';
 </programlisting>
 		</para>
 
-		<para>An <varname>stbox</varname> is composed of a spatial and/or time dimensions, where the coordinates of the spatial dimension may be 2D or 3D. For the time dimension a <varname>tstzspan</varname> is given and for the spatial dimension minimum and maximum coordinate values are given, where the latter may be Cartesian (planar) or geodetic (spherical). The SRID of the coordinates may be specified; if it is not the case, a value of 0 (unknown) and 4326 (corresponding to WGS84) is assumed, respectively, for planar and geodetic boxes. Geodetic boxes always have a Z dimension to account for the curvature of the underlying sphere or spheroid. Examples of input of <varname>stbox</varname> values are as follows:
+		<para>An <varname>stbox</varname> is composed of a spatial and/or time dimensions, where the coordinates of the spatial dimension may be 2D or 3D. For the time dimension a <varname>tstzspan</varname> is given and for the spatial dimension minimum and maximum coordinate values are given, where the latter may be Cartesian (planar) or geodetic (spherical). The SRID of the coordinates may be specified; if it is not the case, a value of 0 (unknown) and 4326 (corresponding to WGS84) is assumed, respectively, for planar and geodetic boxes. Examples of input of <varname>stbox</varname> values are as follows:
 			<programlisting language="sql" xml:space="preserve">
 -- Only value dimension with X and Y coordinates
 SELECT stbox 'STBOX X((1.0,2.0),(1.0,2.0))';
@@ -676,6 +676,7 @@ expandSpace(stbox,float) → stbox
 expandTime(box,interval) → box
 </programlisting>
 				<para>The function returns NULL if the value or interval given as second argument is negative and the span resulting from shifting the bounds with the argument is empty.</para>
+				<para>For <varname>expandSpace</varname>, the value is in the units of the coordinates, or in metres for a geodetic box. A geodetic box expanded by a distance holds the longitude and the latitude of every position within that distance of a position of the box, and holds every longitude when it reaches a pole or the meridian at 180 degrees.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT expandValue(tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-03])', 1.0);
 -- TBOXFLOAT XT((0,3),[2001-01-01,2001-01-03])
@@ -687,6 +688,8 @@ SELECT expandValue(tbox 'TBOX T([2001-01-01,2001-01-03))', 1);
 				<programlisting language="sql" xml:space="preserve">
 SELECT expandSpace(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-03])', 1);
 -- STBOX ZT(((0,0,0),(3,3,3)),[2001-01-01,2001-01-03])
+SELECT round(expandSpace(stbox 'SRID=4326;GEODSTBOX X((10,60),(11,61))', 1000), 6);
+-- SRID=4326;GEODSTBOX X((9.981346,59.990956),(11.018654,61.009044))
 SELECT expandSpace(stbox 'STBOX T([2001-01-01,2001-01-03))', 1);
 -- The box must have space dimension
 </programlisting>

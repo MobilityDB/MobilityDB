@@ -927,7 +927,7 @@ SELECT op, no_idx FROM test_tgeography_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  #>> tgeography          | 132136
  #>> tstzspan            | 259751
  #>> tstzspanset         | 146341
- && stbox                | 464
+ && stbox                | 462
  && stbox x              | 217859
  && tgeography           | 67
  && tstzspan             | 665
@@ -936,7 +936,7 @@ SELECT op, no_idx FROM test_tgeography_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  &<# tgeography          | 130337
  &<# tstzspan            | 212704
  &<# tstzspanset         | 116132
- &<| stbox               | 227115
+ &<| stbox               | 226812
  &<| stbox x             | 200052
  &<| tgeography          | 146889
  -|- stbox               | 19
@@ -948,10 +948,10 @@ SELECT op, no_idx FROM test_tgeography_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  <<# tgeography          | 130294
  <<# tstzspan            | 212084
  <<# tstzspanset         | 114986
- <<| stbox               | 54892
+ <<| stbox               | 54939
  <<| stbox x             | 53086
  <<| tgeography          | 23890
- <@ stbox                | 116
+ <@ stbox                | 115
  <@ stbox x              | 30937
  <@ tgeography           | 27
  <@ tstzspan             | 600
@@ -962,13 +962,13 @@ SELECT op, no_idx FROM test_tgeography_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  @> tstzspan             | 40
  @> tstzspanset          | 19
  stbox #>> tgeography    | 230140
- stbox && tgeography     | 464
+ stbox && tgeography     | 462
  stbox -|- tgeography    | 19
  stbox <<# tgeography    | 241681
- stbox <<| tgeography    | 58908
+ stbox <<| tgeography    | 58937
  stbox <@ tgeography     | 34
- stbox @> tgeography     | 116
- stbox |>> tgeography    | 54892
+ stbox @> tgeography     | 115
+ stbox |>> tgeography    | 54939
  stbox ~= tgeography     | 15
  tstzspan #>> tgeography | 212084
  tstzspan && tgeography  | 665
@@ -977,10 +977,10 @@ SELECT op, no_idx FROM test_tgeography_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  tstzspan <@ tgeography  | 40
  tstzspan @> tgeography  | 600
  tstzspan ~= tgeography  | 14
- |&> stbox               | 210982
+ |&> stbox               | 210749
  |&> stbox x             | 183484
  |&> tgeography          | 135928
- |>> stbox               | 58908
+ |>> stbox               | 58937
  |>> stbox x             | 55473
  |>> tgeography          | 26701
  ~= stbox                | 15

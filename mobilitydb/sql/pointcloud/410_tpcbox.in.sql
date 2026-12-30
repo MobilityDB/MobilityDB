@@ -69,7 +69,8 @@ CREATE TYPE tpcbox (
   output = tpcbox_out,
   receive = tpcbox_recv,
   send = tpcbox_send,
-  alignment = double
+  alignment = double,
+  analyze = stbox_analyze
 );
 
 -- GENERATED-REPRESENTATIONS-BEGIN tpcbox_base — tools/codegen/inherited/generate.py from templates/representations.sql.tmpl;
