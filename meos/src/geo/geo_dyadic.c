@@ -2773,7 +2773,7 @@ ddb_point_lon_nearest(double x, double y, double *result)
   if (! (ax >= 0x1p-900 && ax <= 0x1p900 && ay >= 0x1p-900 &&
       ay <= 0x1p900))
     return false;
-  DDBound X = {x, 0.0, 0.0}, Y = {y, 0.0, 0.0};
+  DDBound X = ddb_of_double(x), Y = ddb_of_double(y);
   return ddb_atan2_degrees_nearest(Y, X, result);
 }
 
@@ -2951,11 +2951,10 @@ ecef_foot_ddb_value(DDBound P2, DDBound K, DDBound C, DDBound Z, DDBound W)
 static DDBound
 ecef_foot_ddb_slope(DDBound P2, DDBound K, DDBound C, DDBound Z, DDBound W)
 {
-  DDBound two = {2.0, 0.0, 0.0};
   DDBound D = ddb_sub(W, Z);
   DDBound T = ddb_add(P2, ddb_mul(K, ddb_mul(W, W)));
-  return ddb_mul(two, ddb_sub(ddb_add(ddb_mul(D, T),
-    ddb_mul(ddb_mul(ddb_mul(D, D), K), W)), ddb_mul(C, W)));
+  return ddb_scale(ddb_sub(ddb_add(ddb_mul(D, T),
+    ddb_mul(ddb_mul(ddb_mul(D, D), K), W)), ddb_mul(C, W)), 2.0);
 }
 
 /**
@@ -2992,9 +2991,7 @@ void
 ecef_foot_narrow(EcefFoot *f)
 {
   DyadicWideArena *ar = f->ar;
-  DyadicWide *mid = dyadic_wide_add_signed(ar, f->lo, 1, f->hi, 1);
-  if (mid->sign != 0)
-    mid->exp -= 1;
+  const DyadicWide *mid = dyadic_wide_mid(ar, f->lo, f->hi);
   DyadicWideMark mark = dyadic_wide_arena_mark(ar);
   WideFrac x = {mid, NULL};
   const DyadicWide *v = wide_poly_value_at(ar, &f->quartic, &x);
@@ -3020,8 +3017,8 @@ ecef_foot_narrow(EcefFoot *f)
     f->newton = true;
     return;
   }
-  DDBound P2 = {p2, 0.0, 0.0}, K = {k, 0.0, 0.0}, C = {c, 0.0, 0.0};
-  DDBound M = {m, ml, 0.0}, Z = {z, 0.0, 0.0};
+  DDBound P2 = ddb_of_double(p2), K = ddb_of_double(k), C = ddb_of_double(c);
+  DDBound M = {m, ml, 0.0}, Z = ddb_of_double(z);
   double fp = ecef_foot_ddb_slope(P2, K, C, Z, M).hi;
   double fpp = 2.0 * (p2 + k * m * m) + 8.0 * k * m * d + 2.0 * k * d * d -
     2.0 * c;
@@ -3088,10 +3085,7 @@ ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
     return false;
   DDBound W;
   if (e2 == 0.0)
-  {
-    W.hi = az;
-    W.lo = W.e = 0.0;
-  }
+    W = ddb_of_double(az);
   else
   {
     long double p2 = (long double) x * x + (long double) y * y;
@@ -3107,8 +3101,9 @@ ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
         return false;
       w -= fw / fp;
     }
-    DDBound X = {x, 0.0, 0.0}, Y = {y, 0.0, 0.0}, Z = {az, 0.0, 0.0};
-    DDBound one = {1.0, 0.0, 0.0}, E = {e2, 0.0, 0.0}, A = {a, 0.0, 0.0};
+    DDBound X = ddb_of_double(x), Y = ddb_of_double(y), Z = ddb_of_double(az);
+    DDBound one = ddb_of_double(1.0), E = ddb_of_double(e2),
+      A = ddb_of_double(a);
     DDBound P2 = ddb_add(ddb_mul(X, X), ddb_mul(Y, Y));
     DDBound K = ddb_sub(one, E);
     DDBound AE = ddb_mul(A, E), C = ddb_mul(AE, AE);
@@ -3122,8 +3117,7 @@ ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
       DDBound step;
       if (! ddb_div(FW, FP, &step))
         return false;
-      W = ddb_sub(W, step);
-      W.e = 0.0;
+      W = ddb_mid(ddb_sub(W, step));
     }
     /* The bracket, its ends each a pair of doubles held exactly, proved by
      * the sign of the quartic at both ends */
@@ -3158,11 +3152,8 @@ ddb_ecef_lat_nearest(EcefFoot *f, double x, double y, double z, double a,
     W.e = delta;
   }
   if (z < 0.0)
-  {
-    W.hi = - W.hi;
-    W.lo = - W.lo;
-  }
-  DDBound X = {x, 0.0, 0.0}, Y = {y, 0.0, 0.0};
+    W = ddb_neg(W);
+  DDBound X = ddb_of_double(x), Y = ddb_of_double(y);
   return ddb_lat_degrees_nearest(X, Y, W, result);
 }
 
@@ -3177,10 +3168,8 @@ ddb_of_wide_range(const DyadicWide *lo, const DyadicWide *hi, DDBound *r)
   DDBound l, h;
   if (! ddb_of_wide(lo, &l) || ! ddb_of_wide(hi, &h))
     return false;
-  DDBound m = ddb_add(l, h);
-  m.hi *= 0.5;
-  m.lo *= 0.5;
-  m.e = (m.e * 0.5 + 0.5 * ddb_mag_up(ddb_sub(h, l))) * DDB_UP;
+  DDBound m = ddb_scale(ddb_add(l, h), 0.5);
+  m.e = (m.e + 0.5 * ddb_mag_up(ddb_sub(h, l))) * DDB_UP;
   *r = m;
   return true;
 }
@@ -3234,7 +3223,7 @@ ddb_ecef_h_nearest(EcefFoot *f, double z, double a, double e2,
       const DyadicWide *width = dyadic_wide_add_signed(ar, dhi, 1, dlo, -1);
       DyadicWide *t = dyadic_wide_signed(ar, dlo->sign > 0 ? dlo : dhi,
         dlo->sign);
-      t->exp -= 64;
+      dyadic_wide_ldexp(t, -64);
       bool narrow = dyadic_wide_cmp(width, t) <= 0;
       dyadic_wide_arena_release(ar, mark);
       if (narrow)
@@ -3248,7 +3237,7 @@ ddb_ecef_h_nearest(EcefFoot *f, double z, double a, double e2,
     dyadic_wide_mul(ar, f->lo, f->lo), 1);
   const DyadicWide *shi = dyadic_wide_add_signed(ar, f->p2, 1,
     dyadic_wide_mul(ar, f->hi, f->hi), 1);
-  DDBound D, W, E = {e2, 0.0, 0.0}, S2, S, Q;
+  DDBound D, W, E = ddb_of_double(e2), S2, S, Q;
   if (! ddb_of_wide_range(dlo, dhi, &D) ||
       ! ddb_of_wide_range(f->lo, f->hi, &W) ||
       ! ddb_of_wide_range(slo, shi, &S2) || ! ddb_sqrt(S2, &S) ||
@@ -3276,7 +3265,7 @@ ddb_radial_h_nearest(DyadicWideArena *ar, const DyadicWide *p2, double a,
     *result = 0.0;
     return true;
   }
-  DDBound N, P2, P, Ad = {a, 0.0, 0.0}, H;
+  DDBound N, P2, P, Ad = ddb_of_double(a), H;
   if (! ddb_of_wide(num, &N) || ! ddb_of_wide(p2, &P2) ||
       ! ddb_sqrt(P2, &P) || ! ddb_div(N, ddb_add(P, Ad), &H))
     return false;

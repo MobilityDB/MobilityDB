@@ -3123,12 +3123,9 @@ rigid_edge_dist2(DyadicWideArena *ar, const RigidPlaced *a,
   WideInterval zy = wide_interval_sub(ar, v->y, b->y);
   WideInterval cr = wide_interval_cross(ar, ex, ey, wx, wy);
   WideInterval perp = wide_interval_mul(ar, cr, cr);
-  WideInterval s = wide_interval_add(ar, wide_interval_mul(ar, ex, wx),
-    wide_interval_mul(ar, ey, wy));
-  WideInterval wa = wide_interval_add(ar, wide_interval_mul(ar, wx, wx),
-    wide_interval_mul(ar, wy, wy));
-  WideInterval wb = wide_interval_add(ar, wide_interval_mul(ar, zx, zx),
-    wide_interval_mul(ar, zy, zy));
+  WideInterval s = wide_interval_dot2(ar, ex, ey, wx, wy);
+  WideInterval wa = wide_interval_dot2(ar, wx, wy, wx, wy);
+  WideInterval wb = wide_interval_dot2(ar, zx, zy, zx, zy);
   const DyadicWide *one = dyadic_wide_of_int64(ar, 1);
   bool before = wide_sign(s.hi) < 0;
   bool after = dyadic_wide_cmp(s.lo, len2) > 0;
@@ -4355,7 +4352,7 @@ geog_sphere_dwithin_at_dd(const POINT2D *a0, const POINT2D *a1,
   for (int i = 0; i < 3; i++)
     diff[i] = ddb_sub(U[0][i], U[1][i]);
   return ddb_within_side(ddb_dot3(diff, diff),
-    ddb_mul(ddb_of_double(4.0), ddb_mul(sn, sn)));
+    ddb_scale(ddb_mul(sn, sn), 4.0));
 }
 
 /*****************************************************************************
@@ -4712,9 +4709,8 @@ gnomonic_angle_enclose(GnomonicExact *ge, bool lat, int L, int K,
     if (lat)
     {
       y = v[2];
-      ok = wide_interval_sqrt(ar, wide_interval_add(ar,
-        wide_interval_mul(ar, v[0], v[0]), wide_interval_mul(ar, v[1], v[1])),
-        L, K, &x);
+      ok = wide_interval_sqrt(ar, wide_interval_dot2(ar, v[0], v[1], v[0],
+        v[1]), L, K, &x);
     }
     else
     {
@@ -4869,8 +4865,7 @@ fix_ecef_enclose(EcefFoot *f, uint32_t *lo, uint32_t *hi, int L, int K)
   {
     DyadicWideMark mark = dyadic_wide_arena_mark(ar);
     const DyadicWide *d = dyadic_wide_add_signed(ar, f->hi, 1, f->lo, -1);
-    DyadicWide *t = dyadic_wide_signed(ar, f->lo, 1);
-    t->exp -= K + 4;
+    const DyadicWide *t = dyadic_wide_scaled(ar, f->lo, - (K + 4));
     bool narrow = dyadic_wide_cmp(d, t) <= 0;
     dyadic_wide_arena_release(ar, mark);
     if (narrow)

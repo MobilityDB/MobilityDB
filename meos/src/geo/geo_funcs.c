@@ -11350,14 +11350,6 @@ arcseg_d_diff(double a, double b)
   return r;
 }
 
-/* A value times 2, -1 or -2, which scale it without a rounding */
-static inline DDBound
-arcseg_d_scale(DDBound a, double k)
-{
-  DDBound r = {a.hi * k, a.lo * k, a.e * fabs(k)};
-  return r;
-}
-
 /* The polynomials of #ARCSEG_POLYNOMIALS on two doubles carrying a bound on
  * their error (#ddb_mul, #ddb_add, #ddb_sub) */
 static void
@@ -11365,9 +11357,9 @@ arcseg_polynomials_ddb(double ax, double ay, double bx, double by,
   const Edge *arc, DDBound *qa, DDBound *qb, DDBound *qc, DDBound *h1,
   DDBound *h0)
 {
-  const DDBound zero = {0.0, 0.0, 0.0};
+  const DDBound zero = ddb_of_double(0.0);
   ARCSEG_POLYNOMIALS(DDBound, arcseg_d_diff, ddb_add, ddb_sub, ddb_mul,
-    arcseg_d_scale, zero)
+    ddb_scale, zero)
 }
 
 static void
@@ -11939,7 +11931,7 @@ arcseg_root_nearest(double ax, double ay, double bx, double by,
     rd.sigma = sigma;
     /* One Newton step on two doubles brings the guess within a few doubles
      * of the root, which the search then places */
-    const DDBound g = {guess, 0.0, 0.0};
+    const DDBound g = ddb_of_double(guess);
     DDBound ag = ddb_mul(rd.qa, g);
     DDBound qg = ddb_add(ddb_mul(ddb_add(ag, rd.qb), g), rd.qc);
     DDBound ug = ddb_add(rd.qb, ddb_add(ag, ag));
