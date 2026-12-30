@@ -54,6 +54,8 @@ owner, 2026-12-30):
   MobilityLeaflet #3, MobilityOpenLayers #4 and MobilityGeoServer #3, all merged. That commit reads a collection
   of MobilityAPI whole, page by page, and keeps the steps of a speed or a direction in the value made
   with a moving point.
+- **The address.** `?cid=<collection>` plays the moving features of a collection of MobilityAPI, in
+  MobilityLeaflet, MobilityOpenLayers and `files/` of MobilityDeck (#21).
 - **The page.** One panel over the map with the state, the clock in UTC, the slider, the play button
   and the speed, 60 times that of the trips by default (5 for one trip, in `shapes/`); in QGIS, the
   temporal controller.
