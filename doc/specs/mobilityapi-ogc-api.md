@@ -400,9 +400,10 @@ leaves a choice:
   `geo.distance` and `geo.length` answer in degrees for a `geometry` and in metres
   for a `geography`. The spatial relationships but `st_intersects` and
   `st_disjoint` take geometries alone.
-- A Datastream leads to several entities by `ObservedProperty`, as the table of
-  its relations has it, so `any` reads them, though Listing 64 reads the name of
-  one without it.
+- A Datastream leads to several entities by `ObservedProperties`, so `any` reads
+  them, though Listing 64 reads the name of one without it.
+- The `phenomenonTime` of a Datastream is a period that includes its end, so it is
+  before a time when its last Observation is.
 - An expression whose types do not fit, or whose constant is no value, is answered
   with 400.
 
@@ -420,15 +421,28 @@ leaves a choice:
 The entity types, their attributes and their relations are generated from the
 normative tables of the standard, which `$metadata` states as well, and the
 suite holds every entity it reads to them. The CSDL of Annex C is informative and
-differs from the tables.
+differs from the tables. Two relations have the plural name the rest of the
+standard gives them, and not that of their table: the `Locations` of a Thing and the
+`ObservedProperties` of a Datastream.
 
-The service adds one optional attribute to them, `interpolation`, on a Thing and on
+The `phenomenonTime` of a Datastream is the period from its first to its last
+Observation, both included, `{"start": …, "end": …}`. The standard types it as a
+`TM_Period`, with a start and an end, and does not say whether the end is part of it,
+as it says that the end of a `TM_Interval` is not. `$metadata` states both types, and
+types the `validTime` of an Observation as the `TM_Interval` clause 9 calls it.
+
+The service adds an optional attribute to them, `interpolation`, on a Thing and on
 a Datastream, since the standard does not say what holds between two
 HistoricalLocations or two Observations. It is `Discrete`, `Step` or `Linear`, the
 names of OGC Moving Features, and `Discrete` for a value that states none, such as
-one of a single instant. `$metadata` describes it. Where a temporal value has
-several sequences, neither the attribute nor the HistoricalLocations say where one
-ends and the next begins.
+one of a single instant. `$metadata` describes it.
+
+It adds another, `interruptedAfter`, to a HistoricalLocation and to an Observation.
+It is `true` for the last instant of each sequence of a temporal value but the last
+sequence: nothing is interpolated from that instant to the next one. It is absent
+elsewhere, and from a `Discrete` value, which interpolates nothing. Values written as
+a sequence of their own interrupt those before them, so a subscriber is notified of
+the last instant before them too.
 
 - An instant is one at which the value is stated: a bound a sequence excludes
   is none, and two sequences meeting at an instant state one. A request at any
