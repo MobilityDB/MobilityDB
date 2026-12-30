@@ -272,6 +272,10 @@ CREATE FUNCTION twCentroid(tgeompoint)
   RETURNS geometry
   AS 'MODULE_PATHNAME', 'Tpoint_twcentroid'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION twCentroid(tgeogpoint)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Tpoint_twcentroid'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION direction(tgeompoint)
   RETURNS float

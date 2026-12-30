@@ -291,12 +291,15 @@ SELECT tgeompoint(geometry 'Point empty', timestamptz '2001-01-01');
 			<listitem xml:id="tpoint_expandSpace">
 				<indexterm significance="normal"><primary><varname>expandSpace</varname></primary></indexterm>
 				<para>Devuelve el cuadro delimitador espaciotemporal expandido en la dimensión espacial por un valor flotante &Z_support; &geography_support;</para>
+				<para>El valor está en las unidades de las coordenadas, o en metros para un cuadro geodésico. Un cuadro geodésico expandido por una distancia contiene la longitud y la latitud de toda posición situada a esa distancia o menos de una posición del cuadro, y contiene todas las longitudes cuando alcanza un polo o el meridiano de 180 grados.</para>
 				<programlisting role="syntax" xml:space="preserve">
 expandSpace({spatial,tspatial},float) → stbox
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
-SELECT expandSpace(geography 'Linestring(0 0,1 1)', 2);
--- SRID=4326;GEODSTBOX X((-2,-2),(3,3))
+SELECT round(expandSpace(geography 'Linestring(0 0,1 1)', 1000), 6);
+-- SRID=4326;GEODSTBOX X((-0.009045,-0.009044),(1.009045,1.009044))
+SELECT round(expandSpace(geography 'Point(179.999 0)', 1000), 6);
+-- SRID=4326;GEODSTBOX X((-180,-0.009044),(180,0.009044))
 SELECT expandSpace(tgeompoint 'Point(0 0)@2001-01-01', 2);
 -- STBOX XT(((-2,-2),(2,2)),[2001-01-01,2001-01-01])
 </programlisting>

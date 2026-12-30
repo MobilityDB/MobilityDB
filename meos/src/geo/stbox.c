@@ -56,6 +56,7 @@
 #include "temporal/type_inout.h"
 #include "temporal/type_util.h"
 #include "geo/geo_funcs.h"
+#include "geo/geo_ival.h"
 #include "geo/meos_transform.h"
 #include "geo/postgis_funcs.h"
 #include "geo/tgeo.h"
@@ -2009,12 +2010,130 @@ stbox_get_space(const STBox *bbox)
   return result;
 }
 
+/* The two doubles nearest pi */
+static const Ival IVAL_PI = {0x1.921fb54442d18p+1, 0x1.921fb54442d19p+1};
+
+/**
+ * @brief Return the difference of longitude, in degrees, that a distance
+ * reaches from a latitude, or 360 when it reaches a pole
+ * @details On the sphere, the positions at an angle @p delta of a position of
+ * latitude phi have their longitudes within asin(sin(delta) / cos(phi)) of its
+ * own. The cosine is read as the sine of the angle to the nearest pole, which
+ * keeps its relative accuracy near the pole. The angles are below a right angle,
+ * where the sine increases, and the mathematical library answers within the
+ * step by which #ival_out moves its result
+ * @param[in] lat Latitude in degrees
+ * @param[in] delta Interval of the angle in radians, not negative
+ * @return No less than the exact difference
+ */
+static double
+lonlat_reach(double lat, Ival delta)
+{
+  Ival colat = ival_div(ival_mul(ival_sub(ival(90.0), ival(fabs(lat))),
+    IVAL_PI), ival(180.0));
+  if (delta.hi >= colat.lo)
+    return 360.0;
+  double num = sin(delta.hi), den = sin(colat.lo);
+  double ratio = ival_div(ival_out(num, num), ival_out(den, den)).hi;
+  if (ratio >= 1.0)
+    return 360.0;
+  double reach = asin(ratio);
+  return ival_div(ival_mul(ival_out(reach, reach), ival(180.0)), IVAL_PI).hi;
+}
+
+/**
+ * @brief Set a geodetic box to another one with the longitudes, the latitudes
+ * and the altitudes, when it has them, expanded/decreased by a distance in
+ * metres
+ * @details The expanded box holds every position within the distance of a
+ * position of the box. The radii of curvature of an ellipsoid of semi-axes a
+ * and b, along the meridian and across it, are nowhere less than b^2 / a, so
+ * a distance d on the ellipsoid is never less than the one of the same
+ * longitudes and latitudes on the sphere of that radius, where it is the angle
+ * d / (b^2 / a). The latitudes move by that angle and the longitudes by
+ * #lonlat_reach at the latitude nearest a pole. The bounds are rounded
+ * outward. A box reaching a pole holds every longitude, and so does a box
+ * reaching the antimeridian, since the longitudes of a box are one interval:
+ * -180 and 180 state one meridian, whatever the distance.
+ *
+ * The decreased box holds positions that are at least the distance away from
+ * every position outside the box: the latitudes decrease by the distance, and
+ * the longitudes by its reach at the latitude left that is nearest a pole. A
+ * box of every longitude has no side to the east or the west, and none at a
+ * pole that it reaches. The two sides of any other box that reaches a pole meet
+ * there, so the longitudes left at a distance of the pole are few or none.
+ * @return False with an error where the SRID states no ellipsoid, and false
+ * without one where the decreased box holds no longitude, no latitude or no
+ * altitude
+ */
+static bool
+geodstbox_expand_space(const STBox *bbox, double d, STBox *result)
+{
+  bool hasz = MEOS_FLAGS_GET_Z(bbox->flags);
+  if (d < 0 && hasz && fabs(d) >= (bbox->zmax - bbox->zmin))
+    return false;
+
+  memcpy(result, bbox, sizeof(STBox));
+  SPHEROID s;
+  if (! geodstbox_spheroid(bbox, &s))
+    return false;
+  if (hasz)
+  {
+    result->zmin -= d;
+    result->zmax += d;
+  }
+  Ival radius = ival_div(ival_mul(ival(s.b), ival(s.b)), ival(s.a));
+  Ival delta = ival_div(ival(fabs(d)), radius);
+  Ival dlat = ival_div(ival_mul(delta, ival(180.0)), IVAL_PI);
+  bool all = bbox->xmin <= -180.0 && bbox->xmax >= 180.0;
+
+  if (d < 0)
+  {
+    if (! all || bbox->ymin > -90.0)
+      result->ymin = ival_add(ival(bbox->ymin), dlat).hi;
+    if (! all || bbox->ymax < 90.0)
+      result->ymax = ival_sub(ival(bbox->ymax), dlat).lo;
+    if (result->ymin >= result->ymax)
+      return false;
+    if (! all)
+    {
+      double dlon = lonlat_reach(fmax(fabs(result->ymin), fabs(result->ymax)),
+        delta);
+      result->xmin = ival_add(ival(bbox->xmin), ival(dlon)).hi;
+      result->xmax = ival_sub(ival(bbox->xmax), ival(dlon)).lo;
+      if (result->xmin >= result->xmax)
+        return false;
+    }
+    return true;
+  }
+
+  if (d > 0)
+  {
+    double dlon = lonlat_reach(fmax(fabs(bbox->ymin), fabs(bbox->ymax)),
+      delta);
+    result->xmin = ival_sub(ival(bbox->xmin), ival(dlon)).lo;
+    result->xmax = ival_add(ival(bbox->xmax), ival(dlon)).hi;
+    /* A box stated with latitudes beyond a pole keeps them */
+    result->ymin = fmin(bbox->ymin,
+      fmax(ival_sub(ival(bbox->ymin), dlat).lo, -90.0));
+    result->ymax = fmax(bbox->ymax,
+      fmin(ival_add(ival(bbox->ymax), dlat).hi, 90.0));
+  }
+  if (result->xmin <= -180.0 || result->xmax >= 180.0 ||
+      result->ymin <= -90.0 || result->ymax >= 90.0)
+  {
+    result->xmin = -180.0;
+    result->xmax = 180.0;
+  }
+  return true;
+}
+
 /**
  * @ingroup meos_internal_box_transf
  * @brief Set a spatiotemporal box to another one with the space bounds
  * expanded/decreased by a double
  * @param[in] bbox Spatiotemporal box
- * @param[in] d Value for expanding
+ * @param[in] d Value for expanding, in metres when the box is geodetic
  * @param[out] result Spatiotemporal box
  * @errval false
  */
@@ -2024,6 +2143,9 @@ stbox_expand_space_set(const STBox *bbox, double d, STBox *result)
   assert(bbox); assert(result);
   if (! ensure_has_X(T_STBOX, bbox->flags))
     return false;
+  if (MEOS_FLAGS_GET_GEODETIC(bbox->flags))
+    return geodstbox_expand_space(bbox, d, result);
+
   /* When the value is negative, ensure that its absolute value is less than
    * the size of all spatial dimensions */
   bool hasz = MEOS_FLAGS_GET_Z(bbox->flags) ||
@@ -2052,7 +2174,11 @@ stbox_expand_space_set(const STBox *bbox, double d, STBox *result)
  * @brief Return a spatiotemporal box with the space bounds expanded/decreased
  * by a double
  * @param[in] bbox Spatiotemporal box
- * @param[in] d Value for expanding
+ * @param[in] d Value for expanding, in the units of the coordinates, or in
+ * metres when the box is geodetic
+ * @note A geodetic box expanded by a distance holds the longitude and the
+ * latitude of every position within that distance of a position of the box.
+ * Its altitudes, when it has them, expand by the same distance
  * @csqlfn #Stbox_expand_space()
  */
 STBox *

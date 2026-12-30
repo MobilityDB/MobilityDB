@@ -947,8 +947,8 @@ SELECT op, no_idx FROM test_tgeography_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  #>> tgeography          | 106026
  #>> tstzspan            | 175561
  #>> tstzspanset         | 104135
- %&& stbox               | 226
- && stbox                | 641
+ %&& stbox               | 225
+ && stbox                | 639
  && stbox x              | 282424
  && tgeography           | 80
  && tstzspan             | 724
@@ -957,7 +957,7 @@ SELECT op, no_idx FROM test_tgeography_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  &<# tgeography          | 156445
  &<# tstzspan            | 296882
  &<# tstzspanset         | 158337
- &<| stbox               | 211482
+ &<| stbox               | 211248
  &<| stbox x             | 178767
  &<| tgeography          | 142155
  -|- stbox               | 16
@@ -969,28 +969,28 @@ SELECT op, no_idx FROM test_tgeography_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  <<# tgeography          | 156394
  <<# tstzspan            | 296215
  <<# tstzspanset         | 157125
- <<| stbox               | 26989
+ <<| stbox               | 27000
  <<| stbox x             | 23656
  <<| tgeography          | 9529
- <@ stbox                | 226
+ <@ stbox                | 225
  <@ stbox x              | 66814
  <@ tgeography           | 40
  <@ tstzspan             | 648
  <@ tstzspanset          | 1192
- ?&& stbox               | 540
+ ?&& stbox               | 538
  @> stbox                | 48
  @> stbox x              | 114542
  @> tgeography           | 28
  @> tstzspan             | 50
  @> tstzspanset          | 22
  stbox #>> tgeography    | 298164
- stbox && tgeography     | 641
+ stbox && tgeography     | 639
  stbox -|- tgeography    | 16
  stbox <<# tgeography    | 173603
- stbox <<| tgeography    | 36185
+ stbox <<| tgeography    | 36197
  stbox <@ tgeography     | 48
- stbox @> tgeography     | 226
- stbox |>> tgeography    | 26989
+ stbox @> tgeography     | 225
+ stbox |>> tgeography    | 27000
  stbox ~= tgeography     | 15
  tstzspan #>> tgeography | 296215
  tstzspan && tgeography  | 724
@@ -999,10 +999,10 @@ SELECT op, no_idx FROM test_tgeography_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  tstzspan <@ tgeography  | 50
  tstzspan @> tgeography  | 648
  tstzspan ~= tgeography  | 12
- |&> stbox               | 224189
+ |&> stbox               | 223929
  |&> stbox x             | 200926
  |&> tgeography          | 145429
- |>> stbox               | 36185
+ |>> stbox               | 36197
  |>> stbox x             | 34409
  |>> tgeography          | 13112
  ~= stbox                | 15

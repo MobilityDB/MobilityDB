@@ -456,3 +456,45 @@ DROP FUNCTION pg_temp.knn_run(text, text, text);
 DROP FUNCTION pg_temp.knn_nearest(text, text);
 
 -------------------------------------------------------------------------------
+-- The geography points within a distance that an index finds are those that a
+-- scan finds, about the antimeridian, a pole and a high latitude
+
+CREATE TEMP TABLE tbl_dwithin_tgeogpoint AS
+SELECT i AS k, tgeogpoint(ST_SetSRID(ST_MakePoint(lon, lat), 4326)::geography, timestamptz '2001-01-01') AS temp
+FROM ( SELECT i, 179.99 + 0.0001 * (i % 200) - CASE WHEN i % 200 > 100 THEN 360 ELSE 0 END AS lon,
+         0.001 * (i / 200) AS lat FROM generate_series(0, 1999) AS i
+       UNION ALL
+       SELECT 2000 + i, -180 + 3.6 * (i % 100), 89.99 + 0.001 * (i / 100) FROM generate_series(0, 1099) AS i
+       UNION ALL
+       SELECT 4000 + i, 10 + 0.001 * (i % 100), 78 + 0.001 * (i / 100) FROM generate_series(0, 1999) AS i ) AS t;
+CREATE TEMP TABLE tbl_dwithin_geog AS
+SELECT q, g::geography, d FROM ( VALUES
+  (1, 'Point(-179.9999 0)', 100.0), (2, 'Point(180 0.005)', 0), (3, 'Point(-180 0.005)', 0),
+  (4, 'Point(75 90)', 0), (5, 'Point(100 89.999)', 300), (6, 'Point(10.05 78.005)', 50),
+  (7, 'Point(10.05 78.005)', 500) ) AS t(q, g, d);
+CREATE FUNCTION pg_temp.dwithin_count(tab text)
+RETURNS TABLE(q int, n bigint) AS $$
+BEGIN
+  RETURN QUERY EXECUTE format('SELECT g.q, (SELECT count(*) FROM %I t WHERE eDwithin(t.temp, g.g, g.d)) FROM tbl_dwithin_geog g', tab);
+END;
+$$ LANGUAGE plpgsql;
+CREATE TEMP TABLE tbl_dwithin_found AS SELECT 'scan' AS idx, * FROM pg_temp.dwithin_count('tbl_dwithin_tgeogpoint');
+SET enable_seqscan = off;
+CREATE INDEX tbl_dwithin_idx ON tbl_dwithin_tgeogpoint USING gist(temp);
+ANALYZE tbl_dwithin_tgeogpoint;
+EXPLAIN (COSTS OFF) SELECT count(*) FROM tbl_dwithin_tgeogpoint WHERE eDwithin(temp, geography 'Point(180 0)', 5);
+INSERT INTO tbl_dwithin_found SELECT 'rtree', * FROM pg_temp.dwithin_count('tbl_dwithin_tgeogpoint');
+DROP INDEX tbl_dwithin_idx;
+CREATE INDEX tbl_dwithin_idx ON tbl_dwithin_tgeogpoint USING spgist(temp);
+INSERT INTO tbl_dwithin_found SELECT 'quadtree', * FROM pg_temp.dwithin_count('tbl_dwithin_tgeogpoint');
+RESET enable_seqscan;
+SELECT q, max(n) FILTER (WHERE idx = 'scan') AS scan, max(n) FILTER (WHERE idx = 'rtree') AS rtree,
+  max(n) FILTER (WHERE idx = 'quadtree') AS quadtree
+FROM tbl_dwithin_found GROUP BY q ORDER BY q;
+
+DROP TABLE tbl_dwithin_found;
+DROP TABLE tbl_dwithin_tgeogpoint;
+DROP TABLE tbl_dwithin_geog;
+DROP FUNCTION pg_temp.dwithin_count(text);
+
+-------------------------------------------------------------------------------
