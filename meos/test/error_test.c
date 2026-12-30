@@ -261,6 +261,45 @@ int main(void)
   assert(formless_wkb == NULL);
   assert(meos_errno() != 0);
 
+  /* A geometry that GeoJSON cannot state, or a collection holding one, has no
+   * GeoJSON and a temporal geometry of it no MF-JSON: the error of liblwgeom is
+   * the answer, and no text of the part that was written comes out of it */
+  const char *unstated[] = {
+    "CircularString(0 0,1 1,2 0)",
+    "PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))",
+    "GeometryCollection(Point(1 1),CircularString(0 0,1 1,2 0))",
+    "GeometryCollection(GeometryCollection(Point(1 1)))"};
+  for (size_t i = 0; i < sizeof(unstated) / sizeof(unstated[0]); i++)
+  {
+    GSERIALIZED *geom = geom_in(unstated[i], -1);
+    assert(geom != NULL);
+    meos_errno_reset();
+    char *json = geo_as_geojson(geom, 0, 15, NULL, &size_out);
+    printf("geo_as_geojson(%s): %s, errno %d\n", unstated[i],
+      json ? "answered" : "refused", meos_errno());
+    assert(json == NULL);
+    assert(meos_errno() != 0);
+    char value[256];
+    for (int j = 0; j < 3; j++)
+    {
+      snprintf(value, sizeof(value), j == 0 ? "%s@2001-01-01" :
+        (j == 1 ? "[%s@2001-01-01]" : "{[%s@2001-01-01]}"), unstated[i]);
+      Temporal *temp = tgeometry_in(value);
+      assert(temp != NULL);
+      meos_errno_reset();
+      /* Without and with the flags that lay the text out */
+      for (int flags = 0; flags < 2; flags++)
+      {
+        char *mfjson = temporal_as_mfjson(temp, 0, flags, 15, NULL, &size_out);
+        assert(mfjson == NULL);
+        assert(meos_errno() != 0);
+        meos_errno_reset();
+      }
+      meos_free(temp);
+    }
+    meos_free(geom);
+  }
+
   /* A coordinate transformation PROJ cannot perform is reported by liblwgeom,
    * whose errors reach the same channel. Under the no-exit handler the caller
    * keeps its process and reads the failure from meos_errno, which is what a

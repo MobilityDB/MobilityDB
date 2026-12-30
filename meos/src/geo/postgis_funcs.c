@@ -13888,10 +13888,10 @@ geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd,
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   if (! geom)
     return NULL;
-  char *result = lwvarlena_to_cstring(
-    lwgeom_to_geojson(geom, srs, maxdd, output_bbox), size_out);
+  lwvarlena_t *txt = lwgeom_to_geojson(geom, srs, maxdd, output_bbox);
   lwgeom_free(geom);
-  return result;
+  /* The error of a geometry that GeoJSON cannot state is already raised */
+  return txt ? lwvarlena_to_cstring(txt, size_out) : NULL;
 }
 
 /**
