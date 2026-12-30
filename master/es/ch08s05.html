@@ -2,16 +2,19 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpoint_expandSpace"></a>
-				<a class="indexterm" name="id6834"></a>
+				<a class="indexterm" name="id6836"></a>
 				<p>Devuelve el cuadro delimitador espaciotemporal expandido en la dimensión espacial por un valor flotante <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
+				<p>El valor está en las unidades de las coordenadas, o en metros para un cuadro geodésico. Un cuadro geodésico expandido por una distancia contiene la longitud y la latitud de toda posición situada a esa distancia o menos de una posición del cuadro, y contiene todas las longitudes cuando alcanza un polo o el meridiano de 180 grados.</p>
 				<pre class="programlisting">
 expandSpace({spatial,tspatial},float) → stbox
 </pre>
 				<pre class="programlisting">
-SELECT expandSpace(geography 'Linestring(0 0,1 1)', 2);
--- SRID=4326;GEODSTBOX X((-2,-2),(3,3))
+SELECT round(expandSpace(geography 'Linestring(0 0,1 1)', 1000), 6);
+-- SRID=4326;GEODSTBOX X((-0.009045,-0.009044),(1.009045,1.009044))
+SELECT round(expandSpace(geography 'Point(179.999 0)', 1000), 6);
+-- SRID=4326;GEODSTBOX X((-180,-0.009044),(180,0.009044))
 SELECT expandSpace(tgeompoint 'Point(0 0)@2001-01-01', 2);
 -- STBOX XT(((-2,-2),(2,2)),[2001-01-01,2001-01-01])
 </pre>

@@ -5,7 +5,7 @@
 		<p>Las celdas QUADBIN que cubre una trayectoria son los valores de <a class="link" href="ch16s12.html#tcell_tgeompoint_to_th3"><code class="varname">tquadbin</code></a> sobre ella, que son la clave de unión por la que se lee una tabla Raquet.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_grid_disk"></a>
-				<a class="indexterm" name="id15248"></a>
+				<a class="indexterm" name="id15251"></a>
 				<p>Todas las celdas dentro de <code class="varname">k</code> pasos de cuadrícula desde el origen</p>
 				<pre class="programlisting">
 gridDisk(h3index,integer) → h3indexset
@@ -31,7 +31,7 @@ SELECT s2EdgeNeighbors(s2cell '47c3c');
 -- {"47c14", "47c24", "47c34", "47c44"}
 </pre>
 			</li><li class="listitem"><a name="tcell_cell_to_children"></a>
-				<a class="indexterm" name="id15263"></a>
+				<a class="indexterm" name="id15266"></a>
 				<p>Todos los hijos de una celda en la resolución de destino dada</p>
 				<pre class="programlisting">
 cellToChildren(h3index,integer) → h3indexset
@@ -49,7 +49,7 @@ SELECT cellToChildren(s2cell '47c3c', 8);
 -- {"47c39", "47c3b", "47c3d", "47c3f"}
 </pre>
 			</li><li class="listitem"><a name="tcell_compact_cells"></a>
-				<a class="indexterm" name="id15272"></a>
+				<a class="indexterm" name="id15275"></a>
 				<p>Representación compactada de un conjunto de celdas, fusionándose las celdas más finas en su padre siempre que esté presente el conjunto completo de hijos del padre</p>
 				<pre class="programlisting">
 compactCells(cellset) → cellset
@@ -64,7 +64,7 @@ SELECT compactCells(cellToChildren(s2cell '47c3c', 9));
 -- {"47c3c"}
 </pre>
 			</li><li class="listitem"><a name="tcell_uncompact_cells"></a>
-				<a class="indexterm" name="id15281"></a>
+				<a class="indexterm" name="id15284"></a>
 				<p>Representación descompactada en la resolución dada, la inversa de <code class="varname">compactCells</code></p>
 				<pre class="programlisting">
 uncompactCells(cellset,integer) → cellset

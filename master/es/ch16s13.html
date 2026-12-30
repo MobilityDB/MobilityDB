@@ -7,20 +7,20 @@
 		</div>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_stbox"></a>
-				<a class="indexterm" name="id15121"></a>
 				<a class="indexterm" name="id15124"></a>
+				<a class="indexterm" name="id15127"></a>
 				<p>Devolver el cuadro delimitador espaciotemporal de una celda temporal, o ese cuadro expandido en la dimensión espacial por un valor flotante</p>
 				<pre class="programlisting">
 stbox(tcell) → stbox
 expandSpace(tcell,float) → stbox
 </pre>
-				<p>El cuadro es la envolvente de las fronteras de las celdas, geodésica para una celda H3 o S2 y plana para una celda QUADBIN, junto con el período de tiempo de la trayectoria, de modo que es la clave que almacenan ambas clases de operadores de índice de la sección de indexación.</p>
+				<p>El valor está en metros para una celda H3 o S2 y en las unidades de las coordenadas para una celda QUADBIN. El cuadro es la envolvente de las fronteras de las celdas, geodésica para una celda H3 o S2 y plana para una celda QUADBIN, junto con el período de tiempo de la trayectoria, de modo que es la clave que almacenan ambas clases de operadores de índice de la sección de indexación.</p>
 				<pre class="programlisting">
 SELECT round(stbox(th3index '871fa44a8ffffff@2001-01-01'), 6);
 /* SRID=4326;GEODSTBOX XT(((4.280027,50.79295),(4.314775,50.815648)),
    [2001-01-01, 2001-01-01]) */
-SELECT round(expandSpace(th3index '871fa44a8ffffff@2001-01-01', 1), 6);
-/* SRID=4326;GEODSTBOX XT(((3.280027,49.79295),(5.314775,51.815648)),
+SELECT round(expandSpace(th3index '871fa44a8ffffff@2001-01-01', 1000), 6);
+/* SRID=4326;GEODSTBOX XT(((4.265713,50.783907),(4.329089,50.824691)),
    [2001-01-01, 2001-01-01]) */
 SELECT round(stbox(tquadbin '48a6227affffffff@2001-01-01'), 6);
 /* SRID=4326;STBOX XT(((4.21875,50.736455),(4.570313,50.958427)),
@@ -31,16 +31,16 @@ SELECT round(expandSpace(tquadbin '48a6227affffffff@2001-01-01', 1), 6);
 SELECT round(stbox(ts2cell '47c3c@2001-01-01'), 6);
 /* SRID=4326;GEODSTBOX XT(((3.780069,50.590023),(4.676786,51.283168)),
    [2001-01-01, 2001-01-01]) */
-SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1), 6);
-/* SRID=4326;GEODSTBOX XT(((2.780069,49.590023),(5.676786,52.283168)),
+SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1000), 6);
+/* SRID=4326;GEODSTBOX XT(((3.76561,50.580979),(4.691245,51.292212)),
    [2001-01-01, 2001-01-01]) */
 </pre>
 			</li><li class="listitem"><a name="tcell_overlaps"></a>
-				<a class="indexterm" name="id15132"></a>
 				<a class="indexterm" name="id15135"></a>
 				<a class="indexterm" name="id15138"></a>
 				<a class="indexterm" name="id15141"></a>
 				<a class="indexterm" name="id15144"></a>
+				<a class="indexterm" name="id15147"></a>
 				<p>Operadores topológicos</p>
 				<pre class="programlisting">
 {tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
@@ -61,8 +61,8 @@ SELECT ts2cell '47c3c@2001-01-01' ~= ts2cell '47c3c@2001-01-01';
 -- t
 </pre>
 			</li><li class="listitem"><a name="tcell_ever_always_overlaps"></a>
-				<a class="indexterm" name="id15152"></a>
 				<a class="indexterm" name="id15155"></a>
+				<a class="indexterm" name="id15158"></a>
 				<p>Superposición alguna vez y siempre de una celda QUADBIN, H3 o S2 temporal y una caja espaciotemporal</p>
 				<pre class="programlisting">
 tquadbin {?&amp;&amp;, %&amp;&amp;} stbox → boolean
@@ -82,7 +82,6 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 -- f
 </pre>
 			</li><li class="listitem"><a name="tcell_position"></a>
-				<a class="indexterm" name="id15168"></a>
 				<a class="indexterm" name="id15171"></a>
 				<a class="indexterm" name="id15174"></a>
 				<a class="indexterm" name="id15177"></a>
@@ -94,6 +93,7 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 				<a class="indexterm" name="id15195"></a>
 				<a class="indexterm" name="id15198"></a>
 				<a class="indexterm" name="id15201"></a>
+				<a class="indexterm" name="id15204"></a>
 				<p>Operadores de posición</p>
 				<pre class="programlisting">
 {stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean

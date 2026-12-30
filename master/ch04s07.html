@@ -6,7 +6,7 @@
 		</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_const"></a>
-				<a class="indexterm" name="id4422"></a>
+				<a class="indexterm" name="id4424"></a>
 				<p>Constructors for temporal types having a constant value</p>
 				<pre class="programlisting">
 ttype(base,timestamptz) → ttypeInst
@@ -27,7 +27,7 @@ SELECT tgeography('SRID=7844;Point(0 0)',
   tstzspanset '{[2001-01-01, 2001-01-02], [2001-01-03, 2001-01-04]}', 'step');
 </pre>
 			</li><li class="listitem"><a name="ttypeSeq"></a>
-				<a class="indexterm" name="id4434"></a>
+				<a class="indexterm" name="id4436"></a>
 				<p>Constructors for temporal types of sequence subtype</p>
 				<pre class="programlisting">
 ttypeSeq(ttypeInst[],interp text={'step','linear'},lowerInc boolean=true,
@@ -49,8 +49,8 @@ SELECT tgeographySeq(ARRAY[tgeography 'Point(1 1)@2001-01-01 08:00:00',
   'Point(2 2)@2001-01-01 08:05:00']);
 </pre>
 			</li><li class="listitem"><a name="ttypeSeqSet"></a>
-				<a class="indexterm" name="id4442"></a>
-				<a class="indexterm" name="id4445"></a>
+				<a class="indexterm" name="id4444"></a>
+				<a class="indexterm" name="id4447"></a>
 				<p>Constructors for temporal types of sequence set subtype</p>
 				<pre class="programlisting">
 ttypeSeqSet(ttypeContSeq[]) → ttypeSeqSet

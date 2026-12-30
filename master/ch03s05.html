@@ -81,6 +81,7 @@ expandSpace(stbox,float) → stbox
 expandTime(box,interval) → box
 </pre>
 				<p>The function returns NULL if the value or interval given as second argument is negative and the span resulting from shifting the bounds with the argument is empty.</p>
+				<p>For <code class="varname">expandSpace</code>, the value is in the units of the coordinates, or in metres for a geodetic box. A geodetic box expanded by a distance holds the longitude and the latitude of every position within that distance of a position of the box, and holds every longitude when it reaches a pole or the meridian at 180 degrees.</p>
 				<pre class="programlisting">
 SELECT expandValue(tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-03])', 1.0);
 -- TBOXFLOAT XT((0,3),[2001-01-01,2001-01-03])
@@ -92,6 +93,8 @@ SELECT expandValue(tbox 'TBOX T([2001-01-01,2001-01-03))', 1);
 				<pre class="programlisting">
 SELECT expandSpace(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-03])', 1);
 -- STBOX ZT(((0,0,0),(3,3,3)),[2001-01-01,2001-01-03])
+SELECT round(expandSpace(stbox 'SRID=4326;GEODSTBOX X((10,60),(11,61))', 1000), 6);
+-- SRID=4326;GEODSTBOX X((9.981346,59.990956),(11.018654,61.009044))
 SELECT expandSpace(stbox 'STBOX T([2001-01-01,2001-01-03))', 1);
 -- The box must have space dimension
 </pre>
@@ -105,7 +108,7 @@ SELECT expandTime(tbox 'TBOX XT((1,2),[2001-01-01,2001-01-03])', interval '-2 da
 -- NULL
 </pre>
 			</li><li class="listitem"><a name="box_round"></a>
-				<a class="indexterm" name="id3655"></a>
+				<a class="indexterm" name="id3657"></a>
 				<p>Round the value or the coordinates of the bounding box to a number of decimal places</p>
 				<pre class="programlisting">
 round(box,integer=0) → box

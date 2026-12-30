@@ -2,16 +2,19 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpoint_expandSpace"></a>
-				<a class="indexterm" name="id7406"></a>
+				<a class="indexterm" name="id7408"></a>
 				<p>Return the spatiotemporal bounding box expanded in the spatial dimension by a float value <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
+				<p>The value is in the units of the coordinates, or in metres for a geodetic box. A geodetic box expanded by a distance holds the longitude and the latitude of every position within that distance of a position of the box, and holds every longitude when it reaches a pole or the meridian at 180 degrees.</p>
 				<pre class="programlisting">
 expandSpace({spatial,tspatial},float) → stbox
 </pre>
 				<pre class="programlisting">
-SELECT expandSpace(geography 'Linestring(0 0,1 1)', 2);
--- SRID=4326;GEODSTBOX X((-2,-2),(3,3))
+SELECT round(expandSpace(geography 'Linestring(0 0,1 1)', 1000), 6);
+-- SRID=4326;GEODSTBOX X((-0.009045,-0.009044),(1.009045,1.009044))
+SELECT round(expandSpace(geography 'Point(179.999 0)', 1000), 6);
+-- SRID=4326;GEODSTBOX X((-180,-0.009044),(180,0.009044))
 SELECT expandSpace(tgeompoint 'Point(0 0)@2001-01-01', 2);
 -- STBOX XT(((-2,-2),(2,2)),[2001-01-01,2001-01-01])
 </pre>

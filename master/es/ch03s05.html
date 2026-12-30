@@ -90,9 +90,12 @@ SELECT expandValue(tbox 'TBOX T([2001-01-01,2001-01-03))', 1);
 -- The box must have value dimension
 </pre>
 					<p>La función devuelve NULL si el valor o intervalo dado como segundo argumento es negativo y el rango resultante de desplazar los límites con el argumento está vacío.</p>
+					<p>Para <code class="varname">expandSpace</code>, el valor está en las unidades de las coordenadas, o en metros para un cuadro geodésico. Un cuadro geodésico expandido por una distancia contiene la longitud y la latitud de toda posición situada a esa distancia o menos de una posición del cuadro, y contiene todas las longitudes cuando alcanza un polo o el meridiano de 180 grados.</p>
 					<pre class="programlisting">
 SELECT expandSpace(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-03])', 1);
 -- STBOX ZT(((0,0,0),(3,3,3)),[2001-01-01,2001-01-03])
+SELECT round(expandSpace(stbox 'SRID=4326;GEODSTBOX X((10,60),(11,61))', 1000), 6);
+-- SRID=4326;GEODSTBOX X((9.981346,59.990956),(11.018654,61.009044))
 SELECT expandSpace(stbox 'STBOX T([2001-01-01,2001-01-03))', 1);
 -- The box must have space dimension
 </pre>
@@ -106,7 +109,7 @@ SELECT expandTime(tbox 'TBOX XT((1,2),[2001-01-01,2001-01-03])', interval '-2 da
 -- NULL
 </pre>
 				</li><li class="listitem"><a name="box_round"></a>
-					<a class="indexterm" name="id3094"></a>
+					<a class="indexterm" name="id3096"></a>
 					<p>Redondea el valor o las coordenadas del cuadro delimitador a un número de decimales</p>
 					<pre class="programlisting">
 round(box,integer=0) → box

@@ -5,7 +5,7 @@
 		<p>The functions <code class="varname">asBinary</code> and <code class="varname">asHexWKB</code> serialize a <code class="varname">raster</code> or a <code class="varname">raquet</code> value, and <a class="link" href="ch16s02.html#raquetFromBinary"><code class="varname">rasterFromBinary</code></a>, <a class="link" href="ch16s02.html#raquetFromHexWKB"><code class="varname">rasterFromHexWKB</code></a>, <a class="link" href="ch16s02.html#raquetFromBinary"><code class="varname">raquetFromBinary</code></a> and <a class="link" href="ch16s02.html#raquetFromHexWKB"><code class="varname">raquetFromHexWKB</code></a> reconstruct it. A raster is written in the form PostGIS raster writes, so a raster column round-trips between PostgreSQL and any program reading that form. A tile carries its pixels and its QUADBIN georeferencing in one value, so it round-trips through a portable byte string with no spatial extension involved, and the hexadecimal form lets a tile column round-trip through a text-based <code class="varname">COPY</code>. Both output functions accept an optional endianness argument, <code class="varname">NDR</code> for little-endian or <code class="varname">XDR</code> for big-endian, defaulting to the endianness of the server.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_in_out"></a>
-				<a class="indexterm" name="id14680"></a>
+				<a class="indexterm" name="id14683"></a>
 				<p>Input and output of a temporal cell in its text form</p>
 				<pre class="programlisting">
 tcell(text) → tcell
@@ -33,13 +33,13 @@ SELECT ts2cell '{[47c3c@2001-01-01, 47c4@2001-01-02]}';
 -- {[47c3c@2001-01-01, 47c4@2001-01-02]}
 </pre>
 			</li><li class="listitem"><a name="tcell_astext"></a>
-				<a class="indexterm" name="id14693"></a>
 				<a class="indexterm" name="id14696"></a>
 				<a class="indexterm" name="id14699"></a>
 				<a class="indexterm" name="id14702"></a>
 				<a class="indexterm" name="id14705"></a>
 				<a class="indexterm" name="id14708"></a>
 				<a class="indexterm" name="id14711"></a>
+				<a class="indexterm" name="id14714"></a>
 				<p>Serialize a temporal cell as text, as binary, or as hexadecimal well-known binary, with or without its SRID, or as MF-JSON</p>
 				<pre class="programlisting">
 asText(tcell) → text
@@ -68,13 +68,13 @@ SELECT asMFJSON(tquadbin '48a6227affffffff@2001-01-01');
    "interpolation":"None"} */
 </pre>
 			</li><li class="listitem"><a name="tcell_frombinary"></a>
-				<a class="indexterm" name="id14725"></a>
 				<a class="indexterm" name="id14728"></a>
 				<a class="indexterm" name="id14731"></a>
 				<a class="indexterm" name="id14734"></a>
 				<a class="indexterm" name="id14737"></a>
 				<a class="indexterm" name="id14740"></a>
 				<a class="indexterm" name="id14743"></a>
+				<a class="indexterm" name="id14746"></a>
 				<p>Reconstruct a temporal cell from its text, binary, hexadecimal, or MF-JSON representation</p>
 				<pre class="programlisting">
 tcellFromText(text) → tcell
@@ -107,8 +107,8 @@ SELECT ts2cellFromHexWKB(asHexWKB(ts2cell '47c3c@2001-01-01'));
 -- 47c3c@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="cell_asBinary"></a>
-				<a class="indexterm" name="id14751"></a>
 				<a class="indexterm" name="id14754"></a>
+				<a class="indexterm" name="id14757"></a>
 				<p>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation of a cell</p>
 				<pre class="programlisting">
 asBinary(cell,endian text='') → bytea
@@ -124,12 +124,12 @@ SELECT asHexWKB(s2cell '47c3c444c');
 -- 01550000000000C044C4C347
 </pre>
 			</li><li class="listitem"><a name="cellFromBinary"></a>
-				<a class="indexterm" name="id14762"></a>
 				<a class="indexterm" name="id14765"></a>
 				<a class="indexterm" name="id14768"></a>
 				<a class="indexterm" name="id14771"></a>
 				<a class="indexterm" name="id14774"></a>
 				<a class="indexterm" name="id14777"></a>
+				<a class="indexterm" name="id14780"></a>
 				<p>Input of a cell from the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation</p>
 				<pre class="programlisting">
 cellFromBinary(bytea) → cell
@@ -143,7 +143,7 @@ SELECT quadbinFromHexWKB('01470040110F0000FFFFFFFFFF7F4248');
 -- ERROR:  Only SRID 4326 (WGS84) is accepted for the type quadbin, received 3857
 </pre>
 			</li><li class="listitem"><a name="cell_asText"></a>
-				<a class="indexterm" name="id14785"></a>
+				<a class="indexterm" name="id14788"></a>
 				<p>Return the text representation of a cell</p>
 				<pre class="programlisting">
 asText(cell) → text
@@ -158,9 +158,9 @@ SELECT asText(s2cell '47c3c');
 -- 47c3c
 </pre>
 			</li><li class="listitem"><a name="cellFromText"></a>
-				<a class="indexterm" name="id14798"></a>
 				<a class="indexterm" name="id14801"></a>
 				<a class="indexterm" name="id14804"></a>
+				<a class="indexterm" name="id14807"></a>
 				<p>Input from the text representation of a cell</p>
 				<pre class="programlisting">
 cellFromText(text) → cell
@@ -177,7 +177,7 @@ SELECT s2cellFromText('47c3c');
 -- 47c3c
 </pre>
 			</li><li class="listitem"><a name="raquet_asBinary"></a>
-				<a class="indexterm" name="id14817"></a>
+				<a class="indexterm" name="id14820"></a>
 				<p>Return the Well-Known Binary (WKB) representation of a raster or a Raquet tile</p>
 				<pre class="programlisting">
 asBinary({raster,raquet},endian text='') → bytea
@@ -193,7 +193,7 @@ SELECT length(asBinary(raquet('\x01020304'::bytea, 2, 2,
 -- 31
 </pre>
 			</li><li class="listitem"><a name="raquet_asHexWKB"></a>
-				<a class="indexterm" name="id14824"></a>
+				<a class="indexterm" name="id14827"></a>
 				<p>Return the Hexadecimal Well-Known Binary (HexWKB) representation of a raster or a Raquet tile</p>
 				<pre class="programlisting">
 asHexWKB({raster,raquet},endian text='') → text
@@ -206,8 +206,8 @@ SELECT length(asHexWKB(raquet('\x01020304'::bytea, 2, 2,
 -- 62
 </pre>
 			</li><li class="listitem"><a name="raquetFromBinary"></a>
-				<a class="indexterm" name="id14831"></a>
 				<a class="indexterm" name="id14834"></a>
+				<a class="indexterm" name="id14837"></a>
 				<p>Return a raster or a Raquet tile from its Well-Known Binary (WKB) representation</p>
 				<pre class="programlisting">
 rasterFromBinary(bytea) → raster
@@ -223,8 +223,8 @@ SELECT raquetFromBinary(asBinary(raquet('\x01020304'::bytea, 2, 2,
 -- true
 </pre>
 			</li><li class="listitem"><a name="raquetFromHexWKB"></a>
-				<a class="indexterm" name="id14841"></a>
 				<a class="indexterm" name="id14844"></a>
+				<a class="indexterm" name="id14847"></a>
 				<p>Return a raster or a Raquet tile from its Hexadecimal Well-Known Binary (HexWKB) representation</p>
 				<pre class="programlisting">
 rasterFromHexWKB(text) → raster
@@ -240,7 +240,7 @@ SELECT raquetFromHexWKB(asHexWKB(raquet('\x01020304'::bytea, 2, 2,
 -- true
 </pre>
 			</li><li class="listitem"><a name="raster_asCoverageJSON"></a>
-				<a class="indexterm" name="id14851"></a>
+				<a class="indexterm" name="id14854"></a>
 				<p>Return a raster, a Raquet tile or the values a trajectory reads as a CoverageJSON coverage</p>
 				<pre class="programlisting">
 asCoverageJSON(raster) → text
@@ -257,10 +257,10 @@ SELECT asCoverageJSON(ST_SetValues(ST_AddBand(
 -- [1,2,3,4,-5,null]
 </pre>
 			</li><li class="listitem"><a name="raster_asGDALRaster"></a>
-				<a class="indexterm" name="id14873"></a>
 				<a class="indexterm" name="id14876"></a>
 				<a class="indexterm" name="id14879"></a>
 				<a class="indexterm" name="id14882"></a>
+				<a class="indexterm" name="id14885"></a>
 				<p>Return a raster written in a format of GDAL</p>
 				<pre class="programlisting">
 asGDALRaster(rast raster,format text,options text[]=NULL,srid integer=NULL) → bytea
@@ -280,7 +280,7 @@ FROM r;
 -- true | PNG
 </pre>
 			</li><li class="listitem"><a name="rasterFromGDALRaster"></a>
-				<a class="indexterm" name="id14902"></a>
+				<a class="indexterm" name="id14905"></a>
 				<p>Return a raster read from the bytes of a file in a format of GDAL</p>
 				<pre class="programlisting">
 rasterFromGDALRaster(gdaldata bytea,srid integer=0) → raster

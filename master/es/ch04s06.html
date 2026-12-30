@@ -152,7 +152,7 @@ SELECT tgeogpoint 'Interp=Step;
 		</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_asText"></a>
-				<a class="indexterm" name="id3762"></a>
+				<a class="indexterm" name="id3764"></a>
 				<p>Devuelve la representación de texto conocido (WKT)</p>
 				<pre class="programlisting">
 asText(ttype,maxdecimaldigits integer=15) → text
@@ -166,7 +166,7 @@ SELECT asText(tgeometry '[Point(1.55 1.55)@2001-01-01,
 -- [POINT(1 1)@2001-01-01, LINESTRING(1 1,3 3)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="ttype_asMFJSON"></a>
-				<a class="indexterm" name="id3771"></a>
+				<a class="indexterm" name="id3773"></a>
 				<p>Devuelve la representación JSON de características móviles (MF-JSON)</p>
 				<pre class="programlisting">
 asMFJSON(ttype,options integer=0,flags integer=0,maxdecimaldigits integer=15) → bytea
@@ -201,8 +201,8 @@ SELECT asMFJSON(tgeometry '{[Point(1 1)@2001-01-01 18:00:00+02,
    "lower_inc":true,"upper_inc":true}],"interpolation":"Step"} */
 </pre>
 			</li><li class="listitem"><a name="ttype_asBinary"></a>
-				<a class="indexterm" name="id3797"></a>
-				<a class="indexterm" name="id3800"></a>
+				<a class="indexterm" name="id3799"></a>
+				<a class="indexterm" name="id3802"></a>
 				<p>Devuelve la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB)</p>
 				<pre class="programlisting">
 asBinary(ttype,endian text='') → bytea
@@ -220,7 +220,7 @@ SELECT asHexWKB(ttext 'AAA@2001-01-01');
 -- 01290001040000000000000041414100009C57D3C11C0000
 </pre>
 			</li><li class="listitem"><a name="ttypeFromText"></a>
-				<a class="indexterm" name="id3808"></a>
+				<a class="indexterm" name="id3810"></a>
 				<p>Entrada desde la representación de texto conocido (WKT)</p>
 				<pre class="programlisting">
 ttypeFromText(text) → ttype
@@ -239,7 +239,7 @@ SELECT tintFromText(t) FROM (VALUES (text '[1@2001-01-01, 2@2001-01-02]')) v(t);
 -- [1@2001-01-01, 2@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="ttypeFromMFJSON"></a>
-				<a class="indexterm" name="id3829"></a>
+				<a class="indexterm" name="id3831"></a>
 				<p>Entrada desde la representación JSON de características móviles (MF-JSON)</p>
 				<pre class="programlisting">
 ttypeFromMFJSON(bytea) → ttype
@@ -273,8 +273,8 @@ SELECT asText(tgeometryFromMFJSON(text '{"type":"MovingGeometry",
 -- {[POINT(1 1)@2001-01-01 17:00:00, LINESTRING(1 1,2 2)@2001-01-01 17:10:00]}
 </pre>
 			</li><li class="listitem"><a name="ttypeFromBinary"></a>
-				<a class="indexterm" name="id3839"></a>
-				<a class="indexterm" name="id3842"></a>
+				<a class="indexterm" name="id3841"></a>
+				<a class="indexterm" name="id3844"></a>
 				<p>Entrada desde la representación binaria conocida (WKB) o desde la representación hexadecimal binaria conocida (HexWKB)</p>
 				<pre class="programlisting">
 ttypeFromBinary(bytea) → ttype

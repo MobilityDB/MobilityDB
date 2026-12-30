@@ -2,9 +2,9 @@
 		
 		<p>Un valor temporal se puede transformar en otro subtipo. Se genera un error si los subtipos son incompatibles.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_subtype"></a>
-				<a class="indexterm" name="id4088"></a>
-				<a class="indexterm" name="id4091"></a>
-				<a class="indexterm" name="id4094"></a>
+				<a class="indexterm" name="id4090"></a>
+				<a class="indexterm" name="id4093"></a>
+				<a class="indexterm" name="id4096"></a>
 				<p>Transforma un tipo temporal a otro subtipo</p>
 				<pre class="programlisting">
 ttypeInst(ttype) → ttypeInst
@@ -27,7 +27,7 @@ SELECT tfloatSeqSet(tfloat '{2.5@2001-01-01, 1.5@2001-01-02, 3.5@2001-01-03}');
 -- {[2.5@2001-01-01],[1.5@2001-01-02],[3.5@2001-01-03]}
 </pre>
 			</li><li class="listitem"><a name="ttype_setInterp"></a>
-				<a class="indexterm" name="id4102"></a>
+				<a class="indexterm" name="id4104"></a>
 				<p>Transforma un valor temporal a otra interpolación</p>
 				<pre class="programlisting">
 setInterp(ttype,interp text) → ttype
@@ -50,8 +50,8 @@ SELECT setInterp(tgeometry '[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-
 -- ERROR:  The temporal type cannot have linear interpolation
 </pre>
 			</li><li class="listitem"><a name="ttype_segmentMinDuration"></a>
-				<a class="indexterm" name="id4109"></a>
-				<a class="indexterm" name="id4112"></a>
+				<a class="indexterm" name="id4111"></a>
+				<a class="indexterm" name="id4114"></a>
 				<p>Devuelve un valor booleano temporal que indica si cada segmento de una secuencia (o conjunto de sequencias) temporal(es) continua tiene, respectivamente, al menos o como máximo una duración determinada</p>
 				<pre class="programlisting">
 segmentMinDuration(ttype,interval,strict boolean=true) → tbool
@@ -73,9 +73,9 @@ SELECT segmentMaxDuration(tfloat '[1@2001-01-01, 0@2001-01-03, -1@2001-01-04,
 -- {[f@2001-01-01, t@2001-01-03, f@2001-01-04, f@2001-01-06]}
 </pre>
 			</li><li class="listitem"><a name="ttype_shiftTime"></a>
-				<a class="indexterm" name="id4124"></a>
-				<a class="indexterm" name="id4127"></a>
-				<a class="indexterm" name="id4130"></a>
+				<a class="indexterm" name="id4126"></a>
+				<a class="indexterm" name="id4129"></a>
+				<a class="indexterm" name="id4132"></a>
 				<p>Desplaza y/o escalear el intervalo de tiempo de un valor temporal a uno o dos intervalos</p>
 				<pre class="programlisting">
 shiftTime(ttype,interval) → ttype
@@ -123,11 +123,11 @@ SELECT shiftTime(tint '{1@2001-01-01, 2@2001-01-30, 1@2001-01-31}', '1 month');
 -- {1@2001-02-01, 2@2001-03-02, 1@2001-03-03}
 </pre>
 			</li><li class="listitem"><a name="ttype_occurrences"></a>
-				<a class="indexterm" name="id4140"></a>
-				<a class="indexterm" name="id4143"></a>
-				<a class="indexterm" name="id4146"></a>
-				<a class="indexterm" name="id4149"></a>
-				<a class="indexterm" name="id4152"></a>
+				<a class="indexterm" name="id4142"></a>
+				<a class="indexterm" name="id4145"></a>
+				<a class="indexterm" name="id4148"></a>
+				<a class="indexterm" name="id4151"></a>
+				<a class="indexterm" name="id4154"></a>
 				<p>Devuelve las ocurrencias de un valor temporal periódico <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -181,7 +181,7 @@ SELECT origins(dateset '{2026-07-15}', 'Not/AZone');
 -- ERROR:  time zone "Not/AZone" not recognized
 </pre>
 			</li><li class="listitem"><a name="ttype_unnest"></a>
-				<a class="indexterm" name="id4177"></a>
+				<a class="indexterm" name="id4179"></a>
 				<p>Transforma un valor temporal no lineal en un conjunto de filas, cada una es una pareja compuesta de un valor de base y un conjunto de períodos durante el cual el valor temporal tiene el valor de base <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
 				<pre class="programlisting">

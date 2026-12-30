@@ -2,7 +2,7 @@
 		
 		<p>QUADBIN se construye sobre el esquema de teselas de mapa deslizante (Web-Mercator), de modo que una celda se corresponde directamente con una terna de coordenadas de tesela <code class="varname">(x,y,z)</code> y con la cadena quadkey en base 4 que usan los servidores de teselas. Estas conversiones son el puente específico de QUADBIN hacia el ecosistema de teselado, y no tienen contrapartida en una cuadrícula hexagonal ni de cuadriláteros esféricos.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_quadbin_is_valid_index"></a>
-				<a class="indexterm" name="id15834"></a>
+				<a class="indexterm" name="id15837"></a>
 				<p>Devolver si un valor es un identificador QUADBIN estructuralmente válido</p>
 				<pre class="programlisting">
 isValidIndex(quadbin) → boolean
@@ -15,7 +15,7 @@ SELECT isValidIndex(quadbin '504b5fffffffffff');
 -- t
 </pre>
 			</li><li class="listitem"><a name="tcell_quadbin_cell_sibling"></a>
-				<a class="indexterm" name="id15845"></a>
+				<a class="indexterm" name="id15848"></a>
 				<p>Devolver la celda vecina en la misma resolución en la dirección dada</p>
 				<pre class="programlisting">
 quadbinCellSibling(quadbin,text) → quadbin
@@ -28,8 +28,8 @@ SELECT quadbinCellSibling(
 -- t
 </pre>
 			</li><li class="listitem"><a name="tcell_quadbin_cell_to_quadkey"></a>
-				<a class="indexterm" name="id15858"></a>
 				<a class="indexterm" name="id15861"></a>
+				<a class="indexterm" name="id15864"></a>
 				<p>Emitir la cadena quadkey en base 4 de tesela deslizante de una celda</p>
 				<pre class="programlisting">
 quadbinCellToQuadkey(quadbin) → text
@@ -45,8 +45,8 @@ SELECT quadbinCellToQuadkey(quadbin '48a6227affffffff');
 -- 1202021322
 </pre>
 			</li><li class="listitem"><a name="tcell_quadbin_grid_distance"></a>
-				<a class="indexterm" name="id15871"></a>
 				<a class="indexterm" name="id15874"></a>
+				<a class="indexterm" name="id15877"></a>
 				<p>Devolver la distancia temporal en la cuadrícula entre dos celdas QUADBIN temporales</p>
 				<pre class="programlisting">
 tGridDistance(tquadbin,tquadbin) → tbigint
@@ -63,7 +63,7 @@ SELECT tquadbin(quadbinTileToCell(0, 3, 3), timestamptz '2001-01-01') &lt;-&gt;
 -- 7@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_quadbin_cell_to_tile"></a>
-				<a class="indexterm" name="id15884"></a>
+				<a class="indexterm" name="id15887"></a>
 				<p>Descomponer una celda de vuelta en su terna de coordenadas de tesela, devuelta como un arreglo de enteros que contiene x, después y, después z</p>
 				<pre class="programlisting">
 quadbinCellToTile(quadbin) → integer[]
@@ -76,7 +76,7 @@ SELECT quadbinCellToTile(quadbin '48a6227affffffff');
 -- {524,343,10}
 </pre>
 			</li><li class="listitem"><a name="tcell_quadbin_tile_to_cell"></a>
-				<a class="indexterm" name="id15892"></a>
+				<a class="indexterm" name="id15895"></a>
 				<p>Construir una celda a partir de coordenadas de tesela de mapa deslizante: la columna <code class="varname">x</code>, la fila <code class="varname">y</code> y el zoom <code class="varname">z</code></p>
 				<pre class="programlisting">
 quadbinTileToCell(integer,integer,integer) → quadbin
