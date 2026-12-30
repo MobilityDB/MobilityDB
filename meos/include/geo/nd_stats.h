@@ -116,6 +116,12 @@ extern ND_STATS *nd_stats_build(const STBox *boxes, int count, int maxdims,
   int nbins, double sample_rows, double total_rows, void (*delay)(void),
   size_t *size);
 
+extern double nd_stats_sel(const ND_STATS *nd_stats, const STBox *box,
+  MeosOper oper);
+extern int position_oper_dim(MeosOper oper);
+extern double nd_stats_joinsel(const ND_STATS *s1, const ND_STATS *s2,
+  MeosOper oper);
+
 extern int nd_box_init(ND_BOX *a);
 extern int nd_box_overlap(const ND_STATS *nd_stats, const ND_BOX *nd_box, ND_IBOX *nd_ibox);
 extern int nd_box_intersects(const ND_BOX *a, const ND_BOX *b, int ndims);
