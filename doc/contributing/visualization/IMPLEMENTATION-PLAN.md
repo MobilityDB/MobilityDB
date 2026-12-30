@@ -51,7 +51,7 @@ owner, 2026-12-30):
   browser, PyMEOS in QGIS. No viewer reads a trip in another way.
 - **MEOS.js.** Every browser viewer builds MEOS.js from the one commit its `tools/build_meosjs.sh`
   names, `4593ac0fe2`, so all of them follow a change of MEOS without a release: MobilityDeck #20,
-  MobilityLeaflet #3, MobilityOpenLayers #4 and MobilityGeoServer #3. That commit reads a collection
+  MobilityLeaflet #3, MobilityOpenLayers #4 (merged) and MobilityGeoServer #3 (merged). That commit reads a collection
   of MobilityAPI whole, page by page, and keeps the steps of a speed or a direction in the value made
   with a moving point.
 - **The page.** One panel over the map with the state, the clock in UTC, the slider, the play button
