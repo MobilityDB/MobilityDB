@@ -36,7 +36,7 @@ SELECT asEWKT(geography 'Linestring(1 2,3 4)');
 asGeoJSON(geometry,maxdecimaldigits integer=9,options integer=8) → text
 asGeoJSON(geography,maxdecimaldigits integer=9,options integer=0) → text
 </pre>
-				<p>The GeoJSON states the coordinate reference system its options ask for, the sum of 1 for the bounding box, 2 for the short name of the system, as in <code class="varname">EPSG:3857</code>, 4 for its long name, and 8 for the short name of any system but WGS 84, which is the default for a geometry; a geography takes no option by default. A geometry bounded by circular arcs has no GeoJSON representation and is refused.</p>
+				<p>The GeoJSON states the coordinate reference system its options ask for, the sum of 1 for the bounding box, 2 for the short name of the system, as in <code class="varname">EPSG:3857</code>, 4 for its long name, and 8 for the short name of any system but WGS 84, which is the default for a geometry; a geography takes no option by default. A geometry bounded by circular arcs, a polyhedral surface, and a collection or a TIN that is a member of a collection have no GeoJSON representation and are refused.</p>
 				<pre class="programlisting">
 SELECT asGeoJSON(geometry 'SRID=3857;Point(1 2)');
 -- {"type":"Point","crs":{"type":"name","properties":{"name":"EPSG:3857"}},"coordinates":[1,2]}
