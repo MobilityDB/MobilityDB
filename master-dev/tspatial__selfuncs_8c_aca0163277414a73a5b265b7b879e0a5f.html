@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: geo_joinsel</title>
+<title>MobilityDB: position_oper_dim</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -79,7 +79,8 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtabHL"><a class="navtab" href="tspatial__selfuncs_8c_a65e26f1dc33f5a2a403fcbb18e1bf07e.html#a65e26f1dc33f5a2a403fcbb18e1bf07e">geo_joinsel</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_aeaa703e4f6be9de6292a921fc32a42b4.html#aeaa703e4f6be9de6292a921fc32a42b4">geo_joinsel</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_a9801c6c377ad9f6c125897683e916e7f.html#a9801c6c377ad9f6c125897683e916e7f">geo_joinsel_position</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_a4d873a6c32a9861e8101cecae509a4e8.html#a4d873a6c32a9861e8101cecae509a4e8">geo_sel</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_aab83fadb639ccbee52ba517c27432b31.html#aab83fadb639ccbee52ba517c27432b31">nd_box_above</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_af52215932ca96c84dd61b2e4dd6445e1.html#af52215932ca96c84dd61b2e4dd6445e1">nd_box_back</a></td></tr>
@@ -108,42 +109,40 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_a4ce97e42e8de742a78a25d187d5e43d3.html#a4ce97e42e8de742a78a25d187d5e43d3">nd_box_ratio_position</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_ae70b15ccdb908efd2fe57996bcf114a9.html#ae70b15ccdb908efd2fe57996bcf114a9">nd_box_ratio_right</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_a4a1d6e63ce9df35664c9d28ce1341d2d.html#a4a1d6e63ce9df35664c9d28ce1341d2d">nd_box_right</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_a01999dff52aeab4893f8ac0eee823a47.html#a01999dff52aeab4893f8ac0eee823a47">nd_stats_dim_counts</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_a5bc186419112dc710573e0fe5f70fc6d.html#a5bc186419112dc710573e0fe5f70fc6d">pg_get_nd_stats</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_ab02e61e33eacd473aa554bf4cc873049.html#ab02e61e33eacd473aa554bf4cc873049">pg_nd_stats_from_tuple</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="tspatial__selfuncs_8c_aca0163277414a73a5b265b7b879e0a5f.html#aca0163277414a73a5b265b7b879e0a5f">position_oper_dim</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="tspatial__selfuncs_8c_aae1027e814cd9391d10d46e43b95aa06.html#aae1027e814cd9391d10d46e43b95aa06">range_prob_before</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a65e26f1dc33f5a2a403fcbb18e1bf07e" name="a65e26f1dc33f5a2a403fcbb18e1bf07e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a65e26f1dc33f5a2a403fcbb18e1bf07e">&#9670;&#160;</a></span>geo_joinsel()</h2>
+<a id="aca0163277414a73a5b265b7b879e0a5f" name="aca0163277414a73a5b265b7b879e0a5f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aca0163277414a73a5b265b7b879e0a5f">&#9670;&#160;</a></span>position_oper_dim()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">float8 geo_joinsel </td>
+          <td class="memname">static int position_oper_dim </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="tspatial__analyze_8h_a05587ace59851dc97099d67c9ed27b0b.html#a05587ace59851dc97099d67c9ed27b0b">ND_STATS</a> *&#160;</td>
-          <td class="paramname"><em>s1</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
+          <td class="paramtype"><a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870db">MeosOper</a>&#160;</td>
+          <td class="paramname"><em>oper</em></td><td>)</td>
           <td></td>
-          <td class="paramtype">const <a class="el" href="tspatial__analyze_8h_a05587ace59851dc97099d67c9ed27b0b.html#a05587ace59851dc97099d67c9ed27b0b">ND_STATS</a> *&#160;</td>
-          <td class="paramname"><em>s2</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
 
-<p>Given two statistics histograms, what is the selectivity of a join driven by the &amp;&amp; operator? </p>
-<p >Join selectivity is defined as the number of rows returned by the join operator divided by the number of rows that an unconstrained join would return (nrows1*nrows2).</p>
-<p >To get the estimate of join rows, we walk through the cells of one histogram, and multiply the cell value by the proportion of the cells in the other histogram the cell overlaps: val += val1 * ( val2 * overlap_ratio )</p>
-<p >The operator compares the dimensions both sides have. All the cells of a dimension only one of the histograms has are thus traversed. </p>
+<p>Return the dimension a position operator compares, -1 for the other operators. </p>
 
 </div>
 </div>
