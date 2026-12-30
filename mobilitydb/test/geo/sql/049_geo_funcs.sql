@@ -1806,6 +1806,12 @@ SELECT
   count(*) FILTER (WHERE asGeoJSON(geom, 9, 7)::jsonb IS DISTINCT FROM ST_AsGeoJSON(geom, 9, 7)::jsonb) AS asgeojson7
 FROM g;
 
+/* GeoJSON states no polyhedral surface and no collection inside another, as in PostGIS */
+SELECT asGeoJSON(geometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))');
+SELECT ST_AsGeoJSON(geometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))');
+SELECT asGeoJSON(geometry 'GeometryCollection(GeometryCollection(Point(1 1)))');
+SELECT asMFJSON(tgeometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))@2001-01-01');
+
 /* The numbers of the bounding box are written as those of the coordinates */
 SELECT asGeoJSON(geometry 'Linestring Z(1 2 3,3.5 4.25 6)', 9, 1);
 
