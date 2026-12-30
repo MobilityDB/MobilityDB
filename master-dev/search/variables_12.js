@@ -18,10 +18,11 @@ var searchData=
   ['quadbin_5fcellops_15',['quadbin_cellops',['../meos_2src_2quadbin_2tquadbin__ops_8c_ac198225647d908e10f9dc83d4881958a.html#ac198225647d908e10f9dc83d4881958a',1,'tquadbin_ops.c']]],
   ['quadbin_5flat_5fcache_16',['quadbin_lat_cache',['../meos_2src_2quadbin_2quadbin_8c_a2e4d0c7691c0a9e641372132df225876.html#a2e4d0c7691c0a9e641372132df225876',1,'quadbin.c']]],
   ['quadtree_5fnext_17',['quadtree_next',['../structSPTree_a3e081f826f66132ba4d70d7f5b796635.html#a3e081f826f66132ba4d70d7f5b796635',1,'SPTree']]],
-  ['quartic_18',['quartic',['../structEcefFoot_a5ed6d3a5ee9f508470279de7daef2279.html#a5ed6d3a5ee9f508470279de7daef2279',1,'EcefFoot']]],
-  ['query_19',['query',['../structSPNNCursor_aad2b05b6541a9ade7d4f3ebf68013d38.html#aad2b05b6541a9ade7d4f3ebf68013d38',1,'SPNNCursor::query()'],['../structRTreeNNCursor_ae493fc8dfb548950aa58e431ef9fd4bc.html#ae493fc8dfb548950aa58e431ef9fd4bc',1,'RTreeNNCursor::query()'],['../structMotionState_aef2118fda799fe188be45cac8cda412d.html#aef2118fda799fe188be45cac8cda412d',1,'MotionState::query()']]],
-  ['qw_20',['qw',['../structGeoPoseAnchor_a2ffa276f2fe90f047fe7a80ee62b269e.html#a2ffa276f2fe90f047fe7a80ee62b269e',1,'GeoPoseAnchor']]],
-  ['qx_21',['qx',['../structDistShortLine_ad1a5cfa08443c9778854ff3a36dcd63e.html#ad1a5cfa08443c9778854ff3a36dcd63e',1,'DistShortLine::qx()'],['../structGeoPoseAnchor_a2889305d292545fd4c9ff05ab9f4460e.html#a2889305d292545fd4c9ff05ab9f4460e',1,'GeoPoseAnchor::qx()']]],
-  ['qy_22',['qy',['../structDistShortLine_ab1e9c1f73eacdec38bc58d5c99e8b484.html#ab1e9c1f73eacdec38bc58d5c99e8b484',1,'DistShortLine::qy()'],['../structGeoPoseAnchor_aa5f391cbd7c65f3c1f4371d90ea3e523.html#aa5f391cbd7c65f3c1f4371d90ea3e523',1,'GeoPoseAnchor::qy()']]],
-  ['qz_23',['qz',['../structGeoPoseAnchor_aa67fca032218bcf2625bab5b984f9e5a.html#aa67fca032218bcf2625bab5b984f9e5a',1,'GeoPoseAnchor']]]
+  ['quarter_18',['quarter',['../structGeogDWithinEdge_a4f737dfeed78f08b4fbebdf68148d4bf.html#a4f737dfeed78f08b4fbebdf68148d4bf',1,'GeogDWithinEdge']]],
+  ['quartic_19',['quartic',['../structEcefFoot_a5ed6d3a5ee9f508470279de7daef2279.html#a5ed6d3a5ee9f508470279de7daef2279',1,'EcefFoot']]],
+  ['query_20',['query',['../structSPNNCursor_aad2b05b6541a9ade7d4f3ebf68013d38.html#aad2b05b6541a9ade7d4f3ebf68013d38',1,'SPNNCursor::query()'],['../structRTreeNNCursor_ae493fc8dfb548950aa58e431ef9fd4bc.html#ae493fc8dfb548950aa58e431ef9fd4bc',1,'RTreeNNCursor::query()'],['../structMotionState_aef2118fda799fe188be45cac8cda412d.html#aef2118fda799fe188be45cac8cda412d',1,'MotionState::query()']]],
+  ['qw_21',['qw',['../structGeoPoseAnchor_a2ffa276f2fe90f047fe7a80ee62b269e.html#a2ffa276f2fe90f047fe7a80ee62b269e',1,'GeoPoseAnchor']]],
+  ['qx_22',['qx',['../structDistShortLine_ad1a5cfa08443c9778854ff3a36dcd63e.html#ad1a5cfa08443c9778854ff3a36dcd63e',1,'DistShortLine::qx()'],['../structGeoPoseAnchor_a2889305d292545fd4c9ff05ab9f4460e.html#a2889305d292545fd4c9ff05ab9f4460e',1,'GeoPoseAnchor::qx()']]],
+  ['qy_23',['qy',['../structDistShortLine_ab1e9c1f73eacdec38bc58d5c99e8b484.html#ab1e9c1f73eacdec38bc58d5c99e8b484',1,'DistShortLine::qy()'],['../structGeoPoseAnchor_aa5f391cbd7c65f3c1f4371d90ea3e523.html#aa5f391cbd7c65f3c1f4371d90ea3e523',1,'GeoPoseAnchor::qy()']]],
+  ['qz_24',['qz',['../structGeoPoseAnchor_aa67fca032218bcf2625bab5b984f9e5a.html#aa67fca032218bcf2625bab5b984f9e5a',1,'GeoPoseAnchor']]]
 ];
