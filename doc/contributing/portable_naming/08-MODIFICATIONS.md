@@ -92,7 +92,7 @@ apart the fragments of a temporal network point that are on two routes, as `merg
 2026-12-29: "as you recommend"), and `appendInstant` takes an instant on another route after a gap.
 
 `appendInstant` keeps the start that a sequence excludes, and an instant at the timestamp of an
-excluded end takes the place of that bound, for every type. Branch `fix/append-at-excluded-bounds`:
+excluded end takes the place of that bound, for every type. MobilityDB #4420, branch `fix/append-at-excluded-bounds`:
 `tsequence_append_tinstant1` of `meos/src/temporal/temporal_modif.c`, `022_temporal.sql` and
 `052_tpoint.sql`; 1118 of 19068 random appends differ from the value read from the same instants
 without the change, and none with it.
