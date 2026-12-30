@@ -1,9 +1,6 @@
 -------------------------------------------------------------------------------
--- The planner estimates the rows a box-by-box operator of the tpcbox selects
--- with the spatiotemporal selectivity functions, as for the stbox: each
--- estimate is the default selectivity of the operator's kind (overlaps,
--- contains, same, position), never the half of the table the planner assumes
--- for an operator declaring no selectivity function.
+-- The rows that the planner estimates over a column of boxes, from the
+-- statistics of each dimension, and the rows kept
 -------------------------------------------------------------------------------
 
 CREATE FUNCTION pg_temp.test_estimated_rows(query text)
@@ -16,6 +13,16 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION pg_temp.test_kept_rows(query text)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE
+  kept bigint;
+BEGIN
+  EXECUTE 'SELECT COUNT(*) FROM (' || query || ') t' INTO kept;
+  RETURN kept;
+END;
+$$;
+
 DROP TABLE IF EXISTS tbl_tpcbox_sel;
 CREATE TEMP TABLE tbl_tpcbox_sel AS
 SELECT t1.k * 1000 + t2.k AS k, t1.b
@@ -24,7 +31,11 @@ ANALYZE tbl_tpcbox_sel;
 
 SELECT op, pg_temp.test_estimated_rows(format(
   'SELECT * FROM tbl_tpcbox_sel WHERE b %s tpcboxZT(0, 0, 0, 50, 50, 50, '
-  'tstzspan ''[2001-03-01, 2001-06-01]'', 1)', op)) AS rows
+  'tstzspan ''[2001-03-01, 2001-06-01]'', 1)', op))
+  AS rows,
+  pg_temp.test_kept_rows(format(
+  'SELECT * FROM tbl_tpcbox_sel WHERE b %s tpcboxZT(0, 0, 0, 50, 50, 50, '
+  'tstzspan ''[2001-03-01, 2001-06-01]'', 1)', op)) AS kept
 FROM unnest(ARRAY['&&', '@>', '<@', '~=', '-|-', '<<', '&<', '>>', '&>',
   '<<|', '&<|', '|>>', '|&>', '<</', '&</', '/>>', '/&>', '<<#', '&<#', '#>>',
   '#&>']) WITH ORDINALITY AS t(op, n)
@@ -35,6 +46,7 @@ SELECT pg_temp.test_estimated_rows(
   AS rows;
 
 DROP TABLE tbl_tpcbox_sel;
+DROP FUNCTION pg_temp.test_kept_rows(text);
 DROP FUNCTION pg_temp.test_estimated_rows(text);
 
 -------------------------------------------------------------------------------
