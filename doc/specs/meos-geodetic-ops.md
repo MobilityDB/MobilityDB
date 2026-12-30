@@ -141,8 +141,73 @@ length reads it:
 | length of the line that joins them | 1000 (`ST_Length`) | 1000 |
 | any of them where one geography has no Z | the distance on the surface | the same |
 
-A user who wants PostGIS's answer drops the height of either operand with `force2D`: the distance is
-then the one on the surface.
+A user who wants PostGIS's answer drops the height of either operand: the distance is then the one on
+the surface. The function `force2D` drops it from a temporal value. MobilityDB has no `force2D` of a
+static geography, whose height is dropped by `ST_Force2D(geog::geometry)::geography`.
+
+#### How the closest positions are found
+
+As for a distance without heights, the closest positions are located on the sphere and the distance
+between them is measured on the ellipsoid (section 3.3). Without heights, the closest positions of two
+edges are an end of one of them or their crossing. With heights they may lie inside both edges, and
+MEOS searches for them with a proved bound (`geogz_edge_edge`):
+
+- The pairs of positions of two edges form a rectangle of two fractions, which is cut into cells. Each
+  cell has a lower bound of the distance over it, and is halved until that bound shows that the cell
+  holds no pair closer than the closest one found.
+- The bound comes from a formula and not from sampled positions. On a cell, half the square of the
+  distance differs from its quadratic model at the center by at most `R² T s³ / 6`, where `R` is the
+  radius, `s` the angular size of the cell, and `T` a function of the greatest angle between two
+  positions of the cell. The rounding of the doubles widens the bound.
+- The pair found is therefore no farther on the sphere than the closest pair by more than 10⁻⁷ metres
+  plus 10⁻¹² of the distance.
+
+The distance answered on the ellipsoid is the one between the two positions found.
+
+#### Whether two lines meet
+
+Two geographies with heights intersect where they share a position at one height. Whether two edges
+meet is decided on their degrees and their heights with no tolerance (`geodetic_edges_meet`):
+
+1. **Where the arcs meet.** The side of one arc on which an end of the other lies is exact
+   (section 5), so whether the two arcs cross, touch at an end, or share a stretch is read exactly.
+2. **The heights differ there.** The difference of the two heights at the common position is enclosed
+   in an interval of exact values, at a precision raised until the interval lies clear of 0. The edges
+   then do not meet at that position. Along a shared stretch the difference is linear, so opposite
+   signs at its two ends prove a meeting between them.
+3. **The heights are equal there.** An interval never proves an equality, so it is recognized where the
+   degrees and the heights prove it:
+
+   | the common position | why the heights are known exactly |
+   |---|---|
+   | an end of an edge | the end states its height |
+   | any position of an edge at one height | the edge states it |
+   | a position of an edge on the equator or on a meridian | the height runs linearly with the degrees |
+   | the middle of an edge | the height is the mean of those of its ends |
+   | the crossing of an edge and its mirror across the equator or a meridian | both pass it at the same fraction |
+
+4. **Otherwise the question is undecided, and the operation raises an error.** The heights then agree
+   to every digit of the greatest precision and nothing proves them equal. MEOS states neither that
+   the lines meet nor that they do not, as for the other exact questions it cannot decide.
+
+The proofs of step 3 are those by which two moving geography points are found to meet (section 5). The
+distance of two lines is exactly 0 where they are proved to meet, and positive elsewhere. Where the
+question is undecided, `distance` answers the positive distance it measures, and `intersects`,
+`disjoint` and a within-distance smaller than it raise the error.
+
+#### How other libraries treat it
+
+| library | the edge | height in a distance | when two lines cross |
+|---|---|---|---|
+| PostGIS `geography` | great-circle arc | not read | within the tolerances of `edge_intersects` |
+| Google S2 | great-circle arc between points stored as vectors | none | exact on those vectors, a tie broken by a symbolic perturbation |
+| CGAL, geodesic arcs on the sphere | great-circle arc between directions | none | exact in rational arithmetic |
+| GeographicLib | geodesic of the ellipsoid | none | an iterative solution in doubles |
+| MEOS | great-circle arc between positions in degrees | read in the search for the closest pair | exact on the degrees and heights, or an error |
+
+MEOS does not take the rounded vectors of the positions as its input, as S2 does, since a geography
+states degrees. It does not break a tie by a perturbation either, which answers that two lines meet, or
+do not, where neither is known.
 
 Two matters are not settled by this rule:
 
@@ -152,8 +217,8 @@ Two matters are not settled by this rule:
 
 **State.** The engine answers the distance on the surface, `s`, for every pair of geographies: at
 MobilityDB `47729cd2fe`, two temporal geography points at one place, 1000 metres apart in height, are
-at distance 0 and within 10 metres of each other. The rule of this section is task GO62 of the
-geodetic operations of MobilityDB #3287.
+at distance 0 and within 10 metres of each other. The rule of this section, with the search
+and the meeting it describes, is task GO62 of the geodetic operations of MobilityDB #3287.
 
 ## 4. Which operations a geography answers
 
