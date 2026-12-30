@@ -914,6 +914,19 @@ SELECT scale(tstzset '{2001-01-01, 2001-01-02, 2001-01-03}', '1 hour');
  {"Mon Jan 01 00:00:00 2001 PST", "Mon Jan 01 00:30:00 2001 PST", "Mon Jan 01 01:00:00 2001 PST"}
 (1 row)
 
+-- The timestamps are rounded to the nearest microsecond and those that meet are stated once
+SELECT scale(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-04}', '10 microseconds');
+                                                                        scale                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"Mon Jan 01 00:00:00 2001 PST", "Mon Jan 01 00:00:00.000003 2001 PST", "Mon Jan 01 00:00:00.000007 2001 PST", "Mon Jan 01 00:00:00.00001 2001 PST"}
+(1 row)
+
+SELECT scale(tstzset '{2001-01-01, 2001-01-01 00:00:00.000001, 2001-01-03}', '1 second');
+                              scale                               
+------------------------------------------------------------------
+ {"Mon Jan 01 00:00:00 2001 PST", "Mon Jan 01 00:00:01 2001 PST"}
+(1 row)
+
 SELECT shiftScale(intset '{1}', 4, 4);
  shiftscale 
 ------------
