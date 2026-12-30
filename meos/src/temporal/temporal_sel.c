@@ -245,6 +245,20 @@ temporal_stats_sel(const TemporalStats *stats, MeosOper oper, const TBox *bbox)
  *****************************************************************************/
 
 /**
+ * @brief Ensure that two statistics are of values of the same type
+ */
+bool
+ensure_same_stats_type(MeosType type1, MeosType type2)
+{
+  if (type1 == type2)
+    return true;
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+    "The statistics must be of the same type: %s, %s", meostype_name(type1),
+    meostype_name(type2));
+  return false;
+}
+
+/**
  * @ingroup meos_temporal_stats
  * @brief Return the fraction of the pairs of temporal values of two columns
  * that satisfy an operator, estimated from the statistics of the columns
@@ -265,13 +279,8 @@ temporal_stats_joinsel(const TemporalStats *stats1, MeosOper oper,
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(stats1, DBL_MAX); VALIDATE_NOT_NULL(stats2, DBL_MAX);
-  if (stats1->temptype != stats2->temptype)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
-      "The statistics must be of the same temporal type: %s, %s",
-      meostype_name(stats1->temptype), meostype_name(stats2->temptype));
+  if (! ensure_same_stats_type(stats1->temptype, stats2->temptype))
     return DBL_MAX;
-  }
 
   bool value = false, time = true;
   if (stats1->value)
