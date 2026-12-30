@@ -323,6 +323,8 @@ trgeometryseqset_make_gaps(const GSERIALIZED *geom, TInstant **instants,
   VALIDATE_NOT_NULL(geom, NULL); VALIDATE_NOT_NULL(instants, NULL);
   if (! ensure_finite(maxdist))
     return NULL;
+  if (maxt && ! ensure_finite_interval(maxt))
+    return NULL;
   if (! ensure_not_empty_array(count))
     return NULL;
 

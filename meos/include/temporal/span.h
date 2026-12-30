@@ -153,6 +153,8 @@ extern Span *spanarr_normalize(Span *spans, int count, bool sort,
   int *newcount);
 pg_nodiscard extern bool span_bounds_shift_scale_time(const Interval *shift,
   const Interval *duration, TimestampTz *lower, TimestampTz *upper);
+pg_nodiscard extern bool timestamps_shift_scale(const Interval *shift,
+  const Interval *duration, TimestampTz *first, TimestampTz *last);
 extern void floatspan_floor_ceil_iter(Span *s, datum_func1 func);
 pg_nodiscard extern bool shift_scale_init(Datum first, Datum last,
   Datum shift, Datum width, MeosType basetype, bool hasshift, bool haswidth,

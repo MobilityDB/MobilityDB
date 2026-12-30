@@ -659,6 +659,8 @@ tsequenceset_make_gaps(TInstant **instants, int count, interpType interp,
   VALIDATE_NOT_NULL(instants, NULL);
   if (! ensure_finite(maxdist))
     return NULL;
+  if (maxt && ! ensure_finite_interval(maxt))
+    return NULL;
   if (! ensure_not_empty_array(count))
     return NULL;
 #if RGEO
@@ -1996,6 +1998,7 @@ tsequenceset_shift_scale_time(const TSequenceSet *ss, const Interval *shift,
 {
   assert(ss);
   assert(shift || duration);
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
 
   /* Copy the input sequence set to the result */
   TSequenceSet *result = tsequenceset_copy(ss);

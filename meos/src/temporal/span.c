@@ -1860,6 +1860,8 @@ tstzspan_expand(const Span *s, const Interval *interv)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(interv, NULL);
+  if (! ensure_finite_interval(interv))
+    return NULL;
   /* A decrease longer than the span leaves nothing of it, and is told before
    * its bounds leave the range of the timestamps */
   if (interv->month <= 0 && interv->day <= 0 && interv->time <= 0)
@@ -1943,6 +1945,7 @@ span_bounds_shift_scale_time(const Interval *shift, const Interval *duration,
 {
   assert(shift || duration); assert(lower); assert(upper);
   assert(! duration || positive_duration(duration));
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
 
   bool instant = (*lower == *upper);
   if (shift)
@@ -1957,6 +1960,44 @@ span_bounds_shift_scale_time(const Interval *shift, const Interval *duration,
   }
   if (duration && ! instant)
     return timestamptz_shift_in_range(*lower, duration, upper);
+  return true;
+}
+
+/**
+ * @brief Shift and/or scale the first and last timestamps of a collection by
+ * two intervals
+ * @details The last timestamp moves by as much time as the first one, so that
+ * the timestamps of the collection keep their order and their distances. The
+ * calendar moves two timestamps by different times: a month after January 30
+ * at 23:00 and after January 31 is February 28 at 23:00 and at 00:00.
+ * @param[in] shift Interval to shift the timestamps @nullable
+ * @param[in] duration Interval for the duration of the result @nullable
+ * @param[in,out] first,last First and last timestamps of the collection
+ * @return False, after raising an error, when a timestamp is out of range
+ */
+bool
+timestamps_shift_scale(const Interval *shift, const Interval *duration,
+  TimestampTz *first, TimestampTz *last)
+{
+  assert(shift || duration); assert(first); assert(last);
+  assert(! duration || positive_duration(duration));
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
+  assert(IS_VALID_TIMESTAMP(*first)); assert(IS_VALID_TIMESTAMP(*last));
+  assert(*first <= *last);
+
+  /* The unsigned difference of two timestamps does not overflow */
+  uint64 width = (uint64) *last - (uint64) *first;
+  if (shift && ! timestamptz_shift_in_range(*first, shift, first))
+    return false;
+  if (duration && width > 0)
+    return timestamptz_shift_in_range(*first, duration, last);
+  if (width >= (uint64) END_TIMESTAMP - (uint64) *first)
+  {
+    meos_error(ERROR, MEOS_ERR_DATETIME_OUT_OF_RANGE,
+      "timestamp out of range");
+    return false;
+  }
+  *last = (TimestampTz) ((uint64) *first + width);
   return true;
 }
 
@@ -2211,7 +2252,8 @@ numspan_shift_scale_iter(Span *s, Datum shift, Datum width, bool hasshift,
 }
 
 /**
- * @brief Return a timestamptz span shifted and/or scaled by two intervals
+ * @brief Return the extent of a collection of timestamps shifted and/or scaled
+ * by two intervals
  * @note Returns the delta and scale of the transformation
  * @return False, after raising an error, when a bound is out of range
  */
@@ -2222,7 +2264,7 @@ tstzspan_shift_scale1(Span *s, const Interval *shift, const Interval *duration,
   assert(s); assert(delta); assert(scale);
   TimestampTz lower = DatumGetTimestampTz(s->lower);
   TimestampTz upper = DatumGetTimestampTz(s->upper);
-  if (! span_bounds_shift_scale_time(shift, duration, &lower, &upper))
+  if (! timestamps_shift_scale(shift, duration, &lower, &upper))
     return false;
   /* Compute delta and scale before overwriting s->lower and s->upper */
   *delta = 0;   /* Default value when shift == NULL */
@@ -2662,6 +2704,7 @@ tstzspan_shift_scale_intl(const Span *s, const Interval *shift,
 {
   assert(s); assert(s->spantype == T_TSTZSPAN); assert(shift || duration);
   assert(! duration || positive_duration(duration));
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
   /* Shift and/or scale the period */
   TimestampTz lower = DatumGetTimestampTz(s->lower);
   TimestampTz upper = DatumGetTimestampTz(s->upper);
@@ -2685,6 +2728,8 @@ tstzspan_shift(const Span *s, const Interval *shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(shift, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   return tstzspan_shift_scale_intl(s, shift, NULL);
 }
 
@@ -2720,6 +2765,8 @@ tstzspan_shift_scale(const Span *s, const Interval *shift,
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(shift, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_positive_duration(duration))
     return NULL;
   return tstzspan_shift_scale_intl(s, shift, duration);

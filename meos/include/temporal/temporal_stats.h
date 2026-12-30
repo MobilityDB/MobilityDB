@@ -56,4 +56,12 @@ struct TemporalStats
 
 /*****************************************************************************/
 
+extern double temporal_sel_default(MeosOper oper);
+extern bool temporal_sel_dimensions(bool tnumber, MeosOper oper, bool *value,
+  bool *time);
+extern void tnumber_joinsel_dimensions(MeosOper oper, MeosType type1,
+  MeosType type2, bool *value, bool *time);
+
+/*****************************************************************************/
+
 #endif /* __TEMPORAL_STATS_H__ */

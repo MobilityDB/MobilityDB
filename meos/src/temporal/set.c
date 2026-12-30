@@ -1005,6 +1005,8 @@ dateset_origins_interval(const Set *s, const text *zone,
   /* Ensure the validity of the arguments */
   VALIDATE_DATESET(s, NULL); VALIDATE_NOT_NULL(zone, NULL);
   VALIDATE_NOT_NULL(local, NULL);
+  if (! ensure_finite_interval(local))
+    return NULL;
   return dateset_origins_intl(s, zone, local);
 }
 
@@ -2005,11 +2007,12 @@ tstzset_shift_scale_intl(const Set *s, const Interval *shift,
 {
   assert(s); assert(s->settype == T_TSTZSET); assert(shift || duration);
   assert(! duration || positive_duration(duration));
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
   /* Set the first and last instants */
   TimestampTz lower, lower1, upper, upper1;
   lower = lower1 = DatumGetTimestampTz(SET_VAL_N(s, 0));
   upper = upper1 = DatumGetTimestampTz(SET_VAL_N(s, s->count - 1));
-  if (! span_bounds_shift_scale_time(shift, duration, &lower1, &upper1))
+  if (! timestamps_shift_scale(shift, duration, &lower1, &upper1))
     return NULL;
   Set *result = set_copy(s);
   (SET_OFFSETS_PTR(result))[0] = TimestampTzGetDatum(lower1);
@@ -2047,6 +2050,8 @@ tstzset_shift(const Set *s, const Interval *shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSET(s, NULL); VALIDATE_NOT_NULL(shift, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   return tstzset_shift_scale_intl(s, shift, NULL);
 }
 
@@ -2082,6 +2087,8 @@ tstzset_shift_scale(const Set *s, const Interval *shift,
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSET(s, NULL); VALIDATE_NOT_NULL(shift, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_positive_duration(duration))
     return NULL;
   return tstzset_shift_scale_intl(s, shift, duration);

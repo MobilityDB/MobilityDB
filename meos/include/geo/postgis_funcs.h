@@ -79,6 +79,7 @@ typedef struct GeogPolyCover GeogPolyCover;
 #define GEOG_LOCATE_BOUNDARY 2
 extern GeogPolyCover *geog_poly_cover_make(const LWPOLY *poly);
 extern void geog_poly_cover_free(GeogPolyCover *pc);
+extern int lon_diff_cmp(double a, double b, double c);
 extern int geog_poly_cover_lonlat(const GeogPolyCover *pc, double lon,
   double lat);
 extern int geog_poly_locate_lonlat(const GeogPolyCover *pc, double lon,

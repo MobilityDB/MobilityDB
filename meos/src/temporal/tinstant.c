@@ -1115,6 +1115,7 @@ TInstant *
 tinstant_shift_time(const TInstant *inst, const Interval *interv)
 {
   assert(inst); assert(interv);
+  assert(! INTERVAL_NOT_FINITE(interv));
   TimestampTz t;
   if (! timestamptz_shift_in_range(inst->t, interv, &t))
     return NULL;
