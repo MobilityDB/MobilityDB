@@ -1453,10 +1453,11 @@ int main(void)
   /* Temporal *temporal_append_tsequence(Temporal *temp, const TSequence *seq, bool expand); */
   tfloat_start = tfloat_in("[1@20001-01-01, 3@20001-01-03]");
   tfloat_seq = (TSequence *) tfloat_in("[4@20001-01-04, 5@20001-01-05]");
+  /* The value passed as first argument is consumed in expandable mode */
   tfloat_result = temporal_append_tsequence(tfloat_start, tfloat_seq, true);
   char_result = temporal_out(tfloat_result, 6, &size_out);
   printf("temporal_append_tsequence(%s, %s): %s\n", tfloat1_out, tfloatseq1_out, char_result);
-  meos_free(tfloat_start); meos_free(tfloat_seq); meos_free(tfloat_result); meos_free(char_result);
+  meos_free(tfloat_seq); meos_free(tfloat_result); meos_free(char_result);
 
   /* Temporal *temporal_delete_timestamptz(const Temporal *temp, TimestampTz t, bool connect); */
   tfloat_start = tfloat_in("[1@20001-01-01, 3@20001-01-03]");
