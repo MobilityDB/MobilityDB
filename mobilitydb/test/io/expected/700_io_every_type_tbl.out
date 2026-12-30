@@ -7591,6 +7591,18 @@ SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-
 ERROR:  The arguments must be of the same dimensionality
 SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', tgeompoint 'SRID=5676;Point(3 3)@2001-01-03'));
 ERROR:  Operation on mixed SRID
+SELECT asText(appendInstant(tgeogpoint '[Point(1 5)@2001-01-01, Point(3 1)@2001-01-02)', tgeogpoint 'Point(3 1)@2001-01-02'));
+                                       astext                                       
+------------------------------------------------------------------------------------
+ [POINT(1 5)@Mon Jan 01 00:00:00 2001 PST, POINT(3 1)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(appendInstant(tgeogpoint '(Point(1 5)@2001-01-01, Point(3 1)@2001-01-02)', tgeogpoint 'Point(3 1)@2001-01-02'));
+                                       astext                                       
+------------------------------------------------------------------------------------
+ (POINT(1 5)@Mon Jan 01 00:00:00 2001 PST, POINT(3 1)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
 SELECT asText(merge(tgeompoint 'Point(1 1)@2001-01-01', tgeompoint 'Point(1 1)@2001-01-02'));
                                        astext                                       
 ------------------------------------------------------------------------------------

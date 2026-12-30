@@ -793,6 +793,10 @@ SELECT appendInstant(tint '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03]', tint '[1
 SELECT appendInstant(tbigint '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03]', tbigint '[1@2001-01-04, 1@2001-01-05]');
 SELECT appendInstant(tfloat '{[1@2001-01-01, 1@2001-01-02]}', tfloat '2@2001-01-02');
 SELECT appendInstant(tfloat '[1@2001-01-01, 2@2001-01-03]', tfloat '1@2001-01-02');
+-- A sequence that excludes its start still excludes it, and an instant at an excluded end takes its place
+SELECT appendInstant(tfloat '(1@2001-01-01, 2@2001-01-02]', tfloat '3@2001-01-03');
+SELECT appendInstant(tint '(1@2001-01-01, 1@2001-01-02)', tint '3@2001-01-02');
+SELECT appendInstant(tfloat '[1@2001-01-01, 2@2001-01-02)', tfloat '2@2001-01-02');
 
 -------------------------------------------------------------------------------
 
