@@ -400,6 +400,8 @@ typedef struct
                           for a piece of its edge */
   int32_t over;      /**< The weight, its way, of the pieces of other arcs
                           running along it (#arr_pieces_coincide) */
+  bool line;         /**< Whether linework of the first operand of a matrix
+                          runs along it (#arrange_relate_line_area) */
 } ArrPiece;
 
 /* A stretch of the boundary of a region: the part of an input edge between
@@ -539,6 +541,13 @@ typedef struct
                                of their matrix (#arrange_relate_areas), NULL
                                otherwise */
   int32_t members[2];     /**< The number of surfaces of each operand */
+  bool *line;             /**< Where the first operand is linework, whether
+                               it runs along each edge, NULL otherwise
+                               (#arrange_relate_line_area) */
+  bool *odd;              /**< Beside @p line, whether each of the first
+                               @p nodd nodes ends an odd number of edges of
+                               the linework, which bounds it */
+  uint32_t nodd;
   ArrStretchFn fn;        /**< What is handed the stretches of the boundary
                                of the first operand (#arr_region_stretches),
                                or NULL */
@@ -1998,6 +2007,7 @@ arr_meet_arcs(Arr *a, uint32_t i, uint32_t j)
    * pair to the exact test, which decides both */
   Ival cpx[2], cpy[2];
   int csign[2], csigma[2], nc = 0;
+  int nheld = 0;
   for (int side = -1; side <= 1; side += 2)
   {
     /* B + side f (-dy, dx) */
@@ -2010,6 +2020,10 @@ arr_meet_arcs(Arr *a, uint32_t i, uint32_t j)
           py.lo <= verts[v][1] && verts[v][1] <= py.hi)
         holds++;
     if (holds > 1)
+      return arr_meet_arcs_exact(a, i, j);
+    /* One end is one of the two meetings, so where the intervals of both hold
+     * it, which of the two it is and where the other lies are told exactly */
+    if (holds == 1 && nverts == 1 && nheld++ == 1)
       return arr_meet_arcs_exact(a, i, j);
     if (holds == 1)
       continue;
@@ -3420,6 +3434,7 @@ arr_chain(Arr *a, uint32_t i)
   p->result = p->flip = p->used = false;
   p->chain = c;
   p->over = 0;
+  p->line = false;
   return k;
 }
 
@@ -3528,6 +3543,7 @@ arr_pieces(Arr *a)
       p->result = p->flip = p->used = false;
       p->chain = UINT32_MAX;
       p->over = 0;
+      p->line = a->line && a->line[i];
       from = cut->node;
       pfrom = cut->pos;
     }
@@ -3543,6 +3559,7 @@ arr_pieces(Arr *a)
     p->result = p->flip = p->used = false;
     p->chain = UINT32_MAX;
     p->over = 0;
+    p->line = a->line && a->line[i];
   }
   if (a->pfirst)
     a->pfirst[n] = a->npieces;
@@ -3611,6 +3628,7 @@ arr_pieces_coincide(Arr *a)
       drop[ap[j].piece] = true;
       p->over += (a->ccw[p->edge] == a->ccw[q->edge]) ?
         arr_weight(a, q->edge) : - arr_weight(a, q->edge);
+      p->line = p->line || q->line;
     }
   }
   pfree(ap);
@@ -6539,13 +6557,15 @@ arr_line_find(const POINT2D *pts, uint32_t npts, const POINT2D *p)
 /* Where the edges of an arrangement went when the segments running along
  * each other were merged (#arr_merge_overlaps): an edge in a class of one is
  * the edge at newof, and the edges of a larger class, whose root is root,
- * are the scount stretches from sfirst on of that root */
+ * are the scount stretches from sfirst on of that root. Where some edges are
+ * linework, line tells whether it runs along each merged edge */
 typedef struct
 {
   uint32_t *root;
   uint32_t *newof;
   uint32_t *sfirst;
   uint32_t *scount;
+  bool *line;
 } ArrMerge;
 
 static ArrMeet arr_node_end(const Arr *a, uint32_t v, bool last);
@@ -6661,6 +6681,70 @@ arr_relate_cells(Arr *a)
 }
 
 /**
+ * @brief Fill the cells of the matrix of linework and an area from the pieces
+ * of the linework and of the boundary of the area
+ * @details Linework winds around nothing, so a piece of it lies inside or
+ * outside the area on both its sides, or along its boundary where the winding
+ * number of the area is zero on one side of it alone. A piece of the boundary
+ * the linework does not run along lies outside the linework. Every end of a
+ * piece of the linework is a point of it, of its boundary where an odd number
+ * of its edges end there and of its interior otherwise, and lies on the
+ * boundary of the area where a piece of that ends there too, or as the piece
+ * lies
+ * @return #ARR_DEPTH where a winding number is negative or exceeds the number
+ * of surfaces of the area, which rings crossing themselves give
+ */
+static ArrangeStatus
+arr_relate_line_cells(Arr *a)
+{
+  enum { CELL_IN, CELL_BD, CELL_EX };
+  int8_t (*m)[3] = a->cells;
+  /* Where each node lies in the area, as a cell more one, where a piece of
+   * the linework ends at it, whether the boundary of the area reaches it,
+   * and whether it bounds the linework */
+  uint8_t *at = palloc0(sizeof(uint8_t) * Max(a->nnodes, 1u));
+  bool *bound = palloc0(sizeof(bool) * Max(a->nnodes, 1u));
+  bool *odd = palloc0(sizeof(bool) * Max(a->nnodes, 1u));
+  ArrangeStatus st = ARR_ANSWERED;
+  m[CELL_EX][CELL_IN] = m[CELL_EX][CELL_EX] = 2;
+  for (uint32_t k = 0; k < a->npieces && st == ARR_ANSWERED; k++)
+  {
+    const ArrPiece *p = &a->pieces[k];
+    int left = p->left / ARR_SECOND, right = p->right / ARR_SECOND;
+    if (left < 0 || right < 0 || left > a->members[1] ||
+        right > a->members[1])
+      st = ARR_DEPTH;
+    bool bd = (left > 0) != (right > 0);
+    if (bd)
+      bound[p->from] = bound[p->to] = true;
+    if (! p->line)
+    {
+      if (bd)
+        m[CELL_EX][CELL_BD] = 1;
+      continue;
+    }
+    int cell = bd ? CELL_BD : (left > 0) ? CELL_IN : CELL_EX;
+    m[CELL_IN][cell] = 1;
+    at[p->from] = at[p->to] = (uint8_t) (cell + 1);
+  }
+  for (uint32_t v = 0; v < a->nodd; v++)
+    if (a->odd[v])
+    {
+      uint32_t r = arr_node_rep(a, v);
+      odd[r] = ! odd[r];
+    }
+  for (uint32_t v = 0; v < a->nnodes; v++)
+  {
+    if (! at[v])
+      continue;
+    int8_t *c = &m[odd[v] ? CELL_BD : CELL_IN][bound[v] ? CELL_BD : at[v] - 1];
+    *c = Max(*c, 0);
+  }
+  pfree(at); pfree(bound); pfree(odd);
+  return st;
+}
+
+/**
  * @brief Replace the segments running along each other by the stretches
  * they share, each weighted by the segments running along it
  * @details Two segments run along each other where they lie on one line and
@@ -6674,10 +6758,11 @@ arr_relate_cells(Arr *a)
  * sense: plus one where it runs in the order of the line, minus one where it
  * runs against it. That is the rise of the winding number across the stretch
  * all of them together give, so the stretch stands for them; a stretch
- * whose weight is zero bounds nothing and is left out. The pairs asked are
- * those whose boxes meet (#arr_box_pairs).
+ * whose weight is zero bounds nothing and is left out, unless linework runs
+ * along it. The pairs asked are those whose boxes meet (#arr_box_pairs).
  * @param[in] edges The edges of the curves
  * @param[in] base The weight of each edge, NULL where each is one curve
+ * @param[in] nline Number of leading edges that are linework
  * @param[in] pairs,npairs The pairs of edges whose boxes meet
  * @param[out] merged The edges, every class written as its stretches
  * @param[out] weights The weight of each of them
@@ -6687,7 +6772,8 @@ arr_relate_cells(Arr *a)
  */
 static bool
 arr_merge_overlaps(const MeosArray *edges, const int32_t *base,
-  const ArrPair *pairs, uint32_t npairs, MeosArray **merged, int32_t **weights, ArrMerge *mg)
+  uint32_t nline, const ArrPair *pairs, uint32_t npairs, MeosArray **merged,
+  int32_t **weights, ArrMerge *mg)
 {
   uint32_t n = edges->count;
   const Edge *e = (const Edge *) edges->elems;
@@ -6747,6 +6833,9 @@ arr_merge_overlaps(const MeosArray *edges, const int32_t *base,
   mg->newof = palloc(sizeof(uint32_t) * n);
   mg->sfirst = palloc0(sizeof(uint32_t) * n);
   mg->scount = palloc0(sizeof(uint32_t) * n);
+  /* The linework running along each stretch, counted as the weight is */
+  int32_t *cover = nline ? palloc(sizeof(int32_t) * 2 * n) : NULL;
+  mg->line = nline ? palloc(sizeof(bool) * 2 * n) : NULL;
   for (uint32_t i = 0; i < n; i++)
   {
     uint32_t r = root[i], m = moff[r + 1] - moff[r];
@@ -6754,6 +6843,8 @@ arr_merge_overlaps(const MeosArray *edges, const int32_t *base,
     {
       mg->newof[i] = out->count;
       w[out->count] = base ? base[i] : 1;
+      if (nline)
+        mg->line[out->count] = (i < nline);
       /* The copy reads the record of the input edge, which outlives the
        * merged edges, released without their records */
       meos_array_add_intl(out, (void *) &e[i]);
@@ -6777,6 +6868,8 @@ arr_merge_overlaps(const MeosArray *edges, const int32_t *base,
       if (arr_line_cmp(&pts[k], &pts[nd - 1]) != 0)
         pts[nd++] = pts[k];
     memset(rise, 0, sizeof(int32_t) * nd);
+    if (nline)
+      memset(cover, 0, sizeof(int32_t) * nd);
     for (uint32_t k = 0; k < m; k++)
     {
       const Edge *s = &e[mem[k]];
@@ -6787,20 +6880,30 @@ arr_merge_overlaps(const MeosArray *edges, const int32_t *base,
       int32_t up = base ? base[mem[k]] : 1;
       rise[lo] += forward ? up : - up;
       rise[hi] -= forward ? up : - up;
+      if (mem[k] < nline)
+      {
+        cover[lo]++; cover[hi]--;
+      }
     }
-    int32_t weight = 0;
+    int32_t weight = 0, along = 0;
     for (uint32_t k = 0; k + 1 < nd; k++)
     {
       weight += rise[k];
-      if (weight == 0)
+      if (nline)
+        along += cover[k];
+      if (weight == 0 && along == 0)
         continue;
       w[out->count] = weight;
+      if (nline)
+        mg->line[out->count] = (along > 0);
       edges_add_segment(out, &pts[k], &pts[k + 1]);
     }
     mg->scount[r] = out->count - mg->sfirst[r];
   }
   pfree(pts); pfree(rise); pfree(members); pfree(moff);
   pfree(parent);
+  if (cover)
+    pfree(cover);
   *merged = out;
   *weights = w;
   return true;
@@ -7948,7 +8051,7 @@ arr_finish(Arr *a, ArrPair *pairs, uint32_t npairs, MeosArray ***rings,
   if (st == ARR_ANSWERED)
     st = arr_label_all(a, &outer);
   if (st == ARR_ANSWERED && a->cells)
-    st = arr_relate_cells(a);
+    st = a->line ? arr_relate_line_cells(a) : arr_relate_cells(a);
   else if (st == ARR_ANSWERED)
   {
     /* The sense of the region: the side of the outermost piece away from the
@@ -8263,6 +8366,8 @@ typedef struct
   ArrStretchFn fn;        /**< What is handed the stretches of the boundary
                                of the first operand, or NULL */
   void *state;            /**< Its first argument */
+  uint32_t nline;         /**< Number of leading edges that are linework, the
+                               first operand (#arrange_relate_line_area) */
 } ArrRelate;
 
 static ArrangeStatus
@@ -8290,6 +8395,7 @@ arr_arrange_merge(const MeosArray *edges, MeosArray ***rings,
     a.fn = rel->fn;
     a.state = rel->state;
   }
+  uint32_t nline = rel ? rel->nline : 0;
   /* Every edge a segment of some length, an arc whose ends are its
    * defining points or a centred arc, its whole circle, and every ring
    * closed on itself */
@@ -8333,9 +8439,10 @@ arr_arrange_merge(const MeosArray *edges, MeosArray ***rings,
    * once with the rise of the winding number they give across it */
   MeosArray *merged = NULL;
   ArrMerge mg;
-  if (merge && arr_merge_overlaps(edges, rel ? rel->base : NULL,
+  if (merge && arr_merge_overlaps(edges, rel ? rel->base : NULL, nline,
         pairs, npairs, &merged, &a.w, &mg))
   {
+    a.line = mg.line;
     pfree(a.box);
     a.box = NULL;
     if (merged->count == 0)
@@ -8357,6 +8464,12 @@ arr_arrange_merge(const MeosArray *edges, MeosArray ***rings,
     pairs = mapped;
     npairs = nmapped;
     pfree(mg.root); pfree(mg.newof); pfree(mg.sfirst); pfree(mg.scount);
+  }
+  else if (nline)
+  {
+    a.line = palloc(sizeof(bool) * n);
+    for (uint32_t i = 0; i < n; i++)
+      a.line[i] = (i < nline);
   }
   /* The circles of the arcs */
   a.ccx = palloc(sizeof(Ival) * n); a.ccy = palloc(sizeof(Ival) * n);
@@ -8444,8 +8557,29 @@ arr_arrange_merge(const MeosArray *edges, MeosArray ***rings,
     }
     return ARR_MEETING;
   }
+  /* The ends of the linework, an end an odd number of its edges end at being
+   * its boundary: its input vertices, each the one node of its coordinates */
+  if (nline)
+  {
+    a.odd = palloc0(sizeof(bool) * a.capnodes);
+    const Edge *in = (const Edge *) edges->elems;
+    for (uint32_t i = 0; i < nline; i++)
+    {
+      if (arr_is_arc(&in[i]) && in[i].ext->centred)
+        continue;
+      uint32_t v = arr_vertex(&a, in[i].x1, in[i].y1);
+      a.odd[v] = ! a.odd[v];
+      v = arr_vertex(&a, in[i].x2, in[i].y2);
+      a.odd[v] = ! a.odd[v];
+    }
+    a.nodd = a.nnodes;
+  }
   ArrangeStatus st = arr_finish(&a, pairs, npairs, rings, nrings, owner,
     NULL, NULL);
+  if (nline)
+  {
+    pfree(a.line); pfree(a.odd);
+  }
   if (merged)
   {
     meos_array_destroy(merged);
@@ -8498,10 +8632,36 @@ arrange_relate_areas(const MeosArray *edges, const int32_t *weights,
   const int32_t members[2], int8_t cells[3][3])
 {
   assert(edges); assert(weights); assert(cells);
-  ArrRelate rel = {weights, {members[0], members[1]}, cells, NULL, NULL};
+  ArrRelate rel = {weights, {members[0], members[1]}, cells, NULL, NULL, 0};
   memset(cells, -1, sizeof(int8_t) * 9);
   /* Two operands mostly share edges where they meet at all, as two parcels
    * do, so the segments running along each other are merged at once */
+  return arr_arrange_merge(edges, NULL, NULL, NULL, true, &rel);
+}
+
+/**
+ * @brief Return the matrix of the relationship of linework and an areal
+ * operand, read off the arrangement of the linework and of the boundary of
+ * the area
+ * @details The rings of the area are weighted as those of the second operand
+ * of #arrange_relate_areas, and the linework, which winds around nothing, by
+ * zero, so that every piece of either is placed against the other by the
+ * labels (#arr_relate_line_cells)
+ * @param[in] edges Edges of the linework, then those of the rings of the area
+ * @param[in] nline Number of edges of the linework, at least one
+ * @param[in] weights Weight of each edge
+ * @param[in] members Number of surfaces of the area, at least one
+ * @param[out] cells Dimension of the intersection of the interior, boundary
+ * and exterior of the linework with those of the area, -1 where empty
+ */
+ArrangeStatus
+arrange_relate_line_area(const MeosArray *edges, uint32_t nline,
+  const int32_t *weights, int32_t members, int8_t cells[3][3])
+{
+  assert(edges); assert(weights); assert(cells);
+  assert(nline > 0 && members > 0);
+  ArrRelate rel = {weights, {0, members}, cells, NULL, NULL, nline};
+  memset(cells, -1, sizeof(int8_t) * 9);
   return arr_arrange_merge(edges, NULL, NULL, NULL, true, &rel);
 }
 
@@ -8529,7 +8689,7 @@ arrange_region_stretches(const MeosArray *edges, const int32_t *weights,
   assert(edges); assert(weights); assert(fn);
   int8_t cells[3][3];
   memset(cells, -1, sizeof(cells));
-  ArrRelate rel = {weights, {members, 0}, cells, fn, state};
+  ArrRelate rel = {weights, {members, 0}, cells, fn, state, 0};
   return arr_arrange_merge(edges, NULL, NULL, NULL, true, &rel);
 }
 

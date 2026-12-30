@@ -11638,27 +11638,13 @@ buffer_curve_ring_sense(const BufferWalkElem *w, uint32_t n)
   return buffer_curve_ring_right_sense(w, n);
 }
 
-/**
- * @brief Add to an edge array the rings of an areal geometry, each edge
- * weighted by how much the winding number rises to its left
- * @details Every surface raises the winding number by @p unit where it lies
- * and by 0 elsewhere. The rings of segments are turned to do so
- * (#buffer_ring_add_edges). Those holding arcs keep the way they are given,
- * and one turning the other way weighs the opposite of @p unit
- * (#buffer_curve_ring_sense)
- * @param[in] geom Areal geometry
- * @param[in] unit Weight of a surface
- * @param[in,out] edges Edges, appended to
- * @param[in,out] weights Weight of each edge, appended to
- * @param[in,out] members Number of surfaces, added to
- * @return False where a member is no surface or the sense of a ring is not
- * told, as of one that encloses nothing
- */
-bool
-areal_add_weighted_edges(const LWGEOM *geom, int32_t unit, MeosArray *edges,
+/* Add the rings of an areal geometry, reading the known arcs from the one at
+ * next on (#areal_add_weighted_edges) */
+static bool
+areal_add_weighted_edges_from(const LWGEOM *geom, int32_t unit,
+  const MeosArray *known, uint32_t *next, MeosArray *edges,
   MeosArray *weights, int32_t *members)
 {
-  assert(geom); assert(edges); assert(weights); assert(members);
   if (lwgeom_is_empty(geom))
     return true;
   uint32_t nrings;
@@ -11672,8 +11658,8 @@ areal_add_weighted_edges(const LWGEOM *geom, int32_t unit, MeosArray *edges,
     {
       const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
       for (uint32_t i = 0; i < coll->ngeoms; i++)
-        if (! areal_add_weighted_edges(coll->geoms[i], unit, edges, weights,
-            members))
+        if (! areal_add_weighted_edges_from(coll->geoms[i], unit, known,
+            next, edges, weights, members))
           return false;
       return true;
     }
@@ -11723,7 +11709,7 @@ areal_add_weighted_edges(const LWGEOM *geom, int32_t unit, MeosArray *edges,
           k++;
         }
         else if (w[k].arc)
-          edges_add_arc(edges, &a, &m, &b);
+          edges_add_known_arc(edges, &a, &m, &b, known, next);
         else
           edges_add_segment(edges, &a, &b);
       }
@@ -11736,6 +11722,36 @@ areal_add_weighted_edges(const LWGEOM *geom, int32_t unit, MeosArray *edges,
       meos_array_add_intl(weights, &weight);
   }
   return true;
+}
+
+/**
+ * @brief Add to an edge array the rings of an areal geometry, each edge
+ * weighted by how much the winding number rises to its left
+ * @details Every surface raises the winding number by @p unit where it lies
+ * and by 0 elsewhere. The rings of segments are turned to do so
+ * (#buffer_ring_add_edges). Those holding arcs keep the way they are given,
+ * and one turning the other way weighs the opposite of @p unit
+ * (#buffer_curve_ring_sense)
+ * @param[in] geom Areal geometry
+ * @param[in] unit Weight of a surface
+ * @param[in] known Edges of the geometry extracted already, whose arcs are
+ * read rather than their circles sought again (#edges_add_known_arc), NULL
+ * where there are none @nullable
+ * @param[in,out] edges Edges, appended to
+ * @param[in,out] weights Weight of each edge, appended to
+ * @param[in,out] members Number of surfaces, added to
+ * @return False where a member is no surface or the sense of a ring is not
+ * told, as of one that encloses nothing
+ */
+bool
+areal_add_weighted_edges(const LWGEOM *geom, int32_t unit,
+  const MeosArray *known, MeosArray *edges, MeosArray *weights,
+  int32_t *members)
+{
+  assert(geom); assert(edges); assert(weights); assert(members);
+  uint32_t next = 0;
+  return areal_add_weighted_edges_from(geom, unit, known, &next, edges,
+    weights, members);
 }
 
 /**

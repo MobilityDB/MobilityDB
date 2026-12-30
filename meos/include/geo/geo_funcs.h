@@ -499,7 +499,8 @@ exact_arc_chord_side(const ExactArc *arc)
 extern LWGEOM *meos_oriented_envelope(const LWGEOM *geom);
 extern LWGEOM *meos_areal_union(const LWGEOM *geom);
 extern bool areal_add_weighted_edges(const LWGEOM *geom, int32_t unit,
-  MeosArray *edges, MeosArray *weights, int32_t *members);
+  const MeosArray *known, MeosArray *edges, MeosArray *weights,
+  int32_t *members);
 extern void edges_add_half_circles(MeosArray *edges, const POINT2D *a,
   const POINT2D *m);
 extern LWGEOM *meos_disc_sweep_union(const POINT2D *centres,
@@ -1444,6 +1445,8 @@ extern void edges_add_segment(MeosArray *edges, const POINT2D *a,
   const POINT2D *b);
 extern void edges_add_arc(MeosArray *edges, const POINT2D *a,
   const POINT2D *m, const POINT2D *b);
+extern void edges_add_known_arc(MeosArray *edges, const POINT2D *a,
+  const POINT2D *m, const POINT2D *b, const MeosArray *known, uint32_t *next);
 extern void edges_add_circle(MeosArray *edges, double cx, double cy,
   double radius, bool ccw, EdgeExt *store);
 extern int ring_area_sign(const POINTARRAY *pa);

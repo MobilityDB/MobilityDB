@@ -234,10 +234,23 @@ tcontseq_extend(const TSequence *seq, const Interval *interv, bool min,
         TimestampTz upper = add_timestamptz_interval(inst2->t, (Interval *) interv);
         instants[0] = inst1;
         instants[1] = tinstant_make(value1, inst1->temptype, lower);
-        instants[2] = tinstant_make(value2, inst1->temptype, upper);
-        result[i] = tsequence_make(instants, 3, lower_inc, upper_inc, interp,
-          NORMALIZE_NO);
-        pfree(instants[1]); pfree(instants[2]);
+        /* The calendar ends the window of a later instant no later: a month
+         * after January 30 at 23:00 is February 28 at 23:00 and after January
+         * 31 at 01:00 is February 28 at 01:00. The start value is the extreme
+         * until its window ends. */
+        if (upper <= lower)
+        {
+          result[i] = tsequence_make(instants, 2, lower_inc, lower_inc, interp,
+            NORMALIZE_NO);
+        }
+        else
+        {
+          instants[2] = tinstant_make(value2, inst1->temptype, upper);
+          result[i] = tsequence_make(instants, 3, lower_inc, upper_inc, interp,
+            NORMALIZE_NO);
+          pfree(instants[2]);
+        }
+        pfree(instants[1]);
       }
       else
       {
