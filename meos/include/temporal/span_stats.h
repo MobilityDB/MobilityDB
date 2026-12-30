@@ -88,6 +88,28 @@ extern uint8_t *span_stats_put(const SpanStats *stats, uint8_t *pos);
 extern SpanStats *span_stats_get(meos_wkb_parse_state *reader,
   MeosType spantype);
 
+/*****************************************************************************
+ * Default estimates
+ *****************************************************************************/
+
+/* Fraction of the values that satisfy an inequality with a constant */
+#ifndef DEFAULT_INEQ_SEL
+#define DEFAULT_INEQ_SEL 0.3333333333333333
+#endif
+/* Fraction of the values that satisfy a containment with a constant */
+#ifndef DEFAULT_RANGE_INEQ_SEL
+#define DEFAULT_RANGE_INEQ_SEL 0.005
+#endif
+/* Fraction of the values that satisfy another operator with a constant */
+#define DEFAULT_TEMP_SEL 0.0001
+/* Fraction of the pairs of values that satisfy an operator */
+#define DEFAULT_TEMP_JOINSEL 0.001
+
+/*****************************************************************************/
+
+extern double span_sel_default(MeosOper oper);
+extern double span_joinsel_default(MeosOper oper);
+
 /*****************************************************************************/
 
 #endif /* __SPAN_STATS_H__ */

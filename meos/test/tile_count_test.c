@@ -158,6 +158,14 @@ int main(void)
   Span *daybefore = tstzspan_in("[294276-12-25, 294276-12-30]");
   r = tstzspan_bins(daybefore, day, torig, true, utc, &count);
   check_count("tstzspan_bins, up to the day before", r, count, 6);
+  /* The bin of one timestamp is refused as the bins of a span are */
+  TimestampTz lasttime = timestamptz_in("294276-12-31 12:00:00+00", -1);
+  TimestampTz timebefore = timestamptz_in("294276-12-30 12:00:00+00", -1);
+  count = 0;
+  r = tstzspan_get_bin(lasttime, day, torig, utc);
+  check_refused("tstzspan_get_bin, the last day of the timestamps", r, count);
+  r = tstzspan_get_bin(timebefore, day, torig, utc);
+  check_count("tstzspan_get_bin, the day before", r, r ? 1 : 0, 1);
   Interval *week = interval_in("7 days", -1);
   Span *lastweek = datespan_in("[5874897-12-20, 5874897-12-31)");
   r = datespan_bins(lastweek, week, date_in("2001-01-01"), true, &count);

@@ -64,10 +64,10 @@
 /* Minimum number of edges to use an R-tree index in order to compensate the
  * overhead of the tree construction and destruction */
 #define RTREE_MIN_NUMBER_ELEMS 100
-/** Number of segments of a temporal point from which the always within
- * distance indexes the edges of the geometry
- * (#tpoint_linear_always_dwithin_geom) */
-#define ALWAYS_DWITHIN_INDEX_SEGS 1024
+/** Number of segments of a temporal point from which the ever and always
+ * within distance index the edges of the geometry
+ * (#tpoint_linear_ea_dwithin_geom) */
+#define EA_DWITHIN_INDEX_SEGS 1024
 
 /*****************************************************************************
  * Data structures
@@ -130,30 +130,6 @@ rtree_query_srid(const RTree *rtree)
   if (! rtree || ! rtree->root || rtree->bboxtype != T_STBOX)
     return 0;
   return ((const STBox *) rtree->box)->srid;
-}
-
-/**
- * @brief Set back to zero the parity of the faces of the region edges a cast
- * of #point_in_polygon_impl has read
- * @param[in] edges Edges
- * @param[in] ids Ids of the edges an index answered, or @p NULL where the
- * edges are read in order @nullable
- * @param[in] nread Number of edges read
- * @param[in] face Face of each edge
- * @param[in,out] par Parity of each face
- */
-static inline void
-edges_parity_clear(Edge **edges, const MeosArray *ids, int nread,
-  const int *face, uint8 *par)
-{
-  for (int i = 0; i < nread; i++)
-  {
-    const int id = ids ? INDEX_RESULT_ID_N(ids, i) : i;
-    const EdgeType et = edges[id]->etype;
-    if (et == EDGE_POLYARC || et == EDGE_POLYSEG)
-      par[face[id]] = 0;
-  }
-  return;
 }
 
 /**
@@ -2505,107 +2481,78 @@ tpoint_linear_dwithin_geom3d(const Temporal *temp, const GSERIALIZED *gs,
   return result;
 }
 
-/* Return 1 if every segment of a sequence is within the distance throughout,
- * 0 at the first that is not (#motion_edges_always_within) */
-static int
-tpointseq_always_dwithin_edges(const TSequence *seq, const GeoEdgeCtx *ctx,
-  const MotionEdges *me, double dist)
+/* Whether every segment, or some segment, of a sequence in 3D is within a
+ * distance of a geometry throughout, or at some instant it holds
+ * (#geom_motion3d_ea_within) */
+static bool
+tpointseq_ea_dwithin_geom3d(const TSequence *seq, const void *ctx,
+  double dist, bool ever)
 {
-  int32_t srid = tspatial_srid((Temporal *) seq);
-  MeosArray *rrs = rtree_results;
-  const POINT2D *a = tpointinst_point2d(TSEQUENCE_INST_N(seq, 0));
-  for (int i = 0; i < Max(seq->count - 1, 1); i++)
+  const double *a = (const double *) DATUM_POINT3DZ_P(tinstant_value_p(
+    TSEQUENCE_INST_N(seq, 0)));
+  int nsegs = Max(seq->count - 1, 1);
+  for (int i = 0; i < nsegs; i++)
   {
-    const POINT2D *b = (seq->count == 1) ? a :
-      tpointinst_point2d(TSEQUENCE_INST_N(seq, i + 1));
-    const double c0[2] = {a->x, a->y}, c1[2] = {b->x, b->y};
-    const Edge *const *cand = NULL;
-    int ncand = 0;
-    if (ctx->rtree && ctx->cand_edges)
-      cand = (const Edge *const *) segm_cand_edges(ctx->rtree, rrs,
-        ctx->edge_ptrs, ctx->cand_edges, srid, c0, c1, dist, &ncand);
-    if (! motion_edges_always_within(c0, c1, me, cand, ncand, dist))
-      return 0;
+    const double *b = (seq->count == 1) ? a : (const double *)
+      DATUM_POINT3DZ_P(tinstant_value_p(TSEQUENCE_INST_N(seq, i + 1)));
+    if (geom_motion3d_ea_within(ctx, a, b, dist, ever,
+          i > 0 || seq->period.lower_inc,
+          i < nsegs - 1 || seq->period.upper_inc) == ever)
+      return ever;
     a = b;
   }
-  return 1;
-}
-
-/**
- * @brief Return true if a temporal geometric point with linear interpolation
- * is always within a distance of a 2D geometry, given the edge context of
- * the geometry (#geo_edge_ctx_make)
- * @details The always quantifier reads the value over continuous time: the
- * point is within the distance at every instant of a segment where it is at
- * every fraction of it, which #motion_edges_always_within decides exactly.
- * The walk stops at the first segment that is not, a running reduction that
- * builds no temporal Boolean. A gap of a single instant, which the periods of
- * #tpoint_linear_dwithin_geom_ctx date to no whole microsecond, makes the
- * answer false. An exclusive bound changes nothing: the set of the fractions
- * where the point is farther than the distance is open
- * @pre The arguments have the same SRID, are 2D and planar, the distance is
- * not negative, the geometry is not empty and is supported by the clip engine,
- * and the box of the point meets the box of the geometry grown by the
- * distance (#tpoint_geom_box_apart). This is verified by the caller
- */
-static bool
-tpoint_linear_always_dwithin_geom_ctx(const Temporal *temp,
-  const GeoEdgeCtx *ctx, double dist)
-{
-  MotionEdges me;
-  motion_edges_init(&me, (const Edge *const *) ctx->edge_ptrs, ctx->nedges,
-    ctx->face, ctx->nfaces);
-  if (temp->subtype == TSEQUENCE)
-    return tpointseq_always_dwithin_edges((const TSequence *) temp, ctx, &me,
-      dist);
-  const TSequenceSet *ss = (const TSequenceSet *) temp;
-  for (int i = 0; i < ss->count; i++)
-    if (! tpointseq_always_dwithin_edges(TSEQUENCESET_SEQ_N(ss, i), ctx, &me,
-          dist))
-      return false;
-  return true;
+  return ! ever;
 }
 
 /**
  * @brief Return 1 if a temporal geometric point with linear interpolation is
- * always within a distance of a 2D geometry, 0 if not, or -1 where the
- * geometry has no box or no edge
- * @details Builds the edge context of the geometry and answers with
- * #tpoint_linear_always_dwithin_geom_ctx. The R-tree of the edges is built
- * only for more segments than its build pays for: an edge costs about 10^4
- * instructions to insert and about 10 to test against the box of a segment,
- * so the index answers sooner than reading every edge of every segment from
- * about 10^3 segments (#ALWAYS_DWITHIN_INDEX_SEGS)
- * @pre The arguments have the same SRID, are 2D and planar, the distance is
- * not negative, and the geometry is not empty and is supported by the clip
- * engine. This is verified by the caller
+ * ever, or always, within a distance of a geometry, both in 3D, 0 if not, and
+ * -1 where the geometry has an arc or a solid inside a collection
+ * @details The quantifiers read the value over continuous time, as
+ * #tpoint_linear_ea_dwithin_geom does in 2D: the temporal Boolean of
+ * #tpoint_linear_dwithin_geom3d states whole microseconds, between two of
+ * which the point may come within the distance or leave it. The walk stops at
+ * the first segment that decides
+ * @pre The arguments have the same SRID and have Z, they are planar, the
+ * geometry is not empty and the distance is not negative. This is verified by
+ * the caller
  */
 int
-tpoint_linear_always_dwithin_geom(const Temporal *temp,
-  const GSERIALIZED *gs, double dist)
+tpoint_linear_ea_dwithin_geom3d(const Temporal *temp, const GSERIALIZED *gs,
+  double dist, bool ever)
 {
-  assert(temp); assert(gs); assert(temp->temptype == T_TGEOMPOINT);
+  assert(temp); assert(gs); assert(! gserialized_is_empty(gs));
+  assert(temp->temptype == T_TGEOMPOINT); assert(dist >= 0.0);
   assert(MEOS_FLAGS_LINEAR_INTERP(temp->flags));
   assert(temp->subtype != TINSTANT);
-  assert(dist >= 0.0);
-  int apart = tpoint_geom_box_apart(temp, gs, dist);
-  if (apart)
-    return apart > 0 ? 0 : -1;
-  int nsegs = temporal_num_instants(temp) -
-    ((temp->subtype == TSEQUENCE) ? 1 : ((const TSequenceSet *) temp)->count);
-  GeoEdgeCtx *ctx = geo_edge_ctx_build(gs, nsegs > ALWAYS_DWITHIN_INDEX_SEGS);
+  assert(MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags));
+  if (tpoint_geom_box_apart(temp, gs, dist) > 0)
+    return 0;
+  void *ctx = geom_motion3d_make(gs);
   if (! ctx)
     return -1;
-  bool result = tpoint_linear_always_dwithin_geom_ctx(temp, ctx, dist);
-  geo_edge_ctx_free(ctx);
+  bool result;
+  if (temp->subtype == TSEQUENCE)
+    result = tpointseq_ea_dwithin_geom3d((const TSequence *) temp, ctx, dist,
+      ever);
+  else /* TSEQUENCESET */
+  {
+    const TSequenceSet *ss = (const TSequenceSet *) temp;
+    result = ! ever;
+    for (int i = 0; i < ss->count && result != ever; i++)
+      result = tpointseq_ea_dwithin_geom3d(TSEQUENCESET_SEQ_N(ss, i), ctx,
+        dist, ever);
+  }
+  geom_motion3d_free(ctx);
   return result ? 1 : 0;
 }
 
-/* Return 1 if some segment of a sequence meets the geometry, stopping at the
- * first that does, 0 if none does (#motion_edges_ever_meets) */
-static int
-tpointseq_ever_inter_edges(const TSequence *seq, const GeoEdgeCtx *ctx,
-  const MotionEdges *me)
+/* Whether every segment, or some segment, of a sequence is within the distance
+ * of the edges throughout, or at some instant it holds
+ * (#motion_edges_always_within, #motion_edges_ever_within) */
+static bool
+tpointseq_ea_dwithin_edges(const TSequence *seq, const GeoEdgeCtx *ctx,
+  const MotionEdges *me, double dist, bool ever)
 {
   int32_t srid = tspatial_srid((Temporal *) seq);
   MeosArray *rrs = rtree_results;
@@ -2620,58 +2567,73 @@ tpointseq_ever_inter_edges(const TSequence *seq, const GeoEdgeCtx *ctx,
     int ncand = 0;
     if (ctx->rtree && ctx->cand_edges)
       cand = (const Edge *const *) segm_cand_edges(ctx->rtree, rrs,
-        ctx->edge_ptrs, ctx->cand_edges, srid, c0, c1, 0.0, &ncand);
-    if (motion_edges_ever_meets(c0, c1, me, cand, ncand,
-          i > 0 || seq->period.lower_inc,
-          i < nsegs - 1 || seq->period.upper_inc))
-      return 1;
+        ctx->edge_ptrs, ctx->cand_edges, srid, c0, c1, dist, &ncand);
+    bool within = ever ?
+      motion_edges_ever_within(c0, c1, me, cand, ncand, dist,
+        i > 0 || seq->period.lower_inc,
+        i < nsegs - 1 || seq->period.upper_inc) :
+      motion_edges_always_within(c0, c1, me, cand, ncand, dist);
+    if (within == ever)
+      return ever;
     a = b;
   }
-  return 0;
+  return ! ever;
 }
 
 /**
- * @brief Return 1 if a temporal geometric point with linear interpolation
- * ever intersects a 2D geometry, 0 if not, or -1 where the geometry has no
- * box or no edge
- * @details The ever quantifier reads the value over continuous time: a point
- * that crosses a line, or a polygon, between two microseconds meets it. The
- * temporal Boolean of #tpoint_linear_inter_geom states whole microseconds,
- * and holds no such contact. The walk stops at the first segment that meets
- * the geometry
- * @pre The arguments have the same SRID and are planar, and the geometry is
- * 2D, not empty, and supported by the clip engine. This is verified by the
- * caller
+ * @brief Return 1 if a temporal geometric point with linear interpolation is
+ * ever, or always, within a distance of a 2D geometry, 0 if not, or -1 where
+ * the geometry has no box or no edge
+ * @details The quantifiers read the value over continuous time, whereas the
+ * temporal Booleans of #tpoint_linear_dwithin_geom and
+ * #tpoint_linear_inter_geom state whole microseconds. A point that crosses a
+ * line, or a polygon, between two microseconds meets it, and an instant at an
+ * excluded bound is not held by the point. A gap of a single instant makes
+ * always false, and an excluded bound changes nothing there: the set of the
+ * fractions where the point is farther than the distance is open. The walk
+ * stops at the first segment that decides, a running reduction that builds no
+ * temporal Boolean.
+ *
+ * The R-tree of the edges is built only for more segments than its build pays
+ * for: an edge costs about 10^4 instructions to insert and about 10 to test
+ * against the box of a segment, so the index answers sooner than reading every
+ * edge of every segment from about 10^3 segments (#EA_DWITHIN_INDEX_SEGS)
+ * @pre The arguments have the same SRID and are planar, the distance is not
+ * negative, and the geometry is 2D, not empty, and supported by the clip
+ * engine. This is verified by the caller
  */
 int
-tpoint_linear_ever_inter_geom(const Temporal *temp, const GSERIALIZED *gs)
+tpoint_linear_ea_dwithin_geom(const Temporal *temp, const GSERIALIZED *gs,
+  double dist, bool ever)
 {
   assert(temp); assert(gs); assert(temp->temptype == T_TGEOMPOINT);
   assert(MEOS_FLAGS_LINEAR_INTERP(temp->flags));
   assert(temp->subtype != TINSTANT);
-  int apart = tpoint_geom_box_apart(temp, gs, 0.0);
+  assert(dist >= 0.0);
+  int apart = tpoint_geom_box_apart(temp, gs, dist);
   if (apart)
     return apart > 0 ? 0 : -1;
   int nsegs = temporal_num_instants(temp) -
     ((temp->subtype == TSEQUENCE) ? 1 : ((const TSequenceSet *) temp)->count);
-  GeoEdgeCtx *ctx = geo_edge_ctx_build(gs, nsegs > ALWAYS_DWITHIN_INDEX_SEGS);
+  GeoEdgeCtx *ctx = geo_edge_ctx_build(gs, nsegs > EA_DWITHIN_INDEX_SEGS);
   if (! ctx)
     return -1;
   MotionEdges me;
   motion_edges_init(&me, (const Edge *const *) ctx->edge_ptrs, ctx->nedges,
     ctx->face, ctx->nfaces);
-  int result = 0;
+  bool result = ! ever;
   if (temp->subtype == TSEQUENCE)
-    result = tpointseq_ever_inter_edges((const TSequence *) temp, ctx, &me);
-  else
+    result = tpointseq_ea_dwithin_edges((const TSequence *) temp, ctx, &me,
+      dist, ever);
+  else /* TSEQUENCESET */
   {
     const TSequenceSet *ss = (const TSequenceSet *) temp;
-    for (int i = 0; i < ss->count && ! result; i++)
-      result = tpointseq_ever_inter_edges(TSEQUENCESET_SEQ_N(ss, i), ctx,
-        &me);
+    for (int i = 0; i < ss->count && result != ever; i++)
+      result = tpointseq_ea_dwithin_edges(TSEQUENCESET_SEQ_N(ss, i), ctx, &me,
+        dist, ever);
   }
   geo_edge_ctx_free(ctx);
-  return result;
+  return result ? 1 : 0;
 }
 
 /*****************************************************************************

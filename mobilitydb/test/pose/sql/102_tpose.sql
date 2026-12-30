@@ -889,3 +889,12 @@ SELECT stops(tpose 'Pose(Point(1 1),0)@2001-01-01');
 SELECT asText(tpose(tgeompoint '{Point(1 1)@2001-01-01, Point(3 3)@2001-01-03, Point(5 5)@2001-01-05}', tfloat '{[1@2001-01-01, 1@2001-01-03), [2@2001-01-03, 2@2001-01-05), [3@2001-01-05]}'));
 
 -------------------------------------------------------------------------------
+-- The box of a geodetic pose is geodetic, whatever the subtype of the value
+SELECT stbox(pose 'GeodPose(Point(8 47),0.5)');
+SELECT stbox(poseset '{"GeodPose(Point(8 47),0.5)", "GeodPose(Point(9 48),0.5)"}');
+SELECT stbox(tpose 'GeodPose(Point(8 47),0.5)@2001-01-01');
+SELECT stbox(tpose '[GeodPose(Point(8 47),0.5)@2001-01-01, GeodPose(Point(9 48),0.5)@2001-01-02]');
+SELECT tpose 'GeodPose(Point(8 47),0.5)@2001-01-01' &&
+  tpose '[GeodPose(Point(8 47),0.5)@2001-01-01, GeodPose(Point(9 48),0.5)@2001-01-02]';
+/* Errors */
+SELECT tpose 'GeodPose(Point(8 47),0.5)@2001-01-01' && tpose 'SRID=4326;Pose(Point(8 47),0.5)@2001-01-01';

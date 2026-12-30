@@ -1006,58 +1006,138 @@ tsequence_insert(const TSequence *seq1, const TSequence *seq2, bool connect)
 }
 
 /**
- * @brief Delete a timestamp from a continuous temporal sequence
- * @details If an instant has the same timestamp, it will be removed. If the
- * instant is in the middle, it will be connected to the next and previous
- * instants in the result. If the instant is at the beginning or at the end,
- * the time span of the sequence is reduced. In this case the bounds of the
- * sequence are inclusive at the beginning and at the end, the first and the
- * last instants of the result being instants the value takes.
- * @param[in] seq Temporal sequence
- * @param[in] t Timestamp
+ * @brief Delete a timestamptz span set from consecutive continuous sequences
+ * when the span set covers whole every time gap between them (iterator
+ * function)
+ * @details The instants that the span set contains are removed and the last
+ * instant before and the first one after them are connected, also when they
+ * belong to different sequences. When the instants are removed at the
+ * beginning or at the end, the time span is reduced and its new bound is
+ * inclusive. A bound that the sequences exclude there is removed only by a
+ * span that also intersects their time, and it is not an instant when it alone
+ * remains.
+ * @param[in] sequences Sequences
+ * @param[in] count Number of elements in the array
+ * @param[in] ss Span set
+ * @param[in,out] loc Number of the first span that is not before the sequences
+ * @param[out] result Array of at most @p count sequences, more than one when
+ * no sequence can hold the values to connect. It holds the input sequence
+ * itself when a single one loses no instant.
+ * @return Number of resulting sequences
  */
-TSequence *
-tcontseq_delete_timestamptz(const TSequence *seq, TimestampTz t)
+static int
+tcontseqarr_delete_tstzspanset_iter(const TSequence **sequences, int count,
+  const SpanSet *ss, int *loc, TSequence **result)
 {
-  assert(seq);
-  /* Bounding box test */
-  if (! contains_span_timestamptz(&seq->period, t))
-    return tsequence_copy(seq);
-
-  /* Instantaneous sequence */
-  if (seq->count == 1)
-    return NULL;
-
-  /* General case */
-  TInstant **instants = palloc0(sizeof(TInstant *) * seq->count);
-  int ninsts = 0;
-  bool lower_inc1 = seq->period.lower_inc;
-  bool upper_inc1 = seq->period.upper_inc;
-  for (int i = 0; i < seq->count; i++)
+  /* A sequence that no span intersects loses no instant. Two spans are tested
+   * since the first one may only meet a bound that the sequence excludes */
+  if (count == 1)
   {
-    const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-    if (timestamptz_cmp_internal(inst->t, t) != 0)
-      instants[ninsts++] = (TInstant *) inst;
-    else /* inst->t == t */
+    const Span *p = &sequences[0]->period;
+    while (*loc < ss->count &&
+        left_span_value(SPANSET_SP_N(ss, *loc), p->lower))
+      (*loc)++;
+    if ((*loc >= ss->count ||
+          ! overlaps_span_span(SPANSET_SP_N(ss, *loc), p)) &&
+        (*loc + 1 >= ss->count ||
+          ! overlaps_span_span(SPANSET_SP_N(ss, *loc + 1), p)))
     {
-      if (i == 0)
-        lower_inc1 = true;
-      else if (i == seq->count - 1)
-        upper_inc1 = true;
+      result[0] = (TSequence *) sequences[0];
+      return 1;
     }
   }
-  if (ninsts == 0)
+
+  int total = 0;
+  for (int i = 0; i < count; i++)
+    total += sequences[i]->count;
+  const TSequence *last = sequences[count - 1];
+  bool lower_inc = sequences[0]->period.lower_inc;
+  bool upper_inc = last->period.upper_inc;
+  TInstant **instants = palloc(sizeof(TInstant *) * total);
+  /* First instant of each resulting sequence */
+  int *first = palloc(sizeof(int) * (count + 1));
+  int ninsts = 0, nseqs = 0;
+  for (int i = 0; i < count; i++)
   {
-    pfree(instants);
-    return NULL;
+    const TSequence *seq = sequences[i];
+    bool found = false; /* true when an instant of the sequence remains */
+    for (int j = 0; j < seq->count; j++)
+    {
+      const TInstant *inst = TSEQUENCE_INST_N(seq, j);
+      while (*loc < ss->count &&
+          left_span_value(SPANSET_SP_N(ss, *loc), TimestampTzGetDatum(inst->t)))
+        (*loc)++;
+      bool start = (i == 0 && j == 0);
+      bool end = (i == count - 1 && j == seq->count - 1);
+      if (*loc < ss->count)
+      {
+        const Span *s = SPANSET_SP_N(ss, *loc);
+        if (contains_span_timestamptz(s, inst->t) &&
+            (! ((start && ! lower_inc) || (end && ! upper_inc)) ||
+              overlaps_span_span(s, &seq->period)))
+        {
+          if (start)
+            lower_inc = true;
+          if (end)
+            upper_inc = true;
+          continue;
+        }
+      }
+      /* Two values that no sequence can hold are left apart */
+      if (ninsts == 0 || (! found &&
+          ! tinstant_same_sequence(instants[ninsts - 1], inst)))
+        first[nseqs++] = ninsts;
+      found = true;
+      instants[ninsts++] = (TInstant *) inst;
+    }
   }
-  else if (ninsts == 1)
-    lower_inc1 = upper_inc1 = true;
-  interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
-  TSequence *result = tsequence_make(instants, ninsts, lower_inc1, upper_inc1,
-    interp, NORMALIZE);
-  pfree(instants);
-  return result;
+  first[nseqs] = ninsts;
+
+  int nresult = 0;
+  if (count == 1 && ninsts == total)
+    result[nresult++] = (TSequence *) sequences[0];
+  else
+  {
+    interpType interp = MEOS_FLAGS_GET_INTERP(last->flags);
+    for (int i = 0; i < nseqs; i++)
+    {
+      TInstant **insts = &instants[first[i]];
+      int n = first[i + 1] - first[i];
+      bool lower_inc1 = (i > 0) || lower_inc;
+      bool upper_inc1 = (i < nseqs - 1) || upper_inc;
+      if (n == 1 && ! (lower_inc1 && upper_inc1))
+        continue;
+      /* The last two values of sequences with step interpolation and exclusive
+       * upper bound must be equal */
+      TInstant *tofree = NULL;
+      if (interp == STEP && ! upper_inc1)
+        insts[n - 1] = tofree = tinstant_make_intl(
+          tinstant_value_p(insts[n - 2]), last->temptype, insts[n - 1]->t);
+      result[nresult++] = tsequence_make(insts, n, lower_inc1, upper_inc1,
+        interp, NORMALIZE);
+      if (tofree)
+        pfree(tofree);
+    }
+  }
+  pfree(instants); pfree(first);
+  return nresult;
+}
+
+/**
+ * @brief Delete a timestamptz span set from a continuous temporal sequence,
+ * connecting the instants before and after the span set, if any
+ * @param[in] seq Temporal sequence
+ * @param[in] ss Span set
+ */
+TSequence *
+tcontseq_delete_tstzspanset(const TSequence *seq, const SpanSet *ss)
+{
+  assert(seq); assert(ss);
+  TSequence *result;
+  int loc = 0;
+  if (! tcontseqarr_delete_tstzspanset_iter(&seq, 1, ss, &loc, &result))
+    return NULL;
+  return (result == seq) ? tsequence_copy(seq) : result;
 }
 
 /**
@@ -1075,98 +1155,12 @@ tsequence_delete_timestamptz(const TSequence *seq, TimestampTz t, bool connect)
   assert(seq);
   if (MEOS_FLAGS_DISCRETE_INTERP(seq->flags))
     return (Temporal *) tdiscseq_minus_timestamptz(seq, t);
-  else
-    return connect ?
-      (Temporal *) tcontseq_delete_timestamptz(seq, t) :
-      (Temporal *) tcontseq_minus_timestamptz(seq, t);
-}
-
-/**
- * @brief Delete a timestamptz from a continuous temporal sequence
- * @details If an instant has the same timestamp, it will be removed. If the
- * instant is in the middle, it will be connected to the next and previous
- * instants in the result. If the instant is at the beginning or at the end,
- * the time span of the sequence is reduced. In this case the bounds of the
- * sequence are inclusive at the beginning and at the end, the first and the
- * last instants of the result being instants the value takes.
- * @param[in] seq Temporal sequence
- * @param[in] s Timestamp set
- */
-TSequence *
-tcontseq_delete_tstzset(const TSequence *seq, const Set *s)
-{
-  assert(seq); assert(s);
-  /* Singleton timestamp set */
-  if (s->count == 1)
-    return tcontseq_delete_timestamptz(seq,
-      DatumGetTimestampTz(SET_VAL_N(s, 0)));
-
-  /* Bounding box test */
-  Span p;
-  set_set_span(s, &p);
-  if (! overlaps_span_span(&seq->period, &p))
-    return tsequence_copy(seq);
-
-  const TInstant *inst;
-
-  /* Instantaneous sequence */
-  if (seq->count == 1)
-  {
-    inst = TSEQUENCE_INST_N(seq, 0);
-    if (contains_set_value(s, TimestampTzGetDatum(inst->t)))
-      return NULL;
-    return tsequence_copy(seq);
-  }
-
-  /* General case */
-  TInstant **instants = palloc0(sizeof(TInstant *) * seq->count);
-  int i = 0,    /* current instant of the argument sequence */
-    j = 0,      /* current timestamp of the argument timestamp set */
-    ninsts = 0; /* number of instants in the currently constructed sequence */
-  bool lower_inc1 = seq->period.lower_inc;
-  bool upper_inc1 = seq->period.upper_inc;
-  while (i < seq->count && j < s->count)
-  {
-    inst = TSEQUENCE_INST_N(seq, i);
-    TimestampTz t = DatumGetTimestampTz(SET_VAL_N(s, j));
-    if (inst->t < t)
-    {
-      instants[ninsts++] = (TInstant *) inst;
-      i++; /* advance instants */
-    }
-    else if (inst->t == t)
-    {
-      if (i == 0)
-        lower_inc1 = true;
-      else if (i == seq->count - 1)
-        upper_inc1 = true;
-      i++; /* advance instants */
-      j++; /* advance timestamps */
-      }
-    else
-    {
-      /* inst->t > t */
-      j++; /* advance timestamps */
-    }
-  }
-  /* Compute the sequence after the timestamp set */
-  if (i < seq->count)
-  {
-    for (j = i; j < seq->count; j++)
-      instants[ninsts++] = (TInstant *) TSEQUENCE_INST_N(seq, j);
-  }
-  if (ninsts == 0)
-  {
-    pfree(instants);
-    return NULL;
-  }
-  else if (ninsts == 1)
-    lower_inc1 = upper_inc1 = true;
-  interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
-  TSequence *result = tsequence_make(instants, ninsts, lower_inc1, upper_inc1,
-    interp, NORMALIZE_NO);
-  pfree(instants);
-  return result;
+  if (! connect)
+    return (Temporal *) tcontseq_minus_timestamptz(seq, t);
+  SpanSet *ss = value_spanset(TimestampTzGetDatum(t), T_TIMESTAMPTZ);
+  TSequence *result = tcontseq_delete_tstzspanset(seq, ss);
+  pfree(ss);
+  return (Temporal *) result;
 }
 
 /**
@@ -1184,59 +1178,12 @@ tsequence_delete_tstzset(const TSequence *seq, const Set *s, bool connect)
   assert(seq); assert(s);
   if (MEOS_FLAGS_DISCRETE_INTERP(seq->flags))
     return (Temporal *) tdiscseq_restrict_tstzset(seq, s, REST_MINUS);
-  else
-    return connect ?
-      (Temporal *) tcontseq_delete_tstzset(seq, s) :
-      (Temporal *) tcontseq_minus_tstzset(seq, s);
-}
-
-/**
- * @brief Delete a timestamptz span from a continuous temporal sequence
- * @param[in] seq Temporal sequence
- * @param[in] s Span
- */
-TSequence *
-tcontseq_delete_tstzspan(const TSequence *seq, const Span *s)
-{
-  assert(seq); assert(s);
-  /* Bounding box test */
-  if (! overlaps_span_span(&seq->period, s))
-    return tsequence_copy(seq);
-
-  /* Instantaneous sequence */
-  if (seq->count == 1)
-    return NULL;
-
-  /* General case */
-  TInstant **instants = palloc0(sizeof(TInstant *) * seq->count);
-  int ninsts = 0;
-  bool lower_inc1 = seq->period.lower_inc;
-  bool upper_inc1 = seq->period.upper_inc;
-  for (int i = 0; i < seq->count; i++)
-  {
-    const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-    if (! contains_span_timestamptz(s, inst->t))
-      instants[ninsts++] = (TInstant *) inst;
-    else /* instant is inside the period */
-    {
-      if (i == 0)
-        lower_inc1 = true;
-      else if (i == seq->count - 1)
-        upper_inc1 = true;
-    }
-  }
-  if (ninsts == 0)
-  {
-    pfree(instants);
-    return NULL;
-  }
-  else if (ninsts == 1)
-    lower_inc1 = upper_inc1 = true;
-  interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
-  TSequence *result = tsequence_make(instants, ninsts, lower_inc1, upper_inc1,
-    interp, NORMALIZE);
-  pfree(instants);
-  return result;
+  if (! connect)
+    return (Temporal *) tcontseq_minus_tstzset(seq, s);
+  SpanSet *ss = set_spanset(s);
+  TSequence *result = tcontseq_delete_tstzspanset(seq, ss);
+  pfree(ss);
+  return (Temporal *) result;
 }
 
 /**
@@ -1254,67 +1201,12 @@ tsequence_delete_tstzspan(const TSequence *seq, const Span *s, bool connect)
   assert(seq); assert(s);
   if (MEOS_FLAGS_DISCRETE_INTERP(seq->flags))
     return (Temporal *) tsequence_restrict_tstzspan(seq, s, REST_MINUS);
-  else
-    return connect ?
-      (Temporal *) tcontseq_delete_tstzspan(seq, s) :
-      (Temporal *) tcontseq_minus_tstzspan(seq, s);
-}
-
-/**
- * @brief Delete a timestamptz span set from a continuous temporal sequence
- * @param[in] seq Temporal sequence
- * @param[in] ss Span set
- */
-TSequence *
-tcontseq_delete_tstzspanset(const TSequence *seq, const SpanSet *ss)
-{
-  assert(seq); assert(ss);
-  /* Bounding box test */
-  if (! overlaps_span_span(&seq->period, &ss->span))
-    return tsequence_copy(seq);
-
-  /* Instantaneous sequence */
-  if (seq->count == 1)
-  {
-    if (contains_spanset_timestamptz(ss, TSEQUENCE_INST_N(seq, 0)->t))
-      return NULL;
-    return tsequence_copy(seq);
-  }
-
-  /* Singleton span set */
-  if (ss->count == 1)
-    return tcontseq_delete_tstzspan(seq, SPANSET_SP_N(ss, 0));
-
-  /* General case */
-  TInstant **instants = palloc0(sizeof(TInstant *) * seq->count);
-  int ninsts = 0;
-  bool lower_inc1 = seq->period.lower_inc;
-  bool upper_inc1 = seq->period.upper_inc;
-  for (int i = 0; i < seq->count; i++)
-  {
-    const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-    if (! contains_spanset_timestamptz(ss, inst->t))
-      instants[ninsts++] = (TInstant *) inst;
-    else /* instant is inside the span set */
-    {
-      if (i == 0)
-        lower_inc1 = true;
-      else if (i == seq->count - 1)
-        upper_inc1 = true;
-    }
-  }
-  if (ninsts == 0)
-  {
-    pfree(instants);
-    return NULL;
-  }
-  else if (ninsts == 1)
-    lower_inc1 = upper_inc1 = true;
-  interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
-  TSequence *result = tsequence_make(instants, ninsts, lower_inc1, upper_inc1,
-    interp, NORMALIZE);
-  pfree(instants);
-  return result;
+  if (! connect)
+    return (Temporal *) tcontseq_minus_tstzspan(seq, s);
+  SpanSet *ss = span_to_spanset(s);
+  TSequence *result = tcontseq_delete_tstzspanset(seq, ss);
+  pfree(ss);
+  return (Temporal *) result;
 }
 
 /**
@@ -1423,32 +1315,10 @@ TSequenceSet *
 tsequenceset_delete_timestamptz(const TSequenceSet *ss, TimestampTz t)
 {
   assert(ss);
-  /* Bounding box test */
-  if (! contains_span_timestamptz(&ss->period, t))
-    return tsequenceset_copy(ss);
-
-  TSequence *seq;
-
-  /* Singleton sequence set */
-  if (ss->count == 1)
-  {
-    seq = tcontseq_delete_timestamptz(TSEQUENCESET_SEQ_N(ss, 0), t);
-    if (seq)
-      return tsequence_to_tsequenceset_free(seq);
-    return NULL;
-  }
-
-  /* General case */
-  TSequence **sequences = palloc(sizeof(TSequence *) * (ss->count));
-  int nseqs = 0;
-  for (int i = 0; i < ss->count; i++)
-  {
-    seq = tcontseq_delete_timestamptz(TSEQUENCESET_SEQ_N(ss, i), t);
-    if (seq)
-      sequences[nseqs++] = seq;
-  }
-  assert(nseqs > 0);
-  return tsequenceset_make_free(sequences, nseqs, NORMALIZE_NO);
+  SpanSet *ps = value_spanset(TimestampTzGetDatum(t), T_TIMESTAMPTZ);
+  TSequenceSet *result = tsequenceset_delete_tstzspanset(ss, ps);
+  pfree(ps);
+  return result;
 }
 
 /**
@@ -1462,38 +1332,10 @@ TSequenceSet *
 tsequenceset_delete_tstzset(const TSequenceSet *ss, const Set *s)
 {
   assert(ss); assert(s);
-  /* Singleton timestamp set */
-  if (s->count == 1)
-    return tsequenceset_delete_timestamptz(ss,
-      DatumGetTimestampTz(SET_VAL_N(s, 0)));
-
-  /* Bounding box test */
-  Span s1;
-  set_set_span(s, &s1);
-  if (! overlaps_span_span(&ss->period, &s1))
-    return tsequenceset_copy(ss);
-
-  TSequence *seq;
-
-  /* Singleton sequence set */
-  if (ss->count == 1)
-  {
-    seq = tcontseq_delete_tstzset(TSEQUENCESET_SEQ_N(ss, 0), s);
-    if (seq)
-      return tsequence_to_tsequenceset_free(seq);
-    return NULL;
-  }
-
-  /* General case */
-  TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
-  int nseqs = 0;
-  for (int i = 0; i < ss->count; i++)
-  {
-    seq = tcontseq_delete_tstzset(TSEQUENCESET_SEQ_N(ss, i), s);
-    if (seq)
-      sequences[nseqs++] = seq;
-  }
-  return tsequenceset_make_free(sequences, nseqs, NORMALIZE);
+  SpanSet *ps = set_spanset(s);
+  TSequenceSet *result = tsequenceset_delete_tstzspanset(ss, ps);
+  pfree(ps);
+  return result;
 }
 
 /**
@@ -1506,16 +1348,19 @@ tsequenceset_delete_tstzset(const TSequenceSet *ss, const Set *s)
 TSequenceSet *
 tsequenceset_delete_tstzspan(const TSequenceSet *ss, const Span *s)
 {
-  assert(ss); assert(ss);
-  SpanSet *sps = span_to_spanset(s);
-  TSequenceSet *result = tsequenceset_delete_tstzspanset(ss, sps);
-  pfree(sps);
+  assert(ss); assert(s);
+  SpanSet *ps = span_to_spanset(s);
+  TSequenceSet *result = tsequenceset_delete_tstzspanset(ss, ps);
+  pfree(ps);
   return result;
 }
 
 /**
  * @ingroup meos_internal_temporal_modif
- * @brief Delete a timestamptz span from a temporal sequence set
+ * @brief Delete a timestamptz span set from a temporal sequence set
+ * @details The consecutive sequences whose time gaps the span set covers whole
+ * are deleted as a single one, so that the last instant before and the first
+ * one after the deleted time are connected
  * @param[in] ss Temporal sequence set
  * @param[in] ps Span set
  * @csqlfn #Temporal_minus_tstzspanset(), #Temporal_delete_tstzspanset()
@@ -1528,83 +1373,38 @@ tsequenceset_delete_tstzspanset(const TSequenceSet *ss, const SpanSet *ps)
   if (! overlaps_span_span(&ss->period, &ps->span))
     return tsequenceset_copy(ss);
 
-  TSequence *seq;
-  interpType interp = MEOS_FLAGS_GET_INTERP(ss->flags);
-
-  /* Singleton sequence set */
-  if (ss->count == 1)
+  const TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
+  for (int i = 0; i < ss->count; i++)
+    sequences[i] = TSEQUENCESET_SEQ_N(ss, i);
+  TSequence **newseqs = palloc(sizeof(TSequence *) * ss->count);
+  TSequence **tofree = palloc(sizeof(TSequence *) * ss->count);
+  int nseqs = 0, nfree = 0, loc = 0;
+  int from = 0; /* first of the sequences whose gaps are deleted */
+  for (int i = 1; i <= ss->count; i++)
   {
-    seq = tcontseq_delete_tstzspanset(TSEQUENCESET_SEQ_N(ss, 0), ps);
-    if (seq)
+    if (i < ss->count)
     {
-      return tsequence_to_tsequenceset_free(seq);
+      /* The gap between two sequences that meet is the timestamp they share */
+      const Span *p1 = &sequences[i - 1]->period, *p2 = &sequences[i]->period;
+      bool meet = (p1->upper == p2->lower);
+      Span gap;
+      span_set(p1->upper, p2->lower, meet || ! p1->upper_inc,
+        meet || ! p2->lower_inc, T_TIMESTAMPTZ, T_TSTZSPAN, &gap);
+      if (contains_spanset_span(ps, &gap))
+        continue;
     }
-    return NULL;
+    int count = tcontseqarr_delete_tstzspanset_iter(&sequences[from], i - from,
+      ps, &loc, &newseqs[nseqs]);
+    for (int j = nseqs; j < nseqs + count; j++)
+      if (newseqs[j] && newseqs[j] != sequences[from])
+        tofree[nfree++] = newseqs[j];
+    nseqs += count;
+    from = i;
   }
-
-  /* General case */
-  TSequenceSet *minus = tsequenceset_restrict_tstzspanset(ss, ps, REST_MINUS);
-  /* The deletion may remove every instant or leave a single fragment, in which
-   * case there is nothing to reconnect */
-  if (minus == NULL)
-    return NULL;
-  if (minus->count == 1)
-    return minus;
-  /* There are minus->count - 1 holes that may be filled */
-  TSequence **sequences = palloc(sizeof(TSequence *) * (minus->count * 2 - 1));
-  TSequence **tofree = palloc(sizeof(TSequence *) * (minus->count - 1));
-  TInstant *instants[2] = {0};
-  sequences[0] = seq = (TSequence *) TSEQUENCESET_SEQ_N(minus, 0);
-  const Span *s = SPANSET_SP_N(ps, 0);
-  int i = 1,    /* current composing sequence */
-    j = 0,      /* current composing period */
-    nseqs = 1,  /* number of sequences in the currently constructed sequence */
-    nfree = 0;  /* number of sequences to be freed */
-  /* Skip all composing periods that are before or adjacent to seq */
-  while (j < ps->count)
-  {
-    if (timestamptz_cmp_internal(DatumGetTimestampTz(s->upper),
-          DatumGetTimestampTz(seq->period.lower)) > 0)
-      break;
-    s = SPANSET_SP_N(ps, j++);
-  }
-  seq = (TSequence *) TSEQUENCESET_SEQ_N(minus, 1);
-  while (i < minus->count && j < ps->count)
-  {
-    /* Bridge the previous and current fragments only when the deleted span
-     * is adjacent to BOTH — that is, it fills the whole gap between them.
-     * A span that sits in a pre-existing gap (not touching the previous
-     * fragment) leaves the fragments disjoint, and so do two values that no
-     * sequence can hold. */
-    instants[0] = (TInstant *) TSEQUENCE_INST_N(sequences[nseqs - 1],
-      sequences[nseqs - 1]->count - 1);
-    instants[1] = (TInstant *) TSEQUENCE_INST_N(seq, 0);
-    if (timestamptz_cmp_internal(DatumGetTimestampTz(s->upper),
-          DatumGetTimestampTz(seq->period.lower)) <= 0 &&
-        timestamptz_cmp_internal(DatumGetTimestampTz(s->lower),
-          DatumGetTimestampTz(sequences[nseqs - 1]->period.upper)) <= 0 &&
-        tinstant_same_sequence(instants[0], instants[1]))
-    {
-      int count = (timestamptz_cmp_internal(instants[0]->t,
-        instants[1]->t) == 0) ? 1 : 2;
-      /* We put true so that it works with step interpolation */
-      tofree[nfree] = tsequence_make(instants, count, true, true, interp,
-        NORMALIZE_NO);
-      sequences[nseqs++] = tofree[nfree++];
-    }
-    sequences[nseqs++] = seq;
-    seq = (TSequence *) TSEQUENCESET_SEQ_N(minus, ++i);
-    s = SPANSET_SP_N(ps, j++);
-  }
-  /* Add remaining sequences to the result */
-  while (i < minus->count)
-    sequences[nseqs++] = (TSequence *) TSEQUENCESET_SEQ_N(minus, i++);
-  /* Construct the result */
-  int newcount;
-  TSequence **normseqs = tseqarr_normalize(sequences, nseqs, &newcount);
-  TSequenceSet *result = tsequenceset_make_free(normseqs, newcount,
-    NORMALIZE_NO);
-  pfree_array((void **) tofree, nfree); pfree(sequences); pfree(minus);
+  TSequenceSet *result = (nseqs == 0) ? NULL :
+    tsequenceset_make(newseqs, nseqs, NORMALIZE);
+  pfree_array((void **) tofree, nfree);
+  pfree(sequences); pfree(newseqs);
   return result;
 }
 
@@ -1945,8 +1745,13 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
     }
   }
 
-  /* Take into account the maximum distance and/or the maximum interval */
-  if (maxdist > 0.0 || maxt)
+  /* Take into account the maximum distance and/or the maximum interval. There
+   * is no gap to introduce between the instants of a discrete sequence, which
+   * holds no value between them, nor where a step sequence that excludes its
+   * end continues at that very timestamp */
+  if ((maxdist > 0.0 || maxt) && interp != DISCRETE &&
+      ! (interp == STEP && last->t == inst->t &&
+        tinstant_same_sequence(last, inst)))
   {
     bool split = false;
     if (maxdist > 0.0 && ! datum_eq(value1, value, basetype))
@@ -2001,10 +1806,11 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
   {
     TInstant *penult = (TInstant *) TSEQUENCE_INST_N(seq, seq->count - 2);
     Datum value2 = tinstant_value_p(penult);
-    if (tsequence_norm_test(value2, value1, value, basetype, interp,
-      penult->t, last->t, inst->t))
+    if (last->t == inst->t || tsequence_norm_test(value2, value1, value,
+      basetype, interp, penult->t, last->t, inst->t))
     {
-      /* The new instant replaces the last instant of the sequence */
+      /* The new instant replaces the last instant of the sequence, which is
+       * the bound that the sequence excludes when both have one timestamp */
       count--;
     }
 #if POSE
@@ -2077,11 +1883,13 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
    * edge from the instant preceding the appended one in the result, as
    * #tinstarr_set_bbox computes the box of any sequence: the box of the two
    * instants does not hold an edge that leaves it, such as the geodesic of a
-   * geodetic point or the stretch of route of a network point */
+   * geodetic point or the stretch of route of a network point. The edge that
+   * starts the sequence excludes its start when the sequence does */
   size_t bboxsize = DOUBLE_PAD(temporal_bbox_size(seq->temptype));
   bboxunion bbox, bbox1;
   memcpy(&bbox, TSEQUENCE_BBOX_PTR(seq), bboxsize);
-  tinstarr_set_bbox(&instants[count - 2], 2, true, true, interp, &bbox1);
+  tinstarr_set_bbox(&instants[count - 2], 2,
+    count > 2 || seq->period.lower_inc, true, interp, &bbox1);
   bbox_expand(&bbox1, &bbox, seq->temptype);
   TSequence *result = tsequence_make_exp1(instants, count, maxcount,
     seq->period.lower_inc, true, interp, runs, &bbox);
