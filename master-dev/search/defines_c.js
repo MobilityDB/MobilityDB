@@ -15,12 +15,13 @@ var searchData=
   ['linkedgeopolygontogeomultipolygon_12',['linkedGeoPolygonToGeoMultiPolygon',['../h3lib__names_8h_abcd4d1d43fa312b1649e6cd707739b1b.html#abcd4d1d43fa312b1649e6cd707739b1b',1,'h3lib_names.h']]],
   ['localijktocell_13',['localIjkToCell',['../h3lib__names_8h_ab7ea94f6bcd8fd5f03d3d6b0ecb6e2e8.html#ab7ea94f6bcd8fd5f03d3d6b0ecb6e2e8',1,'h3lib_names.h']]],
   ['long_5f3857_14',['LONG_3857',['../crs__name__test_8c_adbcb56bd54c319925834b996c6496c67.html#adbcb56bd54c319925834b996c6496c67',1,'crs_name_test.c']]],
-  ['lonlat_5fto_5fcart_15',['lonlat_to_cart',['../postgis__funcs_8h_ae591df65a6bbda7954eff62111b5b71f.html#ae591df65a6bbda7954eff62111b5b71f',1,'postgis_funcs.h']]],
-  ['lwflag_5fbbox_16',['LWFLAG_BBOX',['../postgis__ext__defs_8in_8h_a6ab6b8d3b2c6f6af28b69b9021a95abd.html#a6ab6b8d3b2c6f6af28b69b9021a95abd',1,'postgis_ext_defs.in.h']]],
-  ['lwflag_5fgeodetic_17',['LWFLAG_GEODETIC',['../postgis__ext__defs_8in_8h_ab6ca96468601e0590a2dd0aa0a71187b.html#ab6ca96468601e0590a2dd0aa0a71187b',1,'postgis_ext_defs.in.h']]],
-  ['lwflag_5fm_18',['LWFLAG_M',['../postgis__ext__defs_8in_8h_a4ab89f16958d130d26aadf3a4de39706.html#a4ab89f16958d130d26aadf3a4de39706',1,'postgis_ext_defs.in.h']]],
-  ['lwflag_5freadonly_19',['LWFLAG_READONLY',['../postgis__ext__defs_8in_8h_a90b766f35d3f072c18fbc5fbe92a3292.html#a90b766f35d3f072c18fbc5fbe92a3292',1,'postgis_ext_defs.in.h']]],
-  ['lwflag_5fsolid_20',['LWFLAG_SOLID',['../postgis__ext__defs_8in_8h_a5d34b5eef36ad2983f876098466a2e82.html#a5d34b5eef36ad2983f876098466a2e82',1,'postgis_ext_defs.in.h']]],
-  ['lwflag_5fz_21',['LWFLAG_Z',['../postgis__ext__defs_8in_8h_a54418b6c4bdbaf46aee355e336d0dd4e.html#a54418b6c4bdbaf46aee355e336d0dd4e',1,'postgis_ext_defs.in.h']]],
-  ['lwgeom_5fgeos_5ferrmsg_5fmaxsize_22',['LWGEOM_GEOS_ERRMSG_MAXSIZE',['../geo__lwgeom__none_8c_a08f07efd4c8038e871d55f1c6c4dd35d.html#a08f07efd4c8038e871d55f1c6c4dd35d',1,'geo_lwgeom_none.c']]]
+  ['lonlat_5fchord2_5fu_15',['LONLAT_CHORD2_U',['../tpoint__spatialfuncs_8c_a404a4bf2bd939b694b8a7c04cff8d745.html#a404a4bf2bd939b694b8a7c04cff8d745',1,'tpoint_spatialfuncs.c']]],
+  ['lonlat_5fto_5fcart_16',['lonlat_to_cart',['../postgis__funcs_8h_ae591df65a6bbda7954eff62111b5b71f.html#ae591df65a6bbda7954eff62111b5b71f',1,'postgis_funcs.h']]],
+  ['lwflag_5fbbox_17',['LWFLAG_BBOX',['../postgis__ext__defs_8in_8h_a6ab6b8d3b2c6f6af28b69b9021a95abd.html#a6ab6b8d3b2c6f6af28b69b9021a95abd',1,'postgis_ext_defs.in.h']]],
+  ['lwflag_5fgeodetic_18',['LWFLAG_GEODETIC',['../postgis__ext__defs_8in_8h_ab6ca96468601e0590a2dd0aa0a71187b.html#ab6ca96468601e0590a2dd0aa0a71187b',1,'postgis_ext_defs.in.h']]],
+  ['lwflag_5fm_19',['LWFLAG_M',['../postgis__ext__defs_8in_8h_a4ab89f16958d130d26aadf3a4de39706.html#a4ab89f16958d130d26aadf3a4de39706',1,'postgis_ext_defs.in.h']]],
+  ['lwflag_5freadonly_20',['LWFLAG_READONLY',['../postgis__ext__defs_8in_8h_a90b766f35d3f072c18fbc5fbe92a3292.html#a90b766f35d3f072c18fbc5fbe92a3292',1,'postgis_ext_defs.in.h']]],
+  ['lwflag_5fsolid_21',['LWFLAG_SOLID',['../postgis__ext__defs_8in_8h_a5d34b5eef36ad2983f876098466a2e82.html#a5d34b5eef36ad2983f876098466a2e82',1,'postgis_ext_defs.in.h']]],
+  ['lwflag_5fz_22',['LWFLAG_Z',['../postgis__ext__defs_8in_8h_a54418b6c4bdbaf46aee355e336d0dd4e.html#a54418b6c4bdbaf46aee355e336d0dd4e',1,'postgis_ext_defs.in.h']]],
+  ['lwgeom_5fgeos_5ferrmsg_5fmaxsize_23',['LWGEOM_GEOS_ERRMSG_MAXSIZE',['../geo__lwgeom__none_8c_a08f07efd4c8038e871d55f1c6c4dd35d.html#a08f07efd4c8038e871d55f1c6c4dd35d',1,'geo_lwgeom_none.c']]]
 ];
