@@ -97,6 +97,17 @@ excluded end takes the place of that bound, for every type. Branch `fix/append-a
 `052_tpoint.sql`; 1118 of 19068 random appends differ from the value read from the same instants
 without the change, and none with it.
 
+The C functions over a geometry that take a geography, measured on 2026-12-30 (the SQL functions take
+a geometry alone):
+
+- `geo_points`, `geo_pointarr` and `line_point_n` answer the right points as a geometry; they answer
+  a geography;
+- `line_interpolate_point`, `line_substring`, `line_locate_point` and `tpoint_twcentroid` compute in
+  the plane of the degrees. Half of `(0 60, 90 60)` is `(45 60)`, 868649 m away from that line; half
+  of `(0 0, 0 60, 60 60)` is 6654073 m along it, where half of its length is 4942724 m; the centroid
+  of a point that goes from 170 to -170 degrees on the equator is `(0 0)`. Whether they refuse a
+  geography is the question put to the owner.
+
 ## Checks
 
 Neither engine defines, and neither parser refuses, `temporalInsert`, `temporalUpdate`,
