@@ -564,6 +564,7 @@ geom_every_part_bounds_area(const LWGEOM *geom)
   return result;
 }
 
+static bool relate_arc_ends_defined(const Edge *e);
 static void arc_circle_nearest(const Edge *e, double *cx, double *cy,
   double *radius);
 static inline bool filter_div(ArcsegFilter a, ArcsegFilter b,
@@ -767,6 +768,48 @@ edges_add_arc(MeosArray *edges, const POINT2D *a, const POINT2D *m,
 }
 
 /**
+ * @brief Add to an edge array the arc #edges_add_arc adds, copied from the
+ * edges of the same boundary extracted already where the first arc of three
+ * points among them from @p next on is the one through @p a, @p m and @p b
+ * @param[in,out] edges Edges, appended to
+ * @param[in] a,m,b Points of the arc
+ * @param[in] known Edges extracted already, NULL where none are @nullable
+ * @param[in,out] next Position in @p known to read from, past the arc copied
+ */
+void
+edges_add_known_arc(MeosArray *edges, const POINT2D *a, const POINT2D *m,
+  const POINT2D *b, const MeosArray *known, uint32_t *next)
+{
+  assert(edges); assert(a); assert(m); assert(b); assert(next);
+  for (; known && *next < known->count; (*next)++)
+  {
+    const Edge *e = (const Edge *) meos_array_get_intl(known, *next);
+    if (e->etype != EDGE_POLYARC || e->ext->centred || e->ext->diameter)
+      continue;
+    if (e->ext->sx != a->x || e->ext->sy != a->y || e->ext->mx != m->x ||
+        e->ext->my != m->y || e->ext->ex != b->x || e->ext->ey != b->y ||
+        ! relate_arc_ends_defined(e))
+      break;
+    edge_array_add(edges, e);
+    (*next)++;
+    return;
+  }
+  edges_add_arc(edges, a, m, b);
+  return;
+}
+
+/* Write a half of a whole circle with the ends of its diameter in the order
+ * it runs from one to the other: the second half runs from the end back to
+ * the start of the diameter both keep (#emit_arc_edge) */
+static void
+arc_half_own_ends(Edge *half)
+{
+  half->ext->sx = half->x1; half->ext->sy = half->y1;
+  half->ext->ex = half->x2; half->ext->ey = half->y2;
+  return;
+}
+
+/**
  * @brief Add to an edge array the two halves of the circle on the diameter
  * from @p a to @p m, both counterclockwise, each from its own start to its
  * own end as an arrangement reads an arc (#arrange_relate_areas)
@@ -776,9 +819,7 @@ edges_add_half_circles(MeosArray *edges, const POINT2D *a, const POINT2D *m)
 {
   assert(edges); assert(a); assert(m);
   emit_arc_edge(a, m, a, edges, EDGE_POLYSEG, EDGE_POLYARC, false);
-  EdgeExt *ext = ((Edge *) meos_array_get_intl(edges, edges->count - 1))->ext;
-  ext->sx = m->x; ext->sy = m->y;
-  ext->ex = a->x; ext->ey = a->y;
+  arc_half_own_ends((Edge *) meos_array_get_intl(edges, edges->count - 1));
   return;
 }
 
@@ -12163,8 +12204,7 @@ arcseg_answered_arc(const Edge *arc, Edge *half, EdgeExt *halfext)
   {
     *half = *arc;
     edge_ext_copy_into(half, halfext);
-    half->ext->sx = arc->x1; half->ext->sy = arc->y1;
-    half->ext->ex = arc->x2; half->ext->ey = arc->y2;
+    arc_half_own_ends(half);
     return half;
   }
   return arc;
@@ -30091,12 +30131,58 @@ static bool relate_linear_area_intervals_exact(const Edge *line,
   const RelateEdges *ra, int ncand, const MeosArray *candidates,
   const ArcsegMeets *meets, const int aloc[2], MeosDE9IM *m);
 
+/* An arrangement of the edges of two geometries that fills their matrix,
+ * false where it leaves a question unanswered, reading the edges extracted
+ * already where they are given (#relate_arranged) */
+typedef bool (*RelateArrangeFn)(const LWGEOM *g1, const LWGEOM *g2,
+  const MeosArray *known1, const MeosArray *known2, MeosDE9IM *m);
+
+static bool relate_linear_area_crossing(Edge *const *lines, int nl,
+  const RelateEdges *ra, RelateLinearEnds *ends, MeosDE9IM *m);
+static bool relate_linear_area_arrange(const LWGEOM *line_geom,
+  const LWGEOM *area_geom, const MeosArray *known1, const MeosArray *known2,
+  MeosDE9IM *m);
+static bool relate_arranged(const LWGEOM *g1, const LWGEOM *g2,
+  const MeosArray *known1, const MeosArray *known2, RelateArrangeFn fn,
+  MeosDE9IM *m);
+
+/* Whether an arc of a linear geometry meets the boundary of an area
+ * (#relate_edges_meet), asked of the pairs whose boxes, each holding every
+ * point of its edge, overlap. Such a pair counts as a meeting where the edge
+ * of the boundary is an arc cut from the union of the members of the area,
+ * whose ends are no input points */
+static bool
+relate_line_arcs_meet(Edge *const *lines, int nl, Edge *const *area_edges,
+  int na)
+{
+  for (int i = 0; i < nl; i++)
+  {
+    const Edge *line = lines[i];
+    if (line->etype != EDGE_LINEARC)
+      continue;
+    for (int j = 0; j < na; j++)
+    {
+      const Edge *e = area_edges[j];
+      if (line->xmax < e->xmin || e->xmax < line->xmin ||
+          line->ymax < e->ymin || e->ymax < line->ymin ||
+          ! relate_area_boundary_edge(e))
+        continue;
+      if ((e->etype == EDGE_POLYARC && ! relate_arc_ends_defined(e)) ||
+          relate_edges_meet(line, e))
+        return true;
+    }
+  }
+  return false;
+}
+
 /**
  * @brief Compute the DE-9IM matrix for a linear geometry and an areal geometry
- * @details Only the cells named in @p want are answered, and the walk over the
- * edges of the linear geometry stops once each of them holds the largest
- * dimension it can reach, so a pattern asking whether the interiors meet stops
- * at the first stretch of the line inside the area
+ * @details The matrix is read whole off a crossing or an arrangement where an
+ * arc of the line meets the boundary of the area. Elsewhere the walk over the
+ * edges of the linear geometry answers the cells the query reads, and stops
+ * once each of them holds the largest dimension it can reach, so a pattern
+ * asking whether the interiors meet stops at the first stretch of the line
+ * inside the area
  * @param[in] line_geom,area_geom Geometries
  * @param[in] ops Operands of the relationship, NULL where there is none
  * @param[in] q Query the matrix answers, NULL for the whole matrix @nullable
@@ -30132,10 +30218,22 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
    * every edge of which lies apart from the areal extent builds none */
   relate_edges_init(&ra, area_edges, na, false);
   RelateMembers *memb = relate_edges_locate_init(&ra, ops, area_geom, index);
+  MeosArray *candidates = NULL;
+  double *params = NULL;
+  ArcsegMeets *meets = NULL;
+  /* Where an arc meets the boundary, the matrix is read off a crossing of the
+   * two, and the portions of the line off the arrangement otherwise. Where no
+   * arc meets it, each lies whole on the side of its ends, so no portion of
+   * one is delimited below */
+  bool arcs_meet = relate_line_arcs_meet(lines, nl, area_edges, na);
+  if (arcs_meet && ((! relate_union_cut(ops, area_geom) &&
+        relate_linear_area_crossing(lines, nl, &ra, &ends, m)) ||
+      relate_arranged(line_geom, area_geom, la, aa,
+        &relate_linear_area_arrange, m)))
+    goto done;
   bool area_arcs = false;
   for (int j = 0; j < na && ! area_arcs; j++)
     area_arcs = (area_edges[j]->etype == EDGE_POLYARC);
-  MeosArray *candidates = NULL;
   /* The extent of a straight areal geometry, grown by the widest tolerance any
    * of its edges reads a point on it within */
   double axmin = DBL_MAX, axmax = -DBL_MAX, aymin = DBL_MAX, aymax = -DBL_MAX;
@@ -30153,10 +30251,11 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
    * - 2 is added for the two endpoints of the linear edge.
    * This is deliberately allocated per linear edge. */
   const int maxparams = 2 * na + 2;
-  double *params = palloc(sizeof(double) * maxparams);
+  params = palloc(sizeof(double) * maxparams);
   /* The meetings of the linear edge read with each boundary arc, which the
    * intersections find and the classification of its portions reads again */
-  ArcsegMeets *meets = area_arcs ? palloc(sizeof(ArcsegMeets) * na) : NULL;
+  if (area_arcs)
+    meets = palloc(sizeof(ArcsegMeets) * na);
 
   /* The area interior has dimension 2 whenever the area is non-empty, a
    * linear geometry covering no two-dimensional set */
@@ -30184,7 +30283,8 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
       for (int i = 0; i < nl; i++)
       {
         const Edge *line = lines[i];
-        if (line->etype != EDGE_LINESEG && line->etype != EDGE_LINEARC)
+        if (line->etype != EDGE_LINESEG &&
+            (line->etype != EDGE_LINEARC || ! arcs_meet))
           continue;
         /* Where the linear edge crosses the boundary edge, read as the
          * segment or the arc it is (#relate_any_edge_intersection): a
@@ -30232,7 +30332,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
          * holding no stretch of an arc, so off every such arc it lies outside
          * however near to straight edges it runs */
         bool cocircular = false;
-        for (int i = 0; i < nl && ! cocircular; i++)
+        for (int i = 0; i < nl && arcs_meet && ! cocircular; i++)
           cocircular = lines[i]->etype == EDGE_LINEARC &&
             arc_same_circle(boundary, lines[i]);
         double x, y;
@@ -30295,6 +30395,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
     int nc = (candidates && line->etype == EDGE_LINESEG && ! area_arcs) ?
       relate_edges_candidates(&ra, line->xmin, line->xmax, line->ymin,
         line->ymax, candidates) : INT_MAX;
+    bool whole = (line->etype == EDGE_LINEARC && ! arcs_meet);
     if (nc != INT_MAX)
     {
       for (int c = 0; c < nc; c++)
@@ -30306,7 +30407,7 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
           params, &nparams, maxparams, NULL);
       }
     }
-    else
+    else if (! whole)
     {
       for (int j = 0; j < na; j++)
       {
@@ -30323,8 +30424,8 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
     const int alocs[2] = {
       relate_point_in_area_index(line->x1, line->y1, &ra, true),
       relate_point_in_area_index(line->x2, line->y2, &ra, true)};
-    if (! relate_linear_area_intervals_exact(line, &ra, nc, candidates, meets,
-          alocs, m))
+    if (! whole && ! relate_linear_area_intervals_exact(line, &ra, nc,
+          candidates, meets, alocs, m))
     {
       qsort(params, nparams, sizeof(double), float8_qsort_cmp);
       for (int j = 0; j < nparams - 1; j++)
@@ -30441,11 +30542,14 @@ relate_linear_area(const LWGEOM *line_geom, const LWGEOM *area_geom,
     }
   }
 
+done:
   relate_edges_clear(&ra);
   relate_members_free(memb);
   if (candidates)
     meos_array_destroy(candidates);
-  pfree(params); pfree(lines); pfree(area_edges);
+  if (params)
+    pfree(params);
+  pfree(lines); pfree(area_edges);
   if (meets)
     pfree(meets);
   if (ends.points)
@@ -32304,32 +32408,179 @@ relate_area_boundaries_matrix(const RelateEdges *are, const RelateEdges *bre,
 }
 
 /**
+ * @brief Fill the DE-9IM matrix of a linear geometry and an area from a
+ * crossing of an arc of the one with the boundary of the other
+ * @details Where an arc crosses an edge of the boundary at a point interior to
+ * both (#arcsegm_cross, #arcarc_cross) through which no other edge of the
+ * boundary passes, the arc runs from the interior of the area to its
+ * exterior. The interior of the linear geometry then has a stretch in each and
+ * a point on the boundary, which it holds a stretch of only where two edges
+ * share one, and its own boundary is the input vertices that end an odd number
+ * of its edges. Every question is asked of the input vertices, and no point is
+ * constructed, as #relate_area_boundaries_matrix reads two areas
+ * @param[in] lines,nl Edges of the linear geometry
+ * @param[in] ra Edges of the area, none of them cut
+ * @param[in] ends Ends of the linear edges
+ * @param[in,out] m Matrix, filled where the crossing answers
+ * @return False where there is no such crossing, two edges may share a
+ * stretch, or the linear geometry ends on the boundary of the area
+ */
+static bool
+relate_linear_area_crossing(Edge *const *lines, int nl, const RelateEdges *ra,
+  RelateLinearEnds *ends, MeosDE9IM *m)
+{
+  MeosDE9IM res = *m;
+  de9im_add(&res.ii, 1); de9im_add(&res.ib, 0); de9im_add(&res.ie, 1);
+  de9im_add(&res.ei, 2); de9im_add(&res.eb, 1); de9im_add(&res.ee, 2);
+  for (int i = 0; i < nl; i++)
+  {
+    const Edge *l = lines[i];
+    if ((l->etype != EDGE_LINESEG && l->etype != EDGE_LINEARC) ||
+        ! relate_edge_nonempty(l))
+      continue;
+    for (int j = 0; j < ra->nedges; j++)
+    {
+      const Edge *e = ra->edges[j];
+      if (l->xmax < e->xmin || e->xmax < l->xmin || l->ymax < e->ymin ||
+          e->ymax < l->ymin)
+        continue;
+      if ((l->etype == EDGE_LINESEG && e->etype == EDGE_POLYSEG &&
+            relate_edges_way(l, e) == EDGES_ALONG) ||
+          (l->etype == EDGE_LINEARC && e->etype == EDGE_POLYARC &&
+            arc_same_circle(l, e)))
+        return false;
+    }
+    const double x[2] = {l->x1, l->x2}, y[2] = {l->y1, l->y2};
+    for (int k = 0; k < 2; k++)
+    {
+      if (! relate_linear_ends_boundary(ends, x[k], y[k], true))
+        continue;
+      int loc = relate_point_in_area_index(x[k], y[k], ra, true);
+      if (loc == 1)
+        return false;
+      de9im_add(loc == 0 ? &res.bi : &res.be, 0);
+    }
+  }
+  bool cross = false;
+  for (int i = 0; i < nl && ! cross; i++)
+  {
+    const Edge *arc = lines[i];
+    if (arc->etype != EDGE_LINEARC)
+      continue;
+    for (int j = 0; j < ra->nedges && ! cross; j++)
+    {
+      const Edge *e = ra->edges[j];
+      double xmin = Max(arc->xmin, e->xmin), xmax = Min(arc->xmax, e->xmax);
+      double ymin = Max(arc->ymin, e->ymin), ymax = Min(arc->ymax, e->ymax);
+      if (xmin > xmax || ymin > ymax || ! relate_area_boundary_edge(e) ||
+          ! (e->etype == EDGE_POLYARC ? arcarc_cross(arc, e) :
+             arcsegm_cross(e->x1, e->y1, e->x2, e->y2, arc)))
+        continue;
+      cross = true;
+      for (int k = 0; k < ra->nedges && cross; k++)
+      {
+        const Edge *o = ra->edges[k];
+        cross = k == j || o->xmax < xmin || xmax < o->xmin ||
+          o->ymax < ymin || ymax < o->ymin ||
+          ! relate_area_boundary_edge(o) || (e->etype == EDGE_POLYSEG &&
+            o->etype == EDGE_POLYSEG &&
+            (relate_vertex_ends_edge(e->x1, e->y1, o) ||
+             relate_vertex_ends_edge(e->x2, e->y2, o)) &&
+            relate_edges_way(e, o) == EDGES_TOUCH) ||
+          ! relate_edges_meet(e, o) || ! relate_edges_meet(arc, o);
+      }
+    }
+  }
+  if (! cross)
+    return false;
+  *m = res;
+  return true;
+}
+
+/* Raise the cells of a matrix to those an arrangement states, row by row */
+static void
+de9im_add_cells(MeosDE9IM *m, const int8_t c[3][3])
+{
+  de9im_add(&m->ii, c[0][0]); de9im_add(&m->ib, c[0][1]);
+  de9im_add(&m->ie, c[0][2]); de9im_add(&m->bi, c[1][0]);
+  de9im_add(&m->bb, c[1][1]); de9im_add(&m->be, c[1][2]);
+  de9im_add(&m->ei, c[2][0]); de9im_add(&m->eb, c[2][1]);
+  de9im_add(&m->ee, c[2][2]);
+  return;
+}
+
+/**
  * @brief Compute the DE-9IM matrix of two areal geometries off the
  * arrangement of their boundaries (#arrange_relate_areas)
  * @return False where a ring encloses nothing or the arrangement leaves a
  * question unanswered, the matrix then being untouched
  */
 static bool
-relate_area_area_arrange(const LWGEOM *g1, const LWGEOM *g2, MeosDE9IM *m)
+relate_area_area_arrange(const LWGEOM *g1, const LWGEOM *g2,
+  const MeosArray *known1, const MeosArray *known2, MeosDE9IM *m)
 {
   MeosArray *edges = meos_array_create(sizeof(Edge));
   MeosArray *weights = meos_array_create(sizeof(int32_t));
   int32_t members[2] = {0, 0};
   int8_t c[3][3];
-  bool result = areal_add_weighted_edges(g1, 1, edges, weights, &members[0]) &&
-    areal_add_weighted_edges(g2, ARR_SECOND, edges, weights, &members[1]) &&
+  bool result = areal_add_weighted_edges(g1, 1, known1, edges, weights,
+      &members[0]) &&
+    areal_add_weighted_edges(g2, ARR_SECOND, known2, edges, weights,
+      &members[1]) &&
     members[0] > 0 && members[1] > 0 && members[0] < INT16_MAX &&
     members[1] < INT16_MAX &&
     arrange_relate_areas(edges, (const int32_t *) weights->elems, members,
       c) == ARR_ANSWERED;
   if (result)
+    de9im_add_cells(m, (const int8_t (*)[3]) c);
+  edge_array_destroy(edges);
+  meos_array_destroy(weights);
+  return result;
+}
+
+/**
+ * @brief Compute the DE-9IM matrix of a linear geometry and an area off the
+ * arrangement of the edges of the one and of the boundary of the other
+ * (#arrange_relate_line_area)
+ * @return False where a ring encloses nothing or the arrangement leaves a
+ * question unanswered, the matrix then being untouched
+ */
+static bool
+relate_linear_area_arrange(const LWGEOM *line_geom, const LWGEOM *area_geom,
+  const MeosArray *known1, const MeosArray *known2, MeosDE9IM *m)
+{
+  MeosArray *edges = meos_array_create(sizeof(Edge));
+  MeosArray *weights = meos_array_create(sizeof(int32_t));
+  MeosArray *own = NULL;
+  const MeosArray *la = known1;
+  if (! la)
+    la = own = geom_extract_edges(line_geom);
+  const int32_t zero = 0;
+  for (uint32_t i = 0; i < la->count; i++)
   {
-    de9im_add(&m->ii, c[0][0]); de9im_add(&m->ib, c[0][1]);
-    de9im_add(&m->ie, c[0][2]); de9im_add(&m->bi, c[1][0]);
-    de9im_add(&m->bb, c[1][1]); de9im_add(&m->be, c[1][2]);
-    de9im_add(&m->ei, c[2][0]); de9im_add(&m->eb, c[2][1]);
-    de9im_add(&m->ee, c[2][2]);
+    /* Linework winds around nothing, and a repeated vertex is no edge */
+    const Edge *e = (const Edge *) meos_array_get_intl(la, i);
+    if (e->etype != EDGE_LINEARC &&
+        (e->etype != EDGE_LINESEG || ! relate_edge_nonempty(e)))
+      continue;
+    edge_array_add(edges, e);
+    if (e->ext->diameter)
+      arc_half_own_ends((Edge *) meos_array_get_intl(edges,
+        edges->count - 1));
+    meos_array_add_intl(weights, (void *) &zero);
   }
+  if (own)
+    edge_array_destroy(own);
+  uint32_t nline = edges->count;
+  int32_t members = 0;
+  int8_t c[3][3];
+  bool result = nline > 0 &&
+    areal_add_weighted_edges(area_geom, ARR_SECOND, known2, edges, weights,
+      &members) && members > 0 && members < INT16_MAX &&
+    arrange_relate_line_area(edges, nline, (const int32_t *) weights->elems,
+      members, c) == ARR_ANSWERED;
+  if (result)
+    de9im_add_cells(m, (const int8_t (*)[3]) c);
   edge_array_destroy(edges);
   meos_array_destroy(weights);
   return result;
@@ -32365,23 +32616,30 @@ relate_geom_about(const LWGEOM *geom, double ox, double oy)
 }
 
 /**
- * @brief Compute the DE-9IM matrix of two areal geometries off the
- * arrangement of their boundaries, where the input leaves a question of it
- * unanswered off that of the two about a vertex of the first
+ * @brief Fill the matrix of two geometries off an arrangement of their edges
+ * (#relate_area_area_arrange, #relate_linear_area_arrange), where the input
+ * leaves a question of it unanswered off that of the two about a vertex of
+ * the first
  * @details The matrix is the same about any point. Far from the origin the
  * coordinates of two crossings may differ by less than a unit in the last
  * place, and the intervals holding them then tell neither apart; about a
  * vertex the same intervals are as narrow as the geometries are small. The
  * second arrangement is asked where every difference is a double alone
  * (#relate_geom_about), so that it is the one of the input
+ * @param[in] g1,g2 Geometries
+ * @param[in] known1,known2 Edges of each extracted already, which their
+ * arrangement as given reads, NULL where there are none @nullable
+ * @param[in] fn Arrangement
+ * @param[in,out] m Matrix
  * @return False where neither answers, the matrix then being untouched
  */
 static bool
-relate_area_area_arranged(const LWGEOM *g1, const LWGEOM *g2, MeosDE9IM *m)
+relate_arranged(const LWGEOM *g1, const LWGEOM *g2, const MeosArray *known1,
+  const MeosArray *known2, RelateArrangeFn fn, MeosDE9IM *m)
 {
-  if (relate_area_area_arrange(g1, g2, m))
+  if (fn(g1, g2, known1, known2, m))
     return true;
-  /* The first vertex of any type of area, past its empty members */
+  /* The first vertex of any type of geometry, past its empty members */
   POINT4D o;
   LWPOINTITERATOR *it = lwpointiterator_create(g1);
   bool found = lwpointiterator_peek(it, &o);
@@ -32390,7 +32648,7 @@ relate_area_area_arranged(const LWGEOM *g1, const LWGEOM *g2, MeosDE9IM *m)
     return false;
   LWGEOM *s1 = relate_geom_about(g1, o.x, o.y);
   LWGEOM *s2 = s1 ? relate_geom_about(g2, o.x, o.y) : NULL;
-  bool result = s2 && relate_area_area_arrange(s1, s2, m);
+  bool result = s2 && fn(s1, s2, NULL, NULL, m);
   if (s1)
     lwgeom_free(s1);
   if (s2)
@@ -32408,7 +32666,8 @@ relate_area_area(const LWGEOM *g1, const LWGEOM *g2,
   /* The union of the members of an operand is read off the arrangement alone,
    * its edges being cut in doubles otherwise */
   bool unions = relate_union_cut(ops, g1) || relate_union_cut(ops, g2);
-  if (unions && relate_area_area_arranged(g1, g2, m))
+  if (unions && relate_arranged(g1, g2, NULL, NULL,
+        &relate_area_area_arrange, m))
     return;
 
   MeosArray *a1 = relate_borrow_edges(ops, g1);
@@ -32452,7 +32711,7 @@ relate_area_area(const LWGEOM *g1, const LWGEOM *g2,
     goto done;
 
   if (! unions && way != EDGES_APART &&
-      relate_area_area_arranged(g1, g2, m))
+      relate_arranged(g1, g2, a1, a2, &relate_area_area_arrange, m))
     goto done;
 
   /* The interiors are located by points, each of which a tolerance decides, so
@@ -34023,8 +34282,8 @@ relate_union_edges_arrange(const RelateComp *comps, int ncomp,
     LWGEOM *about = (ox == 0.0 && oy == 0.0) ? NULL :
       relate_geom_about(comps[c].geom, ox, oy);
     told = (about || (ox == 0.0 && oy == 0.0)) &&
-      areal_add_weighted_edges(about ? about : comps[c].geom, 1, edges,
-        weights, &members);
+      areal_add_weighted_edges(about ? about : comps[c].geom, 1, NULL,
+        edges, weights, &members);
     if (about)
       lwgeom_free(about);
   }
@@ -34043,7 +34302,7 @@ relate_union_edges_arrange(const RelateComp *comps, int ncomp,
  * @brief Return the edges of a collection off the arrangement of its areas
  * (#relate_union_edges_arrange), where the input leaves a question of it
  * unanswered off that of the areas about a vertex of the first, as
- * #relate_area_area_arranged asks it
+ * #relate_arranged asks it
  * @return NULL where neither answers
  */
 static MeosArray *
