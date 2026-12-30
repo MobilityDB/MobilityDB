@@ -152,6 +152,12 @@ its two ends. The distance to the start over the length of the edge is not the s
 directions of the edge, since the great circle is longer than the geodesic: it placed the half of
 `(0 60, 90 60)` at `(44.999995 67.792346)`, not at 45 degrees. Branch
 `fix/points-of-a-geography`; the CGAL witness is claude-kits geog-line-kit, 6000 of 6000.
+The search of a position ends when a step reaches the longitude and latitude of the step before, so it
+decides by no tolerance.
+
+The `spheroid` argument of the three C functions and the shared earth model, both approved, take the
+place of lines of merged tasks:
+`fix/points-of-a-geography` rewrites 5777307bcc, rewrites 72d44dc739, rewrites cbbe7e2c39.
 
 ## Checks
 
