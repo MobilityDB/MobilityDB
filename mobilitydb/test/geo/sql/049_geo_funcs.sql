@@ -336,6 +336,12 @@ SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 0.5,
   'endcap=flat'), ST_Point(1.2, -0.1)) AS past_flat_cap;
 SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 0.5,
   'endcap=square'), ST_Point(1.45, -0.45)) AS in_square_cap;
+-- The flat cap at (3 -6), the centre of the arc, lies on one line with the
+-- flat cap of the arc: the inner circle, of radius 2, meets that line at
+-- (1 -6), and (0 -6) is the end of the cap alone
+SELECT contains(buffer(geometry 'Compoundcurve((3 -6,3 -11),
+  Circularstring(3 -11,0 -2,8 -6))', 3, 'endcap=flat'), ST_Point(0.5, -5.5))
+  AS beside_inner_circle;
 -- The buffer of a collection is the union of the buffers of its members,
 -- each with its own cap: beside the half circle, the point (3 0) holds
 -- (2.6 0) at 0.4 from it, the square cap of the half circle holds the point
