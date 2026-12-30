@@ -1182,7 +1182,7 @@
 					<para><link linkend="tgeo_speed"><varname>speed</varname></link>: Return the speed of the temporal point in units per second &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_twCentroid"><varname>twCentroid</varname></link>: Return the time-weighted centroid &Z_support;</para>
+					<para><link linkend="tgeo_twCentroid"><varname>twCentroid</varname></link>: Return the time-weighted centroid &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tgeo_direction"><varname>direction</varname></link>: Return the direction, that is, the azimuth between the start and end locations &Z_support; &geography_support;</para>

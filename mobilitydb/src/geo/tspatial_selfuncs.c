@@ -94,8 +94,21 @@ pg_nd_stats_from_tuple(HeapTuple stats_tuple, int mode)
     return NULL;
 
   /* Clone the stats here so we can release the attstatsslot immediately */
-  nd_stats = palloc(sizeof(float4) * sslot.nnumbers);
-  memcpy(nd_stats, sslot.numbers, sizeof(float4) * sslot.nnumbers);
+  size_t size = sizeof(float4) * sslot.nnumbers;
+  size_t full_size =
+    ND_STATS_SIZE(((ND_STATS *) sslot.numbers)->histogram_cells);
+  nd_stats = palloc(Max(size, full_size));
+  memcpy(nd_stats, sslot.numbers, size);
+  /* The statistics of an earlier version do not have the widths of the boxes */
+  if (size < full_size)
+  {
+    float4 *widths = nd_stats_widths(nd_stats);
+    for (int d = 0; d < ND_DIMS; d++)
+    {
+      widths[d] = -1.0;
+      widths[ND_DIMS + d] = 0.0;
+    }
+  }
 
   free_attstatsslot(&sslot);
 

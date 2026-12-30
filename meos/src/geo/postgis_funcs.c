@@ -85,6 +85,23 @@ extern int spheroid_init_from_srid(int32_t srid, SPHEROID *s);
  * every comparison of this file that reads it */
 extern int lwpoly_pt_outside(const LWPOLY *poly, POINT2D *pt_outside);
 extern double longitude_degrees_normalize(double lon);
+extern double ptarray_length_spheroid(const POINTARRAY *pa,
+  const SPHEROID *s);
+
+/**
+ * @brief Initialize the earth model on which a geography is measured, the
+ * spheroid of the SRID or, when it is not asked for, its sphere
+ */
+void
+geog_measure_spheroid(int32_t srid, bool use_spheroid, SPHEROID *s)
+{
+  spheroid_init_from_srid(srid, s);
+  if (! use_spheroid)
+    s->a = s->b = s->radius;
+  if (s->a == s->b)
+    s->f = s->e_sq = 0.0;
+  return;
+}
 
 /*****************************************************************************
  * Output functions for GBOX and BOX3D
@@ -6847,6 +6864,10 @@ geo_points(const GSERIALIZED *gs)
   if (! lwgeom)
     return NULL;
   LWMPOINT *res = lwmpoint_from_lwgeom(lwgeom);
+  /* The points are built from the coordinates alone, so those of a geography
+   * are flagged again */
+  if (FLAGS_GET_GEODETIC(lwgeom->flags))
+    lwgeom_set_geodetic(lwmpoint_as_lwgeom(res), true);
   GSERIALIZED *result = geo_serialize(lwmpoint_as_lwgeom(res));
   lwgeom_free(lwgeom); lwmpoint_free(res);
   return result;
@@ -6872,6 +6893,9 @@ geo_pointarr(const GSERIALIZED *gs, int *count)
   if (! lwgeom)
     return NULL;
   LWMPOINT *res = lwmpoint_from_lwgeom(lwgeom);
+  /* The points are flagged again as in #geo_points */
+  if (FLAGS_GET_GEODETIC(lwgeom->flags))
+    lwgeom_set_geodetic(lwmpoint_as_lwgeom(res), true);
   GSERIALIZED **result = palloc(sizeof(GSERIALIZED *) * res->ngeoms);
   for (uint32_t i = 0; i < res->ngeoms; i++)
     result[i] = geo_serialize((LWGEOM *) res->geoms[i]);
@@ -10376,13 +10400,7 @@ geog_centroid(const GSERIALIZED *gs, bool use_spheroid)
   }
 
   /* Initialize spheroid */
-  spheroid_init_from_srid(srid, &s);
-
-  /* Set to sphere if requested */
-  if (! use_spheroid)
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(srid, use_spheroid, &s);
 
   switch (lwgeom_get_type(lwgeom))
   {
@@ -10493,11 +10511,6 @@ geog_area(const GSERIALIZED *gs, bool use_spheroid)
   GBOX gbox;
   double area;
 
-  /* Initialize spheroid */
-  /* We currently cannot use the next statement since it uses PostGIS cache */
-  SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs), &s);
-
   lwgeom = lwgeom_from_gserialized(gs);
   if (! lwgeom)
     return -1.0;
@@ -10527,11 +10540,9 @@ geog_area(const GSERIALIZED *gs, bool use_spheroid)
   }
 #endif /* ifndef PROJ_GEODESIC */
 
-  /* User requests spherical calculation, turn our spheroid into a sphere */
-  if (! use_spheroid )
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  /* Initialize spheroid */
+  SPHEROID s;
+  geog_measure_spheroid(gserialized_get_srid(gs), use_spheroid, &s);
 
   /* Calculate the area */
   if ( use_spheroid )
@@ -10593,13 +10604,7 @@ geog_perimeter(const GSERIALIZED *gs, bool use_spheroid)
 
   /* Initialize spheroid */
   SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs), &s);
-
-  /* User requests spherical calculation, turn our spheroid into a sphere */
-  if (! use_spheroid )
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(gserialized_get_srid(gs), use_spheroid, &s);
 
   /* Calculate the length */
   length = lwgeom_length_spheroid(lwgeom, &s);
@@ -10646,13 +10651,7 @@ geog_length(const GSERIALIZED *gs, bool use_spheroid)
 
   /* Initialize spheroid */
   SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs), &s);
-
-  /* User requests spherical calculation, turn our spheroid into a sphere */
-  if (!  use_spheroid )
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(gserialized_get_srid(gs), use_spheroid, &s);
 
   /* Calculate the length */
   double length = lwgeom_length_spheroid(geom, &s);
@@ -11054,13 +11053,7 @@ geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
 
   /* Initialize spheroid */
   SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs1), &s);
-
-  /* Set to sphere if requested */
-  if (! use_spheroid)
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(gserialized_get_srid(gs1), use_spheroid, &s);
 
   /* The geodetic distance reads an LWGEOM and never an edge, so it borrows the
    * READING a relationship has already taken of these geometries. The spheroid
@@ -12876,13 +12869,7 @@ geog_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 
   /* Initialize spheroid */
   SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs1), &s);
-
-  /* Set to sphere if requested */
-  if (!  use_spheroid )
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(gserialized_get_srid(gs1), use_spheroid, &s);
 
   /* Two points, the values of the instants of temporal geography points, are
    * given to the kernel as views of their serialized coordinates: its arm for
@@ -14306,12 +14293,22 @@ geog_to_geom(const GSERIALIZED *gs)
  */
 LWGEOM *
 lwgeom_line_interpolate_point(LWGEOM *lwgeom, double fraction, int32_t srid,
-  char repeat)
+  char repeat, bool spheroid)
 {
   assert(fraction >= 0 && fraction <= 1);
   assert(lwgeom->type == LINETYPE);
   LWLINE *lwline = lwgeom_as_lwline(lwgeom);
-  POINTARRAY *opa = lwline_interpolate_points(lwline, fraction, repeat);
+  bool geodetic = (bool) FLAGS_GET_GEODETIC(lwgeom->flags);
+  POINTARRAY *opa;
+  if (geodetic)
+  {
+    SPHEROID s;
+    geog_measure_spheroid(srid, spheroid, &s);
+    opa = geog_ptarray_interpolate_points(lwline->points, fraction, &s,
+      (bool) repeat);
+  }
+  else
+    opa = lwline_interpolate_points(lwline, fraction, repeat);
   LWGEOM *result;
   if (opa->npoints <= 1)
     result = lwpoint_as_lwgeom(lwpoint_construct(srid, NULL, opa));
@@ -14320,21 +14317,28 @@ lwgeom_line_interpolate_point(LWGEOM *lwgeom, double fraction, int32_t srid,
     result = lwmpoint_as_lwgeom(lwmpoint_construct(srid, opa));
     ptarray_free(opa);
   }
+  if (geodetic)
+    lwgeom_set_geodetic(result, true);
   return result;
 }
 
 /**
  * @ingroup meos_geo_base_spatial
  * @brief Interpolate one or several points from a line
- * @param[in] gs Geometry
+ * @details The point of a geography line is on the great circle of its edge
+ * and the length is measured on the earth model, with the height if any
+ * @param[in] gs Geometry/geography
  * @param[in] fraction Value in [0,1] representing the distance where the point
  * is located
  * @param[in] repeat True when obtaining several points
+ * @param[in] spheroid True to measure a geography on the spheroid, false on
+ * the sphere
  * @note PostGIS function: @p LWGEOM_line_interpolate_point(PG_FUNCTION_ARGS)
  * @csqlfn #Line_interpolate_point()
  */
 GSERIALIZED *
-line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat)
+line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat,
+  bool spheroid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
@@ -14358,7 +14362,7 @@ line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat)
   if (! lwgeom)
     return NULL;
   LWGEOM *lwresult = lwgeom_line_interpolate_point(lwgeom, fraction, srid,
-    repeat);
+    repeat, spheroid);
 
   GSERIALIZED *result = geo_serialize(lwresult);
   lwgeom_free(lwgeom); lwgeom_free(lwresult);
@@ -14368,14 +14372,16 @@ line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat)
 /**
  * @ingroup meos_geo_base_spatial
  * @brief Return a subline from a line
- * @param[in] gs Geometry
+ * @param[in] gs Geometry/geography
  * @param[in] origin,to Values in [0,1] representing the fractional locations
  * where the subline starts and ends
+ * @param[in] spheroid True to measure a geography on the spheroid, false on
+ * the sphere
  * @note PostGIS function: @p LWGEOM_line_substring(PG_FUNCTION_ARGS)
  * @csqlfn #Line_substring()
  */
 GSERIALIZED *
-line_substring(const GSERIALIZED *gs, double origin, double to)
+line_substring(const GSERIALIZED *gs, double origin, double to, bool spheroid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
@@ -14403,6 +14409,10 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
   LWGEOM *olwgeom;
   POINTARRAY *opa;
   uint32_t type = gserialized_get_type(gs);
+  bool geodetic = (bool) FLAGS_GET_GEODETIC(gs->gflags);
+  SPHEROID s;
+  if (geodetic)
+    geog_measure_spheroid(gserialized_get_srid(gs), spheroid, &s);
   if (type == LINETYPE)
   {
     LWLINE *iline = lwgeom_as_lwline(lwgeom_from_gserialized(gs));
@@ -14417,7 +14427,8 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
     }
 
     POINTARRAY *ipa = iline->points;
-    opa = ptarray_substring(ipa, origin, to, 0);
+    opa = geodetic ? geog_ptarray_substring(ipa, origin, to, &s) :
+      ptarray_substring(ipa, origin, to, 0);
     if (opa->npoints == 1) /* Point returned */
       olwgeom = (LWGEOM *)lwpoint_construct(iline->srid, NULL, opa);
     else
@@ -14445,7 +14456,8 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
     {
       LWLINE *subline = (LWLINE*)iline->geoms[i];
       if ( subline->points && subline->points->npoints > 1 )
-        length += ptarray_length_2d(subline->points);
+        length += geodetic ? ptarray_length_spheroid(subline->points, &s) :
+          ptarray_length_2d(subline->points);
     }
 
     LWGEOM **geoms = lwalloc(sizeof(LWGEOM*) * iline->ngeoms);
@@ -14457,7 +14469,8 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
       double subfrom = 0.0, subto = 0.0;
 
       if ( subline->points && subline->points->npoints > 1 )
-        sublength += ptarray_length_2d(subline->points);
+        sublength += geodetic ? ptarray_length_spheroid(subline->points, &s) :
+          ptarray_length_2d(subline->points);
 
       /* Calculate proportions for this subline */
       double minprop = 0.0;
@@ -14480,7 +14493,9 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
       if (to < maxprop && to >= minprop)
         subto = (to - minprop) / (maxprop - minprop);
 
-      opa = ptarray_substring(subline->points, subfrom, subto, 0);
+      opa = geodetic ?
+        geog_ptarray_substring(subline->points, subfrom, subto, &s) :
+        ptarray_substring(subline->points, subfrom, subto, 0);
       if (opa && opa->npoints > 0)
       {
         if (opa->npoints == 1) /* Point returned */
@@ -14494,6 +14509,9 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
         }
         g++;
       }
+      else if (opa)
+        /* An empty line has no part */
+        ptarray_free(opa);
 
     }
     /* If we got any points, we need to return a GEOMETRYCOLLECTION */
@@ -14510,6 +14528,8 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
     return NULL;
   }
 
+  if (geodetic)
+    lwgeom_set_geodetic(olwgeom, true);
   GSERIALIZED *result = geo_serialize(olwgeom);
   lwgeom_free(olwgeom);
   return result;
@@ -15204,6 +15224,8 @@ geom_minimum_bounding_radius(const GSERIALIZED *geom, double *radius)
  * @brief Locate a point into a line
  * @param[in] gs1 Line
  * @param[in] gs2 Point
+ * @param[in] spheroid True to measure a geography on the spheroid, false on
+ * the sphere
  * @return The fraction of the length of the line at which it comes closest to
  * the point, or -1.0 with no error for an empty line or point, which have no
  * position to locate
@@ -15211,7 +15233,8 @@ geom_minimum_bounding_radius(const GSERIALIZED *geom, double *radius)
  * @csqlfn #Line_locate_point()
  */
 double
-line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  bool spheroid)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_valid_geo_geo(gs1, gs2))
@@ -15253,7 +15276,14 @@ line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   pa = lwline->points;
   lwpoint_getPoint4d_p(lwpoint, &p);
 
-  ret = ptarray_locate_point(pa, &p, NULL, &p_proj);
+  if (FLAGS_GET_GEODETIC(gs1->gflags))
+  {
+    SPHEROID s;
+    geog_measure_spheroid(gserialized_get_srid(gs1), spheroid, &s);
+    ret = geog_ptarray_locate_point(pa, &p, &s);
+  }
+  else
+    ret = ptarray_locate_point(pa, &p, NULL, &p_proj);
   lwline_free(lwline); lwpoint_free(lwpoint);
   return ret;
 }
@@ -15301,7 +15331,7 @@ geo_typename(int geotype)
 /**
  * @ingroup meos_geo_base_accessor
  * @brief Return the n-th point of a line
- * @param[in] gs Geometry
+ * @param[in] gs Geometry/geography
  * @param[in] n Number (1-based)
  * @return  Return @p NULL if there is no LINESTRING(..) in GEOMETRY or @p n
  * is out of bounds.
@@ -15332,7 +15362,10 @@ line_point_n(const GSERIALIZED *gs, int n)
       n = n + count + 1;
     }
     if (n < 1)
+    {
+      lwgeom_free(geom);
       return NULL;
+    }
   }
 
   if (type == LINETYPE || type == CIRCSTRINGTYPE)
@@ -15345,6 +15378,9 @@ line_point_n(const GSERIALIZED *gs, int n)
     point = lwcompound_get_lwpoint((LWCOMPOUND*) geom, n - 1);
   }
 
+  /* The point is flagged again as in #geo_points */
+  if (point && FLAGS_GET_GEODETIC(geom->flags))
+    lwgeom_set_geodetic(lwpoint_as_lwgeom(point), true);
   lwgeom_free(geom);
   if (! point)
     return NULL;

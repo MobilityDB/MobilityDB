@@ -636,6 +636,14 @@ span_joinsel_hist(VariableStatData *vardata1, VariableStatData *vardata2,
     return selec;
   }
 
+  /* The columns of boxes of integers and of boxes of floats have value spans
+   * of different types, which have no common estimate */
+  if (hslot1.valuetype != hslot2.valuetype)
+  {
+    free_attstatsslot(&hslot1); free_attstatsslot(&hslot2);
+    return -1.0;
+  }
+
   /* @> and @< also need a histogram of span lengths */
   if (oper == CONTAINS_OP || oper == CONTAINED_OP)
   {

@@ -395,6 +395,268 @@ interpolate_point4d_spheroid(const POINT4D *p1, const POINT4D *p2,
 }
 
 /*****************************************************************************
+ * Fractions of the length of a geography line
+ *****************************************************************************/
+
+/**
+ * @brief Return the distance between two positions of a geography on the earth
+ * model, with the height when there is one, as #geog_length measures an edge
+ */
+static double
+geog_position_dist(const POINT4D *p1, const POINT4D *p2, bool hasz,
+  const SPHEROID *s)
+{
+  GEOGRAPHIC_POINT g1, g2;
+  geographic_point_init(p1->x, p1->y, &g1);
+  geographic_point_init(p2->x, p2->y, &g2);
+  double result = (s->a == s->b) ? s->radius * sphere_distance(&g1, &g2) :
+    spheroid_distance(&g1, &g2, s);
+  return hasz ? hypot(result, p2->z - p1->z) : result;
+}
+
+/**
+ * @brief Return the share in [0,1] of the length of a geography edge that is
+ * before a position of it, and the position in the last argument
+ * @details The position is on the great circle of the edge, as every position
+ * of a geography edge is, where #interpolate_point4d_spheroid places it. The
+ * great circle is not the geodesic of the spheroid, so the distances from the
+ * position to the two ends add up to slightly more than the distance between
+ * the ends. The share is thus that of the first distance in the sum of both,
+ * which is the same whatever the direction in which the edge is traversed.
+ * @param[in] p1,p2 Ends of the edge
+ * @param[in] hasz True when the edge has a height
+ * @param[in] s Earth model
+ * @param[in] ratio Share in [0,1] of the angle of the edge
+ * @param[out] p Position
+ */
+static double
+geog_edge_share(const POINT4D *p1, const POINT4D *p2, bool hasz,
+  const SPHEROID *s, double ratio, POINT4D *p)
+{
+  if (ratio <= 0.0 || ratio >= 1.0)
+  {
+    *p = (ratio <= 0.0) ? *p1 : *p2;
+    return (ratio <= 0.0) ? 0.0 : 1.0;
+  }
+  interpolate_point4d_spheroid(p1, p2, p, NULL, ratio);
+  double before = geog_position_dist(p1, p, hasz, s);
+  double after = geog_position_dist(p, p2, hasz, s);
+  return (before + after == 0.0) ? 0.0 : before / (before + after);
+}
+
+/**
+ * @brief Return the lengths of the edges of a geography line, and their sum in
+ * the last argument
+ */
+static double *
+geog_ptarray_lengths(const POINTARRAY *pa, const SPHEROID *s, double *total)
+{
+  assert(pa->npoints > 1);
+  bool hasz = (bool) FLAGS_GET_Z(pa->flags);
+  double *result = palloc(sizeof(double) * (pa->npoints - 1));
+  POINT4D p1, p2;
+  *total = 0.0;
+  getPoint4d_p(pa, 0, &p1);
+  for (uint32_t i = 0; i < pa->npoints - 1; i++)
+  {
+    getPoint4d_p(pa, i + 1, &p2);
+    result[i] = geog_position_dist(&p1, &p2, hasz, s);
+    *total += result[i];
+    p1 = p2;
+  }
+  return result;
+}
+
+/**
+ * @brief Return in the last argument the position of a geography line that a
+ * length from its start reaches
+ * @details The share of the length of an edge (#geog_edge_share) differs from
+ * the share of its angle by the flattening of the earth model alone, so the
+ * correction of the angle by the remaining share converges in a few steps. Each
+ * step moves one bound of the interval that holds the angle to the angle tried,
+ * and a correction leaving the interval, as for an edge joining almost opposite
+ * positions, where the rate varies, gives way to its middle. The search ends
+ * when a step reaches the longitude and latitude of the step before, or when the
+ * interval holds no other number.
+ * @param[in] pa Points of the line, at least two
+ * @param[in] lengths Lengths of its edges (#geog_ptarray_lengths)
+ * @param[in] s Earth model
+ * @param[in] target Length from the start of the line
+ * @param[in,out] edge Edge from which the search starts and edge reached, so
+ * increasing lengths traverse the line once
+ * @param[in,out] start Length of the line before the edge
+ * @param[out] p Position
+ */
+static void
+geog_ptarray_at_length(const POINTARRAY *pa, const double *lengths,
+  const SPHEROID *s, double target, uint32_t *edge, double *start, POINT4D *p)
+{
+  bool hasz = (bool) FLAGS_GET_Z(pa->flags);
+  uint32_t i = *edge;
+  while (i < pa->npoints - 2 && target > *start + lengths[i])
+    *start += lengths[i++];
+  *edge = i;
+  POINT4D p1, p2;
+  getPoint4d_p(pa, i, &p1);
+  getPoint4d_p(pa, i + 1, &p2);
+  double part = target - *start;
+  if (part <= 0.0 || part >= lengths[i])
+  {
+    *p = (part <= 0.0) ? p1 : p2;
+    return;
+  }
+  double share = part / lengths[i];
+  double ratio = share, lower = 0.0, upper = 1.0;
+  POINT4D last = p1;
+  while (true)
+  {
+    double diff = geog_edge_share(&p1, &p2, hasz, s, ratio, p) - share;
+    double next = ratio - diff;
+    if (next == ratio || (p->x == last.x && p->y == last.y))
+      break;
+    last = *p;
+    if (diff > 0.0)
+      upper = ratio;
+    else
+      lower = ratio;
+    if (next <= lower || next >= upper)
+      next = (lower + upper) / 2.0;
+    if (next <= lower || next >= upper)
+      break;
+    ratio = next;
+  }
+  return;
+}
+
+/**
+ * @brief Return the points of a geography line at a fraction of its length, or
+ * at every multiple of the fraction, as #lwline_interpolate_points does for a
+ * geometry line
+ */
+POINTARRAY *
+geog_ptarray_interpolate_points(const POINTARRAY *pa, double fraction,
+  const SPHEROID *s, bool repeat)
+{
+  char hasz = (char) FLAGS_GET_Z(pa->flags);
+  char hasm = (char) FLAGS_GET_M(pa->flags);
+  if (pa->npoints == 0)
+    return ptarray_construct_empty(hasz, hasm, 0);
+  POINT4D p;
+  /* An end of the line is answered as it is */
+  if (fraction == 0.0 || fraction == 1.0 || pa->npoints == 1)
+  {
+    POINTARRAY *result = ptarray_construct(hasz, hasm, 1);
+    getPoint4d_p(pa, (fraction == 0.0) ? 0 : pa->npoints - 1, &p);
+    ptarray_set_point4d(result, 0, &p);
+    return result;
+  }
+  double total;
+  double *lengths = geog_ptarray_lengths(pa, s, &total);
+  uint32_t count = repeat ? (uint32_t) floor(1 / fraction) : 1;
+  POINTARRAY *result = ptarray_construct(hasz, hasm, count);
+  uint32_t edge = 0;
+  double start = 0.0;
+  for (uint32_t i = 0; i < count; i++)
+  {
+    geog_ptarray_at_length(pa, lengths, s, total * (fraction * (i + 1)),
+      &edge, &start, &p);
+    ptarray_set_point4d(result, i, &p);
+  }
+  pfree(lengths);
+  return result;
+}
+
+/**
+ * @brief Return the points of a geography line between two fractions of its
+ * length, as #ptarray_substring does for a geometry line
+ */
+POINTARRAY *
+geog_ptarray_substring(const POINTARRAY *pa, double from, double to,
+  const SPHEROID *s)
+{
+  POINTARRAY *result = ptarray_construct_empty((char) FLAGS_GET_Z(pa->flags),
+    (char) FLAGS_GET_M(pa->flags), pa->npoints);
+  POINT4D p, last;
+  if (pa->npoints < 2)
+  {
+    if (pa->npoints == 1)
+    {
+      getPoint4d_p(pa, 0, &p);
+      ptarray_append_point(result, &p, LW_FALSE);
+    }
+    return result;
+  }
+  double total;
+  double *lengths = geog_ptarray_lengths(pa, s, &total);
+  uint32_t edge = 0;
+  double start = 0.0;
+  geog_ptarray_at_length(pa, lengths, s, total * from, &edge, &start, &p);
+  uint32_t first = edge;
+  geog_ptarray_at_length(pa, lengths, s, total * to, &edge, &start, &last);
+  ptarray_append_point(result, &p, LW_FALSE);
+  for (uint32_t i = first + 1; i <= edge; i++)
+  {
+    getPoint4d_p(pa, i, &p);
+    ptarray_append_point(result, &p, LW_FALSE);
+  }
+  ptarray_append_point(result, &last, LW_FALSE);
+  pfree(lengths);
+  return result;
+}
+
+/**
+ * @brief Return the fraction of the length of a geography line at which it
+ * comes closest to a point, as #ptarray_locate_point does for a geometry line
+ * @details The closest position is the one on the sphere
+ * (#closest_point_on_segment_sphere), as for the shortest line between two
+ * geographies, and the lengths are measured on the earth model.
+ */
+double
+geog_ptarray_locate_point(const POINTARRAY *pa, const POINT4D *p,
+  const SPHEROID *s)
+{
+  if (pa->npoints < 2)
+    return 0.0;
+  double total, part = 0.0, mindist = DBL_MAX, ratio = 0.0;
+  uint32_t edge = 0;
+  POINT4D p1, p2, closest;
+  getPoint4d_p(pa, 0, &p1);
+  for (uint32_t i = 0; i < pa->npoints - 1; i++)
+  {
+    double dist, r = 0.0;
+    getPoint4d_p(pa, i + 1, &p2);
+    GEOGRAPHIC_POINT g1, g2, g;
+    geographic_point_init(p1.x, p1.y, &g1);
+    geographic_point_init(p2.x, p2.y, &g2);
+    /* The edge is a single position on the surface, which two longitudes state
+     * on the antimeridian and at a pole */
+    if (sphere_distance(&g1, &g2) == 0.0)
+    {
+      geographic_point_init(p->x, p->y, &g);
+      dist = sphere_distance(&g1, &g);
+    }
+    else
+      r = (double) closest_point_on_segment_sphere(p, &p1, &p2, NULL, &dist);
+    if (dist < mindist)
+    {
+      mindist = dist;
+      ratio = r;
+      edge = i;
+    }
+    p1 = p2;
+  }
+  double *lengths = geog_ptarray_lengths(pa, s, &total);
+  for (uint32_t i = 0; i < edge; i++)
+    part += lengths[i];
+  getPoint4d_p(pa, edge, &p1);
+  getPoint4d_p(pa, edge + 1, &p2);
+  part += lengths[edge] * geog_edge_share(&p1, &p2,
+    (bool) FLAGS_GET_Z(pa->flags), s, ratio, &closest);
+  pfree(lengths);
+  return (total == 0.0) ? 0.0 : Min(part / total, 1.0);
+}
+
+/*****************************************************************************
  * Functions specializing the PostGIS functions ST_LineInterpolatePoint and
  * ST_LineLocatePoint
  *****************************************************************************/
@@ -7651,9 +7913,90 @@ tpointseq_twcentroid_iter(const TSequence *seq, bool hasz, interpType interp,
 }
 
 /**
+ * @brief Return the time-weighed centroid of the sequences of a temporal
+ * geography point
+ * @details The centroid is the direction of the mean of the positions on the
+ * unit sphere, as #geog_centroid answers it, each weighed by the time spent at
+ * it. Between two instants the point moves along a great circle at a constant
+ * angular speed, so the mean over an arc of angle `w` is its middle position
+ * times `sin(w/2) / (w/2)`. Only the time weighs the positions, so the answer
+ * depends on no earth model. The height is the mean height over time. The
+ * positions count equally when no time elapses, as #tnumberseqset_twavg states
+ * for a number.
+ */
+static GSERIALIZED *
+tgeogpointseqarr_twcentroid(const TSequence **sequences, int count)
+{
+  assert(count > 0);
+  const TSequence *seq = sequences[0];
+  int32_t srid = tspatial_srid((Temporal *) seq);
+  bool hasz = MEOS_FLAGS_GET_Z(seq->flags);
+  interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
+  double duration = 0.0;
+  if (interp != DISCRETE)
+    for (int i = 0; i < count; i++)
+      duration += (double) (DatumGetTimestampTz(sequences[i]->period.upper) -
+        DatumGetTimestampTz(sequences[i]->period.lower));
+  double x = 0.0, y = 0.0, z = 0.0, height = 0.0, weight = 0.0;
+  bool moves = false;
+  POINT4D first;
+  datum_point4d(tinstant_value_p(TSEQUENCE_INST_N(seq, 0)), &first);
+  for (int i = 0; i < count; i++)
+  {
+    seq = sequences[i];
+    for (int j = 0; j < seq->count; j++)
+    {
+      const TInstant *inst = TSEQUENCE_INST_N(seq, j);
+      POINT4D p;
+      datum_point4d(tinstant_value_p(inst), &p);
+      double time = 1.0, arc = 1.0;
+      if (duration > 0.0)
+      {
+        /* A value lasts until the next instant, so the last one has no time */
+        if (j == seq->count - 1)
+          break;
+        const TInstant *next = TSEQUENCE_INST_N(seq, j + 1);
+        time = (double) (next->t - inst->t);
+        if (interp == LINEAR)
+        {
+          POINT4D p1 = p, p2;
+          GEOGRAPHIC_POINT g1, g2;
+          datum_point4d(tinstant_value_p(next), &p2);
+          geographic_point_init(p1.x, p1.y, &g1);
+          geographic_point_init(p2.x, p2.y, &g2);
+          double half = sphere_distance(&g1, &g2) / 2.0;
+          if (half > 0.0)
+          {
+            interpolate_point4d_spheroid(&p1, &p2, &p, NULL, 0.5);
+            arc = sin(half) / half;
+          }
+          else
+            p.z = (p1.z + p2.z) / 2.0;
+        }
+      }
+      if (p.x != first.x || p.y != first.y)
+        moves = true;
+      GEOGRAPHIC_POINT g;
+      POINT3D q;
+      geographic_point_init(p.x, p.y, &g);
+      geog2cart(&g, &q);
+      x += q.x * arc * time;
+      y += q.y * arc * time;
+      z += q.z * arc * time;
+      height += p.z * time;
+      weight += time;
+    }
+  }
+  /* A point that stays at one position has it as centroid, as it is stated */
+  double lon = moves ? rad2deg(atan2(y, x)) : first.x;
+  double lat = moves ? rad2deg(atan2(z, hypot(x, y))) : first.y;
+  return geopoint_make(lon, lat, hasz ? height / weight : 0.0, hasz, true,
+    srid);
+}
+
+/**
  * @ingroup meos_internal_geo_accessor
- * @brief Return the time-weighed centroid of a temporal geometry point
- * sequence
+ * @brief Return the time-weighed centroid of a temporal point sequence
  * @param[in] seq Temporal sequence
  * @csqlfn #Tpoint_twcentroid()
  */
@@ -7661,6 +8004,8 @@ GSERIALIZED *
 tpointseq_twcentroid(const TSequence *seq)
 {
   assert(seq); assert(tpoint_type(seq->temptype));
+  if (MEOS_FLAGS_GET_GEODETIC(seq->flags))
+    return tgeogpointseqarr_twcentroid(&seq, 1);
   int32_t srid = tspatial_srid((Temporal *) seq);
   bool hasz = MEOS_FLAGS_GET_Z(seq->flags);
   interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
@@ -7678,8 +8023,7 @@ tpointseq_twcentroid(const TSequence *seq)
 
 /**
  * @ingroup meos_internal_geo_accessor
- * @brief Return the time-weighed centroid of a temporal geometry point
- * sequence set
+ * @brief Return the time-weighed centroid of a temporal point sequence set
  * @param[in] ss Temporal sequence set
  * @csqlfn #Tpoint_twcentroid()
  */
@@ -7687,6 +8031,13 @@ GSERIALIZED *
 tpointseqset_twcentroid(const TSequenceSet *ss)
 {
   assert(ss); assert(tpoint_type(ss->temptype));
+  if (MEOS_FLAGS_GET_GEODETIC(ss->flags))
+  {
+    const TSequence **sequences = tsequenceset_sequences_p(ss);
+    GSERIALIZED *result = tgeogpointseqarr_twcentroid(sequences, ss->count);
+    pfree(sequences);
+    return result;
+  }
   int32_t srid = tspatial_srid((Temporal *) ss);
   bool hasz = MEOS_FLAGS_GET_Z(ss->flags);
   interpType interp = MEOS_FLAGS_GET_INTERP(ss->flags);
@@ -7714,7 +8065,7 @@ tpointseqset_twcentroid(const TSequenceSet *ss)
 
 /**
  * @ingroup meos_geo_accessor
- * @brief Return the time-weighed centroid of a temporal geometry point
+ * @brief Return the time-weighed centroid of a temporal point
  * @param[in] temp Temporal point
  * @errval NULL
  * @csqlfn #Tpoint_twcentroid()

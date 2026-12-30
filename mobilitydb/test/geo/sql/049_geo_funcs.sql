@@ -1368,6 +1368,38 @@ SELECT lineLocatePoint(geometry 'Linestring(0 0,4 0,4 3)', geometry 'Point(4 4)'
 -- An empty line or point has no position to locate
 SELECT lineLocatePoint(geometry 'Linestring empty', geometry 'Point(4 4)');
 SELECT lineLocatePoint(geometry 'Linestring(0 0,4 0,4 3)', geometry 'Point empty');
+-- A position on a geography line is on the great circle of its edge, and its
+-- length is measured on the spheroid by default and on the sphere when asked
+SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring(0 60,90 60)', 0.5), 6);
+SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring(0 0,0 60,60 60)', 0.5), 6),
+  ST_AsText(lineInterpolatePoint(geography 'Linestring(0 0,0 60,60 60)', 0.5, false), 6);
+SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring Z(0 0 10,10 0 20)', 0.5), 6);
+SELECT ST_AsText(lineSubstring(geography 'Linestring(0 0,0 60,60 60)', 0.25, 0.75), 6),
+  ST_AsText(lineSubstring(geography 'Linestring(0 0,0 60,60 60)', 0.25, 0.75, false), 6);
+SELECT ST_AsText(lineSubstring(geography 'Linestring(0 0,0 60,60 60)', 0, 1), 6);
+SELECT ST_AsText(lineSubstring(geography 'MultiLinestring((0 0,0 10),(20 0,20 10))', 0.25, 0.75), 6);
+SELECT round(lineLocatePoint(geography 'Linestring(0 0,0 60,60 60)', geography 'Point(45 80)')::numeric, 6),
+  round(lineLocatePoint(geography 'Linestring(0 0,0 60,60 60)', geography 'Point(45 80)', false)::numeric, 6);
+SELECT lineLocatePoint(geography 'Linestring empty', geography 'Point(4 4)');
+SELECT lineLocatePoint(geography 'Linestring(180 0,-180 0,-170 0)', geography 'Point(180 0)');
+-- The answer is on the line, the part up to a fraction has that share of the
+-- length, the fraction of the position at a fraction is that fraction, and the
+-- line in the other direction has the same position at the remaining fraction
+WITH l(line) AS (VALUES
+  (geography 'Linestring(0 60,90 60)'),
+  (geography 'Linestring(4.35 50.85,2.35 48.85,-74 40.7)'),
+  (geography 'Linestring Z(170 10 0,-170 20 5000,-160 -30 100)')),
+f(x) AS (VALUES (0.0), (0.25), (0.5), (0.8), (1.0)), b(sph) AS (VALUES (true), (false))
+SELECT
+  bool_and(ST_Distance(lineInterpolatePoint(line, x, sph), line, false) < 1e-3) AS on_line,
+  bool_and(abs(length(lineSubstring(line, 0, x, sph), sph) - x * length(line, sph)) <= 1e-4 * length(line)) AS part,
+  bool_and(abs(lineLocatePoint(line, lineInterpolatePoint(line, x, sph), sph) - x) < 1e-9) AS inverse,
+  bool_and(ST_Distance(lineInterpolatePoint(line, x, sph),
+    lineInterpolatePoint(ST_Reverse(line::geometry)::geography, 1 - x, sph)) < 1e-3) AS reversed
+FROM l, f, b;
+-- On the sphere it is where a temporal geography point is
+SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring(4.35 50.85,-74 40.7)', 0.25, false), 6) =
+  ST_AsText(valueAtTimestamp(tgeogpoint '[Point(4.35 50.85)@2001-01-01, Point(-74 40.7)@2001-01-05]', '2001-01-02'), 6);
 
 -------------------------------------------------------------------------------
 -- SRID, size, emptiness, points, azimuth, unions and vertex equality
