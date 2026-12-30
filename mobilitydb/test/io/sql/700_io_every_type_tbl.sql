@@ -517,6 +517,7 @@ SELECT
   count(*) FILTER (WHERE asEWKT(geometryFromHexWKB(asHexWKB(geom))) IS DISTINCT FROM asEWKT(ST_SetSRID(geom, 0))) AS fromhexwkb
 FROM g;
 SELECT asBinary(geography 'Point Z(1 2 3)') = ST_AsBinary(geography 'Point Z(1 2 3)');
+SELECT asMFJSON(tgeometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))@2001-01-01');
 WITH g(geog) AS (VALUES
   (geography 'Point(4.35 50.85)'),
   (geography 'Linestring(4.35 50.85,2.35 48.85)'),

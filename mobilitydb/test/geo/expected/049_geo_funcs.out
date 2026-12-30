@@ -3226,6 +3226,15 @@ FROM g;
          0 |          0 |          0 |          0 |          0 |          0
 (1 row)
 
+/* GeoJSON states no polyhedral surface and no collection inside another, as in PostGIS */
+SELECT asGeoJSON(geometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))');
+ERROR:  lwgeom_to_geojson: 'PolyhedralSurface' geometry type not supported
+SELECT ST_AsGeoJSON(geometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))');
+ERROR:  lwgeom_to_geojson: 'PolyhedralSurface' geometry type not supported
+SELECT asGeoJSON(geometry 'GeometryCollection(GeometryCollection(Point(1 1)))');
+ERROR:  GeoJson: geometry not supported.
+SELECT asMFJSON(tgeometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))@2001-01-01');
+ERROR:  lwgeom_to_geojson: 'PolyhedralSurface' geometry type not supported
 /* The numbers of the bounding box are written as those of the coordinates */
 SELECT asGeoJSON(geometry 'Linestring Z(1 2 3,3.5 4.25 6)', 9, 1);
                                       asgeojson                                       
