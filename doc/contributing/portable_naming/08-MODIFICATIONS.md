@@ -83,7 +83,7 @@ and North Star solution"). A sequence set follows the rule of a sequence:
 - a value whose first or last instant is removed starts or ends at the next instant that remains,
   with an inclusive bound; an excluded bound alone is not an instant, so nothing remains.
 
-MobilityDB #4416, branch `fix/delete-connects-only-deleted-gaps`: `tcontseqarr_delete_tstzspanset_iter` of
+MobilityDB #4416, MERGED as `ed0a54f9fb`: `tcontseqarr_delete_tstzspanset_iter` of
 `meos/src/temporal/temporal_modif.c`, the manual in English and Spanish and `022_temporal.sql`.
 20000 random deletions agree with the answer read off the input; on master 12585 differ from it.
 
@@ -92,12 +92,12 @@ apart the fragments of a temporal network point that are on two routes, as `merg
 2026-12-29: "as you recommend"), and `appendInstant` takes an instant on another route after a gap.
 
 `appendInstant` keeps the start that a sequence excludes, and an instant at the timestamp of an
-excluded end takes the place of that bound, for every type. MobilityDB #4420, branch `fix/append-at-excluded-bounds`:
+excluded end takes the place of that bound, for every type. MobilityDB #4420, MERGED as `1f231459f6`:
 `tsequence_append_tinstant1` of `meos/src/temporal/temporal_modif.c`, `022_temporal.sql` and
 `052_tpoint.sql`; 1118 of 19068 random appends differ from the value read from the same instants
 without the change, and none with it.
 
-MobilityDB #4418, branch `fix/pose-chain-set-link-count`: `insert`, `update`, `merge`,
+MobilityDB #4418, MERGED as `56069a874f`: `insert`, `update`, `merge`,
 `appendInstant` and the sequence sets refuse to put together temporal pose chains of different
 numbers of links, with the error of a sequence; `ensure_spatial_validity` of
 `meos/src/geo/tgeo_spatialfuncs.c` states it once.
@@ -110,8 +110,22 @@ a geometry alone):
 - `line_interpolate_point`, `line_substring`, `line_locate_point` and `tpoint_twcentroid` compute in
   the plane of the degrees. Half of `(0 60, 90 60)` is `(45 60)`, 868649 m away from that line; half
   of `(0 0, 0 60, 60 60)` is 6654073 m along it, where half of its length is 4942724 m; the centroid
-  of a point that goes from 170 to -170 degrees on the equator is `(0 0)`. Whether they refuse a
-  geography is the question put to the owner.
+  of a point that goes from 170 to -170 degrees on the equator is `(0 0)`.
+
+A geography is not refused: the fraction of a length is a metric notion, defined on the ellipsoid and
+on the sphere, and PostGIS answers `ST_LineInterpolatePoint`, `ST_LineSubstring` and
+`ST_LineLocatePoint` for a geography (the owner, 2026-12-30, on the refusal proposed before: "imho
+you are wrong"). What `ST_LineInterpolatePoint` of PostGIS 3.6.3 answers, over 400 random lines of
+each kind:
+
+- on the spheroid, its default, the point leaves the line, whose edges are great circles: by a median
+  of 4.4 m and at most 41 m for edges of up to 8 degrees each way, by a median of 1420 m for
+  world-wide ones;
+- on the sphere (`use_spheroid => false`) the point is on the line, to less than a micrometre;
+- the Z is not computed: `(0 0 10, 10 0 20)` at one half has Z `4.7e-310`, where the geometry has 15.
+
+The proposal put to the owner is the point on the great circle, where a temporal geography point
+stands at that fraction of a segment, with its Z.
 
 ## Checks
 
