@@ -335,6 +335,7 @@ extern char *geo_as_ewkt(const GSERIALIZED *gs, int maxdd, size_t *size_out);
 extern char *geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd, const char *srs, size_t *size_out);
 extern char *geo_as_hexewkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out);
 extern char *geo_as_hexwkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out);
+extern char *geo_as_svg(const GSERIALIZED *gs, bool relative, int maxdd, size_t *size_out);
 extern char *geo_as_text(const GSERIALIZED *gs, int maxdd, size_t *size_out);
 extern uint8 *geo_as_wkb(const GSERIALIZED *gs, uint8 variant, size_t *size);
 extern GSERIALIZED *geo_from_ewkb(const uint8 *wkb, size_t wkb_size, int32 srid);

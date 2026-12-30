@@ -14,7 +14,7 @@
 |---|---|
 | Version | v2.1.0 |
 | Scope | The OGC API conformance classes MobilityAPI declares, what it answers and refuses under each, the points the standards leave open and the resolution it applies, and the routes it serves beyond them |
-| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for section 9 at commit [`b4a76aa`](https://github.com/MobilityDB/MobilityAPI/tree/b4a76aa): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_filter.go`, `sensorthings_filter_sql.go`, `sensorthings_gen.go` |
+| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for section 9 at commit [`2a9545d`](https://github.com/MobilityDB/MobilityAPI/tree/2a9545d): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_filter.go`, `sensorthings_filter_sql.go`, `sensorthings_gen.go`, `sensorthings_mqtt.go`, `sensorthings_notify.go` |
 
 ## 1. Scope and intent
 
@@ -440,6 +440,31 @@ ends and the next begins.
 
 The suite reads the entities over MobilityDB. It does not read them over
 MobilityDuck or MobilitySpark, where the service declares the class as well.
+
+### 9.1 MQTT
+
+With an address in `MFAPI_MQTT_LISTEN`, such as `:1883`, the service runs an MQTT 5
+broker that serves the reads above. No broker runs by default. The service documents
+over HTTP and over MQTT state its address and the requirements of the MQTT binding it
+meets: advertisement, request/response, and publish/subscribe with `$select`,
+`$expand` and `$filter`. The conformance class of the binding (A.3) also requires
+simple create, a write, so the service does not declare it.
+
+- A read published to `v2.0/$request` is answered as over HTTP, on the response
+  topic the broker gives the client. Its URLs start with `v2.0`, and it has metadata
+  when the request asks for it. The answer has its status in the User Property
+  `status`. A request to create, update, replace or delete is answered with 405.
+- A client subscribes to an entity set, an entity or an attribute, over any path of
+  relations. It is notified, with the whole representation, of what a write of the
+  Moving Features API creates, updates or deletes there.
+- A subscription is refused as an invalid filter when its topic addresses nothing of
+  the data model, holds a wildcard, or states a filter HTTP refuses.
+- A client publishes requests alone and reads its own answers alone. The broker
+  admits every client, as the service does over HTTP.
+- What another program writes to the database is not notified, and a client that
+  reads too slowly loses notifications.
+
+The suite runs the abstract tests A.11 to A.16 through an MQTT 5 client.
 
 ## 10. Extensions
 

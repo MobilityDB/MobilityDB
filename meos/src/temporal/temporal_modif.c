@@ -932,7 +932,10 @@ tcontseq_insert(const TSequence *seq1, const TSequence *seq2)
   int nseqs = 1;
   if (left_span_span(&seq1->period, &seq2->period))
   {
-    if (seq1->period.upper_inc && seq2->period.lower_inc)
+    /* Two values that no sequence can hold, such as network points on
+     * different routes, are left apart, as #tsequence_merge does */
+    if (seq1->period.upper_inc && seq2->period.lower_inc &&
+        tinstant_same_sequence(instants[0], instants[1]))
     {
       /* We put true so that it works with step interpolation */
       int count =
@@ -1384,7 +1387,8 @@ tsequenceset_insert(const TSequenceSet *ss1, const TSequenceSet *ss2)
       instants[0] = (TInstant *) TSEQUENCE_INST_N(prev, prev->count - 1);
       instants[1] = (TInstant *) TSEQUENCE_INST_N(seq, 0);
       int cmp = timestamptz_cmp_internal(instants[0]->t, instants[1]->t);
-      if (cmp <= 0)
+      /* Two values that no sequence can hold are left apart */
+      if (cmp <= 0 && tinstant_same_sequence(instants[0], instants[1]))
       {
         /* We put true so that it works with step interpolation */
         tofree[nfree] = tsequence_make(instants, (cmp == 0) ? 1 : 2, true,
@@ -1570,15 +1574,17 @@ tsequenceset_delete_tstzspanset(const TSequenceSet *ss, const SpanSet *ps)
     /* Bridge the previous and current fragments only when the deleted span
      * is adjacent to BOTH — that is, it fills the whole gap between them.
      * A span that sits in a pre-existing gap (not touching the previous
-     * fragment) leaves the fragments disjoint. */
+     * fragment) leaves the fragments disjoint, and so do two values that no
+     * sequence can hold. */
+    instants[0] = (TInstant *) TSEQUENCE_INST_N(sequences[nseqs - 1],
+      sequences[nseqs - 1]->count - 1);
+    instants[1] = (TInstant *) TSEQUENCE_INST_N(seq, 0);
     if (timestamptz_cmp_internal(DatumGetTimestampTz(s->upper),
           DatumGetTimestampTz(seq->period.lower)) <= 0 &&
         timestamptz_cmp_internal(DatumGetTimestampTz(s->lower),
-          DatumGetTimestampTz(sequences[nseqs - 1]->period.upper)) <= 0)
+          DatumGetTimestampTz(sequences[nseqs - 1]->period.upper)) <= 0 &&
+        tinstant_same_sequence(instants[0], instants[1]))
     {
-      instants[0] = (TInstant *) TSEQUENCE_INST_N(sequences[nseqs - 1],
-        sequences[nseqs - 1]->count - 1);
-      instants[1] = (TInstant *) TSEQUENCE_INST_N(seq, 0);
       int count = (timestamptz_cmp_internal(instants[0]->t,
         instants[1]->t) == 0) ? 1 : 2;
       /* We put true so that it works with step interpolation */
@@ -1909,11 +1915,6 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
   interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
   MeosType basetype = temptype_basetype(seq->temptype);
   TInstant *last = (TInstant *) TSEQUENCE_INST_N(seq, seq->count - 1);
-#if NPOINT
-  if (last->temptype == T_TNPOINT && interp != DISCRETE &&
-      ! ensure_same_rid_tnpointinst(inst, last))
-    return NULL;
-#endif
   if (! ensure_tinstant_increasing_time(last, inst))
     return NULL;
 
@@ -1931,7 +1932,8 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
       return (Temporal *) result;
     }
     /* Exclusive upper bound and different value => result is a sequence set */
-    else if (interp == LINEAR && ! datum_eq(value1, value, basetype))
+    else if (interp == LINEAR && tinstant_same_sequence(last, inst) &&
+      ! datum_eq(value1, value, basetype))
     {
       TSequence *sequences[2];
       sequences[0] = (TSequence *) seq;
@@ -1983,6 +1985,13 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
       return (Temporal *) result;
     }
   }
+
+#if NPOINT
+  /* With no gap between them, the two instants are in one sequence */
+  if (last->temptype == T_TNPOINT && interp != DISCRETE &&
+      ! ensure_same_rid_tnpointinst(inst, last))
+    return NULL;
+#endif
 
   /* The result is a sequence */
   int count = seq->count + 1;
@@ -2200,6 +2209,8 @@ tsequenceset_append_tinstant(TSequenceSet *ss, const TInstant *inst,
   int lastcount = last->count;
   Temporal *temp = tsequence_append_tinstant1(last, inst, maxdist, maxt,
     expand, false);
+  if (! temp)
+    return NULL;
   /* The result is a new value that belongs to this function, unless the
    * instant has been appended in place to the last sequence */
   bool newtemp = ((void *) temp != (void *) last);

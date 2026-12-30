@@ -1133,6 +1133,23 @@ tsequence_drop_junctions(const TSequence *seq, const TimestampTz *junctions,
 }
 
 /**
+ * @brief Return true if one continuous sequence can hold two instants of the
+ * same type, which for a temporal network point must be on one route
+ * (#ensure_same_rid_tnpointinst)
+ * @param[in] inst1,inst2 Temporal instants
+ */
+bool
+tinstant_same_sequence(const TInstant *inst1 UNUSED,
+  const TInstant *inst2 UNUSED)
+{
+#if NPOINT
+  if (inst1->temptype == T_TNPOINT)
+    return tnpointinst_route(inst1) == tnpointinst_route(inst2);
+#endif /* NPOINT */
+  return true;
+}
+
+/**
  * @brief Test whether two sequences can be joined during normalization
  * @details
  * The input sequences must ordered and either (1) are non-overlapping, or
@@ -1216,8 +1233,10 @@ tsequence_join_test(const TSequence *seq1, const TSequence *seq2,
      by definition the first sequence has the last segment constant
      ..., 1@t1, 1@t2) [2@t2, 3@t3, ... -> ..., 1@t1, 2@t2, 3@t3, ...
      ..., 1@t1, 1@t2) [2@t2] -> ..., 1@t1, 2@t2]
+     The two values may differ, so one sequence must be able to hold them
    */
-  else if (adjacent && interp == STEP && ! seq1->period.upper_inc)
+  else if (adjacent && interp == STEP && ! seq1->period.upper_inc &&
+    tinstant_same_sequence(last1, first1))
   {
     /* Remove the last instant of the first sequence */
     *removelast = true;
