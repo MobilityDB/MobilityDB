@@ -1623,18 +1623,22 @@ tstzspanset_shift_scale_intl(const SpanSet *ss, const Interval *shift,
   SpanSet *result = spanset_copy(ss);
 
   /* Shift and/or scale the bounding period */
-  TimestampTz delta;
-  double scale;
-  if (! tstzspan_shift_scale1(&result->span, shift, duration, &delta, &scale))
+  ShiftScale state;
+  if (! tstzspan_shift_scale_iter(&result->span, shift, duration, &state))
   {
     pfree(result);
     return NULL;
   }
-  TimestampTz origin = DatumGetTimestampTz(result->span.lower);
   /* Shift and/or scale the span set */
   for (int i = 0; i < ss->count; i++)
-    tstzspan_delta_scale_iter(&result->elems[i], origin, delta, scale);
-  return result;
+    numspan_delta_scale_iter(&result->elems[i], &state);
+  if (! state.canmeet)
+    return result;
+  /* Several spans can meet after scaling */
+  SpanSet *normss = spanset_make_exp(result->elems, result->count,
+    result->count, true, true);
+  pfree(result);
+  return normss;
 }
 
 /**

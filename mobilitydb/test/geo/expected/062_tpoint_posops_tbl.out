@@ -465,13 +465,13 @@ ORDER BY n;
 -----+--------+-------+-------
  &&  |    383 |  1095 |  3499
  <<  |   3169 |  3169 |  3333
- &<  |   6752 |  6752 |  3333
+ &<  |   6605 |  6605 |  3333
  >>  |   3395 |  3395 |  3333
- &>  |   6894 |  6894 |  3333
+ &>  |   6831 |  6831 |  3333
  <<| |   1823 |  1823 |  3333
- &<| |   5436 |  5436 |  3333
+ &<| |   5423 |  5423 |  3333
  |>> |   4577 |  4577 |  3333
- |&> |   8301 |  8301 |  3333
+ |&> |   8177 |  8177 |  3333
  <<# |   2446 |  3333 |  2446
  &<# |   5945 |  3333 |  5945
  #>> |   4055 |  3333 |  4055
@@ -553,6 +553,44 @@ ORDER BY n;
 
 DROP TABLE tbl_histo_xy, tbl_histo_geog, tbl_histo_xyz, tbl_histo_flat,
   tbl_histo_line, tbl_histo_far, tbl_histo_target;
+-- The cell of the histogram a box cuts counts for the part of it that
+-- satisfies the operator. The statistics target gives a few wide cells
+CREATE TEMP TABLE tbl_histo_cut AS
+SELECT k, tgeompoint(ST_MakePoint(k, k, k), timestamptz '2001-01-01') AS temp
+FROM generate_series(0, 999) k;
+ALTER TABLE tbl_histo_cut ALTER COLUMN temp SET STATISTICS 4;
+ANALYZE tbl_histo_cut;
+SELECT op, e.*
+FROM unnest(ARRAY['<<', '&<', '<<|', '&<|', '<</', '&</']) WITH ORDINALITY
+  AS t(op, n), LATERAL pg_temp.test_estimate('tbl_histo_cut', op,
+    stbox 'STBOX Z((50,50,50),(50,50,50))') e
+ORDER BY n;
+ op  | kept | estimate_ok 
+-----+------+-------------
+ <<  |   50 | t
+ &<  |   51 | t
+ <<| |   50 | t
+ &<| |   51 | t
+ <</ |   50 | t
+ &</ |   51 | t
+(6 rows)
+
+SELECT op, e.*
+FROM unnest(ARRAY['>>', '&>', '|>>', '|&>', '/>>', '/&>']) WITH ORDINALITY
+  AS t(op, n), LATERAL pg_temp.test_estimate('tbl_histo_cut', op,
+    stbox 'STBOX Z((950,950,950),(950,950,950))') e
+ORDER BY n;
+ op  | kept | estimate_ok 
+-----+------+-------------
+ >>  |   49 | t
+ &>  |   50 | t
+ |>> |   49 | t
+ |&> |   50 | t
+ />> |   49 | t
+ /&> |   50 | t
+(6 rows)
+
+DROP TABLE tbl_histo_cut;
 -- The operator && of a value without Z and one with Z compares X and Y alone.
 -- The join of the two columns is thus estimated near that of the same points
 -- without Z, wherever the heights are. The histogram with Z has larger cells

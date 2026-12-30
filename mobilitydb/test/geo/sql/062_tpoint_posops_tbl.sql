@@ -593,6 +593,27 @@ ORDER BY n;
 
 DROP TABLE tbl_histo_xy, tbl_histo_geog, tbl_histo_xyz, tbl_histo_flat,
   tbl_histo_line, tbl_histo_far, tbl_histo_target;
+-- The cell of the histogram a box cuts counts for the part of it that
+-- satisfies the operator. The statistics target gives a few wide cells
+CREATE TEMP TABLE tbl_histo_cut AS
+SELECT k, tgeompoint(ST_MakePoint(k, k, k), timestamptz '2001-01-01') AS temp
+FROM generate_series(0, 999) k;
+ALTER TABLE tbl_histo_cut ALTER COLUMN temp SET STATISTICS 4;
+ANALYZE tbl_histo_cut;
+
+SELECT op, e.*
+FROM unnest(ARRAY['<<', '&<', '<<|', '&<|', '<</', '&</']) WITH ORDINALITY
+  AS t(op, n), LATERAL pg_temp.test_estimate('tbl_histo_cut', op,
+    stbox 'STBOX Z((50,50,50),(50,50,50))') e
+ORDER BY n;
+SELECT op, e.*
+FROM unnest(ARRAY['>>', '&>', '|>>', '|&>', '/>>', '/&>']) WITH ORDINALITY
+  AS t(op, n), LATERAL pg_temp.test_estimate('tbl_histo_cut', op,
+    stbox 'STBOX Z((950,950,950),(950,950,950))') e
+ORDER BY n;
+
+DROP TABLE tbl_histo_cut;
+
 -- The operator && of a value without Z and one with Z compares X and Y alone.
 -- The join of the two columns is thus estimated near that of the same points
 -- without Z, wherever the heights are. The histogram with Z has larger cells

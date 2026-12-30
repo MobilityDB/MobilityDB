@@ -1908,10 +1908,19 @@ TSequenceSet *
 tsequenceset_normalize(const TSequenceSet *ss)
 {
   assert(ss);
+  /* A temporal rigid geometry is normalized as the poses it is made of. One
+   * that the synchronization of two values builds carries no geometry. */
+  const GSERIALIZED *geom = NULL;
+  const TSequenceSet *work = MEOS_FLAGS_GET_GEOM(ss->flags) ?
+    (TSequenceSet *) temporal_strip_geom((Temporal *) ss, &geom) : ss;
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
-    sequences[i] = tsequence_normalize(TSEQUENCESET_SEQ_N(ss, i));
-  return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
+    sequences[i] = tsequence_normalize(TSEQUENCESET_SEQ_N(work, i));
+  TSequenceSet *result = tsequenceset_make_free(sequences, ss->count,
+    NORMALIZE);
+  if (work != ss)
+    pfree((void *) work);
+  return (TSequenceSet *) temporal_attach_geom(geom, (Temporal *) result);
 }
 
 /**
@@ -2004,26 +2013,46 @@ tsequenceset_shift_scale_time(const TSequenceSet *ss, const Interval *shift,
   TSequenceSet *result = tsequenceset_copy(ss);
 
   /* Shift and/or scale the bounding period */
-  TimestampTz delta;
-  double scale;
-  if (! tstzspan_shift_scale1(&result->period, shift, duration, &delta,
-        &scale))
+  ShiftScale state;
+  if (! tstzspan_shift_scale_iter(&result->period, shift, duration, &state))
   {
     pfree(result);
     return NULL;
   }
-  TimestampTz origin = DatumGetTimestampTz(result->period.lower);
 
   /* Shift and/or scale each composing sequence */
-  for (int i = 0; i < ss->count; i++)
+  bool meet = false;
+  for (int i = 0; i < result->count; i++)
   {
     TSequence *seq = (TSequence *) TSEQUENCESET_SEQ_N(result, i);
     /* Shift and/or scale the bounding period of the sequence */
-    tstzspan_delta_scale_iter(&seq->period, origin, delta, scale);
+    numspan_delta_scale_iter(&seq->period, &state);
     /* Shift and/or scale each instant of the composing sequence */
-    tsequence_shift_scale_time_iter(seq, delta, scale);
+    if (! tsequence_shift_scale_time_iter(seq, &state))
+    {
+      pfree(result);
+      return NULL;
+    }
+    if (! state.canmeet || i == 0)
+      continue;
+    /* A sequence can end where the next one starts after scaling */
+    const TSequence *prev = TSEQUENCESET_SEQ_N(result, i - 1);
+    if (prev->period.upper != seq->period.lower)
+      continue;
+    if (prev->period.upper_inc && seq->period.lower_inc &&
+        ! ensure_increasing_timestamps(TSEQUENCE_INST_N(prev, prev->count - 1),
+          TSEQUENCE_INST_N(seq, 0), false))
+    {
+      pfree(result);
+      return NULL;
+    }
+    meet = true;
   }
-  return result;
+  if (! meet)
+    return result;
+  TSequenceSet *normss = tsequenceset_normalize(result);
+  pfree(result);
+  return normss;
 }
 
 /*****************************************************************************
