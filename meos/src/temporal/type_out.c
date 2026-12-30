@@ -597,7 +597,6 @@ static bool
 temporal_base_as_mfjson_sb(stringbuffer_t *sb, Datum value, MeosType temptype,
   int maxdd)
 {
-  size_t size_out;
   assert(temporal_type(temptype));
   switch (temptype)
   {
@@ -630,14 +629,6 @@ temporal_base_as_mfjson_sb(stringbuffer_t *sb, Datum value, MeosType temptype,
     case T_TTEXT:
       text_as_mfjson_sb(sb, DatumGetTextP(value));
       break;
-    case T_TGEOGRAPHY:
-    case T_TGEOMETRY:
-    {
-      char *str = geo_as_geojson(DatumGetGserializedP(value), 0, maxdd,
-        NULL, &size_out);
-      stringbuffer_aprintf(sb, "%s,", str);
-      break;
-    }
 #if JSON
     case T_TJSONB:
       jsonb_as_mfjson_sb(sb, DatumGetJsonbP(value));
@@ -1048,6 +1039,8 @@ tinstant_as_mfjson_sb(stringbuffer_t *sb, const TInstant *inst,
     const GSERIALIZED *gs = DatumGetGserializedP(tinstant_value_p(inst));
     /* Do not repeat the crs for the composing geometries */
     char *str = geo_as_geojson(gs, 0, maxdd, NULL, &size_out);
+    if (! str)
+      return false;
     stringbuffer_aprintf(sb, "\"values\":[%s", str);
     pfree(str);
   }
@@ -1179,6 +1172,8 @@ tsequence_as_mfjson_sb(stringbuffer_t *sb, const TSequence *seq,
       const GSERIALIZED *gs = DatumGetGserializedP(tinstant_value_p(inst));
       /* Do not repeat the crs for the composing geometries */
       char *str = geo_as_geojson(gs, 0, maxdd, NULL, &size_out);
+      if (! str)
+        return false;
       stringbuffer_aprintf(sb, "%s", str);
       pfree(str);
     }
@@ -1318,6 +1313,8 @@ tsequenceset_as_mfjson_sb(stringbuffer_t *sb, const TSequenceSet *ss,
         const GSERIALIZED *gs = DatumGetGserializedP(tinstant_value_p(inst));
         /* Do not repeat the crs for the composing geometries */
         char *str = geo_as_geojson(gs, 0, maxdd, NULL, &size_out);
+        if (! str)
+          return false;
         stringbuffer_aprintf(sb, "%s", str);
         pfree(str);
       }
@@ -1480,7 +1477,8 @@ temporal_as_mfjson(const Temporal *temp, int option, int flags,
   /* Destroy the string buffer */
   stringbuffer_destroy(sb);
 
-  if (flags == 0)
+  /* An error is reported where the value has no representation */
+  if (! result || flags == 0)
     return result;
 
   /* Convert to JSON and back to a C string to apply flags using json-c */
