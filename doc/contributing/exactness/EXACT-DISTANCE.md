@@ -434,6 +434,25 @@ flat polygon whose samples are collinear with the average has no plane and is me
 test of that case is a tolerance (`FP_IS_ZERO`); and its normal divides by squared lengths, which costs
 far more in both layers.
 
+**Measured: the plane of `define_plane` moves with the vertex the ring starts at.** 2000 convex rings of four to
+seven vertices with integer coordinates, their heights drawn from -3 to 3 over a ring about 12 across, each written
+from every one of its vertices, on master `1bd87876b6` (`ring_start.py` of the oracle kit):
+
+| Quantity | `define_plane` | Newell |
+|---|---|---|
+| rings whose plane moves with the start, the planes compared in rationals | 2000 | 0 |
+| height between the planes of one ring over a point inside it | median 0.624, most 6.490 | 0 |
+| rings for which `geom_intersects3d` answers otherwise from another start, for a segment that starts halfway between their planes | 1761 | not implemented |
+| the same for `eIntersects` of a point moving along that segment | 1761 | not implemented |
+
+The segment is placed where the planes differ, so 1761 of 2000 states that the answer can move, and not how often it
+does on real data. Until ED26 the static and the temporal relationships read the one plane of `define_plane`,
+GO29 of [Geodetic operations](GEODETIC-OPERATIONS.md) included, so that `eIntersects` and `geom_intersects3d` agree
+on a warped polygon: they do on all 2000 rings on master, and with GO29 on 1998, where on the two others the
+segment passes exactly over an edge of the ring, which GO29 decides exactly and liblwgeom in rounded doubles. ED26
+moves every one of them to the Newell plane in one change: moved alone, one of them would answer on another plane than
+the rest.
+
 ### Arcs: what a Z on an arc means
 
 A Z on an arc has no single meaning, and the choice decides whether an exact answer exists:

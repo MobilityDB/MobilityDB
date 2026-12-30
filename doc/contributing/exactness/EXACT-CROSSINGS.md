@@ -151,11 +151,12 @@ where `x #<= v` changes. **The fix must be one primitive that every locator uses
 `floatsegm_locate`, `tnumbersegm_intersection` and the turning-point functions, and through
 them every walk, discontinuous, continuous and ever/always, in one change.
 
-There is also a question of semantics. Ever/always reads the crossing in continuous time, so
-`ever x = v` is true whenever v lies strictly between the end values. The temporal result reads
-time on the microsecond grid, so `x #= v` is true only at a microsecond where the value is
-reached exactly. The two can disagree about the same crossing. Which reading MEOS intends is a
-question for the committers.
+Ever and always read the crossing in continuous time, so `ever x = v` is true whenever v lies
+strictly between the end values. The temporal result reads time on the microsecond grid, so
+`x #= v` is true only at a microsecond where the value is reached exactly. The two can disagree
+about the same crossing, by design: section 8 of
+[What the exact crossings establish](EXACT-CROSSINGS-INSIGHTS.md) states what each form answers and
+measures it.
 
 ## 5. The proposed code
 

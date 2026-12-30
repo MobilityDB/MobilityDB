@@ -167,3 +167,45 @@ The pull requests, in order: the vendored correctly rounded trigonometry; the ce
 separation of two geography segments and the certified date of a proved meeting; the middle
 symmetry family; and the measure of the undecided pairs on real trips and on built corpora,
 judged in CGAL and MPFR.
+
+## 8. What ever, always and the temporal form answer
+
+A relationship of a moving value has three forms, and they read time in two ways.
+
+| Form | Example | Reads | True where |
+|---|---|---|---|
+| ever | `eIntersects`, `eDwithin`, `eDisjoint` | continuous time | the relationship holds at some instant the value holds, a whole microsecond or not |
+| always | `aIntersects`, `aDwithin`, `aDisjoint` | continuous time | the relationship holds at every instant the value holds, those between two microseconds included |
+| temporal | `tIntersects`, `tDwithin`, `tDisjoint` | whole microseconds | at each microsecond, where the relationship holds at it, a contact at one instant being dated by the rule of section 1 |
+
+- **Ever and always are complements.** `aDisjoint` is the negation of `eIntersects` and `eDisjoint` that of
+  `aIntersects`, for every value and every geometry. An always is therefore read as an ever is: `aIntersects`
+  read on whole microseconds makes `eDisjoint`, its negation, read them too, while `eIntersects` reads
+  continuous time, and two ever relationships then disagree on what an instant is.
+- **A bound the value excludes is no instant of either.** A point that meets a geometry only at an excluded
+  bound never intersects it, and is always disjoint from it.
+- **The temporal form may differ from both, by design.** A point may intersect a geometry at no microsecond and
+  still ever intersect it, and at every microsecond without always intersecting it. The temporal form states what
+  a `TimestampTz` can state; the quantifiers state what the motion does.
+
+| Motion, in 3D | Geometry | ever intersects | always intersects | `tIntersects` |
+|---|---|---|---|---|
+| `(Point Z(0 0 0)@0, Point Z(3 0 0)@5 us]` | `Point Z(0 0 0)`, met at the excluded start alone | false | false | false throughout |
+| `[Point Z(-3 0 0)@0, Point Z(3 0 0)@3 us]` | `Linestring Z(-3 0 0,-1 0 0)` and `Linestring Z(1 0 0,3 0 0)`, left between the microseconds 1 and 2 | true | false | true at 0, 1, 2 and 3 |
+
+**Measured** on 6000 motions of one to three microseconds in 3D, their bounds held or not, against points, lines,
+polygons and solids with integer coordinates, at the distance 0, the definition read over continuous time at 100
+digits (`quantifiers.py` of the oracle kit), on master `1bd87876b6` and with GO29 of
+[Geodetic operations](GEODETIC-OPERATIONS.md):
+
+| Case | Motions | Right on master | Right with GO29 |
+|---|---|---|---|
+| all: `eIntersects` | 6000 | 5628 | 6000 |
+| all: `aIntersects` | 6000 | 5738 | 6000 |
+| ever, but at no microsecond held: `eIntersects` is true | 444 | 444 | 444 |
+| not always, but at every microsecond held: `aIntersects` is false | 370 | 154 | 370 |
+| met at an excluded bound alone: `eIntersects` is false | 372 | 0 | 372 |
+| `aDisjoint` is the negation of `eIntersects`, and `eDisjoint` that of `aIntersects` | 6000 | 6000 | 6000 |
+
+The complements hold on master and with GO29 alike; what GO29 changes is the two answers read on the wrong instants.
+The other moving values, whose quantifiers count a position held only at an excluded bound, are GO41.
