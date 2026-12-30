@@ -751,6 +751,9 @@ pg_get_nd_stats(const Oid tableid, AttrNumber att_num, int mode, bool only_paren
  * of one histogram, and multiply the cell value by the
  * proportion of the cells in the other histogram the cell
  * overlaps: val += val1 * ( val2 * overlap_ratio )
+ *
+ * The operator compares the dimensions both sides have. All the cells of a
+ * dimension only one of the histograms has are thus traversed.
  */
 float8
 geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
@@ -810,7 +813,8 @@ geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
   /* Get the ndims as ints */
   ndims1 = (int) roundf(s1->ndims);
   ndims2 = (int) roundf(s2->ndims);
-  ndims = Max(ndims1, ndims2);
+  /* The operator compares the dimensions both sides have */
+  ndims = Min(ndims1, ndims2);
 
   /* Get the extents */
   extent1 = s1->extent;
@@ -826,6 +830,12 @@ geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
    */
   if ( ! nd_box_overlap(s1, &extent2, &ibox1) )
     return FALLBACK_ND_JOINSEL;
+  /* Traverse all the cells of a dimension the other histogram does not have */
+  for ( d = ndims; d < ndims1; d++ )
+  {
+    ibox1.min[d] = 0;
+    ibox1.max[d] = (int) roundf(s1->size[d]) - 1;
+  }
 
   /* Initialize counters / constants on s1 */
   for ( d = 0; d < ndims1; d++ )
@@ -861,6 +871,12 @@ geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
 
     /* Find the cells of s2 that cell1 overlaps.. */
     nd_box_overlap(s2, &nd_cell1, &ibox2);
+    /* and all the cells of a dimension s1 does not have */
+    for ( d = ndims; d < ndims2; d++ )
+    {
+      ibox2.min[d] = 0;
+      ibox2.max[d] = size2[d] - 1;
+    }
 
     /* Initialize counter */
     for ( d = 0; d < ndims2; d++ )
@@ -887,7 +903,7 @@ geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
       }
 
       /* Calculate overlap ratio of the cells */
-      ratio2 = nd_box_ratio_overlaps(&nd_cell1, &nd_cell2, Max(ndims1, ndims2));
+      ratio2 = nd_box_ratio_overlaps(&nd_cell1, &nd_cell2, ndims);
 
       /* Multiply the cell counts, scaled by overlap ratio */
       val2 = s2->value[nd_stats_value_index(s2, at2)];
