@@ -51,6 +51,11 @@
 #pragma GCC visibility push(default)
 #endif
 
+/**
+ * Structure for the statistics of an array of spatial or spatiotemporal
+ * values, from which the selectivity of their operators is estimated
+ */
+typedef struct NDStats NDStats;
 
 /*****************************************************************************
  * Validity macros
@@ -1025,6 +1030,18 @@ extern Temporal *tpoint_tcentroid_finalfn(SkipList *state);
 extern SkipList *tpoint_tcentroid_transfn(SkipList *state, const Temporal *temp);
 extern STBox *stbox_extent_transfn(STBox *state, const STBox *bbox);
 extern STBox *tspatial_extent_transfn(STBox *state, const Temporal *temp);
+
+/* Statistics functions */
+
+extern NDStats *geo_stats_deserialize(const uint8 *bytes, size_t size);
+extern void geo_stats_free(NDStats *stats);
+extern NDStats *geo_stats_make(const GSERIALIZED **geoarr, int count, int nbins);
+extern uint8 *geo_stats_serialize(const NDStats *stats, size_t *size_out);
+extern NDStats *tspatial_stats_deserialize(const uint8 *bytes, size_t size);
+extern void tspatial_stats_free(NDStats *stats);
+extern STBox *tspatial_stats_histogram(const NDStats *stats, double **values, int *count);
+extern NDStats *tspatial_stats_make(Temporal **temparr, int count, int nbins);
+extern uint8 *tspatial_stats_serialize(const NDStats *stats, size_t *size_out);
 
 /* Tile functions */
 

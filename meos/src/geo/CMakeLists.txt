@@ -37,6 +37,7 @@ set(GEO_SOURCES
   geo_round.c
   geo_trig.c
   geoset.c
+  nd_stats.c
   postgis_funcs.c
   stbox.c
   stbox_index.c
@@ -58,6 +59,7 @@ set(GEO_SOURCES
   tspatial_spgist.c
   tspatial_tempspatialrels.c
   tspatial_srid.c
+  tspatial_stats.c
   tspatial_transform_cache.c
 )
 
