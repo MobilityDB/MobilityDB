@@ -3,7 +3,7 @@
 		<p>A <code class="varname">raquet</code> tile is built either from pixel bytes already in hand or by decoding a raster file, and carries its QUADBIN georeferencing in the value itself. A PostGIS <code class="varname">raster</code> is built likewise from the bytes of the pixels of a band and its georeferencing, or as a grid with no band to which bands are added and whose pixels are then set.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_const"></a>
-				<a class="indexterm" name="id14829"></a>
+				<a class="indexterm" name="id14828"></a>
 				<p>Construct a temporal cell holding one cell over a time value</p>
 				<pre class="programlisting">
 tcell(cell,timestamptz) → tcellInst
@@ -26,9 +26,9 @@ SELECT ts2cell(s2cell '47c3c', tstzspan '[2001-01-01, 2001-01-03]');
 -- [47c3c@2001-01-01, 47c3c@2001-01-03]
 </pre>
 			</li><li class="listitem"><a name="tcell_seq_const"></a>
-				<a class="indexterm" name="id14836"></a>
-				<a class="indexterm" name="id14839"></a>
-				<a class="indexterm" name="id14842"></a>
+				<a class="indexterm" name="id14835"></a>
+				<a class="indexterm" name="id14838"></a>
+				<a class="indexterm" name="id14841"></a>
 				<p>Construct a temporal cell of a given subtype from its components</p>
 				<pre class="programlisting">
 tcellInst(tcell) → tcellInst
@@ -46,7 +46,7 @@ SELECT ts2cellSeq(ARRAY[ts2cell '47c3c@2001-01-01', ts2cell '47c4@2001-01-02'], 
 -- [47c3c@2001-01-01, 47c4@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="raquet"></a>
-				<a class="indexterm" name="id14849"></a>
+				<a class="indexterm" name="id14848"></a>
 				<p>Construct a Raquet raster tile from its pixel bytes, dimensions, QUADBIN cell and pixel type</p>
 				<pre class="programlisting">
 raquet(bytea,width integer,height integer,quadbin,pixtype text,
@@ -68,7 +68,7 @@ WHERE r.block &lt;&gt; 0;
 SELECT raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uint8');
 </pre>
 			</li><li class="listitem"><a name="raster_raster"></a>
-				<a class="indexterm" name="id14886"></a>
+				<a class="indexterm" name="id14885"></a>
 				<p>Construct a raster of one band from the bytes of its pixels and its georeferencing</p>
 				<pre class="programlisting">
 raster(pixels bytea,width integer,height integer,upperleftx float,upperlefty float,
@@ -82,7 +82,7 @@ SELECT dumpValues(raster('\x0100feff2c010080'::bytea, 2, 2, 0, 2, 1, -1, 0, 0,
 -- {{1,-2},{300,-32768}}
 </pre>
 			</li><li class="listitem"><a name="raster_makeEmptyRaster"></a>
-				<a class="indexterm" name="id14926"></a>
+				<a class="indexterm" name="id14925"></a>
 				<p>Construct a raster with no band</p>
 				<pre class="programlisting">
 makeEmptyRaster(width integer,height integer,upperleftx float,upperlefty float,
@@ -95,7 +95,7 @@ FROM (SELECT makeEmptyRaster(3, 2, 10, 20, 2, -1, 0, 0, 3857) AS r) t;
 -- 3 | 2 | 0 | 2
 </pre>
 			</li><li class="listitem"><a name="raster_addBand"></a>
-				<a class="indexterm" name="id14938"></a>
+				<a class="indexterm" name="id14937"></a>
 				<p>Add a band to a raster</p>
 				<pre class="programlisting">
 addBand(rast raster,index integer,pixeltype text,initialvalue float=0,
@@ -115,7 +115,7 @@ FROM (SELECT addBand(makeEmptyRaster(2, 2, 0, 2, 1, -1, 0, 0, 3857),
 -- 2
 </pre>
 			</li><li class="listitem"><a name="raquetFromRow"></a>
-				<a class="indexterm" name="id14959"></a>
+				<a class="indexterm" name="id14958"></a>
 				<p>Return the tile of one band of a row of a Raquet file</p>
 				<pre class="programlisting">
 raquetFromRow(block bigint,band bytea,metadata text,bandnum integer=1) → raquet
@@ -129,7 +129,7 @@ SELECT pixels(raquetFromRow(quadbinTileToCell(1, 0, 1)::bigint,
 -- \x0a141e28
 </pre>
 			</li><li class="listitem"><a name="raquetRead"></a>
-				<a class="indexterm" name="id14973"></a>
+				<a class="indexterm" name="id14972"></a>
 				<p>Decode a raster file into a Raquet raster tile via GDAL</p>
 				<pre class="programlisting">
 raquetRead(bytea,quadbin) → raquet

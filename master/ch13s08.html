@@ -2,7 +2,7 @@
 		
 		<p>A temporal pose value can be converted to and from a temporal point, which is a temporal geometry point or a temporal geography point whatever the kind of the pose, see <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>. This can be done using an explicit <code class="varname">CAST</code> or using the <code class="varname">::</code> notation. Converting a temporal pose to the temporal point type of the other reference frame raises an error. A null value is returned if any of the composing geometry point values cannot be converted into a <code class="varname">pose</code> value.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_tgeompoint"></a>
-				<a class="indexterm" name="id11424"></a>
+				<a class="indexterm" name="id11423"></a>
 				<p>Convert a temporal pose, planar or geodetic, into a temporal geometry point</p>
 				<pre class="programlisting">
 ttype::tgeompoint
@@ -16,7 +16,7 @@ SELECT asEWKT((tpose '[Pose(Point Z(1 1 1), 0.5, 0.5, 0.5, 0.5)@2001-01-01,
 -- [POINT Z (1 1 1)@2001-01-01, POINT Z (2 2 2)@2001-01-02)
 </pre>
 			</li><li class="listitem"><a name="tpose_tgeogpoint"></a>
-				<a class="indexterm" name="id11431"></a>
+				<a class="indexterm" name="id11430"></a>
 				<p>Convert a temporal pose, planar or geodetic, into a temporal geography point</p>
 				<pre class="programlisting">
 ttype::tgeogpoint

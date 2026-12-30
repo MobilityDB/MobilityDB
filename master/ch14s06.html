@@ -4,7 +4,7 @@
 		<p>These functions derive a spatial value from the moving body. <code class="varname">centroid</code> and <code class="varname">bodyPointTrajectory</code> return temporal points tracking a position over time; <code class="varname">convexHull</code> returns a static geometry, with no Z for a value in three dimensions.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_centroid_func"></a>
-				<a class="indexterm" name="id12635"></a>
+				<a class="indexterm" name="id12634"></a>
 				<p>Return the centroid of the moving body as a temporal point</p>
 				<pre class="programlisting">
 centroid(trgeometry) → tgeompoint
@@ -15,7 +15,7 @@ SELECT asText(centroid( trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0));
 -- [POINT(0.5 0.5)@2001-01-01, POINT(2.5 0.5)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_convexHull_func"></a>
-				<a class="indexterm" name="id12642"></a>
+				<a class="indexterm" name="id12641"></a>
 				<p>Return the convex hull of the area traversed by the moving body</p>
 				<pre class="programlisting">
 convexHull(trgeometry) → geometry
@@ -26,7 +26,7 @@ SELECT ST_GeometryType(convexHull( trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0)
 -- ST_Polygon
 </pre>
 			</li><li class="listitem"><a name="trgeometry_bodyPointTrajectory_func"></a>
-				<a class="indexterm" name="id12649"></a>
+				<a class="indexterm" name="id12648"></a>
 				<p>Return the world-frame trajectory of a body-frame point carried by the moving rigid geometry</p>
 				<pre class="programlisting">
 bodyPointTrajectory(trgeometry,geometry) → tgeompoint
