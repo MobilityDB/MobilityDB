@@ -61,19 +61,6 @@
 /*****************************************************************************/
 
 /**
- * @brief Return a default join selectivity estimate for given operator, when
- * we don't have statistics or cannot use them for some reason
- * @details One estimate answers every operator here, which is what PostgreSQL
- * does on the join side as well: @p areajoinsel and @p contjoinsel each answer
- * a constant of their own and read neither the operator nor the operands.
- */
-float8
-span_joinsel_default(MeosOper oper UNUSED)
-{
-  return DEFAULT_TEMP_JOINSEL;
-}
-
-/**
  * @brief Determine whether we can estimate selectivity for the operator
  */
 static bool
@@ -108,16 +95,31 @@ time_oper_sel(MeosOper oper UNUSED, MeosType ltype,
 /*****************************************************************************/
 
 /**
- * @brief Return an array with the lengths of a slot of `pg_statistic` holding
- * the histogram of the span lengths
+ * @brief Build the statistics of spans from the slots of `pg_statistic`
+ * holding the histograms of the span bounds and of the span lengths
+ * @param[in] hslot Slot of the bounds
+ * @param[in] lslot Slot of the lengths, NULL when the operator does not read it
+ * @param[out] stats Statistics, whose histograms are freed by the caller
  */
-static double *
-span_slot_lengths(const AttStatsSlot *lslot)
+static void
+span_stats_set_slots(const AttStatsSlot *hslot, const AttStatsSlot *lslot,
+  SpanStats *stats)
 {
-  double *result = palloc(sizeof(double) * lslot->nvalues);
-  for (int i = 0; i < lslot->nvalues; i++)
-    result[i] = DatumGetFloat8(lslot->values[i]);
-  return result;
+  memset(stats, 0, sizeof(SpanStats));
+  stats->nbounds = hslot->nvalues;
+  stats->bounds = palloc(sizeof(Span) * hslot->nvalues);
+  for (int i = 0; i < hslot->nvalues; i++)
+    stats->bounds[i] = *DatumGetSpanP(hslot->values[i]);
+  stats->spantype = stats->bounds[0].spantype;
+  stats->basetype = stats->bounds[0].basetype;
+  if (lslot)
+  {
+    stats->nlengths = lslot->nvalues;
+    stats->lengths = palloc(sizeof(double) * lslot->nvalues);
+    for (int i = 0; i < lslot->nvalues; i++)
+      stats->lengths[i] = DatumGetFloat8(lslot->values[i]);
+  }
+  return;
 }
 
 /**
@@ -129,23 +131,33 @@ static Selectivity
 span_sel_slots(const AttStatsSlot *hslot, const AttStatsSlot *lslot,
   const Span *constval, MeosOper oper)
 {
+  bool lengths = (oper == CONTAINS_OP || oper == CONTAINED_OP);
   SpanStats stats;
-  memset(&stats, 0, sizeof(SpanStats));
-  stats.nbounds = hslot->nvalues;
-  stats.bounds = palloc(sizeof(Span) * hslot->nvalues);
-  for (int i = 0; i < hslot->nvalues; i++)
-    stats.bounds[i] = *DatumGetSpanP(hslot->values[i]);
-  stats.spantype = stats.bounds[0].spantype;
-  stats.basetype = stats.bounds[0].basetype;
-  if (oper == CONTAINS_OP || oper == CONTAINED_OP)
-  {
-    stats.nlengths = lslot->nvalues;
-    stats.lengths = span_slot_lengths(lslot);
-  }
+  span_stats_set_slots(hslot, lengths ? lslot : NULL, &stats);
   Selectivity result = span_stats_sel(&stats, oper, constval);
   pfree(stats.bounds);
-  if (stats.lengths)
+  if (lengths)
     pfree(stats.lengths);
+  return result;
+}
+
+/**
+ * @brief Calculate the join selectivity of a span operator from the slots of
+ * `pg_statistic` holding the histograms of the span bounds of the two columns
+ * and, for `@>` and `<@`, of the span lengths of the second one
+ */
+static Selectivity
+span_joinsel_slots(const AttStatsSlot *hslot1, const AttStatsSlot *hslot2,
+  const AttStatsSlot *lslot, MeosOper oper)
+{
+  bool lengths = (oper == CONTAINS_OP || oper == CONTAINED_OP);
+  SpanStats stats1, stats2;
+  span_stats_set_slots(hslot1, NULL, &stats1);
+  span_stats_set_slots(hslot2, lengths ? lslot : NULL, &stats2);
+  Selectivity result = span_stats_joinsel(&stats1, oper, &stats2);
+  pfree(stats1.bounds); pfree(stats2.bounds);
+  if (lengths)
+    pfree(stats2.lengths);
   return result;
 }
 
@@ -538,252 +550,6 @@ Span_sel_column(PG_FUNCTION_ARGS)
  * Join selectivity
  *****************************************************************************/
 
-/*
- * @brief Given two histograms of span bounds, estimate the fraction of values
- * in the first histogram that are less than (or equal to, if `equal` argument
- * is true) a value in the second histogram
- *
- * This function is used for estimating the join selectivity for all span
- * operators. This estimation is described in the following paper:
- *
- * Diogo Repas, Zhicheng Luo, Maxime Schoemans, and Mahmoud Sakr, 2022
- * Selectivity Estimation of Inequality Joins In Databases
- * https://doi.org/10.48550/arXiv.2206.07396
- *
- * The attributes being joined will be treated as random variables that follow
- * a distribution modeled by a Probability Density Function (PDF). Let the two
- * attributes be denoted X, Y. This function finds the probability P(X < Y).
- * Note that the PDFs of the two variables can easily be obtained from their
- * bounds histogram, respectively `hist1` and `hist2`.
- *
- * Let the PDF of X, Y be denoted as f_X, f_Y. The probability P(X < Y) can be
- * formalized as follows:
- * P(X < Y)= integral_-inf^inf( integral_-inf^y ( f_X(x) * f_Y(y) dx dy ) )
- *         = integral_-inf^inf( F_X(y) * f_Y(y) dy )
- * where F_X(y) denote the Cumulative Distribution Function of X at y. Note
- * that F_X is the restriction (non-join) selectivity estimation, which is
- * implemented using the function `span_sel_scalar`.
- *
- * Now given the histograms of the two attributes X, Y, we note the following:
- * - The PDF of Y is a step (that is, constant piece-wise) function where each
- *   piece is defined in a bin of Y's histogram
- * - The CDF of X is linear piece-wise, where each piece is defined in a bin
- *   of X's histogram)
- * This leads to the conclusion that their product (used to calculate the
- * equation above) is also linear piece-wise. A new piece starts whenever
- * either the bin of X or the bin of Y changes. By performing a parallel scan
- * of the two span bound histograms of X and Y, we evaluate one piece of the
- * result between every two consecutive span bounds in the union of the two
- * histograms.
- *
- * Given that the product F_X * f_y is linear in the interval between every two
- * consecutive span bounds, let them be denoted `prev`, `cur`, it can be shown
- * that the above formula can be discretized into the following:
- * P(X < Y) =
- *   0.5 * sum_0^{n+m-1} ( ( F_X(prev) + F_X(cur) ) * ( F_Y(cur) - F_Y(prev) ) )
- * where n, m are the lengths of the two histograms.
- *
- * As such, it is possible to fully compute the join selectivity as a summation
- * of CDFs, iterating over the bounds of the two histograms. This maximizes
- * code reuse, since the CDF is computed using the `span_sel_scalar` function,
- * which is used for restriction (non-join) selectivity estimation.
- */
-static Selectivity
-span_joinsel_scalar(const SpanBound *hist1, int nhist1, const SpanBound *hist2,
-  int nhist2, bool equal UNUSED)
-{
-  /* A histogram will never have less than 2 values (1 bin) */
-  assert(nhist1 > 1);
-  assert(nhist2 > 1);
-
-  /* Fast-forward i and j to start of iteration */
-  int i, j;
-  for (i = 0; i < nhist1 && span_bound_cmp(&hist1[i], &hist2[0]) < 0; i++);
-  for (j = 0; j < nhist2 && span_bound_cmp(&hist2[j], &hist1[0]) < 0; j++);
-
-  /* Do the estimation on overlapping regions */
-  Selectivity selec = 0.0,  /* initialisation */
-    prev_sel1 = -1.0,  /* to skip the first iteration */
-    prev_sel2 = 0.0;   /* make compiler quiet */
-  while (i < nhist1 && j < nhist2)
-  {
-    SpanBound cur_sync;
-    if (span_bound_cmp(&hist1[i], &hist2[j]) < 0)
-      cur_sync = hist1[i++];
-    else if (span_bound_cmp(&hist1[i], &hist2[j]) > 0)
-      cur_sync = hist2[j++];
-    else
-    {
-      /* If equal, skip one */
-      cur_sync = hist1[i];
-      i++;
-      j++;
-    }
-    double cur_sel1 = span_sel_scalar(&cur_sync, hist1, nhist1, false);
-    double cur_sel2 = span_sel_scalar(&cur_sync, hist2, nhist2, false);
-
-    /* Skip the first iteration */
-    if (prev_sel1 >= 0)
-      selec += (prev_sel1 + cur_sel1) * (cur_sel2 - prev_sel2);
-
-    /* Prepare for the next iteration */
-    prev_sel1 = cur_sel1;
-    prev_sel2 = cur_sel2;
-  }
-  selec /= 2;
-
-  /* Include remainder of hist2 if any */
-  if (j < nhist2)
-    selec += 1 - prev_sel2;
-
-  return selec;
-}
-
-/**
- * @brief Look up the fraction of values in the first histogram that satisfy an
- * operator with respect to a value in the second histogram
- * @details For `@>` and `<@`, each entry of the first histogram is a constant
- * on the left of the operator, so the spans of the second column that a
- * constant contains are those estimated by #span_sel_contained, and those that
- * contain it by #span_sel_contains. The lengths are those of the second column.
- */
-static Selectivity
-span_joinsel_oper(SpanBound *lower1, SpanBound *upper1, int nhist1,
-  SpanBound *lower2, SpanBound *upper2, int nhist2, const double *length,
-  int length_nvalues, MeosOper oper)
-{
-  /* If the spans do not overlap return 0.0 */
-  if (span_bound_cmp(&lower1[0], &upper2[nhist2 - 1]) > 0 ||
-      span_bound_cmp(&lower2[0], &upper1[nhist1 - 1]) > 0)
-    return 0.0;
-
-  Selectivity selec = 0.0; /* make compiler quiet */
-  if (oper == OVERLAPS_OP)
-  {
-    selec = 1.0;
-    selec -= span_joinsel_scalar(upper1, nhist1, lower2, nhist2, false);
-    selec -= span_joinsel_scalar(upper2, nhist2, lower1, nhist1, true);
-  }
-  else if (oper == CONTAINS_OP)
-  {
-    for (int i = 0; i < nhist1 - 1; ++i)
-      selec += span_sel_contained(&lower1[i], &upper1[i], lower2, nhist2,
-        length, length_nvalues);
-    selec /= (nhist1 - 1);
-  }
-  else if (oper == CONTAINED_OP)
-  {
-    for (int i = 0; i < nhist1 - 1; ++i)
-      selec += span_sel_contains(&lower1[i], &upper1[i], lower2, nhist2,
-        length, length_nvalues);
-    selec /= (nhist1 - 1);
-  }
-  return selec;
-}
-
-/**
- * @brief Calculate span operator selectivity using histograms of span bounds
- */
-static Selectivity
-span_joinsel_hist1(AttStatsSlot *hslot1, AttStatsSlot *hslot2,
-  AttStatsSlot *lslot, MeosOper oper)
-{
-  int nhist1, nhist2;
-  SpanBound *lower1, *upper1, *lower2, *upper2;
-  int i;
-  Selectivity selec;
-
-  /*
-   * Convert histogram of spans into histograms of its lower and upper
-   * bounds for vardata1 and vardata2.
-   */
-  nhist1 = hslot1->nvalues;
-  lower1 = palloc(sizeof(SpanBound) * nhist1);
-  upper1 = palloc(sizeof(SpanBound) * nhist1);
-  for (i = 0; i < nhist1; i++)
-    span_deserialize(DatumGetSpanP(hslot1->values[i]), &lower1[i], &upper1[i]);
-
-  nhist2 = hslot2->nvalues;
-  lower2 = palloc(sizeof(SpanBound) * nhist2);
-  upper2 = palloc(sizeof(SpanBound) * nhist2);
-  for (i = 0; i < nhist2; i++)
-    span_deserialize(DatumGetSpanP(hslot2->values[i]), &lower2[i], &upper2[i]);
-
-  /*
-   * Calculate the join selectivity of the various operators.
-   *
-   * The regular B-tree comparison operators (<, <=, >, >=) compare
-   * the lower bounds first, and then the upper bounds for values with
-   * equal lower bounds. Estimate that by comparing the lower bounds
-   * only. This gives a fairly accurate estimate assuming there
-   * aren't many rows with a lower bound equal to the constant's
-   * lower bound. These operators work only for the span,span
-   * combination of parameters. This is because the B-tree stores the
-   * values, not their bounding boxes.
-   *
-   * For the relative position operators (<<#, &<#, #>>, #>&) which are
-   * based on bounding boxes the selectivity is estimated by determining
-   * the fraction of values less than (or less than or equal to) a given
-   * constant in the histograms of span bounds.
-   *
-   * The other operators (&&, @>, and <@) have specific procedures above.
-   */
-  if (oper == LT_OP)
-    selec = span_joinsel_scalar(lower1, nhist1, lower2, nhist2, false);
-  else if (oper == LE_OP)
-    selec = span_joinsel_scalar(lower1, nhist1, lower2, nhist2, true);
-  else if (oper == GT_OP)
-    selec = 1.0 - span_joinsel_scalar(lower1, nhist1, lower2, nhist2, true);
-  else if (oper == GE_OP)
-    selec = 1.0 - span_joinsel_scalar(lower1, nhist1, lower2, nhist2, false);
-  else if (oper == LEFT_OP)
-    /* var1 << var2 when upper(var1) < lower(var2)*/
-    selec = span_joinsel_scalar(upper1, nhist1, lower2, nhist2, false);
-  else if (oper == OVERLEFT_OP)
-    /* var1 &< var2 when upper(var1) <= upper(var2) */
-    selec = span_joinsel_scalar(upper1, nhist1, upper2, nhist2, true);
-  else if (oper == RIGHT_OP)
-    /* var1 >> var2 when lower(var1) > upper(var2) */
-    selec = span_joinsel_scalar(upper2, nhist2, lower1, nhist1, false);
-  else if (oper == OVERRIGHT_OP)
-    /* var1 &> var2 when lower(var1) >= lower(var2) */
-    selec = span_joinsel_scalar(lower2, nhist2, lower1, nhist1, true);
-  else if (oper == BEFORE_OP)
-    /* var1 <<# var2 when upper(var1) < lower(var2)*/
-    selec = span_joinsel_scalar(upper1, nhist1, lower2, nhist2, false);
-  else if (oper == OVERBEFORE_OP)
-    /* var1 &<# var2 when upper(var1) <= upper(var2) */
-    selec = span_joinsel_scalar(upper1, nhist1, upper2, nhist2, true);
-  else if (oper == AFTER_OP)
-    /* var1 #>> var2 when lower(var1) > upper(var2) */
-    selec = span_joinsel_scalar(upper2, nhist2, lower1, nhist1, false);
-  else if (oper == OVERAFTER_OP)
-    /* var1 #&> var2 when lower(var1) >= lower(var2) */
-    selec = span_joinsel_scalar(lower2, nhist2, lower1, nhist1, true);
-  else if (oper == OVERLAPS_OP || oper == CONTAINS_OP || oper == CONTAINED_OP)
-    /* specific function for these operators */
-  {
-    double *lengths = (oper == OVERLAPS_OP) ? NULL : span_slot_lengths(lslot);
-    selec = span_joinsel_oper(lower1, upper1, nhist1, lower2, upper2, nhist2,
-      lengths, lengths ? lslot->nvalues : 0, oper);
-    if (lengths)
-      pfree(lengths);
-  }
-  else if (oper == ADJACENT_OP)
-    // TO DO
-    selec = span_joinsel_default(oper);
-  else
-  {
-#if DEBUG_SELECTIVITY
-    elog(WARNING, "Using default join selectivity for operator: %d", oper);
-#endif
-    selec = span_sel_default(oper);
-  }
-
-  pfree(lower1); pfree(upper1); pfree(lower2); pfree(upper2);
-  return selec;
-}
-
 /**
  * @brief Calculate span operator selectivity using histograms of span bounds
  * @note This estimate is for the portion of values that are not NULL
@@ -896,7 +662,7 @@ span_joinsel_hist(VariableStatData *vardata1, VariableStatData *vardata2,
     }
   }
 
-  selec = span_joinsel_hist1(&hslot1, &hslot2, &lslot, oper);
+  selec = span_joinsel_slots(&hslot1, &hslot2, &lslot, oper);
 
   free_attstatsslot(&hslot1); free_attstatsslot(&hslot2);
   if (oper == CONTAINS_OP || oper == CONTAINED_OP)
@@ -1115,7 +881,7 @@ Span_joinsel_columns(PG_FUNCTION_ARGS)
   }
 
   /* Compute selectivity */
-  Selectivity selec = span_joinsel_hist1(&hslot1, &hslot2, &lslot, oper);
+  Selectivity selec = span_joinsel_slots(&hslot1, &hslot2, &lslot, oper);
 
   ReleaseSysCache(stats1_tuple); ReleaseSysCache(stats2_tuple);
   free_attstatsslot(&hslot1); free_attstatsslot(&hslot2);

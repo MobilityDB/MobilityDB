@@ -1353,6 +1353,7 @@ extern Set *timestamptz_union_transfn(Set *state, TimestampTz t);
 extern Span *span_stats_bounds(const SpanStats *stats, int *count);
 extern SpanStats *span_stats_deserialize(const uint8 *bytes, size_t size);
 extern void span_stats_free(SpanStats *stats);
+extern double span_stats_joinsel(const SpanStats *stats1, MeosOper oper, const SpanStats *stats2);
 extern double *span_stats_lengths(const SpanStats *stats, int *count);
 extern SpanStats *span_stats_make(const Span *spans, int count, int nbins);
 extern double span_stats_sel(const SpanStats *stats, MeosOper oper, const Span *s);
