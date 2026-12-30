@@ -1399,6 +1399,9 @@ SELECT ST_AsText(geometryN(geometry 'MultiPoint(1 1,5 5)', 2));
 SELECT numPoints(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))');
 SELECT ST_AsText(lineInterpolatePoint(geometry 'Linestring(0 0,4 0,4 3)', 0.25));
 SELECT ST_AsText(lineSubstring(geometry 'Linestring(0 0,4 0,4 3)', 0.25, 0.8));
+-- An empty line of a multiline has no part
+SELECT ST_AsText(lineSubstring(geometry 'MultiLinestring((0 0,2 0),empty,(5 0,7 0))', 0.25, 0.75));
+SELECT ST_AsText(lineSubstring(geography 'MultiLinestring((0 0,1 0),empty,(2 0,3 0))', 0.25, 0.75), 6);
 SELECT lineLocatePoint(geometry 'Linestring(0 0,4 0,4 3)', geometry 'Point(4 4)');
 -- An empty line or point has no position to locate
 SELECT lineLocatePoint(geometry 'Linestring empty', geometry 'Point(4 4)');

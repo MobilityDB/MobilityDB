@@ -14308,7 +14308,18 @@ lwgeom_line_interpolate_point(LWGEOM *lwgeom, double fraction, int32_t srid,
       (bool) repeat);
   }
   else
+  {
     opa = lwline_interpolate_points(lwline, fraction, repeat);
+    /* On a line of length zero #lwline_interpolate_points sets the first point
+     * alone, to the end of the line, where every other point is as well */
+    if (opa->npoints > 1 && ptarray_length_2d(lwline->points) == 0.0)
+    {
+      POINT4D p;
+      getPoint4d_p(opa, 0, &p);
+      for (uint32_t i = 1; i < opa->npoints; i++)
+        ptarray_set_point4d(opa, i, &p);
+    }
+  }
   LWGEOM *result;
   if (opa->npoints <= 1)
     result = lwpoint_as_lwgeom(lwpoint_construct(srid, NULL, opa));
@@ -14495,6 +14506,8 @@ line_substring(const GSERIALIZED *gs, double origin, double to, bool spheroid)
 
       opa = geodetic ?
         geog_ptarray_substring(subline->points, subfrom, subto, &s) :
+        /* #ptarray_substring reads the first point of the line */
+        lwline_is_empty(subline) ? ptarray_clone_deep(subline->points) :
         ptarray_substring(subline->points, subfrom, subto, 0);
       if (opa && opa->npoints > 0)
       {
