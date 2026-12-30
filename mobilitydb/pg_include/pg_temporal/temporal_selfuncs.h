@@ -50,7 +50,6 @@
 /**
  * Default temporal selectivity factor
  */
-#define DEFAULT_TEMP_SEL 0.0001
 #define DEFAULT_TEMP_JOINSEL 0.001
 
 /*****************************************************************************

@@ -94,6 +94,11 @@ SELECT wsum(temp, interval '1 day') FROM (VALUES ('{5000000000000000000@2001-01-
 
 SELECT wmax(temp, interval '1 day') FROM (VALUES (tfloat '[1@2001-01-01, 1@2001-01-02]'),('[1@2001-01-03, 1@2001-01-04]')) t(temp);
 
+-- The extreme a segment ends at is within the window of every instant up to a
+-- window after it, and the values after it are the extremes from there
+SELECT wmin(temp, interval '1 day') FROM (VALUES (tfloat '[5@2001-01-01, 1@2001-01-02, 9@2001-01-10]')) t(temp);
+SELECT wmax(temp, interval '1 day') FROM (VALUES (tfloat '[5@2001-01-01, 9@2001-01-02, 1@2001-01-10]')) t(temp);
+
 -- A step sequence holds its values in runs, and a held last value that
 -- differs from the one before it is a run of its own, within the window of
 -- every instant up to a window after it

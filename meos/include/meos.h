@@ -254,6 +254,60 @@ typedef enum
 } interpType;
 
 /**
+ * @brief Enumeration that defines the classes of operators used in MEOS
+ */
+typedef enum
+{
+  UNKNOWN_OP      = 0,
+  EQ_OP           = 1,  /**< Equality `=` operator */
+  NE_OP           = 2,  /**< Distinct `<>` operator */
+  LT_OP           = 3,  /**< Less than `<` operator */
+  LE_OP           = 4,  /**< Less than or equal to `<=` operator */
+  GT_OP           = 5,  /**< Greater than `>` operator */
+  GE_OP           = 6,  /**< Greater than or equal to `>=` operator */
+  ADJACENT_OP     = 7,  /**< Adjacent `-|-` operator */
+  UNION_OP        = 8,  /**< Union `+` operator */
+  MINUS_OP        = 9,  /**< Minus `-` operator */
+  INTERSECT_OP    = 10, /**< Intersection `*` operator */
+  OVERLAPS_OP     = 11, /**< Overlaps `&&` operator */
+  CONTAINS_OP     = 12, /**< Contains `@>` operator */
+  CONTAINED_OP    = 13, /**< Contained `<@` operator */
+  SAME_OP         = 14, /**< Same `~=` operator */
+  LEFT_OP         = 15, /**< Left `<<` operator */
+  OVERLEFT_OP     = 16, /**< Overleft `&<` operator */
+  RIGHT_OP        = 17, /**< Right `>>` operator */
+  OVERRIGHT_OP    = 18, /**< Overright `&>` operator */
+  BELOW_OP        = 19, /**< Below `<<|` operator */
+  OVERBELOW_OP    = 20, /**< Overbelow `&<|` operator */
+  ABOVE_OP        = 21, /**< Above `|>>` operator */
+  OVERABOVE_OP    = 22, /**< Overabove `|&>` operator */
+  FRONT_OP        = 23, /**< Front `<</` operator */
+  OVERFRONT_OP    = 24, /**< Overfront `&</` operator */
+  BACK_OP         = 25, /**< Back `/>>` operator */
+  OVERBACK_OP     = 26, /**< Overback `/&>` operator */
+  BEFORE_OP       = 27, /**< Before `<<#` operator */
+  OVERBEFORE_OP   = 28, /**< Overbefore `&<#` operator */
+  AFTER_OP        = 29, /**< After `#>>` operator */
+  OVERAFTER_OP    = 30, /**< Overafter `#&>` operator */
+  EVEREQ_OP       = 31, /**< Evereq `?=` operator */
+  EVERNE_OP       = 32, /**< Everne `?<>` operator */
+  EVERLT_OP       = 33, /**< Everlt `?<` operator */
+  EVERLE_OP       = 34, /**< Everle `?<=` operator */
+  EVERGT_OP       = 35, /**< Evergt `?>` operator */
+  EVERGE_OP       = 36, /**< Everge `?>=` operator */
+  ALWAYSEQ_OP     = 37, /**< Alwayseq `%=` operator */
+  ALWAYSNE_OP     = 38, /**< Alwaysne `%<>` operator */
+  ALWAYSLT_OP     = 39, /**< Alwayslt `%<` operator */
+  ALWAYSLE_OP     = 40, /**< Alwaysle `%<=` operator */
+  ALWAYSGT_OP     = 41, /**< Alwaysgt `%>` operator */
+  ALWAYSGE_OP     = 42, /**< Alwaysge `%>=` operator */
+  TEMPCONTAINS_OP  = 43, /**< Contains `#@>` operator for JSON */
+  TEMPCONTAINED_OP = 44, /**< Contained `<@#` operator for JSON */
+  EVEROVERLAPS_OP   = 45, /**< Everoverlaps `?&&` operator */
+  ALWAYSOVERLAPS_OP = 46, /**< Alwaysoverlaps `%&&` operator */
+} MeosOper;
+
+/**
  * Structure to represent the common structure of temporal values of
  * any temporal subtype
  */
@@ -1301,6 +1355,7 @@ extern SpanStats *span_stats_deserialize(const uint8 *bytes, size_t size);
 extern void span_stats_free(SpanStats *stats);
 extern double *span_stats_lengths(const SpanStats *stats, int *count);
 extern SpanStats *span_stats_make(const Span *spans, int count, int nbins);
+extern double span_stats_sel(const SpanStats *stats, MeosOper oper, const Span *s);
 extern uint8 *span_stats_serialize(const SpanStats *stats, size_t *size_out);
 
 /*****************************************************************************

@@ -69,10 +69,6 @@ extern int tcontseq_restrict_value_iter(const TSequence *seq, Datum value,
   bool atfunc, TSequence **result);
 extern TSequenceSet *tcontseq_restrict_minmax(const TSequence *seq, bool min,
   bool atfunc);
-extern TSequence *tcontseq_delete_timestamptz(const TSequence *seq,
-  TimestampTz t);
-extern TSequence *tcontseq_delete_tstzset(const TSequence *seq,
-  const Set *s);
 extern TSequence *tcontseq_delete_tstzspanset(const TSequence *seq,
   const SpanSet *ss);
 extern TSequence *tcontseq_at_tstzset(const TSequence *seq, const Set *s);

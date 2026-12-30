@@ -947,6 +947,22 @@ SELECT numInstants(appendSequence(inst ORDER BY inst, 'discrete')) FROM temp;
 (1 row)
 
 -------------------------------------------------------------------------------
+-- A discrete sequence has no gap to introduce between its instants
+SELECT appendInstant(inst, 'discrete', 1, NULL ORDER BY inst),
+  appendInstant(inst, 'discrete', NULL, interval '1 day' ORDER BY inst)
+FROM (VALUES (tfloat '1@2001-01-01'), ('2@2001-01-02'), ('9@2001-01-09')) t(inst);
+                                          appendinstant                                           |                                          appendinstant                                           
+--------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------
+ {1@Mon Jan 01 00:00:00 2001 PST, 2@Tue Jan 02 00:00:00 2001 PST, 9@Tue Jan 09 00:00:00 2001 PST} | {1@Mon Jan 01 00:00:00 2001 PST, 2@Tue Jan 02 00:00:00 2001 PST, 9@Tue Jan 09 00:00:00 2001 PST}
+(1 row)
+
+SELECT appendInstant(inst, 'discrete', interval '1 day' ORDER BY inst)
+FROM (VALUES (ttext 'AA@2001-01-01'), ('BB@2001-01-02'), ('CC@2001-01-09')) t(inst);
+                                               appendinstant                                               
+-----------------------------------------------------------------------------------------------------------
+ {"AA"@Mon Jan 01 00:00:00 2001 PST, "BB"@Tue Jan 02 00:00:00 2001 PST, "CC"@Tue Jan 09 00:00:00 2001 PST}
+(1 row)
+
 WITH temp(inst) AS (
   SELECT tint '1@2001-01-01' UNION
   SELECT tint '2@2001-01-02' UNION

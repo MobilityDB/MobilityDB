@@ -700,6 +700,7 @@ aDwithinPairs(tgeom[],tgeom[],float) → setof(i integer,j integer)
 eDwithinPairs(tgeog[],tgeog[],float,spheroid boolean=true) → setof(i integer,j integer)
 aDwithinPairs(tgeog[],tgeog[],float,spheroid boolean=true) → setof(i integer,j integer)
 </programlisting>
+					<para>Un punto temporal con interpolación lineal se lee en tiempo continuo: está alguna vez dentro de la distancia aunque solo lo esté entre dos microsegundos, y está siempre dentro de ella solo si nunca la abandona, ni siquiera entre dos de ellos. Un instante en un límite exclusivo no es uno de sus instantes.</para>
 					<para>Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido. Las geografías se admiten según lo indicado en <xref linkend="tgeo_geodetic"/>.</para>
 					<programlisting language="sql" xml:space="preserve">
 SELECT eDwithin(geometry 'Point(1 1 1)',

@@ -793,6 +793,10 @@ SELECT appendInstant(tint '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03]', tint '[1
 SELECT appendInstant(tbigint '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03]', tbigint '[1@2001-01-04, 1@2001-01-05]');
 SELECT appendInstant(tfloat '{[1@2001-01-01, 1@2001-01-02]}', tfloat '2@2001-01-02');
 SELECT appendInstant(tfloat '[1@2001-01-01, 2@2001-01-03]', tfloat '1@2001-01-02');
+-- A sequence that excludes its start still excludes it, and an instant at an excluded end takes its place
+SELECT appendInstant(tfloat '(1@2001-01-01, 2@2001-01-02]', tfloat '3@2001-01-03');
+SELECT appendInstant(tint '(1@2001-01-01, 1@2001-01-02)', tint '3@2001-01-02');
+SELECT appendInstant(tfloat '[1@2001-01-01, 2@2001-01-02)', tfloat '2@2001-01-02');
 
 -------------------------------------------------------------------------------
 
@@ -3723,6 +3727,28 @@ SELECT deleteTime(tfloat '[3@2001-01-03]', tstzspanset '{[2001-01-01,2001-01-02]
 SELECT deleteTime(tfloat '[3@2001-01-03, 4@2001-01-04]', tstzspanset '{[2001-01-01,2001-01-02], [2001-01-05,2001-01-06]}');
 SELECT deleteTime(tfloat '[1@2001-01-01, 2@2001-01-02]', tstzspanset '{[2001-01-01,2001-01-02], [2001-01-05,2001-01-06]}');
 SELECT deleteTime(tfloat '[1@2001-01-01, 4@2001-01-04]', tstzspanset '{[2001-01-01,2001-01-02], [2001-01-05,2001-01-06]}');
+-- A gap that the deletion covers whole is connected, any other gap remains
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-02], [3@2001-01-04, 9@2001-01-10]}', tstzspan '[2001-01-05, 2001-01-06]');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-02], [3@2001-01-04, 9@2001-01-10]}', tstzspan '[2001-01-02, 2001-01-04]');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-05], [9@2001-01-07, 9@2001-01-08]}', tstzspan '[2001-01-04, 2001-01-06]');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-05], [9@2001-01-07, 9@2001-01-08], [4@2001-01-10, 4@2001-01-11]}', tstzspanset '{[2001-01-02, 2001-01-03], [2001-01-20, 2001-01-21]}');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-03), [3@2001-01-03, 3@2001-01-05]}', tstzspanset '{[2001-01-02, 2001-01-02], [2001-01-20, 2001-01-20]}');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-03), [3@2001-01-03, 3@2001-01-05]}', tstzspan '[2001-01-03, 2001-01-03]');
+SELECT deleteTime(tint '{[1@2001-01-01, 1@2001-01-04], [2@2001-01-06, 2@2001-01-09]}', tstzspanset '{[2001-01-02, 2001-01-03], [2001-01-07, 2001-01-08]}');
+SELECT deleteTime(tfloat 'Interp=Step;{[1@2001-01-01, 3@2001-01-03, 3@2001-01-05], [7@2001-01-20]}', timestamptz '2001-01-03'), deleteTime(tfloat 'Interp=Step;{[1@2001-01-01, 3@2001-01-03, 3@2001-01-05], [7@2001-01-20]}', tstzspan '[2001-01-03, 2001-01-03]');
+-- The instants of a sequence are deleted in the same way alone and in a set, whatever the type of the time value
+SELECT deleteTime(tfloat '[1@2001-01-01, 100@2001-01-02, 3@2001-01-03]', tstzspan '[2001-01-02, 2001-01-02]');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 100@2001-01-02, 3@2001-01-03], [7@2001-01-20]}', timestamptz '2001-01-02');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 100@2001-01-02, 3@2001-01-03], [7@2001-01-20]}', tstzset '{2001-01-02}');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 100@2001-01-02, 3@2001-01-03], [7@2001-01-20]}', tstzspan '[2001-01-02, 2001-01-02]');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 100@2001-01-02, 3@2001-01-03], [7@2001-01-20]}', tstzspanset '{[2001-01-02, 2001-01-02]}');
+-- A deleted timestamp that is a gap is connected, and so are the sequences around a deleted one
+SELECT deleteTime(tint '{[1@2001-01-01, 1@2001-01-02), (1@2001-01-02, 1@2001-01-03]}', timestamptz '2001-01-02');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 2@2001-01-02], [3@2001-01-04], [5@2001-01-06, 6@2001-01-07]}', tstzspan '(2001-01-02, 2001-01-06)');
+-- An excluded end takes the value before it, a span beside the sequence does not reach it, and a bound alone is no instant
+SELECT deleteTime(tint '[1@2001-01-01, 2@2001-01-02, 2@2001-01-03)', timestamptz '2001-01-02');
+SELECT deleteTime(tfloat '[1@2001-01-02, 5@2001-01-04)', tstzspanset '{[2001-01-01, 2001-01-01], [2001-01-04, 2001-01-05]}');
+SELECT deleteTime(tfloat '[1@2001-01-01, 5@2001-01-03)', timestamptz '2001-01-01');
 
 -------------------------------------------------------------------------------
 --  Value Aggregate Functions

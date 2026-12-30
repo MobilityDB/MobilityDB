@@ -163,13 +163,13 @@ SELECT numSequences(wavg(temp, interval '5 minutes')) FROM tbl_tint_contseq;
 SELECT numSequences(wmin(temp, interval '5 minutes')) FROM tbl_tfloat_contseq;
  numsequences 
 --------------
-          119
+           96
 (1 row)
 
 SELECT numSequences(wmax(temp, interval '5 minutes')) FROM tbl_tfloat_contseq;
  numsequences 
 --------------
-          117
+           95
 (1 row)
 
 SELECT numSequences(wcount(temp, interval '5 minutes')) FROM tbl_tfloat_contseq;
@@ -215,13 +215,13 @@ SELECT numSequences(wavg(temp, interval '5 minutes')) FROM tbl_tint_seqset;
 SELECT numSequences(wmin(temp, interval '5 minutes')) FROM tbl_tfloat_seqset;
  numsequences 
 --------------
-          623
+          476
 (1 row)
 
 SELECT numSequences(wmax(temp, interval '5 minutes')) FROM tbl_tfloat_seqset;
  numsequences 
 --------------
-          605
+          483
 (1 row)
 
 SELECT numSequences(wcount(temp, interval '5 minutes')) FROM tbl_tfloat_seqset;
