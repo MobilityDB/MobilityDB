@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v0.7.0 |
+| Version | v0.8.0 |
 | Scope | The values a binding of MEOS holds, the functions it calls on them, and the casts that connect them to the types of its host language |
 | Reference | `meos/include/meos.h` (`timestamptz_to_unix_us`, `timestamptz_to_unix_ms`, `timestamp_to_unix_us`, `date_to_unix_days`, `interval_to_parts` and their inverses), `pgtypes/pg_time.h` (`time_to_parts`, `timetz_to_parts` and their inverses), `meos/src/temporal/span.c`, `meos/test/unix_epoch_test.c`, `meos/include/meos_geo.h` (`geo_from_ewkb`, `geog_from_ewkb`, `geo_as_wkb`, `geo_as_ewkb`, `geo_srid`); the MEOS-API catalog (`typeEncodings`, `bindingScope`) |
 
@@ -59,6 +59,55 @@ The low-level layer every binding generates from the catalog, the one that
 calls the C functions of MEOS under their C names, is not the object layer:
 it wraps every public MEOS function, those of the types out of binding scope
 (section 6) included.
+
+### 3.1 An array holding a NULL element
+
+An array, or the list of a host, that a function takes holds values. A NULL
+among them has no value to give the function, and three rules decide what a
+call holding one answers, the same in every binding:
+
+1. **A NULL element is refused.** The call raises the error of PostgreSQL,
+   "null array element not allowed in this context", in the idiom of the
+   language (section 5.9). The binding neither skips the element, which would
+   answer another question than the one asked, nor passes MEOS a value in its
+   place.
+2. **A NULL element is read where it has a meaning**, and only there. The
+   functions reading one are those below.
+3. **An aggregate over rows skips a NULL row**, as the aggregates of SQL do.
+   An aggregate reads rows and not an array, so rule 1 does not reach it. A
+   caller who wants the NULL elements of an array left out removes them before
+   the call.
+
+| Array | Meaning of a NULL element |
+|---|---|
+| the path of a `jsonb`, `jsonbset` or `tjsonb` function extracting a value | no value: the answer is NULL |
+| the path of a `jsonb`, `jsonbset` or `tjsonb` function changing or deleting a value | an error naming the position of the element where the path reaches it, as in PostgreSQL |
+| the keys of `jsonbExistsAny`, `jsonbExistsAll`, `jsonbDeleteArray` and their `jsonbset` and `tjsonb` forms | no key: the element is skipped, as in PostgreSQL |
+| the creation options of `asGDALRaster`, `asTIFF`, `asPNG` and `asJPEG` | no option |
+| the values of `setValues` | a pixel without data |
+| the flags `noset` of `setValues` | false: the value is set |
+
+MobilityDB records the rules:
+
+| Statement | Answer |
+|---|---|
+| `set(ARRAY[1, NULL])` | `null array element not allowed in this context` |
+| `spanset(ARRAY[intspan '[1,2]', NULL])` | `null array element not allowed in this context` |
+| `collect(ARRAY[geometry 'Point(1 1)', NULL])` | `null array element not allowed in this context` |
+| `merge(ARRAY[tint '1@2000-01-01', NULL])` | `null array element not allowed in this context` |
+| `SELECT setUnion(x) FROM (VALUES (1), (NULL)) t(x)` | `{1}` |
+| `jsonb '{"a":1}' #> ARRAY['a', NULL]` | NULL |
+| `jsonb '{"a":1,"b":2}' - ARRAY['a', NULL]` | `{"b": 2}` |
+| `jsonbSet(jsonb '{"a":1}', ARRAY['a', NULL], '2')` | `path element at position 2 is null` |
+
+The functions of PostGIS keep their own rule: `ST_Collect` and `ST_Union` over
+an array skip a NULL element, and `collect` and `geoUnion` refuse it.
+
+A language whose arrays hold no NULL needs no test: a Go slice of values and a
+Rust slice of references state rule 1 in their type. The pixels and flags of
+`setValues` are read from the `inputShape` of its signature in the catalog,
+whose `nulls` names the C array flagging the NULL elements and whose
+`nullElement` states the value one passes.
 
 ## 4. The text of a value
 
@@ -373,7 +422,7 @@ the other:
    stands for a geography beside an operand that is geodetic, such as a
    `tgeogpoint`, and as the result of a function answering a geography. A
    function whose operands do not state it, as the area of a geography, is
-   absent and listed in `tools/sql-surface-gaps.txt`, since its geometry form
+   absent, and MobilityDuck lists it among its gaps, since its geometry form
    answers on the plane.
 5. **The type of another library is reached by a cast.** A type of an
    extension or a library beside the engine is a host type, and the user casts
@@ -507,6 +556,7 @@ follows the same rules in every binding.
 | v0.5.0 | The infinities of a host, refused where they enter a value; the error of a cast under any handler |
 | v0.6.0 | A value built from a host time by a constructor over the cast, never through the host's text of the time |
 | v0.7.0 | A host timestamp counting milliseconds cast through `timestamptz_to_unix_ms` and `unix_ms_to_timestamptz`; the layer a binding writes beside the catalog: errors, initialization, text read back, values moved between threads, no pointer, every method calling MEOS, operands of any subtype, optional families, the documentation of a prefix; `geometry` and `geography` over a host with types of its own and one without |
+| v0.8.0 | An array holding a NULL element: refused, except where the element has a meaning |
 
 A minor version adds what MEOS and the catalog newly guarantee; a major
 version changes a rule a binding follows.
@@ -515,7 +565,8 @@ version changes a rule a binding follows.
 
 Future: the casts between a geometry and the geometry types of a host's
 libraries beyond the rule of section 5.11: which class of which library each
-binding offers.
+binding offers. A mark in the catalog on each array of texts whose NULL
+elements MEOS reads, which section 3.1 lists by name.
 
 ## 10. References
 
