@@ -95,6 +95,10 @@ typedef struct
 
 extern Datum temporal_analyze(FunctionCallInfo fcinfo,
   void (*functemp)(VacAttrStats *, AnalyzeAttrFetchFunc, int, double));
+extern Datum box_analyze(FunctionCallInfo fcinfo,
+  void (*func)(VacAttrStats *, AnalyzeAttrFetchFunc, int, double));
+extern void box_compute_stats_std(VacAttrStats *stats,
+  AnalyzeAttrFetchFunc fetchfunc, int samplerows, double totalrows);
 
 /*****************************************************************************/
 

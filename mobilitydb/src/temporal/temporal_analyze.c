@@ -73,6 +73,7 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>
+#include "temporal/tbox.h"
 #include "temporal/temporal.h"
 /* MobilityDB */
 #include "pg_temporal/meos_catalog.h"
@@ -313,6 +314,141 @@ Datum
 Temporal_analyze(PG_FUNCTION_ARGS)
 {
   return temporal_analyze(fcinfo, &temporal_compute_stats);
+}
+
+/*****************************************************************************
+ * Statistics functions for box types
+ *****************************************************************************/
+
+/**
+ * @brief Compute the statistics that PostgreSQL keeps for a column of boxes
+ * and leave the slots before the last one to those of the dimensions
+ * @details The most common boxes, from which the equality is estimated, move
+ * to the last slot. The histogram and the correlation of the order of the
+ * boxes are left out.
+ */
+void
+box_compute_stats_std(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
+  int samplerows, double totalrows)
+{
+  const int last = STATISTIC_NUM_SLOTS - 1;
+  /* The function of PostgreSQL reads its own extra data */
+  TemporalAnalyzeExtraData *extra_data = stats->extra_data;
+  stats->extra_data = extra_data->std_extra_data;
+  extra_data->std_compute_stats(stats, fetchfunc, samplerows, totalrows);
+  stats->extra_data = extra_data;
+
+  for (int i = 0; i < last; i++)
+  {
+    if (stats->stakind[i] == STATISTIC_KIND_MCV)
+    {
+      stats->stakind[last] = stats->stakind[i];
+      stats->staop[last] = stats->staop[i];
+      stats->stacoll[last] = stats->stacoll[i];
+      stats->stanumbers[last] = stats->stanumbers[i];
+      stats->numnumbers[last] = stats->numnumbers[i];
+      stats->stavalues[last] = stats->stavalues[i];
+      stats->numvalues[last] = stats->numvalues[i];
+    }
+    stats->stakind[i] = 0;
+    stats->staop[i] = InvalidOid;
+    stats->stacoll[i] = InvalidOid;
+    stats->stanumbers[i] = NULL;
+    stats->numnumbers[i] = 0;
+    stats->stavalues[i] = NULL;
+    stats->numvalues[i] = 0;
+  }
+  return;
+}
+
+/**
+ * @brief Generic analyze function for columns of boxes, as #temporal_analyze
+ * is for temporal columns
+ */
+Datum
+box_analyze(FunctionCallInfo fcinfo,
+  void (*func)(VacAttrStats *, AnalyzeAttrFetchFunc, int, double))
+{
+  VacAttrStats *stats = (VacAttrStats *) PG_GETARG_POINTER(0);
+
+  /*
+   * Call the standard typanalyze function. It may fail to find needed
+   * operators, in which case we also can't do anything, so just fail.
+   */
+  if (! std_typanalyze(stats))
+    PG_RETURN_BOOL(false);
+
+  /* Keep the function of PostgreSQL and set the callback function */
+  TemporalAnalyzeExtraData *extra_data =
+    palloc0(sizeof(TemporalAnalyzeExtraData));
+  extra_data->std_compute_stats = stats->compute_stats;
+  extra_data->std_extra_data = stats->extra_data;
+  stats->extra_data = extra_data;
+  stats->compute_stats = func;
+  PG_RETURN_BOOL(true);
+}
+
+/**
+ * @brief Compute the statistics for temporal box columns (callback function)
+ * @details A dimension that a box of the sample lacks has no statistics, nor
+ * has the value dimension of a column with boxes of several base types.
+ */
+static void
+tbox_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
+  int samplerows, double totalrows)
+{
+  int non_null_cnt = 0, slot_idx = 0;
+  bool hasx = true, hast = true;
+
+  box_compute_stats_std(stats, fetchfunc, samplerows, totalrows);
+
+  Span *values = palloc(sizeof(Span) * samplerows);
+  Span *periods = palloc(sizeof(Span) * samplerows);
+  for (int i = 0; i < samplerows; i++)
+  {
+    /* Give backend a chance of interrupting us */
+#if POSTGRESQL_VERSION_NUMBER >= 180000
+    vacuum_delay_point(true);
+#else
+    vacuum_delay_point();
+#endif
+
+    bool isnull;
+    Datum value = fetchfunc(stats, i, &isnull);
+    if (isnull)
+      continue;
+
+    /* Remember the spans for further usage in histograms */
+    const TBox *box = DatumGetTboxP(value);
+    values[non_null_cnt] = box->span;
+    periods[non_null_cnt] = box->period;
+    hasx = hasx && MEOS_FLAGS_GET_X(box->flags) &&
+      box->span.spantype == values[0].spantype;
+    hast = hast && MEOS_FLAGS_GET_T(box->flags);
+    non_null_cnt++;
+  }
+
+  if (non_null_cnt > 0)
+  {
+    if (hasx)
+      span_compute_stats_generic(stats, values, non_null_cnt, &slot_idx, true);
+    if (hast)
+      span_compute_stats_generic(stats, periods, non_null_cnt, &slot_idx,
+        false);
+  }
+  pfree(values); pfree(periods);
+  return;
+}
+
+PGDLLEXPORT Datum Tbox_analyze(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tbox_analyze);
+/**
+ * @brief Compute the statistics for temporal box columns
+ */
+Datum
+Tbox_analyze(PG_FUNCTION_ARGS)
+{
+  return box_analyze(fcinfo, &tbox_compute_stats);
 }
 
 /*****************************************************************************/

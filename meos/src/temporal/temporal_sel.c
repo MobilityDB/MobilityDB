@@ -153,9 +153,10 @@ temporal_sel_dimensions(bool tnumber, MeosOper oper, bool *value, bool *time)
 /**
  * @brief Determine whether the value, the time, or both dimensions are taken
  * into account for estimating the join selectivity of an operator on temporal
- * numbers
+ * numbers and their boxes
  * @param[in] oper Operator
  * @param[in] type1,type2 Types of the operands, one of them a temporal number
+ * or a box
  * @param[out] value,time Dimensions of the operator
  */
 void
@@ -163,8 +164,8 @@ tnumber_joinsel_dimensions(MeosOper oper, MeosType type1, MeosType type2,
   bool *value, bool *time)
 {
   assert(value); assert(time);
-  /* Get the argument which may not be a temporal number */
-  MeosType type = tnumber_type(type1) ? type2 : type1;
+  /* Get the argument which may be neither a temporal number nor a box */
+  MeosType type = (tnumber_type(type1) || type1 == T_TBOX) ? type2 : type1;
 
   if (tnumber_basetype(type) || tnumber_spantype(type) ||
     oper == LEFT_OP || oper == OVERLEFT_OP ||
@@ -173,7 +174,7 @@ tnumber_joinsel_dimensions(MeosOper oper, MeosType type1, MeosType type2,
     *value = true;
     *time = false;
   }
-  else if (tnumber_type(type) && (oper == OVERLAPS_OP ||
+  else if ((tnumber_type(type) || type == T_TBOX) && (oper == OVERLAPS_OP ||
     oper == CONTAINS_OP || oper == CONTAINED_OP ||
     oper == SAME_OP || oper == ADJACENT_OP))
   {
