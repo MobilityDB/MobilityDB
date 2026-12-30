@@ -675,7 +675,8 @@ add_indent(StringInfo out, bool indent, int level)
  * @ingroup meos_json_base_constructor
  * @brief Return a JSONB value constructed from a text array of alternating
  * keys and values
- * @param[in] keys_vals Array of alternating keys and values 
+ * @param[in] keys_vals Array of alternating keys and values, a `NULL`
+ * value written as the JSON null @nullable_elements
  * @param[in] count Number of elements in the input array 
  * @note Derived from PostgreSQL function @p jsonb_object()
  */
@@ -759,7 +760,8 @@ pg_jsonb_make(text **keys_vals, int count)
  * @brief Return a JSONB value constructed from separate key and value text
  * arrays
  * @param[in] keys Keys
- * @param[in] values Values
+ * @param[in] values Values, a `NULL` one written as the JSON
+ * null @nullable_elements
  * @param[in] count Number of elements in the input arrays
  * @note Derived from PostgreSQL function @p jsonb_object_two_arg()
  */

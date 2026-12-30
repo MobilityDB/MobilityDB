@@ -375,7 +375,8 @@ json_unique_check_key(JsonUniqueCheckState *cxt, const char *key,
  * @ingroup meos_json_base_constructor
  * @brief Construct a JSON value from a text array of alternating keys and
  * values
- * @param[in] keys_vals Array of alternating keys and vals 
+ * @param[in] keys_vals Array of alternating keys and values, a `NULL`
+ * value written as the JSON null @nullable_elements
  * @param[in] count Number of elements in the input array 
  * @note Derived from PostgreSQL function @p json_object()
  */
@@ -421,7 +422,8 @@ pg_json_make(text **keys_vals, int count)
  * @ingroup meos_json_base_constructor
  * @brief Construct a JSON value from separate key and value text arrays
  * @param[in] keys Keys
- * @param[in] values Keys
+ * @param[in] values Values, a `NULL` one written as the JSON
+ * null @nullable_elements
  * @param[in] count Number of elements in the input arrays
  * @note Derived from PostgreSQL function @p json_object_two_arg()
  */

@@ -83,6 +83,7 @@ call holding one answers, the same in every binding:
 | the path of a `jsonb`, `jsonbset` or `tjsonb` function extracting a value | no value: the answer is NULL |
 | the path of a `jsonb`, `jsonbset` or `tjsonb` function changing or deleting a value | an error naming the position of the element where the path reaches it, as in PostgreSQL |
 | the keys of `jsonbExistsAny`, `jsonbExistsAll`, `jsonbDeleteArray` and their `jsonbset` and `tjsonb` forms | no key: the element is skipped, as in PostgreSQL |
+| the values, never the keys, of `json_make`, `jsonb_make`, `json_make_two_arg` and `jsonb_make_two_arg` | the JSON `null`, as in the `json_object` of PostgreSQL; a NULL key is an error |
 | the creation options of `asGDALRaster`, `asTIFF`, `asPNG` and `asJPEG` | no option |
 | the values of `setValues` | a pixel without data |
 | the flags `noset` of `setValues` | false: the value is set |
