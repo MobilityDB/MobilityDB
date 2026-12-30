@@ -75,9 +75,6 @@ $(function() {
 </div><!-- top -->
 <div class="header">
   <div class="summary">
-<a href="#nested-classes">Data Structures</a> &#124;
-<a href="#define-members">Macros</a> &#124;
-<a href="#typedef-members">Typedefs</a> &#124;
 <a href="#func-members">Functions</a>  </div>
   <div class="headertitle"><div class="title">tspatial_analyze.h File Reference</div></div>
 </div><!--header-->
@@ -88,59 +85,13 @@ $(function() {
 <div class="textblock"><code>#include &lt;postgres.h&gt;</code><br />
 <code>#include &lt;commands/vacuum.h&gt;</code><br />
 <code>#include &lt;liblwgeom.h&gt;</code><br />
+<code>#include &quot;<a class="el" href="nd__stats_8h_source.html">geo/nd_stats.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="tspatial__stats_8h_source.html">geo/tspatial_stats.h</a>&quot;</code><br />
 </div>
 <p><a href="tspatial__analyze_8h_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="nested-classes" name="nested-classes"></a>
-Data Structures</h2></td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structND__BOX__T.html">ND_BOX_T</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">N-dimensional box type for calculations, to avoid doing explicit axis conversions from <a class="el" href="structGBOX.html">GBOX</a> in all calculations at every step.  <a href="structND__BOX__T.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structND__IBOX__T.html">ND_IBOX_T</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">N-dimensional box index type.  <a href="structND__IBOX__T.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structND__STATS__T.html">ND_STATS_T</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">N-dimensional statistics structure.  <a href="structND__STATS__T.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="define-members" name="define-members"></a>
-Macros</h2></td></tr>
-<tr class="memitem:a616cd2d7d958cabddbc1798a9473f9b7"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__analyze_8h_a616cd2d7d958cabddbc1798a9473f9b7.html#a616cd2d7d958cabddbc1798a9473f9b7">ND_DIMS</a>&#160;&#160;&#160;4</td></tr>
-<tr class="memdesc:a616cd2d7d958cabddbc1798a9473f9b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">The maximum number of dimensions our code can handle.  <a href="tspatial__analyze_8h_a616cd2d7d958cabddbc1798a9473f9b7.html#a616cd2d7d958cabddbc1798a9473f9b7">More...</a><br /></td></tr>
-<tr class="separator:a616cd2d7d958cabddbc1798a9473f9b7"><td class="memSeparator" colspan="2">&#160;</td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="typedef-members" name="typedef-members"></a>
-Typedefs</h2></td></tr>
-<tr class="memitem:af815388cbbe239a2be56c40e5b39a266"><td class="memItemLeft" align="right" valign="top">typedef struct <a class="el" href="structND__BOX__T.html">ND_BOX_T</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__analyze_8h_af815388cbbe239a2be56c40e5b39a266.html#af815388cbbe239a2be56c40e5b39a266">ND_BOX</a></td></tr>
-<tr class="memdesc:af815388cbbe239a2be56c40e5b39a266"><td class="mdescLeft">&#160;</td><td class="mdescRight">N-dimensional box type for calculations, to avoid doing explicit axis conversions from <a class="el" href="structGBOX.html">GBOX</a> in all calculations at every step.  <a href="tspatial__analyze_8h_af815388cbbe239a2be56c40e5b39a266.html#af815388cbbe239a2be56c40e5b39a266">More...</a><br /></td></tr>
-<tr class="separator:af815388cbbe239a2be56c40e5b39a266"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac6acd599cc9913f2ae47473382a3d271"><td class="memItemLeft" align="right" valign="top">typedef struct <a class="el" href="structND__IBOX__T.html">ND_IBOX_T</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__analyze_8h_ac6acd599cc9913f2ae47473382a3d271.html#ac6acd599cc9913f2ae47473382a3d271">ND_IBOX</a></td></tr>
-<tr class="memdesc:ac6acd599cc9913f2ae47473382a3d271"><td class="mdescLeft">&#160;</td><td class="mdescRight">N-dimensional box index type.  <a href="tspatial__analyze_8h_ac6acd599cc9913f2ae47473382a3d271.html#ac6acd599cc9913f2ae47473382a3d271">More...</a><br /></td></tr>
-<tr class="separator:ac6acd599cc9913f2ae47473382a3d271"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a05587ace59851dc97099d67c9ed27b0b"><td class="memItemLeft" align="right" valign="top">typedef struct <a class="el" href="structND__STATS__T.html">ND_STATS_T</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__analyze_8h_a05587ace59851dc97099d67c9ed27b0b.html#a05587ace59851dc97099d67c9ed27b0b">ND_STATS</a></td></tr>
-<tr class="memdesc:a05587ace59851dc97099d67c9ed27b0b"><td class="mdescLeft">&#160;</td><td class="mdescRight">N-dimensional statistics structure.  <a href="tspatial__analyze_8h_a05587ace59851dc97099d67c9ed27b0b.html#a05587ace59851dc97099d67c9ed27b0b">More...</a><br /></td></tr>
-<tr class="separator:a05587ace59851dc97099d67c9ed27b0b"><td class="memSeparator" colspan="2">&#160;</td></tr>
-</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:a636f76c6bd94ab85be4d51d1faed1bca"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__analyze_8h_a636f76c6bd94ab85be4d51d1faed1bca.html#a636f76c6bd94ab85be4d51d1faed1bca">nd_box_init</a> (<a class="el" href="tspatial__analyze_8h_af815388cbbe239a2be56c40e5b39a266.html#af815388cbbe239a2be56c40e5b39a266">ND_BOX</a> *<a class="el" href="geo__sortkey__test_8c_a4cd038d7f17e31f35a991f6456fbc34d.html#a4cd038d7f17e31f35a991f6456fbc34d">a</a>)</td></tr>
-<tr class="memdesc:a636f76c6bd94ab85be4d51d1faed1bca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initialize to zero an ND_BOX.  <a href="tspatial__analyze_8h_a636f76c6bd94ab85be4d51d1faed1bca.html#a636f76c6bd94ab85be4d51d1faed1bca">More...</a><br /></td></tr>
-<tr class="separator:a636f76c6bd94ab85be4d51d1faed1bca"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a5d7628697b69c1c27d0274c0e71ade65"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__analyze_8h_a5d7628697b69c1c27d0274c0e71ade65.html#a5d7628697b69c1c27d0274c0e71ade65">nd_box_intersects</a> (const <a class="el" href="tspatial__analyze_8h_af815388cbbe239a2be56c40e5b39a266.html#af815388cbbe239a2be56c40e5b39a266">ND_BOX</a> *<a class="el" href="geo__sortkey__test_8c_a4cd038d7f17e31f35a991f6456fbc34d.html#a4cd038d7f17e31f35a991f6456fbc34d">a</a>, const <a class="el" href="tspatial__analyze_8h_af815388cbbe239a2be56c40e5b39a266.html#af815388cbbe239a2be56c40e5b39a266">ND_BOX</a> *<a class="el" href="trgeo__distance_8txt_a348e5091b750380e4462dbd9f4b259b9.html#a348e5091b750380e4462dbd9f4b259b9">b</a>, int ndims)</td></tr>
-<tr class="memdesc:a5d7628697b69c1c27d0274c0e71ade65"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return true if <a class="el" href="tspatial__analyze_8h_af815388cbbe239a2be56c40e5b39a266.html#af815388cbbe239a2be56c40e5b39a266" title="N-dimensional box type for calculations, to avoid doing explicit axis conversions from GBOX in all ca...">ND_BOX</a> a overlaps b, false otherwise.  <a href="tspatial__analyze_8h_a5d7628697b69c1c27d0274c0e71ade65.html#a5d7628697b69c1c27d0274c0e71ade65">More...</a><br /></td></tr>
-<tr class="separator:a5d7628697b69c1c27d0274c0e71ade65"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a2d9ee738bbcce6e08d047bd19ee81f8e"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__analyze_8h_a2d9ee738bbcce6e08d047bd19ee81f8e.html#a2d9ee738bbcce6e08d047bd19ee81f8e">nd_box_overlap</a> (const <a class="el" href="tspatial__analyze_8h_a05587ace59851dc97099d67c9ed27b0b.html#a05587ace59851dc97099d67c9ed27b0b">ND_STATS</a> *nd_stats, const <a class="el" href="tspatial__analyze_8h_af815388cbbe239a2be56c40e5b39a266.html#af815388cbbe239a2be56c40e5b39a266">ND_BOX</a> *nd_box, <a class="el" href="tspatial__analyze_8h_ac6acd599cc9913f2ae47473382a3d271.html#ac6acd599cc9913f2ae47473382a3d271">ND_IBOX</a> *nd_ibox)</td></tr>
-<tr class="memdesc:a2d9ee738bbcce6e08d047bd19ee81f8e"><td class="mdescLeft">&#160;</td><td class="mdescRight">What stats cells overlap with this ND_BOX?  <a href="tspatial__analyze_8h_a2d9ee738bbcce6e08d047bd19ee81f8e.html#a2d9ee738bbcce6e08d047bd19ee81f8e">More...</a><br /></td></tr>
-<tr class="separator:a2d9ee738bbcce6e08d047bd19ee81f8e"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa1fa62e9ac3e93d1f4917429ce2833ef"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__analyze_8h_aa1fa62e9ac3e93d1f4917429ce2833ef.html#aa1fa62e9ac3e93d1f4917429ce2833ef">nd_box_ratio_overlaps</a> (const <a class="el" href="tspatial__analyze_8h_af815388cbbe239a2be56c40e5b39a266.html#af815388cbbe239a2be56c40e5b39a266">ND_BOX</a> *b1, const <a class="el" href="tspatial__analyze_8h_af815388cbbe239a2be56c40e5b39a266.html#af815388cbbe239a2be56c40e5b39a266">ND_BOX</a> *b2, int ndims)</td></tr>
-<tr class="memdesc:aa1fa62e9ac3e93d1f4917429ce2833ef"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the proportion of b2 that is covered by b1.  <a href="tspatial__analyze_8h_aa1fa62e9ac3e93d1f4917429ce2833ef.html#aa1fa62e9ac3e93d1f4917429ce2833ef">More...</a><br /></td></tr>
-<tr class="separator:aa1fa62e9ac3e93d1f4917429ce2833ef"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af06757e43e3c30cc10e5f365c9f1fa0b"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__analyze_8h_af06757e43e3c30cc10e5f365c9f1fa0b.html#af06757e43e3c30cc10e5f365c9f1fa0b">nd_increment</a> (<a class="el" href="tspatial__analyze_8h_ac6acd599cc9913f2ae47473382a3d271.html#ac6acd599cc9913f2ae47473382a3d271">ND_IBOX</a> *ibox, int ndims, int *counter)</td></tr>
-<tr class="memdesc:af06757e43e3c30cc10e5f365c9f1fa0b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Increment an n-d index array (counter) by one in a domain (ibox)  <a href="tspatial__analyze_8h_af06757e43e3c30cc10e5f365c9f1fa0b.html#af06757e43e3c30cc10e5f365c9f1fa0b">More...</a><br /></td></tr>
-<tr class="separator:af06757e43e3c30cc10e5f365c9f1fa0b"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a9aeeb8968af56c0229bad7d13832d368"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__analyze_8h_a9aeeb8968af56c0229bad7d13832d368.html#a9aeeb8968af56c0229bad7d13832d368">nd_stats_value_index</a> (const <a class="el" href="tspatial__analyze_8h_a05587ace59851dc97099d67c9ed27b0b.html#a05587ace59851dc97099d67c9ed27b0b">ND_STATS</a> *stats, const int *indexes)</td></tr>
-<tr class="memdesc:a9aeeb8968af56c0229bad7d13832d368"><td class="mdescLeft">&#160;</td><td class="mdescRight">Given a position in the n-d histogram (i,j,k), return the position in the 1-d values array.  <a href="tspatial__analyze_8h_a9aeeb8968af56c0229bad7d13832d368.html#a9aeeb8968af56c0229bad7d13832d368">More...</a><br /></td></tr>
-<tr class="separator:a9aeeb8968af56c0229bad7d13832d368"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab226d6985c1c08bfe84abff3884d7c0f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__analyze_8h_ab226d6985c1c08bfe84abff3884d7c0f.html#ab226d6985c1c08bfe84abff3884d7c0f">tspatial_compute_stats</a> (VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc, int sample_rows, double total_rows)</td></tr>
 <tr class="memdesc:ab226d6985c1c08bfe84abff3884d7c0f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compute the statistics for spatiotemporal columns (callback function)  <a href="tspatial__analyze_8h_ab226d6985c1c08bfe84abff3884d7c0f.html#ab226d6985c1c08bfe84abff3884d7c0f">More...</a><br /></td></tr>
 <tr class="separator:ab226d6985c1c08bfe84abff3884d7c0f"><td class="memSeparator" colspan="2">&#160;</td></tr>
