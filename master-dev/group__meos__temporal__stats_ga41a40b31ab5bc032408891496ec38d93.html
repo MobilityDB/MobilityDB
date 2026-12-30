@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: set</title>
+<title>MobilityDB: temporal_stats_make</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="meos_2src_2temporal_2CMakeLists_8txt.html">CMakeLists.txt</a></li>  </ul>
+<li class="navelem"><a class="el" href="group__meos__temporal__stats.html">Statistics functions</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,26 +79,58 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2temporal_2CMakeLists_8txt_a32751bd8a74da35cf1ec281b990bf018.html#a32751bd8a74da35cf1ec281b990bf018">set</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__stats_gab9adb6849ff89b5a3ef563a94b85c48a.html#gab9adb6849ff89b5a3ef563a94b85c48a">temporal_stats_deserialize</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__stats_gad6d2c2fcbddd8f4a26698e0162db22de.html#gad6d2c2fcbddd8f4a26698e0162db22de">temporal_stats_free</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__temporal__stats_ga41a40b31ab5bc032408891496ec38d93.html#ga41a40b31ab5bc032408891496ec38d93">temporal_stats_make</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__stats_gaadf074536b97e8175026184e710fd2ed.html#gaadf074536b97e8175026184e710fd2ed">temporal_stats_serialize</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__stats_gaba0b534f4e72227b2212a7b6a40f0d13.html#gaba0b534f4e72227b2212a7b6a40f0d13">temporal_stats_time</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__stats_gab16fe5f34bc03fc6c90d203f2a67e45c.html#gab16fe5f34bc03fc6c90d203f2a67e45c">temporal_stats_value</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a32751bd8a74da35cf1ec281b990bf018" name="a32751bd8a74da35cf1ec281b990bf018"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a32751bd8a74da35cf1ec281b990bf018">&#9670;&#160;</a></span>set()</h2>
+<a id="ga41a40b31ab5bc032408891496ec38d93" name="ga41a40b31ab5bc032408891496ec38d93"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga41a40b31ab5bc032408891496ec38d93">&#9670;&#160;</a></span>temporal_stats_make()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">set </td>
+          <td class="memname"><a class="el" href="structTemporalStats.html">TemporalStats</a> * temporal_stats_make </td>
           <td>(</td>
-          <td class="paramtype">TEMPORAL_SOURCES doublen.c lifting.c meos.c meos_catalog.c skiplist.c set.c set_aggfuncs.c set_ops.c span.c span_aggfuncs.c span_index.c span_ops.c span_spgist.c span_sel.c span_stats.c spanset.c spanset_ops.c tbool_ops.c tbox.c tbox_index.c tcellindex.c temporal.c temporal_aggfuncs.c temporal_analytics.c temporal_boxops.c temporal_compops.c temporal_modif.c temporal_posops.c temporal_restrict.c temporal_rtree.c temporal_sptree.c temporal_tile.c temporal_waggfuncs.c tinstant.c tnumber_distance.c tnumber_mathfuncs.c tnumber_spgist.c tsequence.c tsequenceset.c ttext_funcs.c type_in.c type_out.c type_parser.c type_util.&#160;</td>
-          <td class="paramname"><em>c</em></td><td>)</td>
+          <td class="paramtype"><a class="el" href="structTemporal.html">Temporal</a> **&#160;</td>
+          <td class="paramname"><em>temparr</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>count</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nbins</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
 </div><div class="memdoc">
+
+<p>Return the statistics of an array of temporal values. </p>
+<p >The statistics hold those <a class="el" href="group__meos__setspan__stats_ga6a6e745e5cddbeac6b3b8641aee163d6.html#ga6a6e745e5cddbeac6b3b8641aee163d6" title="Return the statistics of an array of spans.">span_stats_make</a> computes for the bounding periods of the values and, for temporal numbers, for their value spans. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">temparr</td><td>Array of temporal values of the same type </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">count</td><td>Number of elements in the array </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">nbins</td><td>Maximum number of bins of a histogram </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>On error return NULL </dd></dl>
 
 </div>
 </div>
