@@ -1600,13 +1600,13 @@ SELECT ST_NPoints(getValue(cellToBoundary(ts2cell '47c3c@2001-01-01'))::geometry
 stbox(tcell) &#8594; stbox
 expandSpace(tcell,float) &#8594; stbox
 </programlisting>
-				<para>The box is the envelope of the cell boundaries, geodetic for an H3 or S2 cell and planar for a QUADBIN cell, together with the trajectory's time period, so it is the key both index operator classes of the indexing section store.</para>
+				<para>The value is in metres for an H3 or S2 cell and in the units of the coordinates for a QUADBIN cell. The box is the envelope of the cell boundaries, geodetic for an H3 or S2 cell and planar for a QUADBIN cell, together with the trajectory's time period, so it is the key both index operator classes of the indexing section store.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT round(stbox(th3index '871fa44a8ffffff@2001-01-01'), 6);
 /* SRID=4326;GEODSTBOX XT(((4.280027,50.79295),(4.314775,50.815648)),
    [2001-01-01, 2001-01-01]) */
-SELECT round(expandSpace(th3index '871fa44a8ffffff@2001-01-01', 1), 6);
-/* SRID=4326;GEODSTBOX XT(((3.280027,49.79295),(5.314775,51.815648)),
+SELECT round(expandSpace(th3index '871fa44a8ffffff@2001-01-01', 1000), 6);
+/* SRID=4326;GEODSTBOX XT(((4.265713,50.783907),(4.329089,50.824691)),
    [2001-01-01, 2001-01-01]) */
 SELECT round(stbox(tquadbin '48a6227affffffff@2001-01-01'), 6);
 /* SRID=4326;STBOX XT(((4.21875,50.736455),(4.570313,50.958427)),
@@ -1617,8 +1617,8 @@ SELECT round(expandSpace(tquadbin '48a6227affffffff@2001-01-01', 1), 6);
 SELECT round(stbox(ts2cell '47c3c@2001-01-01'), 6);
 /* SRID=4326;GEODSTBOX XT(((3.780069,50.590023),(4.676786,51.283168)),
    [2001-01-01, 2001-01-01]) */
-SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1), 6);
-/* SRID=4326;GEODSTBOX XT(((2.780069,49.590023),(5.676786,52.283168)),
+SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1000), 6);
+/* SRID=4326;GEODSTBOX XT(((3.76561,50.580979),(4.691245,51.292212)),
    [2001-01-01, 2001-01-01]) */
 </programlisting>
 			</listitem>
