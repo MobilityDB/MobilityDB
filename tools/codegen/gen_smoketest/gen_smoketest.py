@@ -1804,6 +1804,7 @@ TGEOMETRY_CONFIG = dict(
         # A geography reads lon/lat, and the canned geomset and box are in the
         # projected SRID 5676, which it refuses.
         "geomset_to_geogset":         {0: "geomset_lonlat1"},
+        "spatialset_to_geog":         {0: "geomset_lonlat1"},
         "geogset_to_geomset":         {0: "geogset1"},
         "stbox_to_geog":              {0: "stbox_lonlat1"},
         "spatialset_transform_pipeline": {1: "pipeline1", 2: "4326"},

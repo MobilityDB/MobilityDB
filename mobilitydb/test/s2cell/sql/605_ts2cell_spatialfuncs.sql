@@ -431,3 +431,15 @@ SELECT tGridDistance(ts2cell(s2cell '47c3c', timestamptz '2001-01-01'),
 
 SELECT asEWKT(ts2cell '47c3c3@2001-01-01'::tgeompoint, 6);
 SELECT asEWKT(ts2cell '47c3c3@2001-01-01'::tgeogpoint, 6);
+
+-------------------------------------------------------------------------------
+-- Conversion of a temporal cell into the temporal geometry and geography of its polygon
+-------------------------------------------------------------------------------
+
+SELECT asEWKT(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]'::tgeometry, 6);
+SELECT asEWKT(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]'::tgeography, 6);
+SELECT interp(tgeometry(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]'));
+SELECT ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]'::tgeography = cellToBoundary(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]');
+SELECT tgeometry(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]') = cellToBoundary(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]')::tgeometry;
+
+-------------------------------------------------------------------------------

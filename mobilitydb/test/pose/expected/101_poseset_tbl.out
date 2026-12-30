@@ -233,3 +233,19 @@ SELECT asText(setIntersection(poseset '{"Pose(Point(1 1),0.5)", "Pose(Point(2 2)
 (1 row)
 
 -------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+SELECT COUNT(*) > 0 FROM tbl_poseset2d WHERE s IS NOT NULL;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT COUNT(*) FROM tbl_poseset2d WHERE s IS NOT NULL AND NOT ST_OrderingEquals(s::geometry,
+  (SELECT ST_Collect(v::geometry ORDER BY i) FROM unnest(getValues(s)) WITH ORDINALITY u(v, i)));
+ count 
+-------
+     0
+(1 row)
+
+-------------------------------------------------------------------------------

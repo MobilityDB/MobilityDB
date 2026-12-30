@@ -537,6 +537,28 @@ ts2cell_to_tgeompoint(const Temporal *temp)
   return result;
 }
 
+/**
+ * @ingroup meos_s2cell_conversion
+ * @brief Convert a temporal S2 cell into the temporal geometry of its polygon
+ * @details The value converts through #tcellindex_cell_to_boundary and
+ * #tgeography_to_tgeometry, as its centre converts to a temporal point
+ * @param[in] temp Temporal value
+ * @errval NULL
+ * @csqlfn #Ts2cell_to_tgeometry()
+ */
+Temporal *
+ts2cell_to_tgeometry(const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TS2CELL(temp, NULL);
+  Temporal *value = tcellindex_cell_to_boundary(temp);
+  if (! value)
+    return NULL;
+  Temporal *result = tgeography_to_tgeometry(value);
+  pfree(value);
+  return result;
+}
+
 /*****************************************************************************
  * Restriction functions
  *****************************************************************************/

@@ -301,6 +301,7 @@ extern Set *s2cell_to_set(S2CellId cell);
 extern Temporal *tbigint_to_ts2cell(const Temporal *temp);
 extern Temporal *ts2cell_to_tbigint(const Temporal *temp);
 extern Temporal *ts2cell_to_tgeompoint(const Temporal *temp);
+extern Temporal *ts2cell_to_tgeometry(const Temporal *temp);
 extern Temporal *tgeogpoint_to_ts2cell(const Temporal *temp, int32 resolution, bool border_inc);
 extern Temporal *tgeompoint_to_ts2cell(const Temporal *temp, int32 resolution, bool border_inc);
 extern Temporal **tgeogpoint_s2cell_split(const Temporal *temp, int32 resolution,

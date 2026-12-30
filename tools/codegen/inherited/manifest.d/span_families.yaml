@@ -2687,6 +2687,12 @@ span_families:
   - lit: "\n"
   - {stmt: "CREATE CAST ({vs} AS stbox) WITH FUNCTION stbox({vs});"}
   - lit: "\n"
+  - {sig: "geometry({vs})", ret: "geometry", sym: Spatialset_to_geom}
+  - {sig: "geography({vs})", ret: "geography", sym: Spatialset_to_geog}
+  - lit: "\n"
+  - {stmt: "CREATE CAST ({vs} AS geometry) WITH FUNCTION geometry({vs});"}
+  - {stmt: "CREATE CAST ({vs} AS geography) WITH FUNCTION geography({vs});"}
+  - lit: "\n"
 
 - family: posechainset_conversions
   file: mobilitydb/sql/posechain/551_posechainset.in.sql
@@ -2705,6 +2711,12 @@ span_families:
   - {sig: "stbox({vs})", ret: "stbox", sym: Spatialset_to_stbox}
   - lit: "\n"
   - {stmt: "CREATE CAST ({vs} AS stbox) WITH FUNCTION stbox({vs});"}
+  - lit: "\n"
+  - {sig: "geometry({vs})", ret: "geometry", sym: Spatialset_to_geom}
+  - {sig: "geography({vs})", ret: "geography", sym: Spatialset_to_geog}
+  - lit: "\n"
+  - {stmt: "CREATE CAST ({vs} AS geometry) WITH FUNCTION geometry({vs});"}
+  - {stmt: "CREATE CAST ({vs} AS geography) WITH FUNCTION geography({vs});"}
   - lit: "\n"
 
 - family: cbufferset_conversions
@@ -2725,6 +2737,12 @@ span_families:
   - lit: "\n"
   - {stmt: "CREATE CAST ({vs} AS stbox) WITH FUNCTION stbox({vs});"}
   - lit: "\n"
+  - {sig: "geometry({vs})", ret: "geometry", sym: Spatialset_to_geom}
+  - {sig: "geography({vs})", ret: "geography", sym: Spatialset_to_geog}
+  - lit: "\n"
+  - {stmt: "CREATE CAST ({vs} AS geometry) WITH FUNCTION geometry({vs});"}
+  - {stmt: "CREATE CAST ({vs} AS geography) WITH FUNCTION geography({vs});"}
+  - lit: "\n"
 
 - family: npointset_conversions
   file: mobilitydb/sql/npoint/301_npointset.in.sql
@@ -2741,6 +2759,12 @@ span_families:
   - lit: "\n"
   - {stmt: "CREATE CAST ({v} AS {vs}) WITH FUNCTION set({v});"}
   - {stmt: "CREATE CAST ({vs} AS stbox) WITH FUNCTION stbox({vs});"}
+  - lit: "\n"
+  - {sig: "geometry({vs})", ret: "geometry", sym: Spatialset_to_geom}
+  - {sig: "geography({vs})", ret: "geography", sym: Spatialset_to_geog}
+  - lit: "\n"
+  - {stmt: "CREATE CAST ({vs} AS geometry) WITH FUNCTION geometry({vs});"}
+  - {stmt: "CREATE CAST ({vs} AS geography) WITH FUNCTION geography({vs});"}
   - lit: "\n"
 
 - family: jsonbset_conversions
@@ -2927,6 +2951,12 @@ span_families:
   - lit: "\n"
   - {stmt: "CREATE CAST ({v} AS {vs}) WITH FUNCTION set({v});"}
   - lit: "\n"
+  - {sig: "geometry({vs})", ret: "geometry", sym: Spatialset_to_geom}
+  - {sig: "geography({vs})", ret: "geography", sym: Spatialset_to_geog}
+  - lit: "\n"
+  - {stmt: "CREATE CAST ({vs} AS geometry) WITH FUNCTION geometry({vs});"}
+  - {stmt: "CREATE CAST ({vs} AS geography) WITH FUNCTION geography({vs});"}
+  - lit: "\n"
 
 - family: pcpatchset_constructors
   file: mobilitydb/sql/pointcloud/400_pcset.in.sql
@@ -2943,6 +2973,12 @@ span_families:
   - {sig: "set({v})", ret: "{vs}", sym: Value_to_set}
   - lit: "\n"
   - {stmt: "CREATE CAST ({v} AS {vs}) WITH FUNCTION set({v});"}
+  - lit: "\n"
+  - {sig: "geometry({vs})", ret: "geometry", sym: Spatialset_to_geom}
+  - {sig: "geography({vs})", ret: "geography", sym: Spatialset_to_geog}
+  - lit: "\n"
+  - {stmt: "CREATE CAST ({vs} AS geometry) WITH FUNCTION geometry({vs});"}
+  - {stmt: "CREATE CAST ({vs} AS geography) WITH FUNCTION geography({vs});"}
   - lit: "\n"
 - family: set_io
   file: mobilitydb/sql/temporal/001_set.in.sql

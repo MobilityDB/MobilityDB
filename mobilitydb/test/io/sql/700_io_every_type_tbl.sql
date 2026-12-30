@@ -4261,6 +4261,8 @@ t AS (
 SELECT b, asText(th3index(trip, 10, b)),
   (SELECT COUNT(*) FROM h3Split(trip, 10, b)) AS fragments
 FROM t, (VALUES (true), (false)) bb(b);
+SELECT asEWKT(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]'::tgeometry, 6);
+SELECT asEWKT(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]'::tgeography, 6);
 -------------------------------------------------------------------------------
 -- Extracted from h3/sql/291_th3index_spatialfuncs.sql
 -------------------------------------------------------------------------------
@@ -6363,6 +6365,8 @@ SELECT asText(minusStbox(tquadbin '[4817ffffffffffff@2001-01-01, 4813fffffffffff
   stbox 'SRID=4326;STBOX X((10,10),(20,20))'));
 SELECT asText(atStbox(tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-03]',
   stbox 'STBOX T([2001-01-02, 2001-01-04])'));
+SELECT asEWKT(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeometry, 6);
+SELECT asEWKT(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeography, 6);
 -------------------------------------------------------------------------------
 -- Extracted from quadbin/sql/361_tquadbin_aggfuncs.sql
 -------------------------------------------------------------------------------
@@ -8245,6 +8249,8 @@ SELECT asText(tGridDistance(
   ts2cell(s2cell '47c34', tstzspan '[2001-01-02, 2001-01-04]')));
 SELECT asEWKT(ts2cell '47c3c3@2001-01-01'::tgeompoint, 6);
 SELECT asEWKT(ts2cell '47c3c3@2001-01-01'::tgeogpoint, 6);
+SELECT asEWKT(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]'::tgeometry, 6);
+SELECT asEWKT(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]'::tgeography, 6);
 -------------------------------------------------------------------------------
 -- Extracted from s2cell/sql/611_ts2cell_aggfuncs.sql
 -------------------------------------------------------------------------------

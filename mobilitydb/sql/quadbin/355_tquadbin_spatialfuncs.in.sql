@@ -223,4 +223,15 @@ CREATE FUNCTION tgeogpoint(tquadbin)
 
 CREATE CAST (tquadbin AS tgeogpoint) WITH FUNCTION tgeogpoint(tquadbin);
 
+-- The polygon of the cell is its shape, so it is the cast to a temporal geometry
+-- or geography, as the centre is the cast to a temporal point
+CREATE CAST (tquadbin AS tgeometry) WITH FUNCTION cellToBoundary(tquadbin);
+
+CREATE FUNCTION tgeography(tquadbin)
+  RETURNS tgeography
+  AS 'MODULE_PATHNAME', 'Tquadbin_to_tgeography'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (tquadbin AS tgeography) WITH FUNCTION tgeography(tquadbin);
+
 /******************************************************************************/
