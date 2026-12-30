@@ -4,8 +4,8 @@
 		<p>Estas funciones descomponen una geometría rígida temporal en las cajas delimitadoras o los lapsos de tiempo de sus segmentos o de un número solicitado de contenedores.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_stboxes"></a>
-				<a class="indexterm" name="id12701"></a>
-				<a class="indexterm" name="id12704"></a>
+				<a class="indexterm" name="id12772"></a>
+				<a class="indexterm" name="id12775"></a>
 				<p>Devuelve el arreglo de cajas espaciotemporales o lapsos de tiempo de los segmentos de una geometría rígida temporal</p>
 				<pre class="programlisting">
 stboxes(trgeometry) → stbox[]
@@ -20,10 +20,10 @@ SELECT spans(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- {"[2001-01-01, 2001-01-02]"}
 </pre>
 			</li><li class="listitem"><a name="trgeometry_split_boxes"></a>
-				<a class="indexterm" name="id12711"></a>
-				<a class="indexterm" name="id12714"></a>
-				<a class="indexterm" name="id12717"></a>
-				<a class="indexterm" name="id12720"></a>
+				<a class="indexterm" name="id12782"></a>
+				<a class="indexterm" name="id12785"></a>
+				<a class="indexterm" name="id12788"></a>
+				<a class="indexterm" name="id12791"></a>
 				<p>Devuelve las cajas espaciotemporales o los lapsos de tiempo de una geometría rígida temporal dividida en un número dado de contenedores, o con un número dado de segmentos por contenedor</p>
 				<pre class="programlisting">
 splitNStboxes(trgeometry,integer) → stbox[]
@@ -40,10 +40,10 @@ SELECT splitNSpans(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- {"[2001-01-01, 2001-01-02]"}
 </pre>
 			</li><li class="listitem"><a name="trgeometry_merge_boxes"></a>
-				<a class="indexterm" name="id12727"></a>
-				<a class="indexterm" name="id12730"></a>
-				<a class="indexterm" name="id12733"></a>
-				<a class="indexterm" name="id12736"></a>
+				<a class="indexterm" name="id12798"></a>
+				<a class="indexterm" name="id12801"></a>
+				<a class="indexterm" name="id12804"></a>
+				<a class="indexterm" name="id12807"></a>
 				<p>Devuelve las cajas espaciotemporales o los lapsos de tiempo de una geometría rígida temporal fusionados en un número dado de cajas, o hasta que una caja contenga en promedio un número dado de segmentos, cada vez el par consecutivo cuya unión añade el menor tamaño a los suyos</p>
 				<pre class="programlisting">
 mergeNStboxes(trgeometry,integer) → stbox[]
@@ -60,8 +60,8 @@ SELECT mergeNSpans(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- {"[2001-01-01, 2001-01-02]"}
 </pre>
 			</li><li class="listitem"><a name="trgeometry_merge_query_boxes"></a>
-				<a class="indexterm" name="id12743"></a>
-				<a class="indexterm" name="id12746"></a>
+				<a class="indexterm" name="id12814"></a>
+				<a class="indexterm" name="id12817"></a>
 				<p>Devuelve las cajas espaciotemporales o los lapsos de tiempo de una geometría rígida temporal fusionados en aquellos que una consulta de las extensiones de una caja de consulta debe leer en menor número esperado: los anchos de la caja de consulta son las extensiones de una consulta, su posición no se lee y una dimensión que le falta no restringe ninguna consulta</p>
 				<pre class="programlisting">
 mergeQueryStboxes(trgeometry,stbox) → stbox[]

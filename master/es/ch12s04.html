@@ -2,8 +2,8 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_asText"></a>
-				<a class="indexterm" name="id9525"></a>
-				<a class="indexterm" name="id9528"></a>
+				<a class="indexterm" name="id9596"></a>
+				<a class="indexterm" name="id9599"></a>
 				<p>Devuelve la representación de texto conocido (WKT) o la representación extendida de texto conocido (EWKT)</p>
 				<pre class="programlisting">
 asText({tcbuffer,tcbuffer[],cbuffer[]}) → {text,text[]}
@@ -23,7 +23,7 @@ SELECT asEWKT(ARRAY[cbuffer 'Cbuffer(SRID=5676;Point(0 0),1)',
 -- {"SRID=5676;Cbuffer(POINT(0 0),1)","SRID=5676;Cbuffer(POINT(1 1),2)"}
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_asMFJSON"></a>
-				<a class="indexterm" name="id9535"></a>
+				<a class="indexterm" name="id9606"></a>
 				<p>Devuelve la representación JSON de características móviles (MF-JSON)</p>
 				<pre class="programlisting">
 asMFJSON(tcbuffer) → text
@@ -46,10 +46,10 @@ SELECT asMFJSON(tcbuffer 'SRID=4326;
    "lower_inc":true,"upper_inc":false,"interpolation":"Linear"} */
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_asBinary"></a>
-				<a class="indexterm" name="id9548"></a>
-				<a class="indexterm" name="id9551"></a>
-				<a class="indexterm" name="id9554"></a>
-				<a class="indexterm" name="id9557"></a>
+				<a class="indexterm" name="id9619"></a>
+				<a class="indexterm" name="id9622"></a>
+				<a class="indexterm" name="id9625"></a>
+				<a class="indexterm" name="id9628"></a>
 				<p>Devuelve la representación binaria conocida (WKB), la representación extendida binaria conocida (EWKB), la representación hexadecimal binaria conocida (HexWKB), o la representación hexadecimal extendida binaria conocida (HexEWKB)</p>
 				<pre class="programlisting">
 asBinary(tcbuffer,endian text='') → bytea
@@ -69,8 +69,8 @@ SELECT asHexEWKB(tcbuffer 'SRID=3812;Cbuffer(Point(1 2),1)@2001-01-01');
 -- 013B0041E40E0000000000000000F03F0000000000000040000000000000F03F009C57D3C11C0000
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_tcbufferFromText"></a>
-				<a class="indexterm" name="id9565"></a>
-				<a class="indexterm" name="id9568"></a>
+				<a class="indexterm" name="id9636"></a>
+				<a class="indexterm" name="id9639"></a>
 				<p>Entrada desde la representación de texto conocido (WKT) o desde la representación extendida de texto conocido (EWKT)</p>
 				<pre class="programlisting">
 tcbufferFromText(text) → tcbuffer
@@ -85,7 +85,7 @@ SELECT asEWKT(tcbufferFromEWKT(text 'SRID=3812;
 -- SRID=3812;[Cbuffer(POINT(1 2),1)@2001-01-01, Cbuffer(POINT(3 4),2)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_tcbufferFromMFJSON"></a>
-				<a class="indexterm" name="id9575"></a>
+				<a class="indexterm" name="id9646"></a>
 				<p>Entrada desde la representación JSON de características móviles (MF-JSON)</p>
 				<pre class="programlisting">
 tcbufferFromMFJSON(text) → tcbuffer
@@ -99,10 +99,10 @@ SELECT asEWKT(tcbufferFromMFJSON(asMFJSON(tcbuffer 'SRID=5676;
 -- SRID=5676;[Cbuffer(POINT(1 2),1)@2001-01-01, Cbuffer(POINT(3 4),2)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_tcbufferFromBinary"></a>
-				<a class="indexterm" name="id9582"></a>
-				<a class="indexterm" name="id9585"></a>
-				<a class="indexterm" name="id9588"></a>
-				<a class="indexterm" name="id9591"></a>
+				<a class="indexterm" name="id9653"></a>
+				<a class="indexterm" name="id9656"></a>
+				<a class="indexterm" name="id9659"></a>
+				<a class="indexterm" name="id9662"></a>
 				<p>Entrada desde la representación binaria conocida (WKB), desde la representación extendida binaria conocida (EWKB), desde la representación hexadecimal binaria conocida (HexWKB), o desde la representación hexadecimal extendida binaria conocida (HexEWKB)</p>
 				<pre class="programlisting">
 tcbufferFromBinary(bytea) → tcbuffer

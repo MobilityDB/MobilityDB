@@ -6,7 +6,7 @@
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><p>La función <code class="varname">extent</code> devuelve el rango o período delimitador que engloba un conjunto de valores de rango o de tiempo.</p></li><li class="listitem"><p>La unión es una operación muy útil para los tipos de conjunto y de rango. Como hemos visto en la <a class="xref" href="ch02s07.html" title="Operaciones de conjuntos">“Operaciones de conjuntos”</a>, podemos calcular la unión de dos valores de conjunto o de rango usando el operador <code class="varname">+</code>. Sin embargo, también es muy útil tener una versión agregada del operador de unión para combinar un número arbitrario de valores. Las funciones <code class="varname">setUnion</code> y <code class="varname">spanUnion</code> se pueden utilizar para este propósito.</p></li><li class="listitem"><p>La función <code class="varname">tCount</code> generaliza la función de agregación tradicional <code class="varname">count</code>. El conteo temporal se puede utilizar para calcular en cada momento el número de objetos disponibles (por ejemplo, el número of períodos). La función <code class="varname">tCount</code> devuelve un entero temporal (ver el <a class="xref" href="ch04.html" title="Capítulo 4. Tipos temporales (Parte 1)">Capítulo 4, <i>Tipos temporales (Parte 1)</i></a>). La función tiene dos parámetros opcionales que especifican la granularidad (un <code class="varname">interval</code>) y el origen del tiempo (un <code class="varname">timestamptz</code>). Cuando se dan estos parámetros, el conteo temporal se calcula en rangos de tiempo de la granularidad dada (ver <a class="xref" href="ch09s07.html" title="Mosaicos multidimensionales">“Mosaicos multidimensionales”</a>)</p></li></ul></div>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_extent"></a>
-				<a class="indexterm" name="id2518"></a>
+				<a class="indexterm" name="id2589"></a>
 				<p>Rango o período delimitador</p>
 				<pre class="programlisting">
 extent({set,spans}) → span
@@ -31,9 +31,9 @@ SELECT extent(ps) FROM periods;
 -- [2001-01-01, 2001-01-06]
 </pre>
 			</li><li class="listitem"><a name="setspan_union_agg"></a>
-				<a class="indexterm" name="id2525"></a>
-				<a class="indexterm" name="id2528"></a>
-				<a class="indexterm" name="id2531"></a>
+				<a class="indexterm" name="id2596"></a>
+				<a class="indexterm" name="id2599"></a>
+				<a class="indexterm" name="id2602"></a>
 				<p>Unión agregada</p>
 				<pre class="programlisting">
 setUnion({base,set}) → set
@@ -55,7 +55,7 @@ SELECT spansetUnion(ps) FROM periods;
 -- {[2001-01-01, 2001-01-04], [2001-01-05, 2001-01-06], [2001-01-07, 2001-01-08]}
 </pre>
 			</li><li class="listitem"><a name="setspan_tCount"></a>
-				<a class="indexterm" name="id2538"></a>
+				<a class="indexterm" name="id2609"></a>
 				<p>Conteo temporal</p>
 				<pre class="programlisting">
 tCount(times) → {tintSeq,tintSeqSet}

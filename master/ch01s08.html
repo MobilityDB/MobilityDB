@@ -9,4 +9,32 @@
 		<p>
 			In addition, the API of MobilityDB and MEOS was extended with new functionality and streamlined to improve usability. Finally, version 1.3 also enables the latest versions PostgreSQL 18 and PostGIS 3.6.0. For all these reasons, the binary format of the temporal types have changed from version 1.2 to 1.3 and thus a backup and restore is needed for migrating to the newer version 1.3 of MobilityDB.
 		</p>
+		<p>
+			The following commands move a database named <code class="varname">mydb</code>. The values of the temporal, span, set, and box types are written in the dump as text, which version 1.3 reads as they were.
+		</p>
+		<pre class="programlisting">
+# The dump of the database of version 1.2
+pg_dump -Fc -f mydb.dump mydb
+# On the server with version 1.3
+createdb mydb
+# The types, functions, tables, and views
+pg_restore -d mydb --section=pre-data mydb.dump
+# The routes, if the database has network points
+pg_restore -d mydb --data-only -t ways mydb.dump
+# The other data
+pg_restore -l --section=data mydb.dump | grep -v ' TABLE DATA public ways ' &gt; mydb.list
+pg_restore -d mydb -L mydb.list mydb.dump
+# The indexes and the constraints
+pg_restore -d mydb --section=post-data mydb.dump
+</pre>
+		<p>
+			The table <code class="varname">ways</code> goes before the others because a network point is read by looking up its route in it, so that a table of <code class="varname">tnpoint</code> values restored earlier fails with the error <code class="varname">There is no route with gid value 2 in table ways</code>. A database without network points needs no more than <code class="varname">pg_restore -d mydb --section=data mydb.dump</code> for its data.
+		</p>
+		<p>
+			The first restore also shows what to rewrite, before any data is moved: it reports an error for each view that calls a function that version 1.3 does not have, and creates all the rest. The body of a function written in SQL or PL/pgSQL is not read by the restore, and an error in it shows when the function is called. The following table gives the functions of version 1.2 that queries, views, and functions call and what replaces them.
+		</p>
+		<div class="informaltable">
+			
+			<table class="informaltable" border="1"><colgroup><col><col><col></colgroup><thead><tr><th align="left">Version 1.2</th><th align="left">Version 1.3</th><th align="left">Arguments</th></tr></thead><tbody><tr><td align="left"><code class="varname">eIntersects(n, g)</code></td><td align="left"><code class="varname">eIntersects(n::tgeompoint, g)</code></td><td align="left">The ever, always, and temporal relationships whose names start with e, a, and t, such as eDwithin, aDisjoint, or tTouches, where n is a tnpoint. A network point is given as np::geometry.</td></tr><tr><td align="left"><code class="varname">atGeometryTime(p, g, s)</code></td><td align="left"><code class="varname">atGeometry(atTime(p, s), g)</code></td><td align="left">p is a tgeompoint, g a geometry, and s a tstzspan.</td></tr><tr><td align="left"><code class="varname">minusGeometryTime(p, g, s)</code></td><td align="left"><code class="varname">minusTime(p, getTime(atGeometry(atTime(p, s), g)))</code></td><td align="left">p, g, and s are as above. Where atGeometry(atTime(p, s), g) is NULL, the value is p.</td></tr><tr><td align="left"><code class="varname">timeSpans(v, i)</code></td><td align="left"><code class="varname">timeBins(v, i)</code></td><td align="left">v is a temporal value. The bins of version 1.3 are whole, while version 1.2 cut the first and the last one to the extent of the value.</td></tr><tr><td align="left"><code class="varname">valueSpans(v, f)</code></td><td align="left"><code class="varname">valueBins(v, f)</code></td><td align="left">v is a temporal value. The bins of version 1.3 are whole, while version 1.2 cut the first and the last one to the extent of the value.</td></tr><tr><td align="left"><code class="varname">timeSpans(d, i), valueSpans(d, f)</code></td><td align="left"><code class="varname">bins(d, i), bins(d, f)</code></td><td align="left">d is a span set.</td></tr><tr><td align="left"><code class="varname">bins(d, f)</code></td><td align="left"><code class="varname">unnest(bins(d, f)) WITH ORDINALITY</code></td><td align="left">d is a span. Version 1.2 returned rows of an index and a span, version 1.3 returns an array. The default origin of the bins of a datespan is 1 January 2000, and 3 January 2000 in version 1.2.</td></tr><tr><td align="left"><code class="varname">appendInstant(v, f, i)</code></td><td align="left"><code class="varname">appendInstant(v, NULL, f, i)</code></td><td align="left">The aggregate function with a maximum distance f and a maximum interval i, whose second argument is the interpolation. Without a distance, as for a tbool or a ttext, appendInstant(v, i) becomes appendInstant(v, NULL, i).</td></tr><tr><td align="left"><code class="varname">d1 &lt;-&gt; d2</code></td><td align="left"><code class="varname">abs(d1 - d2)</code></td><td align="left">d1 and d2 are two numbers or two dates. For two timestamps, abs(extract(epoch FROM d1 - d2)).</td></tr></tbody></table>
+		</div>
 	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch01s07.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch01.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch01s09.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Support </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Migrating from Version 1.3 to Version 1.4</td></tr></table></div></body></html>

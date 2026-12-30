@@ -17,7 +17,7 @@ SELECT tstzspanset '{[2001-01-01,2001-01-02],[2001-01-04,2001-01-05]}' &amp;&amp
 </pre>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_overlap"></a>
-					<a class="indexterm" name="id3139"></a>
+					<a class="indexterm" name="id3210"></a>
 					<p>¿Se superponen los cuadros delimitadores?</p>
 					<pre class="programlisting">
 box &amp;&amp; box → boolean
@@ -31,7 +31,7 @@ SELECT stbox 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])' &amp;&amp;
 -- true
 </pre>
 				</li><li class="listitem"><a name="box_contains"></a>
-					<a class="indexterm" name="id3146"></a>
+					<a class="indexterm" name="id3217"></a>
 					<p>¿Contiene el primer cuadro delimitador el segundo?</p>
 					<pre class="programlisting">
 box @&gt; box → boolean
@@ -45,7 +45,7 @@ SELECT stbox 'STBOX Z((1,1,1),(3,3,3))' @&gt;
 -- true
 </pre>
 				</li><li class="listitem"><a name="box_containedby"></a>
-					<a class="indexterm" name="id3153"></a>
+					<a class="indexterm" name="id3224"></a>
 					<p>¿Está el primer cuadro delimitador contenido en el segundo?</p>
 					<pre class="programlisting">
 box &lt;@ box → boolean
@@ -59,7 +59,7 @@ SELECT stbox 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])' &lt;@
 -- true
 </pre>
 				</li><li class="listitem"><a name="box_same"></a>
-					<a class="indexterm" name="id3160"></a>
+					<a class="indexterm" name="id3231"></a>
 					<p>¿Son los cuadros delimitadores iguales en sus dimensiónes comunes?</p>
 					<pre class="programlisting">
 box ~= box → boolean
@@ -74,7 +74,7 @@ SELECT stbox 'STBOX XT(((1,1),(3,3)),
 -- true
 </pre>
 				</li><li class="listitem"><a name="box_adjacent"></a>
-					<a class="indexterm" name="id3183"></a>
+					<a class="indexterm" name="id3254"></a>
 					<p>¿Son los cuadros delimitadores adyacentes?</p>
 					<pre class="programlisting">
 box -|- box → boolean
@@ -112,10 +112,10 @@ SELECT tbox 'TBOXINT XT([3,8),[2001-01-01,2001-01-02])' &lt;&lt;# tstzspanset '{
 			<p>Los operadores para la dimensión numérica del tipo <code class="varname">tbox</code> se dan a continuación.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tbox_left"></a>
-					<a class="indexterm" name="id3231"></a>
-					<a class="indexterm" name="id3234"></a>
-					<a class="indexterm" name="id3237"></a>
-					<a class="indexterm" name="id3240"></a>
+					<a class="indexterm" name="id3302"></a>
+					<a class="indexterm" name="id3305"></a>
+					<a class="indexterm" name="id3308"></a>
+					<a class="indexterm" name="id3311"></a>
 					<p>¿Son los valores X/Y/Z/T del primer cuadro delimitador estrictamente menores que los del segundo?</p>
 					<pre class="programlisting">
 tbox {&lt;&lt;, &lt;&lt;#} tbox → boolean
@@ -137,10 +137,10 @@ SELECT tbox 'TBOXFLOAT XT((1,2),
 -- true
 </pre>
 				</li><li class="listitem"><a name="tbox_right"></a>
-					<a class="indexterm" name="id3247"></a>
-					<a class="indexterm" name="id3250"></a>
-					<a class="indexterm" name="id3253"></a>
-					<a class="indexterm" name="id3256"></a>
+					<a class="indexterm" name="id3318"></a>
+					<a class="indexterm" name="id3321"></a>
+					<a class="indexterm" name="id3324"></a>
+					<a class="indexterm" name="id3327"></a>
 					<p>¿Son los valores X/Y/Z/T del primer cuadro delimitador estrictamente mayores que los del segundo?</p>
 					<pre class="programlisting">
 tbox {&gt;&gt;, #&gt;&gt;} tbox → boolean
@@ -159,10 +159,10 @@ SELECT stbox 'STBOX XT(((3,3),(4,4)),[2001-01-03,2001-01-04])' #&gt;&gt;
 -- true
 </pre>
 				</li><li class="listitem"><a name="tbox_overleft"></a>
-					<a class="indexterm" name="id3263"></a>
-					<a class="indexterm" name="id3266"></a>
-					<a class="indexterm" name="id3269"></a>
-					<a class="indexterm" name="id3272"></a>
+					<a class="indexterm" name="id3334"></a>
+					<a class="indexterm" name="id3337"></a>
+					<a class="indexterm" name="id3340"></a>
+					<a class="indexterm" name="id3343"></a>
 					<p>¿No son los valores X/Y/Z/T del primer cuadro delimitador mayores que los del segundo?</p>
 					<pre class="programlisting">
 tbox {&amp;&lt;, &amp;&lt;#} box → boolean
@@ -181,10 +181,10 @@ SELECT tbox 'TBOXFLOAT XT((1,4),
 -- true
 </pre>
 				</li><li class="listitem"><a name="tbox_overright"></a>
-					<a class="indexterm" name="id3279"></a>
-					<a class="indexterm" name="id3282"></a>
-					<a class="indexterm" name="id3285"></a>
-					<a class="indexterm" name="id3288"></a>
+					<a class="indexterm" name="id3350"></a>
+					<a class="indexterm" name="id3353"></a>
+					<a class="indexterm" name="id3356"></a>
+					<a class="indexterm" name="id3359"></a>
 					<p>¿No son los valores X/Y/Z/T del primer cuadro delimitador menores que los del segundo?</p>
 					<pre class="programlisting">
 tbox {&amp;&gt;, #&amp;&gt;} tbox → boolean

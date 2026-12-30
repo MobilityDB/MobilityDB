@@ -9,7 +9,7 @@
 			<p>A span set is a union of disjoint spans. The operations <code class="varname">&amp;&amp;</code>, <code class="varname">@&gt;</code> and <code class="varname">&lt;@</code> answer on the value itself, so a value that falls in a hole of a span set is not contained in it. The operation <code class="varname">-|-</code> and the position operations of the next section answer on the <span class="emphasis"><em>bounding span</em></span> of the value, the smallest span containing it: the holes of a span set are not boundaries of it.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_overlaps"></a>
-					<a class="indexterm" name="id2860"></a>
+					<a class="indexterm" name="id2931"></a>
 					<p>Do the values overlap (have values in common)?</p>
 					<pre class="programlisting">
 {set,spans} &amp;&amp; {set,spans} → boolean
@@ -25,7 +25,7 @@ SELECT floatspanset '{[1, 5),[6, 8)}' &amp;&amp; floatspan '[1, 6)';
 -- true
 </pre>
 				</li><li class="listitem"><a name="setspan_contains"></a>
-					<a class="indexterm" name="id2867"></a>
+					<a class="indexterm" name="id2938"></a>
 					<p>Does the first value contain the second one?</p>
 					<pre class="programlisting">
 {set,spans} @&gt; {base,set,spans} → boolean
@@ -39,7 +39,7 @@ SELECT floatspanset '{[1, 2),(2, 3)}' @&gt; 2.0;
 -- false
 </pre>
 				</li><li class="listitem"><a name="setspan_containedby"></a>
-					<a class="indexterm" name="id2874"></a>
+					<a class="indexterm" name="id2945"></a>
 					<p>Is the first value contained by the second one?</p>
 					<pre class="programlisting">
 {base,set,spans} &lt;@ {set,spans} → boolean
@@ -55,7 +55,7 @@ SELECT floatspanset '{[1,2],[3,4]}' &lt;@ floatspan '[1, 6]';
 -- true
 </pre>
 				</li><li class="listitem"><a name="setspan_adjacent"></a>
-					<a class="indexterm" name="id2881"></a>
+					<a class="indexterm" name="id2952"></a>
 					<p>Is the first value adjacent to the second one?</p>
 					<pre class="programlisting">
 spans -|- spans → boolean
@@ -96,8 +96,8 @@ SELECT intspanset '{[1,3), [5,8), [10,12)}' -|- 12;
 			<p>The position operations available for set and span types are given next. Notice that the operators for time types have an additional <code class="varname">#</code> to distinguish them from the operators for number types.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_left"></a>
-					<a class="indexterm" name="id2900"></a>
-					<a class="indexterm" name="id2903"></a>
+					<a class="indexterm" name="id2971"></a>
+					<a class="indexterm" name="id2974"></a>
 					<p>Is the first value strictly left of the second one?</p>
 					<pre class="programlisting">
 numbers &lt;&lt; numbers → boolean
@@ -114,8 +114,8 @@ SELECT dateset '{2001-01-01, 2001-01-02}' &lt;&lt;# dateset '{2001-01-03, 2001-0
 -- true
 </pre>
 				</li><li class="listitem"><a name="setspan_right"></a>
-					<a class="indexterm" name="id2910"></a>
-					<a class="indexterm" name="id2913"></a>
+					<a class="indexterm" name="id2981"></a>
+					<a class="indexterm" name="id2984"></a>
 					<p>Is the first value strictly to the right of the second one?</p>
 					<pre class="programlisting">
 numbers &gt;&gt; numbers → boolean
@@ -133,8 +133,8 @@ SELECT tstzspan '[2001-01-04, 2001-01-05)' #&gt;&gt;
 -- true
 </pre>
 				</li><li class="listitem"><a name="setspan_overleft"></a>
-					<a class="indexterm" name="id2920"></a>
-					<a class="indexterm" name="id2923"></a>
+					<a class="indexterm" name="id2991"></a>
+					<a class="indexterm" name="id2994"></a>
 					<p>Is the first value not to the right of the second one?</p>
 					<pre class="programlisting">
 numbers &amp;&lt; numbers → boolean
@@ -151,8 +151,8 @@ SELECT dateset '{2001-01-02, 2001-01-05}' &amp;&lt;# dateset '{2001-01-01, 2001-
 -- false
 </pre>
 				</li><li class="listitem"><a name="setspan_overright"></a>
-					<a class="indexterm" name="id2930"></a>
-					<a class="indexterm" name="id2933"></a>
+					<a class="indexterm" name="id3001"></a>
+					<a class="indexterm" name="id3004"></a>
 					<p>Is the first value not to the left of the second one?</p>
 					<pre class="programlisting">
 numbers &amp;&gt; numbers → boolean
@@ -179,7 +179,7 @@ SELECT timestamp '2001-01-01' #&amp;&gt; tstzspan '[2001-01-01, 2001-01-05)';
 			<p>However, when the bounding boxes have a large empty space not covered by the actual values, the index will generate many candidate values that do not satisfy the query predicate, which reduces the efficiency of the index. In these situations, it may be better to represent a value not with a <span class="emphasis"><em>single</em></span> bounding box, but instead with <span class="emphasis"><em>multiple</em></span> bounding boxes. This increases considerably the efficiency of the index, provided that the index is able to manage multiple bounding boxes per value. The following functions are used for generating multiple spans from a single set or span set value.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_splitNSpans"></a>
-					<a class="indexterm" name="id2949"></a>
+					<a class="indexterm" name="id3020"></a>
 					<p>Return an array of N spans obtained by merging the elements of a set or the spans of a spanset</p>
 					<pre class="programlisting">
 splitNSpans({set,spanset},integer) → span[]
@@ -205,7 +205,7 @@ SELECT splitNSpans(datespanset '{[2001-01-01, 2001-01-04), [2001-01-05, 2001-01-
 -- {"[2001-01-01, 2001-01-04)","[2001-01-05, 2001-01-10)"}
 </pre>
 				</li><li class="listitem"><a name="setspan_mergeNSpans"></a>
-					<a class="indexterm" name="id2958"></a>
+					<a class="indexterm" name="id3029"></a>
 					<p>Return an array of N spans obtained by merging the spans of the elements of a set or the spans of a spanset, each time the consecutive pair whose union adds the least size to theirs</p>
 					<pre class="programlisting">
 mergeNSpans({set,spanset},integer) → span[]
@@ -228,7 +228,7 @@ SELECT mergeNSpans(datespanset '{[2001-01-01, 2001-01-04), [2001-01-05, 2001-01-
 -- {"[2001-01-01, 2001-01-04)","[2001-01-05, 2001-01-10)"}
 </pre>
 				</li><li class="listitem"><a name="setspan_splitEachNSpans"></a>
-					<a class="indexterm" name="id2966"></a>
+					<a class="indexterm" name="id3037"></a>
 					<p>Return an array of spans obtained by merging N consecutive elements of a set or N consecutive spans of a spanset</p>
 					<pre class="programlisting">
 splitEachNSpans({set,spanset},integer) → span[]
@@ -246,7 +246,7 @@ SELECT splitEachNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 12);
 -- {"[1, 11)"}
 </pre>
 				</li><li class="listitem"><a name="setspan_mergeEachNSpans"></a>
-					<a class="indexterm" name="id2976"></a>
+					<a class="indexterm" name="id3047"></a>
 					<p>Return an array of spans obtained by merging the spans of the elements of a set or the spans of a spanset, each time the consecutive pair whose union adds the least size to theirs, until a span holds on average a given number of them</p>
 					<pre class="programlisting">
 mergeEachNSpans({set,spanset},integer) → span[]
@@ -263,7 +263,7 @@ SELECT mergeEachNSpans(intset '{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}', 12);
 -- {"[1, 11)"}
 </pre>
 				</li><li class="listitem"><a name="setspan_mergeQuerySpans"></a>
-					<a class="indexterm" name="id2983"></a>
+					<a class="indexterm" name="id3054"></a>
 					<p>Return an array of spans obtained by merging the spans of the elements of a set or the spans of a spanset into those a query of the extents of a query box is expected to read least: the widths of the query box are the extents of a query, its position is not read, and a dimension it lacks restricts no query</p>
 					<pre class="programlisting">
 mergeQuerySpans({set,spanset},span) → span[]

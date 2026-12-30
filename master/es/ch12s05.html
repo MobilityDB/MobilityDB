@@ -2,7 +2,7 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_tcbuffer"></a>
-				<a class="indexterm" name="id9601"></a>
+				<a class="indexterm" name="id9672"></a>
 				<p>Constructor para búferes circulares temporales con valor constante</p>
 				<pre class="programlisting">
 tcbuffer(cbuffer,timestamptz) → tcbufferInst
@@ -24,7 +24,7 @@ SELECT asText(tcbuffer('Cbuffer(Point(1 1), 0.2)',
 -- Interp=Step;{[Cbuffer(POINT(1 1),0.2)@2001-01-01, Cbuffer(POINT(1 1),0.2)@2001-01-03]}
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_tcbufferSeq"></a>
-				<a class="indexterm" name="id9608"></a>
+				<a class="indexterm" name="id9679"></a>
 				<p>Constructor para búferes circulares temporales de subtipo secuencia</p>
 				<pre class="programlisting">
 tcbufferSeq(tcbufferInst[],interp text='linear',lower_inc boolean=true,
@@ -46,8 +46,8 @@ SELECT asText(tcbufferSeq(ARRAY[tcbuffer 'Cbuffer(Point(1 1), 0.2)@2001-01-01',
    Cbuffer(POINT(1 1),0.5)@2001-01-03] */
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_tcbufferSeqSet"></a>
-				<a class="indexterm" name="id9615"></a>
-				<a class="indexterm" name="id9618"></a>
+				<a class="indexterm" name="id9686"></a>
+				<a class="indexterm" name="id9689"></a>
 				<p>Constructor para búferes circulares temporales de subtipo conjunto de secuencias</p>
 				<pre class="programlisting">
 tcbufferSeqSet(tcbuffer[]) → tcbufferSeqSet
@@ -66,7 +66,7 @@ SELECT asText(tcbufferSeqSetGaps(ARRAY[tcbuffer 'Cbuffer(Point(1 1),0.1)@2001-01
    [Cbuffer(POINT(1 1),0.5)@2001-01-05]} */
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_tcbuffer_tgeompoint"></a>
-				<a class="indexterm" name="id9625"></a>
+				<a class="indexterm" name="id9696"></a>
 				<p>Construye un búfer circular temporal a partir de un punto de geometría temporal y un flotante temporal</p>
 				<pre class="programlisting">
 tcbuffer(tgeompoint,tfloat) → tcbuffer
