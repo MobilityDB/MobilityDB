@@ -2275,7 +2275,7 @@ trgeometry_to_tgeometry(const Temporal *temp)
     }
     return (Temporal *) tsequence_make_free(insts, seq->count,
       seq->period.lower_inc, seq->period.upper_inc,
-      STEP, NORMALIZE);
+      MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
   }
   /* TSEQUENCESET */
   const TSequenceSet *ss = (const TSequenceSet *) temp;
@@ -2295,7 +2295,7 @@ trgeometry_to_tgeometry(const Temporal *temp)
     }
     seqs[s] = tsequence_make_free(insts, seq->count,
       seq->period.lower_inc, seq->period.upper_inc,
-      STEP, NORMALIZE);
+      MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
   }
   return (Temporal *) tsequenceset_make_free(seqs, ss->count, NORMALIZE);
 }
