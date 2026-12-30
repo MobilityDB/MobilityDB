@@ -124,8 +124,27 @@ each kind:
 - on the sphere (`use_spheroid => false`) the point is on the line, to less than a micrometre;
 - the Z is not computed: `(0 0 10, 10 0 20)` at one half has Z `4.7e-310`, where the geometry has 15.
 
-The proposal put to the owner is the point on the great circle, where a temporal geography point
-stands at that fraction of a segment, with its Z.
+The rule is the one of sections 3.1 and 3.3 of the geodetic specification (MobilityDB #3992) and of
+the argument `spheroid` in `doc/portable_sql.xml`: a position is on the great circle of its edge, and
+a length is measured on the spheroid by default. The owner approved the surface on 2026-12-30
+("agree"):
+
+- `lineInterpolatePoint(geography, float, spheroid boolean DEFAULT true)`,
+  `lineSubstring(geography, float, float, spheroid boolean DEFAULT true)`,
+  `lineLocatePoint(geography, geography, spheroid boolean DEFAULT true)` and `twCentroid(tgeogpoint)`;
+- the argument `spheroid` in the C functions `line_interpolate_point`, `line_substring` and
+  `line_locate_point`, which rewrites the lines of their signatures and calls from the merged tasks:
+  rewrites 72d44dc739, rewrites cbbe7e2c39.
+
+`twCentroid(tgeogpoint)` takes no `spheroid`, although the approved list gave it one: it weighs
+positions on the sphere by the time spent at each, so no length enters it and the argument would
+change no answer.
+
+The share of an edge before a position is the distance to its start over the sum of the distances to
+its two ends. The distance to the start over the length of the edge is not the same in the two
+directions of the edge, since the great circle is longer than the geodesic: it placed the half of
+`(0 60, 90 60)` at `(44.999995 67.792346)`, not at 45 degrees. Branch
+`fix/points-of-a-geography`; the CGAL witness is claude-kits geog-line-kit, 6000 of 6000.
 
 ## Checks
 
