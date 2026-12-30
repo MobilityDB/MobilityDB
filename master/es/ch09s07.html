@@ -45,7 +45,7 @@ SELECT getBin(date '2026-02-28', '1 month', '2026-01-31');
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_bins"></a>
-					<a class="indexterm" name="id7867"></a>
+					<a class="indexterm" name="id7881"></a>
 					<p>Devuelve una matriz de intervalos que cubre el rango de valores o de tiempo con intervalos de la misma amplitud o duración</p>
 					<pre class="programlisting">
 bins(numspans,vsize number,vorigin number=0,borderInc boolean=true) → span[]
@@ -75,7 +75,7 @@ FROM unnest(bins(tstzspanset '{[2001-01-15, 2001-01-17],[2001-01-22, 2001-01-25]
 -- 4 | [2001-01-24, 2001-01-25]
 </pre>
 				</li><li class="listitem"><a name="setspan_getBin"></a>
-					<a class="indexterm" name="id7877"></a>
+					<a class="indexterm" name="id7891"></a>
 					<p>Devuelve el rango que contiene un número o una marca de tiempo</p>
 					<pre class="programlisting">
 getBin(number,vsize number,vorigin number=0) → span
@@ -101,9 +101,9 @@ SELECT getBin('2001-01-04', interval '1 week', '2001-01-07');
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tbox_valueTimeTiles"></a>
-					<a class="indexterm" name="id7889"></a>
-					<a class="indexterm" name="id7892"></a>
-					<a class="indexterm" name="id7895"></a>
+					<a class="indexterm" name="id7903"></a>
+					<a class="indexterm" name="id7906"></a>
+					<a class="indexterm" name="id7909"></a>
 					<p>Devuelve el conjunto de mosaicos que cubre un cuadro delimitador temporal con mosaicos del mismo tamaño y/o duración <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
 					<pre class="programlisting">
@@ -147,9 +147,9 @@ SELECT valueTimeTiles(tfloat '[15@2001-01-15,25@2001-01-25]'::tbox, 2.0, '2 days
 -- ...
 </pre>
 				</li><li class="listitem"><a name="stbox_spaceTimeTiles"></a>
-					<a class="indexterm" name="id7913"></a>
-					<a class="indexterm" name="id7916"></a>
-					<a class="indexterm" name="id7919"></a>
+					<a class="indexterm" name="id7927"></a>
+					<a class="indexterm" name="id7930"></a>
+					<a class="indexterm" name="id7933"></a>
 					<p>Devuelve el conjunto de mosaicos que cubre un cuadro delimitador espaciotemporal con mosaicos del mismo tamaño y/o duración <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
@@ -201,9 +201,9 @@ SELECT spaceTimeTiles(tgeompoint '[Point(3 3 3)@2001-01-15,
 -- ...
 </pre>
 				</li><li class="listitem"><a name="tbox_getValueTimeTile"></a>
-					<a class="indexterm" name="id7949"></a>
-					<a class="indexterm" name="id7952"></a>
-					<a class="indexterm" name="id7955"></a>
+					<a class="indexterm" name="id7963"></a>
+					<a class="indexterm" name="id7966"></a>
+					<a class="indexterm" name="id7969"></a>
 					<p>Devuelve el mosaico temporal que cubre un valor y/o una marca de tiempo</p>
 					<pre class="programlisting">
 getValueTile(v float,vsize float,vorigin float=0.0) → tbox
@@ -224,9 +224,9 @@ SELECT getValueTimeTile(15, '2001-01-15', 2, interval '2 days', 1, '2001-01-02')
 -- TBOXFLOAT XT([15, 17),[2001-01-14, 2001-01-16))
 </pre>
 				</li><li class="listitem"><a name="stbox_getSpaceTimeTile"></a>
-					<a class="indexterm" name="id7964"></a>
-					<a class="indexterm" name="id7967"></a>
-					<a class="indexterm" name="id7970"></a>
+					<a class="indexterm" name="id7978"></a>
+					<a class="indexterm" name="id7981"></a>
+					<a class="indexterm" name="id7984"></a>
 					<p>Devuelve el mosaico espaciotemporal que cubre un punto y/o una marca de tiempo <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 					<pre class="programlisting">
@@ -257,8 +257,8 @@ SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2001-01-01', 2.0, interval '2 da
 			
 			<p>Estas operaciones fragmentan el cuadro delimitador de un valor temporal con respecto a un mosaico multidimensional. Ofrecen una alternativa a las operaciones de la <a class="xref" href="ch09s06.html" title="Operaciones de división">“Operaciones de división”</a> para dividir los cuadros delimitadores especificando el tamaño máximo de los cuadros en las distintas dimensiones.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_valueTimeBins"></a>
-					<a class="indexterm" name="id7997"></a>
-					<a class="indexterm" name="id8000"></a>
+					<a class="indexterm" name="id8011"></a>
+					<a class="indexterm" name="id8014"></a>
 					<p>Devuelve una matriz de rangos de valores o de tiempo obtenidos a partir de los instantes o segmentos de un número temporal con respecto a un mosaico de valores o de tiempo</p>
 					<pre class="programlisting">
 valueBins(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → numspan[]
@@ -283,9 +283,9 @@ SELECT timeBins(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
 -- {"[2001-01-01, 2001-01-04)","[2001-01-04, 2001-01-07)"}
 </pre>
 				</li><li class="listitem"><a name="tnumber_valueTimeBoxes"></a>
-					<a class="indexterm" name="id8011"></a>
-					<a class="indexterm" name="id8014"></a>
-					<a class="indexterm" name="id8017"></a>
+					<a class="indexterm" name="id8025"></a>
+					<a class="indexterm" name="id8028"></a>
+					<a class="indexterm" name="id8031"></a>
 					<p>Devuelve una matriz de cuadros temporales obtenidos a partir de los instantes o segmentos de un número temporal con respecto a un mosaico de valores y/o tiempo</p>
 					<pre class="programlisting">
 valueBoxes(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → tbox[]
@@ -314,9 +314,9 @@ SELECT valueTimeBoxes(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-
    2001-01-05])","TBOXFLOAT XT([4, 4],[2001-01-04, 2001-01-04])"} */
 </pre>
 				</li><li class="listitem"><a name="tspatial_spaceTimeBoxes"></a>
-					<a class="indexterm" name="id8027"></a>
-					<a class="indexterm" name="id8030"></a>
-					<a class="indexterm" name="id8033"></a>
+					<a class="indexterm" name="id8041"></a>
+					<a class="indexterm" name="id8044"></a>
+					<a class="indexterm" name="id8047"></a>
 					<p>Devuelve una matriz de cuadros espaciotemporales obtenidos a partir de los instantes o segmentos de un punto temporal con respecto a un mosaico espacial y/o temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 					<pre class="programlisting">
@@ -366,9 +366,9 @@ SELECT spaceBoxes(tpose '[Pose(Point(1 1),0.1)@2001-01-01,
 			
 			<p>Estas funciones fragmentan un valor temporal con respecto a una secuencia de intervalos (ver la <a class="xref" href="ch09s07.html#bin_functions" title="Operaciones de intervalos">“Operaciones de intervalos”</a>) o un mosaico multidimensional (ver la <a class="xref" href="ch09s07.html#tile_functions" title="Operaciones de mosaicos">“Operaciones de mosaicos”</a>).</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_valueSplit"></a>
-					<a class="indexterm" name="id8062"></a>
-					<a class="indexterm" name="id8065"></a>
-					<a class="indexterm" name="id8068"></a>
+					<a class="indexterm" name="id8076"></a>
+					<a class="indexterm" name="id8079"></a>
+					<a class="indexterm" name="id8082"></a>
 					<p>Fragmenta un número temporal con respecto a intervalos de valores y/o de tiempo <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
 					<pre class="programlisting">
@@ -454,9 +454,9 @@ SELECT (sp).number, (sp).time,
 -- 6 | 2001-02-06 | {[6@2001-02-06, 10@2001-02-10)}
 </pre>
 				</li><li class="listitem"><a name="tspatial_spaceSplit"></a>
-					<a class="indexterm" name="id8089"></a>
-					<a class="indexterm" name="id8092"></a>
-					<a class="indexterm" name="id8095"></a>
+					<a class="indexterm" name="id8103"></a>
+					<a class="indexterm" name="id8106"></a>
+					<a class="indexterm" name="id8109"></a>
 					<p>Fragmenta un punto temporal con respecto a una malla espacial o espacio-temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 
  <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>

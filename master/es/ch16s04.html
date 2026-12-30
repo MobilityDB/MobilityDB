@@ -6,7 +6,7 @@
 		<p>Una tesela se convierte en la caja espaciotemporal de su huella, que es lo que da un índice espacial a una tabla de teselas.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tbigint"></a>
-				<a class="indexterm" name="id14513"></a>
+				<a class="indexterm" name="id14527"></a>
 				<p>Convertir entre un <code class="varname">tcell</code> y un <code class="varname">tbigint</code></p>
 				<pre class="programlisting">
 {bigint,quadbin}::{quadbin,bigint}
@@ -27,7 +27,7 @@ SELECT (tbigint '42@2001-01-01')::tquadbin;
 -- ERROR:  The value 42 does not encode a valid quadbin index
 </pre>
 			</li><li class="listitem"><a name="tcell_tgeogpoint"></a>
-				<a class="indexterm" name="id14526"></a>
+				<a class="indexterm" name="id14540"></a>
 				<p>Convertir una celda temporal en un punto temporal geodésico o plano de centroides de celda</p>
 				<pre class="programlisting">
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
@@ -45,7 +45,7 @@ SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 -- POINT(4.222019 50.936164)@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="raquet_to_stbox"></a>
-				<a class="indexterm" name="id14537"></a>
+				<a class="indexterm" name="id14551"></a>
 				<p>Convierte una tesela Raquet en una caja espaciotemporal</p>
 				<pre class="programlisting">
 stbox(raquet) → stbox
@@ -72,7 +72,7 @@ SELECT t.tripid, r.tile FROM trips t,
   elevation_tiles r WHERE stbox(r.tile) &amp;&amp; stbox(t.trip);
 </pre>
 			</li><li class="listitem"><a name="raster_to_stbox"></a>
-				<a class="indexterm" name="id14548"></a>
+				<a class="indexterm" name="id14562"></a>
 				<p>Convierte un ráster en una caja espaciotemporal</p>
 				<pre class="programlisting">
 stbox(raster) → stbox
