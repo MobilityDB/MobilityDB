@@ -5,8 +5,8 @@
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_geopose_io"></a>Entrada y salida JSON</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_geopose_funcs"></a>
-					<a class="indexterm" name="id11551"></a>
-					<a class="indexterm" name="id11554"></a>
+					<a class="indexterm" name="id11552"></a>
+					<a class="indexterm" name="id11555"></a>
 					<p>Convierte hacia o desde la codificación JSON de OGC GeoPose v1.0 (clase de conformidad Basic-Quaternion, Basic-YPR o Advanced)</p>
 					<pre class="programlisting">
 asGeoPose(pose,conformance integer=0,maxdecimaldigits integer=15) → text
@@ -33,7 +33,7 @@ SELECT asEWKT(poseFromGeoPose( '{"position":{"lat":47,"lon":8,"h":1500},
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_geopose_normalize"></a>Renormalización de cuaterniones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_normalize"></a>
-					<a class="indexterm" name="id11574"></a>
+					<a class="indexterm" name="id11575"></a>
 					<p>Devuelve una pose cuyo cuaternión de orientación se ha llevado a una norma unitaria</p>
 					<pre class="programlisting">
 poseNormalize(pose) → pose
@@ -44,7 +44,7 @@ SELECT asText(poseNormalize(pose 'Pose(Point(1 1 1), 0.5, 0.5, 0.5, 0.5)'));
 -- Pose(POINT Z (1 1 1),0.5,0.5,0.5,0.5)
 </pre>
 				</li><li class="listitem"><a name="pose_inverse"></a>
-					<a class="indexterm" name="id11582"></a>
+					<a class="indexterm" name="id11583"></a>
 					<p>Devuelve la inversa de una pose</p>
 					<pre class="programlisting">
 poseInverse(pose) → pose
@@ -65,9 +65,9 @@ SELECT asEWKT(round(poseInverse(pose 'Pose(Point(1 0 0), 0, 0, 0, 1)'), 6));
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_geopose_ypr"></a>Accesores de ángulos de Euler</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_yaw_pitch_roll"></a>
-					<a class="indexterm" name="id11595"></a>
-					<a class="indexterm" name="id11598"></a>
-					<a class="indexterm" name="id11601"></a>
+					<a class="indexterm" name="id11596"></a>
+					<a class="indexterm" name="id11599"></a>
+					<a class="indexterm" name="id11602"></a>
 					<p>Devuelve el ángulo yaw, pitch o roll de una pose, en radianes, bajo la convención Tait-Bryan intrínseca ZYX que exige la clase de conformidad Basic-YPR de OGC GeoPose</p>
 					<pre class="programlisting">
 yaw({pose,tpose}) → {float,tfloat}
@@ -91,7 +91,7 @@ SELECT asText(yaw(tpose '[Pose(Point(0 0), 0.0)@2001-01-01,
 -- [0@2001-01-01, 0.5@2001-01-02]
 </pre>
 				</li><li class="listitem"><a name="pose_ypr"></a>
-					<a class="indexterm" name="id11621"></a>
+					<a class="indexterm" name="id11622"></a>
 					<p>Devuelve la orientación de una pose como una terna yaw / pitch / roll, en radianes</p>
 					<pre class="programlisting">
 ypr(pose) → ypr
@@ -106,9 +106,9 @@ SELECT ypr(pose 'Pose(Point Z(1 1 1), 0.5, 0.5, 0.5, 0.5)');
 -- (1.5707963267948966,0,1.5707963267948966)
 </pre>
 				</li><li class="listitem"><a name="tpose_yaw_pitch_roll"></a>
-					<a class="indexterm" name="id11636"></a>
-					<a class="indexterm" name="id11639"></a>
-					<a class="indexterm" name="id11642"></a>
+					<a class="indexterm" name="id11637"></a>
+					<a class="indexterm" name="id11640"></a>
+					<a class="indexterm" name="id11643"></a>
 					<p>Eleva los accesores de ángulos de Euler sobre una pose temporal, devolviendo un flotante temporal en radianes</p>
 					<pre class="programlisting">
 yaw(tpose) → tfloat
@@ -143,7 +143,7 @@ SELECT frame_id, authority, code, name FROM geopose_frames ORDER BY frame_id;
 </pre>
 			<p>Las filas anteriores provienen de MEOS, que las construye a partir de los identificadores que escriben los codificadores, de modo que un marco que esta compilación puede emitir nunca falta en el catálogo. Un usuario registra marcos adicionales insertándolos en la tabla. La columna <code class="varname">is_geographic</code>, omitida arriba, es verdadera únicamente para el marco geográfico WGS-84.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_geopose_frames_fn"></a>
-					<a class="indexterm" name="id11667"></a>
+					<a class="indexterm" name="id11668"></a>
 					<p>Devuelve todos los marcos que nombran el estándar y los codificadores</p>
 					<pre class="programlisting">
 geoPoseFrames() → setof record
@@ -155,7 +155,7 @@ SELECT count(*) FROM geoPoseFrames();
 				</li></ul></div>
 			<p>Tres funciones responden para un marco que MEOS registra, una de las filas que devuelve <code class="varname">geoPoseFrames</code>, y generan un error para cualquier otro identificador; un marco que registra un usuario se lee directamente de la tabla <code class="varname">geopose_frames</code>:</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_geopose_frame_srid"></a>
-					<a class="indexterm" name="id11678"></a>
+					<a class="indexterm" name="id11679"></a>
 					<p>Devuelve el SRID de un marco que MEOS registra, o 0 si el marco es paramétrico (LTP, BODY)</p>
 					<pre class="programlisting">
 geoPoseFrameSRID(integer) → integer
@@ -167,7 +167,7 @@ SELECT geoPoseFrameSRID(3);
 -- 0
 </pre>
 				</li><li class="listitem"><a name="pose_geopose_frame_name"></a>
-					<a class="indexterm" name="id11685"></a>
+					<a class="indexterm" name="id11686"></a>
 					<p>Devuelve el nombre legible de un marco que MEOS registra</p>
 					<pre class="programlisting">
 geoPoseFrameName(integer) → text
@@ -179,7 +179,7 @@ SELECT geoPoseFrameName(2), geoPoseFrameName(3);
 -- WGS-84 ECEF (Earth-Centred Earth-Fixed) | Local Tangent Plane (East-North-Up)
 </pre>
 				</li><li class="listitem"><a name="pose_geopose_frame_is_geographic"></a>
-					<a class="indexterm" name="id11692"></a>
+					<a class="indexterm" name="id11693"></a>
 					<p>Devuelve <code class="varname">true</code> para un marco lat/lon/h que MEOS registra, <code class="varname">false</code> para uno cartesiano o proyectado</p>
 					<pre class="programlisting">
 geoPoseFrameIsGeographic(integer) → boolean
@@ -195,7 +195,7 @@ SELECT geoPoseFrameIsGeographic(1), geoPoseFrameIsGeographic(2);
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_geopose_apply"></a>Transformación rígida cuerpo↔mundo</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_applyPose"></a>
-					<a class="indexterm" name="id11707"></a>
+					<a class="indexterm" name="id11708"></a>
 					<p>Aplica la transformación de cuerpo rígido codificada por una pose (la correspondencia <span class="emphasis"><em>cuerpo al mundo</em></span> de OGC GeoPose) a una geometría en el marco del cuerpo, produciendo la geometría correspondiente en el marco del mundo</p>
 					<pre class="programlisting">
 applyPose(geometry,pose) → geometry
@@ -255,8 +255,8 @@ SELECT asEWKT(round(applyPose(pose 'Pose(Point(1 0 0), 1, 0, 0, 0)',
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_geopose_temporal_io"></a>E/S JSON temporal</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_geopose_funcs"></a>
-					<a class="indexterm" name="id11739"></a>
-					<a class="indexterm" name="id11742"></a>
+					<a class="indexterm" name="id11740"></a>
+					<a class="indexterm" name="id11743"></a>
 					<p>Convierte una pose temporal hacia o desde su codificación OGC GeoPose v1.0</p>
 					<pre class="programlisting">
 asGeoPose(tpose,conformance integer=0,maxdecimaldigits integer=15) → text
@@ -342,7 +342,7 @@ SELECT asGeoPose(tpose '[Pose(Point(8 47), 0)@2026-01-01,
    "validTime":"2026-01-02"}]} */
 </pre>
 				</li><li class="listitem"><a name="tpose_geopose_stream"></a>
-					<a class="indexterm" name="id11763"></a>
+					<a class="indexterm" name="id11764"></a>
 					<p>Escribe una pose temporal como un Stream de OGC GeoPose</p>
 					<pre class="programlisting">
 asGeoPoseStream(tpose,maxdecimaldigits integer=15) → text
@@ -358,8 +358,8 @@ SELECT asGeoPoseStream(tpose 'Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01-01', 6)
    "validTime":1767254400000}}]} */
 </pre>
 				</li><li class="listitem"><a name="tpose_geopose_stream_parts"></a>
-					<a class="indexterm" name="id11776"></a>
-					<a class="indexterm" name="id11779"></a>
+					<a class="indexterm" name="id11777"></a>
+					<a class="indexterm" name="id11780"></a>
 					<p>Escribe la cabecera de Stream de OGC GeoPose de una pose temporal, o el elemento de Stream de uno de sus instantes</p>
 					<pre class="programlisting">
 asGeoPoseStreamHeader(tpose,maxdecimaldigits integer=15) → text
@@ -388,8 +388,8 @@ SELECT asGeoPoseStreamElement(tpose '[Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01
 			<p>El estándar declara una composición como un documento de cadena y un conjunto de marcos como un documento de grafo, que es lo que escribe una cadena de poses.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tposechain_asGeoPose"></a>
-					<a class="indexterm" name="id11793"></a>
-					<a class="indexterm" name="id11796"></a>
+					<a class="indexterm" name="id11794"></a>
+					<a class="indexterm" name="id11797"></a>
 					<p>Escribe o lee un documento de cadena compuesta OGC GeoPose</p>
 					<pre class="programlisting">
 asGeoPose(tposechain,maxdecimaldigits integer=15) → text
@@ -409,7 +409,7 @@ SELECT asGeoPose(tposechain 'SRID=4326;
    rotation=[1, 0, 0, 0]"}]} */
 </pre>
 				</li><li class="listitem"><a name="tposechainarr_asGeoPose"></a>
-					<a class="indexterm" name="id11810"></a>
+					<a class="indexterm" name="id11811"></a>
 					<p>Escribe un documento de grafo compuesto OGC GeoPose</p>
 					<pre class="programlisting">
 asGeoPose(tposechain[],maxdecimaldigits integer=15) → text

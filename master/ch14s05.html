@@ -4,7 +4,7 @@
 		<p>The <code class="varname">traversedArea</code> function returns the region the moving body covers over the trgeometry's time domain: the placements it takes, or the union of them when the function is asked for it.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_traversedArea_func"></a>
-				<a class="indexterm" name="id12604"></a>
+				<a class="indexterm" name="id12605"></a>
 				<p>Return the area traversed by the temporal rigid geometry</p>
 				<pre class="programlisting">
 traversedArea(trgeometry,unary_union boolean=false) → geometry
@@ -22,7 +22,7 @@ SELECT ST_AsText(traversedArea( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<p>The merged form of a value in three dimensions is the ground the body covers, with no Z: what each face sweeps on the ground between two placements the body translates between, or what each face covers at each placement of a value in step or discrete interpolation. The merged form of such a value that turns in linear interpolation is not yet supported.</p>
 				<p>The merged form of a body that is a polygon not convex, concave or with holes, that translates in linear interpolation is exact: the ground its placements cover and what the edges of its rings sweep between two of them, a point of a hole being covered where a wall of the body crosses it. Such a body that turns in linear interpolation is not yet supported: it sweeps more ground than its placements cover and less than their hull.</p>
 			</li><li class="listitem"><a name="trgeometry_spaceTimeVolume"></a>
-				<a class="indexterm" name="id12617"></a>
+				<a class="indexterm" name="id12618"></a>
 				<p>Return the space-time volume of the temporal rigid geometry, the integral of the area of its body over the time</p>
 				<pre class="programlisting">
 spaceTimeVolume(trgeometry) → float
