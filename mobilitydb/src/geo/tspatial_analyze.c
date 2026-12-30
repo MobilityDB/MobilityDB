@@ -200,8 +200,7 @@ spatialset_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     notnull_cnt++;
 
     /* Free up memory if our sample temporal point was copied */
-    if (VARATT_IS_EXTENDED(set))
-      pfree(set);
+    PG_FREE_IF_COPY_P(set, DatumGetPointer(value));
 
     /* Give backend a chance of interrupting us */
 #if POSTGRESQL_VERSION_NUMBER >= 180000
@@ -287,8 +286,7 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     notnull_cnt++;
 
     /* Free up memory if our sample temporal point was copied */
-    if (VARATT_IS_EXTENDED(temp))
-      pfree(temp);
+    PG_FREE_IF_COPY_P(temp, DatumGetPointer(value));
 
     /* Give backend a chance of interrupting us */
 #if POSTGRESQL_VERSION_NUMBER >= 180000

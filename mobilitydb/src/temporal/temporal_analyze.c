@@ -157,6 +157,9 @@ temporal_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
       tnumber_set_span(temp, &values[non_null_cnt]);
     temporal_set_tstzspan(temp, &periods[non_null_cnt]);
 
+    /* Free up memory if the temporal value was copied */
+    PG_FREE_IF_COPY_P(temp, DatumGetPointer(value));
+
     /* Increment non null count */
     non_null_cnt++;
   }
