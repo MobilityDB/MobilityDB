@@ -220,6 +220,12 @@ SELECT buffer(geometry 'Linestring(0 0,10 0,10 10)', 1, 'endcap=pointy');
 -- A polygon grows outwards and its holes inwards
 SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1, 'join=mitre'), 6));
 SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', -1, 'join=mitre'), 6));
+-- Bevel joins: the buffer of a square is of area 142, the square, its
+-- perimeter by the distance and four triangles of half the square of the
+-- distance; a hole of side 4 is left open as the square of side 2
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1, 'join=bevel'))::numeric, 6);
+SELECT round(area(buffer(geometry
+  'Polygon((0 0,10 0,10 10,0 10,0 0),(3 3,3 7,7 7,7 3,3 3))', 1, 'join=bevel'))::numeric, 6);
 
 -- A hole narrower than twice the distance closes, one exactly that wide
 -- shrinks to a point and closes too, a wider one survives
@@ -1543,6 +1549,21 @@ FROM (VALUES
     geometry 'MultiSurface(CurvePolygon(CircularString(1999999999999994 -2000000000000008,2000000000000006 -1999999999999992,1999999999999994 -2000000000000008),CircularString(2000000000000001 -2000000000000003,1999999999999999.8 -2000000000000001.8,1999999999999998 -2000000000000002,1999999999999999.2 -2000000000000003.2,2000000000000001 -2000000000000003)),CurvePolygon(CircularString(2000000000000015 -1999999999999995,2000000000000009 -1999999999999987,2000000000000015 -1999999999999995)))'),
   (geometry 'Linestring(2000000000000007 -1999999999999991,2000000000000006.8 -1999999999999991)',
     geometry 'MultiSurface(CurvePolygon(CircularString(1999999999999994 -1999999999999992,2000000000000006 -2000000000000008,1999999999999994 -1999999999999992),CircularString(2000000000000000 -2000000000000002,2000000000000003.5 -2000000000000001.5,2000000000000001 -1999999999999999,1999999999999996 -1999999999999999,2000000000000000 -2000000000000002)),CurvePolygon(CircularString(2000000000000012 -1999999999999986,2000000000000012 -1999999999999996,2000000000000012 -1999999999999986)))')
+) AS t(a, b);
+-- A line of an arc against the disc of a whole circle: one that enters the disc
+-- from a point of the circle and ends within it, one that starts and ends on
+-- the circle and runs outside, one that runs beside it, and one that leaves the
+-- disc again near the point it enters at, 2e15 from the origin
+SELECT relate(a, b), relate(b, a), touches(a, b), intersects(a, b)
+FROM (VALUES
+  (geometry 'CircularString(0.5 -1.0,-1.1 -0.2,0.1 -0.8)',
+    geometry 'CurvePolygon(CircularString(0.5 -1.0,-0.5 1.0,0.5 -1.0))'),
+  (geometry 'CircularString(-0.5 0.5,0.7000000000000001 -0.1,0.5 0.5)',
+    geometry 'CurvePolygon(CircularString(0.5 -0.5,-0.5 0.5,0.5 -0.5))'),
+  (geometry 'CircularString(500001 -500000.39999999997,500000.2 -500001,499999.6 -500000.2)',
+    geometry 'CurvePolygon(CircularString(500000.8 -499999.8,499999.8 -500000.8,500000.8 -499999.8))'),
+  (geometry 'CircularString(1999999999999988 -2000000000000005,1999999999999992.25 -2000000000000006.75,1999999999999990.5 -2000000000000011)',
+    geometry 'CurvePolygon(CircularString(2000000000000012 -1999999999999995,1999999999999988 -2000000000000005,2000000000000012 -1999999999999995))')
 ) AS t(a, b);
 -- The rectangle whose bottom is the top of an arc rising 1e-6 over its chord
 -- touches the arc at that one point, its interior apart from the curve

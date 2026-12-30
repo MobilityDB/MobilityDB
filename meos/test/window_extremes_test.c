@@ -153,6 +153,33 @@ int main(void)
     }
     free(temp);
   }
+
+  /* A month after the end of a segment comes before a month after its start:
+   * the start value is the extreme until the window of the start ends */
+  static const char *const values[][2] = {
+    { "[1@2001-01-30 23:00, 2@2001-01-31 01:00]",
+      "[1@2001-01-30 23:00, 1@2001-02-28 23:00]" },
+    { "(1@2001-01-30, 2@2001-01-31]", "(1@2001-01-30, 1@2001-02-28)" },
+    { "[5@2001-01-29, 1@2001-01-30 23:00, 2@2001-01-31 01:00]",
+      "[5@2001-01-29, 1@2001-01-30 23:00, 1@2001-02-28 23:00]" } };
+  Interval *month = interval_in("1 month", -1);
+  for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++)
+  {
+    Temporal *temp = tfloat_in(values[i][0]);
+    Temporal *expected = tfloat_in(values[i][1]);
+    Temporal *result = temporal_tagg_finalfn(
+      tfloat_wmin_transfn(NULL, temp, month));
+    tested++;
+    if (! result || ! temporal_eq(result, expected))
+    {
+      printf("Minimum of %s over 1 month: not %s\n", values[i][0],
+        values[i][1]);
+      failed++;
+    }
+    free(temp); free(expected); free(result);
+  }
+  free(month);
+
   printf("%d of %d values failed\n", failed, tested);
 
   meos_finalize();

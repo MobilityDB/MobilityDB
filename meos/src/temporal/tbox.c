@@ -1521,6 +1521,7 @@ tbox_shift_scale_time_intl(const TBox *bbox, const Interval *shift,
 {
   assert(bbox); assert(MEOS_FLAGS_GET_T(bbox->flags)); assert(shift || duration);
   assert(! duration || positive_duration(duration));
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
   /* Shift and/or scale the period */
   TimestampTz lower = DatumGetTimestampTz(bbox->period.lower);
   TimestampTz upper = DatumGetTimestampTz(bbox->period.upper);
@@ -1544,6 +1545,8 @@ tbox_shift_time(const TBox *bbox, const Interval *shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(shift, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_has_T(T_TBOX, bbox->flags))
     return NULL;
   return tbox_shift_scale_time_intl(bbox, shift, NULL);
@@ -1583,6 +1586,8 @@ tbox_shift_scale_time(const TBox *bbox, const Interval *shift,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(shift, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_has_T(T_TBOX, bbox->flags) ||
       ! ensure_positive_duration(duration))
     return NULL;
@@ -1781,6 +1786,8 @@ tbox_expand_time(const TBox *bbox, const Interval *interv)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(bbox, NULL); VALIDATE_NOT_NULL(interv, NULL);
+  if (! ensure_finite_interval(interv))
+    return NULL;
   if (! ensure_has_T(T_TBOX, bbox->flags))
     return NULL;
   Span *s = tstzspan_expand(&bbox->period, interv);

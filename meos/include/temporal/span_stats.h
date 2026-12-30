@@ -76,6 +76,8 @@ struct SpanStats
 #define STATS_MAGIC_1       'S'
 #define STATS_VERSION       1
 #define STATS_KIND_SPAN     1
+#define STATS_KIND_TEMPORAL 2
+#define STATS_KIND_SPATIAL  3
 #define STATS_PREFIX_SIZE   4
 #define STATS_HEADER_SIZE   (STATS_PREFIX_SIZE + MEOS_WKB_BYTE_SIZE + \
   MEOS_WKB_INT2_SIZE)
@@ -109,6 +111,7 @@ extern SpanStats *span_stats_get(meos_wkb_parse_state *reader,
 
 extern double span_sel_default(MeosOper oper);
 extern double span_joinsel_default(MeosOper oper);
+extern bool span_stats_has_histograms(const SpanStats *stats, MeosOper oper);
 
 /*****************************************************************************/
 

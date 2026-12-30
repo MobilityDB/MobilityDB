@@ -2252,6 +2252,8 @@ temporal_append_tinstant(Temporal *temp, const TInstant *inst,
   /* Ensure the validity of the arguments */
   if (! ensure_finite(maxdist))
     return NULL;
+  if (maxt && ! ensure_finite_interval(maxt))
+    return NULL;
   if (! ensure_valid_temporal_temporal(temp, (Temporal *) inst) ||
       ! ensure_spatial_validity(temp, (const Temporal *) inst) ||
       ! ensure_temporal_isof_subtype((Temporal *) inst, TINSTANT))

@@ -338,6 +338,8 @@ tpcpatch_swath(const Temporal *temp, const Interval *maxt)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPCPATCH(temp, NULL);
+  if (maxt && ! ensure_finite_interval(maxt))
+    return NULL;
   int count;
   const TInstant **insts = temporal_insts_p(temp, &count);
   GSERIALIZED **foots = palloc(sizeof(GSERIALIZED *) * count);

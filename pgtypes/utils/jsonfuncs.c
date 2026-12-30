@@ -909,6 +909,9 @@ get_path_all(text *js, text **path_elems, int path_len, bool as_text)
  * @ingroup meos_json_base_accessor
  * @brief Return a JSON object given by a path
  * @details 0-based, negative integers count from the end
+ * @param[in] js JSON value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
  * @note Derived from PostgreSQL function @p json_extract_path(text, text **, int)
  */
 #if MEOS
@@ -928,6 +931,9 @@ pg_json_extract_path(const text *js, text **path_elems, int path_len)
  * @ingroup meos_json_base_accessor
  * @brief Return a JSON object given by a path as text
  * @details 0-based, negative integers count from the end
+ * @param[in] js JSON value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
  * @note Derived from PostgreSQL function @p json_extract_path_text(text, text **, int)
  */
 #if MEOS
@@ -1339,6 +1345,9 @@ get_scalar(void *state, char *token, JsonTokenType tokentype)
 /**
  * @ingroup meos_json_base_accessor
  * @brief Return a JSONB object field given by a path
+ * @param[in] jb JSONB value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
  * @csqlfn #Jsonb_extract_path()
  * @note Derived from PostgreSQL function @p jsonb_extract_path()
  */
@@ -1359,6 +1368,9 @@ pg_jsonb_extract_path(const Jsonb *jb, text **path_elems, int path_len)
 /**
  * @ingroup meos_json_base_accessor
  * @brief Return a JSONB object field given by a path as text
+ * @param[in] jb JSONB value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
  * @csqlfn #Jsonb_extract_path_text()
  * @note Derived from PostgreSQL function @p jsonb_extract_path_text(text, text **, int)
  */
@@ -2721,6 +2733,9 @@ pg_jsonb_delete(const Jsonb *jb, const text *key)
 /**
  * @ingroup meos_json_base_transf
  * @brief Return a copy of a JSONB value with an array of items removed
+ * @param[in] jb JSONB value
+ * @param[in] keys_elems Keys @nullable_elements
+ * @param[in] keys_len Number of keys
  * @csqlfn #Jsonb_delete_array()
  * @note Derived from PostgreSQL function @p jsonb_delete_array()
  */
@@ -2865,6 +2880,12 @@ pg_jsonb_delete_index(const Jsonb *jb, int idx)
 /**
  * @ingroup meos_json_base_transf
  * @brief Replace a JSONB value specified by a path with a new value
+ * @param[in] jb JSONB value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
+ * @param[in] newjb New value
+ * @param[in] create When true, @p newjb is added where the path names a missing
+ * key
  * @csqlfn #Jsonb_set()
  * @note Derived from the PostgreSQL function @p
  * jsonb_set(jsonb, text[], jsonb, boolean)
@@ -2913,7 +2934,7 @@ pg_jsonb_set(const Jsonb *jb, text **path_elems, int path_len,
  * @brief Replace a JSONB value specified by a path with a new value
  * elements can be either field keys or array indexes
  * @param[in] jb JSONB value
- * @param[in] path_elems Path elements
+ * @param[in] path_elems Path elements @nullable_elements
  * @param[in] path_len Number of path elements
  * @param[in] newjb New value, `NULL` treated as @p handle_null states @nullable
  * @param[in] create When true, @p newjb is added where the path names a missing
@@ -2996,6 +3017,9 @@ pg_jsonb_set_lax(const Jsonb *jb, text **path_elems, int path_len,
  * @ingroup meos_json_base_transf
  * @brief Delete the field or array element at the specified path, where path
  * elements can be either field keys or array indexes
+ * @param[in] jb JSONB value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
  * @csqlfn #Jsonb_delete_path()
  * @note Derived from PostgreSQL function @p jsonb_delete_path()
  */
@@ -3038,6 +3062,12 @@ pg_jsonb_delete_path(const Jsonb *jb, text **path_elems, int path_len)
 /**
  * @ingroup meos_json_base_transf
  * @brief Replace a JSONB value specified by a path with a new value
+ * @param[in] jb JSONB value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
+ * @param[in] newjb New value
+ * @param[in] after When true, @p newjb is inserted after the element the path
+ * names, before it otherwise
  * @csqlfn #Jsonb_insert()
  * @note Derived from the PostgreSQL function @p
  * jsonb_insert(jsonb, text[], jsonb, boolean)

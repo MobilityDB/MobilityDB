@@ -1302,6 +1302,8 @@ scaleTime(ttype,interval) → ttype
 shiftScaleTime(ttype,interval,interval) → ttype
 </programlisting>
 				<para>Cuando se escalea, si el rango de valores o el intervalo de tiempo del valor temporal es cero (por ejemplo, para un instante temporal), el resultado es el valor temporal. Igualmente, el ancho o intervalo dado debe ser estrictamente mayor que cero.</para>
+				<para>Un intervalo de meses o años se cuenta desde la primera marca de tiempo, y cada marca de tiempo del valor se desplaza tanto tiempo como la primera, de modo que las marcas de tiempo mantienen su orden y sus distancias.</para>
+				<para>Las marcas de tiempo del resultado se redondean al microsegundo más cercano. Se genera un error cuando dos instantes tendrían la misma marca de tiempo.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT shiftTime(tint '{1@2001-01-01, 2@2001-01-03, 1@2001-01-05}', '1 day');
 -- {1@2001-01-02, 2@2001-01-04, 1@2001-01-06}
@@ -1336,6 +1338,8 @@ SELECT asText(shiftScaleTime(tgeometry '{[Point(1 1)@2001-01-01,
 /* {[POINT(1 1)@2001-01-02 00:00:00, LINESTRING(1 1,2 2)@2001-01-02 06:00:00, 
    POINT(1 1)@2001-01-02 12:00:00], [POINT(2 2)@2001-01-02 18:00:00, 
    POLYGON((1 1,2 2,3 1,1 1))@2001-01-03 00:00:00]} */
+SELECT shiftTime(tint '{1@2001-01-01, 2@2001-01-30, 1@2001-01-31}', '1 month');
+-- {1@2001-02-01, 2@2001-03-02, 1@2001-03-03}
 </programlisting>
 			</listitem>
 			<listitem xml:id="ttype_occurrences">

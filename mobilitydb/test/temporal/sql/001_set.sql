@@ -210,6 +210,9 @@ SELECT shift(intset '{1}', 4);
 SELECT shift(dateset '{2001-01-01, 2001-01-02, 2001-01-03}', 4);
 SELECT shift(tstzset '{2001-01-01}', '5 min');
 SELECT shift(tstzset '{2001-01-01, 2001-01-02, 2001-01-03}', '5 min');
+/* Every timestamp moves by as much time as the first one */
+SELECT shift(tstzset '{2001-01-01, 2001-01-30 23:00, 2001-01-31}', '1 month');
+SELECT shiftScale(tstzset '{2001-01-01, 2001-01-30 23:00, 2001-01-31}', '1 month', '30 days');
 
 SELECT scale(intset '{1}', 4);
 SELECT scale(intset '{1, 50}', 1);
@@ -217,6 +220,9 @@ SELECT scale(intset '{1, 2, 3, 50}', 10);
 SELECT scale(dateset '{2001-01-01, 2001-01-02, 2001-01-03}', 4);
 SELECT scale(tstzset '{2001-01-01}', '1 hour');
 SELECT scale(tstzset '{2001-01-01, 2001-01-02, 2001-01-03}', '1 hour');
+-- The timestamps are rounded to the nearest microsecond and those that meet are stated once
+SELECT scale(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-04}', '10 microseconds');
+SELECT scale(tstzset '{2001-01-01, 2001-01-01 00:00:00.000001, 2001-01-03}', '1 second');
 
 SELECT shiftScale(intset '{1}', 4, 4);
 SELECT shiftScale(dateset '{2001-01-01, 2001-01-02, 2001-01-03}', 4, 4);

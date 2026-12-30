@@ -441,6 +441,9 @@ SELECT scale(tstzspanset '{(2001-01-01,2001-01-02),(2001-01-03,2001-01-04),(2001
 SELECT scale(tstzspanset '{[2001-01-01,2001-01-02),(2001-01-03,2001-01-04),(2001-01-05,2001-01-06)}', '1 hour');
 SELECT scale(tstzspanset '{(2001-01-01,2001-01-02),(2001-01-03,2001-01-04),(2001-01-05,2001-01-06]}', '1 hour');
 SELECT scale(tstzspanset '{[2001-01-01,2001-01-02),(2001-01-03,2001-01-04),(2001-01-05,2001-01-06]}', '1 hour');
+-- The timestamps are rounded to the nearest microsecond and the spans that meet are joined
+SELECT scale(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-03,2001-01-04]}', '10 microseconds');
+SELECT scale(tstzspanset '{[2001-01-01,2001-01-02],[2001-01-02 00:00:00.000001,2001-01-03]}', '1 second');
 
 SELECT shiftScale(tstzspanset '{[2001-01-01,2001-01-01]}', '5 min', '1 hour');
 SELECT shiftScale(tstzspanset '{(2001-01-01,2001-01-02),(2001-01-02,2001-01-03),(2001-01-03,2001-01-04)}', '5 min', '1 hour');
@@ -448,6 +451,9 @@ SELECT shiftScale(tstzspanset '{(2001-01-01,2001-01-02),(2001-01-03,2001-01-04),
 SELECT shiftScale(tstzspanset '{[2001-01-01,2001-01-02),(2001-01-03,2001-01-04),(2001-01-05,2001-01-06)}', '5 min', '1 hour');
 SELECT shiftScale(tstzspanset '{(2001-01-01,2001-01-02),(2001-01-03,2001-01-04),(2001-01-05,2001-01-06]}', '5 min', '1 hour');
 SELECT shiftScale(tstzspanset '{[2001-01-01,2001-01-02),(2001-01-03,2001-01-04),(2001-01-05,2001-01-06]}', '5 min', '1 hour');
+/* Every timestamp moves by as much time as the first one */
+SELECT shift(tstzspanset '{[2001-07-01, 2001-07-02], [2001-10-30, 2001-10-31]}', '2 months');
+SELECT span(shift(tstzspanset '{[2001-07-01, 2001-07-02], [2001-10-30, 2001-10-31]}', '2 months'));
 
 -------------------------------------------------------------------------------
 -- Bounds on both sides of zero and of the first day of 2000

@@ -2693,37 +2693,29 @@ tsequence_normalize(const TSequence *seq)
 
 /**
  * @brief Shift and/or scale the timestamps of the instants of a temporal
- * sequence (iterator function)
+ * sequence (iterator function), as #tnumberseq_shift_scale_value_iter does for
+ * its values
+ * @param[in,out] seq Temporal sequence
+ * @param[in] state Structure set by #tstz_shift_scale_init
  * @note This function is called for each sequence of a temporal sequence set.
+ * @return False, after raising an error, when two instants are given the same
+ * timestamp
  */
-void
-tsequence_shift_scale_time_iter(TSequence *seq, TimestampTz delta,
-  double scale)
+bool
+tsequence_shift_scale_time_iter(TSequence *seq, const ShiftScale *state)
 {
-  /* Set the first instant from the bounding period which has been already
-   * shifted and/or scaled */
-  TInstant *inst = (TInstant *) TSEQUENCE_INST_N(seq, 0);
-  inst->t = DatumGetTimestampTz(seq->period.lower);
-  if (seq->count > 1)
+  const TInstant *prev = NULL;
+  for (int i = 0; i < seq->count; i++)
   {
-    /* Shift and/or scale from the second to the penultimate instant */
-    for (int i = 1; i < seq->count - 1; i++)
-    {
-      inst = (TInstant *) TSEQUENCE_INST_N(seq, i);
-      /* The default value when there is not shift is 0 */
-      if (delta != 0)
-        inst->t += delta;
-      /* The default value when there is not scale is 1.0 */
-      if (scale != 1.0)
-      /* The potential shift has been already taken care in the previous if */
-        inst->t = DatumGetTimestampTz(seq->period.lower) + (TimestampTz)
-          ((inst->t - DatumGetTimestampTz(seq->period.lower)) * scale);
-    }
-    /* Set the last instant */
-    inst = (TInstant *) TSEQUENCE_INST_N(seq, seq->count - 1);
-    inst->t = DatumGetTimestampTz(seq->period.upper);
+    TInstant *inst = (TInstant *) TSEQUENCE_INST_N(seq, i);
+    inst->t = DatumGetTimestampTz(datum_shift_scale(
+      TimestampTzGetDatum(inst->t), state));
+    if (state->canmeet && prev &&
+        ! ensure_increasing_timestamps(prev, inst, false))
+      return false;
+    prev = inst;
   }
-  return;
+  return true;
 }
 
 /**
@@ -2785,22 +2777,19 @@ tsequence_shift_scale_time(const TSequence *seq, const Interval *shift,
   const Interval *duration)
 {
   assert(seq); assert(shift || duration);
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
 
   /* Copy the input sequence to the result */
   TSequence *result = tsequence_copy(seq);
 
-  /* Shift and/or scale the bounding period */
-  TimestampTz delta;
-  double scale;
-  if (! tstzspan_shift_scale1(&result->period, shift, duration, &delta,
-        &scale))
+  /* Shift and/or scale the bounding period and the instants */
+  ShiftScale state;
+  if (! tstzspan_shift_scale_iter(&result->period, shift, duration, &state) ||
+      ! tsequence_shift_scale_time_iter(result, &state))
   {
     pfree(result);
     return NULL;
   }
-
-  /* Shift and/or scale the result */
-  tsequence_shift_scale_time_iter(result, delta, scale);
   return result;
 }
 

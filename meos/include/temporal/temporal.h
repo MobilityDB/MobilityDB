@@ -536,6 +536,7 @@ extern bool not_negative_datum(Datum size, MeosType basetype);
 pg_nodiscard extern bool ensure_not_negative_datum(Datum size, MeosType basetype);
 extern bool positive_datum(Datum size, MeosType basetype);
 pg_nodiscard extern bool ensure_positive_datum(Datum size, MeosType basetype);
+pg_nodiscard extern bool ensure_finite_interval(const Interval *interv);
 pg_nodiscard extern bool ensure_bin_duration(const Interval *duration);
 pg_nodiscard extern bool ensure_date_bin_duration(const Interval *duration);
 extern bool positive_duration(const Interval *duration);

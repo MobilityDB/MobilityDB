@@ -195,6 +195,27 @@ tseqarr_normalize(TSequence **sequences, int count, int *newcount)
 }
 
 /**
+ * @brief Return true where two consecutive sequences of an array join
+ * (#tsequence_join_test), so that its normalization (#tseqarr_normalize)
+ * differs from the array itself
+ * @param[in] sequences Array of temporal sequences
+ * @param[in] count Number of elements in the input array
+ * @pre Each sequence in the input array is normalized
+ */
+bool
+tseqarr_join_any(TSequence **sequences, int count)
+{
+  for (int i = 1; i < count; i++)
+  {
+    bool removelast, removefirst;
+    if (tsequence_join_test(sequences[i - 1], sequences[i], &removelast,
+        &removefirst))
+      return true;
+  }
+  return false;
+}
+
+/**
  * @brief Return the distance between two datums
  * @param[in] value1,value2 Values
  * @param[in] type Type of the values
@@ -384,10 +405,12 @@ tsequenceset_make_exp(TSequence **sequences, int count, int maxcount,
   if (! ensure_valid_tseqarr(sequences, count))
     return NULL;
 
-  /* Normalize the array of sequences */
+  /* Normalize the array of sequences, which is itself where no two
+   * consecutive sequences join */
   TSequence **normseqs = (TSequence **) sequences;
   int newcount = count;
-  if (normalize && count > 1)
+  bool norm = normalize && count > 1 && tseqarr_join_any(sequences, count);
+  if (norm)
     normseqs = tseqarr_normalize(sequences, count, &newcount);
 
   /* Get the bounding box size */
@@ -461,7 +484,7 @@ tsequenceset_make_exp(TSequence **sequences, int count, int maxcount,
   /* The room reserved for the pieces an expandable value may add */
   if (memsize > pdata + pos)
     memset(((char *) result) + pdata + pos, 0, memsize - pdata - pos);
-  if (normalize && count > 1)
+  if (norm)
     pfree_array((void **) normseqs, newcount);
   return result;
 }
@@ -635,6 +658,8 @@ tsequenceset_make_gaps(TInstant **instants, int count, interpType interp,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(instants, NULL);
   if (! ensure_finite(maxdist))
+    return NULL;
+  if (maxt && ! ensure_finite_interval(maxt))
     return NULL;
   if (! ensure_not_empty_array(count))
     return NULL;
@@ -1883,10 +1908,19 @@ TSequenceSet *
 tsequenceset_normalize(const TSequenceSet *ss)
 {
   assert(ss);
+  /* A temporal rigid geometry is normalized as the poses it is made of. One
+   * that the synchronization of two values builds carries no geometry. */
+  const GSERIALIZED *geom = NULL;
+  const TSequenceSet *work = MEOS_FLAGS_GET_GEOM(ss->flags) ?
+    (TSequenceSet *) temporal_strip_geom((Temporal *) ss, &geom) : ss;
   TSequence **sequences = palloc(sizeof(TSequence *) * ss->count);
   for (int i = 0; i < ss->count; i++)
-    sequences[i] = tsequence_normalize(TSEQUENCESET_SEQ_N(ss, i));
-  return tsequenceset_make_free(sequences, ss->count, NORMALIZE);
+    sequences[i] = tsequence_normalize(TSEQUENCESET_SEQ_N(work, i));
+  TSequenceSet *result = tsequenceset_make_free(sequences, ss->count,
+    NORMALIZE);
+  if (work != ss)
+    pfree((void *) work);
+  return (TSequenceSet *) temporal_attach_geom(geom, (Temporal *) result);
 }
 
 /**
@@ -1973,31 +2007,52 @@ tsequenceset_shift_scale_time(const TSequenceSet *ss, const Interval *shift,
 {
   assert(ss);
   assert(shift || duration);
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
 
   /* Copy the input sequence set to the result */
   TSequenceSet *result = tsequenceset_copy(ss);
 
   /* Shift and/or scale the bounding period */
-  TimestampTz delta;
-  double scale;
-  if (! tstzspan_shift_scale1(&result->period, shift, duration, &delta,
-        &scale))
+  ShiftScale state;
+  if (! tstzspan_shift_scale_iter(&result->period, shift, duration, &state))
   {
     pfree(result);
     return NULL;
   }
-  TimestampTz origin = DatumGetTimestampTz(result->period.lower);
 
   /* Shift and/or scale each composing sequence */
-  for (int i = 0; i < ss->count; i++)
+  bool meet = false;
+  for (int i = 0; i < result->count; i++)
   {
     TSequence *seq = (TSequence *) TSEQUENCESET_SEQ_N(result, i);
     /* Shift and/or scale the bounding period of the sequence */
-    tstzspan_delta_scale_iter(&seq->period, origin, delta, scale);
+    numspan_delta_scale_iter(&seq->period, &state);
     /* Shift and/or scale each instant of the composing sequence */
-    tsequence_shift_scale_time_iter(seq, delta, scale);
+    if (! tsequence_shift_scale_time_iter(seq, &state))
+    {
+      pfree(result);
+      return NULL;
+    }
+    if (! state.canmeet || i == 0)
+      continue;
+    /* A sequence can end where the next one starts after scaling */
+    const TSequence *prev = TSEQUENCESET_SEQ_N(result, i - 1);
+    if (prev->period.upper != seq->period.lower)
+      continue;
+    if (prev->period.upper_inc && seq->period.lower_inc &&
+        ! ensure_increasing_timestamps(TSEQUENCE_INST_N(prev, prev->count - 1),
+          TSEQUENCE_INST_N(seq, 0), false))
+    {
+      pfree(result);
+      return NULL;
+    }
+    meet = true;
   }
-  return result;
+  if (! meet)
+    return result;
+  TSequenceSet *normss = tsequenceset_normalize(result);
+  pfree(result);
+  return normss;
 }
 
 /*****************************************************************************

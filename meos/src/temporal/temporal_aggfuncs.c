@@ -2396,6 +2396,8 @@ temporal_app_tinst_transfn(Temporal *state, const TInstant *inst,
 {
   if (! ensure_finite(maxdist))
     return NULL;
+  if (maxt && ! ensure_finite_interval(maxt))
+    return NULL;
   /* Null state: create a new temporal sequence with the instant */
   if (! state)
   {
