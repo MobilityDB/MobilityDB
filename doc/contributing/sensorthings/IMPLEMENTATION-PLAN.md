@@ -24,9 +24,12 @@ MobilityAPI master at the start: `1164b7873f`. MobilityDB master at the start:
 | STA7 | The conformance tests: every abstract test of A.1, A.4 and A.6 carries a test of the MobilityAPI suite against a fixture of Things and Datastreams in the database its continuous-integration run loads, as the 45 abstract tests of Moving Features Part 1 do. A.5 is declared through A.6, by point 4 of the wiki page. | MERGED, MobilityAPI #160 (`7c34b06b6`) |
 | STA8 | The MQTT binding, conformance class A.3 without `simple_create`: publish and subscribe on the paths of A.6, with `$select`, `$expand` and `$filter` (Section 11.4), through an MQTT 5 broker the service embeds (`mochi-mqtt`), run when its address is configured. `simple_create` being a write, the class is not declared as a whole. | MERGED, MobilityAPI #162 (`2a9545da7`) |
 | STA9 | The speed of a time window and a spatial window over the Observations and HistoricalLocations of one Thing, MobilityAPI over MobilityDB against FROST-Server over the same data loaded through its own API, as ratios on one machine. A filter on the `phenomenonTime` of a Datastream's Observations then restricts its temporal value with `atTime` before its instants are read, and one on the Location of a Thing's HistoricalLocations with `atGeometry`, decided first by `eIntersects`. | MERGED MobilityAPI #163 `7c6b81737`, against FROST-Server 2.8.2 over one day of AIS reports, 78487 positions and 52140 speeds of ten ships. FROST-Server takes 2.0 to 3.3 times as long for the positions within a polygon, 0.6 to 6.1 for positions in a time window and 0.7 to 1.1 for speeds in one. The entities a write may change are read before it and after it while a client subscribes to them over MQTT: MobilityAPI #165 (MERGED `196c7fee4`) reads those between the first and the last instant an append states, so that adding one value to a ship of some 10400 speeds takes 1.7 times as long as with no subscriber. A deletion and a replacement read them all |
-| STA10 | The user document `doc/specs/mobilityapi-ogc-api.md`: a section stating the SensorThings classes MobilityAPI declares, extended with each merged row, its version kept until a release of MEOS; the wiki ledger row states the claim. A MobilityDB pull request per row. | STA2 stated, MERGED as `a9cbf2596c`; STA3, MERGED as `7c1a828ca2`; STA4, MERGED as `875f44b79b`; STA5, MERGED as `8360ed62dd`; STA6 and STA7, MERGED as `1e76d955db`; STA8, MERGED as `58e214d216` |
-| STA11 | The candidate resolutions of the four points of the wiki page, drafted for the owner to file with the SensorThings Standards Working Group, with STA2 to STA7 on MobilityAPI master and green as their evidence. The points met by the rows, below, join them, each with its candidate. | Nine points are on the wiki page of STA12. Filed with the working group, as MobilityAPI implements their resolution: opengeospatial/sensorthings #227 (interpolation), #228 (read-only conformance), #229 (`definition` of a resultType), #230 (MQTT topic of an attribute), and the relation names with Listing 64 as a comment on its #225. Not filed, as their resolution is not implemented: the gaps of a trajectory and the end of a `TM_Period` |
+| STA10 | The user document `doc/specs/mobilityapi-ogc-api.md`: a section stating the SensorThings classes MobilityAPI declares, extended with each merged row, its version kept until a release of MEOS; the wiki ledger row states the claim. A MobilityDB pull request per row. | STA2 stated, MERGED as `a9cbf2596c`; STA3, MERGED as `7c1a828ca2`; STA4, MERGED as `875f44b79b`; STA5, MERGED as `8360ed62dd`; STA6 and STA7, MERGED as `1e76d955db`; STA8, MERGED as `58e214d216`; STA13 to STA15, MERGED as `5b0af82879` |
+| STA11 | The candidate resolutions of the four points of the wiki page, drafted for the owner to file with the SensorThings Standards Working Group, with STA2 to STA7 on MobilityAPI master and green as their evidence. The points met by the rows, below, join them, each with its candidate. | Nine points are on the wiki page of STA12. Filed with the working group, as MobilityAPI implements their resolution: opengeospatial/sensorthings #227 (interpolation), #228 (read-only conformance), #229 (`definition` of a resultType), #230 (MQTT topic of an attribute), #231 (gaps of a trajectory), #232 (the end of a `TM_Period`), and the relation names with Listing 64 as a comment on its #225 |
 | STA12 | The conformance document, a wiki page beside those of the other standards on [Standards conformance in MobilityDB](https://github.com/MobilityDB/MobilityDB/wiki/Standards-Conformance-in-MobilityDB), `Implementing OGC SensorThings API in MobilityDB`, in the shape of the page of OGC API - Moving Features: the conformance status, each class declared or left out with its reason; what backs the claim, the test each abstract test of A.1, A.4 and A.6 carries; the issues in the standard, each quoted from the published text, those of the mapping page and those under "Points met by the rows"; what MobilityAPI does about each; and the proposal for the Standards Working Group of STA11. The mapping page stays the statement of the mapping and is linked from it. The ledger row, the section and the related links of the conformance page lead to the new page, and its state reads as implemented. | DONE: [Implementing OGC SensorThings API in MobilityDB](https://github.com/MobilityDB/MobilityDB/wiki/Implementing-OGC-SensorThings-API-in-MobilityDB) |
+| STA13 | The relation of a Datastream to its ObservedProperty entities is named `ObservedProperties`, in `$metadata`, the navigation links, the paths and the query options, by the correction of Table 11 the editor of the standard states in opengeospatial/sensorthings #225. | MERGED, MobilityAPI #168 (`9b7f132c8`) |
+| STA14 | The `phenomenonTime` of a Datastream: the period from its first to its last Observation, both included, read from the time span of the stored value; `$filter` and `$orderby` over it and its bounds; `$metadata` states `TM_Period` with both bounds included, and types `validTime` as the `TM_Interval` of clause 9. | MERGED, MobilityAPI #166 (`19599264d`) |
+| STA15 | The gaps: an optional Boolean `interruptedAfter` on HistoricalLocation and Observation, true for the last instant of each sequence of the temporal value but the last sequence; declared in `$metadata`, taken by `$select`, `$filter` and `$orderby`, and notified to the subscribers of the instant before an appended sequence. | MERGED, MobilityAPI #167 (`ecc6f27b6`) |
 
 ## Points met by the rows
 
@@ -37,7 +40,8 @@ page with STA11.
   `ObservedProperty`, `ProximateFeatureOfInterest` and
   `UltimateFeaturesOfInterest`; the informative CSDL of Annex C names them
   `ObservedProperties` and `ultimateFeatureOfInterest`. The tables are normative
-  and are followed (STA2), in `$metadata` too (STA3). Annex C also leaves out
+  and are followed (STA2), in `$metadata` too (STA3), but for `ObservedProperties`,
+  which the editor of the standard states is the name meant (STA13). Annex C also leaves out
   the `definition` that the tables give a Thing, a Location, a Datastream, a
   Sensor and a Feature, lets mandatory attributes be
   null (`result`, `phenomenonTime`, `location`), and states one relation of a
@@ -46,18 +50,19 @@ page with STA11.
   is followed.
 - The end of a period. A `TM_Interval` excludes its end (Section 9.3.2), so the
   `phenomenonTime` of a Datastream, the period of all its Observations, cannot
-  end at the last of them without leaving it out. The attribute is optional and
-  is not written.
+  be one that ends at the last of them. It is a `TM_Period`, whose end the standard
+  states without saying whether it belongs to the period; it does here (STA14).
 - The definition of a resultType. Section 8.6 asks that it be both the
   `definition` of the ObservedProperty and its entity-id. A Moving Features
   property names no external definition, so the `definition` of an
   ObservedProperty is its entity-id and both hold.
 - The ObservedProperty of a Datastream in a filter. Table 11 lets a Datastream
   have several, and Listing 64 reads `d1/ObservedProperty/name` as though it had
-  one. The table is followed (STA5): the relation is read with `any`.
+  one. The multiplicity is followed (STA5): the relation is read with `any`.
 - The gaps of a trajectory. A temporal value of several sequences states nothing
   between two of them, and neither a HistoricalLocation nor an `interpolation` on
-  the Thing says where a sequence ends (STA6).
+  the Thing says where a sequence ends (STA6). The last instant of a sequence states
+  `interruptedAfter` (STA15).
 - The message of the topic of an attribute. Clause 11.4 sends the affected entity,
   and abstract test A.13 the attribute. The test is followed (STA8).
 
@@ -75,4 +80,5 @@ page with STA11.
 
 STA1, then STA2 and STA3; STA4, STA5 and STA6 after STA3; STA7 closes the HTTP
 claim; STA8 and STA9 follow STA7; STA10 accompanies each row; STA11, then
-STA12, the conformance document, which closes the plan.
+STA12, the conformance document. STA13, STA14 and STA15 are independent of each
+other, complete what the points of STA11 rest on, and close the plan.
