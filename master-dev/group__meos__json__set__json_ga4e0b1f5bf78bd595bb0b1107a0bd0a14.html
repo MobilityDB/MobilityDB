@@ -168,7 +168,7 @@ $(function() {
 <p >The value at the path of each JSONB value, as <a class="el" href="meos__json_8h_a9c778cffd1c256c7fa5464ecfc14d134.html#a9c778cffd1c256c7fa5464ecfc14d134">jsonb_set</a> replaces it in a JSONB value </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">set</td><td>JSONB set </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">keys</td><td>Keys </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">keys</td><td>Keys (its elements accept <code>NULL</code>) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">count</td><td>Number of elements in the input array </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">newjb</td><td>Value </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">create</td><td>When true, if the last path step is an array index that is out of range, the value is added at the beginning of the array if the index is negative, or at the end of the array if it is positive </td></tr>
