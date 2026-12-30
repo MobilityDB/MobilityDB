@@ -134,7 +134,14 @@ a length is measured on the spheroid by default. The owner approved the surface 
   `lineLocatePoint(geography, geography, spheroid boolean DEFAULT true)` and `twCentroid(tgeogpoint)`;
 - the argument `spheroid` in the C functions `line_interpolate_point`, `line_substring` and
   `line_locate_point`, which rewrites the lines of their signatures and calls from the merged tasks:
-  rewrites 72d44dc739, rewrites cbbe7e2c39.
+  rewrites 72d44dc739, rewrites cbbe7e2c39;
+- the function `geog_measure_spheroid`, which states the earth model of a measure once: the nearest
+  approach instant and two temporal relationships call it in place of the copy the merged task gave
+  them, with the same answers: rewrites 5777307bcc. The owner approved it on 2026-12-30
+  ("yes please").
+
+The three line functions take a geometry or a geography, as `segmentize` and `distance` do, so a line
+given as a literal states its type: PostgreSQL refuses an untyped one as not unique.
 
 `twCentroid(tgeogpoint)` takes no `spheroid`, although the approved list gave it one: it weighs
 positions on the sphere by the time spent at each, so no length enters it and the argument would
