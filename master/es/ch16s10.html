@@ -1,7 +1,7 @@
 <html><head><meta charset="UTF-8"><title>Inspección</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s09.html" title="Cobertura de geometrías estáticas"><link rel="next" href="ch16s11.html" title="Jerarquía"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Inspección</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s09.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s11.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_inspection"></a>Inspección</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_get_resolution"></a>
-				<a class="indexterm" name="id14862"></a>
+				<a class="indexterm" name="id14864"></a>
 				<p>Devolver la resolución de cada celda de una trayectoria</p>
 				<pre class="programlisting">
 getResolution(cell) → integer
@@ -23,7 +23,7 @@ SELECT getResolution(ts2cell '47c3c@2001-01-01');
 -- 7@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_is_valid_cell"></a>
-				<a class="indexterm" name="id14872"></a>
+				<a class="indexterm" name="id14874"></a>
 				<p>Devolver un booleano temporal que indica en cada instante si el valor es una celda válida</p>
 				<pre class="programlisting">
 isValidCell(cell) → boolean

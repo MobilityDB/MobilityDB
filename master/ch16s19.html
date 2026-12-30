@@ -3,7 +3,7 @@
 		<p>The aggregate functions for temporal cells are illustrated next.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tCount"></a>
-				<a class="indexterm" name="id15997"></a>
+				<a class="indexterm" name="id15999"></a>
 				<p>Temporal count</p>
 				<pre class="programlisting">
 tCount(tcell) → {tintSeq,tintSeqSet}
@@ -17,7 +17,7 @@ SELECT tCount(temp) FROM (VALUES (ts2cell '47c3c@2001-01-01')) AS t(temp);
 -- {1@2001-01-01}
 </pre>
 			</li><li class="listitem"><a name="tcell_wCount"></a>
-				<a class="indexterm" name="id16004"></a>
+				<a class="indexterm" name="id16006"></a>
 				<p>Window count</p>
 				<pre class="programlisting">
 wCount(tcell) → {tintSeq,tintSeqSet}
@@ -34,9 +34,9 @@ SELECT wCount(temp, interval '1 day') FROM (VALUES
 -- {[1@2001-01-01, 1@2001-01-02]}
 </pre>
 			</li><li class="listitem"><a name="tcell_agg_twins"></a>
-				<a class="indexterm" name="id16011"></a>
-				<a class="indexterm" name="id16014"></a>
-				<a class="indexterm" name="id16017"></a>
+				<a class="indexterm" name="id16013"></a>
+				<a class="indexterm" name="id16016"></a>
+				<a class="indexterm" name="id16019"></a>
 				<p>Aggregate a set of temporal cells by merging them, or by assembling them into a sequence or a sequence set</p>
 				<pre class="programlisting">
 merge(tcell) → tcell

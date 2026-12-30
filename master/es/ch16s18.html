@@ -3,13 +3,13 @@
 		<p>Las teselas también admiten el conjunto completo de operadores de comparación. El orden es total y se define primero por la celda QUADBIN, luego por el tipo de píxel, el ancho, el alto y finalmente los bytes de píxeles; está pensado para indexación y deduplicación, no para una interpretación espacial. Una clase de operadores btree por defecto hace que <code class="varname">ORDER BY</code>, <code class="varname">DISTINCT</code> y las uniones por mezcla funcionen sobre columnas <code class="varname">raquet</code>, y una clase de operadores hash por defecto habilita las uniones y agregaciones hash.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_comp"></a>
-			<a class="indexterm" name="id15304"></a>
-			<a class="indexterm" name="id15307"></a>
-			<a class="indexterm" name="id15310"></a>
-			<a class="indexterm" name="id15313"></a>
-			<a class="indexterm" name="id15316"></a>
-			<a class="indexterm" name="id15319"></a>
-			<a class="indexterm" name="id15322"></a>
+			<a class="indexterm" name="id15306"></a>
+			<a class="indexterm" name="id15309"></a>
+			<a class="indexterm" name="id15312"></a>
+			<a class="indexterm" name="id15315"></a>
+			<a class="indexterm" name="id15318"></a>
+			<a class="indexterm" name="id15321"></a>
+			<a class="indexterm" name="id15324"></a>
 			<p>Comparaciones tradicionales</p>
 			<pre class="programlisting">
 cell {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} cell → boolean
@@ -27,10 +27,10 @@ SELECT ts2cell '47c3c@2001-01-01' = ts2cell '47c3c@2001-01-01';
 -- t
 </pre>
 		</li><li class="listitem"><a name="tcell_ever_always"></a>
-			<a class="indexterm" name="id15339"></a>
-			<a class="indexterm" name="id15342"></a>
-			<a class="indexterm" name="id15345"></a>
-			<a class="indexterm" name="id15348"></a>
+			<a class="indexterm" name="id15341"></a>
+			<a class="indexterm" name="id15344"></a>
+			<a class="indexterm" name="id15347"></a>
+			<a class="indexterm" name="id15350"></a>
 			<p>Comparaciones siempre y alguna vez</p>
 			<pre class="programlisting">
 {base,ttype} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {base,ttype} → boolean
@@ -48,8 +48,8 @@ SELECT ts2cell '[47c3c@2001-01-01,
 -- t
 </pre>
 		</li><li class="listitem"><a name="tcell_tcomp"></a>
-			<a class="indexterm" name="id15360"></a>
-			<a class="indexterm" name="id15363"></a>
+			<a class="indexterm" name="id15362"></a>
+			<a class="indexterm" name="id15365"></a>
 			<p>Comparaciones temporales</p>
 			<pre class="programlisting">
 {base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
@@ -64,13 +64,13 @@ SELECT ts2cell '47c3c@2001-01-01' #= s2cell '47c3c';
 -- t@2001-01-01
 </pre>
 		</li><li class="listitem"><a name="raquet_comparison"></a>
-				<a class="indexterm" name="id15371"></a>
-				<a class="indexterm" name="id15374"></a>
-				<a class="indexterm" name="id15377"></a>
-				<a class="indexterm" name="id15380"></a>
-				<a class="indexterm" name="id15383"></a>
-				<a class="indexterm" name="id15386"></a>
-				<a class="indexterm" name="id15389"></a>
+				<a class="indexterm" name="id15373"></a>
+				<a class="indexterm" name="id15376"></a>
+				<a class="indexterm" name="id15379"></a>
+				<a class="indexterm" name="id15382"></a>
+				<a class="indexterm" name="id15385"></a>
+				<a class="indexterm" name="id15388"></a>
+				<a class="indexterm" name="id15391"></a>
 				<p>Compara dos teselas Raquet</p>
 				<pre class="programlisting">
 raquet {=, &lt;&gt;, &lt;, &lt;=, &gt;=, &gt;} raquet → boolean
@@ -85,8 +85,8 @@ SELECT raquet('\x0102'::bytea, 2, 1, quadbin '4817ffffffffffff',
 SELECT DISTINCT tile FROM elevation_tiles;
 </pre>
 			</li><li class="listitem"><a name="tcell_hash"></a>
-				<a class="indexterm" name="id15404"></a>
-				<a class="indexterm" name="id15407"></a>
+				<a class="indexterm" name="id15406"></a>
+				<a class="indexterm" name="id15409"></a>
 				<p>Valores hash</p>
 				<pre class="programlisting">
 hash({base,cellset,ttype,raquet}) → integer

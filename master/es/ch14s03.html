@@ -4,7 +4,7 @@
 		<p>La <code class="varname">trgeometry</code> se puede proyectar a sus tipos componentes o a una trayectoria de puntos puros.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_to_tpose"></a>
-				<a class="indexterm" name="id11934"></a>
+				<a class="indexterm" name="id11936"></a>
 				<p>Devuelve la pose temporal subyacente</p>
 				<pre class="programlisting">
 tpose(trgeometry) → tpose
@@ -15,7 +15,7 @@ SELECT asText(tpose(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- [Pose(POINT(0 0),0)@..., Pose(POINT(10 0),0.5)@...]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_to_tgeompoint"></a>
-				<a class="indexterm" name="id11941"></a>
+				<a class="indexterm" name="id11943"></a>
 				<p>Devuelve la trayectoria de la posición de la pose como un punto temporal</p>
 				<pre class="programlisting">
 tgeompoint(trgeometry) → tgeompoint

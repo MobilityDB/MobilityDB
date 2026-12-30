@@ -4,12 +4,12 @@
 		<p>Los operadores de igualdad y de siempre / alguna vez comparan dos geometrías rígidas temporales sobre la geometría materializada: tanto la forma de referencia como la trayectoria de pose deben coincidir en cada instante compartido.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_comp"></a>
-				<a class="indexterm" name="id12614"></a>
-				<a class="indexterm" name="id12617"></a>
-				<a class="indexterm" name="id12620"></a>
-				<a class="indexterm" name="id12623"></a>
-				<a class="indexterm" name="id12626"></a>
-				<a class="indexterm" name="id12629"></a>
+				<a class="indexterm" name="id12616"></a>
+				<a class="indexterm" name="id12619"></a>
+				<a class="indexterm" name="id12622"></a>
+				<a class="indexterm" name="id12625"></a>
+				<a class="indexterm" name="id12628"></a>
+				<a class="indexterm" name="id12631"></a>
 				<p>Comparaciones tradicionales</p>
 				<pre class="programlisting">
 trgeometry {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} trgeometry → boolean
@@ -27,10 +27,10 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- f
 </pre>
 			</li><li class="listitem"><a name="trgeometry_ever_always"></a>
-				<a class="indexterm" name="id12636"></a>
-				<a class="indexterm" name="id12639"></a>
-				<a class="indexterm" name="id12642"></a>
-				<a class="indexterm" name="id12645"></a>
+				<a class="indexterm" name="id12638"></a>
+				<a class="indexterm" name="id12641"></a>
+				<a class="indexterm" name="id12644"></a>
+				<a class="indexterm" name="id12647"></a>
 				<p>Comparaciones alguna vez y siempre</p>
 				<pre class="programlisting">
 {geometry,trgeometry} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {geometry,trgeometry} → boolean
@@ -41,8 +41,8 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), 0.0)@2001-01
 -- t
 </pre>
 			</li><li class="listitem"><a name="trgeometry_ever_always_overlaps"></a>
-				<a class="indexterm" name="id12652"></a>
-				<a class="indexterm" name="id12655"></a>
+				<a class="indexterm" name="id12654"></a>
+				<a class="indexterm" name="id12657"></a>
 				<p>Superposición alguna vez y siempre</p>
 				<pre class="programlisting">
 trgeometry {?&amp;&amp;, %&amp;&amp;} stbox → boolean
@@ -68,8 +68,8 @@ SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00
 -- false
 </pre>
 			</li><li class="listitem"><a name="trgeometry_tcomp"></a>
-				<a class="indexterm" name="id12666"></a>
-				<a class="indexterm" name="id12669"></a>
+				<a class="indexterm" name="id12668"></a>
+				<a class="indexterm" name="id12671"></a>
 					<p>Comparaciones temporales</p>
 					<p>Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante.</p>
 					<p>El valor de una geometría rígida temporal en un instante es su cuerpo colocado por su pose, por lo que dos valores con cuerpos distintos son iguales donde los cuerpos colocados son iguales: donde las poses difieren en el movimiento rígido que lleva el primer cuerpo sobre el segundo. Cuerpos que ningún movimiento rígido lleva uno sobre otro nunca son iguales. El movimiento se lee de los vértices de los cuerpos, que necesitan por ello dos vértices distintos en 2D y tres no alineados en 3D; otros cuerpos producen un error. Una geometría es un cuerpo quieto, por lo que una geometría rígida temporal y una geometría son iguales donde la pose coloca el cuerpo sobre la geometría; una geometría de otro tipo que el cuerpo, o con M, nunca es igual a ella. Las comparaciones alguna vez y siempre leen los valores de la misma manera.</p>

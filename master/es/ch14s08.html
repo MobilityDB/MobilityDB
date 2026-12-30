@@ -4,7 +4,7 @@
 		<p>Se aplican las funciones estándar de modificación de secuencias: <code class="varname">round</code>, <code class="varname">setInterp</code>, <code class="varname">shiftTime</code>, <code class="varname">scaleTime</code>, <code class="varname">shiftScaleTime</code>, <code class="varname">deleteTimestamp</code>, etc.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_round"></a>
-				<a class="indexterm" name="id12127"></a>
+				<a class="indexterm" name="id12129"></a>
 				<p>Redondea todos los componentes numéricos a un número dado de posiciones decimales</p>
 				<pre class="programlisting">
 round(trgeometry,integer) → trgeometry
@@ -16,7 +16,7 @@ SELECT asText(round( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- POLYGON((0 0,1 0,1 1,0 1,0 0));Pose(POINT(1.123 1.123),0.123)@...
 </pre>
 			</li><li class="listitem"><a name="trgeometry_stops"></a>
-				<a class="indexterm" name="id12135"></a>
+				<a class="indexterm" name="id12137"></a>
 				<p>Extrae las subsecuencias en las que la geometría rígida temporal permanece dentro de un área de un tamaño máximo dado durante al menos la duración dada</p>
 				<pre class="programlisting">
 stops(trgeometry,maxdist float=0.0,minduration interval='0 minutes') → trgeometry
@@ -29,8 +29,8 @@ SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2
 --   [Pose(POINT(5 5),0)@2001-01-03, Pose(POINT(5 5),0)@2001-01-04]}
 </pre>
 			</li><li class="listitem"><a name="trgeometry_transform"></a>
-				<a class="indexterm" name="id12145"></a>
-				<a class="indexterm" name="id12148"></a>
+				<a class="indexterm" name="id12147"></a>
+				<a class="indexterm" name="id12150"></a>
 				<p>Transforma a un identificador de referencia espacial</p>
 				<pre class="programlisting">
 transform(trgeometry,integer) → trgeometry
@@ -44,7 +44,7 @@ SELECT asEWKT(round(transform(trgeometry 'SRID=4326;Polygon((-10 -5,50 -5,50 5,-
 -- SRID=32631;POLYGON((-10 -5,50 -5,50 5,-10 5,-10 -5));Pose(POINT(595032.295 5634012.833),0.518)@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="trgeometry_setInterp"></a>
-				<a class="indexterm" name="id12158"></a>
+				<a class="indexterm" name="id12160"></a>
 				<p>Convierte entre interpolaciones lineal y escalonada</p>
 				<pre class="programlisting">
 setInterp(trgeometry,text) → trgeometry
@@ -57,9 +57,9 @@ SELECT asText(setInterp(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
 --  [Pose(POINT(10 0),0)@2001-01-02]}
 </pre>
 			</li><li class="listitem"><a name="trgeometry_shiftTime"></a>
-				<a class="indexterm" name="id12165"></a>
-				<a class="indexterm" name="id12168"></a>
-				<a class="indexterm" name="id12171"></a>
+				<a class="indexterm" name="id12167"></a>
+				<a class="indexterm" name="id12170"></a>
+				<a class="indexterm" name="id12173"></a>
 				<p>Desplaza, escalar, o desplazar y escalar el dominio temporal de una trgeometry</p>
 				<pre class="programlisting">
 shiftTime(trgeometry,interval) → trgeometry
@@ -84,7 +84,7 @@ SELECT asText(shiftScaleTime(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- [Pose(POINT(0 0),0)@2001-01-02, Pose(POINT(10 0),0)@2001-01-04]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_unnest"></a>
-				<a class="indexterm" name="id12178"></a>
+				<a class="indexterm" name="id12180"></a>
 				<p>Transforma una trgeometry no lineal en un conjunto de filas, una por pose distinta, cada una es una pareja compuesta de la geometría de referencia con la pose aplicada y el conjunto de períodos durante el cual la trgeometry toma esa pose <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -108,7 +108,7 @@ FROM (SELECT unnest(merge(
 </pre>
 				<p>La pose se aplica a la geometría de referencia en cada fila del resultado: el valor de una fila es la geometría de referencia rotada según la orientación de la pose y luego trasladada a su posición, la geometría que <code class="varname">startValue</code> y <code class="varname">valueAtTimestamp</code> devuelven en esa pose. En el segundo ejemplo la pose rota el cuadrado 90° y lo desplaza a (3, 2). Una geometría de referencia que una rotación lleva sobre sí misma produce filas con geometrías iguales, una por pose.</p>
 			</li><li class="listitem"><a name="trgeometry_translate"></a>
-				<a class="indexterm" name="id12195"></a>
+				<a class="indexterm" name="id12197"></a>
 				<p>Devuelve un valor temporal trasladado por los desplazamientos dados <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -124,7 +124,7 @@ SELECT asText(translate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
    Pose(POINT(4 4),1.1)@2001-01-02] */
 </pre>
 			</li><li class="listitem"><a name="trgeometry_rotate"></a>
-				<a class="indexterm" name="id12212"></a>
+				<a class="indexterm" name="id12214"></a>
 				<p>Devuelve un valor temporal rotado en sentido antihorario alrededor del origen o de un punto <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -140,7 +140,7 @@ SELECT asText(rotate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
    Pose(POINT(1.885467 3.053278),1.8)@2001-01-02] */
 </pre>
 			</li><li class="listitem"><a name="trgeometry_rotateX"></a>
-				<a class="indexterm" name="id12228"></a>
+				<a class="indexterm" name="id12230"></a>
 				<p>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje x <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -157,7 +157,7 @@ SELECT asText(rotateX(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
    Pose(POINT Z (3 1.529684 1.288435),0.800838,0.292329,-0.179228,0.490998)@2001-01-02] */
 </pre>
 			</li><li class="listitem"><a name="trgeometry_rotateY"></a>
-				<a class="indexterm" name="id12245"></a>
+				<a class="indexterm" name="id12247"></a>
 				<p>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje y <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -167,7 +167,7 @@ rotateY(trgeometry,angle float) → trgeometry
 				<p>El movimiento desplaza la pose de cada instante y conserva la geometría de referencia. Un movimiento que saca un valor bidimensional de su plano lleva consigo la geometría de referencia, en el plano z = 0.</p>
 				<p>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</p>
 			</li><li class="listitem"><a name="trgeometry_rotateZ"></a>
-				<a class="indexterm" name="id12261"></a>
+				<a class="indexterm" name="id12263"></a>
 				<p>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje z <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -176,7 +176,7 @@ rotateZ(trgeometry,angle float) → trgeometry
 				<p>El movimiento desplaza la pose de cada instante y conserva la geometría de referencia. Un movimiento que saca un valor bidimensional de su plano lleva consigo la geometría de referencia, en el plano z = 0.</p>
 				<p>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</p>
 			</li><li class="listitem"><a name="trgeometry_force2D"></a>
-				<a class="indexterm" name="id12276"></a>
+				<a class="indexterm" name="id12278"></a>
 				<p>Devuelve una geometría rígida temporal proyectada sobre el suelo <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">

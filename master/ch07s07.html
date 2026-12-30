@@ -1,7 +1,7 @@
 <html><head><meta charset="UTF-8"><title>Transformations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch07.html" title="Chapter 7. Temporal Geometry Types (Part 1)"><link rel="prev" href="ch07s06.html" title="Accessors"><link rel="next" href="ch08.html" title="Chapter 8. Temporal Geometry Types (Part 2)"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch07s06.html">Prev</a> </td><th width="60%" align="center">Chapter 7. Temporal Geometry Types (Part 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch08.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tgeo_transformations"></a>Transformations</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tspatial_round"></a>
-				<a class="indexterm" name="id6811"></a>
+				<a class="indexterm" name="id6813"></a>
 				<p>Round the coordinate values to a number of decimal places <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
@@ -18,7 +18,7 @@ SELECT asText(round(tgeography 'Linestring(1.12345 1.12345,2.12345 2.12345)@2001
 -- LINESTRING(1.12 1.12,2.12 2.12)@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tpoint_makeSimple"></a>
-				<a class="indexterm" name="id6832"></a>
+				<a class="indexterm" name="id6834"></a>
 				<p>Return an array of fragments of the temporal point which are simple <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -43,7 +43,7 @@ SELECT asText(makeSimple(tgeompoint '{[Point(0 0 0)@2001-01-01, Point(1 1 1)@200
    [POINT Z (1 1 1)@2001-01-03, POINT Z (0 0 0)@2001-01-04]}"} */
 </pre>
 			</li><li class="listitem"><a name="tgeo_geoMeasure"></a>
-				<a class="indexterm" name="id6846"></a>
+				<a class="indexterm" name="id6848"></a>
 				<p>Construct a geometry/geography with M measure from a temporal point and a temporal float <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
@@ -85,8 +85,8 @@ ramp_color('RdYlBu', scale_linear(
 					<div class="mediaobject"><img src="images/speed.png" width="162" alt="Visualizing the speed of a moving object using a color ramp in QGIS."></div>
 				</div></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tgeo_force"></a>
-				<a class="indexterm" name="id6884"></a>
-				<a class="indexterm" name="id6887"></a>
+				<a class="indexterm" name="id6886"></a>
+				<a class="indexterm" name="id6889"></a>
 				<p>Return a temporal geometry with no Z or with a Z, as the PostGIS functions <code class="varname">ST_Force2D</code> and <code class="varname">ST_Force3D</code> do for a geometry <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
@@ -105,7 +105,7 @@ SELECT force3D(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]') |=|
 -- 10000
 </pre>
 			</li><li class="listitem"><a name="tgeo_affine"></a>
-				<a class="indexterm" name="id6914"></a>
+				<a class="indexterm" name="id6916"></a>
 				<p>Return the 3D affine transform of a temporal geometry to translate, rotate, and/or scale it in a single step <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -136,7 +136,7 @@ SELECT ST_AsEWKT(affine(geometry 'Point(1 2 3)', cos(pi()), -sin(pi()), 0,
 -- POINT(-1 -2 3)
 </pre>
 			</li><li class="listitem"><a name="tgeo_rotate"></a>
-				<a class="indexterm" name="id6929"></a>
+				<a class="indexterm" name="id6931"></a>
 				<p>Return the temporal point rotated counter-clockwise about the origin point</p>
 				<pre class="programlisting">
 rotate(tgeo,radians float) → tgeo
@@ -167,7 +167,7 @@ SELECT ST_AsEWKT(rotate(geometry 'Linestring(5 10,5 5)', pi()/6, 5, 10), 2);
 -- LINESTRING(5 10,7.5 5.67)
 </pre>
 			</li><li class="listitem"><a name="tgeo_rotateX"></a>
-				<a class="indexterm" name="id6938"></a>
+				<a class="indexterm" name="id6940"></a>
 				<p>Return a temporal geometry rotated counter-clockwise about the x axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -186,7 +186,7 @@ SELECT asEWKT(round(rotateX(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-
 -- [POINT Z (1 0 1)@2001-01-01, POINT Z (2 0 2)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tgeo_rotateY"></a>
-				<a class="indexterm" name="id6953"></a>
+				<a class="indexterm" name="id6955"></a>
 				<p>Return a temporal geometry rotated counter-clockwise about the y axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -202,7 +202,7 @@ SELECT ST_AsEWKT(round(rotateY(geometry 'Linestring(1 1,2 2)', pi()/2), 6));
 -- LINESTRING(0 1 -1,0 2 -2)
 </pre>
 			</li><li class="listitem"><a name="tgeo_rotateZ"></a>
-				<a class="indexterm" name="id6968"></a>
+				<a class="indexterm" name="id6970"></a>
 				<p>Return a temporal geometry rotated counter-clockwise about the z axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -218,7 +218,7 @@ SELECT ST_AsEWKT(rotateZ(geometry 'Linestring(1 1,2 2)', pi()/2), 6);
 -- LINESTRING(-1 1,-2 2)
 </pre>
 			</li><li class="listitem"><a name="tgeo_scale"></a>
-				<a class="indexterm" name="id6983"></a>
+				<a class="indexterm" name="id6985"></a>
 				<p>Return a temporal point scaled by given factors <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -250,7 +250,7 @@ SELECT ST_AsEWKT(scale(geometry 'Linestring(1 1,2 2)', geometry 'Point(2 2)',
 -- LINESTRING(1 1,3 3)
 </pre>
 			</li><li class="listitem"><a name="tgeo_transscale"></a>
-				<a class="indexterm" name="id6998"></a>
+				<a class="indexterm" name="id7000"></a>
 				<p>Return a temporal geometry translated by given offsets and then scaled by given factors <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -266,7 +266,7 @@ SELECT ST_AsEWKT(transscale(geometry 'Point(1 1)', 1, 1, 2, 3));
 -- POINT(4 6)
 </pre>
 			</li><li class="listitem"><a name="tgeo_translate"></a>
-				<a class="indexterm" name="id7013"></a>
+				<a class="indexterm" name="id7015"></a>
 				<p>Return a temporal geometry translated by given offsets <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -289,7 +289,7 @@ SELECT ST_AsEWKT(translate(geometry 'Point(1 1)', 0, 0, 5));
 -- POINT(1 1 5)
 </pre>
 			</li><li class="listitem"><a name="tpoint_asMVTGeom"></a>
-				<a class="indexterm" name="id7028"></a>
+				<a class="indexterm" name="id7030"></a>
 				<p>Transform a temporal geometric point into the coordinate space of a Mapbox Vector Tile <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -319,7 +319,7 @@ FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00,
 -- {978307200,978307210,978307270,978307280}
 </pre>
 			</li><li class="listitem"><a name="tgeo_stops"></a>
-				<a class="indexterm" name="id7069"></a>
+				<a class="indexterm" name="id7071"></a>
 				<p>Extract from a temporal point with linear interpolation the subsequences where the point stays within an area with a specified maximum size for at least the given duration <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>

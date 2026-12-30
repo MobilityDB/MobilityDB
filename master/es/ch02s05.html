@@ -30,6 +30,7 @@ shift(numbers,base) → numbers
 shift(dates,integer) → dates
 shift(times,interval) → times
 </pre>
+				<p>Un intervalo de meses o años se cuenta desde la primera marca de tiempo, y cada marca de tiempo de un conjunto, un conjunto de rangos o un valor temporal se desplaza tanto tiempo como la primera, de modo que las marcas de tiempo mantienen su orden y sus distancias. Los dos límites de un rango se desplazan cada uno según el calendario.</p>
 				<pre class="programlisting">
 SELECT shift(dateset '{2001-01-01, 2001-01-03, 2001-01-05}', 1);
 -- {2001-01-02, 2001-01-04, 2001-01-06}
@@ -42,9 +43,13 @@ SELECT shift(floatspanset '{[1, 2], [3, 4]}', -1);
 SELECT shift(tstzspanset '{[2001-01-01, 2001-01-03], [2001-01-04, 2001-01-05]}',
   interval '1 day');
 -- {[2001-01-02, 2001-01-04], [2001-01-05, 2001-01-06]}
+SELECT shift(tstzset '{2001-01-01, 2001-01-30, 2001-01-31}', interval '1 month');
+-- {2001-02-01, 2001-03-02, 2001-03-03}
+SELECT shift(tstzspan '[2001-01-01, 2001-01-31]', interval '1 month');
+-- [2001-02-01, 2001-02-28]
 </pre>
 			</li><li class="listitem"><a name="setspan_scale"></a>
-				<a class="indexterm" name="id2151"></a>
+				<a class="indexterm" name="id2152"></a>
 				<p>Escala con un valor o un rango de tiempo</p>
 				<pre class="programlisting">
 scale(numbers,base) → numbers
@@ -72,7 +77,7 @@ SELECT scale(tstzset '{2001-01-01}', '-1 day');
 -- ERROR:  The duration must be a positive interval: -1 days
 </pre>
 			</li><li class="listitem"><a name="setspan_shiftScale"></a>
-				<a class="indexterm" name="id2159"></a>
+				<a class="indexterm" name="id2160"></a>
 				<p>Desplaza y escalear con los valores o rangos de tiempo</p>
 				<pre class="programlisting">
 shiftScale(numbers,base,base) → numbers
@@ -99,8 +104,8 @@ SELECT shiftScale(tstzspanset '{[2001-01-01, 2001-01-03], [2001-01-04, 2001-01-0
    [2001-01-02 18:00:00, 2001-01-03 00:00:00]} */
 </pre>
 			</li><li class="listitem"><a name="floatsetspan_floor"></a>
-				<a class="indexterm" name="id2171"></a>
-				<a class="indexterm" name="id2174"></a>
+				<a class="indexterm" name="id2172"></a>
+				<a class="indexterm" name="id2175"></a>
 				<p>Redondea al entero inferior o superior</p>
 				<pre class="programlisting">
 floor({floatset,floatspans}) → {floatset,floatspans}
@@ -117,7 +122,7 @@ SELECT ceil(floatspanset '{[1.5, 2.5],[3.5,4.5]}');
 -- {[2, 3], [4, 5]}
 </pre>
 			</li><li class="listitem"><a name="floatsetspan_round"></a>
-				<a class="indexterm" name="id2181"></a>
+				<a class="indexterm" name="id2182"></a>
 				<p>Redondea a un número de decimales</p>
 				<p>Cada valor es el float más cercano a su valor exacto redondeado al número de decimales, alejándose de cero en caso de empate, por lo que <code class="literal">round(float '2.675', 2)</code> es <code class="literal">2.67</code>: el float escrito <code class="literal">2.675</code> está ligeramente por debajo.</p>
 				<pre class="programlisting">
@@ -134,8 +139,8 @@ SELECT round(floatspanset '{[1.123456789, 2.123456789],[3.123456789,4.123456789]
 -- {[1.123, 2.123], [3.123, 4.123]}
 </pre>
 			</li><li class="listitem"><a name="floatsetspan_degrees"></a>
-				<a class="indexterm" name="id2192"></a>
-				<a class="indexterm" name="id2195"></a>
+				<a class="indexterm" name="id2193"></a>
+				<a class="indexterm" name="id2196"></a>
 				<p>Convierte a grados o radianes</p>
 				<pre class="programlisting">
 degrees({floatset,floatspans},normalize boolean=false) → {floatset,floatspans}
@@ -149,9 +154,9 @@ SELECT round(radians(floatspanset '{[0, 45], [90, 135]}'), 3);
 -- {[0, 0.785], [1.571, 2.356]}
 </pre>
 			</li><li class="listitem"><a name="textset_lower"></a>
-				<a class="indexterm" name="id2204"></a>
-				<a class="indexterm" name="id2207"></a>
-				<a class="indexterm" name="id2210"></a>
+				<a class="indexterm" name="id2205"></a>
+				<a class="indexterm" name="id2208"></a>
+				<a class="indexterm" name="id2211"></a>
 				<p>Transforma en minúsculas, majúsculas o initcap</p>
 				<pre class="programlisting">
 lower(textset) → textset
@@ -167,7 +172,7 @@ SELECT initcap(textset '{"aaa", "bbb", "ccc"}');
 -- {"Aaa", "Bbb", "Ccc"}
 </pre>
 			</li><li class="listitem"><a name="textset_concat"></a>
-				<a class="indexterm" name="id2217"></a>
+				<a class="indexterm" name="id2218"></a>
 				<p>Concatenación de texto</p>
 				<pre class="programlisting">
 {text,textset} || {text,textset} → textset
@@ -179,7 +184,7 @@ SELECT text 'XX' || textset '{aaa, bbb}';
 -- {"XXaaa", "XXbbb"}
 </pre>
 			</li><li class="listitem"><a name="time_tprecision"></a>
-				<a class="indexterm" name="id2224"></a>
+				<a class="indexterm" name="id2225"></a>
 				<p>Establece la precisión temporal del valor de tiempo al rango con respecto al origen</p>
 				<pre class="programlisting">
 tprecision(times,duration interval,torigin timestamptz='-infinity',
