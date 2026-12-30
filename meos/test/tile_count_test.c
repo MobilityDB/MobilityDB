@@ -78,7 +78,7 @@ static void
 check_count(const char *what, void *result, int count, int expected)
 {
   check(what, result && count == expected && meos_errno() == 0);
-  free(result);
+  meos_free(result);
 }
 
 /* Main program */
@@ -87,6 +87,7 @@ int main(void)
   /* Initialize MEOS and install the error handler that reports through
    * meos_errno instead of exiting */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
 
@@ -107,7 +108,7 @@ int main(void)
   r = tbigintbox_value_tiles(bigintbox, 1, 0, true, &count);
   check_refused("tbigintbox_value_tiles, 9e18 by 1", r, count);
   TBox *yearbox = tbox_in("TBOXINT XT([0, 10],[2001-01-01, 2002-01-01])");
-  r = tintbox_time_tiles(yearbox, usec, torig, true, &count);
+  r = tintbox_time_tiles(yearbox, usec, torig, true, utc, &count);
   check_refused("tintbox_time_tiles, a year by 1 microsecond", r, count);
 
   /* The last bin ending past the range of the type */
@@ -119,9 +120,62 @@ int main(void)
   check_refused("tbigintbox_value_tiles, a bin past the big integers", r,
     count);
 
+  /* The bins and the fragments of a value, refused in the same way */
+  Span *intspan = intspan_in("[-2000000000, 2000000000)");
+  r = intspan_bins(intspan, 1, 0, true, &count);
+  check_refused("intspan_bins, 4e9 by 1", r, count);
+  SpanSet *intspanset = intspanset_in("{[-2000000000, 0), [5, 2000000000)}");
+  r = intspanset_bins(intspanset, 1, 0, true, &count);
+  check_refused("intspanset_bins, 4e9 by 1", r, count);
+  const char *tnumbers[] = {
+    "{-2000000000@2001-01-01, 2000000000@2001-01-02}",
+    "[-2000000000@2001-01-01, 2000000000@2001-01-02]",
+    "{[-2000000000@2001-01-01, 2000000000@2001-01-02], [5@2001-01-03]}"};
+  for (int i = 0; i < 3; i++)
+  {
+    Temporal *tint = tint_in(tnumbers[i]);
+    int *ibins;
+    r = tint_value_split(tint, 1, 0, true, &ibins, &count);
+    check_refused("tint_value_split, 4e9 by 1", r, count);
+    Temporal *tbigint = tbigint_in(tnumbers[i]);
+    int64 *bbins;
+    r = tbigint_value_split(tbigint, 1, 0, true, &bbins, &count);
+    check_refused("tbigint_value_split, 4e9 by 1", r, count);
+    Temporal *tnumber = tfloat_in(tnumbers[i]);
+    double *fbins;
+    r = tfloat_value_split(tnumber, 1, 0, true, &fbins, &count);
+    check_refused("tfloat_value_split, 4e9 by 1", r, count);
+    check("the bins of a refused split are NULL", ! ibins && ! bbins &&
+      ! fbins);
+    meos_free(tint); meos_free(tbigint); meos_free(tnumber);
+  }
+
+  /* The last day of the timestamps and of the dates ends past them, the day
+   * before ends within them */
+  Span *lastday = tstzspan_in("[294276-12-25, 294276-12-31]");
+  r = tstzspan_bins(lastday, day, torig, true, utc, &count);
+  check_refused("tstzspan_bins, the last day of the timestamps", r, count);
+  Span *daybefore = tstzspan_in("[294276-12-25, 294276-12-30]");
+  r = tstzspan_bins(daybefore, day, torig, true, utc, &count);
+  check_count("tstzspan_bins, up to the day before", r, count, 6);
+  /* The bin of one timestamp is refused as the bins of a span are */
+  TimestampTz lasttime = timestamptz_in("294276-12-31 12:00:00+00", -1);
+  TimestampTz timebefore = timestamptz_in("294276-12-30 12:00:00+00", -1);
+  count = 0;
+  r = tstzspan_get_bin(lasttime, day, torig, utc);
+  check_refused("tstzspan_get_bin, the last day of the timestamps", r, count);
+  r = tstzspan_get_bin(timebefore, day, torig, utc);
+  check_count("tstzspan_get_bin, the day before", r, r ? 1 : 0, 1);
+  Interval *week = interval_in("7 days", -1);
+  Span *lastweek = datespan_in("[5874897-12-20, 5874897-12-31)");
+  r = datespan_bins(lastweek, week, date_in("2001-01-01"), true, &count);
+  check_refused("datespan_bins, the last week of the dates", r, count);
+  meos_free(intspan); meos_free(intspanset); meos_free(lastday);
+  meos_free(daybefore); meos_free(week); meos_free(lastweek);
+
   /* The product of the dimensions past the largest integer */
   TBox *floatbox = tbox_in("TBOXFLOAT XT([0, 100000],[2001-01-01, 2001-01-31])");
-  r = tfloatbox_value_time_tiles(floatbox, 1.0, sec, 0.0, torig, true,
+  r = tfloatbox_value_time_tiles(floatbox, 1.0, sec, 0.0, torig, true, utc,
     &count);
   check_refused("tfloatbox_value_time_tiles, 1e5 by 30 days of seconds", r,
     count);
@@ -143,7 +197,7 @@ int main(void)
   check_refused("tgeo_space_boxes, 1e5 by 1e5 with a bit matrix", r, count);
   GSERIALIZED **space_bins;
   TimestampTz *time_bins;
-  r = tgeo_space_time_split(tpt, 1, 1, 1, day, o2, torig, false, true,
+  r = tgeo_space_time_split(tpt, 1, 1, 1, day, o2, torig, false, true, utc,
     &space_bins, &time_bins, &count);
   check_refused("tgeo_space_time_split, 1e5 by 1e5", r, count);
   /* The split writes a fragment per tile the value enters, past an array
@@ -151,7 +205,7 @@ int main(void)
   Temporal *tfloat = tfloat_in(
     "[0@2001-01-01, 65535.5@2001-01-01 18:12:16.5]");
   double *value_bins;
-  r = tfloat_value_time_split(tfloat, 1.0, sec, 0.0, torig, true,
+  r = tfloat_value_time_split(tfloat, 1.0, sec, 0.0, torig, true, utc,
     &value_bins, &time_bins, &count);
   check_refused("tfloat_value_time_split, 65536 by 65537", r, count);
 
@@ -160,21 +214,44 @@ int main(void)
   r = tintbox_value_tiles(smallint, 7, 0, true, &count);
   check_count("tintbox_value_tiles, 0..100 by 7", r, count, 15);
   TBox *smallfloat = tbox_in("TBOXFLOAT XT([0, 10],[2001-01-01, 2001-01-05])");
-  r = tfloatbox_value_time_tiles(smallfloat, 1.0, day, 0.0, torig, false,
+  r = tfloatbox_value_time_tiles(smallfloat, 1.0, day, 0.0, torig, false, utc,
     &count);
   check_count("tfloatbox_value_time_tiles, 0..10 by 5 days", r, count, 40);
   STBox *smallbox = stbox_in("STBOX X((0,0),(10,10))");
   r = stbox_space_tiles(smallbox, 3, 3, 3, o2, true, &count);
   check_count("stbox_space_tiles, 0..10 by 3", r, count, 16);
+  /* The tile starting at an upper bound the box excludes is no part of the
+   * grid, whether the days are counted by division or on the calendar */
+  STBox *openbox = stbox_in("STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-03))");
+  STBox *closedbox =
+    stbox_in("STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-03])");
+  text *etcutc = cstring_to_text("Etc/UTC");
+  const text *zones[] = {utc, etcutc};
+  for (int i = 0; i < 2; i++)
+  {
+    r = stbox_time_tiles(openbox, day, torig, true, zones[i], &count);
+    check_count("stbox_time_tiles, exclusive bound", r, count, 2);
+    r = stbox_time_tiles(openbox, day, torig, false, zones[i], &count);
+    check_count("stbox_time_tiles, exclusive bound, no border", r, count, 2);
+    r = stbox_time_tiles(closedbox, day, torig, true, zones[i], &count);
+    check_count("stbox_time_tiles, inclusive bound", r, count, 3);
+    r = stbox_time_tiles(closedbox, day, torig, false, zones[i], &count);
+    check_count("stbox_time_tiles, inclusive bound, no border", r, count, 2);
+    r = stbox_space_time_tiles(openbox, 5, 5, 5, day, o2, torig, true,
+      zones[i], &count);
+    check_count("stbox_space_time_tiles, exclusive bound", r, count, 2);
+  }
+  meos_free(openbox); meos_free(closedbox); meos_free(etcutc);
   Temporal *smallpt = tgeompoint_in(
     "[Point(0 0)@2001-01-01, Point(10 10)@2001-01-02]");
   r = tgeo_space_boxes(smallpt, 1, 1, 1, o2, true, true, &count);
   check_count("tgeo_space_boxes, 0..10 by 1", r, count, 11);
 
-  free(intbox); free(bigintbox); free(yearbox); free(intmax);
-  free(bigintmax); free(floatbox); free(bigbox); free(wrapbox); free(box3d);
-  free(tpt); free(tfloat); free(smallint); free(smallfloat); free(smallbox);
-  free(smallpt); free(day); free(sec); free(usec); free(o2); free(o3);
+  meos_free(intbox); meos_free(bigintbox); meos_free(yearbox); meos_free(intmax);
+  meos_free(bigintmax); meos_free(floatbox); meos_free(bigbox); meos_free(wrapbox); meos_free(box3d);
+  meos_free(tpt); meos_free(tfloat); meos_free(smallint); meos_free(smallfloat); meos_free(smallbox);
+  meos_free(smallpt); meos_free(day); meos_free(sec); meos_free(usec); meos_free(o2); meos_free(o3);
+  meos_free(utc);
   meos_finalize();
 
   printf("%d check(s) failed\n", failures);

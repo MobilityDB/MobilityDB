@@ -2604,8 +2604,6 @@ def render_nadpairs_c(bt: dict) -> str:
              **bt["nadsides"]}
     earth = ("  bool spheroid = true;\n  if (PG_NARGS() > 2)\n"
              "    spheroid = PG_GETARG_BOOL(2);\n") if bt.get("nadearth") else ""
-    fcinfo = ("  /* Store fcinfo into a global variable */\n"
-              "  store_fcinfo(fcinfo);\n") if bt.get("nadfcinfo") else ""
     out = []
     for row in bt["nadpairs"]:
         if row == "sep":
@@ -2646,7 +2644,7 @@ def render_nadpairs_c(bt: dict) -> str:
                         if sides[s].get("free"))
         vals = {"A": left, "B": right, "NADGROUP": bt["nadgroup"],
                 "BETWEEN": between, "DECLS": decls, "EARTH": earth,
-                "FCINFO": fcinfo, "KERNEL": kernel, "KARGS": ", ".join(kargs),
+                "KERNEL": kernel, "KARGS": ", ".join(kargs),
                 "FREES": frees,
                 **{k: v for k, v in spec.items() if k != "opr"}}
         for b in blocks:
@@ -4052,11 +4050,13 @@ def _xform_op_sig(op: str, fam: dict, temp: str) -> str:
         return f"shiftScaleTime({T}, interval, interval)"
     if op == "tsample":
         return (f"tsample({T}, duration interval,\n"
-                f"  torigin timestamptz DEFAULT '2000-01-03', "
-                f"interp text DEFAULT 'discrete')")
+                f"  torigin timestamptz DEFAULT '-infinity', "
+                f"interp text DEFAULT 'discrete',\n"
+                f"  zone text DEFAULT 'UTC')")
     if op == "tprecision":
         return (f"tprecision({T}, duration interval,\n"
-                f"  torigin timestamptz DEFAULT '2000-01-03')")
+                f"  torigin timestamptz DEFAULT '-infinity', "
+                f"zone text DEFAULT 'UTC')")
     if op == "occurrence":
         return f"occurrence({T}, ref timestamptz, origin timestamptz)"
     if op == "occurrenceOrigins":
@@ -7019,7 +7019,9 @@ def manifest_files(mf: dict) -> set:
 
     A box type's `boxbox` stanza names the SQL file of its box-by-box region in
     `sqlfile`, which emit mode writes.
-    Its `opclasses` stanza names the file of each of its index operator classes.
+    Its `opclasses` stanza names the file of each of its index operator classes,
+    and the `files` of each of its partners name the GiST and SP-GiST files emit
+    mode splices that partner's operator classes into.
     """
     out = set()
     for value in mf.values():
@@ -7033,6 +7035,9 @@ def manifest_files(mf: dict) -> set:
             if isinstance(entry, dict):
                 out.update(cls["file"] for cls in
                            (entry.get("opclasses") or {}).get("classes") or [])
+                for part in (entry.get("opclasses") or {}).get("partners") or []:
+                    out.update(path for path in (part.get("files") or {}).values()
+                               if path)
             for stanza in tempsql_stanzas(entry) if isinstance(entry, dict) else []:
                 out.update(stanza[key] for key in ("file", "posfile") if stanza.get(key))
     positions = mf.get("positions") or {}
@@ -7130,6 +7135,65 @@ def render_indextree(tree: dict, boxes: list) -> str:
 def splice_indextree(filetext: str, tree: dict, rendered: str) -> str:
     """Replace the text strictly between the tree's markers with `rendered`"""
     begin, end = _indextrees_markers(tree["tree"], tree["template"])
+    b = filetext.index(begin) + len(begin)
+    e = filetext.index(end)
+    return filetext[:b] + rendered + filetext[e:]
+
+
+# The typed entry points of a tree -- insert, load, search and the opening of a
+# nearest-neighbour scan, one set per C type of box -- are generated into a
+# region of their own in the tree's `file`, as #render_indextree writes its
+# constructors. A span carries its span type, which an entry point tests with
+# #ensure_span_isof_type; a box of another C type is of one type, which it tests
+# with #ensure_same_index_bboxtype.
+def _indextyped_markers(tree: str, tmpl: str):
+    """BEGIN/END markers of a tree's typed entry points, as
+    #_indextrees_markers names those of its constructors"""
+    begin = (f"/* GENERATED-INDEXTYPED-BEGIN {tree} — tools/codegen/inherited/"
+             f"generate.py from templates/{tmpl}; DO NOT EDIT BY HAND;\n"
+             " * edit the template + manifest.d/indextrees.yaml and re-run. */\n")
+    return begin, f"/* GENERATED-INDEXTYPED-END {tree} */\n"
+
+
+def render_indextree_typed(tree: dict, ctypes: list) -> str:
+    """The typed entry points of a tree, one set per C type of box"""
+    tmpl = read_template(tree["typed_template"]).rstrip("\n")
+    name = tree["tree"]
+    out = []
+    for ct in ctypes:
+        boxtype = ct["boxtype"]
+        if boxtype.startswith("T_"):
+            check = f"ensure_same_index_bboxtype({name}->bboxtype, {boxtype})"
+            check_box, check_query, load_check = check, check, check
+        else:
+            check_box = f"ensure_span_isof_type(bbox, {name}->bboxtype)"
+            check_query = f"ensure_span_isof_type(query, {name}->bboxtype)"
+            load_check = (f"ensure_index_spans_type({name}->bboxtype, "
+                          "boxes, count)")
+        text = (tmpl.replace("{INGROUP}", ct["ingroup"])
+                    .replace("{A_NOUN}", ct["a_noun"])
+                    .replace("{NOUNS}", ct["nouns"])
+                    .replace("{A_TREE}", tree["a_noun"])
+                    .replace("{THE_TREE}", tree["noun"][0].upper()
+                             + tree["noun"][1:])
+                    .replace("{CHECK_BOX}", check_box)
+                    .replace("{CHECK_QUERY}", check_query)
+                    .replace("{LOAD_CHECK}", load_check)
+                    .replace("{TREETYPE}", tree["treetype"])
+                    .replace("{CURSOR}", tree["cursor"])
+                    .replace("{CTYPE}", ct["ctype"])
+                    .replace("{CBOX}", ct["cbox"])
+                    .replace("{TREE}", name))
+        if ct.get("guard"):
+            text = f"#if {ct['guard']}\n{text}\n#endif /* {ct['guard']} */"
+        out.append(text)
+    return "\n\n".join(out) + "\n"
+
+
+def splice_indextree_typed(filetext: str, tree: dict, rendered: str) -> str:
+    """Replace the text strictly between the tree's typed markers with
+    `rendered`, as #splice_indextree does for its constructors"""
+    begin, end = _indextyped_markers(tree["tree"], tree["typed_template"])
     b = filetext.index(begin) + len(begin)
     e = filetext.index(end)
     return filetext[:b] + rendered + filetext[e:]
@@ -8662,6 +8726,9 @@ def main() -> int:
         p.write_text(splice_indextree(p.read_text(), tree,
                                       render_indextree(tree, trees["boxes"])))
         print(f"spliced indextrees {tree['tree']} -> {tree['file']}")
+        p.write_text(splice_indextree_typed(
+            p.read_text(), tree, render_indextree_typed(tree, trees["ctypes"])))
+        print(f"spliced indextyped {tree['tree']} -> {tree['file']}")
     gist = mf.get("boxgist") or {}
     for box in gist.get("boxes", []):
         p = ROOT / box["file"]

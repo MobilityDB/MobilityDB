@@ -214,12 +214,15 @@ ensure_bbox_temporal_compatible(MeosType bboxtype, const Temporal *temp)
 }
 
 /**
- * @brief Return true if two indexes hold the same bounding box type, report an
- * error otherwise
+ * @brief Return true if an index holds boxes of a bounding box type, report
+ * an error otherwise
  * @details Shared by the in-memory RTree and SPTree indexes: a join reads the
  * entries of one index against the entries of the other, so the two hold boxes
- * of one type
- * @param[in] bboxtype1,bboxtype2 Bounding box types of the two indexes
+ * of one type, and a typed entry point gives an index a box of one C type,
+ * which the index stores, or compares with the boxes it stores, only when the
+ * index holds boxes of that type
+ * @param[in] bboxtype1 Bounding box type of an index
+ * @param[in] bboxtype2 Bounding box type of the other index or of the box
  */
 bool
 ensure_same_index_bboxtype(MeosType bboxtype1, MeosType bboxtype2)
@@ -227,9 +230,28 @@ ensure_same_index_bboxtype(MeosType bboxtype1, MeosType bboxtype2)
   if (bboxtype1 == bboxtype2)
     return true;
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
-    "Join of indexes on mixed bounding box types: %s and %s",
+    "Index on mixed bounding box types: %s and %s",
     meostype_name(bboxtype1), meostype_name(bboxtype2));
   return false;
+}
+
+/**
+ * @brief Return true if every span of an array is of the span type of an
+ * index, report an error otherwise
+ * @details The array counterpart of #ensure_span_isof_type, for the spans an
+ * index of spans loads at once
+ * @param[in] bboxtype Bounding box type of the index
+ * @param[in] spans Spans
+ * @param[in] count Number of spans
+ */
+bool
+ensure_index_spans_type(MeosType bboxtype, const Span *spans, int count)
+{
+  assert(spans || count <= 0);
+  for (int i = 0; i < count; i++)
+    if (! ensure_span_isof_type(&spans[i], bboxtype))
+      return false;
+  return true;
 }
 
 /**
@@ -462,7 +484,8 @@ index_pair_is_valid(MeosType bboxtype, const void *box, const void *query,
  * (#span_type_is_same); a topological operation on boxes tests the pair
  * (#tbox_tbox_is_valid, #stbox_stbox_is_valid, #tpcbox_tpcbox_is_valid) and a
  * common dimension (#dimension_is_common); an operation ordering the value or
- * a spatial axis tests the pair and that both boxes carry the axis; an
+ * a spatial axis tests the pair and that both boxes carry the axis, and one
+ * ordering the X axis that the boxes are not geodetic; an
  * operation ordering the time tests that both boxes carry it. It depends on
  * the structures of the boxes alone, see #bbox_same_structure
  * @param[in] bboxtype Type of the bounding boxes
@@ -491,6 +514,10 @@ index_op_is_valid(MeosType bboxtype, IndexSearchOp op, const void *bbox,
     case INDEX_OVERLEFT:
     case INDEX_RIGHT:
     case INDEX_OVERRIGHT:
+      /* Longitudes wrap at the antimeridian: no geodetic box lies to the left
+       * or the right of another */
+      return pair && MEOS_FLAGS_GET_X(f1) && MEOS_FLAGS_GET_X(f2) &&
+        ! MEOS_FLAGS_GET_GEODETIC(f1);
     case INDEX_BELOW:
     case INDEX_OVERBELOW:
     case INDEX_ABOVE:
@@ -1304,7 +1331,6 @@ tseqarr_compute_bbox(TSequence **sequences, int count, void *box)
 
 /*****************************************************************************/
 
-#if MEOS
 /**
  * @brief Recompute the bounding box of a temporal sequence
  * @param[inout] seq Temporal sequence
@@ -1338,7 +1364,6 @@ tsequenceset_compute_bbox(TSequenceSet *ss)
   pfree(sequences);
   return;
 }
-#endif /* MEOS */
 
 /*****************************************************************************
  * Spans functions for temporal values
@@ -3035,8 +3060,9 @@ temporal_time_overlaps(const Temporal *temp1, const Temporal *temp2)
   {
     if (overlaps_span_span(&p1, &p2))
       return true;
-    /* The part ending first can meet nothing further in the other value */
-    if (datum_le(p1.upper, p2.upper, p1.basetype))
+    /* The part ending first can meet nothing further in the other value, where
+     * a part that excludes its upper bound ends before one that includes it */
+    if (span_upper_cmp(&p1, &p2) <= 0)
       temporal_time_part_n(temp1, ++i, &s1, &p1);
     else
       temporal_time_part_n(temp2, ++j, &s2, &p2);

@@ -33,3 +33,4 @@ add_library(pg_json OBJECT
   tjsonb_op.c
   tjsonb_compops.c
   )
+target_link_libraries(pg_json PRIVATE mobilitydb_headers)

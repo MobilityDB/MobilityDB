@@ -117,6 +117,19 @@ SELECT ST_AsText(geoMeasure(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-
 SELECT ST_AsText(geoMeasure(tgeompoint '{[Point(1 1)@2001-01-01]}', '{[5@2001-01-01]}', true));
 SELECT ST_AsText(geoMeasure(tgeompoint '{[Point(1 1)@2001-01-01],[Point(1 1)@2001-01-02, Point(2 2)@2001-01-03]}', '{[5@2001-01-01],[6@2001-01-02, 7@2001-01-03]}', true));
 
+-- A step float keeps its value while the point moves: the result starts a new
+-- component where the float changes, and none where it repeats its value
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'));
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 1@2001-01-03, 1@2001-01-05]'));
+SELECT ST_AsText(geoMeasure(tgeompoint '{[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03], [Point(4 4)@2001-01-04, Point(6 6)@2001-01-05]}', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-02, 2@2001-01-05]'));
+SELECT ST_AsText(geoMeasure(tgeogpoint '[Point(1 1 1)@2001-01-01, Point(1 1 5)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
+-- A point that stands still has a point for each value of the float
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
+SELECT ST_AsText(geoMeasure(tgeompoint '[Point(1 1)@2001-01-01, Point(1 1)@2001-01-03, Point(3 3)@2001-01-05]', tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
+-- The speed of each segment
+SELECT ST_AsText(geoMeasure(t, round(speed(t) * 3600 * 24, 2), true)) FROM (SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-05, Point(2 0)@2001-01-08, Point(3 1)@2001-01-10, Point(4 0)@2001-01-11]') AS v(t);
+
 -- NULL
 SELECT ST_AsText(geoMeasure(tgeompoint 'Point(1 1)@2001-01-01', '5@2001-01-02'));
 
@@ -423,6 +436,78 @@ FROM (SELECT asMVTGeom(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(1.0
 SELECT ST_AsText((mvt).geom), (mvt).times
 FROM (SELECT asMVTGeom(tgeompoint '{Point(0 0)@2001-01-01, Point(1000 1000)@2001-01-02}',
   stbox 'STBOX X((0,0),(1000,1000))', 256, 0) AS mvt ) AS t;
+-- A sequence open at its start snapped to one point, after another sequence
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '{[Point(10 10)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00], (Point(20 20)@2001-01-01 00:00:10+00, Point(20.001 20)@2001-01-01 00:00:20+00]}',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '{[Point(10 10)@2001-01-01 00:00:00+00, Point(10.001 10)@2001-01-01 00:00:10+00], (Point(20 20)@2001-01-01 00:00:10+00, Point(20.001 20)@2001-01-01 00:00:20+00]}',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '{[Point(10 10)@2001-01-01 00:00:00+00], (Point(20 20)@2001-01-01 00:00:00+00, Point(20.001 20)@2001-01-01 00:00:20+00), [Point(60 60)@2001-01-01 00:00:20+00]}',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+-- A period that holds no microsecond
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '{[Point(10 10)@2001-01-01 00:00:00+00], (Point(20 20)@2001-01-01 00:00:00+00, Point(20.001 20)@2001-01-01 00:00:00.000001+00)}',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '(Point(20 20)@2001-01-01 00:00:00+00, Point(20.001 20)@2001-01-01 00:00:00.000001+00)',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+-- Step interpolation leaving the tile, and open at its end
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00, Point(500 500)@2001-01-01 00:00:20+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00, Point(50 50)@2001-01-01 00:00:20+00)',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+-- The first of the consecutive instants at one position
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00, Point(50 50)@2001-01-01 00:00:20+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '{Point(1 1)@2001-01-01 00:00:00+00, Point(1 1)@2001-01-01 00:00:10+00, Point(5 5)@2001-01-01 00:00:20+00, Point(5 5)@2001-01-01 00:00:30+00}',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+-- A point moving in Z alone
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(1 1 0)@2001-01-01 00:00:00+00, Point(1 1 90)@2001-01-01 00:00:10+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+-- A stop separates two lines with the synchronized distance and is lost with the spatial one
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00, Point(50 50)@2001-01-01 00:01:10+00, Point(100 0)@2001-01-01 00:01:20+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00, Point(50 50)@2001-01-01 00:01:10+00, Point(100 0)@2001-01-01 00:01:20+00]',
+  stbox 'STBOX X((0,0),(100,100))', syncdist := false) AS mvt ) AS t;
+-- A change of speed on a straight line
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00, Point(10 0)@2001-01-01 00:01:00+00, Point(100 0)@2001-01-01 00:01:30+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00, Point(10 0)@2001-01-01 00:01:00+00, Point(100 0)@2001-01-01 00:01:30+00]',
+  stbox 'STBOX X((0,0),(100,100))', syncdist := false) AS mvt ) AS t;
+-- A stop at the start and at the end, two stops in a row, a stop within one second, a stop alone
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00, Point(0 0)@2001-01-01 00:00:20+00, Point(50 50)@2001-01-01 00:00:30+00, Point(50 50)@2001-01-01 00:00:50+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00, Point(50 50)@2001-01-01 00:00:20+00, Point(60 50)@2001-01-01 00:00:21+00, Point(60 50)@2001-01-01 00:00:40+00, Point(100 0)@2001-01-01 00:00:50+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10.1+00, Point(50 50)@2001-01-01 00:00:10.9+00, Point(100 0)@2001-01-01 00:00:20+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(50 50)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:20+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+-- A stop outside the tile, one in the second sequence, one while the point moves in Z
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00, Point(50 50)@2001-01-01 00:01:10+00, Point(100 0)@2001-01-01 00:01:20+00]',
+  stbox 'STBOX X((0,0),(40,40))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '{[Point(0 0)@2001-01-01 00:00:00+00, Point(50 50)@2001-01-01 00:00:10+00], [Point(50 60)@2001-01-01 00:00:20+00, Point(60 60)@2001-01-01 00:00:30+00, Point(60 60)@2001-01-01 00:00:50+00, Point(70 0)@2001-01-01 00:01:00+00]}',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
+SELECT ST_AsText((mvt).geom), (mvt).times
+FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0 0)@2001-01-01 00:00:00+00, Point(50 50 0)@2001-01-01 00:00:10+00, Point(50 50 9)@2001-01-01 00:00:20+00, Point(100 0 9)@2001-01-01 00:00:30+00]',
+  stbox 'STBOX X((0,0),(100,100))') AS mvt ) AS t;
 
 /* Errors */
 SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01, Point(100 100)@2001-04-10]',

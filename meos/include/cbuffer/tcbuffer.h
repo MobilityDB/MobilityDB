@@ -43,6 +43,12 @@
 
 /*****************************************************************************/
 
+/* Input functions */
+
+extern TInstant *tcbufferinst_in(const char *str);
+extern TSequence *tcbufferseq_in(const char *str, interpType interp);
+extern TSequenceSet *tcbufferseqset_in(const char *str);
+
 /* Validity functions */
 
 pg_nodiscard extern bool ensure_valid_tcbuffer_cbuffer(const Temporal *temp,
@@ -60,6 +66,9 @@ extern int tcbuffersegm_intersection_value(Datum start, Datum end,
   Datum value, TimestampTz lower, TimestampTz upper, TimestampTz *t1,
   TimestampTz *t2);
 extern bool tcbuffersegm_meet(Datum start, Datum end, Datum value);
+extern int tcbuffersegms_meet(const Datum values[4],
+  const TimestampTz t[4], TimestampTz lower, TimestampTz upper, int *slower,
+  int *supper, TimestampTz *at);
 extern bool tcbuffersegm_crossing(Datum start1, Datum end1, Datum start2,
   Datum end2, TimestampTz lower, TimestampTz upper, TimestampTz *t);
 
@@ -89,6 +98,7 @@ extern int tcbuffersegm_distance_turnpt(Datum start1, Datum end1, Datum start2,
 
 /* Native temporal within relationship helpers */
 
+extern Temporal *tcbuffer_expand_intl(const Temporal *temp, double dist);
 extern Temporal *tcbuffer_scale_pow2(const Temporal *temp, double scale);
 extern void *tcbuffer_geo_ctx_make(const GSERIALIZED *gs, bool boundary);
 extern void tcbuffer_geo_ctx_free(void *ctx);

@@ -83,9 +83,9 @@
     assert(meos_errno() == 0); \
     if (byref) \
       for (int i = 0; i < count; i++) \
-        free(((void **) values)[i]); \
-    free(values); \
-    free(set); \
+        meos_free(((void **) values)[i]); \
+    meos_free(values); \
+    meos_free(set); \
   } while (0)
 
 /* The input function of the set each accessor reads */

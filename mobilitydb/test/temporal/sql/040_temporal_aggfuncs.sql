@@ -503,6 +503,13 @@ SELECT numInstants(appendSequence(inst ORDER BY inst, 'discrete')) FROM temp;
 
 -------------------------------------------------------------------------------
 
+-- A discrete sequence has no gap to introduce between its instants
+SELECT appendInstant(inst, 'discrete', 1, NULL ORDER BY inst),
+  appendInstant(inst, 'discrete', NULL, interval '1 day' ORDER BY inst)
+FROM (VALUES (tfloat '1@2001-01-01'), ('2@2001-01-02'), ('9@2001-01-09')) t(inst);
+SELECT appendInstant(inst, 'discrete', interval '1 day' ORDER BY inst)
+FROM (VALUES (ttext 'AA@2001-01-01'), ('BB@2001-01-02'), ('CC@2001-01-09')) t(inst);
+
 WITH temp(inst) AS (
   SELECT tint '1@2001-01-01' UNION
   SELECT tint '2@2001-01-02' UNION
@@ -743,5 +750,16 @@ WHERE o.k + 0 = o.k AND o.k * 1 = o.k;
 RESET enable_hashjoin;
 RESET enable_mergejoin;
 DROP TABLE tbl_rescan_inner, tbl_rescan_outer;
+
+-- A hashed aggregate calls the final function for a group after it has computed
+-- the output of the previous group, here with another function of MobilityDB
+EXPLAIN (COSTS OFF) SELECT k, tAvg(temp), tfloatSeqSetGaps(ARRAY[
+  tfloat(k, timestamptz '2001-01-01'), tfloat(k, timestamptz '2001-01-03')], '1 day')
+FROM (SELECT k, tfloat(k, timestamptz '2001-01-01') AS temp FROM generate_series(1, 3) k) t
+GROUP BY k;
+SELECT count(a), count(s) FROM (SELECT k, tAvg(temp) AS a, tfloatSeqSetGaps(ARRAY[
+  tfloat(k, timestamptz '2001-01-01'), tfloat(k, timestamptz '2001-01-03')], '1 day') AS s
+FROM (SELECT k, tfloat(k, timestamptz '2001-01-01') AS temp FROM generate_series(1, 3) k) t
+GROUP BY k) t;
 
 -------------------------------------------------------------------------------

@@ -55,6 +55,7 @@
 #include "temporal/tbool_ops.h"
 #include "temporal/temporal_compops.h"
 #include "temporal/tinstant.h"
+#include "temporal/tsequence.h"
 #include "temporal/type_util.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/tgeo_spatialrels.h"
@@ -343,6 +344,52 @@ tinterrel_tcbufferseq_disc_geom(const TSequence *seq, const GSERIALIZED *gs,
 }
 
 /**
+ * @brief Union into a spanset a span of timestamps
+ */
+static SpanSet *
+tcbuffer_union_span(SpanSet *ss, TimestampTz lower, TimestampTz upper,
+  bool lower_inc, bool upper_inc)
+{
+  Span sp;
+  span_set(TimestampTzGetDatum(lower), TimestampTzGetDatum(upper), lower_inc,
+    upper_inc, T_TIMESTAMPTZ, T_TSTZSPAN, &sp);
+  if (! ss)
+    return span_to_spanset(&sp);
+  SpanSet *res = union_spanset_span(ss, &sp);
+  pfree(ss);
+  return res;
+}
+
+/**
+ * @brief Union into a spanset a span of timestamps holding a whole microsecond
+ * @details Bounds holding none (#tstz_bounds_whole_us) leave the spanset as it
+ * is
+ */
+static SpanSet *
+tcbuffer_union_span_us(SpanSet *ss, TimestampTz lower, TimestampTz upper,
+  bool lower_inc, bool upper_inc)
+{
+  if (! tstz_bounds_whole_us(lower, upper, lower_inc, upper_inc, NULL, NULL))
+    return ss;
+  return tcbuffer_union_span(ss, lower, upper, lower_inc, upper_inc);
+}
+
+/**
+ * @brief Union into a spanset the period during which a sequence with step
+ * interpolation keeps the value of its n-th instant
+ * (#tsequence_step_inst_period)
+ */
+static SpanSet *
+tcbufferseq_step_union_period(SpanSet *ss, const TSequence *seq, int n)
+{
+  Span s;
+  if (! tsequence_step_inst_period(seq, n, &s))
+    return ss;
+  return tcbuffer_union_span(ss, DatumGetTimestampTz(s.lower),
+    DatumGetTimestampTz(s.upper), s.lower_inc, s.upper_inc);
+}
+
+/**
  * @brief Return a temporal Boolean that states whether a temporal circular
  * buffer sequence and a geometry intersect or are disjoint
  * @details The sequence has step interpolation.
@@ -377,58 +424,15 @@ tinterrel_tcbufferseq_step_geom(const TSequence *seq, const GSERIALIZED *gs,
   GSERIALIZED **points = geo_pointarr(inter, &npoints);
   pfree(inter);
   SpanSet *ss = NULL;
-  bool lower_inc = seq->period.lower_inc;
   for (int i = 0; i < seq->count; i++)
   {
-    const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-    const TInstant *next = (i < seq->count - 1) ?
-      TSEQUENCE_INST_N(seq, i + 1) : inst;
-    TimestampTz mint = DT_NOEND, maxt = DT_NOBEGIN;
-    bool upper_inc = (i == seq->count - 1) ? false : seq->period.upper_inc;
-    GSERIALIZED *circle = tcbufferinst_traversed_area(inst);
+    GSERIALIZED *circle = tcbufferinst_traversed_area(TSEQUENCE_INST_N(seq, i));
     /* Loop for each point in the intersection */
-    for (int j = 0; j < npoints; j++)
-    {
-      if (geom_intersects2d(circle, points[j]))
-      {
-        if (timestamptz_cmp_internal(inst->t, mint) < 0)
-          mint = inst->t;
-        if (timestamptz_cmp_internal(next->t, maxt) > 0)
-          maxt = next->t;
-      }
-    }
-    /* If intersection found */
-    if (mint != DT_NOEND && maxt != DT_NOBEGIN)
-    {
-      /* If mint and maxt are equal they cannot be at an exclusive bound */
-      if (mint != maxt || ( ! (mint == inst->t && ! lower_inc) &&
-           ! (mint == next->t && ! upper_inc) ) )
-      {
-        bool lower_inc1, upper_inc1;
-        if (mint == maxt)
-        {
-          lower_inc1 = upper_inc1 = true;
-        }
-        else
-        {
-          lower_inc1 = (mint == inst->t) ? lower_inc : true;
-          upper_inc1 = (maxt == next->t) ? upper_inc : true;
-        }
-        Span *s = span_make(TimestampTzGetDatum(mint),
-          TimestampTzGetDatum(maxt), lower_inc1, upper_inc1, T_TIMESTAMPTZ);
-        if (! ss)
-          /* Initialize the spanset for the first time */
-          ss = span_to_spanset(s);
-        else
-        {
-          /* Compute the union of the spanset and the newly found span bounds */
-          SpanSet *ss1 = union_spanset_span(ss, s);
-          pfree(ss);
-          ss = ss1;
-        }
-        pfree(s);
-      }
-    }
+    bool found = false;
+    for (int j = 0; j < npoints && ! found; j++)
+      found = geom_intersects2d(circle, points[j]);
+    if (found)
+      ss = tcbufferseq_step_union_period(ss, seq, i);
     pfree(circle);
   }
   pfree_array((void *) points, npoints);
@@ -476,10 +480,12 @@ tinterrel_tcbufferseq_linear_geom(const TSequence *seq, const GSERIALIZED *gs,
   pfree(inter);
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
   SpanSet *ss = NULL;
-  bool lower_inc = seq->period.lower_inc;
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
+    /* Only the ends of the sequence may be excluded */
+    bool lower_inc = (i > 1) || seq->period.lower_inc;
+    bool upper_inc = (i < seq->count - 1) || seq->period.upper_inc;
     TimestampTz mint = DT_NOEND, maxt = DT_NOBEGIN;
     /* Loop for each point in the intersection */
     const Cbuffer *cb1_start = DatumGetCbufferP(tinstant_value_p(inst1));
@@ -542,20 +548,10 @@ tinterrel_tcbufferseq_linear_geom(const TSequence *seq, const GSERIALIZED *gs,
     if (mint != DT_NOEND && maxt != DT_NOBEGIN)
     {
       bool lower_inc1 = (mint == inst1->t) ? lower_inc : true;
-      bool upper_inc1 = (maxt == inst2->t) ? seq->period.upper_inc : true;
-      Span *s = span_make(TimestampTzGetDatum(mint), TimestampTzGetDatum(maxt),
-        lower_inc1, upper_inc1, T_TIMESTAMPTZ);
-      if (! ss)
-        /* Initialize the spanset for the first time */
-        ss = span_to_spanset(s);
-      else
-      {
-        /* Compute the union of the spanset and the newly found span bounds */
-        SpanSet *ss1 = union_spanset_span(ss, s);
-        pfree(ss);
-        ss = ss1;
-      }
-      pfree(s);
+      bool upper_inc1 = (maxt == inst2->t) ? upper_inc : true;
+      /* A single instant at an excluded bound is not in the sequence */
+      if (mint < maxt || (lower_inc1 && upper_inc1))
+        ss = tcbuffer_union_span(ss, mint, maxt, lower_inc1, upper_inc1);
     }
     inst1 = inst2;
   }
@@ -756,42 +752,12 @@ tcbufferseq_step_within_spanset(const TSequence *seq, double dist,
   const void *ctx)
 {
   SpanSet *ss = NULL;
-  bool lower_inc = seq->period.lower_inc;
   for (int i = 0; i < seq->count; i++)
   {
     const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-    const TInstant *next = (i < seq->count - 1) ?
-      TSEQUENCE_INST_N(seq, i + 1) : inst;
-    bool upper_inc = (i == seq->count - 1) ? false : seq->period.upper_inc;
-    if (! tcbuffer_disc_within_ctx(DatumGetCbufferP(tinstant_value_p(inst)),
+    if (tcbuffer_disc_within_ctx(DatumGetCbufferP(tinstant_value_p(inst)),
         dist, ctx))
-      continue;
-    /* The step value is constant over [inst, next), so the span is exactly
-     * [inst->t, next->t); mint/maxt equal the segment endpoints, hence the
-     * endpoint inclusivity is the sequence's own lower_inc/upper_inc. For the
-     * last instant (next == inst) the span degenerates to a point. */
-    TimestampTz mint = inst->t, maxt = next->t;
-    if (mint == maxt && (! lower_inc || ! upper_inc))
-      continue;
-    bool lower_inc1, upper_inc1;
-    if (mint == maxt)
-      lower_inc1 = upper_inc1 = true;
-    else
-    {
-      lower_inc1 = lower_inc;
-      upper_inc1 = upper_inc;
-    }
-    Span *sp = span_make(TimestampTzGetDatum(mint), TimestampTzGetDatum(maxt),
-      lower_inc1, upper_inc1, T_TIMESTAMPTZ);
-    if (! ss)
-      ss = span_to_spanset(sp);
-    else
-    {
-      SpanSet *ss1 = union_spanset_span(ss, sp);
-      pfree(ss);
-      ss = ss1;
-    }
-    pfree(sp);
+      ss = tcbufferseq_step_union_period(ss, seq, i);
   }
   return ss;
 }
@@ -828,12 +794,13 @@ tcbufferseq_linear_within_spanset(const TSequence *seq, double dist,
   int64 *nlo = palloc(sizeof(int64) * maxo);
   int64 *nhi = palloc(sizeof(int64) * maxo);
   SpanSet *ss = NULL;
-  bool lower_inc = seq->period.lower_inc;
   const TInstant *inst1 = TSEQUENCE_INST_N(seq, 0);
   for (int i = 1; i < seq->count; i++)
   {
     const TInstant *inst2 = TSEQUENCE_INST_N(seq, i);
-    bool upper_inc = seq->period.upper_inc;
+    /* Only the ends of the sequence may be excluded */
+    bool lower_inc = (i > 1) || seq->period.lower_inc;
+    bool upper_inc = (i < seq->count - 1) || seq->period.upper_inc;
     const Cbuffer *cb1 = DatumGetCbufferP(tinstant_value_p(inst1));
     const Cbuffer *cb2 = DatumGetCbufferP(tinstant_value_p(inst2));
     /* The exact engine dates the periods in whole microseconds */
@@ -1116,7 +1083,8 @@ tinterrel_tcbuffer_geo_dist(const Temporal *temp, const GSERIALIZED *gs,
   /* A geometry that has no edge decomposition: expand the radius by the
    * distance (a no-op for a zero distance) and fall back to the traversed-area
    * path */
-  const Temporal *tw = (dist > 0.0) ? tcbuffer_expand(temp, dist) : temp;
+  const Temporal *tw = (dist > 0.0) ? tcbuffer_expand_intl(temp, dist) :
+    temp;
   switch (temp->subtype)
   {
     case TINSTANT:
@@ -1675,37 +1643,6 @@ tintersects_tcbuffer_tcbuffer(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
- * @brief Union into a spanset a span of timestamps
- */
-static SpanSet *
-tcbuffer_union_span(SpanSet *ss, TimestampTz lower, TimestampTz upper,
-  bool lower_inc, bool upper_inc)
-{
-  Span sp;
-  span_set(TimestampTzGetDatum(lower), TimestampTzGetDatum(upper), lower_inc,
-    upper_inc, T_TIMESTAMPTZ, T_TSTZSPAN, &sp);
-  if (! ss)
-    return span_to_spanset(&sp);
-  SpanSet *res = union_spanset_span(ss, &sp);
-  pfree(ss);
-  return res;
-}
-
-/**
- * @brief Union into a spanset a span of timestamps holding a whole microsecond
- * @details Bounds holding none (#tstz_bounds_whole_us) leave the spanset as it
- * is
- */
-static SpanSet *
-tcbuffer_union_span_us(SpanSet *ss, TimestampTz lower, TimestampTz upper,
-  bool lower_inc, bool upper_inc)
-{
-  if (! tstz_bounds_whole_us(lower, upper, lower_inc, upper_inc, NULL, NULL))
-    return ss;
-  return tcbuffer_union_span(ss, lower, upper, lower_inc, upper_inc);
-}
-
-/**
  * @brief Union the degenerate span [t, t] of a contact instant into a spanset
  */
 static SpanSet *
@@ -1883,36 +1820,12 @@ tcbufferseq_touch_spanset(const TSequence *seq, const void *ctx)
   SpanSet *ss = NULL;
   if (MEOS_FLAGS_GET_INTERP(seq->flags) == STEP)
   {
-    bool lower_inc = seq->period.lower_inc;
     for (int i = 0; i < seq->count; i++)
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-      if (! tcbuffer_disc_touch_ctx(DatumGetCbufferP(tinstant_value_p(inst)),
+      if (tcbuffer_disc_touch_ctx(DatumGetCbufferP(tinstant_value_p(inst)),
           ctx))
-        continue;
-      const TInstant *next = (i < seq->count - 1) ?
-        TSEQUENCE_INST_N(seq, i + 1) : inst;
-      bool upper_inc = (i == seq->count - 1) ? false : seq->period.upper_inc;
-      TimestampTz mint = inst->t, maxt = next->t;
-      /* The last instant (next == inst) degenerates to a point */
-      if (mint == maxt)
-      {
-        if (i == 0 ? lower_inc : true)
-          ss = tcbuffer_touch_union_instant(ss, mint);
-        continue;
-      }
-      bool lower_inc1 = (i == 0) ? lower_inc : true;
-      Span *sp = span_make(TimestampTzGetDatum(mint), TimestampTzGetDatum(maxt),
-        lower_inc1, upper_inc, T_TIMESTAMPTZ);
-      if (! ss)
-        ss = span_to_spanset(sp);
-      else
-      {
-        SpanSet *s1 = union_spanset_span(ss, sp);
-        pfree(ss);
-        ss = s1;
-      }
-      pfree(sp);
+        ss = tcbufferseq_step_union_period(ss, seq, i);
     }
     return ss;
   }
@@ -2106,27 +2019,10 @@ tcbufferseq_contains_spanset(const TSequence *seq, const void *ctx, bool strict)
     for (int i = 0; i < seq->count; i++)
     {
       const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-      if (! tcbufferseq_inst_held(seq, i) ||
-          ! tcbuffer_disc_contains_ctx(
+      if (tcbufferseq_inst_held(seq, i) &&
+          tcbuffer_disc_contains_ctx(
             DatumGetCbufferP(tinstant_value_p(inst)), ctx, strict))
-        continue;
-      if (i == seq->count - 1)
-      {
-        ss = tcbuffer_touch_union_instant(ss, inst->t);
-        continue;
-      }
-      Span *sp = span_make(TimestampTzGetDatum(inst->t),
-        TimestampTzGetDatum(TSEQUENCE_INST_N(seq, i + 1)->t),
-        i > 0 || seq->period.lower_inc, false, T_TIMESTAMPTZ);
-      if (! ss)
-        ss = span_to_spanset(sp);
-      else
-      {
-        SpanSet *s1 = union_spanset_span(ss, sp);
-        pfree(ss);
-        ss = s1;
-      }
-      pfree(sp);
+        ss = tcbufferseq_step_union_period(ss, seq, i);
     }
     return ss;
   }

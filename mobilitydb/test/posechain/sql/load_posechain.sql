@@ -6,6 +6,7 @@ CREATE TABLE tbl_posechain (
 );
 \set filename :srcdir '/mobilitydb/test/posechain/data/tbl_posechain.data'
 COPY tbl_posechain (k, pc) FROM :'filename';
+ANALYZE tbl_posechain;
 
 CREATE TABLE tbl_posechain2d (
     k integer,
@@ -13,6 +14,7 @@ CREATE TABLE tbl_posechain2d (
 );
 \set filename :srcdir '/mobilitydb/test/posechain/data/tbl_posechain2d.data'
 COPY tbl_posechain2d (k, pc) FROM :'filename';
+ANALYZE tbl_posechain2d;
 
 CREATE TABLE tbl_posechain3d (
     k integer,
@@ -20,6 +22,7 @@ CREATE TABLE tbl_posechain3d (
 );
 \set filename :srcdir '/mobilitydb/test/posechain/data/tbl_posechain3d.data'
 COPY tbl_posechain3d (k, pc) FROM :'filename';
+ANALYZE tbl_posechain3d;
 
 CREATE TABLE tbl_tposechain2d (
     k integer,
@@ -27,6 +30,7 @@ CREATE TABLE tbl_tposechain2d (
 );
 \set filename :srcdir '/mobilitydb/test/posechain/data/tbl_tposechain2d.data'
 COPY tbl_tposechain2d (k, temp) FROM :'filename';
+ANALYZE tbl_tposechain2d;
 
 CREATE TABLE tbl_tposechain2d_discseq (
     k integer,
@@ -34,6 +38,7 @@ CREATE TABLE tbl_tposechain2d_discseq (
 );
 \set filename :srcdir '/mobilitydb/test/posechain/data/tbl_tposechain2d_discseq.data'
 COPY tbl_tposechain2d_discseq (k, temp) FROM :'filename';
+ANALYZE tbl_tposechain2d_discseq;
 
 CREATE TABLE tbl_tposechain2d_inst (
     k integer,
@@ -41,6 +46,7 @@ CREATE TABLE tbl_tposechain2d_inst (
 );
 \set filename :srcdir '/mobilitydb/test/posechain/data/tbl_tposechain2d_inst.data'
 COPY tbl_tposechain2d_inst (k, temp) FROM :'filename';
+ANALYZE tbl_tposechain2d_inst;
 
 CREATE TABLE tbl_tposechain2d_contseq (
     k integer,
@@ -48,6 +54,7 @@ CREATE TABLE tbl_tposechain2d_contseq (
 );
 \set filename :srcdir '/mobilitydb/test/posechain/data/tbl_tposechain2d_contseq.data'
 COPY tbl_tposechain2d_contseq (k, temp) FROM :'filename';
+ANALYZE tbl_tposechain2d_contseq;
 
 CREATE TABLE tbl_tposechain2d_seqset (
     k integer,
@@ -55,6 +62,4 @@ CREATE TABLE tbl_tposechain2d_seqset (
 );
 \set filename :srcdir '/mobilitydb/test/posechain/data/tbl_tposechain2d_seqset.data'
 COPY tbl_tposechain2d_seqset (k, temp) FROM :'filename';
-
--- Launch the ANALYZE deamon to avoid that it is launched during the tests
-ANALYZE;
+ANALYZE tbl_tposechain2d_seqset;

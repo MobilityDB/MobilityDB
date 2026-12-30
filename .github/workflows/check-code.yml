@@ -182,6 +182,14 @@ jobs:
       - name: Check that no public parameter is named by a keyword of a binding language
         run: python3 tools/scripts/check_param_keywords.py
 
+  sql_engine_names_check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Check that every SQL name a binding registers is free in its engine
+        run: python3 tools/scripts/check_sql_engine_names.py
+
   nullable_params_check:
     runs-on: ubuntu-latest
     steps:

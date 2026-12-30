@@ -106,10 +106,10 @@ int main(void)
 
   Numeric n = numeric_in("x", -1);
   check("numeric_in(\"x\")", MEOS_ERR_TEXT_INPUT);
-  free(n);
+  meos_free(n);
   n = numeric_in("1.5", -1);
   check("numeric_in(\"1.5\")", 0);
-  free(n);
+  meos_free(n);
 
   timestamptz_in("x", -1);
   check("timestamptz_in(\"x\")", MEOS_ERR_TEXT_INPUT);
@@ -119,13 +119,13 @@ int main(void)
   /* A malformed element of a set */
   Set *s = floatset_in("{x}");
   check("floatset_in(\"{x}\")", MEOS_ERR_TEXT_INPUT);
-  free(s);
+  meos_free(s);
   s = intset_in("{x}");
   check("intset_in(\"{x}\")", MEOS_ERR_TEXT_INPUT);
-  free(s);
+  meos_free(s);
   s = floatset_in("{1.5}");
   check("floatset_in(\"{1.5}\")", 0);
-  free(s);
+  meos_free(s);
 
   printf("%d check(s) failed\n", failures);
   meos_finalize();

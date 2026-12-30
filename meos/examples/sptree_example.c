@@ -77,16 +77,18 @@ random_int(int min, int max)
  * @param[in] boxes Array of stored bounding boxes
  * @param[in] bboxsize Size of each bounding box in bytes
  * @param[in] ids Reusable MeosArray for collecting results
+ * @param[in] search Typed search of the box type
  * @param[in] predicate Brute-force predicate matching the search operation
  */
 static void
 verify_search(const char *name, const SPTree *sptree, IndexSearchOp op,
   const void *query, const char *boxes, size_t bboxsize, MeosArray *ids,
+  int (*search)(const SPTree *, IndexSearchOp, const void *, MeosArray *),
   bool (*predicate)(const void *, const void *))
 {
   /* Index search — reuses the caller's MeosArray (reset internally) */
   clock_t t = clock();
-  int index_count = sptree_search(sptree, op, query, ids);
+  int index_count = search(sptree, op, query, ids);
   double index_time = (double)(clock() - t) / CLOCKS_PER_SEC;
 
   /* Brute-force search */
@@ -128,6 +130,20 @@ verify_search(const char *name, const SPTree *sptree, IndexSearchOp op,
 }
 
 /*****************************************************************************/
+
+/* Typed searches */
+static int
+search_span_wrapper(const SPTree *sptree, IndexSearchOp op, const void *query,
+  MeosArray *ids)
+{ return sptree_search_span(sptree, op, (const Span *) query, ids); }
+static int
+search_tbox_wrapper(const SPTree *sptree, IndexSearchOp op, const void *query,
+  MeosArray *ids)
+{ return sptree_search_tbox(sptree, op, (const TBox *) query, ids); }
+static int
+search_stbox_wrapper(const SPTree *sptree, IndexSearchOp op, const void *query,
+  MeosArray *ids)
+{ return sptree_search_stbox(sptree, op, (const STBox *) query, ids); }
 
 /* Span predicates */
 static bool
@@ -178,21 +194,24 @@ test_floatspan(MeosArray *ids, SPTreeKind kind)
     snprintf(str, sizeof(str), "[%d, %d]", lo, hi);
     Span *s = floatspan_in(str);
     boxes[i] = *s;
-    sptree_insert(sptree, &boxes[i], i);
-    free(s);
+    sptree_insert_span(sptree, &boxes[i], i);
+    meos_free(s);
   }
 
   printf("FLOATSPAN:\n");
   Span *query = floatspan_in("[0, 100]");
   verify_search("overlaps", sptree, INDEX_OVERLAPS, query,
-    (char *) boxes, sizeof(Span), ids, overlaps_span_wrapper);
+    (char *) boxes, sizeof(Span), ids, search_span_wrapper,
+    overlaps_span_wrapper);
   /* A box contains itself, so the stored box below has one entry at least */
   verify_search("contains", sptree, INDEX_CONTAINS, &boxes[NUM_BBOX / 2],
-    (char *) boxes, sizeof(Span), ids, contains_span_wrapper);
+    (char *) boxes, sizeof(Span), ids, search_span_wrapper,
+    contains_span_wrapper);
   verify_search("contained by", sptree, INDEX_CONTAINED_BY, query,
-    (char *) boxes, sizeof(Span), ids, contained_span_wrapper);
+    (char *) boxes, sizeof(Span), ids, search_span_wrapper,
+    contained_span_wrapper);
 
-  free(query);
+  meos_free(query);
   sptree_free(sptree);
   free(boxes);
 }
@@ -215,8 +234,8 @@ test_tstzspan(MeosArray *ids, SPTreeKind kind)
       tmin_h, tmin_m, tmax_h, tmax_m);
     Span *s = tstzspan_in(str);
     boxes[i] = *s;
-    sptree_insert(sptree, &boxes[i], i);
-    free(s);
+    sptree_insert_span(sptree, &boxes[i], i);
+    meos_free(s);
   }
 
   printf("TSTZSPAN:\n");
@@ -224,14 +243,17 @@ test_tstzspan(MeosArray *ids, SPTreeKind kind)
   Span *query = tstzspan_in(
     "[2020-01-01 00:00:00+00, 2020-01-01 01:40:00+00]");
   verify_search("overlaps", sptree, INDEX_OVERLAPS, query,
-    (char *) boxes, sizeof(Span), ids, overlaps_span_wrapper);
+    (char *) boxes, sizeof(Span), ids, search_span_wrapper,
+    overlaps_span_wrapper);
   /* A box contains itself, so the stored box below has one entry at least */
   verify_search("contains", sptree, INDEX_CONTAINS, &boxes[NUM_BBOX / 2],
-    (char *) boxes, sizeof(Span), ids, contains_span_wrapper);
+    (char *) boxes, sizeof(Span), ids, search_span_wrapper,
+    contains_span_wrapper);
   verify_search("contained by", sptree, INDEX_CONTAINED_BY, query,
-    (char *) boxes, sizeof(Span), ids, contained_span_wrapper);
+    (char *) boxes, sizeof(Span), ids, search_span_wrapper,
+    contained_span_wrapper);
 
-  free(query);
+  meos_free(query);
   sptree_free(sptree);
   free(boxes);
 }
@@ -257,22 +279,25 @@ test_tbox(MeosArray *ids, SPTreeKind kind)
       xmin, xmax, tmin_h, tmin_m, tmax_h, tmax_m);
     TBox *b = tbox_in(str);
     boxes[i] = *b;
-    sptree_insert(sptree, &boxes[i], i);
-    free(b);
+    sptree_insert_tbox(sptree, &boxes[i], i);
+    meos_free(b);
   }
 
   printf("TBOX:\n");
   TBox *query = tbox_in(
     "TBOX XT([0,100],[2020-01-01 00:00:00+00, 2020-01-01 01:40:00+00])");
   verify_search("overlaps", sptree, INDEX_OVERLAPS, query,
-    (char *) boxes, sizeof(TBox), ids, overlaps_tbox_wrapper);
+    (char *) boxes, sizeof(TBox), ids, search_tbox_wrapper,
+    overlaps_tbox_wrapper);
   /* A box contains itself, so the stored box below has one entry at least */
   verify_search("contains", sptree, INDEX_CONTAINS, &boxes[NUM_BBOX / 2],
-    (char *) boxes, sizeof(TBox), ids, contains_tbox_wrapper);
+    (char *) boxes, sizeof(TBox), ids, search_tbox_wrapper,
+    contains_tbox_wrapper);
   verify_search("contained by", sptree, INDEX_CONTAINED_BY, query,
-    (char *) boxes, sizeof(TBox), ids, contained_tbox_wrapper);
+    (char *) boxes, sizeof(TBox), ids, search_tbox_wrapper,
+    contained_tbox_wrapper);
 
-  free(query);
+  meos_free(query);
   sptree_free(sptree);
   free(boxes);
 }
@@ -300,8 +325,8 @@ test_stbox(MeosArray *ids, SPTreeKind kind)
       xmin, ymin, xmax, ymax, tmin_h, tmin_m, tmax_h, tmax_m);
     STBox *b = stbox_in(str);
     boxes[i] = *b;
-    sptree_insert(sptree, &boxes[i], i);
-    free(b);
+    sptree_insert_stbox(sptree, &boxes[i], i);
+    meos_free(b);
   }
 
   printf("STBOX:\n");
@@ -309,14 +334,17 @@ test_stbox(MeosArray *ids, SPTreeKind kind)
     "SRID=25832;STBOX XT(((0 0),(100 100)),"
     "[2020-01-01 00:00:00+00, 2020-01-01 01:40:00+00])");
   verify_search("overlaps", sptree, INDEX_OVERLAPS, query,
-    (char *) boxes, sizeof(STBox), ids, overlaps_stbox_wrapper);
+    (char *) boxes, sizeof(STBox), ids, search_stbox_wrapper,
+    overlaps_stbox_wrapper);
   /* A box contains itself, so the stored box below has one entry at least */
   verify_search("contains", sptree, INDEX_CONTAINS, &boxes[NUM_BBOX / 2],
-    (char *) boxes, sizeof(STBox), ids, contains_stbox_wrapper);
+    (char *) boxes, sizeof(STBox), ids, search_stbox_wrapper,
+    contains_stbox_wrapper);
   verify_search("contained by", sptree, INDEX_CONTAINED_BY, query,
-    (char *) boxes, sizeof(STBox), ids, contained_stbox_wrapper);
+    (char *) boxes, sizeof(STBox), ids, search_stbox_wrapper,
+    contained_stbox_wrapper);
 
-  free(query);
+  meos_free(query);
   sptree_free(sptree);
   free(boxes);
 }
@@ -352,8 +380,8 @@ test_temporal(MeosArray *ids, SPTreeKind kind)
     /* Extract bounding box for brute-force comparison */
     TBox *b = tnumber_to_tbox(temp);
     boxes[i] = *b;
-    free(b);
-    free(temp);
+    meos_free(b);
+    meos_free(temp);
   }
 
   printf("TEMPORAL (tfloat):\n");
@@ -382,8 +410,8 @@ test_temporal(MeosArray *ids, SPTreeKind kind)
     index_time / brute_time,
     index_count == brute_count ? "OK" : "MISMATCH");
 
-  free(query_box);
-  free(query);
+  meos_free(query_box);
+  meos_free(query);
   sptree_free(sptree);
   free(boxes);
 }

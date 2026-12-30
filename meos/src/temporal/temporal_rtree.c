@@ -48,6 +48,7 @@
 #if POINTCLOUD
   #include <meos_pointcloud.h>
   #include "pointcloud/tpc_boxops.h"
+  #include "pointcloud/tpcbox.h"
 #endif
 #include "temporal/span.h"
 #include "temporal/tbox.h"
@@ -227,7 +228,7 @@ bbox_contains_span(const void *box1, const void *box2)
 static inline bool
 bbox_contains_tbox(const void *box1, const void *box2)
 {
-  return contains_tbox_tbox((TBox *) box1, (TBox *) box2);
+  return tbox_contains((TBox *) box1, (TBox *) box2);
 }
 
 /**
@@ -238,7 +239,7 @@ bbox_contains_tbox(const void *box1, const void *box2)
 static inline bool
 bbox_contains_stbox(const void *box1, const void *box2)
 {
-  return contains_stbox_stbox((STBox *) box1, (STBox *) box2);
+  return stbox_contains((STBox *) box1, (STBox *) box2);
 }
 
 #if POINTCLOUD
@@ -248,7 +249,7 @@ bbox_contains_stbox(const void *box1, const void *box2)
 static inline bool
 bbox_contains_tpcbox(const void *box1, const void *box2)
 {
-  return contains_tpcbox_tpcbox((TPCBox *) box1, (TPCBox *) box2);
+  return tpcbox_contains((TPCBox *) box1, (TPCBox *) box2);
 }
 #endif
 
@@ -291,20 +292,20 @@ bbox_adjacent_span(const void *box1, const void *box2)
 static bool
 bbox_adjacent_tbox(const void *box1, const void *box2)
 {
-  return adjacent_tbox_tbox((const TBox *) box1, (const TBox *) box2);
+  return tbox_adjacent((const TBox *) box1, (const TBox *) box2);
 }
 
 static bool
 bbox_adjacent_stbox(const void *box1, const void *box2)
 {
-  return adjacent_stbox_stbox((const STBox *) box1, (const STBox *) box2);
+  return stbox_adjacent((const STBox *) box1, (const STBox *) box2);
 }
 
 #if POINTCLOUD
 static bool
 bbox_adjacent_tpcbox(const void *box1, const void *box2)
 {
-  return adjacent_tpcbox_tpcbox((const TPCBox *) box1, (const TPCBox *) box2);
+  return tpcbox_adjacent((const TPCBox *) box1, (const TPCBox *) box2);
 }
 #endif /* POINTCLOUD */
 
@@ -451,7 +452,10 @@ bbox_position_span(const void *box1, const void *box2, IndexSearchOp op)
 /**
  * @brief Return `true` if a temporal box is positioned with respect to another
  * one as @p op asks, `false` otherwise
- * @details A temporal box orders a value dimension and a time dimension
+ * @details A temporal box orders a value dimension and a time dimension.
+ * The search tests the structures of the boxes once per tree, see
+ * #index_op_is_valid, so each entry is compared by the internal function
+ * of the operation
  * @param[in] box1,box2 TBox values
  * @param[in] op Position operation
  */
@@ -462,14 +466,14 @@ bbox_position_tbox(const void *box1, const void *box2, IndexSearchOp op)
   const TBox *b2 = (const TBox *) box2;
   switch (op)
   {
-    case INDEX_LEFT:       return left_tbox_tbox(b1, b2);
-    case INDEX_OVERLEFT:   return overleft_tbox_tbox(b1, b2);
-    case INDEX_RIGHT:      return right_tbox_tbox(b1, b2);
-    case INDEX_OVERRIGHT:  return overright_tbox_tbox(b1, b2);
-    case INDEX_BEFORE:     return before_tbox_tbox(b1, b2);
-    case INDEX_OVERBEFORE: return overbefore_tbox_tbox(b1, b2);
-    case INDEX_AFTER:      return after_tbox_tbox(b1, b2);
-    case INDEX_OVERAFTER:  return overafter_tbox_tbox(b1, b2);
+    case INDEX_LEFT:       return tbox_left(b1, b2);
+    case INDEX_OVERLEFT:   return tbox_overleft(b1, b2);
+    case INDEX_RIGHT:      return tbox_right(b1, b2);
+    case INDEX_OVERRIGHT:  return tbox_overright(b1, b2);
+    case INDEX_BEFORE:     return tbox_before(b1, b2);
+    case INDEX_OVERBEFORE: return tbox_overbefore(b1, b2);
+    case INDEX_AFTER:      return tbox_after(b1, b2);
+    case INDEX_OVERAFTER:  return tbox_overafter(b1, b2);
     default:               return false;
   }
 }
@@ -477,6 +481,9 @@ bbox_position_tbox(const void *box1, const void *box2, IndexSearchOp op)
 /**
  * @brief Return `true` if a spatiotemporal box is positioned with respect to
  * another one as @p op asks, `false` otherwise
+ * @details The search tests the structures of the boxes once per tree, see
+ * #index_op_is_valid, so each entry is compared by the internal function
+ * of the operation
  * @param[in] box1,box2 STBox values
  * @param[in] op Position operation
  */
@@ -487,22 +494,22 @@ bbox_position_stbox(const void *box1, const void *box2, IndexSearchOp op)
   const STBox *b2 = (const STBox *) box2;
   switch (op)
   {
-    case INDEX_LEFT:       return left_stbox_stbox(b1, b2);
-    case INDEX_OVERLEFT:   return overleft_stbox_stbox(b1, b2);
-    case INDEX_RIGHT:      return right_stbox_stbox(b1, b2);
-    case INDEX_OVERRIGHT:  return overright_stbox_stbox(b1, b2);
-    case INDEX_BELOW:      return below_stbox_stbox(b1, b2);
-    case INDEX_OVERBELOW:  return overbelow_stbox_stbox(b1, b2);
-    case INDEX_ABOVE:      return above_stbox_stbox(b1, b2);
-    case INDEX_OVERABOVE:  return overabove_stbox_stbox(b1, b2);
-    case INDEX_FRONT:      return front_stbox_stbox(b1, b2);
-    case INDEX_OVERFRONT:  return overfront_stbox_stbox(b1, b2);
-    case INDEX_BACK:       return back_stbox_stbox(b1, b2);
-    case INDEX_OVERBACK:   return overback_stbox_stbox(b1, b2);
-    case INDEX_BEFORE:     return before_stbox_stbox(b1, b2);
-    case INDEX_OVERBEFORE: return overbefore_stbox_stbox(b1, b2);
-    case INDEX_AFTER:      return after_stbox_stbox(b1, b2);
-    case INDEX_OVERAFTER:  return overafter_stbox_stbox(b1, b2);
+    case INDEX_LEFT:       return stbox_left(b1, b2);
+    case INDEX_OVERLEFT:   return stbox_overleft(b1, b2);
+    case INDEX_RIGHT:      return stbox_right(b1, b2);
+    case INDEX_OVERRIGHT:  return stbox_overright(b1, b2);
+    case INDEX_BELOW:      return stbox_below(b1, b2);
+    case INDEX_OVERBELOW:  return stbox_overbelow(b1, b2);
+    case INDEX_ABOVE:      return stbox_above(b1, b2);
+    case INDEX_OVERABOVE:  return stbox_overabove(b1, b2);
+    case INDEX_FRONT:      return stbox_front(b1, b2);
+    case INDEX_OVERFRONT:  return stbox_overfront(b1, b2);
+    case INDEX_BACK:       return stbox_back(b1, b2);
+    case INDEX_OVERBACK:   return stbox_overback(b1, b2);
+    case INDEX_BEFORE:     return stbox_before(b1, b2);
+    case INDEX_OVERBEFORE: return stbox_overbefore(b1, b2);
+    case INDEX_AFTER:      return stbox_after(b1, b2);
+    case INDEX_OVERAFTER:  return stbox_overafter(b1, b2);
     default:               return false;
   }
 }
@@ -1515,8 +1522,10 @@ rtree_create(MeosType bboxtype)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory R-tree index for integer spans
- * @details Pair with @ref rtree_insert / @ref rtree_insert_temporal to
- * populate, @ref rtree_search / @ref rtree_search_temporal to query.
+ * @details Pair with @ref rtree_insert_stbox and the inserts of the other box
+ * types, or @ref rtree_insert_temporal, to populate, and with
+ * @ref rtree_search_stbox and the searches of the other box types, or
+ * @ref rtree_search_temporal, to query.
  * @return RTree initialized
  */
 RTree *
@@ -1528,8 +1537,10 @@ rtree_create_intspan(void)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory R-tree index for big integer spans
- * @details Pair with @ref rtree_insert / @ref rtree_insert_temporal to
- * populate, @ref rtree_search / @ref rtree_search_temporal to query.
+ * @details Pair with @ref rtree_insert_stbox and the inserts of the other box
+ * types, or @ref rtree_insert_temporal, to populate, and with
+ * @ref rtree_search_stbox and the searches of the other box types, or
+ * @ref rtree_search_temporal, to query.
  * @return RTree initialized
  */
 RTree *
@@ -1541,8 +1552,10 @@ rtree_create_bigintspan(void)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory R-tree index for float spans
- * @details Pair with @ref rtree_insert / @ref rtree_insert_temporal to
- * populate, @ref rtree_search / @ref rtree_search_temporal to query.
+ * @details Pair with @ref rtree_insert_stbox and the inserts of the other box
+ * types, or @ref rtree_insert_temporal, to populate, and with
+ * @ref rtree_search_stbox and the searches of the other box types, or
+ * @ref rtree_search_temporal, to query.
  * @return RTree initialized
  */
 RTree *
@@ -1554,8 +1567,10 @@ rtree_create_floatspan(void)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory R-tree index for date spans
- * @details Pair with @ref rtree_insert / @ref rtree_insert_temporal to
- * populate, @ref rtree_search / @ref rtree_search_temporal to query.
+ * @details Pair with @ref rtree_insert_stbox and the inserts of the other box
+ * types, or @ref rtree_insert_temporal, to populate, and with
+ * @ref rtree_search_stbox and the searches of the other box types, or
+ * @ref rtree_search_temporal, to query.
  * @return RTree initialized
  */
 RTree *
@@ -1567,8 +1582,10 @@ rtree_create_datespan(void)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory R-tree index for timestamptz spans
- * @details Pair with @ref rtree_insert / @ref rtree_insert_temporal to
- * populate, @ref rtree_search / @ref rtree_search_temporal to query.
+ * @details Pair with @ref rtree_insert_stbox and the inserts of the other box
+ * types, or @ref rtree_insert_temporal, to populate, and with
+ * @ref rtree_search_stbox and the searches of the other box types, or
+ * @ref rtree_search_temporal, to query.
  * @return RTree initialized
  */
 RTree *
@@ -1580,8 +1597,10 @@ rtree_create_tstzspan(void)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory R-tree index for temporal boxes
- * @details Pair with @ref rtree_insert / @ref rtree_insert_temporal to
- * populate, @ref rtree_search / @ref rtree_search_temporal to query.
+ * @details Pair with @ref rtree_insert_stbox and the inserts of the other box
+ * types, or @ref rtree_insert_temporal, to populate, and with
+ * @ref rtree_search_stbox and the searches of the other box types, or
+ * @ref rtree_search_temporal, to query.
  * @return RTree initialized
  */
 RTree *
@@ -1593,8 +1612,10 @@ rtree_create_tbox(void)
 /**
  * @ingroup meos_misc
  * @brief Create an in-memory R-tree index for spatiotemporal boxes
- * @details Pair with @ref rtree_insert / @ref rtree_insert_temporal to
- * populate, @ref rtree_search / @ref rtree_search_temporal to query.
+ * @details Pair with @ref rtree_insert_stbox and the inserts of the other box
+ * types, or @ref rtree_insert_temporal, to populate, and with
+ * @ref rtree_search_stbox and the searches of the other box types, or
+ * @ref rtree_search_temporal, to query.
  * @return RTree initialized
  */
 RTree *
@@ -1607,8 +1628,10 @@ rtree_create_stbox(void)
 /**
  * @ingroup meos_pointcloud_box
  * @brief Create an in-memory R-tree index for point cloud boxes
- * @details Pair with @ref rtree_insert / @ref rtree_insert_temporal to
- * populate, @ref rtree_search / @ref rtree_search_temporal to query.
+ * @details Pair with @ref rtree_insert_stbox and the inserts of the other box
+ * types, or @ref rtree_insert_temporal, to populate, and with
+ * @ref rtree_search_stbox and the searches of the other box types, or
+ * @ref rtree_search_temporal, to query.
  * @return RTree initialized
  */
 RTree *
@@ -1767,7 +1790,7 @@ static void rtree_part_load(RTree *rtree, const void *boxes,
   const int64 *ids, int count);
 
 /**
- * @ingroup meos_temporal_box_index
+ * @ingroup meos_internal_box_index
  * @brief Build an RTree from all of its entries at once
  * @details Bottom-up Sort-Tile-Recursive packing. The result answers the same
  * queries as inserting every entry one by one, but the whole set is known in
@@ -1887,7 +1910,7 @@ rtree_part_load(RTree *rtree, const void *boxes, const int64 *ids, int count)
 
 
 /**
- * @ingroup meos_temporal_box_index
+ * @ingroup meos_internal_box_index
  * @brief Insert a bounding box into the RTree index
  * @note The parameter `id` is used for the search function, when a match
  * is found the id will be returned. The bounding box will be copied into the
@@ -2004,7 +2027,7 @@ rtree_part_search(const RTree *rtree, IndexSearchOp op, const void *query,
 }
 
 /**
- * @ingroup meos_temporal_box_index
+ * @ingroup meos_internal_box_index
  * @brief Search an RTree with a bounding box, collecting matching IDs into
  * a MeosArray
  * @details The result array is reset before the search. After the call,
@@ -2446,7 +2469,7 @@ nn_heap_pop(RTreeNNCursor *cursor)
 }
 
 /**
- * @ingroup meos_temporal_box_index
+ * @ingroup meos_internal_box_index
  * @brief Open a nearest-neighbour cursor that yields the ids stored in an
  * RTree in order of increasing distance to a query bounding box
  * @details The cursor performs an incremental best-first traversal: repeated
@@ -2581,6 +2604,379 @@ rtree_nn_cursor_close(RTreeNNCursor *cursor)
   pfree(cursor);
   return;
 }
+
+/*****************************************************************************
+ * Typed entry points
+ *****************************************************************************/
+
+/* GENERATED-INDEXTYPED-BEGIN rtree — tools/codegen/inherited/generate.py from templates/indextree_typed.c.tmpl; DO NOT EDIT BY HAND;
+ * edit the template + manifest.d/indextrees.yaml and re-run. */
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Insert a span into an R-tree index
+ * @details The box is copied into the index, which answers @p id for it in
+ * its searches
+ * @param[in] rtree R-tree index of spans
+ * @param[in] bbox Box to insert
+ * @param[in] id Identifier of the box
+ * @return True on success
+ * @errval false
+ */
+bool
+rtree_insert_span(RTree *rtree, const Span *bbox, int64 id)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_span_isof_type(bbox, rtree->bboxtype))
+    return false;
+  return rtree_insert(rtree, (void *) bbox, id);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Build an R-tree index from all of its spans at once
+ * @details The index ends up holding exactly the boxes given, as
+ * #rtree_load states
+ * @param[in] rtree R-tree index of spans
+ * @param[in] boxes Array of @p count boxes
+ * @param[in] ids Identifier of each box
+ * @param[in] count Number of elements in the arrays
+ * @return True on success
+ * @errval false
+ */
+bool
+rtree_load_span(RTree *rtree, const Span *boxes, const int64 *ids,
+  int count)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, false); VALIDATE_NOT_NULL(boxes, false);
+  VALIDATE_NOT_NULL(ids, false);
+  if (! ensure_index_spans_type(rtree->bboxtype, boxes, count))
+    return false;
+  return rtree_load(rtree, boxes, ids, count);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Search an R-tree index with a span, collecting the identifiers of the
+ * matching boxes into a MeosArray
+ * @details The result array is reset before the search, so one array serves
+ * several searches, as #rtree_search states
+ * @param[in] rtree R-tree index of spans
+ * @param[in] op Search operation
+ * @param[in] query Query box
+ * @param[out] result Array collecting the matching identifiers, made by
+ * #index_result_create
+ * @return Number of matching identifiers
+ * @errval -1
+ */
+int
+rtree_search_span(const RTree *rtree, IndexSearchOp op,
+  const Span *query, MeosArray *result)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, -1); VALIDATE_NOT_NULL(query, -1);
+  if (! ensure_span_isof_type(query, rtree->bboxtype))
+    return -1;
+  return rtree_search(rtree, op, query, result);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Open a nearest-neighbour scan of an R-tree index from a span
+ * @details The scan answers the boxes of the index by increasing distance to
+ * the query, as #rtree_nn_cursor_open states
+ * @param[in] rtree R-tree index of spans, which
+ * the cursor reads until it is closed @borrowed
+ * @param[in] query Query box
+ * @return Cursor of the scan
+ * @errval NULL
+ */
+RTreeNNCursor *
+rtree_nn_cursor_open_span(const RTree *rtree, const Span *query)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, NULL); VALIDATE_NOT_NULL(query, NULL);
+  if (! ensure_span_isof_type(query, rtree->bboxtype))
+    return NULL;
+  return rtree_nn_cursor_open(rtree, query);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Insert a temporal box into an R-tree index
+ * @details The box is copied into the index, which answers @p id for it in
+ * its searches
+ * @param[in] rtree R-tree index of temporal boxes
+ * @param[in] bbox Box to insert
+ * @param[in] id Identifier of the box
+ * @return True on success
+ * @errval false
+ */
+bool
+rtree_insert_tbox(RTree *rtree, const TBox *bbox, int64 id)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_TBOX))
+    return false;
+  return rtree_insert(rtree, (void *) bbox, id);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Build an R-tree index from all of its temporal boxes at once
+ * @details The index ends up holding exactly the boxes given, as
+ * #rtree_load states
+ * @param[in] rtree R-tree index of temporal boxes
+ * @param[in] boxes Array of @p count boxes
+ * @param[in] ids Identifier of each box
+ * @param[in] count Number of elements in the arrays
+ * @return True on success
+ * @errval false
+ */
+bool
+rtree_load_tbox(RTree *rtree, const TBox *boxes, const int64 *ids,
+  int count)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, false); VALIDATE_NOT_NULL(boxes, false);
+  VALIDATE_NOT_NULL(ids, false);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_TBOX))
+    return false;
+  return rtree_load(rtree, boxes, ids, count);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Search an R-tree index with a temporal box, collecting the identifiers of the
+ * matching boxes into a MeosArray
+ * @details The result array is reset before the search, so one array serves
+ * several searches, as #rtree_search states
+ * @param[in] rtree R-tree index of temporal boxes
+ * @param[in] op Search operation
+ * @param[in] query Query box
+ * @param[out] result Array collecting the matching identifiers, made by
+ * #index_result_create
+ * @return Number of matching identifiers
+ * @errval -1
+ */
+int
+rtree_search_tbox(const RTree *rtree, IndexSearchOp op,
+  const TBox *query, MeosArray *result)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, -1); VALIDATE_NOT_NULL(query, -1);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_TBOX))
+    return -1;
+  return rtree_search(rtree, op, query, result);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Open a nearest-neighbour scan of an R-tree index from a temporal box
+ * @details The scan answers the boxes of the index by increasing distance to
+ * the query, as #rtree_nn_cursor_open states
+ * @param[in] rtree R-tree index of temporal boxes, which
+ * the cursor reads until it is closed @borrowed
+ * @param[in] query Query box
+ * @return Cursor of the scan
+ * @errval NULL
+ */
+RTreeNNCursor *
+rtree_nn_cursor_open_tbox(const RTree *rtree, const TBox *query)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, NULL); VALIDATE_NOT_NULL(query, NULL);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_TBOX))
+    return NULL;
+  return rtree_nn_cursor_open(rtree, query);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Insert a spatiotemporal box into an R-tree index
+ * @details The box is copied into the index, which answers @p id for it in
+ * its searches
+ * @param[in] rtree R-tree index of spatiotemporal boxes
+ * @param[in] bbox Box to insert
+ * @param[in] id Identifier of the box
+ * @return True on success
+ * @errval false
+ */
+bool
+rtree_insert_stbox(RTree *rtree, const STBox *bbox, int64 id)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_STBOX))
+    return false;
+  return rtree_insert(rtree, (void *) bbox, id);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Build an R-tree index from all of its spatiotemporal boxes at once
+ * @details The index ends up holding exactly the boxes given, as
+ * #rtree_load states
+ * @param[in] rtree R-tree index of spatiotemporal boxes
+ * @param[in] boxes Array of @p count boxes
+ * @param[in] ids Identifier of each box
+ * @param[in] count Number of elements in the arrays
+ * @return True on success
+ * @errval false
+ */
+bool
+rtree_load_stbox(RTree *rtree, const STBox *boxes, const int64 *ids,
+  int count)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, false); VALIDATE_NOT_NULL(boxes, false);
+  VALIDATE_NOT_NULL(ids, false);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_STBOX))
+    return false;
+  return rtree_load(rtree, boxes, ids, count);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Search an R-tree index with a spatiotemporal box, collecting the identifiers of the
+ * matching boxes into a MeosArray
+ * @details The result array is reset before the search, so one array serves
+ * several searches, as #rtree_search states
+ * @param[in] rtree R-tree index of spatiotemporal boxes
+ * @param[in] op Search operation
+ * @param[in] query Query box
+ * @param[out] result Array collecting the matching identifiers, made by
+ * #index_result_create
+ * @return Number of matching identifiers
+ * @errval -1
+ */
+int
+rtree_search_stbox(const RTree *rtree, IndexSearchOp op,
+  const STBox *query, MeosArray *result)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, -1); VALIDATE_NOT_NULL(query, -1);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_STBOX))
+    return -1;
+  return rtree_search(rtree, op, query, result);
+}
+
+/**
+ * @ingroup meos_temporal_box_index
+ * @brief Open a nearest-neighbour scan of an R-tree index from a spatiotemporal box
+ * @details The scan answers the boxes of the index by increasing distance to
+ * the query, as #rtree_nn_cursor_open states
+ * @param[in] rtree R-tree index of spatiotemporal boxes, which
+ * the cursor reads until it is closed @borrowed
+ * @param[in] query Query box
+ * @return Cursor of the scan
+ * @errval NULL
+ */
+RTreeNNCursor *
+rtree_nn_cursor_open_stbox(const RTree *rtree, const STBox *query)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, NULL); VALIDATE_NOT_NULL(query, NULL);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_STBOX))
+    return NULL;
+  return rtree_nn_cursor_open(rtree, query);
+}
+
+#if POINTCLOUD
+/**
+ * @ingroup meos_pointcloud_box
+ * @brief Insert a point cloud box into an R-tree index
+ * @details The box is copied into the index, which answers @p id for it in
+ * its searches
+ * @param[in] rtree R-tree index of point cloud boxes
+ * @param[in] bbox Box to insert
+ * @param[in] id Identifier of the box
+ * @return True on success
+ * @errval false
+ */
+bool
+rtree_insert_tpcbox(RTree *rtree, const TPCBox *bbox, int64 id)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, false); VALIDATE_NOT_NULL(bbox, false);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_TPCBOX))
+    return false;
+  return rtree_insert(rtree, (void *) bbox, id);
+}
+
+/**
+ * @ingroup meos_pointcloud_box
+ * @brief Build an R-tree index from all of its point cloud boxes at once
+ * @details The index ends up holding exactly the boxes given, as
+ * #rtree_load states
+ * @param[in] rtree R-tree index of point cloud boxes
+ * @param[in] boxes Array of @p count boxes
+ * @param[in] ids Identifier of each box
+ * @param[in] count Number of elements in the arrays
+ * @return True on success
+ * @errval false
+ */
+bool
+rtree_load_tpcbox(RTree *rtree, const TPCBox *boxes, const int64 *ids,
+  int count)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, false); VALIDATE_NOT_NULL(boxes, false);
+  VALIDATE_NOT_NULL(ids, false);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_TPCBOX))
+    return false;
+  return rtree_load(rtree, boxes, ids, count);
+}
+
+/**
+ * @ingroup meos_pointcloud_box
+ * @brief Search an R-tree index with a point cloud box, collecting the identifiers of the
+ * matching boxes into a MeosArray
+ * @details The result array is reset before the search, so one array serves
+ * several searches, as #rtree_search states
+ * @param[in] rtree R-tree index of point cloud boxes
+ * @param[in] op Search operation
+ * @param[in] query Query box
+ * @param[out] result Array collecting the matching identifiers, made by
+ * #index_result_create
+ * @return Number of matching identifiers
+ * @errval -1
+ */
+int
+rtree_search_tpcbox(const RTree *rtree, IndexSearchOp op,
+  const TPCBox *query, MeosArray *result)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, -1); VALIDATE_NOT_NULL(query, -1);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_TPCBOX))
+    return -1;
+  return rtree_search(rtree, op, query, result);
+}
+
+/**
+ * @ingroup meos_pointcloud_box
+ * @brief Open a nearest-neighbour scan of an R-tree index from a point cloud box
+ * @details The scan answers the boxes of the index by increasing distance to
+ * the query, as #rtree_nn_cursor_open states
+ * @param[in] rtree R-tree index of point cloud boxes, which
+ * the cursor reads until it is closed @borrowed
+ * @param[in] query Query box
+ * @return Cursor of the scan
+ * @errval NULL
+ */
+RTreeNNCursor *
+rtree_nn_cursor_open_tpcbox(const RTree *rtree, const TPCBox *query)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rtree, NULL); VALIDATE_NOT_NULL(query, NULL);
+  if (! ensure_same_index_bboxtype(rtree->bboxtype, T_TPCBOX))
+    return NULL;
+  return rtree_nn_cursor_open(rtree, query);
+}
+#endif /* POINTCLOUD */
+/* GENERATED-INDEXTYPED-END rtree */
 
 /**
  * @brief Frees the memory allocated for an RTree node

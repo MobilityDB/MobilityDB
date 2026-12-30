@@ -50,10 +50,14 @@
 #include <meos_internal.h>
 #include <meos_internal_geo.h>
 #include "temporal/span.h"
+#include "temporal/span_stats.h"
 #include "temporal/tbox.h"
+#include "temporal/temporal_stats.h"
 #include "geo/stbox.h"
+#include "geo/tspatial_stats.h"
 /* MobilityDB */
 #include "pg_temporal/meos_catalog.h"
+#include "pg_temporal/span_analyze.h"
 #include "pg_temporal/span_selfuncs.h"
 #include "pg_geo/tspatial_selfuncs.h"
 #if POINTCLOUD
@@ -188,198 +192,6 @@ tspatial_const_to_stbox(Node *other, STBox *box)
 /*****************************************************************************/
 
 /**
- * @brief Return a default selectivity estimate for the operator when we don't
- * have statistics or cannot use them for some reason
- */
-static double
-temporal_sel_default(MeosOper oper)
-{
-  switch (oper)
-  {
-    case OVERLAPS_OP:
-      return 0.005;
-
-    case CONTAINS_OP:
-    case CONTAINED_OP:
-      return 0.002;
-
-    case SAME_OP:
-      return 0.001;
-
-    case LEFT_OP:
-    case RIGHT_OP:
-    case OVERLEFT_OP:
-    case OVERRIGHT_OP:
-    case AFTER_OP:
-    case BEFORE_OP:
-    case OVERAFTER_OP:
-    case OVERBEFORE_OP:
-
-      /* these are similar to regular scalar inequalities */
-      return DEFAULT_INEQ_SEL;
-
-    default:
-      /* all operators should be handled above, but just in case */
-      return 0.001;
-  }
-}
-
-/**
- * @brief Return a default selectivity estimate for the operator when we don't
- * have statistics or cannot use them for some reason
- */
-float8
-tnumber_sel_default(MeosOper operator)
-{
-  switch (operator)
-  {
-    case OVERLAPS_OP:
-      return 0.005;
-
-    case CONTAINS_OP:
-    case CONTAINED_OP:
-      return 0.002;
-
-    case SAME_OP:
-      return 0.001;
-
-    case LEFT_OP:
-    case RIGHT_OP:
-    case OVERLEFT_OP:
-    case OVERRIGHT_OP:
-    case ABOVE_OP:
-    case BELOW_OP:
-    case OVERABOVE_OP:
-    case OVERBELOW_OP:
-    case AFTER_OP:
-    case BEFORE_OP:
-    case OVERAFTER_OP:
-    case OVERBEFORE_OP:
-
-      /* these are similar to regular scalar inequalities */
-      return DEFAULT_INEQ_SEL;
-
-    default:
-      /* all operators should be handled above, but just in case */
-      return 0.001;
-  }
-}
-
-/**
- * @brief Return a default restriction selectivity estimate for a given
- * operator, when we don't have statistics or cannot use them for some reason
- */
-static float8
-tspatial_sel_default(MeosOper oper)
-{
-  switch (oper)
-  {
-    case OVERLAPS_OP:
-      return 0.005;
-
-    case CONTAINS_OP:
-    case CONTAINED_OP:
-      return 0.002;
-
-    case SAME_OP:
-      return 0.001;
-
-    case LEFT_OP:
-    case RIGHT_OP:
-    case OVERLEFT_OP:
-    case OVERRIGHT_OP:
-    case ABOVE_OP:
-    case BELOW_OP:
-    case OVERABOVE_OP:
-    case OVERBELOW_OP:
-    case FRONT_OP:
-    case BACK_OP:
-    case OVERFRONT_OP:
-    case OVERBACK_OP:
-    case AFTER_OP:
-    case BEFORE_OP:
-    case OVERAFTER_OP:
-    case OVERBEFORE_OP:
-      /* these are similar to regular scalar inequalities */
-      return DEFAULT_INEQ_SEL;
-
-    default:
-      /* all operators should be handled above, but just in case */
-      return 0.001;
-  }
-}
-
-/*****************************************************************************/
-
-/**
- * @brief Return a default join selectivity estimate for given operator, when
- * we don't have statistics or cannot use them for some reason
- */
-float8
-temporal_joinsel_default(Oid operid UNUSED)
-{
-  // TODO take care of the operators
-  return 0.001;
-}
-
-/**
- * @brief Return a default join selectivity estimate for given operator, when
- * we don't have statistics or cannot use them for some reason
- */
-float8
-tnumber_joinsel_default(MeosOper oper UNUSED)
-{
-  // TODO take care of the operators
-  return 0.001;
-}
-
-/**
- * @brief Return a default join selectivity estimate for a given operator,
- * when we don't have statistics or cannot use them for some reason
- */
-static float8
-tspatial_joinsel_default(MeosOper oper)
-{
-  switch (oper)
-  {
-    case OVERLAPS_OP:
-      return 0.005;
-
-    case CONTAINS_OP:
-    case CONTAINED_OP:
-      return 0.002;
-
-    case SAME_OP:
-      return 0.001;
-
-    case LEFT_OP:
-    case RIGHT_OP:
-    case OVERLEFT_OP:
-    case OVERRIGHT_OP:
-    case ABOVE_OP:
-    case BELOW_OP:
-    case OVERABOVE_OP:
-    case OVERBELOW_OP:
-    case FRONT_OP:
-    case BACK_OP:
-    case OVERFRONT_OP:
-    case OVERBACK_OP:
-    case AFTER_OP:
-    case BEFORE_OP:
-    case OVERAFTER_OP:
-    case OVERBEFORE_OP:
-      /* these are similar to regular scalar inequalities */
-      return DEFAULT_INEQ_SEL;
-
-    default:
-      /* all operators should be handled above, but just in case */
-      return 0.001;
-  }
-}
-
-/*****************************************************************************/
-
-/**
  * @brief Return true if the type is a time type, that is, the type of the time
  * dimension that every temporal bounding box carries
  */
@@ -504,36 +316,6 @@ sel_dim_product(Selectivity selec, Selectivity dimselec)
 }
 
 /**
- * @brief Return true if the operator is a position operator of the space or
- * value dimension
- * @details The restriction estimate of #temporal_sel and the join estimate of
- * #tspatial_joinsel_components read the dimension of an operator from it
- */
-static bool
-space_position_oper(MeosOper oper)
-{
-  return (oper == LEFT_OP || oper == OVERLEFT_OP ||
-    oper == RIGHT_OP || oper == OVERRIGHT_OP ||
-    oper == BELOW_OP || oper == OVERBELOW_OP ||
-    oper == ABOVE_OP || oper == OVERABOVE_OP ||
-    oper == FRONT_OP || oper == OVERFRONT_OP ||
-    oper == BACK_OP || oper == OVERBACK_OP);
-}
-
-/**
- * @brief Return true if the operator is a position operator of the time
- * dimension
- * @details The restriction estimate of #temporal_sel and the join estimate of
- * #tspatial_joinsel_components read the dimension of an operator from it
- */
-static bool
-time_position_oper(MeosOper oper)
-{
-  return (oper == BEFORE_OP || oper == OVERBEFORE_OP ||
-    oper == AFTER_OP || oper == OVERAFTER_OP);
-}
-
-/**
  * @brief Return an estimate of the selectivity of the search period and the
  * operator for columns of temporal values
  * @details For the traditional comparison operators (<, <=, ...), we follow the
@@ -556,23 +338,11 @@ temporal_sel_tstzspan(VariableStatData *vardata, Span *s, MeosOper oper)
     selec = var_eq_const(vardata, operid, DEFAULT_COLLATION_OID,
       SpanPGetDatum(s), false, false, false);
   }
-  else if (oper == OVERLAPS_OP || oper == CONTAINS_OP ||
-    oper == CONTAINED_OP ||  oper == ADJACENT_OP ||
-    oper == BEFORE_OP || oper == OVERBEFORE_OP ||
-    oper == AFTER_OP || oper == OVERAFTER_OP ||
-    /* For b-tree comparisons, temporal values are first compared wrt
-     * their bounding boxes, and if these are equal, other criteria apply.
-     * For selectivity estimation we approximate by taking into account
-     * only the bounding boxes. In the case here the bounding box is a
-     * period and thus we can use the period selectivity estimation */
-    oper == LT_OP || oper == LE_OP || oper == GT_OP || oper == GE_OP)
+  else
   {
-    /* Convert the period as a span to call the span selectivity functions */
-    selec = span_sel_hist(vardata, s, oper, TIME_SEL);
-  }
-  else /* Unknown operator */
-  {
-    selec = temporal_sel_default(oper);
+    bool value, time;
+    selec = temporal_sel_dimensions(false, oper, &value, &time) ?
+      span_sel_hist(vardata, s, oper, TIME_SEL) : temporal_sel_default(oper);
   }
   return selec;
 }
@@ -614,43 +384,23 @@ tnumber_sel_span_tstzspan(VariableStatData *vardata, Span *span, Span *period,
         SpanPGetDatum(period), false, false, false);
     }
   }
-  else if (oper == OVERLAPS_OP || oper == CONTAINS_OP ||
-    oper == CONTAINED_OP ||
-    /* For b-tree comparisons, temporal values are first compared wrt
-     * their bounding boxes, and if these are equal, other criteria apply.
-     * For selectivity estimation we approximate by taking into account
-     * only the bounding boxes. */
-    oper == LT_OP || oper == LE_OP ||
-    oper == GT_OP || oper == GE_OP)
+  else
   {
-    /* Selectivity for the value dimension */
-    if (span)
+    bool value, time;
+    if (! temporal_sel_dimensions(true, oper, &value, &time))
+      return temporal_sel_default(oper);
+    /* A dimension the constant lacks is left out, and the estimate is the
+     * default one when the constant lacks those of the operator */
+    value = value && span;
+    time = time && period;
+    if (! value && ! time)
+      return -1.0;
+    if (value)
       selec = sel_dim_product(selec,
         span_sel_hist(vardata, span, oper, VALUE_SEL));
-    /* Selectivity for the time dimension */
-    if (period)
-      /* Convert the period as a span to call the span selectivity functions */
+    if (time)
       selec = sel_dim_product(selec,
-        span_sel_hist(vardata, (Span *) period, oper, TIME_SEL));
-  }
-  else if (oper == LEFT_OP || oper == RIGHT_OP ||
-    oper == OVERLEFT_OP || oper == OVERRIGHT_OP)
-  {
-    /* Selectivity for the value dimension, the default one when the
-     * constant lacks it */
-    selec = span ? span_sel_hist(vardata, span, oper, VALUE_SEL) : -1.0;
-  }
-  else if (oper == BEFORE_OP || oper == AFTER_OP ||
-    oper == OVERBEFORE_OP || oper == OVERAFTER_OP)
-  {
-    /* Selectivity for the time dimension, the default one when the
-     * constant lacks it */
-    selec = period ?
-      span_sel_hist(vardata, (Span *) period, oper, TIME_SEL) : -1.0;
-  }
-  else /* Unknown operator */
-  {
-    selec = tnumber_sel_default(oper);
+        span_sel_hist(vardata, period, oper, TIME_SEL));
   }
   return selec;
 }
@@ -683,14 +433,7 @@ temporal_sel(PlannerInfo *root, Oid operid, List *args, int varRelid,
    */
   if (! get_restriction_variable(root, args, varRelid, &vardata, &other,
       &varonleft))
-  {
-    if (tempfamily == TEMPORALTYPE)
-      return temporal_sel_default(oper);
-    else if (tempfamily == TNUMBERTYPE)
-      return tnumber_sel_default(oper);
-    else /* tempfamily == TSPATIALTYPE */
-      return tspatial_sel_default(oper);
-  }
+    return temporal_sel_default(oper);
 
   /*
    * Can't do anything useful if the something is not a constant, either.
@@ -698,12 +441,7 @@ temporal_sel(PlannerInfo *root, Oid operid, List *args, int varRelid,
   if (!IsA(other, Const))
   {
     ReleaseVariableStats(vardata);
-    if (tempfamily == TEMPORALTYPE)
-      return temporal_sel_default(oper);
-    else if(tempfamily == TNUMBERTYPE)
-      return tnumber_sel_default(oper);
-    else /* tempfamily == TSPATIALTYPE */
-      return tspatial_sel_default(oper);
+    return temporal_sel_default(oper);
   }
 
   /*
@@ -725,12 +463,7 @@ temporal_sel(PlannerInfo *root, Oid operid, List *args, int varRelid,
   if (oper == SAME_OP && ! temporal_type(oid_meostype(vardata.vartype)))
   {
     ReleaseVariableStats(vardata);
-    if (tempfamily == TEMPORALTYPE)
-      return temporal_sel_default(oper);
-    else if (tempfamily == TNUMBERTYPE)
-      return tnumber_sel_default(oper);
-    else /* tempfamily == TSPATIALTYPE */
-      return tspatial_sel_default(oper);
+    return temporal_sel_default(oper);
   }
 
   /*
@@ -745,12 +478,7 @@ temporal_sel(PlannerInfo *root, Oid operid, List *args, int varRelid,
     {
       /* Use default selectivity (should we raise an error instead?) */
       ReleaseVariableStats(vardata);
-      if (tempfamily == TEMPORALTYPE)
-        return temporal_sel_default(oper);
-      else if (tempfamily == TNUMBERTYPE)
-        return tnumber_sel_default(oper);
-      else /* tempfamily == TSPATIALTYPE */
-        return tspatial_sel_default(oper);
+      return temporal_sel_default(oper);
     }
     oper = oid_meosoper(operid, &ltype, &rtype);
   }
@@ -775,13 +503,13 @@ temporal_sel(PlannerInfo *root, Oid operid, List *args, int varRelid,
     Span *p = NULL;
     if (! tnumber_const_to_span_tstzspan(other, &s, &p))
       /* In the case of unknown constant */
-      return tnumber_sel_default(oper);
+      return temporal_sel_default(oper);
 
     /* Compute the selectivity, the default one when the column has no
      * statistics */
     selec = tnumber_sel_span_tstzspan(&vardata, s, p, oper);
     if (selec < 0.0)
-      selec = tnumber_sel_default(oper);
+      selec = temporal_sel_default(oper);
     /* Free variables */
     if (s) pfree(s);
     if (p) pfree(p);
@@ -794,7 +522,7 @@ temporal_sel(PlannerInfo *root, Oid operid, List *args, int varRelid,
     STBox box;
     if (! tspatial_const_to_stbox(other, &box))
       /* In the case of unknown constant */
-      return tspatial_sel_default(oper);
+      return temporal_sel_default(oper);
 
     assert(MEOS_FLAGS_GET_X(box.flags) || MEOS_FLAGS_GET_T(box.flags));
 
@@ -806,9 +534,8 @@ temporal_sel(PlannerInfo *root, Oid operid, List *args, int varRelid,
     Selectivity dimselec;
     /* A position operator compares a single dimension, which the constant
      * may lack */
-    bool space = MEOS_FLAGS_GET_X(box.flags) && ! time_position_oper(oper);
-    bool time = MEOS_FLAGS_GET_T(box.flags) && ! space_position_oper(oper);
-    if (! space && ! time)
+    bool space, time;
+    if (! tspatial_sel_dimensions(&box, oper, &space, &time))
       selec = -1.0;
 
     /*
@@ -819,7 +546,7 @@ temporal_sel(PlannerInfo *root, Oid operid, List *args, int varRelid,
       /* PostGIS does not provide selectivity for the traditional
        * comparisons <, <=, >, >= */
       if (oper == LT_OP || oper == LE_OP || oper == GT_OP || oper == GE_OP)
-        dimselec = tspatial_sel_default(oper);
+        dimselec = temporal_sel_default(oper);
       else
         dimselec = geo_sel(&vardata, &box, oper);
       selec = sel_dim_product(selec, dimselec);
@@ -840,7 +567,7 @@ temporal_sel(PlannerInfo *root, Oid operid, List *args, int varRelid,
     /* The default selectivity when the column has no statistics or the
      * constant lacks the dimension of the operator */
     if (selec < 0.0)
-      selec = tspatial_sel_default(oper);
+      selec = temporal_sel_default(oper);
   }
 
   ReleaseVariableStats(vardata);
@@ -910,87 +637,25 @@ Tspatial_sel(PG_FUNCTION_ARGS)
  *****************************************************************************/
 
 /**
- * @brief Determine whether the value, the time, or both components are taken
- * into account for computing the join selectivity
- * @details The components depend on the operator and the arguments.
+ * @brief Return true if the two columns of a join have a histogram of a kind
  */
 static bool
-tnumber_joinsel_components(MeosOper oper, MeosType oprleft,
-  MeosType oprright, bool *value, bool *time)
+joinsel_have_hist(PlannerInfo *root, List *args, SpecialJoinInfo *sjinfo,
+  int kind)
 {
-  /* Get the argument which may not a temporal number */
-  MeosType arg = tnumber_type(oprleft) ? oprright : oprleft;
-
-  /* Determine the components */
-  if (tnumber_basetype(arg) || tnumber_spantype(arg) ||
-    oper == LEFT_OP || oper == OVERLEFT_OP ||
-    oper == RIGHT_OP || oper == OVERRIGHT_OP)
-  {
-    *value = true;
-    *time = false;
-  }
-  else if (time_type(arg) ||
-    oper == BEFORE_OP || oper == OVERBEFORE_OP ||
-    oper == AFTER_OP || oper == OVERAFTER_OP)
-  {
-    *value = false;
-    *time = true;
-  }
-  else if (tnumber_type(arg) && (oper == OVERLAPS_OP ||
-    oper == CONTAINS_OP || oper == CONTAINED_OP ||
-    oper == SAME_OP || oper == ADJACENT_OP))
-  {
-    *value = true;
-    *time = true;
-  }
-  else
-  {
-    /* By default only the time component is taken into account */
-    *value = false;
-    *time = true;
-  }
-  return true;
-}
-
-/**
- * @brief Determine whether the space, the time, or both components are taken
- * into account for computing the join selectivity
- * @details The components are determined depending on the operator and the
- * arguments.
- */
-static bool
-tspatial_joinsel_components(MeosOper oper, MeosType oprleft,
-  MeosType oprright, bool *space, bool *time)
-{
-  /* Get the argument which may not be a temporal point */
-  MeosType arg = tspatial_type(oprleft) ? oprright : oprleft;
-
-  /* Determine the components */
-  if (spatial_basetype(arg) || space_position_oper(oper) ||
-    oper == ADJACENT_OP)
-  {
-    *space = true;
-    *time = false;
-  }
-  else if (time_type(arg) || time_position_oper(oper))
-  {
-    *space = false;
-    *time = true;
-  }
-  else if (tspatial_type(arg) && (oper == OVERLAPS_OP ||
-    oper == CONTAINS_OP || oper == CONTAINED_OP ||
-    oper == SAME_OP || oper == ADJACENT_OP))
-  {
-    *space = true;
-    *time = true;
-  }
-  else
-  {
-    /* By default only the time component is taken into account */
-    *space = false;
-    *time = true;
-  }
-  return true;
+  VariableStatData vardata1, vardata2;
+  bool join_is_reversed;
+  get_join_variables(root, args, sjinfo, &vardata1, &vardata2,
+    &join_is_reversed);
+  /* Without flags the slot is only looked for and nothing is to be freed */
+  AttStatsSlot slot;
+  bool result = HeapTupleIsValid(vardata1.statsTuple) &&
+    HeapTupleIsValid(vardata2.statsTuple) &&
+    get_attstatsslot(&slot, vardata1.statsTuple, kind, InvalidOid, 0) &&
+    get_attstatsslot(&slot, vardata2.statsTuple, kind, InvalidOid, 0);
+  ReleaseVariableStats(vardata1);
+  ReleaseVariableStats(vardata2);
+  return result;
 }
 
 /**
@@ -1039,17 +704,28 @@ temporal_joinsel(PlannerInfo *root, Oid operid, List *args, JoinType jointype,
   {
     MeosType oprleft = oid_meostype(var1->vartype);
     MeosType oprright = oid_meostype(var2->vartype);
-    if (! tnumber_joinsel_components(oper, oprleft, oprright, &value, &time))
-      /* In the case of unknown arguments */
-      return tnumber_joinsel_default(oper);
+    tnumber_joinsel_dimensions(oper, oprleft, oprright, &value, &time);
   }
   else /* tempfamily == TSPATIALTYPE */
   {
     MeosType oprleft = oid_meostype(var1->vartype);
     MeosType oprright = oid_meostype(var2->vartype);
-    if (! tspatial_joinsel_components(oper, oprleft, oprright, &space, &time))
-      /* In the case of unknown arguments */
-      return tspatial_joinsel_default(oper);
+    tspatial_joinsel_dimensions(oper, oprleft, oprright, &space, &time);
+  }
+  /*
+   * An operator on boxes compares the dimensions both boxes have, thus a
+   * dimension that a column lacks is not taken into account. Without any
+   * statistics the default selectivity of the time is taken alone
+   */
+  if ((value || space) && time && list_length(args) == 2 &&
+    (bbox_type(ltype) || bbox_type(rtype)))
+  {
+    if (! joinsel_have_hist(root, args, sjinfo, value ?
+        STATISTIC_KIND_VALUE_BOUNDS_HISTOGRAM : STATISTIC_KIND_ND))
+      value = space = false;
+    else if (! joinsel_have_hist(root, args, sjinfo,
+        STATISTIC_KIND_TIME_BOUNDS_HISTOGRAM))
+      time = false;
   }
   /*
    * Multiply the components of the join selectivity estimation
@@ -1081,9 +757,9 @@ temporal_joinsel(PlannerInfo *root, Oid operid, List *args, JoinType jointype,
 
     /* If we can't get stats, we have to stop here! */
     if (! stats1 || ! stats2)
-      selec *= tspatial_joinsel_default(oper);
+      selec *= temporal_sel_default(oper);
     else
-      selec *= geo_joinsel(stats1, stats2);
+      selec *= nd_stats_joinsel(stats1, stats2, oper);
     if (stats1)
       pfree(stats1);
     if (stats2)

@@ -44,15 +44,6 @@
 
 /*****************************************************************************/
 
-extern double2 *double2_recv(StringInfo buf);
-extern bytea *double2_send(double2 *d);
-
-extern double3 *double3_recv(StringInfo buf);
-extern bytea *double3_send(double3 *d);
-
-extern double4 *double4_recv(StringInfo buf);
-extern bytea *double4_send(double4 *d);
-
 /*****************************************************************************/
 
 #endif /* __PG_DOUBLEN_H__ */

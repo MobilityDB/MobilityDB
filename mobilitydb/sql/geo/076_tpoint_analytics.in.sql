@@ -243,24 +243,26 @@ LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 /*****************************************************************************/
 
 CREATE FUNCTION tsample(tgeompoint, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03', interp text DEFAULT 'discrete')
+  torigin timestamptz DEFAULT '-infinity', interp text DEFAULT 'discrete',
+  zone text DEFAULT 'UTC')
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Temporal_tsample'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tprecision(tgeompoint, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03')
+  torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Temporal_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tsample(tgeogpoint, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03', interp text DEFAULT 'discrete')
+  torigin timestamptz DEFAULT '-infinity', interp text DEFAULT 'discrete',
+  zone text DEFAULT 'UTC')
   RETURNS tgeogpoint
   AS 'MODULE_PATHNAME', 'Temporal_tsample'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tprecision(tgeogpoint, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03')
+  torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS tgeogpoint
   AS 'MODULE_PATHNAME', 'Temporal_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -349,7 +351,8 @@ CREATE TYPE geom_times AS (
 );
 
 CREATE FUNCTION asMVTGeom(tpoint tgeompoint, bounds stbox,
-  extent integer DEFAULT 4096, buffer integer DEFAULT 256, clip boolean DEFAULT TRUE)
+  extent integer DEFAULT 4096, buffer integer DEFAULT 256, clip boolean DEFAULT TRUE,
+  syncdist boolean DEFAULT TRUE)
 -- RETURNS tgeompoint
 RETURNS geom_times
 AS 'MODULE_PATHNAME','Tpoint_as_mvtgeom'

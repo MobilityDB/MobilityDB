@@ -222,21 +222,23 @@ int main(void)
         /******************* Tile functions *******************/
 
         int count;
-        Span *result = tstzspanset_bins(ss, i, origin, true, &count);
+        text *utc = cstring_to_text("UTC");
+        Span *result = tstzspanset_bins(ss, i, origin, true, utc, &count);
+        meos_free(utc);
         
         if (count)
         {
           /* Get the number of instants of the result */
-          free(result);
+          meos_free(result);
           printf("k1: %d, k2: %d: Number of elements of the result: %d\n",
             k1, k2, count);
           nrows++;
         }
         /* Free value, uncomment as necessary */
-        free(i); 
+        meos_free(i); 
       }
     } while (! feof(file2));
-    free(ss);
+    meos_free(ss);
   } while (! feof(file1));
 
   printf("Number of non-empty answers: %d\n", nrows);

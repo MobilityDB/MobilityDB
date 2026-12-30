@@ -8,7 +8,8 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="temporal_types_alpha">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xml:id="temporal_types_alpha">
 	<title>Temporal Alphanumeric Types</title>
 
 	<sect1 xml:id="talpha_notation">
@@ -50,13 +51,13 @@
 				<indexterm significance="normal"><primary><varname>timeSpan</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tbox</varname></primary></indexterm>
 				<para>Convert a temporal number to a span or to a temporal bounding box</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tnumber::{span,tbox}
 valueSpan(tnumber) → numspan
 timeSpan(tnumber) → tstzspan
 tbox(tnumber) → tbox
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-01, 2@2001-01-03]'::intspan;
 -- [1, 3)
 SELECT tfloat '(1@2001-01-01, 3@2001-01-03, 2@2001-01-05]'::floatspan;
@@ -66,7 +67,7 @@ SELECT valueSpan(tfloat '(1@2001-01-01, 3@2001-01-03, 2@2001-01-05]');
 SELECT timeSpan(tfloat 'Interp=Step;(1@2001-01-01, 3@2001-01-03, 2@2001-01-05]');
 -- (2001-01-01, 2001-01-05]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-01, 2@2001-01-03]'::tbox;
 -- TBOXINT XT((1,2),[2001-01-01,2001-01-03])
 SELECT tfloat '(1@2001-01-01, 3@2001-01-03, 2@2001-01-05]'::tbox;
@@ -80,11 +81,11 @@ SELECT tfloat '(1@2001-01-01, 3@2001-01-03, 2@2001-01-05]'::tbox;
 				<indexterm significance="normal"><primary><varname>tint(tbool)</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tint</varname></primary></indexterm>
 				<para>Convert between a temporal Boolean and a temporal integer</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tbool::tint
 tint(tbool) → tint
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tbool '[true@2001-01-01, false@2001-01-03]'::tint;
 -- [1@2001-01-01, 0@2001-01-03]
 </programlisting>
@@ -95,11 +96,11 @@ SELECT tbool '[true@2001-01-01, false@2001-01-03]'::tint;
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tnumber(tnumber)</varname></primary></indexterm>
 				<para>Convert between temporal integers, temporal big integers, and temporal floats</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tnumber::tnumber
 tnumber(tnumber) → tnumber
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-01, 2@2001-01-03]'::tfloat;
 -- Interp=Step;[1@2001-01-01, 2@2001-01-03]
 SELECT tbigint '[1@2001-01-01, 2@2001-01-03, 3@2001-01-05]'::tfloat;
@@ -119,10 +120,10 @@ SELECT tint(tfloat '[1.5@2001-01-01, 2.5@2001-01-03]');
 			<listitem xml:id="talpha_valueSpan">
 				<indexterm significance="normal"><primary><varname>valueSpan</varname></primary></indexterm>
 				<para>Return the span of values, ignoring any gaps</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 valueSpan(tnumber) → numspan
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT valueSpan(tint '{1@2001-01-01, 5@2001-01-02, 3@2001-01-03}');
 -- [1, 6)
 SELECT valueSpan(tfloat '[1.5@2001-01-01, 4.5@2001-01-03]');
@@ -132,10 +133,10 @@ SELECT valueSpan(tfloat '[1.5@2001-01-01, 4.5@2001-01-03]');
 			<listitem xml:id="talpha_valueSet">
 				<indexterm significance="normal"><primary><varname>valueSet</varname></primary></indexterm>
 				<para>Return the values of a temporal number as a set</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 valueSet(tnumber) → numset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT valueSet(tint '[1@2001-01-01, 2@2001-01-03]');
 -- {1, 2}
 SELECT valueSet(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 4@2001-01-05)}');
@@ -148,13 +149,13 @@ SELECT valueSet(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 4@2001-01-
 				<indexterm significance="normal"><primary><varname>maxValue</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>avgValue</varname></primary></indexterm>
 				<para>Return the minimum, maximum, or average value</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 minValue(torder) → base
 maxValue(torder) → base
 avgValue(tnumber) → base
 </programlisting>
 				<para>The functions do not take into account whether the bounds are inclusive or not.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT minValue(tfloat '{1@2001-01-01, 2@2001-01-03, 3@2001-01-05}');
 -- 1
 SELECT maxValue(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05)}');
@@ -162,7 +163,7 @@ SELECT maxValue(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-
 SELECT avgValue(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05)}');
 -- 2.75
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT minValue(ttext '{[A@2001-01-01, B@2001-01-02], [C@2001-01-03, E@2001-01-05]}');
 -- A
 SELECT maxValue(ttext '{[A@2001-01-01, B@2001-01-02], [C@2001-01-03, E@2001-01-05]}');
@@ -174,12 +175,12 @@ SELECT maxValue(ttext '{[A@2001-01-01, B@2001-01-02], [C@2001-01-03, E@2001-01-0
 				<indexterm significance="normal"><primary><varname>minInstant</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>maxInstant</varname></primary></indexterm>
 				<para>Return the instant with the minimum or maximum value</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 minInstant(torder) → base
 maxInstant(torder) → base
 </programlisting>
 				<para>The function does not take into account whether the bounds are inclusive or not. If several instants have the minimum value, the first one is returned.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT minInstant(tfloat '{1@2001-01-01, 2@2001-01-03, 3@2001-01-05}');
 -- 1@2001-01-01
 SELECT maxInstant(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05)}');
@@ -197,13 +198,13 @@ SELECT maxInstant(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-0
 				<indexterm significance="normal"><primary><varname>scaleValue</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>shiftScaleValue</varname></primary></indexterm>
 				<para>Shift and/or the value span of a temporal number by one or two numbers</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 shiftValue(tnumber,base) → tnumber
 scaleValue(tnumber,base) → tnumber
 shiftScaleValue(tnumber,base,base) → tnumber
 </programlisting>
 				<para>For scaling, if the value span of the temporal value is a single value (for example, for a temporal instant), the result is the temporal value. Furthermore, the given width must be strictly greater than zero.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT shiftValue(tint '{1@2001-01-01, 2@2001-01-03, 1@2001-01-05}', 1);
 -- {2@2001-01-02, 3@2001-01-04, 2@2001-01-06}
 SELECT shiftValue(tfloat '{[1@2001-01-01,2@2001-01-02],[3@2001-01-03,4@2001-01-04]}', -1);
@@ -225,11 +226,11 @@ SELECT shiftScaleValue(tfloat '{[1@2001-01-01,2@2001-01-02],[3@2001-01-03,4@2001
 			<listitem xml:id="tnumber_stops">
 				<indexterm significance="normal"><primary><varname>stops</varname></primary></indexterm>
 				<para>Extract from a temporal float with linear interpolation the subsequences where the values stay within a span of a given width for at least a given duration</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 stops(tfloat,maxdist float=0.0,minduration interval='0 minutes') → tfloat
 </programlisting>
 				<para>If <varname>maxDist</varname> is not given, a value 0.0 is assumed by default and thus, the function extracts the constant segments of the temporal float. A stop that begins at the first instant of a sequence includes that instant only if the sequence does, and the same holds for a stop that ends at its last instant. Stops are found in time order: each begins at the earliest instant from which the value stays within the maximum distance for the minimum duration, and ends at the last instant before it leaves.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT stops(tfloat '[1@2001-01-01, 1@2001-01-02, 2@2001-01-03]');
 -- {[1@2001-01-01, 1@2001-01-02]}
 SELECT stops(tfloat '[1@2001-01-01, 1@2001-01-02, 2@2001-01-03]', 0.0, '2 days');
@@ -248,14 +249,14 @@ SELECT stops(tfloat '[1@2001-01-01, 1@2001-01-02, 2@2001-01-03]', 0.0, '2 days')
 				<indexterm significance="normal"><primary><varname>minusMin</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusMax</varname></primary></indexterm>
 				<para>Restrict to (the complement of) the minimum or maximum value</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atMin(torder) → torder
 atMax(torder) → torder
 minusMin(torder) → torder
 minusMax(torder) → torder
 </programlisting>
 				<para>The functions returns a NULL value if the minimum value only happens at exclusive bounds.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT atMin(tint '{1@2001-01-01, 2@2001-01-03, 1@2001-01-05}');
 -- {1@2001-01-01, 1@2001-01-05}
 SELECT atMin(tint '(1@2001-01-01, 3@2001-01-03]');
@@ -274,7 +275,7 @@ SELECT atMax(ttext '{(AA@2001-01-01, AA@2001-01-03), (BB@2001-01-03, AA@2001-01-
 -- {("BB"@2001-01-03, "BB"@2001-01-05)}
 </programlisting>
 
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT minusMin(tint '{1@2001-01-01, 2@2001-01-03, 1@2001-01-05}');
 -- {2@2001-01-03}
 SELECT minusMin(tfloat '[1@2001-01-01, 3@2001-01-03]');
@@ -300,17 +301,17 @@ SELECT minusMax(tfloat '{[1@2001-01-01, 3@2001-01-03), (3@2001-01-03, 1@2001-01-
 				<indexterm significance="normal"><primary><varname>atTbox</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusTbox</varname></primary></indexterm>
 				<para>Restrict to (the complement of) a <varname>tbox</varname></para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atTbox(tnumber,tbox) → tnumber
 minusTbox(tnumber,tbox) → tnumber
 </programlisting>
 				<para>Cuando el cuadro delimitador tiene dimensiones tanto de valores como temporales, las funciones restringen el número temporal con respecto al valor <emphasis>y</emphasis> las extensiones temporales del cuadro.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT atTbox(tfloat '[0@2001-01-01, 3@2001-01-04)',
   tbox 'TBOXFLOAT XT((0,2),[2001-01-02, 2001-01-04])');
 -- {[1@2001-01-02, 2@2001-01-03]}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT minusTbox(tfloat '[1@2001-01-01, 4@2001-01-04)',
   'TBOXFLOAT XT((1,4),[2001-01-03, 2001-01-04])');
 -- {[1@2001-01-01, 3@2001-01-03)}
@@ -331,10 +332,10 @@ SELECT minusSpan(minusTime(temp, box::tstzspan), box::floatspan) FROM temp;
 				<indexterm significance="normal"><primary><varname>&amp;</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>|</varname></primary></indexterm>
 				<para>Temporal and, temporal or</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {boolean,tbool} {&amp;, |} {boolean,tbool} → tbool
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tbool '[true@2001-01-03, true@2001-01-05)' &amp;
   tbool '[false@2001-01-03, false@2001-01-05)';
 -- [f@2001-01-03, f@2001-01-05)
@@ -350,10 +351,10 @@ SELECT tbool '[true@2001-01-03, true@2001-01-05)' | tbool '[false@2001-01-03,
 			<listitem xml:id="tbool_not">
 				<indexterm significance="normal"><primary><varname>~</varname></primary></indexterm>
 				<para>Temporal not</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ~tbool → tbool
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ~tbool '[true@2001-01-03, true@2001-01-05)';
 -- [f@2001-01-03, f@2001-01-05)
 </programlisting>
@@ -362,10 +363,10 @@ SELECT ~tbool '[true@2001-01-03, true@2001-01-05)';
 			<listitem xml:id="tbool_whenTrue">
 				<indexterm significance="normal"><primary><varname>whenTrue</varname></primary></indexterm>
 				<para>Return the time when a temporal Boolean takes the value true</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 whenTrue(tbool) → tstzspanset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT whenTrue(tfloat '[1@2001-01-01, 4@2001-01-04, 1@2001-01-07]' #&gt; 2);
 -- {(2001-01-02, 2001-01-06)}
 SELECT whenTrue(tDwithin(tgeompoint '[Point(1 1)@2001-01-01, Point(4 4)@2001-01-04,
@@ -386,12 +387,12 @@ SELECT whenTrue(tDwithin(tgeompoint '[Point(1 1)@2001-01-01, Point(4 4)@2001-01-
 				<indexterm significance="normal"><primary><varname>*</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>/</varname></primary></indexterm>
 				<para>Temporal addition, subtraction, multiplication, and division</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {number,tnumber} {+, -, *, /} {number,tnumber} → tnumber
 </programlisting>
 				<para>The temporal division will raise an error if the denominator is ever equal to zero during the common timespan of the arguments.</para>
 				<para>The product of two temporal floats with linear interpolation is, between two consecutive instants, a polynomial of degree two in time, and the quotient by a temporal float with linear interpolation is a ratio of two linear functions, neither of which linear interpolation can state. The result then holds the value at the instants of the arguments and, within a segment, at the microsecond nearest to the extremum of the product, a tie going to the even timestamp, and at one further instant of a quotient of two temporal floats, and it is linear between the instants it holds. Every value the result holds is exact, and so are the minimum and the maximum of a quotient, which varies monotonically between two instants; the extremum of a product is stated at the microsecond dating it, from which it differs by no more than the product changes over the half microsecond between them. Between the instants it holds the result is the chord of the product or of the quotient. In the examples below, the product is 3.75 at noon on January 1, where the result interpolates 3.5, and 2 divided by the temporal float is 1 at noon on January 2, where the result interpolates 1.333. The product of a temporal float by a number or by a temporal float with step interpolation, and its quotient by a number or by a temporal float with step interpolation, are linear between two instants and are exact.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tint '[2@2001-01-01, 2@2001-01-04)' + 1;
 -- [3@2001-01-01, 3@2001-01-04)
 SELECT tfloat '[2@2001-01-01, 2@2001-01-04)' + tfloat '[1@2001-01-01, 4@2001-01-04)';
@@ -401,14 +402,14 @@ SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' + tfloat '{[1@2001-01-01, 2@2001-01
 -- {[2@2001-01-01, 4@2001-01-04), [3@2001-01-02, 6@2001-01-04)}
 </programlisting>
 
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-01, 1@2001-01-04)' - tint '[2@2001-01-03, 2@2001-01-05)';
 -- [-1@2001-01-03, -1@2001-01-04)
 SELECT tfloat '[3@2001-01-01, 6@2001-01-04)' - tfloat '[2@2001-01-01, 2@2001-01-04)';
 -- [1@2001-01-01, 4@2001-01-04)
 </programlisting>
 
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tint '[1@2001-01-01, 4@2001-01-04]' * 2;
 -- [2@2001-01-01, 8@2001-01-04]
 SELECT tfloat '[1@2001-01-01, 4@2001-01-04)' * tfloat '[2@2001-01-01, 2@2001-01-04)';
@@ -420,7 +421,7 @@ SELECT valueAtTimestamp(tfloat '[1@2001-01-01, 3@2001-01-03)' *
 -- 3.5
 </programlisting>
 
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT 2 / tfloat '[1@2001-01-01, 3@2001-01-04)';
 -- [2@2001-01-01, 0.666666666666667@2001-01-04)
 SELECT valueAtTimestamp(2 / tfloat '[1@2001-01-01, 3@2001-01-04)', '2001-01-02 12:00');
@@ -437,10 +438,10 @@ SELECT tfloat '[-1@2001-01-04, 1@2001-01-05]' / tfloat '[-1@2001-01-01, 1@2001-0
 			<listitem xml:id="tnumber_abs">
 				<indexterm significance="normal"><primary><varname>abs</varname></primary></indexterm>
 				<para>Return the absolute value of the temporal number</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 abs(tnumber) → tnumber
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT abs(tfloat '[1@2001-01-01, -1@2001-01-03, 1@2001-01-05]');
 -- [1@2001-01-01, 0@2001-01-02, 1@2001-01-03, 0@2001-01-04, 1@2001-01-05]
 SELECT abs(tint '[1@2001-01-01, -1@2001-01-03, 1@2001-01-05]');
@@ -452,11 +453,11 @@ SELECT abs(tint '[1@2001-01-01, -1@2001-01-03, 1@2001-01-05]');
 				<indexterm significance="normal"><primary><varname>floor</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>ceil</varname></primary></indexterm>
 				<para>Round up or down to the neareast integer</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 floor(tfloat) → tfloat
 ceil(tfloat) → tfloat
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT floor(tfloat '[0.5@2001-01-01, 1.5@2001-01-02]');
 -- [0@2001-01-01, 1@2001-01-02]
 SELECT ceil(tfloat '[0.5@2001-01-01, 0.6@2001-01-02, 0.7@2001-01-03]');
@@ -467,10 +468,10 @@ SELECT ceil(tfloat '[0.5@2001-01-01, 0.6@2001-01-02, 0.7@2001-01-03]');
 			<listitem xml:id="tnumber_round">
 				<indexterm significance="normal"><primary><varname>round</varname></primary></indexterm>
 				<para>Round to a number of decimal places</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 round(tfloat,integer=0) → tfloat
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT round(tfloat '[0.785398163397448@2001-01-01, 2.356194490192345@2001-01-02]', 2);
 -- [0.79@2001-01-01, 2.36@2001-01-02]
 </programlisting>
@@ -480,12 +481,12 @@ SELECT round(tfloat '[0.785398163397448@2001-01-01, 2.356194490192345@2001-01-02
 				<indexterm significance="normal"><primary><varname>degrees</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>radians</varname></primary></indexterm>
 				<para>Convert to degrees or radians</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 degrees({float,tfloat},normalize boolean=false) → tfloat
 radians(tfloat) → tfloat
 </programlisting>
 				<para>The additional parameter in the <varname>degrees</varname> function can be used to normalize the values between 0 and 360 degrees.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT degrees(pi() * 5);
 -- 900
 SELECT degrees(pi() * 5, true);
@@ -501,10 +502,10 @@ SELECT radians(tfloat '[45@2001-01-01, 135@2001-01-02]');
 			<listitem xml:id="tnumber_deltaValue">
 				<indexterm significance="normal"><primary><varname>deltaValue</varname></primary></indexterm>
 				<para>Return the value difference between consecutive instants of the temporal number</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 deltaValue(tnumber) → tnumber
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT deltaValue(tint '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03]');
 -- [1@2001-01-01, -1@2001-01-02, -1@2001-01-03)
 SELECT deltaValue(tfloat '{[1.5@2001-01-01, 2@2001-01-02, 1@2001-01-03],
@@ -517,11 +518,11 @@ SELECT deltaValue(tfloat '{[1.5@2001-01-01, 2@2001-01-02, 1@2001-01-03],
 			<listitem xml:id="tfloat_trend">
 				<indexterm significance="normal"><primary><varname>trend</varname></primary></indexterm>
 				<para>Return the trend of a temporal float with linear interpolation, which states whether its value is increasing, constant, or decreasing, represented, respectively, by 1, 0, and -1</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 trend(tfloat) → tint
 </programlisting>
 				<para>Note that the trend is NULL for instantaneous sequences.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT trend(tfloat '[1@2001-01-01, 2@2001-01-02, 4@2001-01-03, 4@2001-01-04,
   3@2001-01-05, 2@2001-01-06]');
 -- [1@2001-01-01, 0@2001-01-03, -1@2001-01-04, -1@2001-01-06]
@@ -533,11 +534,11 @@ SELECT trend(tfloat '[1@2001-01-01]');
 			<listitem xml:id="tnumber_derivative">
 				<indexterm significance="normal"><primary><varname>derivative</varname></primary></indexterm>
 				<para>Return the derivative over time of a temporal float in units per second</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 derivative(tfloat) → tfloat
 </programlisting>
 				<para>The temporal float must have linear interpolation. Note that this function corresponds to the <link linkend="tgeo_speed"><varname>speed</varname></link> function for temporal points.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT derivative(tfloat '{[0@2001-01-01, 10@2001-01-02, 5@2001-01-03],
   [1@2001-01-04, 0@2001-01-05]}') * 3600 * 24;
 /* Interp=Step;{[-10@2001-01-01, 5@2001-01-02, 5@2001-01-03],
@@ -550,10 +551,10 @@ SELECT derivative(tfloat 'Interp=Step;[0@2001-01-01, 10@2001-01-02, 5@2001-01-03
 			<listitem xml:id="tnumber_integral">
 				<indexterm significance="normal"><primary><varname>integral</varname></primary></indexterm>
 				<para>Return the area under the curve</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 integral(tnumber) → float
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT integral(tint '[1@2001-01-01,2@2001-01-02]') / (24 * 3600 * 1e6);
 -- 1
 SELECT integral(tfloat '[1@2001-01-01,2@2001-01-02]') / (24 * 3600 * 1e6);
@@ -564,10 +565,10 @@ SELECT integral(tfloat '[1@2001-01-01,2@2001-01-02]') / (24 * 3600 * 1e6);
 			<listitem xml:id="tnumber_twAvg">
 				<indexterm significance="normal"><primary><varname>twAvg</varname></primary></indexterm>
 				<para>Return the time-weighted average</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 twAvg(tnumber) → float
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT twAvg(tfloat '{[1@2001-01-01, 2@2001-01-03), [2@2001-01-04, 2@2001-01-06)}');
 -- 1.75
 </programlisting>
@@ -577,12 +578,12 @@ SELECT twAvg(tfloat '{[1@2001-01-01, 2@2001-01-03), [2@2001-01-04, 2@2001-01-06)
 				<indexterm significance="normal"><primary><varname>ln</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>log10</varname></primary></indexterm>
 				<para>Return the natural logarithm and the base 10 logarithm of a temporal float</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ln(tfloat) → tfloat
 log10(tfloat) → tfloat
 </programlisting>
 				<para>The temporal float cannot be zero or negative. With linear interpolation, the result has, in each segment, the instants of the segment and the instant where the linear interpolation departs most from the logarithm, and is interpolated linearly between them</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ln(tfloat '{[1@2001-01-01, 10@2001-01-02, 5@2001-01-03],
   [1@2001-01-04, 1@2001-01-05]}');
 /* {[0@2001-01-01, 1.363192132076512@2001-01-01 07:45:23.043236,
@@ -596,11 +597,11 @@ SELECT log10(tfloat 'Interp=Step;[-10@2001-01-01, 10@2001-01-02]');
 			<listitem xml:id="tnumber_exp">
 				<indexterm significance="normal"><primary><varname>exp</varname></primary></indexterm>
 				<para>Return the exponential (e raised to the given power) of a temporal float</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 exp(tfloat) → tfloat
 </programlisting>
 				<para>With linear interpolation, the result has, in each segment, the instants of the segment and the instant where the linear interpolation departs most from the exponential, and is interpolated linearly between them</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT exp(tfloat '{[1@2001-01-01, 10@2001-01-02], [1@2001-01-04, 1@2001-01-05]}');
 /* {[2.718281828459045@2001-01-01, 2447.0830569101154@2001-01-01 18:08:25.45925,
    22026.465794806718@2001-01-02],
@@ -615,13 +616,13 @@ SELECT exp(tfloat '{-10@2001-01-01, 0@2001-01-02, 10@2001-01-03}');
 				<indexterm significance="normal"><primary><varname>cos</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tan</varname></primary></indexterm>
 				<para>Return the sine, cosine, or tangent of a temporal float (argument in radians)</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 sin(tfloat) → tfloat
 cos(tfloat) → tfloat
 tan(tfloat) → tfloat
 </programlisting>
 				<para>With linear interpolation, the result of <varname>sin</varname> and <varname>cos</varname> has, in each segment, the instants of the segment and those of the extrema of the function, the result of <varname>tan</varname> is refined by bisection where the function is steep, and the result is interpolated linearly between its instants. The temporal float of <varname>tan</varname> cannot reach π/2 plus a multiple of π, at an instant or along a segment with linear interpolation</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT round(sin(tfloat '[0@2001-01-01, 6.283185307@2001-01-02]'), 6);
 -- [0@2001-01-01, 1@2001-01-01 06:00:00.000001, -1@2001-01-01 18:00:00.000002, 0@2001-01-02]
 SELECT round(cos(tfloat '[0@2001-01-01, 3.141592654@2001-01-02]'), 6);
@@ -635,6 +636,61 @@ SELECT tan(tfloat '[0@2001-01-01, 3@2001-01-02]');
 		</itemizedlist>
 	</sect1>
 
+	<sect1 xml:id="tnumber_distance">
+		<title>Distance Operations</title>
+		<para>A distance between numbers is a difference, so it is expressed in the type of the difference of their values: the base type of the temporal number. Both operands have the same base type.</para>
+
+		<itemizedlist>
+			<listitem xml:id="tnumber_tDistance">
+				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tDistance</varname></primary></indexterm>
+				<para>Return the temporal distance</para>
+				<programlisting role="syntax" xml:space="preserve">
+{number,tnumber} &lt;-&gt; {number,tnumber} → tnumber
+tDistance({number,tnumber},{number,tnumber}) → tnumber
+</programlisting>
+				<para>The result is defined over the time both operands share, and is <varname>NULL</varname> when two temporal numbers share no time. With linear interpolation, the result has, in each segment, the instants at which the two values cross, where the distance is zero.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT tint '[1@2001-01-01, 4@2001-01-03]' &lt;-&gt; 2;
+-- [1@2001-01-01, 2@2001-01-03]
+SELECT tbigint '{10000000000@2001-01-01, 10000000005@2001-01-02}' &lt;-&gt; bigint '10000000002';
+-- {2@2001-01-01, 3@2001-01-02}
+SELECT tfloat '[1@2001-01-01, 3@2001-01-03]' &lt;-&gt; 2.5;
+-- [1.5@2001-01-01, 0@2001-01-02 12:00:00, 0.5@2001-01-03]
+SELECT tint '[1@2001-01-01, 4@2001-01-03]' &lt;-&gt; tint '[3@2001-01-02, 5@2001-01-04]';
+-- [2@2001-01-02, 1@2001-01-03]
+SELECT tDistance(tfloat '[1@2001-01-01, 3@2001-01-03]', tfloat '[3@2001-01-01, 1@2001-01-03]');
+-- [2@2001-01-01, 0@2001-01-02, 2@2001-01-03]
+</programlisting>
+			</listitem>
+
+			<listitem xml:id="tnumber_nearestApproachDistance">
+				<indexterm significance="normal"><primary><varname>|=|</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>nearestApproachDistance</varname></primary></indexterm>
+				<para>Return the smallest distance ever</para>
+				<programlisting role="syntax" xml:space="preserve">
+tnumber |=| {number,numspan,tbox,tnumber} → float
+{number,numspan,tbox} |=| tnumber → float
+tbox |=| {numspan,tbox} → float
+numspan |=| tbox → float
+nearestApproachDistance({number,numspan,tbox,tnumber},{number,numspan,tbox,tnumber}) → float
+</programlisting>
+				<para>The result is a float whatever the base type, because the operator <varname>|=|</varname> orders nearest neighbor searches through a GiST or an SP-GiST index (see <xref linkend="ttype_indexing"/>): the index holds the bounding box of each value, so the distance it computes is a lower bound checked again on the value, and PostgreSQL orders such a search only by a float. The result is <varname>NULL</varname> when two temporal values, or a temporal value and a box with a time dimension, share no time.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT tfloat '[1@2001-01-01, 3@2001-01-03]' |=| 2.5;
+-- 0
+SELECT tint '[1@2001-01-01, 4@2001-01-03]' |=| tint '[3@2001-01-02, 5@2001-01-04]';
+-- 1
+SELECT tbigint '{10000000000@2001-01-01, 10000000005@2001-01-02}' |=| bigint '10000000007';
+-- 2
+SELECT nearestApproachDistance(tfloat '[1@2001-01-01, 3@2001-01-03]',
+  tfloat '[3@2001-01-01, 1@2001-01-03]');
+-- 0
+</programlisting>
+			</listitem>
+		</itemizedlist>
+	</sect1>
+
 	<sect1 xml:id="temporal_types_text">
 		<title>Text Operations</title>
 
@@ -642,10 +698,10 @@ SELECT tan(tfloat '[0@2001-01-01, 3@2001-01-02]');
 			<listitem xml:id="ttext_concat">
 				<indexterm significance="normal"><primary><varname>||</varname></primary></indexterm>
 				<para>Text concatenation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {text,ttext} || {text,ttext} → ttext
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ttext '[AA@2001-01-01, AA@2001-01-04)' || text 'B';
 -- ["AAB"@2001-01-01, "AAB"@2001-01-04)
 SELECT ttext '[AA@2001-01-01, AA@2001-01-04)' || ttext '[BB@2001-01-02, BB@2001-01-05)';
@@ -661,12 +717,12 @@ SELECT ttext '[A@2001-01-01, B@2001-01-03,
 				<indexterm significance="normal"><primary><varname>upper</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>initcap</varname></primary></indexterm>
 				<para>Transform in lowercase, uppercase, or initcap</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 upper(ttext) → ttext
 lower(ttext) → ttext
 initcap(ttext) → ttext
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT lower(ttext '[AA@2001-01-01, bb@2001-01-02]');
 -- ["aa"@2001-01-01, "bb"@2001-01-02]
 SELECT upper(ttext '[AA@2001-01-01, bb@2001-01-02]');

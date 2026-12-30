@@ -688,6 +688,18 @@ CREATE OPERATOR CLASS tgeography_mrtree_equisplit_ops
   OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeography, stbox),
+  OPERATOR  9    &<| (tgeography, tgeography),
+  -- strictly below
+  OPERATOR  10    <<| (tgeography, stbox),
+  OPERATOR  10    <<| (tgeography, tgeography),
+  -- strictly above
+  OPERATOR  11    |>> (tgeography, stbox),
+  OPERATOR  11    |>> (tgeography, tgeography),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeography, stbox),
+  OPERATOR  12    |&> (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
   OPERATOR  17    -|- (tgeography, tstzspanset),
@@ -755,6 +767,18 @@ CREATE OPERATOR CLASS tgeography_mrtree_segsplit_ops
   OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeography, stbox),
+  OPERATOR  9    &<| (tgeography, tgeography),
+  -- strictly below
+  OPERATOR  10    <<| (tgeography, stbox),
+  OPERATOR  10    <<| (tgeography, tgeography),
+  -- strictly above
+  OPERATOR  11    |>> (tgeography, stbox),
+  OPERATOR  11    |>> (tgeography, tgeography),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeography, stbox),
+  OPERATOR  12    |&> (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
   OPERATOR  17    -|- (tgeography, tstzspanset),
@@ -822,6 +846,18 @@ CREATE OPERATOR CLASS tgeography_mrtree_mergesplit_ops
   OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeography, stbox),
+  OPERATOR  9    &<| (tgeography, tgeography),
+  -- strictly below
+  OPERATOR  10    <<| (tgeography, stbox),
+  OPERATOR  10    <<| (tgeography, tgeography),
+  -- strictly above
+  OPERATOR  11    |>> (tgeography, stbox),
+  OPERATOR  11    |>> (tgeography, tgeography),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeography, stbox),
+  OPERATOR  12    |&> (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
   OPERATOR  17    -|- (tgeography, tstzspanset),
@@ -889,6 +925,18 @@ CREATE OPERATOR CLASS tgeography_mrtree_linearsplit_ops
   OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeography, stbox),
+  OPERATOR  9    &<| (tgeography, tgeography),
+  -- strictly below
+  OPERATOR  10    <<| (tgeography, stbox),
+  OPERATOR  10    <<| (tgeography, tgeography),
+  -- strictly above
+  OPERATOR  11    |>> (tgeography, stbox),
+  OPERATOR  11    |>> (tgeography, tgeography),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeography, stbox),
+  OPERATOR  12    |&> (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
   OPERATOR  17    -|- (tgeography, tstzspanset),
@@ -956,6 +1004,18 @@ CREATE OPERATOR CLASS tgeography_mrtree_adaptsplit_ops
   OPERATOR  8    <@ (tgeography, tstzspanset),
   OPERATOR  8    <@ (tgeography, stbox),
   OPERATOR  8    <@ (tgeography, tgeography),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeography, stbox),
+  OPERATOR  9    &<| (tgeography, tgeography),
+  -- strictly below
+  OPERATOR  10    <<| (tgeography, stbox),
+  OPERATOR  10    <<| (tgeography, tgeography),
+  -- strictly above
+  OPERATOR  11    |>> (tgeography, stbox),
+  OPERATOR  11    |>> (tgeography, tgeography),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeography, stbox),
+  OPERATOR  12    |&> (tgeography, tgeography),
   -- adjacent
   OPERATOR  17    -|- (tgeography, tstzspan),
   OPERATOR  17    -|- (tgeography, tstzspanset),

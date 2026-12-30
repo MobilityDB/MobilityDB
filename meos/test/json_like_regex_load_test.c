@@ -79,7 +79,7 @@ check(const char *json, const char *path, int expected)
       failures++;
     }
   }
-  free(jb); free(jp); free(vars);
+  meos_free(jb); meos_free(jp); meos_free(vars);
 }
 
 int

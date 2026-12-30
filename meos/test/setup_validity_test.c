@@ -75,7 +75,7 @@ check_style(char *style, const char *want, const char *call)
 {
   printf("%s: %s\n", call, style ? style : "NULL");
   assert(style && strcmp(style, want) == 0);
-  free(style);
+  meos_free(style);
 }
 
 /* Main program */

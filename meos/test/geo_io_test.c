@@ -72,6 +72,57 @@ static const char *FORMS[NFORMS][2] = {
  * or REFUSED */
 #define REFUSED -1
 
+/* The SVG path data of a geometry of each type, with 3 decimal digits and
+ * absolute coordinates, then relative ones */
+static const char *SVG[][3] = {
+  {"POINT Z (1.23456 2 3)", "cx=\"1.235\" cy=\"-2\"", "x=\"1.235\" y=\"-2\""},
+  {"MULTIPOINT(1 2,3 4)", "cx=\"1\" cy=\"-2\",cx=\"3\" cy=\"-4\"",
+    "x=\"1\" y=\"-2\",x=\"3\" y=\"-4\""},
+  {"LINESTRING(0 0,1.5 1,2 0)", "M 0 0 L 1.5 -1 2 0", "M 0 0 l 1.5 -1 0.5 1"},
+  {"LINESTRING EMPTY", "", ""},
+  {"MULTILINESTRING((0 0,1 1),EMPTY,(2 2,3 3))", "M 0 0 L 1 -1 M 2 -2 L 3 -3",
+    "M 0 0 l 1 -1 M 2 -2 l 1 -1"},
+  {"POLYGON((0 0,4 0,4 4,0 0),(2 1,3 1,3 2,2 1))",
+    "M 0 0 L 4 0 4 -4 Z M 2 -1 L 3 -1 3 -2 Z",
+    "M 0 0 l 4 0 0 -4 z M 2 -1 l 1 0 0 -1 z"},
+  {"MULTIPOLYGON(((0 0,1 0,1 1,0 0)),((2 2,3 2,3 3,2 2)))",
+    "M 0 0 L 1 0 1 -1 Z M 2 -2 L 3 -2 3 -3 Z",
+    "M 0 0 l 1 0 0 -1 z M 2 -2 l 1 0 0 -1 z"},
+  {"TRIANGLE((0 0,1 0,0 1,0 0))", "M 0 0 L 1 0 0 -1 Z", "M 0 0 l 1 0 -1 -1 z"},
+  {"TIN(((0 0,1 0,0 1,0 0)),((1 0,1 1,0 1,1 0)))",
+    "M 0 0 L 1 0 0 -1 Z M 1 0 L 1 -1 0 -1 Z",
+    "M 0 0 l 1 0 -1 -1 z M 1 0 l 0 -1 -1 0 z"},
+  {"CIRCULARSTRING(1 0,2 1,3 0,4 -1,5 0)",
+    "M 1 0 A 1 1 0 0 1 3 0 A 1 1 0 0 0 5 0",
+    "M 1 0 a 1 1 0 0 1 2 0 a 1 1 0 0 0 2 0"},
+  /* An arc whose three points are on a line is that line */
+  {"CIRCULARSTRING(1 0,2 0,3 0)", "M 1 0 L 2 0 3 0", "M 1 0 l 1 0 1 0"},
+  /* A circle alone is drawn from its center */
+  {"CURVEPOLYGON(CIRCULARSTRING(0 0,2 0,0 0))",
+    "M 1 0 m 1 0 a 1 1 0 1 0 -2 0 a 1 1 0 1 0 2 0 Z",
+    "M 1 0 m 1 0 a 1 1 0 1 0 -2 0 a 1 1 0 1 0 2 0 z"},
+  /* A circle that a line follows returns to its first point */
+  {"COMPOUNDCURVE(CIRCULARSTRING(0 0,2 0,0 0),(0 0,5 5))",
+    "M 0 0 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 L 5 -5",
+    "M 0 0 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 l 5 -5"},
+  {"COMPOUNDCURVE((0 0,2 0),CIRCULARSTRING(2 0,3 1,4 0),(4 0,5 5))",
+    "M 0 0 L 2 0 A 1 1 0 0 1 4 0 L 5 -5",
+    "M 0 0 l 2 0 a 1 1 0 0 1 2 0 l 1 -5"},
+  {"GEOMETRYCOLLECTION(POINT(1 2),LINESTRING(0 0,1 1))",
+    "cx=\"1\" cy=\"-2\";M 0 0 L 1 -1", "x=\"1\" y=\"-2\";M 0 0 l 1 -1"},
+};
+
+/* The WKB of a geometry with Z, M, or both, in the little-endian order: ISO
+ * WKB adds 1000, 2000, or 3000 to the type of the geometry */
+static const char *DIMS[][2] = {
+  {"POINT Z (1 2 3)",
+    "01E9030000000000000000F03F00000000000000400000000000000840"},
+  {"POINT M (1 2 4)",
+    "01D1070000000000000000F03F00000000000000400000000000001040"},
+  {"POINT ZM (1 2 3 4)", "01B90B0000000000000000F03F000000000000004000000000"
+    "000008400000000000001040"},
+};
+
 static int failures = 0;
 
 /**
@@ -100,7 +151,7 @@ row(const char *reader, int form, GSERIALIZED *gs, int srid, bool geodetic)
     STBox *box = geo_to_stbox(gs);
     got_srid = geo_srid(gs);
     got_geodetic = stbox_isgeodetic(box);
-    free(box); free(gs);
+    meos_free(box); meos_free(gs);
   }
   meos_errno_reset();
   bool ok = got_srid == srid && (srid == REFUSED || got_geodetic == geodetic);
@@ -204,23 +255,58 @@ main(void)
     char *s;
     printf("%s\n", names[i]);
     s = geo_as_text(values[i], 15, &size);
-    written("  geo_as_text", s, "POINT(1 2)"); free(s);
+    written("  geo_as_text", s, "POINT(1 2)"); meos_free(s);
     s = geo_as_ewkt(values[i], 15, &size);
-    written("  geo_as_ewkt", s, "SRID=4326;POINT(1 2)"); free(s);
+    written("  geo_as_ewkt", s, "SRID=4326;POINT(1 2)"); meos_free(s);
     uint8_t *wkb = geo_as_wkb(values[i], WKB_NDR, &size);
     s = bytes_hex(wkb, size);
-    written("  geo_as_wkb", s, FORMS[HEXWKB][1]); free(s); free(wkb);
+    written("  geo_as_wkb", s, FORMS[HEXWKB][1]); free(s); meos_free(wkb);
     wkb = geo_as_ewkb(values[i], WKB_NDR, &size);
     s = bytes_hex(wkb, size);
-    written("  geo_as_ewkb", s, FORMS[HEXEWKB4326][1]); free(s); free(wkb);
+    written("  geo_as_ewkb", s, FORMS[HEXEWKB4326][1]); free(s); meos_free(wkb);
     s = geo_as_hexwkb(values[i], WKB_NDR, &size);
-    written("  geo_as_hexwkb", s, FORMS[HEXWKB][1]); free(s);
+    written("  geo_as_hexwkb", s, FORMS[HEXWKB][1]); meos_free(s);
     s = geo_as_hexewkb(values[i], WKB_NDR, &size);
-    written("  geo_as_hexewkb", s, FORMS[HEXEWKB4326][1]); free(s);
+    written("  geo_as_hexewkb", s, FORMS[HEXEWKB4326][1]); meos_free(s);
     s = geo_as_geojson(values[i], 0, 9, NULL, &size);
-    written("  geo_as_geojson", s, FORMS[GEOJSON][1]); free(s);
+    written("  geo_as_geojson", s, FORMS[GEOJSON][1]); meos_free(s);
+    s = geo_as_svg(values[i], false, 15, &size);
+    written("  geo_as_svg", s, "cx=\"1\" cy=\"-2\""); meos_free(s);
+    s = geo_as_svg(values[i], true, 15, &size);
+    written("  geo_as_svg relative", s, "x=\"1\" y=\"-2\""); meos_free(s);
   }
-  free(geom); free(geog);
+  meos_free(geom); meos_free(geog);
+
+  /* The WKB carries the Z and M coordinates, and its readers read them */
+  printf("Z and M\n");
+  for (size_t i = 0; i < sizeof(DIMS) / sizeof(DIMS[0]); i++)
+  {
+    size_t size;
+    GSERIALIZED *gs = geom_from_ewkt(DIMS[i][0]);
+    uint8_t *wkb = geo_as_wkb(gs, WKB_NDR, &size);
+    char *s = bytes_hex(wkb, size);
+    written("  geo_as_wkb", s, DIMS[i][1]); free(s);
+    GSERIALIZED *read = geo_from_ewkb(wkb, size, 0);
+    s = geo_as_text(read, 15, &size);
+    written("  geo_from_ewkb", s, DIMS[i][0]);
+    meos_free(s); meos_free(read); meos_free(wkb);
+    s = geo_as_hexwkb(gs, WKB_NDR, &size);
+    written("  geo_as_hexwkb", s, DIMS[i][1]);
+    meos_free(s); meos_free(gs);
+  }
+
+  printf("SVG path data\n");
+  for (size_t i = 0; i < sizeof(SVG) / sizeof(SVG[0]); i++)
+  {
+    GSERIALIZED *gs = geom_from_ewkt(SVG[i][0]);
+    for (int j = 0; j < 2; j++)
+    {
+      size_t size;
+      char *s = geo_as_svg(gs, j == 1, 3, &size);
+      written(SVG[i][0], s, SVG[i][j + 1]); meos_free(s);
+    }
+    meos_free(gs);
+  }
 
   printf("%d row(s) differ\n", failures);
   meos_finalize();

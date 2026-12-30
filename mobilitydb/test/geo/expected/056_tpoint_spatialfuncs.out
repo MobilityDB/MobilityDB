@@ -1576,6 +1576,71 @@ SELECT array_agg(ST_AsText((dp).geom)) FROM (SELECT ST_DumpPoints(trajectory(tge
  {"POINT(1 1)","POINT(2 2)"}
 (1 row)
 
+-------------------------------------------------------------------------------
+-- twCentroid
+-------------------------------------------------------------------------------
+SELECT ST_AsText(twCentroid(tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-02]'), 6);
+ st_astext  
+------------
+ POINT(1 0)
+(1 row)
+
+-- The centroid of a temporal geography point is on the sphere: across the
+-- antimeridian, over a pole, with an instant, a step, a gap and a height
+SELECT ST_AsText(twCentroid(tgeogpoint 'Point(1 1)@2001-01-01'));
+ st_astext  
+------------
+ POINT(1 1)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(170 0)@2001-01-01, Point(-160 0)@2001-01-02]'), 6);
+   st_astext   
+---------------
+ POINT(-175 0)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(0 80)@2001-01-01, Point(180 60)@2001-01-02]'), 6);
+   st_astext   
+---------------
+ POINT(180 80)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '{Point(170 0)@2001-01-01, Point(-160 0)@2001-01-02}'), 6);
+   st_astext   
+---------------
+ POINT(-175 0)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint 'Interp=Step;[Point(10 0)@2001-01-01, Point(20 0)@2001-01-03, Point(90 0)@2001-01-05]'), 6);
+  st_astext  
+-------------
+ POINT(15 0)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-02], [Point(20 0)@2001-01-03, Point(20 0)@2001-01-04]}'), 6);
+  st_astext  
+-------------
+ POINT(15 0)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '{[Point(10 0)@2001-01-01], [Point(20 0)@2001-01-03]}'), 6);
+  st_astext  
+-------------
+ POINT(15 0)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(10 0 100)@2001-01-02, Point Z(10 0 100)@2001-01-03]'), 6);
+        st_astext        
+-------------------------
+ POINT Z (7.501588 0 75)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(4.35 50.85)@2001-01-01, Point(4.35 50.85)@2001-01-05]'));
+     st_astext     
+-------------------
+ POINT(4.35 50.85)
+(1 row)
+
 --------------------------------------------------------
 -- 2D
 SELECT round(length(tgeompoint 'Point(1 1)@2001-01-01'), 6);
@@ -3775,16 +3840,16 @@ SELECT asText(minusGeometry(tgeogpoint 'SRID=4326;Point(5 5)@2001-01-01', geogra
 (1 row)
 
 -- A trip crossing a region leaves it where its own great circle meets the edge
-SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);
-                                                            astext                                                            
-------------------------------------------------------------------------------------------------------------------------------
- {[POINT(-8.384823e-12 1.000457)@Tue Jan 02 00:00:00.008023 2001 PST, POINT(2 1.000457)@Wed Jan 03 23:59:59.991976 2001 PST]}
+SELECT asText(round(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6));
+                                                      astext                                                      
+------------------------------------------------------------------------------------------------------------------
+ {[POINT(0 1.000457)@Tue Jan 02 00:00:00.008024 2001 PST, POINT(2 1.000457)@Wed Jan 03 23:59:59.991976 2001 PST]}
 (1 row)
 
-SELECT asText(minusGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);
-                                                                                                      astext                                                                                                       
--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[POINT(-1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(-8.384823e-12 1.000457)@Tue Jan 02 00:00:00.008023 2001 PST), (POINT(2 1.000457)@Wed Jan 03 23:59:59.991976 2001 PST, POINT(3 1)@Fri Jan 05 00:00:00 2001 PST]}
+SELECT asText(round(minusGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6));
+                                                                                                astext                                                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(-1 1)@Mon Jan 01 00:00:00 2001 PST, POINT(0 1.000457)@Tue Jan 02 00:00:00.008024 2001 PST), (POINT(2 1.000457)@Wed Jan 03 23:59:59.991976 2001 PST, POINT(3 1)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 -- A high-latitude crossing, where the great circle departs most from the
@@ -3792,7 +3857,7 @@ SELECT asText(minusGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-170 65)@2001-01-01, Point(-100 65)@2001-01-03]', geography 'SRID=4326;Polygon((-150 60,-150 70,-120 70,-120 60,-150 60))'), 6);
                                                           astext                                                          
 --------------------------------------------------------------------------------------------------------------------------
- {[POINT(-150 68.423603)@Mon Jan 01 14:39:22.550164 2001 PST, POINT(-120 68.423603)@Tue Jan 02 09:20:37.449835 2001 PST]}
+ {[POINT(-150 68.423603)@Mon Jan 01 14:39:22.550165 2001 PST, POINT(-120 68.423603)@Tue Jan 02 09:20:37.449835 2001 PST]}
 (1 row)
 
 -- The at and minus restrictions partition the trip
@@ -3807,10 +3872,10 @@ FROM temp;
 (1 row)
 
 -- A multipolygon states two regions
-SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(7 1)@2001-01-09]', geography 'SRID=4326;Multipolygon(((0 0,0 2,2 2,2 0,0 0)),((4 0,4 2,6 2,6 0,4 0)))'), 6);
-                                                                                                                    astext                                                                                                                    
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[POINT(-3.271103e-12 1.001068)@Tue Jan 02 00:00:00.056303 2001 PST, POINT(2 1.002289)@Thu Jan 04 00:00:00.040236 2001 PST], [POINT(4 1.002289)@Fri Jan 05 23:59:59.959763 2001 PST, POINT(6 1.001068)@Sun Jan 07 23:59:59.943696 2001 PST]}
+SELECT asText(round(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(7 1)@2001-01-09]', geography 'SRID=4326;Multipolygon(((0 0,0 2,2 2,2 0,0 0)),((4 0,4 2,6 2,6 0,4 0)))'), 6));
+                                                                                                              astext                                                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(0 1.001068)@Tue Jan 02 00:00:00.056304 2001 PST, POINT(2 1.002289)@Thu Jan 04 00:00:00.040236 2001 PST], [POINT(4 1.002289)@Fri Jan 05 23:59:59.959764 2001 PST, POINT(6 1.001068)@Sun Jan 07 23:59:59.943696 2001 PST]}
 (1 row)
 
 -- A sequence that does not interpolate holds the position of each instant

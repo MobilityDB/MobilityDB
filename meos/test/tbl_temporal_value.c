@@ -75,6 +75,7 @@ int main(void)
 {
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
 
   /* You may substitute the full file1 path in the first argument of fopen */
@@ -205,7 +206,7 @@ int main(void)
 
         TimestampTz origin = timestamptz_in("2000-01-03", -1);
         // Temporal *rest = temporal_tprecision(temp, i, origin);
-        Temporal *rest = temporal_tsample(temp, i, origin, STEP);
+        Temporal *rest = temporal_tsample(temp, i, origin, STEP, utc);
 
         /******************* Modification functions *******************/
 
@@ -218,16 +219,16 @@ int main(void)
         {
           /* Get the number of instants of the result */
           int count = temporal_num_instants(rest);
-          free(rest);
+          meos_free(rest);
           printf("k1: %d, k2: %d: Number of instants of the result: %d\n",
             k1, k2, count);
           nrows++;
         }
         /* Free value, uncomment as necessary */
-        free(i); 
+        meos_free(i); 
       }
     } while (! feof(file2));
-    free(temp);
+    meos_free(temp);
   } while (! feof(file1));
 
   printf("Number of non-empty answers: %d\n", nrows);
@@ -237,6 +238,7 @@ int main(void)
   fclose(file2);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   return 0;

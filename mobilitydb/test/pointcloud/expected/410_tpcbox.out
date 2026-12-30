@@ -347,6 +347,15 @@ SELECT tpcboxX(0, 0, 5, 5, 1) + tpcboxX(3, 3, 10, 10, 1);
 -- The union of disjoint boxes is not a box, as for stbox and tbox
 SELECT tpcboxX(0, 0, 5, 5, 1) + tpcboxX(50, 50, 60, 60, 1);
 ERROR:  Result of box union would not be contiguous
+-- The union of adjacent boxes is one, unless both exclude the instant at which they meet
+SELECT tpcboxT(tstzspan '[2024-01-01, 2024-01-02)', 1) + tpcboxT(tstzspan '[2024-01-02, 2024-01-03)', 1);
+                                  ?column?                                  
+----------------------------------------------------------------------------
+ TPCBOX(T([Mon Jan 01 00:00:00 2024 PST, Wed Jan 03 00:00:00 2024 PST)), 1)
+(1 row)
+
+SELECT tpcboxT(tstzspan '[2024-01-01, 2024-01-02)', 1) + tpcboxT(tstzspan '(2024-01-02, 2024-01-03)', 1);
+ERROR:  Result of box union would not be contiguous
 SELECT tpcboxX(0, 0, 5, 5, 1) + tpcbox 'TPCBOX(XT(((0,0),(5,5)),[2024-01-01, 2024-01-02]), 1)';
 ERROR:  The arguments must be of the same dimensionality
 SELECT tpcboxX(0, 0, 5, 5, 1) * tpcboxX(3, 3, 10, 10, 1);

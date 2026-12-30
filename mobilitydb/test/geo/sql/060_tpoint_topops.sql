@@ -14,6 +14,15 @@ SELECT round(stbox(geography 'Point(1 1)', timestamptz '2001-01-01'), 13);
 SELECT round(stbox(geography 'Point(1 1 1)', timestamptz '2001-01-01'), 13);
 SELECT round(stbox(geography 'Point(1 1)', tstzspan '[2001-01-01, 2001-01-02]'), 13);
 SELECT round(stbox(geography 'Point(1 1 1)', tstzspan '[2001-01-01, 2001-01-02]'), 13);
+-- The box of a polygon that covers a pole reaches it, and that of one that
+-- goes around a pole through a hole does not
+SELECT geography 'Polygon((0 60,90 60,180 60,-90 60,0 60))'::stbox;
+SELECT geography 'Polygon((0 -60,-90 -60,180 -60,90 -60,0 -60))'::stbox;
+SELECT geography 'Polygon((0 60,90 60,180 60,-90 60,0 60),(0 80,-90 80,180 80,90 80,0 80))'::stbox;
+SELECT geography 'Polygon((170 60,-170 60,-170 70,170 70,170 60))'::stbox;
+-- A vertex at the pole and an edge through it
+SELECT geography 'Polygon((20 90,40 60,80 65,20 90))'::stbox;
+SELECT geography 'Polygon((10 60,-170 70,60 50,10 60))'::stbox;
 -- Empty geometry
 SELECT geometry 'Point empty'::stbox;
 SELECT geography 'Point empty'::stbox;
@@ -814,7 +823,7 @@ SELECT expandSpace(stbox 'STBOX X((1.0,2.0),(1.0,2.0))', 0.5);
 SELECT expandSpace(stbox 'STBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))', 0.5);
 SELECT expandSpace(stbox 'STBOX XT(((1.0,2.0),(1.0,2.0)),[2001-01-03,2001-01-03])', 0.5);
 SELECT expandSpace(stbox 'STBOX ZT(((1.0,2.0,3.0),(1.0,2.0,3.0)),[2001-01-03,2001-01-04])', 0.5);
-SELECT expandSpace(stbox 'GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))', 0.5);
+SELECT round(expandSpace(stbox 'GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))', 0.5), 6);
 
 SELECT expandTime(stbox 'STBOX XT(((1.0,2.0),(1.0,2.0)),[2001-01-03,2001-01-03])', '1 day');
 SELECT expandTime(stbox 'STBOX ZT(((1.0,2.0,3.0),(1.0,2.0,3.0)),[2001-01-04,2001-01-04])', '1 day');

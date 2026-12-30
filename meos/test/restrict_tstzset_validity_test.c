@@ -135,15 +135,15 @@ int main(void)
   char *out = temporal_out(res, 0, &size_out);
   printf("temporal_at_tstzset([1@2001-01-01, 2@2001-01-03], "
     "{2001-01-01, 2001-01-02}): %s\n", out);
-  free(out); free(res);
+  meos_free(out); meos_free(res);
 
   meos_errno_reset();
   res = temporal_minus_tstzset(temp, tstzset);
   assert(res != NULL);
   assert(meos_errno() == 0);
-  free(res);
+  meos_free(res);
 
-  free(temp); free(tstzset); free(intset); free(tstzspan);
+  meos_free(temp); meos_free(tstzset); meos_free(intset); meos_free(tstzspan);
 
   /* Finalize MEOS */
   meos_finalize();

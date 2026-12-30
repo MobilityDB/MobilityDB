@@ -35,7 +35,7 @@
 <!ENTITY migration_1_4 SYSTEM "migration_1.4.xml">
 
 <!ENTITY geography_support
-"<inlinemediaobject>
+"<inlinemediaobject xmlns='http://docbook.org/ns/docbook'>
 	<imageobject><imagedata fileref='images/world.pdf' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='images/world.svg' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='images/world.png' width='10pt'/></imageobject>
@@ -43,7 +43,7 @@
 ">
 
 <!ENTITY Z_support
-"<inlinemediaobject>
+"<inlinemediaobject xmlns='http://docbook.org/ns/docbook'>
 	<imageobject><imagedata fileref='images/cube.pdf' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='images/cube.svg' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='images/cube.png' width='10pt'/></imageobject>
@@ -51,7 +51,7 @@
 ">
 
 <!ENTITY SRF
-"<inlinemediaobject>
+"<inlinemediaobject xmlns='http://docbook.org/ns/docbook'>
 	<imageobject><imagedata fileref='images/srf.pdf' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='images/srf.svg' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='images/srf.png' width='10pt'/></imageobject>
@@ -59,7 +59,7 @@
 ">
 
 <!ENTITY python_support
-"<inlinemediaobject>
+"<inlinemediaobject xmlns='http://docbook.org/ns/docbook'>
 	<imageobject><imagedata fileref='images/python.pdf' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='images/python.svg' width='10pt'/></imageobject>
 	<imageobject><imagedata fileref='images/python.png' width='10pt'/></imageobject>
@@ -69,12 +69,14 @@
 ]>
 <book xmlns="http://docbook.org/ns/docbook" 
   xmlns:xl="http://www.w3.org/1999/xlink"
-  xmlns:mml="https://www.w3.org/1998/Math/MathML" version="5.0" xml:lang="en">
-	<bookinfo>
+  xmlns:mml="http://www.w3.org/1998/Math/MathML" version="5.0" xml:lang="en">
+	<info>
 		<title>MobilityDB &last_release_version; User's Manual</title>
 		<author>
-			<firstname>Esteban</firstname>
-			<surname>Zimányi</surname>
+			<personname>
+				<firstname>Esteban</firstname>
+				<surname>Zimányi</surname>
+			</personname>
 			<affiliation>
 				<orgname>Université libre de Bruxelles, Belgium</orgname>
 			</affiliation>
@@ -87,7 +89,7 @@
 			</para>
 
 			<para>
-				<inlinemediaobject xmlns='http://docbook.org/docbook-ng'>
+				<inlinemediaobject>
 					<imageobject>
 						<imagedata fileref="images/mobilitydb-logo.png" width="200pt"/>
 					</imageobject>
@@ -99,7 +101,7 @@
 			</para>
 
 			<para>
-				<inlinemediaobject xmlns='http://docbook.org/docbook-ng'>
+				<inlinemediaobject>
 					<imageobject>
 						<imagedata fileref="images/OGC_Associate_Member_3DR.png" width="100pt"/>
 					</imageobject>
@@ -111,14 +113,14 @@
 			</para>
 
 			<para>
-				<inlinemediaobject xmlns='http://docbook.org/docbook-ng'>
+				<inlinemediaobject>
 					<imageobject>
 						<imagedata fileref="images/cc-by-sa.png" width="100pt"/>
 					</imageobject>
 				</inlinemediaobject>
 			</para>
 		</abstract>
-	</bookinfo>
+	</info>
 
 	&introduction;
 	&set_span_types;

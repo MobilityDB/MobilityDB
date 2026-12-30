@@ -83,44 +83,44 @@ int main(void)
   val = tint_in("1@2001-01-01");
   hex = temporal_as_hexwkb(val, 0, &sz);
   check("tint", hex, T_TINT);
-  free(hex); free(val);
+  meos_free(hex); meos_free(val);
 
   val = tfloat_in("1.5@2001-01-01");
   hex = temporal_as_hexwkb(val, 0, &sz);
   check("tfloat", hex, T_TFLOAT);
-  free(hex); free(val);
+  meos_free(hex); meos_free(val);
 
   val = intspan_in("[1, 3]");
   hex = span_as_hexwkb(val, 0, &sz);
   check("intspan", hex, T_INTSPAN);
-  free(hex); free(val);
+  meos_free(hex); meos_free(val);
 
   val = floatspan_in("[1.0, 3.0]");
   hex = span_as_hexwkb(val, 0, &sz);
   check("floatspan", hex, T_FLOATSPAN);
-  free(hex); free(val);
+  meos_free(hex); meos_free(val);
 
   val = tstzspan_in("[2001-01-01, 2001-01-02]");
   hex = span_as_hexwkb(val, 0, &sz);
   check("tstzspan", hex, T_TSTZSPAN);
-  free(hex); free(val);
+  meos_free(hex); meos_free(val);
 
   val = intset_in("{1, 2, 3}");
   hex = set_as_hexwkb(val, 0, &sz);
   check("intset", hex, T_INTSET);
-  free(hex); free(val);
+  meos_free(hex); meos_free(val);
 
   val = intspanset_in("{[1,2],[4,5]}");
   hex = spanset_as_hexwkb(val, 0, &sz);
   check("intspanset", hex, T_INTSPANSET);
-  free(hex); free(val);
+  meos_free(hex); meos_free(val);
 
   /* A box states its type in its header as every value whose body does not
    * state it, as the sets above do */
   val = tbox_in("TBOXINT XT([1, 3),[2001-01-01, 2001-01-02])");
   hex = tbox_as_hexwkb(val, 0, &sz);
   check("tbox", hex, T_TBOX);
-  free(hex); free(val);
+  meos_free(hex); meos_free(val);
 
   /* Malformed input yields T_UNKNOWN without raising */
   check("null", NULL, T_UNKNOWN);

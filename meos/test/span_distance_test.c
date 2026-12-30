@@ -94,7 +94,7 @@ int main(void)
   assert(meos_errno() == MEOS_ERR_INVALID_ARG); meos_errno_reset();
   assert(nad_tint_intspan(t05, fspan) == -1);
   assert(meos_errno() == MEOS_ERR_INVALID_ARG_TYPE); meos_errno_reset();
-  free(fspan); free(timebox);
+  meos_free(fspan); meos_free(timebox);
 
   /* The grid */
   const char *periods[] = {"", "[2001-01-01, 2001-01-02]",
@@ -147,8 +147,8 @@ int main(void)
           }
           apart += (e1 > 0) + (e4 > 0);
           n += 6;
-          free(ti); free(tb); free(tf); free(si); free(sb); free(sf);
-          free(bi); free(bb); free(bf); free(xi); free(xb); free(xf);
+          meos_free(ti); meos_free(tb); meos_free(tf); meos_free(si); meos_free(sb); meos_free(sf);
+          meos_free(bi); meos_free(bb); meos_free(bf); meos_free(xi); meos_free(xb); meos_free(xf);
         }
   printf("span_distance_test: %ld answers, %ld with the operands apart, "
     "%ld cases disagreeing with the distance through the box of the span\n",
@@ -156,7 +156,7 @@ int main(void)
   assert(apart > 0);
   assert(bad == 0);
 
-  free(t05); free(below); free(above); free(box);
+  meos_free(t05); meos_free(below); meos_free(above); meos_free(box);
   /* Finalize MEOS */
   meos_finalize();
   return EXIT_SUCCESS;

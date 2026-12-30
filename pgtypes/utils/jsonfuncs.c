@@ -34,6 +34,7 @@
 
 #include <pgtypes.h>
 #include "meos_error.h"
+#include "base/meos_ensure.h"
 
 extern int GetDatabaseEncoding(void);
 
@@ -378,11 +379,8 @@ Jsonb *
 jsonb_copy(const Jsonb *jb)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return NULL;
-  }
   return pg_jsonb_copy(jb);
 }
 #endif /* MEOS */
@@ -408,11 +406,8 @@ int
 jsonb_mem_size(const Jsonb *jb)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return INT_MAX;
-  }
   return (int) VARSIZE(jb);
 }
 #endif /* MEOS */
@@ -914,6 +909,9 @@ get_path_all(text *js, text **path_elems, int path_len, bool as_text)
  * @ingroup meos_json_base_accessor
  * @brief Return a JSON object given by a path
  * @details 0-based, negative integers count from the end
+ * @param[in] js JSON value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
  * @note Derived from PostgreSQL function @p json_extract_path(text, text **, int)
  */
 #if MEOS
@@ -933,6 +931,9 @@ pg_json_extract_path(const text *js, text **path_elems, int path_len)
  * @ingroup meos_json_base_accessor
  * @brief Return a JSON object given by a path as text
  * @details 0-based, negative integers count from the end
+ * @param[in] js JSON value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
  * @note Derived from PostgreSQL function @p json_extract_path_text(text, text **, int)
  */
 #if MEOS
@@ -1344,6 +1345,9 @@ get_scalar(void *state, char *token, JsonTokenType tokentype)
 /**
  * @ingroup meos_json_base_accessor
  * @brief Return a JSONB object field given by a path
+ * @param[in] jb JSONB value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
  * @csqlfn #Jsonb_extract_path()
  * @note Derived from PostgreSQL function @p jsonb_extract_path()
  */
@@ -1364,6 +1368,9 @@ pg_jsonb_extract_path(const Jsonb *jb, text **path_elems, int path_len)
 /**
  * @ingroup meos_json_base_accessor
  * @brief Return a JSONB object field given by a path as text
+ * @param[in] jb JSONB value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
  * @csqlfn #Jsonb_extract_path_text()
  * @note Derived from PostgreSQL function @p jsonb_extract_path_text(text, text **, int)
  */
@@ -1818,21 +1825,12 @@ text **
 json_each(const text *js, text ***values, int *count)
 {
   /* Ensure the validity of the arguments */
-  if (! js)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(js))
     return NULL;
-  }
-  if (! values)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(values))
     return NULL;
-  }
-  if (! count)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(count))
     return NULL;
-  }
   return each_worker(js, values, count, false);
 }
 #endif /* MEOS */
@@ -1855,21 +1853,12 @@ text **
 json_each_text(const text *js, text ***values, int *count)
 {
   /* Ensure the validity of the arguments */
-  if (! js)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(js))
     return NULL;
-  }
-  if (! values)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(values))
     return NULL;
-  }
-  if (! count)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(count))
     return NULL;
-  }
   return each_worker(js, values, count, true);
 }
 #endif /* MEOS */
@@ -2199,21 +2188,12 @@ text **
 jsonb_each(const Jsonb *jb, Jsonb ***values, int *count)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return NULL;
-  }
-  if (! values)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(values))
     return NULL;
-  }
-  if (! count)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(count))
     return NULL;
-  }
   return each_worker_jsonb(jb, (void ***) values, count, "jsonb_each", false);
 }
 #endif /* MEOS */
@@ -2237,21 +2217,12 @@ text **
 jsonb_each_text(const Jsonb *jb, text ***values, int *count)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return NULL;
-  }
-  if (! values)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(values))
     return NULL;
-  }
-  if (! count)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(count))
     return NULL;
-  }
   return each_worker_jsonb(jb, (void ***) values, count, "jsonb_each_text",
     true);
 }
@@ -2762,6 +2733,9 @@ pg_jsonb_delete(const Jsonb *jb, const text *key)
 /**
  * @ingroup meos_json_base_transf
  * @brief Return a copy of a JSONB value with an array of items removed
+ * @param[in] jb JSONB value
+ * @param[in] keys_elems Keys @nullable_elements
+ * @param[in] keys_len Number of keys
  * @csqlfn #Jsonb_delete_array()
  * @note Derived from PostgreSQL function @p jsonb_delete_array()
  */
@@ -2906,6 +2880,12 @@ pg_jsonb_delete_index(const Jsonb *jb, int idx)
 /**
  * @ingroup meos_json_base_transf
  * @brief Replace a JSONB value specified by a path with a new value
+ * @param[in] jb JSONB value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
+ * @param[in] newjb New value
+ * @param[in] create When true, @p newjb is added where the path names a missing
+ * key
  * @csqlfn #Jsonb_set()
  * @note Derived from the PostgreSQL function @p
  * jsonb_set(jsonb, text[], jsonb, boolean)
@@ -2954,7 +2934,7 @@ pg_jsonb_set(const Jsonb *jb, text **path_elems, int path_len,
  * @brief Replace a JSONB value specified by a path with a new value
  * elements can be either field keys or array indexes
  * @param[in] jb JSONB value
- * @param[in] path_elems Path elements
+ * @param[in] path_elems Path elements @nullable_elements
  * @param[in] path_len Number of path elements
  * @param[in] newjb New value, `NULL` treated as @p handle_null states @nullable
  * @param[in] create When true, @p newjb is added where the path names a missing
@@ -3037,6 +3017,9 @@ pg_jsonb_set_lax(const Jsonb *jb, text **path_elems, int path_len,
  * @ingroup meos_json_base_transf
  * @brief Delete the field or array element at the specified path, where path
  * elements can be either field keys or array indexes
+ * @param[in] jb JSONB value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
  * @csqlfn #Jsonb_delete_path()
  * @note Derived from PostgreSQL function @p jsonb_delete_path()
  */
@@ -3079,6 +3062,12 @@ pg_jsonb_delete_path(const Jsonb *jb, text **path_elems, int path_len)
 /**
  * @ingroup meos_json_base_transf
  * @brief Replace a JSONB value specified by a path with a new value
+ * @param[in] jb JSONB value
+ * @param[in] path_elems Path elements @nullable_elements
+ * @param[in] path_len Number of path elements
+ * @param[in] newjb New value
+ * @param[in] after When true, @p newjb is inserted after the element the path
+ * names, before it otherwise
  * @csqlfn #Jsonb_insert()
  * @note Derived from the PostgreSQL function @p
  * jsonb_insert(jsonb, text[], jsonb, boolean)

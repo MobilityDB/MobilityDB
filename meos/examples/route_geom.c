@@ -157,7 +157,7 @@ int main(void)
   {
     char *str = geo_as_ewkt(rec.the_geom, 3, &size_out);
     printf("Route geometry: %s\n", str);
-    free(str);
+    meos_free(str);
   }
   else
     printf("Route NOT FOUND: %ld\n", route);
@@ -171,7 +171,7 @@ int main(void)
 cleanup:
 
  /* Free memory */
-  free(rec.the_geom);
+  meos_free(rec.the_geom);
 
   /* Finalize MEOS */
   meos_finalize();

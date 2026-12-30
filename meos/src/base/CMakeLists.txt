@@ -29,5 +29,11 @@
 # only the C library.
 add_library(meos_base OBJECT
   meos_alloc.c
+  meos_array.c
+  meos_ensure.c
   meos_error.c
   )
+# This library needs only the C library, so it sees neither the headers of
+# PostgreSQL and PostGIS nor the macros of the families
+target_include_directories(meos_base PRIVATE
+  "${CMAKE_SOURCE_DIR}/meos/include")

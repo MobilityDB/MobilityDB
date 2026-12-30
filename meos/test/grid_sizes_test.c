@@ -105,7 +105,7 @@ check_tiles(const char *what, const STBox *box, double x, double y, double z,
   STBox *t1 = stbox_space_tiles(box, x, y, z, orig, true, &n1);
   STBox *t2 = stbox_space_tiles(box, x, yfull, zfull, orig, true, &n2);
   check(what, meos_errno() == 0 && same_boxes(t1, n1, t2, n2));
-  free(t1); free(t2);
+  meos_free(t1); meos_free(t2);
 }
 
 /* The boxes of a temporal point with the sizes given against the full form */
@@ -117,7 +117,7 @@ check_boxes(const char *what, const Temporal *temp, double x, double y,
   STBox *b1 = tgeo_space_boxes(temp, x, y, z, orig, true, true, &n1);
   STBox *b2 = tgeo_space_boxes(temp, x, yfull, zfull, orig, true, true, &n2);
   check(what, meos_errno() == 0 && same_boxes(b1, n1, b2, n2));
-  free(b1); free(b2);
+  meos_free(b1); meos_free(b2);
 }
 
 /* The fragments of a temporal point with the sizes given against the full
@@ -132,10 +132,10 @@ check_split(const char *what, const Temporal *temp, double x, double y,
     NULL, &n2);
   check(what, meos_errno() == 0 && same_fragments(f1, n1, f2, n2));
   for (int i = 0; f1 && i < n1; i++)
-    free(f1[i]);
+    meos_free(f1[i]);
   for (int i = 0; f2 && i < n2; i++)
-    free(f2[i]);
-  free(f1); free(f2);
+    meos_free(f2[i]);
+  meos_free(f1); meos_free(f2);
 }
 
 /* The tile of a point with the sizes given against the full form */
@@ -146,7 +146,7 @@ check_tile(const char *what, const GSERIALIZED *pt, double x, double y,
   STBox *t1 = stbox_get_space_tile(pt, x, y, z, orig);
   STBox *t2 = stbox_get_space_tile(pt, x, yfull, zfull, orig);
   check(what, meos_errno() == 0 && t1 && t2 && stbox_eq(t1, t2));
-  free(t1); free(t2);
+  meos_free(t1); meos_free(t2);
 }
 
 /* A call that must be refused with an invalid argument value */
@@ -162,6 +162,7 @@ int main(void)
   /* Initialize MEOS and install the error handler that reports through
    * meos_errno instead of exiting */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
 
@@ -225,55 +226,107 @@ int main(void)
   Interval *dur = interval_in("6 hours", -1);
   TimestampTz torig = timestamptz_in("2001-01-01", -1);
   check_refused("stbox_space_time_tiles, xsize 0",
-    stbox_space_time_tiles(boxt, 0, 0, 0, dur, o3, torig, true, &n));
+    stbox_space_time_tiles(boxt, 0, 0, 0, dur, o3, torig, true, utc, &n));
   check_refused("tgeo_space_time_boxes, xsize 0",
-    tgeo_space_time_boxes(tpt2, 0, 0, 0, dur, o3, torig, true, true, &n));
+    tgeo_space_time_boxes(tpt2, 0, 0, 0, dur, o3, torig, true, true, utc, &n));
   check_refused("tgeo_space_time_split, xsize 0",
-    tgeo_space_time_split(tpt2, 0, 0, 0, dur, o3, torig, true, true, NULL,
+    tgeo_space_time_split(tpt2, 0, 0, 0, dur, o3, torig, true, true, utc, NULL,
       NULL, &n));
   STBox *tiles = stbox_space_time_tiles(boxt, 5, 0, 0, NULL, o3, torig, true,
-    &n);
+    utc, &n);
   check("stbox_space_time_tiles, no duration",
     tiles == NULL && meos_errno() == MEOS_ERR_INVALID_ARG);
   STBox *boxes = tgeo_space_time_boxes(tpt2, 5, 0, 0, NULL, o3, torig, true,
-    true, &n);
+    true, utc, &n);
   check("tgeo_space_time_boxes, no duration",
     boxes == NULL && meos_errno() == MEOS_ERR_INVALID_ARG);
   Temporal **frags = tgeo_space_time_split(tpt2, 5, 0, 0, NULL, o3, torig,
-    true, true, NULL, NULL, &n);
+    true, true, utc, NULL, NULL, &n);
   check("tgeo_space_time_split, no duration",
     frags == NULL && meos_errno() == MEOS_ERR_INVALID_ARG);
   /* Both sizes still answer, and each function of one dimension answers the
    * grid of its dimension */
-  tiles = stbox_space_time_tiles(boxt, 5, 0, 0, dur, o3, torig, true, &n);
+  tiles = stbox_space_time_tiles(boxt, 5, 0, 0, dur, o3, torig, true, utc, &n);
   check("stbox_space_time_tiles, xsize 5 and 6 hours",
     meos_errno() == 0 && tiles && n > 0);
-  free(tiles);
-  tiles = stbox_time_tiles(boxt, dur, torig, true, &n);
+  meos_free(tiles);
+  tiles = stbox_time_tiles(boxt, dur, torig, true, utc, &n);
   check("stbox_time_tiles, 6 hours", meos_errno() == 0 && tiles && n > 0);
-  free(tiles);
-  boxes = tgeo_time_boxes(tpt2, NULL, torig, true, true, &n);
+  meos_free(tiles);
+  boxes = tgeo_time_boxes(tpt2, NULL, torig, true, true, utc, &n);
   check("tgeo_time_boxes, no duration",
     boxes == NULL && meos_errno() == MEOS_ERR_INVALID_ARG);
-  boxes = tgeo_time_boxes(tpt2, dur, torig, true, true, &n);
+  boxes = tgeo_time_boxes(tpt2, dur, torig, true, true, utc, &n);
   check("tgeo_time_boxes, 6 hours", meos_errno() == 0 && boxes && n > 0);
-  free(boxes);
-  boxes = tgeo_space_time_boxes(tpt2, 5, 0, 0, dur, o3, torig, true, true,
+  meos_free(boxes);
+  boxes = tgeo_space_time_boxes(tpt2, 5, 0, 0, dur, o3, torig, true, true, utc,
     &n);
   check("tgeo_space_time_boxes, xsize 5 and 6 hours",
     meos_errno() == 0 && boxes && n > 0);
-  free(boxes);
-  frags = tgeo_space_time_split(tpt2, 5, 0, 0, dur, o3, torig, true, true,
+  meos_free(boxes);
+  frags = tgeo_space_time_split(tpt2, 5, 0, 0, dur, o3, torig, true, true, utc,
     NULL, NULL, &n);
   check("tgeo_space_time_split, xsize 5 and 6 hours",
     meos_errno() == 0 && frags && n > 0);
   for (int i = 0; frags && i < n; i++)
-    free(frags[i]);
-  free(frags);
-  free(boxt); free(dur);
+    meos_free(frags[i]);
+  meos_free(frags);
+  meos_free(boxt); meos_free(dur);
 
-  free(box2); free(box3); free(tpt2); free(tpt3);
-  free(pt2); free(pt3); free(o2); free(o3);
+  /* The tiles, boxes and fragments by the months of a zone, from the default
+   * origin, with and without the bit matrix */
+  text *brussels = cstring_to_text("Europe/Brussels");
+  Interval *month = interval_in("1 month", -1);
+  TimestampTz dorig = timestamptz_in("-infinity", -1);
+  Temporal *tptm = tgeompoint_in("[Point(1 1)@2026-06-15 00:00+02, "
+    "Point(9 1)@2026-08-15 00:00+02]");
+  STBox *boxm = tspatial_to_stbox(tptm);
+  tiles = stbox_space_time_tiles(boxm, 5, 0, 0, month, o2, dorig, true,
+    brussels, &n);
+  STBox *tile = stbox_in("STBOX XT(((5,0),(10,5)),[2026-07-01 00:00+02, "
+    "2026-08-01 00:00+02))");
+  check("stbox_space_time_tiles, months of a zone",
+    tiles && n == 6 && stbox_eq(&tiles[3], tile));
+  meos_free(tiles);
+  GSERIALIZED *ptm = geom_in("Point(6 1)", -1);
+  STBox *one = stbox_get_space_time_tile(ptm,
+    timestamptz_in("2026-06-30 22:30+00", -1), 5, 0, 0, month, o2, dorig,
+    brussels);
+  check("stbox_get_space_time_tile, months of a zone",
+    one && stbox_eq(one, tile));
+  meos_free(one); meos_free(tile); meos_free(ptm);
+  one = stbox_get_time_tile(timestamptz_in("2026-06-30 22:30+00", -1), month,
+    dorig, brussels);
+  tile = stbox_in("STBOX T([2026-07-01 00:00+02, 2026-08-01 00:00+02))");
+  check("stbox_get_time_tile, months of a zone", one && stbox_eq(one, tile));
+  meos_free(one); meos_free(tile);
+  int nbm = 0;
+  TimestampTz *starts = NULL;
+  frags = tgeo_space_time_split(tptm, 5, 0, 0, month, o2, dorig, false, true,
+    brussels, NULL, &starts, &n);
+  Temporal **bmfrags = tgeo_space_time_split(tptm, 5, 0, 0, month, o2, dorig,
+    true, true, brussels, NULL, NULL, &nbm);
+  check("tgeo_space_time_split, months of a zone", frags && n == 4 &&
+    starts[1] == timestamptz_in("2026-07-01 00:00+02", -1) &&
+    starts[3] == timestamptz_in("2026-08-01 00:00+02", -1));
+  check("tgeo_space_time_split, months of a zone, bit matrix",
+    same_fragments(frags, n, bmfrags, nbm));
+  for (int i = 0; frags && i < n; i++)
+    meos_free(frags[i]);
+  for (int i = 0; bmfrags && i < nbm; i++)
+    meos_free(bmfrags[i]);
+  meos_free(frags); meos_free(bmfrags); meos_free(starts);
+  boxes = tgeo_time_boxes(tptm, month, dorig, false, true, brussels, &n);
+  check("tgeo_time_boxes, months of a zone", boxes && n == 3);
+  meos_free(boxes);
+  boxes = tgeo_time_boxes(tptm, month, dorig, false, true, NULL, &n);
+  check("tgeo_time_boxes, no zone",
+    boxes == NULL && meos_errno() == MEOS_ERR_INVALID_ARG);
+  meos_free(boxm); meos_free(tptm); meos_free(month); meos_free(brussels);
+
+  meos_free(box2); meos_free(box3); meos_free(tpt2); meos_free(tpt3);
+  meos_free(pt2); meos_free(pt3); meos_free(o2); meos_free(o3);
+  meos_free(utc);
   meos_finalize();
 
   printf("%d check(s) failed\n", failures);

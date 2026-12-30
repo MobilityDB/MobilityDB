@@ -560,13 +560,14 @@ CREATE FUNCTION round(tpose[], integer DEFAULT 0)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tsample(tpose, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03', interp text DEFAULT 'discrete')
+  torigin timestamptz DEFAULT '-infinity', interp text DEFAULT 'discrete',
+  zone text DEFAULT 'UTC')
   RETURNS tpose
   AS 'MODULE_PATHNAME', 'Temporal_tsample'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION tprecision(tpose, duration interval,
-  torigin timestamptz DEFAULT '2000-01-03')
+  torigin timestamptz DEFAULT '-infinity', zone text DEFAULT 'UTC')
   RETURNS tpose
   AS 'MODULE_PATHNAME', 'Temporal_tprecision'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
@@ -767,8 +768,8 @@ CREATE TYPE time_tpose AS (
 );
 
 CREATE FUNCTION timeSplit(tpose, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS setof time_tpose
   AS 'MODULE_PATHNAME', 'Temporal_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

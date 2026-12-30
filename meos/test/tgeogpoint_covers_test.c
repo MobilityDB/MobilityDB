@@ -84,7 +84,7 @@ check(const char *poly, const char *point, int ever, int always,
     point, e, a, ends(tc));
   if (! ok)
     failures++;
-  free(tc); free(temp); free(gs);
+  meos_free(tc); meos_free(temp); meos_free(gs);
 }
 
 int

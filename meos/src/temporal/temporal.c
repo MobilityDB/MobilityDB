@@ -105,31 +105,6 @@ ensure_has_not_Z(MeosType type, int16 flags)
 }
 
 /**
- * @brief Ensure that the pointer is not null
- */
-bool
-ensure_not_null(const void *ptr)
-{
-  if (ptr)
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
-  return false;
-}
-
-/**
- * @brief Ensure that at least one of the pointers is not null
- */
-bool
-ensure_one_not_null(const void *ptr1, const void *ptr2)
-{
-  if (ptr1 || ptr2)
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG,
-    "At least one pointer must be not null");
-  return false;
-}
-
-/**
  * @brief Ensure that at least one of the values is true
  */
 bool
@@ -418,49 +393,6 @@ ensure_valid_tnumber_tnumber(const Temporal *temp1, const Temporal *temp2)
 /*****************************************************************************/
 
 /**
- * @brief Ensure that a number is positive or zero
- */
-bool
-ensure_not_negative(int i)
-{
-  if (i >= 0)
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-    "The value cannot be negative: %d", i);
-  return false;
-}
-
-/**
- * @brief Ensure that a number is positive
- */
-bool
-ensure_positive(int i)
-{
-  if (i > 0)
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-    "The value must be strictly positive: %d", i);
-  return false;
-}
-
-/**
- * @brief Ensure that an array of values has elements
- * @details The test of #ensure_positive over the length of an array, with the
- * message the constructors of MobilityDB raise for an empty array
- * @param[in] count Number of elements in the array
- * @note Used for the constructor functions
- */
-bool
-ensure_not_empty_array(int count)
-{
-  if (count > 0)
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-    "The input array cannot be empty");
-  return false;
-}
-
-/**
  * @brief Return true if a number is not negative
  */
 bool
@@ -550,7 +482,6 @@ ensure_positive_datum(Datum d, MeosType basetype)
 
 /**
  * @brief Ensure that an interval does not have a month component
- * @note Binning by months is currently not supported
  */
 bool
 ensure_not_month_duration(const Interval *duration)
@@ -565,13 +496,59 @@ ensure_not_month_duration(const Interval *duration)
 }
 
 /**
- * @brief Ensure that a day interval for binning is valid
- * @note Binning by months is currently not supported
+ * @brief Ensure that the days and the time of an interval, which
+ * #interval_units adds, are a number of microseconds of 64 bits
+ */
+static bool
+ensure_duration_units(const Interval *duration)
+{
+  int64 units;
+  if (! pg_mul_s64_overflow(duration->day, USECS_PER_DAY, &units) &&
+      ! pg_add_s64_overflow(units, duration->time, &units))
+    return true;
+  char *str = pg_interval_out(duration);
+  meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE,
+    "The interval is out of range: %s", str);
+  pfree(str);
+  return false;
+}
+
+/**
+ * @brief Ensure that the width of the bins of time is valid, as
+ * #ensure_positive_duration ensures a duration without months
+ * @details The width holds months alone, or days and a time that are positive
+ * together. A width holding months with days or a time has two parts that
+ * agree on no partition of the time line
  */
 bool
-ensure_valid_day_duration(const Interval *duration)
+ensure_bin_duration(const Interval *duration)
 {
-  if (! ensure_not_month_duration(duration))
+  if (! ensure_finite_interval(duration))
+    return false;
+  if (! duration->month)
+    return ensure_positive_duration(duration);
+  bool mixed = duration->day != 0 || duration->time != 0;
+  if (! mixed && duration->month > 0)
+    return true;
+  char *str = pg_interval_out(duration);
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, mixed ?
+    "The interval must not hold months with days or a time: %s" :
+    "The interval must be positive: %s", str);
+  pfree(str);
+  return false;
+}
+
+/**
+ * @brief Ensure that the width of the bins of dates is valid, as
+ * #ensure_bin_duration ensures the one of the bins of time
+ * @details The width holds months alone, or is a whole number of days
+ */
+bool
+ensure_date_bin_duration(const Interval *duration)
+{
+  if (duration->month)
+    return ensure_bin_duration(duration);
+  if (! ensure_positive_duration(duration))
     return false;
 
   char *str;
@@ -590,14 +567,6 @@ ensure_valid_day_duration(const Interval *duration)
     str = pg_interval_out(duration);
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
       "The interval must be a multiple of a day: %s", str);
-    pfree(str);
-    return false;
-  }
-  if (tunits < 0)
-  {
-    str = pg_interval_out(duration);
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "The interval must be positive: %s", str);
     pfree(str);
     return false;
   }
@@ -620,13 +589,16 @@ positive_duration(const Interval *duration)
 }
 
 /**
- * @brief Ensure that an interval is a positive duration
+ * @brief Ensure that an interval is a positive duration whose number of
+ * microseconds, which #interval_units returns, is an integer of 64 bits
  */
 bool
 ensure_positive_duration(const Interval *duration)
 {
+  if (! ensure_finite_interval(duration))
+    return false;
   if (positive_duration(duration))
-    return true;
+    return ensure_duration_units(duration);
 
   if (! ensure_not_month_duration(duration))
     return false;
@@ -635,6 +607,22 @@ ensure_positive_duration(const Interval *duration)
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
     "The interval must be positive: %s", str);
   pfree(str);
+  return false;
+}
+
+/**
+ * @brief Ensure that an interval is finite
+ * @details An infinite interval moves every timestamp out of the time line and
+ * states no duration, so a function that shifts, expands, bins or splits a
+ * value by an interval refuses it, as #ensure_finite_timestamptz refuses an
+ * infinite timestamp
+ */
+bool
+ensure_finite_interval(const Interval *interv)
+{
+  if (! INTERVAL_NOT_FINITE(interv))
+    return true;
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "The interval must be finite");
   return false;
 }
 
@@ -648,6 +636,9 @@ ensure_positive_duration(const Interval *duration)
 bool
 positive_window(const Interval *interv)
 {
+  /* The fields of infinity are the largest ones */
+  if (INTERVAL_NOT_FINITE(interv))
+    return false;
   return interv->month >= 0 && interv->day >= 0 && interv->time >= 0 &&
     (interv->month > 0 || interv->day > 0 || interv->time > 0);
 }
@@ -659,6 +650,8 @@ positive_window(const Interval *interv)
 bool
 ensure_positive_window(const Interval *interv)
 {
+  if (! ensure_finite_interval(interv))
+    return false;
   if (positive_window(interv))
     return true;
   char *str = pg_interval_out(interv);
@@ -893,6 +886,35 @@ intersection_temporal_temporal(const Temporal *temp1, const Temporal *temp2,
             (TSequenceSet **) inter1, (TSequenceSet **) inter2);
       }
   }
+}
+
+/**
+ * @brief Synchronize a temporal point and a temporal float that a constructor
+ * combines into one temporal value
+ * @details The synchronization is the one of #intersection_temporal_temporal
+ * without adding crossings. The steps of a float over a point with linear
+ * interpolation are kept as linear sequences, a new one starting where the
+ * float changes, since one linear sequence does not hold them
+ * @param[in] tpoint Temporal point
+ * @param[in] tfloat Temporal float
+ * @param[out] sync1,sync2 Output values
+ * @return Return false if the values do not overlap on time
+ */
+bool
+synchronize_tpoint_tfloat(const Temporal *tpoint, const Temporal *tfloat,
+  Temporal **sync1, Temporal **sync2)
+{
+  assert(tpoint); assert(tfloat); assert(tfloat->temptype == T_TFLOAT);
+  if (! MEOS_FLAGS_LINEAR_INTERP(tpoint->flags) ||
+      ! MEOS_FLAGS_STEP_INTERP(tfloat->flags))
+    return intersection_temporal_temporal(tpoint, tfloat, SYNCHRONIZE_NOCROSS,
+      sync1, sync2);
+
+  Temporal *linear = temporal_set_interp(tfloat, LINEAR);
+  bool result = intersection_temporal_temporal(tpoint, linear,
+    SYNCHRONIZE_NOCROSS, sync1, sync2);
+  pfree(linear);
+  return result;
 }
 
 /*****************************************************************************
@@ -2272,6 +2294,7 @@ temporal_shift_scale_time_intl(const Temporal *temp, const Interval *shift,
 {
   assert(temp); assert(shift || duration);
   assert(! duration || positive_duration(duration));
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
   assert(temptype_subtype(temp->subtype));
   switch (temp->subtype)
   {
@@ -2300,6 +2323,8 @@ temporal_shift_time(const Temporal *temp, const Interval *shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(shift, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   return temporal_shift_scale_time_intl(temp, shift, NULL);
 }
 
@@ -2545,6 +2570,8 @@ temporal_shift_scale_time(const Temporal *temp, const Interval *shift,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(shift, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_positive_duration(duration))
     return NULL;
   return temporal_shift_scale_time_intl(temp, shift, duration);
@@ -2705,8 +2732,6 @@ tfloat_shift_scale_value(const Temporal *temp, double shift, double width)
 /*****************************************************************************
  * Accessor functions
  *****************************************************************************/
-
-#define MEOS_INTERP_STR_MAXLEN 9
 
 /**
  * @ingroup meos_temporal_accessor
@@ -3473,6 +3498,28 @@ temporal_segments(const Temporal *temp, int *count)
   if (result)
     temporal_attach_geom_array(geom, (Temporal **) result, *count);
   return result;
+}
+
+/**
+ * @brief Return true if a sequence of a temporal value does not hold one of its
+ * bounds
+ */
+bool
+temporal_open_bound(const Temporal *temp)
+{
+  assert(temp);
+  if (temp->subtype == TINSTANT)
+    return false;
+  if (temp->subtype == TSEQUENCE)
+  {
+    const TSequence *seq = (const TSequence *) temp;
+    return ! seq->period.lower_inc || ! seq->period.upper_inc;
+  }
+  const TSequenceSet *ss = (const TSequenceSet *) temp;
+  for (int i = 0; i < ss->count; i++)
+    if (temporal_open_bound((const Temporal *) TSEQUENCESET_SEQ_N(ss, i)))
+      return true;
+  return false;
 }
 
 /**
@@ -4967,6 +5014,8 @@ temporal_stops(const Temporal *temp, double maxdist,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(minduration, NULL);
   if (! ensure_finite(maxdist))
+    return NULL;
+  if (! ensure_finite_interval(minduration))
     return NULL;
   if (! ensure_not_negative_datum(Float8GetDatum(maxdist), T_FLOAT8))
     return NULL;

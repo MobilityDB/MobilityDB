@@ -152,6 +152,15 @@ extern int eacomp_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs,
 /* Functions derived from PostGIS to increase floating-point precision */
 
 
+/* Fractions of the length of a geography line */
+
+extern POINTARRAY *geog_ptarray_interpolate_points(const POINTARRAY *pa,
+  double fraction, const SPHEROID *s, bool repeat);
+extern POINTARRAY *geog_ptarray_substring(const POINTARRAY *pa, double from,
+  double to, const SPHEROID *s);
+extern double geog_ptarray_locate_point(const POINTARRAY *pa,
+  const POINT4D *p, const SPHEROID *s);
+
 /* Functions specializing the PostGIS functions ST_LineInterpolatePoint and
  * ST_LineLocatePoint */
 
@@ -172,6 +181,12 @@ extern int pointsegm_meet_coord(const double *start1, const double *end1,
 extern WideFrac pointsegm_meet_frac(DyadicWideArena *ar,
   const double *start1, const double *end1, const double *start2,
   const double *end2, int k);
+extern bool pointsegms_meet(const double *const v[4], const TimestampTz t[4],
+  int n, TimestampTz lower, TimestampTz upper, int *slower, int *supper,
+  TimestampTz *at);
+extern int tgeompointsegms_meet(const Datum values[4],
+  const TimestampTz t[4], TimestampTz lower, TimestampTz upper, int *slower,
+  int *supper, TimestampTz *at);
 extern bool tgeompointsegm_meet(Datum start1, Datum end1, Datum start2,
   Datum end2);
 extern bool tgeompointsegm_crossing(Datum start1, Datum end1, Datum start2,

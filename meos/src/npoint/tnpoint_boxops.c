@@ -109,8 +109,8 @@ stbox_expand_point2d(const POINT2D *p, STBox *box)
  * the vertices of the route strictly between them, whose positions are the
  * ones #route_vertex_positions gives. The route is a planar line, as
  * #ensure_valid_route tests it when the network is read, and its points are
- * read in place, from the line #route_line keeps in the ways cache, up to
- * the first vertex past the stretch
+ * read in place, from the line the ways cache keeps (#route_line_bound), up
+ * to the first vertex past the stretch
  * @param[in] rid Route identifier
  * @param[in] pos1,pos2 Positions on the route
  * @param[out] box Spatiotemporal box

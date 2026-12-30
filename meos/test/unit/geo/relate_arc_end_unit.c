@@ -126,7 +126,7 @@ arc_end_cases(double s)
   relate_case("square 2^-44 beside the square", s, sq1, sq2, true, false,
     false, false);
 
-  free(corner); free(left); free(half); free(sq1); free(sq2);
+  meos_free(corner); meos_free(left); meos_free(half); meos_free(sq1); meos_free(sq2);
   return;
 }
 

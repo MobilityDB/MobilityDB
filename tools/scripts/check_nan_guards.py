@@ -26,7 +26,8 @@
 # PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #
 
-"""Check that every public MEOS function tests each double it takes for NaN.
+"""Check that every public MEOS function tests each double and each interval it
+takes.
 
 Why
 ---
@@ -38,6 +39,10 @@ afterwards. A double left untested reaches code that cannot answer it, where
 the census of the public functions finds NaN values returned and assertions
 failing.
 
+An infinite interval moves every timestamp out of the time line and states no
+duration, so each interval a public function takes is tested as well, with
+ensure_finite_interval or through a function that tests it.
+
 What is read
 ------------
 The public definitions under meos/src, as check_public_declared.py reads them
@@ -48,6 +53,12 @@ the braces, with the comments removed (#_strip_comments_for_scan of
 check_meos_error_returns.py), so that a test named in a comment is no test. A
 parameter declared `double <name>` is tested when the body calls
 ensure_finite(<name>).
+
+A parameter declared `const Interval *<name>` is tested when the body calls
+ensure_finite_interval(<name>), or passes <name> to a function of meos/src
+that tests the parameter it is passed for. The functions testing a parameter
+are found by repeating the reading over every definition of meos/src until no
+other one is found (#interval_testers).
 
 An array of doubles, `const double *`, is tested element by element by the
 constructors that take one; an out-parameter, `double *`, carries no input.
@@ -69,6 +80,16 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFINITION_ROOT = "meos/src"
 
 DOUBLE_PARAM = re.compile(r"^(?:const\s+)?double\s+(\w+)$")
+INTERVAL_PARAM = re.compile(r"^(?:const\s+)?Interval\s*\*\s*(\w+)$")
+DEFINITION = re.compile(r"^(\w+)\(")
+
+# A bare timestamptz keeps its infinities, as in PostgreSQL, whose addition of
+# an interval timestamptz_shift is, and interval_to_parts raises the error of
+# an interval that has no parts
+FREE_INTERVALS = {
+    ("timestamptz_shift", "interv"),
+    ("interval_to_parts", "interv"),
+}
 
 # A pixel value of a raster, its nodata value, the initial value of a band
 # and the constant of its map algebra, is a NaN in GDAL for a float band with
@@ -112,8 +133,53 @@ def signature_and_body(lines, start):
     return params, "\n".join(body)
 
 
+def calls(body, name):
+    """Yield the function and the position of each argument of the calls of
+    @p body that is @p name alone, a cast before it left out"""
+    for m in re.finditer(r"\b(\w+)\s*\(", body):
+        depth, arg, args = 1, "", []
+        for c in body[m.end():]:
+            depth += (c == "(") - (c == ")")
+            if depth == 0:
+                break
+            if c == "," and depth == 1:
+                args.append(arg)
+                arg = ""
+            else:
+                arg += c
+        for i, a in enumerate(args + [arg]):
+            if re.sub(r"^\((?:const\s+)?Interval\s*\*\)\s*", "",
+                      a.strip()) == name:
+                yield m.group(1), i
+
+
+def interval_testers():
+    """Return the pairs of a function of meos/src and the position of an
+    interval it tests, itself or through another function"""
+    passed = {}
+    for path in sorted((REPO_ROOT / DEFINITION_ROOT).rglob("*.c")):
+        lines = _strip_comments_for_scan(
+            path.read_text(encoding="utf-8", errors="replace")).split("\n")
+        for start, line in enumerate(lines):
+            d = DEFINITION.match(line)
+            if not d:
+                continue
+            params, body = signature_and_body(lines, start)
+            for i, p in enumerate(params.split(",")):
+                m = INTERVAL_PARAM.match(p.strip())
+                if m:
+                    passed[d.group(1), i] = set(calls(body, m.group(1)))
+    testers = {("ensure_finite_interval", 0)}
+    while True:
+        found = {k for k, v in passed.items() if v & testers} - testers
+        if not found:
+            return testers
+        testers |= found
+
+
 def main() -> int:
-    scanned = public = tested = failures = 0
+    scanned = public = tested = intervals = failures = 0
+    testers = interval_testers()
     for path in sorted((REPO_ROOT / DEFINITION_ROOT).rglob("*.c")):
         scanned += 1
         rel = path.relative_to(REPO_ROOT).as_posix()
@@ -122,7 +188,15 @@ def main() -> int:
         for line, name, _group in public_definitions(path):
             public += 1
             params, body = signature_and_body(lines, line - 1)
-            for p in params.split(","):
+            for i, p in enumerate(params.split(",")):
+                m = INTERVAL_PARAM.match(p.strip())
+                if m and (name, m.group(1)) not in FREE_INTERVALS:
+                    intervals += 1
+                    if (name, i) not in testers:
+                        print(f"{rel}:{line}: {name} does not test its "
+                              f"interval {m.group(1)} with "
+                              "ensure_finite_interval")
+                        failures += 1
                 m = DOUBLE_PARAM.match(p.strip())
                 if not m or (name, m.group(1)) in PIXEL_VALUES:
                     continue
@@ -132,20 +206,21 @@ def main() -> int:
                     print(f"{rel}:{line}: {name} does not test its double "
                           f"{m.group(1)} with ensure_finite")
                     failures += 1
-    if not public or not tested:
-        print("ERROR: check_nan_guards read no public definition or no double "
-              "parameter; the definition root is wrong.", file=sys.stderr)
+    if not public or not tested or not intervals:
+        print("ERROR: check_nan_guards read no public definition, no double "
+              "or no interval parameter; the definition root is wrong.", file=sys.stderr)
         return 1
     if failures:
-        print(f"\nERROR: {failures} double parameter(s) untested over "
+        print(f"\nERROR: {failures} double or interval parameter(s) untested over "
               f"{public} public definitions in {scanned} files.",
               file=sys.stderr)
-        print("Test the parameter with ensure_finite at entry, after the "
+        print("Test the parameter with ensure_finite or "
+              "ensure_finite_interval at entry, after the "
               "validation the function already does and with the error value "
               "it returns.", file=sys.stderr)
         return 1
-    print(f"OK: the {tested} double parameters of {public} public definitions "
-          f"in {scanned} files are tested with ensure_finite.")
+    print(f"OK: the {tested} double parameters and the {intervals} intervals "
+          f"of {public} public definitions in {scanned} files are tested.")
     return 0
 
 

@@ -70,6 +70,7 @@
 #include "temporal/meos_catalog.h"
 #include "temporal/temporal_analytics.h"
 #include "temporal/temporal.h"
+#include "temporal/type_util.h"
 
 /*****************************************************************************
  * Exact body-overlap interval computation
@@ -179,13 +180,6 @@ collect_edge_events_m1(const LWGEOM *body0, double dx, double dy,
     default:
       break;
   }
-}
-
-static int
-restrict_double_cmp(const void *a, const void *b)
-{
-  double da = *(const double *) a, db = *(const double *) b;
-  return (da < db) ? -1 : (da > db) ? 1 : 0;
 }
 
 /**
@@ -338,7 +332,7 @@ segment_overlap_spans(const GSERIALIZED *ref, const Pose *pose1,
   events[nevents++] = 1.0;
   collect_edge_events_m1(body0, dx, dy, lwtarget, &events, &nevents, &cap);
 
-  qsort(events, (size_t) nevents, sizeof(double), restrict_double_cmp);
+  qsort(events, (size_t) nevents, sizeof(double), float8_qsort_cmp);
   int nuniq = 0;
   for (int k = 0; k < nevents; k++)
     if (nuniq == 0 || events[k] != events[nuniq - 1])
@@ -677,6 +671,7 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
     for (int s = 0; s < nseqs; s++)
     {
       const TSequence *seq = seqs[s];
+      int nspans0 = nspans;
       if (seq->count == 1)
       {
         const TInstant *inst = TSEQUENCE_INST_N(seq, 0);
@@ -710,6 +705,9 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
             true, upper_inc, T_TIMESTAMPTZ, T_TSTZSPAN, &spans[nspans]);
           nspans++;
         }
+        /* A bound the sequence excludes may be an instant of another sequence
+         * at another pose */
+        nspans = spanarr_clip(spans, nspans0, nspans, &seq->period);
         continue;
       }
       for (int i = 0; i + 1 < seq->count; i++)
@@ -760,6 +758,7 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
           return NULL;
         }
       }
+      nspans = spanarr_clip(spans, nspans0, nspans, &seq->period);
     }
     if (temp->subtype == TSEQUENCESET)
       pfree(seqs);

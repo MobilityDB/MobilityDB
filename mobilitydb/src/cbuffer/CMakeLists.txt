@@ -33,3 +33,4 @@ add_library(pg_cbuffer OBJECT
   tcbuffer_spatialrels.c
   tcbuffer_tempspatialrels.c
   )
+target_link_libraries(pg_cbuffer PRIVATE mobilitydb_headers)

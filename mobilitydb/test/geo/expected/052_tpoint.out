@@ -358,6 +358,42 @@ FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
  tgeompoint(Instant,PointZ,5676)
 (1 row)
 
+-- Each modifier is written, whichever others the column leaves open
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring 'SequenceSet','Point','4326']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+            format_type             
+------------------------------------
+ tgeompoint(SequenceSet,Point,4326)
+(1 row)
+
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring 'Sequence','5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+        format_type        
+---------------------------
+ tgeompoint(Sequence,5676)
+(1 row)
+
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring '5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+   format_type    
+------------------
+ tgeompoint(5676)
+(1 row)
+
+SELECT format_type(oid, tgeompoint_typmod_in(ARRAY[cstring 'Sequence']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeompoint') t;
+     format_type      
+----------------------
+ tgeompoint(Sequence)
+(1 row)
+
+SELECT format_type(oid, tgeogpoint_typmod_in(ARRAY[cstring 'Instant']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeogpoint') t;
+       format_type        
+--------------------------
+ tgeogpoint(Instant,4326)
+(1 row)
+
 /* Errors */
 SELECT tgeometry_typmod_in(ARRAY[cstring 'Instant', NULL,'5676']);
 ERROR:  typmod array must not contain nulls
@@ -1529,6 +1565,19 @@ SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-
 ERROR:  The arguments must be of the same dimensionality
 SELECT asText(appendInstant(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]', tgeompoint 'SRID=5676;Point(3 3)@2001-01-03'));
 ERROR:  Operation on mixed SRID
+-- An instant at an excluded end takes its place, and an excluded start stays excluded
+SELECT asText(appendInstant(tgeogpoint '[Point(1 5)@2001-01-01, Point(3 1)@2001-01-02)', tgeogpoint 'Point(3 1)@2001-01-02'));
+                                       astext                                       
+------------------------------------------------------------------------------------
+ [POINT(1 5)@Mon Jan 01 00:00:00 2001 PST, POINT(3 1)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT asText(appendInstant(tgeogpoint '(Point(1 5)@2001-01-01, Point(3 1)@2001-01-02)', tgeogpoint 'Point(3 1)@2001-01-02'));
+                                       astext                                       
+------------------------------------------------------------------------------------
+ (POINT(1 5)@Mon Jan 01 00:00:00 2001 PST, POINT(3 1)@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
 -------------------------------------------------------------------------------
 SELECT asText(merge(tgeompoint 'Point(1 1)@2001-01-01', tgeompoint 'Point(1 1)@2001-01-02'));
                                        astext                                       
@@ -4970,9 +5019,9 @@ SELECT asText(deleteTime(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 (1 row)
 
 SELECT asText(deleteTime(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', tstzspan '[2001-01-01,2001-01-02]'));
-                                                                                  astext                                                                                  
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+                                                             astext                                                              
+---------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeogpoint 'Point(1.5 1.5)@2001-01-01', tstzspan '[2001-01-01,2001-01-02]'));
@@ -4994,9 +5043,9 @@ SELECT asText(deleteTime(tgeogpoint '[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@
 (1 row)
 
 SELECT asText(deleteTime(tgeogpoint '{[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.5 1.5)@2001-01-03],[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]}', tstzspan '[2001-01-01,2001-01-02]'));
-                                                                                          astext                                                                                          
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2.5 2.5)@Tue Jan 02 00:00:00 2001 PST, POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                   astext                                                                    
+---------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeompoint 'Point(1 1)@2001-01-01', tstzspanset '{[2001-01-01,2001-01-02]}'));
@@ -5018,9 +5067,9 @@ SELECT asText(deleteTime(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-
 (1 row)
 
 SELECT asText(deleteTime(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', tstzspanset '{[2001-01-01,2001-01-02]}'));
-                                                                                  astext                                                                                  
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2 2)@Tue Jan 02 00:00:00 2001 PST, POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
+                                                             astext                                                              
+---------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1 1)@Wed Jan 03 00:00:00 2001 PST], [POINT(3 3)@Thu Jan 04 00:00:00 2001 PST, POINT(3 3)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tgeogpoint 'Point(1.5 1.5)@2001-01-01', tstzspanset '{[2001-01-01,2001-01-02]}'));
@@ -5042,9 +5091,9 @@ SELECT asText(deleteTime(tgeogpoint '[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@
 (1 row)
 
 SELECT asText(deleteTime(tgeogpoint '{[Point(1.5 1.5)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.5 1.5)@2001-01-03],[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]}', tstzspanset '{[2001-01-01,2001-01-02]}'));
-                                                                                          astext                                                                                          
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(POINT(2.5 2.5)@Tue Jan 02 00:00:00 2001 PST, POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                   astext                                                                    
+---------------------------------------------------------------------------------------------------------------------------------------------
+ {[POINT(1.5 1.5)@Wed Jan 03 00:00:00 2001 PST], [POINT(3.5 3.5)@Thu Jan 04 00:00:00 2001 PST, POINT(3.5 3.5)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 -- Delete a span/spanset covering an entire composing sequence of a sequence set

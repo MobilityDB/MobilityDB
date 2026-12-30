@@ -462,6 +462,16 @@ SELECT tgeompoint '(Point(0 0)@2001-01-01, Point(1 0)@2001-01-02]' %<> tgeompoin
 SELECT tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:00.000001]' ?= geometry 'Point(1 0)';
 SELECT tgeompoint '[Point(0 0)@2001-01-01 00:00:00, Point(3 0)@2001-01-01 00:00:00.000001]' #= geometry 'Point(1 0)';
 SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]' #= geometry 'Point(1 1)';
+-- A point passed only at a start the sequence excludes is passed at no instant
+SELECT tgeompoint '(Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]' #= geometry 'Point(0 0)';
+SELECT tgeompoint '(Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]' #<> tgeompoint '(Point(0 0)@2001-01-01, Point(3 0)@2001-01-04]';
+-- Two values are one where their input segments are, whichever of them starts first
+SELECT tgeompoint '[Point(2 2)@2001-01-01 00:00:01, Point(2 2)@2001-01-01 00:00:10]' #= tgeompoint '[Point(1 3)@2001-01-01 00:00:00, Point(3 1)@2001-01-01 00:00:06]';
+SELECT tgeompoint '[Point(2 2)@2001-01-01 00:00:01, Point(2 2)@2001-01-01 00:00:10]' #<> tgeompoint '[Point(1 3)@2001-01-01 00:00:00, Point(3 1)@2001-01-01 00:00:06]';
+SELECT tgeompoint '[Point(2 2)@2001-01-01 00:00:01, Point(2 2)@2001-01-01 00:00:10]' ?= tgeompoint '[Point(1 3)@2001-01-01 00:00:00, Point(3 1)@2001-01-01 00:00:06]', tgeompoint '[Point(2 2)@2001-01-01 00:00:01, Point(2 2)@2001-01-01 00:00:10]' %<> tgeompoint '[Point(1 3)@2001-01-01 00:00:00, Point(3 1)@2001-01-01 00:00:06]';
+SELECT tgeompoint '[Point(6 0 0)@2001-01-01 00:00:09, Point(6 4 4)@2001-01-01 00:00:36, Point(5 0 3)@2001-01-01 00:00:39]' #= tgeompoint '[Point(5 1 6)@2001-01-01 00:00:18, Point(6.5 3 1)@2001-01-01 00:00:36]';
+SELECT tgeompoint '[Point(6 0 0)@2001-01-01 00:00:09, Point(6 4 4)@2001-01-01 00:00:36, Point(5 0 3)@2001-01-01 00:00:39]' ?= tgeompoint '[Point(5 1 6)@2001-01-01 00:00:18, Point(6.5 3 1)@2001-01-01 00:00:36]', tgeompoint '[Point(6 0 0)@2001-01-01 00:00:09, Point(6 4 4)@2001-01-01 00:00:36, Point(5 0 3)@2001-01-01 00:00:39]' %<> tgeompoint '[Point(5 1 6)@2001-01-01 00:00:18, Point(6.5 3 1)@2001-01-01 00:00:36]';
+SELECT tgeompoint '[Point(0.1 0.1)@2001-01-01 00:00:00.000010, Point(0.1 0.1)@2001-01-01 00:00:00.000020]' #= tgeompoint '[Point(0.10000000000000002 0.1)@2001-01-01 00:00:00.000000, Point(0.09999999999999999 0.1)@2001-01-01 00:00:00.000030]';
 SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(3 3)@2001-01-04]' ?= geometry 'Point(1 1.0000000000000002)';
 SELECT tgeogpoint '[Point(0 0)@2001-01-01, Point(4 0)@2001-01-02]' #= geography 'Point(1 0)';
 SELECT tgeogpoint '[Point(123.30808741627786 0)@2001-01-01 00:00:00, Point(123.30808741627786 0)@2001-01-01 00:00:00.000002]' #= tgeogpoint '[Point(168.6161748325557 0)@2001-01-01 00:00:00, Point(78 0)@2001-01-01 00:00:00.000002]';

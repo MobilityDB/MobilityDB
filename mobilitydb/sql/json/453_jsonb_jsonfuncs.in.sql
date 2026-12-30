@@ -123,11 +123,11 @@ CREATE FUNCTION jsonbExistsAll(jsonb, text[])
 
 CREATE FUNCTION jsonbContains(jsonb, jsonb)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Jsonb_contains'
+  AS 'MODULE_PATHNAME', 'Contains_jsonb_jsonb'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION jsonbContained(jsonb, jsonb)
   RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Jsonb_contained'
+  AS 'MODULE_PATHNAME', 'Contained_jsonb_jsonb'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 /*****************************************************************************

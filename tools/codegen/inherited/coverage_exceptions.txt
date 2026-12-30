@@ -5,7 +5,7 @@
 # land unnoticed. The list is a ratchet: it may only shrink. Bring a file
 # under the manifest, then delete its line here.
 #
-# 53 of 230 files remain.
+# 48 of 230 files remain.
 
 mobilitydb/sql/cbuffer/205_tcbuffer_spatialfuncs.in.sql
 mobilitydb/sql/cbuffer/217_tcbuffer_analytics.in.sql
@@ -15,8 +15,6 @@ mobilitydb/sql/geo/056_tpoint_spatialfuncs.in.sql
 mobilitydb/sql/geo/066_tpoint_similarity.in.sql
 mobilitydb/sql/geo/071_tgeo_setset.in.sql
 mobilitydb/sql/geo/071_tpoint_setset.in.sql
-mobilitydb/sql/geo/073_tgeo_gist.in.sql
-mobilitydb/sql/geo/074_tgeo_spgist.in.sql
 mobilitydb/sql/geo/076_tgeo_analytics.in.sql
 mobilitydb/sql/geo/076_tpoint_analytics.in.sql
 mobilitydb/sql/geo/078_tpoint_datagen.in.sql
@@ -34,9 +32,6 @@ mobilitydb/sql/json/451_jsonbset_jsonfuncs.in.sql
 mobilitydb/sql/json/453_jsonb_jsonfuncs.in.sql
 mobilitydb/sql/json/454_tjsonb_jsonfuncs.in.sql
 mobilitydb/sql/json/456_tjsonb_op.in.sql
-mobilitydb/sql/json/458_tjsonb_compops.in.sql
-mobilitydb/sql/json/466_tjsonb_gist.in.sql
-mobilitydb/sql/json/467_tjsonb_spgist.in.sql
 mobilitydb/sql/npoint/306_tnpoint_spatialfuncs.in.sql
 mobilitydb/sql/npoint/310_tnpoint_routeops.in.sql
 mobilitydb/sql/npoint/311_tnpoint_gin.in.sql

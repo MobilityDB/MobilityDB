@@ -186,7 +186,7 @@ int main(void)
      */
     GSERIALIZED *gs = geogpoint_make2d(4326, rec.Longitude, rec.Latitude);
     TInstant *inst1 = tpointinst_make(gs, rec.T);
-    free(gs);
+    meos_free(gs);
     trips[ship].trip_instants[trips[ship].numinstants] = inst1;
     TInstant *inst2 = (TInstant *) tfloatinst_make(rec.SOG, rec.T);
     trips[ship].SOG_instants[trips[ship].numinstants++] = inst2;
@@ -227,7 +227,7 @@ int main(void)
     char *trip_str = temporal_out(trips[i].trip, 6, &size_out);
     char *sog_str = temporal_out(trips[i].SOG, 6, &size_out);
     fprintf(file,"%ld,%s,%s\n", trips[i].MMSI, trip_str, sog_str);
-    free(trip_str); free(sog_str);
+    meos_free(trip_str); meos_free(sog_str);
   }
 
   /* Close the file */
@@ -246,12 +246,12 @@ cleanup:
  /* Free memory */
   for (i = 0; i < numships; i++)
   {
-    free(trips[i].trip);
-    free(trips[i].SOG);
+    meos_free(trips[i].trip);
+    meos_free(trips[i].SOG);
     for (j = 0; j < trips[i].numinstants; j++)
     {
-      free(trips[i].trip_instants[j]);
-      free(trips[i].SOG_instants[j]);
+      meos_free(trips[i].trip_instants[j]);
+      meos_free(trips[i].SOG_instants[j]);
     }
   }
 

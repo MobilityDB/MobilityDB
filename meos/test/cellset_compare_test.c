@@ -92,9 +92,9 @@
       Temporal *temp = t##fam##_in(temps[i]); \
       assert(temp); \
       CHECK(fam, t##fam, set, temp, ever[i], always[i], intset); \
-      free(temp); \
+      meos_free(temp); \
     } \
-    free(set); \
+    meos_free(set); \
   } while (0)
 
 /* Main program */
@@ -114,7 +114,7 @@ int main(void)
   FAMILY(s2cell, "47c3c3", "54b5c9", "47c3c4");
   printf("ever and always equal of a cell set and a temporal cell: ok\n");
 
-  free(intset);
+  meos_free(intset);
 
   /* Finalize MEOS */
   meos_finalize();

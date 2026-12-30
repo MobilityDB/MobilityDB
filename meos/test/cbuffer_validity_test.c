@@ -129,7 +129,7 @@ int main(void)
   printf("econtains_geo_tcbuffer(big, temp): %d\n", result);
   assert(result == 1);
   assert(acontains_geo_tcbuffer(big, temp) == 1);
-  free(big);
+  meos_free(big);
   meos_errno_reset();
 
   /* Two buffers that touch at every instant always touch, two buffers that
@@ -151,9 +151,9 @@ int main(void)
     always);
   assert(ever == 0 && always == 0);
   assert(meos_errno() == 0);
-  free(tangent1); free(tangent2); free(apart);
+  meos_free(tangent1); meos_free(tangent2); meos_free(apart);
 
-  free(temp); free(geo); free(other);
+  meos_free(temp); meos_free(geo); meos_free(other);
   meos_errno_reset();
 
   /* A circular buffer set is built from an array of circular buffers the
@@ -168,7 +168,7 @@ int main(void)
   Cbuffer *start = cbufferset_start_value(s);
   Cbuffer *made = cbuffer_in("SRID=3857;Cbuffer(Point(1 2),0.5)");
   assert(cbuffer_eq(start, made));
-  free(start); free(made); free(s);
+  meos_free(start); meos_free(made); meos_free(s);
 
   cbs[1].radius = -1.0;
   s = cbufferset_make(cbs, 2);
@@ -236,15 +236,15 @@ int main(void)
       Temporal *tfirst = tdwithin_cbuffer_tcbuffer(cb, moving, dist);
       Temporal *tsecond = tdwithin_tcbuffer_cbuffer(moving, cb, dist);
       assert(tfirst && tsecond && temporal_eq(tfirst, tsecond));
-      free(tfirst); free(tsecond);
+      meos_free(tfirst); meos_free(tsecond);
     }
-    free(g); free(cb);
+    meos_free(g); meos_free(cb);
   }
   /* The cases reach both answers, so the equalities are not those of a
    * single constant */
   printf("swapped relationships: %d answers 1, %d answers 0\n", ones, zeros);
   assert(ones > 0 && zeros > 0);
-  free(moving);
+  meos_free(moving);
   assert(meos_errno() == 0);
 
   /* The geometry of an array of circular buffers reports a null array and a
@@ -269,12 +269,12 @@ int main(void)
   printf("cbufferarr_to_geom(cbarr, 1): %s, errno %d\n",
     cbgeo ? "a geometry" : "NULL", meos_errno());
   assert(cbgeo && geo_same(cbgeo, cb1geo)); assert(meos_errno() == 0);
-  free(cbgeo); free(cb1geo);
+  meos_free(cbgeo); meos_free(cb1geo);
   cbgeo = cbufferarr_to_geom(cbarr, 2);
   printf("cbufferarr_to_geom(cbarr, 2): %d geometries, errno %d\n",
     cbgeo ? geo_num_geometries(cbgeo) : -1, meos_errno());
   assert(cbgeo && geo_num_geometries(cbgeo) == 2); assert(meos_errno() == 0);
-  free(cbgeo); free(cb1); free(cb2);
+  meos_free(cbgeo); meos_free(cb1); meos_free(cb2);
 
   /* Finalize MEOS */
   meos_finalize();

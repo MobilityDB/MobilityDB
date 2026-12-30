@@ -46,6 +46,7 @@
 #include <meos.h>
 #include <meos_internal.h>
 #include <meos_geo.h>
+#include "base/meos_ensure.h"
 #include "temporal/doublen.h"
 #include <meos_error.h>
 #include "temporal/meos_catalog.h"
@@ -182,13 +183,8 @@ typedef enum
   GE
 } CompOper;
 
-/* PostgreSQL removed pg_atoi in version 15 */
-#if POSTGRESQL_VERSION_NUMBER >= 150000
-  extern int32 pg_strtoint32(const char *s);
-#else
-  /* To avoid including <utils/builtins.h> */
-  extern int32 pg_atoi(const char *s, int size, int c);
-#endif /* POSTGRESQL_VERSION_NUMBER >= 150000 */
+/* To avoid including <utils/builtins.h> */
+extern int32 pg_strtoint32(const char *s);
 
 /*****************************************************************************
  * Additional operator strategy numbers used in the GiST and SP-GiST temporal
@@ -264,10 +260,13 @@ enum MEOS_WKB_TSUBTYPE
 /*
  * The default origin is Monday 2000-01-03. We don't use PG epoch since it
  * starts on a Saturday. This makes time bins by a week more intuitive and
- * aligns it with date_trunc.
+ * aligns it with date_trunc. The bins of months start at the PG epoch,
+ * 2000-01-01, so that a month, a quarter and a year start on their first day.
  */
 #define JAN_3_2000 (2 * USECS_PER_DAY)
 #define DEFAULT_TIME_ORIGIN (JAN_3_2000)
+#define DEFAULT_DATE_ORIGIN (2)
+#define DEFAULT_MONTH_ORIGIN (0)
 #define DEFAULT_FLOATSPAN_ORIGIN (0.0)
 #define DEFAULT_INTSPAN_ORIGIN (0)
 #define DEFAULT_BIGINTSPAN_ORIGIN (0)
@@ -460,8 +459,6 @@ ensure_has_T(MeosType type, int16 flags)
   return false;
 }
 pg_nodiscard extern bool ensure_has_not_Z(MeosType type, int16 flags);
-pg_nodiscard extern bool ensure_not_null(const void *ptr);
-pg_nodiscard extern bool ensure_one_not_null(const void *ptr1, const void *ptr2);
 pg_nodiscard extern bool ensure_one_true(bool hasshift, bool haswidth);
 pg_nodiscard extern bool ensure_valid_interp(MeosType temptype, interpType interp);
 pg_nodiscard extern bool ensure_continuous_interp(const Temporal *temp);
@@ -507,26 +504,6 @@ pg_nodiscard extern bool ensure_valid_tnumber_tbox(const Temporal *temp, const T
 pg_nodiscard extern bool ensure_valid_temporal_set(const Temporal *temp, const Set *s);
 pg_nodiscard extern bool ensure_valid_temporal_temporal(const Temporal *temp1, const Temporal *temp2);
 pg_nodiscard extern bool ensure_valid_tnumber_tnumber(const Temporal *temp1, const Temporal *temp2);
-pg_nodiscard extern bool ensure_not_negative(int i);
-pg_nodiscard extern bool ensure_positive(int i);
-pg_nodiscard extern bool ensure_not_empty_array(int count);
-/**
- * @brief Ensure that a number is finite
- * @details A NaN has no position among the numbers, and an infinity no
- * position a coordinate, a bound or a value of MEOS can hold: neither is the
- * rational every finite double is, so neither can be compared exactly,
- * bounded or indexed, and MEOS refuses both where a number enters it. Every
- * temporal float instant is tested, so the test is expanded where it is
- * called
- */
-pg_nodiscard static inline bool
-ensure_finite(double d)
-{
-  if (isfinite(d))
-    return true;
-  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "The value must be finite");
-  return false;
-}
 /**
  * @brief Ensure that a timestamp is finite
  * @details `infinity` and `-infinity` have no position on the time line a
@@ -555,26 +532,13 @@ ensure_finite_date(DateADT d)
   meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "The date must be finite");
   return false;
 }
-/**
- * @brief Ensure that the result of an operation is finite
- * @details Every MEOS value is finite (#ensure_finite), and an operation on
- * finite operands can leave the doubles, as a sum or a product beyond
- * DBL_MAX, so the operation raises an error, as PostgreSQL does for a result
- * out of the range of its type
- */
-pg_nodiscard static inline bool
-ensure_finite_result(double d)
-{
-  if (isfinite(d))
-    return true;
-  meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE, "value out of range: overflow");
-  return false;
-}
 extern bool not_negative_datum(Datum size, MeosType basetype);
 pg_nodiscard extern bool ensure_not_negative_datum(Datum size, MeosType basetype);
 extern bool positive_datum(Datum size, MeosType basetype);
 pg_nodiscard extern bool ensure_positive_datum(Datum size, MeosType basetype);
-pg_nodiscard extern bool ensure_valid_day_duration(const Interval *duration);
+pg_nodiscard extern bool ensure_finite_interval(const Interval *interv);
+pg_nodiscard extern bool ensure_bin_duration(const Interval *duration);
+pg_nodiscard extern bool ensure_date_bin_duration(const Interval *duration);
 extern bool positive_duration(const Interval *duration);
 pg_nodiscard extern bool ensure_positive_duration(const Interval *duration);
 extern bool positive_window(const Interval *interv);
@@ -583,6 +547,7 @@ pg_nodiscard extern bool ensure_positive_window(const Interval *interv);
 /* General functions */
 
 extern void *temporal_bbox_ptr(const Temporal *temp);
+extern bool temporal_open_bound(const Temporal *temp);
 extern const GSERIALIZED *temporal_geom_p(const Temporal *temp);
 extern Temporal *temporal_strip_geom(const Temporal *temp,
   const GSERIALIZED **geom);
@@ -594,6 +559,8 @@ extern bool temporal_geom_combinable(const GSERIALIZED *geom1,
 
 extern bool intersection_temporal_temporal(const Temporal *temp1,
 const Temporal *temp2, SyncMode mode, Temporal **inter1, Temporal **inter2);
+extern bool synchronize_tpoint_tfloat(const Temporal *tpoint,
+  const Temporal *tfloat, Temporal **sync1, Temporal **sync2);
 
 /* Transformations */
 

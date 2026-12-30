@@ -54,6 +54,9 @@ SELECT eCovers(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))', tgeometry '[Point(2 2)
 SELECT eCovers(tgeometry '[Polygon((1 1,1 3,3 3,3 1,1 1))@2001-01-01, Polygon((1 1,1 3,3 3,3 1,1 1))@2001-01-02]', geometry 'Point(2 2)');
 SELECT aCovers(tgeometry '[Polygon((1 1,1 3,3 3,3 1,1 1))@2001-01-01, Polygon((1 1,1 3,3 3,3 1,1 1))@2001-01-02]', geometry 'Point(2 2)');
 
+-- The arc goes through the hole over a small part of its turn
+SELECT eCovers(geometry 'Polygon((-1 -1,3 -1,3 2,-1 2,-1 -1),(1.98 0.08,2.02 0.08,2 0.12,1.98 0.08))', tgeometry 'CircularString(0 0,1 1,2 0)@2001-01-01');
+
 SELECT eCovers(geometry 'Point empty', tgeometry 'Point(1 1)@2001-01-01');
 SELECT eCovers(geometry 'Point empty', tgeometry '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}');
 SELECT eCovers(geometry 'Point empty', tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03]');
@@ -638,3 +641,7 @@ SELECT aDwithin(tgeometry '[Linestring(0 0,1 0)@2001-01-01, Linestring(0 0,1 0)@
 SELECT aIntersects(tgeometry '[Linestring(0 0,1 0)@2001-01-01, Linestring(0 0,1 0)@2001-01-02]', geometry 'Point(0.5 0)');
 SELECT aDwithin(tgeometry 'Linestring(0 0,1 0)@2001-01-01', geometry 'Point(0.5 1)', 1);
 SELECT aDwithin(tgeometry 'Linestring(0 0,1 0)@2001-01-01', geometry 'Point(0.5 1)', 0.5);
+
+-- A disc contains itself and a part of it, wherever the arcs of the two are cut on their circle
+SELECT eContains(geometry 'CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0))', tgeometry 'CurvePolygon(CircularString(3 4,-4 3,-3 -4,4 -3,3 4))@2001-01-01');
+SELECT eContains(geometry 'CurvePolygon(CircularString(25 0,-24 7,-7 24,20 15,25 0))', tgeometry 'CurvePolygon(CompoundCurve(CircularString(0 25,7 24,0 -25),(0 -25,0 25)))@2001-01-01');

@@ -116,6 +116,10 @@
  * @ingroup meos_geo
  * @brief Aggregate functions for temporal geometries
  *
+ * @defgroup meos_geo_stats Statistics functions
+ * @ingroup meos_geo
+ * @brief Statistics functions for spatial and spatiotemporal types
+ *
  * @defgroup meos_geo_tile Tile functions
  * @ingroup meos_geo
  * @brief Tile functions for temporal geometries

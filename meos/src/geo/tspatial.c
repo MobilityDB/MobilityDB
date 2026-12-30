@@ -489,74 +489,7 @@ tspatial_as_hexewkb(const Temporal *temp, uint8 variant, size_t *size_out)
 
 /*****************************************************************************/
 
-/**
- * @ingroup meos_internal_geo_inout
- * @brief Return the (Extended) Well-Known Text (WKT or EWKT) representation
- * of an array of spatial values
- * @param[in] spatialarr Array of spatial values
- * @param[in] elemtype Type of the elements in the input array
- * @param[in] count Number of elements in the input array
- * @param[in] maxdd Maximum number of decimal digits to output
- * @param[in] extended True if the output is in EWKT
- * @csqlfn #Spatialarr_as_text(), #Spatialarr_as_ewkt()
- */
-char **
-spatialarr_wkt_out(const Datum *spatialarr, MeosType elemtype, int count,
-  int maxdd, bool extended)
-{
-  size_t size_out;
-  /* Ensure the validity of the arguments */
-  VALIDATE_NOT_NULL(spatialarr, NULL);
-  if (! ensure_positive(count) || ! ensure_not_negative(maxdd))
-    return NULL;
-
-  char **result = palloc(sizeof(char *) * count);
-  for (int i = 0; i < count; i++)
-  {
-    if (temporal_type(elemtype))
-      result[i] = extended ?
-        tspatial_as_ewkt(DatumGetTemporalP(spatialarr[i]), maxdd, &size_out) :
-        tspatial_as_text(DatumGetTemporalP(spatialarr[i]), maxdd, &size_out);
-    else
-      result[i] = extended ?
-        spatialbase_as_ewkt(spatialarr[i], elemtype, maxdd, NULL) :
-        spatialbase_as_text(spatialarr[i], elemtype, maxdd);
-  }
-  return result;
-}
-
 #if MEOS
-/**
- * @ingroup meos_internal_geo_inout
- * @brief Return the Well-Known Text (WKT) representation of an array of
- * spatial values
- * @param[in] spatialarr Array of spatial values
- * @param[in] elemtype Type of the elements in the input array
- * @param[in] count Number of elements in the input array
- * @param[in] maxdd Maximum number of decimal digits to output
- */
-inline char **
-spatialarr_as_text(const Datum *spatialarr, MeosType elemtype, int count, 
-  int maxdd)
-{
-  return spatialarr_wkt_out(spatialarr, elemtype, count, maxdd, false);
-}
-
-/**
- * @ingroup meos_internal_geo_inout
- * @brief Return the Extended Well-Known Text (EWKT) representation of an array
- * of spatial values
- * @param[in] spatialarr Array of spatial values
- * @param[in] elemtype Type of the elements in the input array
- * @param[in] count Number of elements in the input array
- * @param[in] maxdd Maximum number of decimal digits to output
- */
-inline char **
-spatialarr_as_ewkt(const Datum *spatialarr, MeosType elemtype, int count, 
-  int maxdd)
-{
-  return spatialarr_wkt_out(spatialarr, elemtype, count, maxdd, true);
-}
 #endif /* MEOS */
 
 /**

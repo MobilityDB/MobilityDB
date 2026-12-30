@@ -1276,6 +1276,18 @@ CREATE OPERATOR CLASS tgeogpoint_mquadtree_equisplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),
@@ -1341,6 +1353,18 @@ CREATE OPERATOR CLASS tgeogpoint_mquadtree_segsplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),
@@ -1406,6 +1430,18 @@ CREATE OPERATOR CLASS tgeogpoint_mquadtree_tilesplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),
@@ -1471,6 +1507,18 @@ CREATE OPERATOR CLASS tgeogpoint_mquadtree_mergesplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),
@@ -1536,6 +1584,18 @@ CREATE OPERATOR CLASS tgeogpoint_mquadtree_linearsplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),
@@ -1601,6 +1661,18 @@ CREATE OPERATOR CLASS tgeogpoint_mquadtree_adaptsplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),
@@ -1666,6 +1738,18 @@ CREATE OPERATOR CLASS tgeogpoint_mkdtree_equisplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),
@@ -1731,6 +1815,18 @@ CREATE OPERATOR CLASS tgeogpoint_mkdtree_segsplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),
@@ -1796,6 +1892,18 @@ CREATE OPERATOR CLASS tgeogpoint_mkdtree_tilesplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),
@@ -1861,6 +1969,18 @@ CREATE OPERATOR CLASS tgeogpoint_mkdtree_mergesplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),
@@ -1926,6 +2046,18 @@ CREATE OPERATOR CLASS tgeogpoint_mkdtree_linearsplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),
@@ -1991,6 +2123,18 @@ CREATE OPERATOR CLASS tgeogpoint_mkdtree_adaptsplit_ops
   OPERATOR  8    <@ (tgeogpoint, tstzspanset),
   OPERATOR  8    <@ (tgeogpoint, stbox),
   OPERATOR  8    <@ (tgeogpoint, tgeogpoint),
+  -- overlaps or below
+  OPERATOR  9    &<| (tgeogpoint, stbox),
+  OPERATOR  9    &<| (tgeogpoint, tgeogpoint),
+  -- strictly below
+  OPERATOR  10    <<| (tgeogpoint, stbox),
+  OPERATOR  10    <<| (tgeogpoint, tgeogpoint),
+  -- strictly above
+  OPERATOR  11    |>> (tgeogpoint, stbox),
+  OPERATOR  11    |>> (tgeogpoint, tgeogpoint),
+  -- overlaps or above
+  OPERATOR  12    |&> (tgeogpoint, stbox),
+  OPERATOR  12    |&> (tgeogpoint, tgeogpoint),
   -- adjacent
   OPERATOR  17    -|- (tgeogpoint, tstzspan),
   OPERATOR  17    -|- (tgeogpoint, tstzspanset),

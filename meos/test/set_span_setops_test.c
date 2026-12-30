@@ -61,7 +61,7 @@ check(const char *call, SpanSet *result, const char *expected,
   }
   else
     assert(! result && ! composed);
-  free(out); free(result); free(composed);
+  meos_free(out); meos_free(result); meos_free(composed);
 }
 
 /* Report the refusal of an operator and check the error code it leaves */
@@ -189,7 +189,7 @@ int main(void)
   printf("distance_tstzset_tstzspan(ts {1,3,5}, ts [7,9]): %s\n", td_out);
   assert(interval_cmp(td, twodays) == 0 && interval_cmp(td, td1) == 0);
   assert(meos_errno() == 0);
-  free(td_out); free(td); free(td1); free(twodays);
+  meos_free(td_out); meos_free(td); meos_free(td1); meos_free(twodays);
   /* ... and refuses what its siblings refuse */
   d = distance_intset_intspan(NULL, i24);
   printf("distance_intset_intspan(NULL, [2,4]): %d, errno %d\n", d,
@@ -206,12 +206,12 @@ int main(void)
     td ? "answer" : "NULL", meos_errno());
   assert(! td && meos_errno() == MEOS_ERR_INVALID_ARG_TYPE);
   meos_errno_reset();
-  free(is12); free(is2030); free(fs); free(f455); free(ts79);
-  free(iss12); free(iss2030); free(fss);
+  meos_free(is12); meos_free(is2030); meos_free(fs); meos_free(f455); meos_free(ts79);
+  meos_free(iss12); meos_free(iss2030); meos_free(fss);
 
-  free(is135); free(is311); free(i24); free(i59); free(iss); free(ts135);
-  free(ts24); free(tss); free(f24); free(txt); free(iss135); free(iss311);
-  free(tss135);
+  meos_free(is135); meos_free(is311); meos_free(i24); meos_free(i59); meos_free(iss); meos_free(ts135);
+  meos_free(ts24); meos_free(tss); meos_free(f24); meos_free(txt); meos_free(iss135); meos_free(iss311);
+  meos_free(tss135);
 
   /* Finalize MEOS */
   meos_finalize();

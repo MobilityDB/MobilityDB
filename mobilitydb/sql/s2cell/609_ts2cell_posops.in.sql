@@ -144,30 +144,6 @@ CREATE OPERATOR #&> (
  * stbox
  *****************************************************************************/
 
-CREATE FUNCTION stboxLeft(stbox, ts2cell)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Left_stbox_tspatial'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION stboxOverleft(stbox, ts2cell)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Overleft_stbox_tspatial'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION stboxRight(stbox, ts2cell)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Right_stbox_tspatial'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION stboxOverright(stbox, ts2cell)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Overright_stbox_tspatial'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxBelow(stbox, ts2cell)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Below_stbox_tspatial'
@@ -217,28 +193,6 @@ CREATE FUNCTION stboxOverafter(stbox, ts2cell)
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
-CREATE OPERATOR << (
-  LEFTARG = stbox, RIGHTARG = ts2cell,
-  PROCEDURE = stboxLeft,
-  COMMUTATOR = '>>',
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
-CREATE OPERATOR &< (
-  LEFTARG = stbox, RIGHTARG = ts2cell,
-  PROCEDURE = stboxOverleft,
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
-CREATE OPERATOR >> (
-  LEFTARG = stbox, RIGHTARG = ts2cell,
-  PROCEDURE = stboxRight,
-  COMMUTATOR = '<<',
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
-CREATE OPERATOR &> (
-  LEFTARG = stbox, RIGHTARG = ts2cell,
-  PROCEDURE = stboxOverright,
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
 CREATE OPERATOR <<| (
   LEFTARG = stbox, RIGHTARG = ts2cell,
   PROCEDURE = stboxBelow,
@@ -393,30 +347,6 @@ CREATE OPERATOR #&> (
 
 /* ts2cell op stbox */
 
-CREATE FUNCTION stboxLeft(ts2cell, stbox)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Left_tspatial_stbox'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION stboxOverleft(ts2cell, stbox)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Overleft_tspatial_stbox'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION stboxRight(ts2cell, stbox)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Right_tspatial_stbox'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION stboxOverright(ts2cell, stbox)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Overright_tspatial_stbox'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxBelow(ts2cell, stbox)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Below_tspatial_stbox'
@@ -466,28 +396,6 @@ CREATE FUNCTION stboxOverafter(ts2cell, stbox)
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
-CREATE OPERATOR << (
-  LEFTARG = ts2cell, RIGHTARG = stbox,
-  PROCEDURE = stboxLeft,
-  COMMUTATOR = '>>',
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
-CREATE OPERATOR &< (
-  LEFTARG = ts2cell, RIGHTARG = stbox,
-  PROCEDURE = stboxOverleft,
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
-CREATE OPERATOR >> (
-  LEFTARG = ts2cell, RIGHTARG = stbox,
-  PROCEDURE = stboxRight,
-  COMMUTATOR = '<<',
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
-CREATE OPERATOR &> (
-  LEFTARG = ts2cell, RIGHTARG = stbox,
-  PROCEDURE = stboxOverright,
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
 CREATE OPERATOR <<| (
   LEFTARG = ts2cell, RIGHTARG = stbox,
   PROCEDURE = stboxBelow,
@@ -537,30 +445,6 @@ CREATE OPERATOR #&> (
 
 /* ts2cell op ts2cell */
 
-CREATE FUNCTION stboxLeft(ts2cell, ts2cell)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Left_tspatial_tspatial'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION stboxOverleft(ts2cell, ts2cell)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Overleft_tspatial_tspatial'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION stboxRight(ts2cell, ts2cell)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Right_tspatial_tspatial'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-CREATE FUNCTION stboxOverright(ts2cell, ts2cell)
-  RETURNS boolean
-  AS 'MODULE_PATHNAME', 'Overright_tspatial_tspatial'
-  SUPPORT tspatial_supportfn
-  COST 5
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION stboxBelow(ts2cell, ts2cell)
   RETURNS boolean
   AS 'MODULE_PATHNAME', 'Below_tspatial_tspatial'
@@ -610,28 +494,6 @@ CREATE FUNCTION stboxOverafter(ts2cell, ts2cell)
   COST 5
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
-CREATE OPERATOR << (
-  LEFTARG = ts2cell, RIGHTARG = ts2cell,
-  PROCEDURE = stboxLeft,
-  COMMUTATOR = '>>',
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
-CREATE OPERATOR &< (
-  LEFTARG = ts2cell, RIGHTARG = ts2cell,
-  PROCEDURE = stboxOverleft,
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
-CREATE OPERATOR >> (
-  LEFTARG = ts2cell, RIGHTARG = ts2cell,
-  PROCEDURE = stboxRight,
-  COMMUTATOR = '<<',
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
-CREATE OPERATOR &> (
-  LEFTARG = ts2cell, RIGHTARG = ts2cell,
-  PROCEDURE = stboxOverright,
-  RESTRICT = tspatial_sel, JOIN = tspatial_joinsel
-);
 CREATE OPERATOR <<| (
   LEFTARG = ts2cell, RIGHTARG = ts2cell,
   PROCEDURE = stboxBelow,

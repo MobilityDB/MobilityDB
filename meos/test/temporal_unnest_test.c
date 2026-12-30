@@ -80,8 +80,8 @@ int main(void)
   assert(spanset_num_spans(iss[0]) == 2 && spanset_num_spans(iss[1]) == 1 &&
     spanset_num_spans(iss[2]) == 1);
   for (int i = 0; i < count; i++)
-    free(iss[i]);
-  free(iss); free(ivals);
+    meos_free(iss[i]);
+  meos_free(iss); meos_free(ivals);
 
   /* Booleans: false before true, true carrying two times */
   Temporal *tbool = tbool_in("{true@2001-01-01, false@2001-01-02, "
@@ -93,8 +93,8 @@ int main(void)
   assert(! bvals[0] && bvals[1]);
   assert(spanset_num_spans(bss[0]) == 1 && spanset_num_spans(bss[1]) == 2);
   for (int i = 0; i < count; i++)
-    free(bss[i]);
-  free(bss); free(bvals); free(tbool);
+    meos_free(bss[i]);
+  meos_free(bss); meos_free(bvals); meos_free(tbool);
 
   /* Points under step interpolation: the point taken twice carries both
    * periods */
@@ -107,9 +107,9 @@ int main(void)
   assert(spanset_num_spans(gss[0]) + spanset_num_spans(gss[1]) == 3);
   for (int i = 0; i < count; i++)
   {
-    free(gss[i]); free(gvals[i]);
+    meos_free(gss[i]); meos_free(gvals[i]);
   }
-  free(gss); free(gvals); free(tpoint);
+  meos_free(gss); meos_free(gvals); meos_free(tpoint);
 
   /* Rigid geometry: a repeated pose names its placement once, with both of
    * its times, and the placement is the moved reference geometry */
@@ -127,9 +127,9 @@ int main(void)
     printf("  placement %d: %s, %d span(s)\n", i, str,
       spanset_num_spans(rss[i]));
     assert(str && strncmp(str, "POLYGON", 7) == 0);
-    free(str); free(rss[i]); free(rvals[i]);
+    meos_free(str); meos_free(rss[i]); meos_free(rvals[i]);
   }
-  free(rss); free(rvals); free(trgeo);
+  meos_free(rss); meos_free(rvals); meos_free(trgeo);
 
   /* Pose chains: the repeated chain carries both of its times */
   Temporal *tpc = tposechain_in("{PoseChain(Pose(Point(0 0), 0))@2001-01-01, "
@@ -142,9 +142,9 @@ int main(void)
   assert(spanset_num_spans(pss[0]) + spanset_num_spans(pss[1]) == 3);
   for (int i = 0; i < count; i++)
   {
-    free(pss[i]); free(pvals[i]);
+    meos_free(pss[i]); meos_free(pvals[i]);
   }
-  free(pss); free(pvals); free(tpc);
+  meos_free(pss); meos_free(pvals); meos_free(tpc);
 
   /* A linear value has no distinct values to name, so it is refused */
   Temporal *tfloat = tfloat_in("[1@2001-01-01, 2@2001-01-02]");
@@ -168,7 +168,7 @@ int main(void)
   assert(res == NULL && meos_errno() == MEOS_ERR_INVALID_ARG_TYPE);
   meos_errno_reset();
 
-  free(tint); free(tfloat);
+  meos_free(tint); meos_free(tfloat);
 
   /* Finalize MEOS */
   meos_finalize();

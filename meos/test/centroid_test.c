@@ -79,7 +79,7 @@ centroid_at(const char *wkt, double x, double y, double tol)
   if (! result)
     printf("centroid of %s is %s, expected POINT(%.17g %.17g)\n", wkt, text,
       x, y);
-  free(text); free(c); free(gs);
+  meos_free(text); meos_free(c); meos_free(gs);
   return result;
 }
 

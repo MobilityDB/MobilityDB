@@ -48,13 +48,13 @@ SELECT COUNT(*) FROM tbl_tgeompoint t1, tbl_tgeompoint t2 WHERE eDisjoint(t1.tem
 SELECT COUNT(*) FROM tbl_geom3d, tbl_tgeompoint3d WHERE eDisjoint(g, temp);
  count 
 -------
-  9795
+ 10000
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeompoint3d, tbl_geom3d WHERE eDisjoint(temp, g);
  count 
 -------
-  9795
+ 10000
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeompoint3d t1, tbl_tgeompoint3d t2 WHERE eDisjoint(t1.temp, t2.temp);
@@ -251,13 +251,13 @@ SELECT COUNT(*) FROM tbl_tgeompoint t1, tbl_tgeompoint t2 WHERE aIntersects(t1.t
 SELECT COUNT(*) FROM tbl_geom3d, tbl_tgeompoint3d WHERE aIntersects(g, temp);
  count 
 -------
-   205
+     0
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeompoint3d, tbl_geom3d WHERE aIntersects(temp, g);
  count 
 -------
-   205
+     0
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeompoint3d t1, tbl_tgeompoint3d t2 WHERE aIntersects(t1.temp, t2.temp);

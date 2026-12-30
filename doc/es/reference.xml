@@ -13,7 +13,9 @@
    Do not edit by hand: a row's names and description belong to the chapter
    entry it points at, and the generator's check mode restores them.
 -->
-<appendix xml:id="reference">
+<appendix xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="reference">
 	<title>MobilityDB Reference</title>
 
 <sect1>
@@ -983,6 +985,17 @@
 			</itemizedlist>
 		</sect2>
 		<sect2>
+			<title>Operaciones de distancia</title>
+			<itemizedlist>
+				<listitem>
+					<para><link linkend="tnumber_tDistance"><varname>&lt;-&gt;</varname>, <varname>tDistance</varname></link>: Devuelve la distancia temporal</para>
+				</listitem>
+				<listitem>
+					<para><link linkend="tnumber_nearestApproachDistance"><varname>|=|</varname>, <varname>nearestApproachDistance</varname></link>: Devuelve la menor distancia alguna vez alcanzada</para>
+				</listitem>
+			</itemizedlist>
+		</sect2>
+		<sect2>
 			<title>Operaciones de texto</title>
 			<itemizedlist>
 				<listitem>
@@ -1169,7 +1182,7 @@
 					<para><link linkend="tgeo_speed"><varname>speed</varname></link>: Devuelve la velocidad del punto temporal en unidades por segundo &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_twCentroid"><varname>twCentroid</varname></link>: Devuelve el centroide ponderado en el tiempo &Z_support;</para>
+					<para><link linkend="tgeo_twCentroid"><varname>twCentroid</varname></link>: Devuelve el centroide ponderado en el tiempo &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tgeo_direction"><varname>direction</varname></link>: Devuelve la dirección, es decir, el acimut entre las ubicaciones inicial y final &Z_support; &geography_support;</para>
@@ -1342,7 +1355,7 @@
 					<para><link linkend="ttype_minDistSimplify"><varname>minDistSimplify</varname>, <varname>minTimeDeltaSimplify</varname></link>: Simplifica un flotante o una geometría/geografía temporal asegurándose de que los valores consecutivos estén al menos separados por una cierta distancia o intervalo de tiempo &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="ttype_douglasPeuckerSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Simplifica un flotante o un punto temporal usando el <ulink url="https://es.wikipedia.org/wiki/Algoritmo_de_Ramer%E2%80%93Douglas%E2%80%93Peucker">algoritmo de Douglas-Peucker</ulink> &Z_support;</para>
+					<para><link linkend="ttype_douglasPeuckerSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Simplifica un flotante o un punto temporal usando el <link xl:href="https://es.wikipedia.org/wiki/Algoritmo_de_Ramer%E2%80%93Douglas%E2%80%93Peucker">algoritmo de Douglas-Peucker</link> &Z_support;</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -1361,7 +1374,7 @@
 			<title>Similaridad</title>
 			<itemizedlist>
 				<listitem>
-					<para><link linkend="ttype_similarityDistance"><varname>hausdorffDistance</varname>, <varname>frechetDistance</varname>, <varname>dynTimeWarpDistance</varname>, <varname>averageHausdorffDistance</varname>, <varname>lcssDistance</varname></link>: Devuelve la <ulink url="https://en.wikipedia.org/wiki/Hausdorff_distance">distancia de Hausdorff</ulink> discreta, la <ulink url="https://en.wikipedia.org/wiki/Fr%C3%A9chet_distance">distancia de Fréchet</ulink> discreta, la distancia de distorsión de tiempo dinámica (<ulink url="https://en.wikipedia.org/wiki/Dynamic_time_warping">Dynamic Time Warp</ulink> o DTW), la distancia de Hausdorff promedio, o la distancia de <ulink url="https://en.wikipedia.org/wiki/Longest_common_subsequence">subsecuencia común más larga</ulink> (Longest Common SubSequence o LCSS) entre dos valores temporales &Z_support; &geography_support;</para>
+					<para><link linkend="ttype_similarityDistance"><varname>hausdorffDistance</varname>, <varname>frechetDistance</varname>, <varname>dynTimeWarpDistance</varname>, <varname>averageHausdorffDistance</varname>, <varname>lcssDistance</varname></link>: Devuelve la <link xl:href="https://en.wikipedia.org/wiki/Hausdorff_distance">distancia de Hausdorff</link> discreta, la <link xl:href="https://en.wikipedia.org/wiki/Fr%C3%A9chet_distance">distancia de Fréchet</link> discreta, la distancia de distorsión de tiempo dinámica (<link xl:href="https://en.wikipedia.org/wiki/Dynamic_time_warping">Dynamic Time Warp</link> o DTW), la distancia de Hausdorff promedio, o la distancia de <link xl:href="https://en.wikipedia.org/wiki/Longest_common_subsequence">subsecuencia común más larga</link> (Longest Common SubSequence o LCSS) entre dos valores temporales &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="ttype_similarityPath"><varname>frechetDistancePath</varname>, <varname>dynTimeWarpPath</varname></link>: Devuelve las parejas de correspondencia entre dos valores temporales con respecto a la distancia de Fréchet discreta o la distance de distorsión de tiempo dinámica (Dynamic Time Warp o DTW) &Z_support; &geography_support; &SRF;</para>
@@ -1372,7 +1385,7 @@
 			<title>Filtro de Kalman extendido</title>
 			<itemizedlist>
 				<listitem>
-					<para><link linkend="ttype_extendedKalmanFilter"><varname>extendedKalmanFilter</varname></link>: Devuelve un flotante temporal o un punto temporal suavizado, obtenido al filtrar una trayectoria ruidosa con un <ulink url="https://es.wikipedia.org/wiki/Filtro_de_Kalman">filtro de Kalman extendido</ulink> &Z_support;</para>
+					<para><link linkend="ttype_extendedKalmanFilter"><varname>extendedKalmanFilter</varname></link>: Devuelve un flotante temporal o un punto temporal suavizado, obtenido al filtrar una trayectoria ruidosa con un <link xl:href="https://es.wikipedia.org/wiki/Filtro_de_Kalman">filtro de Kalman extendido</link> &Z_support;</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -1905,7 +1918,7 @@
 					<para><link linkend="tpose_minDistSimplify"><varname>minDistSimplify</varname>, <varname>minTimeDeltaSimplify</varname></link>: Devuelve una pose temporal simplificada asegurando que los puntos consecutivos estén separados al menos una cierta distancia o intervalo de tiempo</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tpose_maxDistSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Devuelve una pose temporal simplificada mediante el <ulink url="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">algoritmo de Douglas-Peucker</ulink></para>
+					<para><link linkend="tpose_maxDistSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Devuelve una pose temporal simplificada mediante el <link xl:href="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">algoritmo de Douglas-Peucker</link></para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -2587,7 +2600,7 @@
 					<para><link linkend="tcbuffer_minDistSimplify"><varname>minDistSimplify</varname>, <varname>minTimeDeltaSimplify</varname></link>: Devuelve un búfer circular temporal simplificado asegurándose de que los centros consecutivos estén al menos separados por una cierta distancia o intervalo de tiempo</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tcbuffer_maxDistSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Devuelve un búfer circular temporal simplificado usando el <ulink url="https://es.wikipedia.org/wiki/Algoritmo_de_Ramer%E2%80%93Douglas%E2%80%93Peucker">algoritmo de Douglas-Peucker</ulink></para>
+					<para><link linkend="tcbuffer_maxDistSimplify"><varname>maxDistSimplify</varname>, <varname>douglasPeuckerSimplify</varname></link>: Devuelve un búfer circular temporal simplificado usando el <link xl:href="https://es.wikipedia.org/wiki/Algoritmo_de_Ramer%E2%80%93Douglas%E2%80%93Peucker">algoritmo de Douglas-Peucker</link></para>
 				</listitem>
 			</itemizedlist>
 		</sect2>

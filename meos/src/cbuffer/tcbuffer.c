@@ -47,6 +47,7 @@
 #include "temporal/spanset.h"
 #include "temporal/tnumber_mathfuncs.h"
 #include "temporal/tsequence.h"
+#include "temporal/type_parser.h"
 #include "temporal/type_util.h"
 #include "geo/geo_funcs.h"
 #include "geo/tgeo_distance.h"
@@ -626,6 +627,20 @@ tcbuffersegm_intersection_value(Datum start, Datum end, Datum value,
 }
 
 /**
+ * @brief Set the output array to the coordinates of the ends of two temporal
+ * circular buffer segments, the centre and the radius of each
+ * @param[in] ends Start and end of the first segment, and of the second
+ * @param[out] v Coordinates of the ends
+ */
+static void
+tcbuffersegm_coords(const Datum ends[4], double v[4][3])
+{
+  for (int i = 0; i < 4; i++)
+    cbuffer_disc(DatumGetCbufferP(ends[i]), &v[i][0], &v[i][1], &v[i][2]);
+  return;
+}
+
+/**
  * @brief Return a coordinate of the difference of two temporal circular
  * buffer segments that changes sign strictly over their period, where they
  * meet strictly inside it, -1 otherwise, and set in the output array the
@@ -645,8 +660,7 @@ tcbuffersegm_meet_coord(Datum start1, Datum end1, Datum start2, Datum end2,
   double v[4][3])
 {
   const Datum ends[4] = { start1, end1, start2, end2 };
-  for (int i = 0; i < 4; i++)
-    cbuffer_disc(DatumGetCbufferP(ends[i]), &v[i][0], &v[i][1], &v[i][2]);
+  tcbuffersegm_coords(ends, v);
   return pointsegm_meet_coord(v[0], v[1], v[2], v[3], 3);
 }
 
@@ -694,6 +708,26 @@ tcbuffersegm_crossing(Datum start1, Datum end1, Datum start2, Datum end2,
     upper, t);
 }
 
+/**
+ * @brief Return 1 if two temporal circular buffer segments over periods of
+ * their own take one buffer strictly inside a period both hold, 0 otherwise,
+ * the points (x, y, radius) they move meeting there (#pointsegms_meet)
+ * @param[in] values Start and end of the first segment, and of the second
+ * @param[in] t Timestamps of these ends
+ * @param[in] lower,upper Period, one instant where they are equal
+ * @param[out] slower,supper,at Set as #pointsegms_meet does
+ */
+int
+tcbuffersegms_meet(const Datum values[4], const TimestampTz t[4],
+  TimestampTz lower, TimestampTz upper, int *slower, int *supper,
+  TimestampTz *at)
+{
+  double c[4][3];
+  const double *const v[4] = { c[0], c[1], c[2], c[3] };
+  tcbuffersegm_coords(values, c);
+  return pointsegms_meet(v, t, 3, lower, upper, slower, supper, at) ? 1 : 0;
+}
+
 /*****************************************************************************
  * Input/output functions
  *****************************************************************************/
@@ -734,14 +768,12 @@ tcbuffer_from_mfjson(const char *mfjson)
  * @brief Return a temporal circular buffer instant from its Well-Known Text
  * (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TInstant *
 tcbufferinst_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tcbuffer_in(str);
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tcbuffer_in(str), TINSTANT);
 }
 
 /**
@@ -750,14 +782,12 @@ tcbufferinst_in(const char *str)
  * (WKT) representation
  * @param[in] str String
  * @param[in] interp Interpolation
+ * @errval NULL
  */
 TSequence *
 tcbufferseq_in(const char *str, interpType interp UNUSED)
 {
-  /* Call the superclass function */
-  Temporal *temp = tcbuffer_in(str);
-  assert (temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tcbuffer_in(str), TSEQUENCE);
 }
 
 /**
@@ -765,14 +795,12 @@ tcbufferseq_in(const char *str, interpType interp UNUSED)
  * @brief Return a temporal circular buffer sequence set from its Well-Known
  * Text (WKT) representation
  * @param[in] str String
+ * @errval NULL
  */
 TSequenceSet *
 tcbufferseqset_in(const char *str)
 {
-  /* Call the superclass function */
-  Temporal *temp = tcbuffer_in(str);
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tcbuffer_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************
@@ -794,6 +822,8 @@ tgeompoint_tfloat_to_tcbufferinst(const TInstant *inst1, const TInstant *inst2)
   assert(inst1->t == inst2->t);
   Cbuffer *cb = cbuffer_make(DatumGetGserializedP(tinstant_value_p(inst1)),
     DatumGetFloat8(tinstant_value_p(inst2)));
+  if (! cb)
+    return NULL;
   return tinstant_make_free(PointerGetDatum(cb), T_TCBUFFER, inst1->t);
 }
 
@@ -812,8 +842,15 @@ tgeompoint_tfloat_to_tcbufferseq(const TSequence *seq1, const TSequence *seq2)
   assert(seq1->count == seq2->count);
   TInstant **instants = palloc(sizeof(TInstant *) * seq1->count);
   for (int i = 0; i < seq1->count; i++)
+  {
     instants[i] = tgeompoint_tfloat_to_tcbufferinst(TSEQUENCE_INST_N(seq1, i),
       TSEQUENCE_INST_N(seq2, i));
+    if (! instants[i])
+    {
+      pfree_array((void **) instants, i);
+      return NULL;
+    }
+  }
   return tsequence_make_free(instants, seq1->count, seq1->period.lower_inc,
     seq1->period.upper_inc, MEOS_FLAGS_GET_INTERP(seq1->flags), NORMALIZE_NO);
 }
@@ -833,8 +870,15 @@ tgeompoint_tfloat_to_tcbufferseqset(const TSequenceSet *ss1, const TSequenceSet 
   assert(ss1->count == ss2->count);
   TSequence **sequences = palloc(sizeof(TSequence *) * ss1->count);
   for (int i = 0; i < ss1->count; i++)
+  {
     sequences[i] = tgeompoint_tfloat_to_tcbufferseq(TSEQUENCESET_SEQ_N(ss1, i),
       TSEQUENCESET_SEQ_N(ss2, i));
+    if (! sequences[i])
+    {
+      pfree_array((void **) sequences, i);
+      return NULL;
+    }
+  }
   return tsequenceset_make_free(sequences, ss1->count, NORMALIZE_NO);
 }
 
@@ -842,6 +886,9 @@ tgeompoint_tfloat_to_tcbufferseqset(const TSequenceSet *ss1, const TSequenceSet 
  * @ingroup meos_cbuffer_constructor
  * @brief Return a temporal circular buffer from a temporal point and a
  * temporal float
+ * @details A radius with step interpolation over a point with linear
+ * interpolation holds its value while the point moves: the result is linear
+ * and starts a new sequence where the radius changes
  * @csqlfn #Tcbuffer_constructor()
  */
 Temporal *
@@ -851,10 +898,8 @@ tcbuffer_make(const Temporal *tpoint, const Temporal *tfloat)
   VALIDATE_TGEOMPOINT(tpoint, NULL); VALIDATE_TFLOAT(tfloat, NULL);
 
   Temporal *sync1, *sync2;
-  /* Return NULL if the temporal values do not intersect in time
-   * The operation performed is synchronization without adding crossings */
-  if (! intersection_temporal_temporal(tpoint, tfloat, SYNCHRONIZE_NOCROSS,
-      &sync1, &sync2))
+  /* Return NULL if the temporal values do not intersect in time */
+  if (! synchronize_tpoint_tfloat(tpoint, tfloat, &sync1, &sync2))
     return NULL;
 
   assert(temptype_subtype(sync1->subtype));
@@ -1625,6 +1670,30 @@ tcbuffer_scale_pow2(const Temporal *temp, double scale)
 }
 
 /**
+ * @brief Return a temporal circular buffer with the radius expanded by a
+ * distance, whose radii may exceed the largest double
+ * @details The relationships within a distance read the result and never
+ * return it: an infinite radius reaches every point
+ * @param[in] temp Temporal circular buffer
+ * @param[in] dist Distance
+ */
+Temporal *
+tcbuffer_expand_intl(const Temporal *temp, double dist)
+{
+  assert(temp); assert(temp->temptype == T_TCBUFFER);
+  assert(temptype_subtype(temp->subtype));
+  switch (temp->subtype)
+  {
+    case TINSTANT:
+      return (Temporal *) tcbufferinst_expand((TInstant *) temp, dist);
+    case TSEQUENCE:
+      return (Temporal *) tcbufferseq_expand((TSequence *) temp, dist);
+    default: /* TSEQUENCESET */
+      return (Temporal *) tcbufferseqset_expand((TSequenceSet *) temp, dist);
+  }
+}
+
+/**
  * @ingroup meos_cbuffer_transf
  * @brief Return a temporal circular buffer with the radius expanded by a
  * distance
@@ -1643,17 +1712,19 @@ tcbuffer_expand(const Temporal *temp, double dist)
   VALIDATE_TCBUFFER(temp, NULL);
   if (! ensure_finite(dist))
     return NULL;
-
-  assert(temptype_subtype(temp->subtype));
-  switch (temp->subtype)
+  /* A radius that is negative or beyond the largest double raises an error */
+  int count;
+  const TInstant **instants = temporal_insts_p(temp, &count);
+  bool valid = true;
+  for (int i = 0; i < count && valid; i++)
   {
-    case TINSTANT:
-      return (Temporal *) tcbufferinst_expand((TInstant *) temp, dist);
-    case TSEQUENCE:
-      return (Temporal *) tcbufferseq_expand((TSequence *) temp, dist);
-    default: /* TSEQUENCESET */
-      return (Temporal *) tcbufferseqset_expand((TSequenceSet *) temp, dist);
+    double radius = dist +
+      cbuffer_radius(DatumGetCbufferP(tinstant_value_p(instants[i])));
+    valid = ensure_finite_result(radius) &&
+      ensure_not_negative_datum(Float8GetDatum(radius), T_FLOAT8);
   }
+  pfree(instants);
+  return valid ? tcbuffer_expand_intl(temp, dist) : NULL;
 }
 
 /**

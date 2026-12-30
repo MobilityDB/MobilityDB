@@ -674,6 +674,15 @@ CREATE FUNCTION occurrences(tgeography, ref timestamptz, origins tstzset,
  * Unnest Function
  *****************************************************************************/
 
+CREATE TYPE geom_tstzspanset AS (
+  value geometry,
+  time tstzspanset
+);
+CREATE TYPE geog_tstzspanset AS (
+  value geography,
+  time tstzspanset
+);
+
 CREATE FUNCTION unnest(tgeometry)
   RETURNS SETOF geom_tstzspanset
   AS 'MODULE_PATHNAME', 'Temporal_unnest'
@@ -909,14 +918,14 @@ CREATE TYPE time_tgeog AS (
 );
 
 CREATE FUNCTION timeSplit(tgeometry, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS setof time_tgeom
   AS 'MODULE_PATHNAME', 'Temporal_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION timeSplit(tgeography, duration interval,
-    torigin timestamptz DEFAULT '2000-01-03',
-    borderInc boolean DEFAULT TRUE)
+    torigin timestamptz DEFAULT '-infinity',
+    borderInc boolean DEFAULT TRUE, zone text DEFAULT 'UTC')
   RETURNS setof time_tgeog
   AS 'MODULE_PATHNAME', 'Temporal_time_split'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;

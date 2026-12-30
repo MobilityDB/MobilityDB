@@ -865,16 +865,41 @@ SELECT shift(tstzset '{2001-01-01, 2001-01-02, 2001-01-03}', '5 min');
  {"Mon Jan 01 00:05:00 2001 PST", "Tue Jan 02 00:05:00 2001 PST", "Wed Jan 03 00:05:00 2001 PST"}
 (1 row)
 
+/* Every timestamp moves by as much time as the first one */
+SELECT shift(tstzset '{2001-01-01, 2001-01-30 23:00, 2001-01-31}', '1 month');
+                                              shift                                               
+--------------------------------------------------------------------------------------------------
+ {"Thu Feb 01 00:00:00 2001 PST", "Fri Mar 02 23:00:00 2001 PST", "Sat Mar 03 00:00:00 2001 PST"}
+(1 row)
+
+SELECT shiftScale(tstzset '{2001-01-01, 2001-01-30 23:00, 2001-01-31}', '1 month', '30 days');
+                                            shiftscale                                            
+--------------------------------------------------------------------------------------------------
+ {"Thu Feb 01 00:00:00 2001 PST", "Fri Mar 02 23:00:00 2001 PST", "Sat Mar 03 00:00:00 2001 PST"}
+(1 row)
+
 SELECT scale(intset '{1}', 4);
  scale 
 -------
  {1}
 (1 row)
 
+SELECT scale(intset '{1, 50}', 1);
+ scale  
+--------
+ {1, 2}
+(1 row)
+
+SELECT scale(intset '{1, 2, 3, 50}', 10);
+  scale  
+---------
+ {1, 11}
+(1 row)
+
 SELECT scale(dateset '{2001-01-01, 2001-01-02, 2001-01-03}', 4);
                 scale                 
 --------------------------------------
- {01-01-2001, 01-03-2001, 01-06-2001}
+ {01-01-2001, 01-03-2001, 01-05-2001}
 (1 row)
 
 SELECT scale(tstzset '{2001-01-01}', '1 hour');
@@ -889,6 +914,19 @@ SELECT scale(tstzset '{2001-01-01, 2001-01-02, 2001-01-03}', '1 hour');
  {"Mon Jan 01 00:00:00 2001 PST", "Mon Jan 01 00:30:00 2001 PST", "Mon Jan 01 01:00:00 2001 PST"}
 (1 row)
 
+-- The timestamps are rounded to the nearest microsecond and those that meet are stated once
+SELECT scale(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-04}', '10 microseconds');
+                                                                        scale                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"Mon Jan 01 00:00:00 2001 PST", "Mon Jan 01 00:00:00.000003 2001 PST", "Mon Jan 01 00:00:00.000007 2001 PST", "Mon Jan 01 00:00:00.00001 2001 PST"}
+(1 row)
+
+SELECT scale(tstzset '{2001-01-01, 2001-01-01 00:00:00.000001, 2001-01-03}', '1 second');
+                              scale                               
+------------------------------------------------------------------
+ {"Mon Jan 01 00:00:00 2001 PST", "Mon Jan 01 00:00:01 2001 PST"}
+(1 row)
+
 SELECT shiftScale(intset '{1}', 4, 4);
  shiftscale 
 ------------
@@ -898,7 +936,7 @@ SELECT shiftScale(intset '{1}', 4, 4);
 SELECT shiftScale(dateset '{2001-01-01, 2001-01-02, 2001-01-03}', 4, 4);
               shiftscale              
 --------------------------------------
- {01-05-2001, 01-07-2001, 01-10-2001}
+ {01-05-2001, 01-07-2001, 01-09-2001}
 (1 row)
 
 SELECT shiftScale(tstzset '{2001-01-01}', '1 day', '1 hour');

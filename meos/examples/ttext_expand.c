@@ -129,7 +129,7 @@ int main(void)
     text *txt = cstring_to_text(value);
     t = add_timestamptz_interval(t, onehour);
     TInstant *inst = ttextinst_make(txt, t);
-    free(value); free(txt);
+    free(value); meos_free(txt);
     /* Test whether it is the first instant read */
     if (! seq)
       /* Create an expandable temporal sequence that can store
@@ -162,15 +162,15 @@ int main(void)
             false);
         else
           ss = tsequenceset_append_tsequence(ss, seq1, true);
-        free(seq);
+        meos_free(seq);
         if (COMPACT_COMP_SEQS)
-          free(seq1);
+          meos_free(seq1);
         /* Create a new sequence containing the last instant generated */
         seq = tsequence_make_exp(&inst, 1, INITIAL_INSTS_SEQ, true, true,
           STEP, false);
       }
     }
-    free(inst);
+    meos_free(inst);
 
     /* Print a '*' marker every X instants generated */
     if (i % NUM_INSTS_BATCH == 0)
@@ -182,13 +182,13 @@ int main(void)
   /* Add the last sequence to the sequence set */
   seq1 = COMPACT_COMP_SEQS ? tsequence_compact(seq) : seq;
   ss = tsequenceset_append_tsequence(ss, seq1, true);
-  free(seq);
+  meos_free(seq);
   if (COMPACT_COMP_SEQS)
-    free(seq1);
+    meos_free(seq1);
 
   /* Compact the sequence set */
   TSequenceSet *ss1 = tsequenceset_compact(ss);
-  free(ss);
+  meos_free(ss);
 
   /* Print information about the sequence set */
   printf("\nTotal number of instants in the sequence set: %d\n", ss1->totalcount);
@@ -208,7 +208,7 @@ int main(void)
   printf("The program took %f seconds to execute\n", time_taken);
 
   /* Free memory */
-  free(ss1); free(onehour); free(txt); free(str); free(seq);
+  meos_free(ss1); meos_free(onehour); meos_free(txt); meos_free(str); meos_free(seq);
 
   /* Finalize MEOS */
   meos_finalize();

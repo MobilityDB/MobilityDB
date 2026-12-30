@@ -98,7 +98,7 @@ int main(void)
     /* Add the number of points of the geometry to the total number */
     int npoints = geo_num_points(gs);
     total_points += npoints;
-    free(gs);
+    meos_free(gs);
 
     /* Print only 1 out of 100 records */
     if (k % 10 == 0)

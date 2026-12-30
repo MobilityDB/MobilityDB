@@ -82,6 +82,14 @@ Temporal_wagg_transfn(FunctionCallInfo fcinfo, datum_func2 func, bool min,
   INPUT_AGG_TRANS_STATE_ARG(fcinfo, state, ctx);
   Temporal *temp = PG_GETARG_TEMPORAL_P(1);
   Interval *interval = PG_GETARG_INTERVAL_P(2);
+  /* Ensure the validity of the arguments: the kernel states the window as an
+   * assertion, and this wrapper is an external entry that reaches it with no
+   * MEOS function in between */
+  if (! ensure_positive_window(interval))
+  {
+    unset_aggregation_context(ctx);
+    PG_RETURN_NULL();
+  }
   store_fcinfo(fcinfo);
   SkipList *result = temporal_wagg_transfn(state, temp, interval, func, min,
     crossings);
@@ -103,6 +111,14 @@ Temporal_wagg_transform_transfn(FunctionCallInfo fcinfo, datum_func2 func,
   INPUT_AGG_TRANS_STATE_ARG(fcinfo, state, ctx);
   Temporal *temp = PG_GETARG_TEMPORAL_P(1);
   Interval *interval = PG_GETARG_INTERVAL_P(2);
+  /* Ensure the validity of the arguments: the kernel states the window as an
+   * assertion, and this wrapper is an external entry that reaches it with no
+   * MEOS function in between */
+  if (! ensure_positive_window(interval))
+  {
+    unset_aggregation_context(ctx);
+    PG_RETURN_NULL();
+  }
   store_fcinfo(fcinfo);
   SkipList *result = temporal_wagg_transform_transfn(state, temp, interval,
     func, transform);

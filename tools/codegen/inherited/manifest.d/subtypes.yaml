@@ -51,8 +51,10 @@ subtypes:
 
   # ---- h3: convert the hand-written inherited surface to generated (mirror tquadbin) ----
   - temp:  th3index
-    # the axes of the th3index index classes and of the (stbox, th3index) members
-    boxmembers: [topo, x, y, t]
+    # the axes of the th3index index classes and of the (stbox, th3index) members;
+    # no x: longitudes wrap at the antimeridian, so a geodetic box is never left or
+    # right of another
+    boxmembers: [topo, y, t]
     # the splits of its multi-entry classes (mobilitydb_mest), by the
     # extraction methods of the stbox box type
     mestsplits: [equi, seg, merge, linear, adapt]
@@ -99,8 +101,9 @@ subtypes:
 
   # ---- s2: the third cell index, geodetic like h3 ----
   - temp:  ts2cell
-    # the axes of the ts2cell index classes and of the (stbox, ts2cell) members
-    boxmembers: [topo, x, y, t]
+    # the axes of the ts2cell index classes and of the (stbox, ts2cell) members;
+    # no x, as th3index
+    boxmembers: [topo, y, t]
     # the splits of its multi-entry classes (mobilitydb_mest), by the
     # extraction methods of the stbox box type
     mestsplits: [equi, seg, merge, linear, adapt]
@@ -154,19 +157,16 @@ subtypes:
     setmetric: true
     files: [compops, posops, topops, gist, spgist]
 
-  # ---- reference families (validate self-regeneration == committed; not new) ----
-  # tjsonb's compops surface (base jsonb, eq/ne only, tspatial_supportfn/_sel) is
-  # byte-identical in shape to this template's single-pair output, so it converges
-  # here from the compops_families items/lit axis rather than staying a second
-  # hand-transcribed mechanism for the same behaviour. Not tspatial (no `category`;
-  # the field is unused by the generator, so no value fits).
+  # ---- temporal JSONB: its comparisons file is generated ----
+  # A JSONB value has no order, so tjsonb takes the equal and not equal alone, and
+  # the ever and always overlaps with its box, a tstzspan, as tbool and ttext do.
+  # Not tspatial (no `category`), so it takes temporal_sel and temporal_joinsel.
   - temp:  tjsonb
     base:  jsonb
     fam:   json
     brief: "temporal JSONB"
     overlaps: true
     bin:   454
-    reference: true
     files: [compops]
 
   # ---- converted families: the GiST and SP-GiST opclass files are generated ----

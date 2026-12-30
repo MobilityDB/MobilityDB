@@ -70,6 +70,7 @@ int main(void)
   /* Initialize MEOS and install the error handler that reports through
    * meos_errno instead of exiting */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
   meos_initialize_noexit_error_handler();
 
@@ -80,15 +81,15 @@ int main(void)
 
   /* A null set and a set of another type are reported rather than read */
   check("tstzset_tprecision(NULL, day, 0)",
-    tstzset_tprecision(NULL, day, 0), false, MEOS_ERR_INVALID_ARG);
-  Set *wrong = tstzset_tprecision(ints, day, 0);
+    tstzset_tprecision(NULL, day, 0, utc), false, MEOS_ERR_INVALID_ARG);
+  Set *wrong = tstzset_tprecision(ints, day, 0, utc);
   printf("tstzset_tprecision(intset, day, 0): %s, errno %d\n",
     wrong ? "a set" : "NULL", meos_errno());
   assert(wrong == NULL); assert(meos_errno() != 0);
   meos_errno_reset();
 
   /* A timestamptz set answers its values set to the precision */
-  Set *result = tstzset_tprecision(times, day, 0);
+  Set *result = tstzset_tprecision(times, day, 0, utc);
   check("tstzset_tprecision(tstzset, day, 0)", result, true, 0);
   Set *expected = tstzset_in("{2001-01-01, 2001-01-02}");
   assert(expected);
@@ -97,13 +98,65 @@ int main(void)
     equal ? "true" : "false");
   assert(equal);
 
-  free(expected);
-  free(result);
-  free(times);
-  free(ints);
-  free(day);
+  meos_free(expected);
+  meos_free(result);
+
+  /* The precision and the samples by the months of a zone, from the default
+   * origin */
+  text *brussels = cstring_to_text("Europe/Brussels");
+  Interval *month = interval_in("1 month", -1);
+  TimestampTz torigin = timestamptz_in("-infinity", -1);
+  assert(timestamptz_tprecision(timestamptz_in("2026-06-30 22:30+00", -1),
+    month, torigin, brussels) == timestamptz_in("2026-07-01 00:00+02", -1));
+  Set *instants = tstzset_in("{2026-06-30 21:30+00, 2026-06-30 22:30+00, "
+    "2026-07-15 00:00+00}");
+  result = tstzset_tprecision(instants, month, torigin, brussels);
+  expected = tstzset_in("{2026-06-01 00:00+02, 2026-07-01 00:00+02}");
+  assert(result && set_eq(result, expected));
+  meos_free(expected); meos_free(result); meos_free(instants);
+  Span *span = tstzspan_in("[2026-06-15 00:00+02, 2026-08-15 00:00+02]");
+  Span *months = tstzspan_tprecision(span, month, torigin, brussels);
+  Span *whole = tstzspan_in("[2026-06-01 00:00+02, 2026-09-01 00:00+02)");
+  assert(months && span_eq(months, whole));
+  meos_free(span); meos_free(months); meos_free(whole);
+  SpanSet *spans = tstzspanset_in("{[2026-06-15 00:00+02, "
+    "2026-06-16 00:00+02], [2026-08-15 00:00+02, 2026-08-16 00:00+02]}");
+  SpanSet *bins = tstzspanset_tprecision(spans, month, torigin, brussels);
+  SpanSet *expbins = tstzspanset_in("{[2026-06-01 00:00+02, "
+    "2026-07-01 00:00+02), [2026-08-01 00:00+02, 2026-09-01 00:00+02)}");
+  assert(bins && spanset_eq(bins, expbins));
+  meos_free(spans); meos_free(bins); meos_free(expbins);
+  /* A sequence ending, without its bound, where a month starts has no value
+   * in that month */
+  Temporal *temp = tfloat_in("[1@2026-06-01 00:00+02, 3@2026-07-01 00:00+02, "
+    "5@2026-08-01 00:00+02)");
+  Temporal *prec = temporal_tprecision(temp, month, torigin, brussels);
+  Temporal *expprec = tfloat_in("[2@2026-06-01 00:00+02, "
+    "4@2026-07-01 00:00+02]");
+  assert(prec && temporal_eq(prec, expprec));
+  Temporal *sample = temporal_tsample(temp, month, torigin, DISCRETE,
+    brussels);
+  Temporal *expsample = tfloat_in("{1@2026-06-01 00:00+02, "
+    "3@2026-07-01 00:00+02}");
+  assert(sample && temporal_eq(sample, expsample));
+  meos_errno_reset();
+  check("temporal_tprecision(temp, month, torigin, NULL)",
+    (Set *) temporal_tprecision(temp, month, torigin, NULL), false,
+    MEOS_ERR_INVALID_ARG);
+  check("temporal_tsample(temp, month, torigin, DISCRETE, NULL)",
+    (Set *) temporal_tsample(temp, month, torigin, DISCRETE, NULL), false,
+    MEOS_ERR_INVALID_ARG);
+  meos_free(temp); meos_free(prec); meos_free(expprec);
+  meos_free(sample); meos_free(expsample);
+  meos_free(month); meos_free(brussels);
+  printf("the precision and the samples by months: true\n");
+
+  meos_free(times);
+  meos_free(ints);
+  meos_free(day);
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
   return EXIT_SUCCESS;
 }

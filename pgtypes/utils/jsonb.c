@@ -33,6 +33,7 @@
 
 #include <pgtypes.h>
 #include "meos_error.h"
+#include "base/meos_ensure.h"
 
 extern void escape_json_with_len(StringInfo buf, const char *str, int len);
 
@@ -91,11 +92,8 @@ Jsonb *
 jsonb_in(const char *str)
 {
   /* Ensure the validity of the arguments */
-  if (! str)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(str))
     return NULL;
-  }
   return jsonb_from_cstring((char *) str, strlen(str), false, NULL);
 }
 #endif /* MEOS */
@@ -116,17 +114,11 @@ pg_jsonb_in(const char *str)
 char *
 jsonb_out(const Jsonb *jb, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return NULL;
-  }
   char *result = pg_jsonb_out(jb);
   if (result)
     *size_out = strlen(result) + 1;
@@ -155,11 +147,8 @@ Jsonb *
 jsonb_from_text(const text *txt, bool unique_keys)
 {
   /* Ensure the validity of the arguments */
-  if (! txt)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(txt))
     return NULL;
-  }
   return jsonb_from_cstring(VARDATA_ANY(txt), VARSIZE_ANY_EXHDR(txt),
     unique_keys, NULL);
 }
@@ -180,11 +169,8 @@ text *
 jsonb_to_text(const Jsonb *jb)
 {
   /* Ensure the validity of the arguments */
-  if (! jb)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(jb))
     return NULL;
-  }
   return pg_jsonb_to_text(jb);
 }
 
@@ -689,7 +675,8 @@ add_indent(StringInfo out, bool indent, int level)
  * @ingroup meos_json_base_constructor
  * @brief Return a JSONB value constructed from a text array of alternating
  * keys and values
- * @param[in] keys_vals Array of alternating keys and values 
+ * @param[in] keys_vals Array of alternating keys and values, a `NULL`
+ * value written as the JSON null @nullable_elements
  * @param[in] count Number of elements in the input array 
  * @note Derived from PostgreSQL function @p jsonb_object()
  */
@@ -773,7 +760,8 @@ pg_jsonb_make(text **keys_vals, int count)
  * @brief Return a JSONB value constructed from separate key and value text
  * arrays
  * @param[in] keys Keys
- * @param[in] values Values
+ * @param[in] values Values, a `NULL` one written as the JSON
+ * null @nullable_elements
  * @param[in] count Number of elements in the input arrays
  * @note Derived from PostgreSQL function @p jsonb_object_two_arg()
  */
@@ -859,11 +847,8 @@ char *
 jsonb_to_cstring(const Jsonb *jb, size_t *size_out)
 {
   assert(jb);
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = JsonbToCString(NULL, &((Jsonb *) jb)->root, VARSIZE(jb));
   if (result)
     *size_out = strlen(result) + 1;

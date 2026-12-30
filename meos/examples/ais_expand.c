@@ -130,8 +130,8 @@ int main(void)
       /* Free memory */
       for (i = 0; i < num_ships; i++)
       {
-        free(trips[i].trip);
-        free(trips[i].SOG);
+        meos_free(trips[i].trip);
+        meos_free(trips[i].SOG);
       }
       meos_finalize();
       return EXIT_FAILURE;
@@ -173,7 +173,7 @@ int main(void)
      */
     GSERIALIZED *gs = geogpoint_make2d(4326, rec.Longitude, rec.Latitude);
     TInstant *inst1 = tpointinst_make(gs, rec.T);
-    free(gs);
+    meos_free(gs);
     if (! trips[ship].trip)
       trips[ship].trip = (Temporal *) tsequence_make_exp(&inst1, 1, 2, true,
         true, LINEAR, false);
@@ -187,7 +187,7 @@ int main(void)
     else
       trips[ship].SOG = temporal_append_tinstant(trips[ship].SOG, inst2,
         LINEAR, 0.0, NULL, true);
-    free(inst1); free(inst2);
+    meos_free(inst1); meos_free(inst2);
   } while (!feof(file));
 
   /* Close the file */
@@ -211,8 +211,8 @@ int main(void)
   /* Free memory */
   for (i = 0; i < num_ships; i++)
   {
-    free(trips[i].trip);
-    free(trips[i].SOG);
+    meos_free(trips[i].trip);
+    meos_free(trips[i].SOG);
   }
 
   /* Calculate the elapsed time */

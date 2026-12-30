@@ -130,9 +130,10 @@ extern PCSCHEMA *meos_pc_schema_lookup(uint32_t pcid);
 /**
  * @brief Register a parsed PCSCHEMA against a pcid in the MEOS cache.
  *
- * Idempotent — a second call with the same pcid replaces the entry,
- * but does NOT free the previous schema (callers own the lifetime
- * of the PCSCHEMA values they pass in).
+ * The cache owns the schema it takes.  A second call with the same pcid
+ * replaces the entry and frees the previous schema, unless it passes the
+ * very schema the entry holds.  A schema held under one pcid is refused
+ * under another, which takes a schema of its own.
  *
  * Standalone C programs call this once at startup for every pcid
  * they intend to use; PG backends typically don't need to call it

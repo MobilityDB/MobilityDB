@@ -122,7 +122,7 @@ int main(void)
         res ? "a tile" : "refused", meos_errno());
       assert(res == NULL);
       assert(meos_errno() == MEOS_ERR_WKB_INPUT);
-      free(res);
+      meos_free(res);
     }
   }
 
@@ -138,10 +138,10 @@ int main(void)
     assert(res && meos_errno() == 0);
     assert(raquet_width(res) == good[i][0]);
     assert(raquet_height(res) == good[i][1]);
-    free(res);
+    meos_free(res);
   }
 
-  free(wkb); free(rq);
+  meos_free(wkb); meos_free(rq);
 
   /* Finalize MEOS */
   meos_finalize();

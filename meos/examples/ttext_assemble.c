@@ -99,9 +99,9 @@ int main(void)
     text *txt = cstring_to_text(value);
     t = add_timestamptz_interval(t, oneday);
     instants[i] = ttextinst_make(txt, t);
-    free(value); free(txt);
+    free(value); meos_free(txt);
   }
-  free(oneday);
+  meos_free(oneday);
 
   seq = (Temporal *) tsequence_make(instants, MAX_NUM_INSTS, true, true, STEP,
     true);
@@ -115,9 +115,9 @@ int main(void)
     temporal_num_instants(seq), str);
 
   /* Free memory */
-  free(seq); free(txt); free(str);
+  meos_free(seq); meos_free(txt); meos_free(str);
   for (i = 0; i < MAX_NUM_INSTS; i++)
-    free(instants[i]);
+    meos_free(instants[i]);
 
   /* Calculate the elapsed time */
   tm = clock() - tm;

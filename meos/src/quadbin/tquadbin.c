@@ -113,20 +113,6 @@ ensure_valid_tquadbin_quadbin(const Temporal *temp, Quadbin cell)
   return true;
 }
 
-/**
- * @brief Ensure that a (tquadbin, tgeompoint) pair is valid
- */
-bool
-ensure_valid_tquadbin_tgeompoint(const Temporal *temp1, const Temporal *temp2)
-{
-  /* Ensure the validity of the arguments */
-  VALIDATE_TQUADBIN(temp1, false);
-  if (! ensure_not_null((void *) temp2) ||
-      ! ensure_temporal_isof_type((Temporal *) temp2, T_TGEOMPOINT))
-    return false;
-  return true;
-}
-
 /*****************************************************************************
  * Input / output
  *
@@ -170,15 +156,12 @@ tquadbin_from_mfjson(const char *mfjson)
  * @ingroup meos_internal_quadbin_inout
  * @brief Parse a temporal quadbin cell instant from its Well-Known Text
  * representation
+ * @errval NULL
  */
 TInstant *
 tquadbininst_in(const char *str)
 {
-  Temporal *temp = tquadbin_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TINSTANT);
-  return (TInstant *) temp;
+  return (TInstant *) temporal_in_subtype(tquadbin_in(str), TINSTANT);
 }
 
 /**
@@ -188,31 +171,25 @@ tquadbininst_in(const char *str)
  * @details tquadbin sequences always carry step interpolation (quadbin cells
  * are discrete); the `interp` argument is accepted for signature parity with
  * the generic API and discarded.
+ * @errval NULL
  */
 TSequence *
 tquadbinseq_in(const char *str, interpType interp)
 {
   (void) interp;
-  Temporal *temp = tquadbin_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCE);
-  return (TSequence *) temp;
+  return (TSequence *) temporal_in_subtype(tquadbin_in(str), TSEQUENCE);
 }
 
 /**
  * @ingroup meos_internal_quadbin_inout
  * @brief Parse a temporal quadbin cell sequence set from its Well-Known Text
  * representation
+ * @errval NULL
  */
 TSequenceSet *
 tquadbinseqset_in(const char *str)
 {
-  Temporal *temp = tquadbin_in(str);
-  if (! temp)
-    return NULL;
-  assert(temp->subtype == TSEQUENCESET);
-  return (TSequenceSet *) temp;
+  return (TSequenceSet *) temporal_in_subtype(tquadbin_in(str), TSEQUENCESET);
 }
 
 /*****************************************************************************

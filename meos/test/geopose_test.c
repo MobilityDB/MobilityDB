@@ -120,7 +120,7 @@ int main(void)
   ensure_member("Basic-Quaternion", out, "\"position\"");
   /* The position of a Basic document is always three-dimensional */
   ensure_member("Basic-Quaternion", out, "\"h\"");
-  free(out);
+  meos_free(out);
 
   /* The same pose seen as Basic-YPR carries the Euler angles instead */
   out = pose_as_geopose(quat, BASIC_YPR, 6, &size_out);
@@ -128,7 +128,7 @@ int main(void)
   ensure_member("Basic-YPR view", out, "\"angles\"");
   ensure_member("Basic-YPR view", out, "\"yaw\"");
   ensure_no_member("Basic-YPR view", out, "\"quaternion\"");
-  free(out);
+  meos_free(out);
 
   /* The round trip preserves the pose */
   out = pose_as_geopose(quat, BASIC_QUATERNION, 15, &size_out);
@@ -138,7 +138,7 @@ int main(void)
   char *s2 = pose_out(quat_back, 6, &size_out);
   printf("round trip: %s -> %s\n", s1, s2);
   assert(strcmp(s1, s2) == 0);
-  free(s1); free(s2); free(out); free(quat_back); free(quat);
+  meos_free(s1); meos_free(s2); meos_free(out); meos_free(quat_back); meos_free(quat);
 
   /*--------------------------------------------------------------------------
    * Basic-YPR, and the two-dimensional pose it also encodes
@@ -151,7 +151,7 @@ int main(void)
   assert(meos_errno() == 0);
   out = pose_as_geopose(ypr, BASIC_YPR, 6, &size_out);
   ensure_member("Basic-YPR", out, "\"angles\"");
-  free(out); free(ypr);
+  meos_free(out); meos_free(ypr);
 
   /* A yaw-only document without a height is the two-dimensional pose of a
    * trajectory that tracks neither elevation nor tilt */
@@ -162,7 +162,7 @@ int main(void)
   assert(meos_errno() == 0);
   s1 = pose_out(flat, 6, &size_out);
   printf("two-dimensional pose: %s\n", s1);
-  free(s1); free(flat);
+  meos_free(s1); meos_free(flat);
 
   /* The identity quaternion is the pose of a body aligned with its frame */
   meos_errno_reset();
@@ -172,7 +172,7 @@ int main(void)
   assert(meos_errno() == 0);
   out = pose_as_geopose(ident, BASIC_QUATERNION, 6, &size_out);
   ensure_member("identity quaternion", out, "\"w\":1");
-  free(out); free(ident);
+  meos_free(out); meos_free(ident);
 
   /*--------------------------------------------------------------------------
    * Advanced, the class that names its outer frame
@@ -203,7 +203,7 @@ int main(void)
   s2 = pose_out(adv_back, 6, &size_out);
   printf("Advanced round trip: %s -> %s\n", s1, s2);
   assert(strcmp(s1, s2) == 0);
-  free(s1); free(s2); free(adv_back); free(out);
+  meos_free(s1); meos_free(s2); meos_free(adv_back); meos_free(out);
 
   /* The Basic and Advanced documents of one pose say the same thing, the
    * frame of the Advanced one standing where the position member stood */
@@ -214,7 +214,7 @@ int main(void)
   s2 = pose_out(basic_back, 6, &size_out);
   printf("Basic and Advanced agree: %s == %s\n", s1, s2);
   assert(strcmp(s1, s2) == 0);
-  free(s1); free(s2); free(basic_back); free(out); free(adv);
+  meos_free(s1); meos_free(s2); meos_free(basic_back); meos_free(out); meos_free(adv);
 
   /* A temporal instant written Advanced carries its time, as it does in
    * every other class that has a validTime. The pose is three-dimensional so
@@ -240,7 +240,7 @@ int main(void)
   s2 = temporal_out(adv_inst_back, 6, &size_out);
   printf("Advanced instant round trip: %s -> %s\n", s1, s2);
   assert(strcmp(s1, s2) == 0);
-  free(s1); free(s2); free(adv_inst_back); free(out); free(adv_inst);
+  meos_free(s1); meos_free(s2); meos_free(adv_inst_back); meos_free(out); meos_free(adv_inst);
 
   /*--------------------------------------------------------------------------
    * A single instant yields a Basic document
@@ -254,7 +254,7 @@ int main(void)
   assert(out != NULL);
   ensure_member("single instant", out, "\"quaternion\"");
   ensure_no_member("single instant", out, "\"header\"");
-  free(out); free(inst);
+  meos_free(out); meos_free(inst);
 
   /*--------------------------------------------------------------------------
    * Equally spaced instants yield a Regular Series
@@ -270,7 +270,7 @@ int main(void)
   assert(meos_errno() == 0);
   s1 = temporal_out(regular, 6, &size_out);
   printf("Regular value: %s\n", s1);
-  free(s1);
+  meos_free(s1);
 
   out = tpose_as_geopose(regular, BASIC_QUATERNION, 6, &size_out);
   assert(out != NULL);
@@ -291,7 +291,7 @@ int main(void)
    * TransitionModel enumeration */
   ensure_member("Regular Series", out, "\"interpolate\"");
 
-  free(out);
+  meos_free(out);
 
   /* The inner frames of a Series hold a rotation against its outer frame, so
    * a two-dimensional pose comes back three-dimensional and the value read
@@ -314,7 +314,7 @@ int main(void)
   printf("Regular re-encoding is stable: %s\n",
     strcmp(out, again) == 0 ? "yes" : "no");
   assert(strcmp(out, again) == 0);
-  free(again); free(out); free(regular_back); free(regular);
+  meos_free(again); meos_free(out); meos_free(regular_back); meos_free(regular);
 
   /*--------------------------------------------------------------------------
    * Unequally spaced instants yield an Irregular Series
@@ -327,7 +327,7 @@ int main(void)
   assert(meos_errno() == 0);
   s1 = temporal_out(irregular, 6, &size_out);
   printf("Irregular value: %s\n", s1);
-  free(s1);
+  meos_free(s1);
 
   out = tpose_as_geopose(irregular, BASIC_QUATERNION, 6, &size_out);
   assert(out != NULL);
@@ -339,7 +339,7 @@ int main(void)
   ensure_member("Irregular Series", out, "\"validTime\"");
   ensure_no_member("Irregular Series", out, "\"interPoseDuration\"");
 
-  free(out);
+  meos_free(out);
 
   out = tpose_as_geopose(irregular, BASIC_QUATERNION, 6, &size_out);
   assert(out != NULL);
@@ -356,7 +356,7 @@ int main(void)
   s1 = temporal_out(irregular_back, 6, &size_out);
   printf("Irregular read back: %s\n", s1);
   assert(strstr(s1, "2026-01-05") != NULL);
-  free(s1); free(again); free(out); free(irregular_back); free(irregular);
+  meos_free(s1); meos_free(again); meos_free(out); meos_free(irregular_back); meos_free(irregular);
 
   /*--------------------------------------------------------------------------
    * A stream is written a piece at a time
@@ -395,7 +395,7 @@ int main(void)
     ensure_member("Stream element", se, "\"streamElement\"");
     ensure_member("Stream element", se, "\"frame\"");
     ensure_member("Stream element", se, "\"validTime\"");
-    free(se); free(inst);
+    meos_free(se); meos_free(inst);
   }
 
   /* The first element sits at the tangent point the header anchors, so its
@@ -404,7 +404,7 @@ int main(void)
   char *se1 = tpose_as_geopose_stream_element(stream, first, 6, &size_out);
   printf("Stream first element: %s\n", se1);
   assert(strstr(se1, "translation=[0, 0, 0]") != NULL);
-  free(se1); free(first);
+  meos_free(se1); meos_free(first);
 
   /* The same stream written whole: one document holding the header and every
    * element, which is what a reader already holding the value writes and what
@@ -423,7 +423,7 @@ int main(void)
   printf("Stream elements: %d of %d instants\n", nelem, ninsts);
   assert(nelem == ninsts);
   assert(strstr(sw, "translation=[0, 0, 0]") != NULL);
-  free(sw);
+  meos_free(sw);
 
   /* An element is written for an instant, never for a sequence */
   meos_errno_reset();
@@ -434,7 +434,7 @@ int main(void)
   assert(seq_se == NULL);
   assert(meos_errno() != 0);
 
-  free(sh); free(stream);
+  meos_free(sh); meos_free(stream);
 
   /*--------------------------------------------------------------------------
    * The error paths
@@ -542,7 +542,7 @@ int main(void)
   assert(bad_sw == NULL);
   assert(meos_errno() != 0);
   assert(meos_errno() != 0);
-  free(planar_i); free(planar_s);
+  meos_free(planar_i); meos_free(planar_s);
 
   /* Every class of the standard places its pose in a topocentric frame on
    * the surface of the Earth, which a planar pose does not have */
@@ -554,7 +554,7 @@ int main(void)
     flat_json ? "non-NULL" : "NULL", meos_errno());
   assert(flat_json == NULL);
   assert(meos_errno() != 0);
-  free(planar);
+  meos_free(planar);
 
   meos_errno_reset();
   Temporal *planar_t = tpose_in("Pose(Point(8 47), 0)@2026-01-01");
@@ -564,7 +564,7 @@ int main(void)
     flat_json ? "non-NULL" : "NULL", meos_errno());
   assert(flat_json == NULL);
   assert(meos_errno() != 0);
-  free(planar_t);
+  meos_free(planar_t);
 
   /* An unknown conformance class */
   meos_errno_reset();
@@ -575,7 +575,7 @@ int main(void)
     none ? "non-NULL" : "NULL", meos_errno());
   assert(none == NULL);
   assert(meos_errno() != 0);
-  free(good);
+  meos_free(good);
 
   /* A Series whose header carries none of the members the schema requires */
   meos_errno_reset();
@@ -597,7 +597,7 @@ int main(void)
   s1 = pose_as_ewkt(ptext, 6, &size_out);
   printf("pose_from_text: %s\n", s1);
   assert(strcmp(s1, "SRID=4326;Pose(POINT(1 2),1)") == 0);
-  free(s1); free(ptext);
+  meos_free(s1); meos_free(ptext);
 
   meos_errno_reset();
   Pose *pjson = pose_from_text(quat_json);
@@ -615,7 +615,7 @@ int main(void)
   assert(tquoted != NULL && tplain != NULL);
   assert(temporal_eq(tquoted, tplain));
   printf("tpose_in(quoted discrete sequence): equal to the unquoted one\n");
-  free(tquoted); free(tplain);
+  meos_free(tquoted); meos_free(tplain);
 
   printf("****************************************************************\n");
   printf("All GeoPose assertions hold\n");

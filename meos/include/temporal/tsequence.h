@@ -40,6 +40,7 @@
 /* MEOS */
 #include <meos.h>
 #include "temporal/meos_catalog.h"
+#include "temporal/span.h"
 #include "temporal/temporal.h"
 
 /*****************************************************************************/
@@ -193,6 +194,8 @@ extern bool tsequence_norm_test(Datum value1, Datum value2, Datum value3,
   TimestampTz t3);
 extern TSequence *tsequence_drop_junctions(const TSequence *seq,
   const TimestampTz *junctions, int njunctions);
+extern bool tinstant_same_sequence(const TInstant *inst1,
+  const TInstant *inst2);
 extern bool tsequence_join_test(const TSequence *seq1, const TSequence *seq2,
   bool *removelast, bool *removefirst);
 extern TSequence *tsequence_join(const TSequence *seq1, const TSequence *seq2,
@@ -227,12 +230,13 @@ extern bool synchronize_tsequence_tsequence(const TSequence *seq1,
 
 /* Intersection functions */
 
-extern int tfloatsegm_intersection_value(Datum start, Datum end, Datum value,
-  TimestampTz lower, TimestampTz upper, TimestampTz *t);
 extern int tsegment_intersection_value(Datum start, Datum end, Datum value,
   MeosType temptype, TimestampTz lower, TimestampTz upper, TimestampTz *t1,
   TimestampTz *t2);
 extern bool tsegment_meet_decided(MeosType temptype);
+extern int tsegments_meet(const Datum values[4], const TimestampTz t[4],
+  MeosType temptype, TimestampTz lower, TimestampTz upper, int *slower,
+  int *supper, TimestampTz *at);
 extern int tsegment_intersection(Datum start1, Datum end1, Datum start2,
   Datum end2, MeosType temptype, TimestampTz lower, TimestampTz upper,
   TimestampTz *t1, TimestampTz *t2);
@@ -268,10 +272,11 @@ extern bool tsequence_make_valid(TInstant **instants, int count,
 
 /* Transformation functions */
 
-extern bool tnumberseq_shift_scale_value_iter(TSequence *seq, Datum origin,
-  Datum delta, bool hasdelta, double scale);
-extern void tsequence_shift_scale_time_iter(TSequence *seq, TimestampTz delta,
-  double scale);
+extern TSequence *tsequence_normalize(const TSequence *seq);
+extern bool tnumberseq_shift_scale_value_iter(TSequence *seq,
+  ShiftScale *state);
+pg_nodiscard extern bool tsequence_shift_scale_time_iter(TSequence *seq,
+  const ShiftScale *state);
 extern int tstepseq_to_linear_iter(const TSequence *seq, TSequence **result);
 extern TSequenceSet *tstepseq_to_linear(const TSequence *seq);
 
@@ -279,6 +284,7 @@ extern TSequenceSet *tstepseq_to_linear(const TSequence *seq);
 
 extern int tsequence_segments_iter(const TSequence *seq, TSequence **result);
 extern int tsequence_timestamps_iter(const TSequence *seq, TimestampTz *times);
+extern bool tsequence_step_inst_period(const TSequence *seq, int n, Span *s);
 
 /* Local Aggregate Functions */
 

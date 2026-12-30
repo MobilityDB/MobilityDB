@@ -79,8 +79,8 @@ int main(void)
   Span *other = floatspan_make(0.0, 1.0, false, true);
   assert(! span_eq(pos, other));
 
-  free(neg); free(pos); free(other); free(ssneg); free(sspos);
-  free(sneg); free(spos);
+  meos_free(neg); meos_free(pos); meos_free(other); meos_free(ssneg); meos_free(sspos);
+  meos_free(sneg); meos_free(spos);
   meos_finalize();
   printf("The zeros of both signs make equal spans, span sets and sets\n");
   return EXIT_SUCCESS;

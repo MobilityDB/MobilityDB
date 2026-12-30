@@ -31,18 +31,21 @@
  * @file
  * @brief Handlers through which MEOS uses the PostgreSQL server
  * @details The base library of MEOS (meos/src/base) does not depend on the
- * server. It takes the memory from an allocator (see meos_alloc.c), gives every
- * message to an error handler, and calls an interrupt handler between two steps
- * of a long computation (see meos_error.c). MobilityDB installs these when it
- * is loaded.
+ * server. It takes the memory from an allocator, and calls handlers to choose
+ * the memory context (see meos_alloc.c). It gives every message to an error
+ * handler, and calls an interrupt handler between two steps of a long
+ * computation (see meos_error.c). MobilityDB installs these when it is loaded.
  */
 
 /* PostgreSQL */
 #include <postgres.h>
 #include <miscadmin.h> /* For CHECK_FOR_INTERRUPTS */
+#include <utils/memutils.h> /* For CacheMemoryContext */
 /* MEOS */
 #include <meos.h>
+#include "base/meos_alloc_internal.h"
 /* MobilityDB */
+#include "pg_temporal/skiplist.h"
 #include "pg_temporal/temporal.h"
 
 /* The code of MEOS names the level of a message as PostgreSQL does, such as
@@ -144,6 +147,39 @@ mobilitydb_interrupt_handler(void)
   return;
 }
 
+/* A MeosMemory is a memory context of the server */
+
+/**
+ * @brief Memory handler that creates a memory context for a cache of MEOS
+ * @details The view pg_backend_memory_contexts shows the name in column ident
+ */
+static MeosMemory *
+mobilitydb_memory_create(const char *name)
+{
+  MemoryContext context = AllocSetContextCreate(CacheMemoryContext,
+    "MEOS cache", ALLOCSET_DEFAULT_SIZES);
+  MemoryContextSetIdentifier(context, name);
+  return (MeosMemory *) context;
+}
+
+/**
+ * @brief Memory handler that returns the memory context of the aggregate
+ */
+static MeosMemory *
+mobilitydb_memory_aggregate(void)
+{
+  return (MeosMemory *) get_aggregation_context(fetch_fcinfo());
+}
+
+/**
+ * @brief Memory handler that switches to a memory context
+ */
+static MeosMemory *
+mobilitydb_memory_switch(MeosMemory *memory)
+{
+  return (MeosMemory *) MemoryContextSwitchTo((MemoryContext) memory);
+}
+
 /**
  * @brief Install the handlers of MEOS
  */
@@ -151,6 +187,8 @@ void
 mobilitydb_init_handlers(void)
 {
   meos_initialize_allocator(&palloc, &repalloc, &pfree);
+  meos_initialize_memory(&mobilitydb_memory_create,
+    &mobilitydb_memory_aggregate, &mobilitydb_memory_switch);
   meos_initialize_error_handler(&mobilitydb_error_handler);
   meos_initialize_interrupt_handler(&mobilitydb_interrupt_handler);
   return;

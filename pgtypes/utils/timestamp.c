@@ -35,6 +35,7 @@
 #include "pgtypes.h"
 #include "pg_int.h"
 #include "meos_error.h"
+#include "base/meos_ensure.h"
 
 extern Numeric int64_div_fast_to_numeric(int64 val1, int log10val2);
 
@@ -232,11 +233,8 @@ pg_timestamp_in(const char *str, int32 typmod)
 char *
 timestamp_out(Timestamp ts, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = pg_timestamp_out(ts);
   if (result)
     *size_out = strlen(result) + 1;
@@ -708,11 +706,8 @@ float8_to_timestamptz(float8 secs)
 char *
 timestamptz_out(TimestampTz ts, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = pg_timestamptz_out(ts);
   if (result)
     *size_out = strlen(result) + 1;
@@ -868,11 +863,8 @@ pg_interval_in(const char *str, int32 typmod)
 char *
 interval_out(const Interval *interv, size_t *size_out)
 {
-  if (! size_out)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG, "Null pointer not allowed");
+  if (! ensure_not_null(size_out))
     return NULL;
-  }
   char *result = pg_interval_out(interv);
   if (result)
     *size_out = strlen(result) + 1;
@@ -1809,6 +1801,8 @@ GetEpochTime(struct pg_tm *tm)
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
       "could not convert epoch to timestamp: %m");
+    /* The callers read the structure after the error */
+    *tm = (struct pg_tm) {.tm_mday = 1, .tm_mon = 1, .tm_year = 1970};
     return;
   }
 
@@ -5772,7 +5766,7 @@ interval_part_common(const Interval *interval, const text *units,
 float8
 interval_part(const Interval *interv, const text *units)
 {
-  return interval_part_common(interv, units, false);
+  return DatumGetFloat8(interval_part_common(interv, units, false));
 }
 #endif
 float8

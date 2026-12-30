@@ -85,9 +85,9 @@ SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Po
 (1 row)
 
 SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0),(4 4,4 6,6 6,6 4,4 4))', tgeogpoint '[Point(5 2)@2001-01-01, Point(5 8)@2001-01-02]');
-                                                                                         tcontains                                                                                         
--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[t@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 08:00:08.745607 2001 PST, f@Mon Jan 01 16:00:13.065113 2001 PST], (t@Mon Jan 01 16:00:13.065113 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+                                                                    tcontains                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 08:00:08.745607 2001 PST, t@Mon Jan 01 16:00:13.065114 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
 SELECT tContains(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(0 5)@2001-01-01, Point(5 5)@2001-01-02]');
@@ -152,13 +152,20 @@ SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Poin
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '[Point(-5 5)@2001-01-01, Point(15 5)@2001-01-02]');
                                                                                           tcovers                                                                                          
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 06:00:01.278403 2001 PST, t@Mon Jan 01 17:59:58.721596 2001 PST], (f@Mon Jan 01 17:59:58.721596 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 06:00:01.278404 2001 PST, t@Mon Jan 01 17:59:58.721596 2001 PST], (f@Mon Jan 01 17:59:58.721596 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint '{[Point(2 2)@2001-01-01, Point(8 8)@2001-01-02], [Point(20 20)@2001-01-03, Point(30 30)@2001-01-04]}');
                                                                tcovers                                                                
 --------------------------------------------------------------------------------------------------------------------------------------
  {[t@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], [f@Wed Jan 03 00:00:00 2001 PST, f@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+-- A point beside the pole that the polygon covers
+SELECT tCovers(geography 'Polygon((0 60,90 60,180 60,-90 60,0 60))', tgeogpoint '[Point(10 80)@2001-01-01, Point(20 80)@2001-01-02]');
+                              tcovers                               
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
 SELECT tCovers(geography 'Polygon((0 0,10 0,10 10,0 10,0 0))', tgeogpoint 'Interp=Step;[Point(5 5)@2001-01-01, Point(20 5)@2001-01-02]');
@@ -709,6 +716,13 @@ SELECT tIntersects(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]',
  {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST], (f@Fri Jan 05 00:00:00 2001 PST, f@Sat Jan 06 00:00:00 2001 PST]}
 (1 row)
 
+-- The same on the two polygons stated as a multipolygon
+SELECT tIntersects(tgeompoint '[Point(-1 1)@2001-01-01, Point(4 1)@2001-01-06]', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 0,3 0,3 2,1 2,1 0)))');
+                                                                             tintersects                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST], (f@Fri Jan 05 00:00:00 2001 PST, f@Sat Jan 06 00:00:00 2001 PST]}
+(1 row)
+
 -- The point enters the area between two microseconds: it is in the area from
 -- the first microsecond whose position lies in it, the third, to the fourth
 SELECT tIntersects(tgeompoint '[Point(-1 0.5)@2001-01-01 00:00:00, Point(2 0.5)@2001-01-01 00:00:00.000007]', geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))');
@@ -1243,6 +1257,13 @@ SELECT tDwithin(tgeompoint '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Poin
 -- Two polygons of a collection that overlap: a point in their overlap is
 -- within any distance of them, and the union is grown by the distance
 SELECT tDwithin(tgeompoint '[Point(1.5 1)@2001-01-01, Point(1.6 1)@2001-01-06]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 0,3 0,3 2,1 2,1 0)))', 0.1);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Sat Jan 06 00:00:00 2001 PST]}
+(1 row)
+
+-- The same on the two polygons stated as a multipolygon
+SELECT tDwithin(tgeompoint '[Point(1.5 1)@2001-01-01, Point(1.6 1)@2001-01-06]', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((1 0,3 0,3 2,1 2,1 0)))', 0.1);
                               tdwithin                              
 --------------------------------------------------------------------
  {[t@Mon Jan 01 00:00:00 2001 PST, t@Sat Jan 06 00:00:00 2001 PST]}
@@ -1823,6 +1844,33 @@ SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', tge
  {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 21:48:53.195555 2001 PST, t@Tue Jan 02 02:11:06.804445 2001 PST], (f@Tue Jan 02 02:11:06.804445 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
+-- A step point far from a linear one during the segment, at its position at
+-- the end, on the spheroid and on the sphere
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', tgeogpoint 'Interp=Step;[Point(32 0)@2001-01-01, Point(2 0)@2001-01-03]', 15000);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', tgeogpoint 'Interp=Step;[Point(32 0)@2001-01-01, Point(2 0)@2001-01-03]', 15000, false);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+-- Two points beyond the distance over the whole segment
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 5)', 15000);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 5)', 15000, false);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
 -- A pass grazing the distance, a distance at a single instant, and no crossing
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 0.1)', 11058.42769490227);
                                                                                          tdwithin                                                                                          
@@ -1842,13 +1890,13 @@ SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geo
  {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
 (1 row)
 
--- A segment between antipodal positions moves as the temporal point interpolates it
+-- A segment between antipodal positions states no great circle
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(180 0)@2001-01-03]', geography 'Point(1 0.1)', 15000);
-                                                                                         tdwithin                                                                                          
--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:14:32.591062 2001 PST, t@Mon Jan 01 00:17:27.408938 2001 PST], (f@Mon Jan 01 00:17:27.408938 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
-(1 row)
-
+ERROR:  A segment between antipodal positions states no great circle
+/* Errors */
+-- On the sphere such a segment states no great circle
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(180 0)@2001-01-03]', geography 'Point(1 0.1)', 15000, false);
+ERROR:  A segment between antipodal positions states no great circle
 -- At a distance of zero the point is where it is equal: on the equator it
 -- reaches Point(1 0) at 2001-01-02 and at no other instant
 SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-03]', geography 'Point(1 0)', 0);
@@ -1980,21 +2028,21 @@ SELECT tDwithin(tgeogpoint 'Interp=Step;[Point(0.5 2.5)@2001-01-01, Point(1.5 2.
 
 /* A linear temporal geography point against a line or a polygon, on the sphere */
 SELECT tIntersects(tgeogpoint '[Point(0.5 2.5)@2001-01-01, Point(2.5 2.5)@2001-01-02]', geography 'Polygon((0 0,3 0,3 3,2 3,2 1,1 1,1 3,0 3,0 0))');
-                                                                                       tintersects                                                                                       
------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 06:00:00.00313 2001 PST], (f@Mon Jan 01 06:00:00.00313 2001 PST, t@Mon Jan 01 17:59:59.996869 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+                                                                                      tintersects                                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 06:00:00.00313 2001 PST], (f@Mon Jan 01 06:00:00.00313 2001 PST, t@Mon Jan 01 17:59:59.99687 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
 SELECT tDisjoint(geography 'Polygon((0 0,3 0,3 3,2 3,2 1,1 1,1 3,0 3,0 0))', tgeogpoint '[Point(-1 1.5)@2001-01-01, Point(4 1.5)@2001-01-02]');
                                                                                                                                                     tdisjoint                                                                                                                                                     
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[t@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 04:48:00.007223 2001 PST, f@Mon Jan 01 09:36:00.003612 2001 PST], (t@Mon Jan 01 09:36:00.003612 2001 PST, f@Mon Jan 01 14:23:59.996387 2001 PST, f@Mon Jan 01 19:11:59.992776 2001 PST], (t@Mon Jan 01 19:11:59.992776 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 04:48:00.007224 2001 PST, f@Mon Jan 01 09:36:00.003612 2001 PST], (t@Mon Jan 01 09:36:00.003612 2001 PST, f@Mon Jan 01 14:23:59.996388 2001 PST, f@Mon Jan 01 19:11:59.992776 2001 PST], (t@Mon Jan 01 19:11:59.992776 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
 SELECT tIntersects(tgeogpoint '[Point(-1 1.5)@2001-01-01, Point(1 1.5)@2001-01-02]', geography 'Linestring(0 0,0 3,3 3)');
-                                                                                 tintersects                                                                                 
------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 11:59:59.999999 2001 PST, t@Mon Jan 01 12:00:00 2001 PST], (f@Mon Jan 01 12:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+                                                             tintersects                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 12:00:00 2001 PST], (f@Mon Jan 01 12:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
 SELECT tIntersects(tgeogpoint '[Point(0 2)@2001-01-01, Point(0 4)@2001-01-02]', geography 'Linestring(0 0,0 3,3 3)');
@@ -2006,25 +2054,25 @@ SELECT tIntersects(tgeogpoint '[Point(0 2)@2001-01-01, Point(0 4)@2001-01-02]', 
 SELECT tIntersects(tgeogpoint '[Point(0.5 1.5)@2001-01-01, Point(2.5 1.5)@2001-01-02]', geography 'Polygon((0 0,3 0,3 3,0 3,0 0),(1 1,2 1,2 2,1 2,1 1))');
                                                                                         tintersects                                                                                        
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 06:00:00.001127 2001 PST], (f@Mon Jan 01 06:00:00.001127 2001 PST, t@Mon Jan 01 17:59:59.998872 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 06:00:00.001127 2001 PST], (f@Mon Jan 01 06:00:00.001127 2001 PST, t@Mon Jan 01 17:59:59.998873 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
 SELECT tIntersects(tgeogpoint '{[Point(0.5 2.5)@2001-01-01, Point(2.5 2.5)@2001-01-02], [Point(-1 1.5)@2001-01-03, Point(4 1.5)@2001-01-04]}', geography 'MultiPolygon(((0 0,1 0,1 1,0 1,0 0)),((2 2,3 2,3 3,2 3,2 2)))');
-                                                                                 tintersects                                                                                 
------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 17:59:59.996869 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], [f@Wed Jan 03 00:00:00 2001 PST, f@Thu Jan 04 00:00:00 2001 PST]}
+                                                                                tintersects                                                                                 
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 17:59:59.99687 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], [f@Wed Jan 03 00:00:00 2001 PST, f@Thu Jan 04 00:00:00 2001 PST]}
 (1 row)
 
 SELECT tDwithin(tgeogpoint '[Point(0.5 2.5)@2001-01-01, Point(2.5 2.5)@2001-01-02]', geography 'Polygon((0 0,3 0,3 3,2 3,2 1,1 1,1 3,0 3,0 0))', 50000, false);
                                                                                          tdwithin                                                                                          
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 11:24:03.832575 2001 PST], (f@Mon Jan 01 11:24:03.832575 2001 PST, t@Mon Jan 01 12:35:56.167424 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 11:24:03.832575 2001 PST], (f@Mon Jan 01 11:24:03.832575 2001 PST, t@Mon Jan 01 12:35:56.167425 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
 SELECT tDwithin(tgeogpoint '[Point(-1 -0.0001)@2001-01-01, Point(1 -0.0001)@2001-01-02]', geography 'GeometryCollection(Point(1.5 1.5),Linestring(0 0,3 0))', 10000, false);
                                                  tdwithin                                                  
 -----------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 10:55:14.938413 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 10:55:14.938414 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
 -- On the spheroid, the default, and on the sphere, which answer differently at
@@ -2032,18 +2080,858 @@ SELECT tDwithin(tgeogpoint '[Point(-1 -0.0001)@2001-01-01, Point(1 -0.0001)@2001
 SELECT tDwithin(tgeogpoint '[Point(0.5 2.5)@2001-01-01, Point(2.5 2.5)@2001-01-02]', geography 'Polygon((0 0,3 0,3 3,2 3,2 1,1 1,1 3,0 3,0 0))', 50000);
                                                                                          tdwithin                                                                                          
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 11:23:41.978354 2001 PST], (f@Mon Jan 01 11:23:41.978354 2001 PST, t@Mon Jan 01 12:36:18.021645 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 11:23:41.978354 2001 PST], (f@Mon Jan 01 11:23:41.978354 2001 PST, t@Mon Jan 01 12:36:18.021646 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
 SELECT tDwithin(tgeogpoint '[Point(-1 59.7)@2001-01-01, Point(4 59.8)@2001-01-02]', geography 'Polygon((0 60,3 60,3 63,2 63,2 61,1 61,1 63,0 63,0 60))', 22834, true);
-                                                                                        tdwithin                                                                                         
------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 19:09:16.946974 2001 PST, t@Mon Jan 01 19:19:46.21909 2001 PST], (f@Mon Jan 01 19:19:46.21909 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+                                                                                        tdwithin                                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 19:09:16.94646 2001 PST, t@Mon Jan 01 19:19:46.21909 2001 PST], (f@Mon Jan 01 19:19:46.21909 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
 (1 row)
 
 SELECT tDwithin(tgeogpoint '[Point(-1 59.7)@2001-01-01, Point(4 59.8)@2001-01-02]', geography 'Polygon((0 60,3 60,3 63,2 63,2 61,1 61,1 63,0 63,0 60))', 22834, false);
                                                                                          tdwithin                                                                                          
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 19:03:33.877417 2001 PST, t@Mon Jan 01 19:23:31.799065 2001 PST], (f@Mon Jan 01 19:23:31.799065 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 19:03:33.877418 2001 PST, t@Mon Jan 01 19:23:31.799065 2001 PST], (f@Mon Jan 01 19:23:31.799065 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+-- A point that crosses a line or passes a point meets it at the microsecond
+-- nearest to the instant, a tie at the even one, and lies on a line or in a
+-- polygon at the whole microseconds it does
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(3.3 -1,3.3 1)');
+                                                                       tintersects                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST], (f@Mon Jan 01 00:00:00.000003 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(2.5 -1,2.5 1)');
+                                                                       tintersects                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000002 2001 PST], (f@Mon Jan 01 00:00:00.000002 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(3.5 -1,3.5 1)');
+                                                                       tintersects                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000004 2001 PST], (f@Mon Jan 01 00:00:00.000004 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(0.25 -1,0.25 1)');
+                               tintersects                                
+--------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'MultiPoint(1.25 0,7.75 0)');
+                                                                                                               tintersects                                                                                                                
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000001 2001 PST], (f@Mon Jan 01 00:00:00.000001 2001 PST, t@Mon Jan 01 00:00:00.000008 2001 PST], (f@Mon Jan 01 00:00:00.000008 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(2.5 0,5.5 0)');
+                                                                                           tintersects                                                                                           
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST, t@Mon Jan 01 00:00:00.000005 2001 PST], (f@Mon Jan 01 00:00:00.000005 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(2.25 0,2.75 0)');
+                               tintersects                                
+--------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))');
+                                                                                           tintersects                                                                                           
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST, t@Mon Jan 01 00:00:00.000005 2001 PST], (f@Mon Jan 01 00:00:00.000005 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.25 -1,2.75 -1,2.75 1,2.25 1,2.25 -1))');
+                               tintersects                                
+--------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Linestring(3.5 -1,3.5 1)', 0, false);
+                                                                         tdwithin                                                                         
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000004 2001 PST], (f@Mon Jan 01 00:00:00.000004 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+-- Halfway along a parallel, between two opposite latitudes and over a pole, and
+-- next to the edge of a polygon
+SELECT tIntersects(tgeogpoint '[Point(0 10)@2001-01-01, Point(10 10)@2001-01-01 00:00:00.000007]', geography 'Linestring(5 0,5 20)');
+                                                                        tintersects                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000004 2001 PST], (f@Mon Jan 01 00:00:00.000004 2001 PST, f@Mon Jan 01 00:00:00.000007 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 10)@2001-01-01, Point(10 -10)@2001-01-01 00:00:00.000005]', geography 'MultiPoint(5 0,5 1)');
+                                                                        tintersects                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000002 2001 PST], (f@Mon Jan 01 00:00:00.000002 2001 PST, f@Mon Jan 01 00:00:00.000005 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 80)@2001-01-01, Point(180 80)@2001-01-01 00:00:00.00001]', geography 'Linestring(90 80,0 90)');
+                                                                       tintersects                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000005 2001 PST], (f@Mon Jan 01 00:00:00.000005 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(-175 0)@2001-01-01, Point(-75 0)@2001-01-01 00:00:00.000007]', geography 'Polygon((-117.85714285714286 -1,-116.85714285714286 -1,-116.85714285714286 1,-117.85714285714286 1,-117.85714285714286 -1))');
+                                                                        tintersects                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000004 2001 PST], (f@Mon Jan 01 00:00:00.000004 2001 PST, f@Mon Jan 01 00:00:00.000007 2001 PST]}
+(1 row)
+
+-- A segment whose half microseconds no double holds
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2201-01-01]', geography 'Polygon((5 -1,20 -1,20 1,5 1,5 -1))');
+                                            tintersects                                             
+----------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Sat Jan 01 00:00:00 2101 PST, t@Thu Jan 01 00:00:00 2201 PST]}
+(1 row)
+
+-- Along a meridian, over an edge on the equator at a microsecond
+SELECT tIntersects(tgeogpoint '[Point(0 7)@2001-01-01, Point(0 -18)@2001-01-01 00:01:40]', geography 'Polygon((-1 0,1 0,1 1,-1 1,-1 0))');
+                                                                                 tintersects                                                                                 
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:23.999391 2001 PST, t@Mon Jan 01 00:00:28 2001 PST], (f@Mon Jan 01 00:00:28 2001 PST, f@Mon Jan 01 00:01:40 2001 PST]}
+(1 row)
+
+-- Along the equator, over an edge at a microsecond whose longitude is no double
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(1.0000000000000002 0)@2001-01-01 00:00:00.000004]', geography 'Polygon((1.5 1,3.3306690738754696e-16 -1,-1 1,1.5 1))', 1);
+                                                                         tdwithin                                                                          
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST], (f@Mon Jan 01 00:00:00.000003 2001 PST, f@Mon Jan 01 00:00:00.000004 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(1.0000000000000002 0)@2001-01-01 00:00:00.000004]', geography 'Polygon((1.5 1,3.3306690738754696e-16 -1,-1 1,1.5 1))');
+                                                                        tintersects                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST], (f@Mon Jan 01 00:00:00.000003 2001 PST, f@Mon Jan 01 00:00:00.000004 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(1 0)@2001-01-01 00:00:00.000006]', geography 'Polygon((0 -1,1 1,-1 1,0 -1))');
+                                                                        tintersects                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST], (f@Mon Jan 01 00:00:00.000003 2001 PST, f@Mon Jan 01 00:00:00.000006 2001 PST]}
+(1 row)
+
+-- Along a quarter of the equator, a line and a polygon with a border on a meridian
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(90 0)@2001-01-02]', geography 'Linestring(45 -10,45 10)', 1000);
+                                                                                         tdwithin                                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 11:59:51.376174 2001 PST, t@Mon Jan 01 12:00:08.623826 2001 PST], (f@Mon Jan 01 12:00:08.623826 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeogpoint '[Point(0 0)@2001-01-01, Point(90 0)@2001-01-02]', geography 'Polygon((45 -10,60 -10,60 10,45 10,45 -10))', 100000);
+                                                                                         tdwithin                                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 11:45:37.617328 2001 PST, t@Mon Jan 01 16:14:22.382672 2001 PST], (f@Mon Jan 01 16:14:22.382672 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+-- Over more than a century
+SELECT tIntersects(tgeogpoint '[Point(0 1)@1900-01-01, Point(10 1)@2001-01-01]', geography 'Linestring(5 0,5 2)');
+                                                             tintersects                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 1900 PST, t@Mon Jul 03 01:00:00 1950 PDT], (f@Mon Jul 03 01:00:00 1950 PDT, f@Mon Jan 01 00:00:00 2001 PST]}
+(1 row)
+
+-------------------------------------------------------------------------------
+-- tDwithin of a temporal point with linear interpolation and a geometry, both
+-- in 3D
+-------------------------------------------------------------------------------
+-- The geometry is above the point by more than the distance
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'Linestring(0 0 100,10 0 100)', 2);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', geometry 'MultiPoint((3 0 100),(7 0 100))', 2);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(geometry 'Polygon((0 -1 100,10 -1 100,10 1 100,0 1 100,0 -1 100))', tgeompoint '[Point(0 0 0)@2001-01-01, Point(10 0 0)@2001-01-11]', 2);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+-- The point rises towards a line and a polygon and leaves them, and touches the
+-- distance of a line at one instant
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Linestring(0 -4 5,0 4 5)', 2);
+                                                                               tdwithin                                                                               
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Thu Jan 04 00:00:00 2001 PST, t@Mon Jan 08 00:00:00 2001 PST], (f@Mon Jan 08 00:00:00 2001 PST, f@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Linestring(3 -4 5,3 4 5)', 3);
+                                                               tdwithin                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Sat Jan 06 00:00:00 2001 PST], (f@Sat Jan 06 00:00:00 2001 PST, f@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Polygon((-9 -9 5,9 -9 5,9 9 5,-9 9 5,-9 -9 5))', 2);
+                                                                               tdwithin                                                                               
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Thu Jan 04 00:00:00 2001 PST, t@Mon Jan 08 00:00:00 2001 PST], (f@Mon Jan 08 00:00:00 2001 PST, f@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+-- Above the hole of a polygon, the point is farther than the distance
+SELECT tDwithin(tgeompoint '[Point(-1 5 1)@2001-01-01, Point(11 5 1)@2001-01-13]', geometry 'Polygon((0 0 0,10 0 0,10 10 0,0 10 0,0 0 0),(3 3 0,3 7 0,7 7 0,7 3 0,3 3 0))', 1);
+                                                                                                                                tdwithin                                                                                                                                
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST], (f@Fri Jan 05 00:00:00 2001 PST, t@Tue Jan 09 00:00:00 2001 PST, t@Fri Jan 12 00:00:00 2001 PST], (f@Fri Jan 12 00:00:00 2001 PST, f@Sat Jan 13 00:00:00 2001 PST]}
+(1 row)
+
+-- A sloped polygon, a TIN, and a collection
+SELECT tDwithin(tgeompoint '[Point(-5 4 5)@2001-01-01, Point(15 4 5)@2001-01-21]', geometry 'Polygon((0 0 0,8 0 6,8 8 6,0 8 0,0 0 0))', 1);
+                                                                               tdwithin                                                                               
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Thu Jan 11 00:00:00 2001 PST, t@Sun Jan 14 08:00:00 2001 PST], (f@Sun Jan 14 08:00:00 2001 PST, f@Sun Jan 21 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(1 1 -5)@2001-01-01, Point(1 1 5)@2001-01-11]', geometry 'TIN Z (((0 0 0,8 0 0,0 8 0,0 0 0)),((0 0 0,8 0 0,0 0 8,0 0 0)))', 1);
+                                              tdwithin                                              
+----------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST, t@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 20)@2001-01-21]', geometry 'GeometryCollection(Point(0 1 3),Linestring(0 -4 8,0 4 8),Polygon((-9 -9 15,9 -9 15,9 9 15,-9 9 15,-9 -9 15)))', 1);
+                                                                                                                                                                 tdwithin                                                                                                                                                                 
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Thu Jan 04 00:00:00 2001 PST], (f@Thu Jan 04 00:00:00 2001 PST, t@Mon Jan 08 00:00:00 2001 PST, t@Wed Jan 10 00:00:00 2001 PST], (f@Wed Jan 10 00:00:00 2001 PST, t@Mon Jan 15 00:00:00 2001 PST, t@Wed Jan 17 00:00:00 2001 PST], (f@Wed Jan 17 00:00:00 2001 PST, f@Sun Jan 21 00:00:00 2001 PST]}
+(1 row)
+
+-- Inside a closed surface the point is far from it, inside a solid it is not
+SELECT tDwithin(tgeompoint '[Point(-8 2 2)@2001-01-01, Point(12 2 2)@2001-01-21]', geometry 'PolyhedralSurface Z (((0 0 0,0 4 0,4 4 0,4 0 0,0 0 0)),((0 0 0,0 4 0,0 4 4,0 0 4,0 0 0)),((0 0 0,4 0 0,4 0 4,0 0 4,0 0 0)),((4 4 4,0 4 4,0 0 4,4 0 4,4 4 4)),((4 4 4,4 0 4,4 0 0,4 4 0,4 4 4)),((4 4 4,4 4 0,0 4 0,0 4 4,4 4 4)))', 0.5);
+                                                                                                                                tdwithin                                                                                                                                
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 08 12:00:00 2001 PST, t@Tue Jan 09 12:00:00 2001 PST], (f@Tue Jan 09 12:00:00 2001 PST, t@Fri Jan 12 12:00:00 2001 PST, t@Sat Jan 13 12:00:00 2001 PST], (f@Sat Jan 13 12:00:00 2001 PST, f@Sun Jan 21 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(-8 2 2)@2001-01-01, Point(12 2 2)@2001-01-21]', geometry(stbox 'STBOX Z((0,0,0),(4,4,4))'), 0.5);
+                                                                               tdwithin                                                                               
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 08 12:00:00 2001 PST, t@Sat Jan 13 12:00:00 2001 PST], (f@Sat Jan 13 12:00:00 2001 PST, f@Sun Jan 21 00:00:00 2001 PST]}
+(1 row)
+
+-- The point passes within the distance of the faces of the solid between two
+-- microseconds
+SELECT tDwithin(tgeompoint '[Point(-1 2 2)@2001-01-01 00:00:00, Point(6 2 2)@2001-01-01 00:00:03]', geometry(stbox 'STBOX Z((0,0,0),(4,4,4))'), 0.0000001);
+                                                                                         tdwithin                                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.428572 2001 PST, t@Mon Jan 01 00:00:02.142857 2001 PST], (f@Mon Jan 01 00:00:02.142857 2001 PST, f@Mon Jan 01 00:00:03 2001 PST]}
+(1 row)
+
+-- Sequence set, exclusive bound, one instant, point at rest
+SELECT tDwithin(tgeompoint '{[Point(0 0 0)@2001-01-01, Point(0 0 2)@2001-01-02], [Point(0 0 2)@2001-01-04, Point(0 0 0)@2001-01-05]}', geometry 'Linestring(0 0 3,1 0 3)', 2);
+                                                                                                                tdwithin                                                                                                                
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 12:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], [t@Thu Jan 04 00:00:00 2001 PST, t@Thu Jan 04 12:00:00 2001 PST], (f@Thu Jan 04 12:00:00 2001 PST, f@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 2)@2001-01-03)', geometry 'Linestring(0 -4 5,0 4 5)', 3);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST)}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01]', geometry 'Linestring(0 0 1,1 0 1)', 1);
+              tdwithin              
+------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 0)@2001-01-02]', geometry 'Linestring(0 0 1,1 0 1)', 1);
+                              tdwithin                              
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+/* Errors */
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(5 0 10)@2001-01-11]', geometry 'CircularString(0 0 5,2 2 5,4 0 5)', 1);
+ERROR:  The distance in 3D to a geometry of type CircularString is not supported
+-------------------------------------------------------------------------------
+-- tIntersects and tDisjoint of a temporal point with linear interpolation and a
+-- geometry, both in 3D
+-------------------------------------------------------------------------------
+-- The point meets the geometry at one instant, along a part of it, or not at all
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Linestring(0 -4 5,0 4 5)');
+                                                             tintersects                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Sat Jan 06 00:00:00 2001 PST], (f@Sat Jan 06 00:00:00 2001 PST, f@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tIntersects(geometry 'Polygon((-1 -4 5,1 -4 5,1 4 5,-1 4 5,-1 -4 5))', tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]');
+                                                             tintersects                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Sat Jan 06 00:00:00 2001 PST], (f@Sat Jan 06 00:00:00 2001 PST, f@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(-5 0 5)@2001-01-01, Point(5 0 5)@2001-01-11]', geometry 'Polygon((-1 -4 5,1 -4 5,1 4 5,-1 4 5,-1 -4 5))');
+                                                                             tintersects                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST, t@Sun Jan 07 00:00:00 2001 PST], (f@Sun Jan 07 00:00:00 2001 PST, f@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(-1 0 0)@2001-01-01, Point(1 0 10)@2001-01-11]', geometry 'MultiLinestring((-1 0 0,-1 1 0),(-0.5 0 100,1 0 100))');
+                                             tintersects                                              
+------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST], (f@Mon Jan 01 00:00:00 2001 PST, f@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDisjoint(tgeompoint '[Point(-1 0 0)@2001-01-01, Point(1 0 10)@2001-01-11]', geometry 'MultiLinestring((-1 0 0,-1 1 0),(-0.5 0 100,1 0 100))');
+                                              tdisjoint                                               
+------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST], (t@Mon Jan 01 00:00:00 2001 PST, t@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-11]', geometry 'Linestring(0 -4 5,0 4 5)', 0);
+                                                               tdwithin                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Sat Jan 06 00:00:00 2001 PST], (f@Sat Jan 06 00:00:00 2001 PST, f@Thu Jan 11 00:00:00 2001 PST]}
+(1 row)
+
+-- A line crossed, a point passed and a polygon gone through are met at the
+-- microsecond nearest to the instant, a tie at the even one
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01 00:00:00, Point(0 0 3)@2001-01-01 00:00:00.000002]', geometry 'Linestring(0 -1 1,0 1 1)');
+                                                                        tintersects                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000001 2001 PST], (f@Mon Jan 01 00:00:00.000001 2001 PST, f@Mon Jan 01 00:00:00.000002 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Linestring(0 -1 3.5,0 1 3.5)');
+                                                                       tintersects                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000004 2001 PST], (f@Mon Jan 01 00:00:00.000004 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'MultiPoint(0 0 1.25,0 0 7.75)');
+                                                                                                               tintersects                                                                                                                
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000001 2001 PST], (f@Mon Jan 01 00:00:00.000001 2001 PST, t@Mon Jan 01 00:00:00.000008 2001 PST], (f@Mon Jan 01 00:00:00.000008 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Polygon((-1 -1 2.5,2 -1 2.5,-1 2 2.5,-1 -1 2.5))');
+                                                                       tintersects                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000002 2001 PST], (f@Mon Jan 01 00:00:00.000002 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Linestring(0 -1 0.25,0 1 0.25)');
+                               tintersects                                
+--------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+-- A line followed, a polygon in whose plane the point moves and a solid are
+-- met during the whole microseconds at which the point is on them
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Linestring(0 0 2.5,0 0 5.5)');
+                                                                                           tintersects                                                                                           
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST, t@Mon Jan 01 00:00:00.000005 2001 PST], (f@Mon Jan 01 00:00:00.000005 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Linestring(0 0 2.25,0 0 2.75)');
+                               tintersects                                
+--------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry 'Polygon((0 -1 2.5,0 1 2.5,0 1 5.5,0 -1 5.5,0 -1 2.5))');
+                                                                                           tintersects                                                                                           
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST, t@Mon Jan 01 00:00:00.000005 2001 PST], (f@Mon Jan 01 00:00:00.000005 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry(stbox 'STBOX Z((-1,-1,2.5),(1,1,5.5))'));
+                                                                                           tintersects                                                                                           
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST, t@Mon Jan 01 00:00:00.000005 2001 PST], (f@Mon Jan 01 00:00:00.000005 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0 0)@2001-01-01, Point(0 0 10)@2001-01-01 00:00:00.00001]', geometry(stbox 'STBOX Z((-1,-1,2.25),(1,1,2.75))'));
+                               tintersects                                
+--------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+-- The plane fitted to the vertices, which lie in none, passes under all of them
+-- where the point crosses it
+SELECT tIntersects(tgeompoint '[Point(1 1 -20)@2001-01-01, Point(1 1 20)@2001-01-01 00:00:00.00004]', geometry 'Polygon Z((0 0 0,8 0 0,8 8 8,0 8 0,0 0 0))');
+                                                                       tintersects                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000019 2001 PST], (f@Mon Jan 01 00:00:00.000019 2001 PST, f@Mon Jan 01 00:00:00.00004 2001 PST]}
+(1 row)
+
+-- The foot on the fitted plane enters the polygon far from the edge it crosses
+SELECT tDwithin(tgeompoint '[Point Z(-5 1.25 0)@2001-01-01, Point Z(7 1.25 0)@2001-01-01 00:00:00.000012]', geometry 'Polygon Z((0 0 1,10 0 -1,10 10 1,0 10 -1,0 0 1))', 0.25);
+                                                     tdwithin                                                     
+------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000005 2001 PST, t@Mon Jan 01 00:00:00.000012 2001 PST]}
+(1 row)
+
+-- The foot on the fitted plane is on the boundary of the polygon at the start
+-- alone
+SELECT tDwithin(tgeompoint '[Point Z(7 0 8)@2001-01-01, Point Z(7 -1 8)@2001-01-01 00:00:00.000004]', geometry 'Polygon Z((-2 0 0,0 8 0,7 8 8,9 0 8,-2 0 0))', 0.5);
+                                                  tdwithin                                                   
+-------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST], (f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.000004 2001 PST]}
+(1 row)
+
+-- The foot on the fitted plane follows two edges that double back on its line
+SELECT tDwithin(tgeompoint '[Point Z(0 8 8)@2001-01-01, Point Z(0 0 8)@2001-01-01 00:00:00.000008]', geometry 'Polygon Z((0 0 0,-2 8 0,0 8 8,1.5 2 8,0 6 8,0.5 0 4,0 0 0))', 0.25);
+                                                                         tdwithin                                                                          
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000006 2001 PST], (f@Mon Jan 01 00:00:00.000006 2001 PST, f@Mon Jan 01 00:00:00.000008 2001 PST]}
+(1 row)
+
+-------------------------------------------------------------------------------
+-- Only the bounds of a sequence are excluded, never the instants between them
+-------------------------------------------------------------------------------
+-- The point touches the polygon, or the distance to it, at the second instant
+SELECT tIntersects(tgeompoint '(Point(-3 1)@2001-01-01, Point(0 1)@2001-01-02, Point(-3 1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+                                                             tintersects                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ {(f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDisjoint(tgeompoint '(Point(-3 1)@2001-01-01, Point(0 1)@2001-01-02, Point(-3 1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+                                                              tdisjoint                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {(t@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST], (t@Tue Jan 02 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '(Point(-3 1)@2001-01-01, Point(-1 1)@2001-01-02, Point(-3 1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', 1);
+                                                               tdwithin                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {(f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+-- The point reaches a line, or a point, at the second instant
+SELECT tIntersects(tgeompoint '(Point(-3 1)@2001-01-01, Point(0 1)@2001-01-02, Point(-3 1)@2001-01-03)', geometry 'Linestring(0 0,0 2)');
+                                                             tintersects                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ {(f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST)}
+(1 row)
+
+SELECT tIntersects(tgeompoint '(Point(-3 1)@2001-01-01, Point(0 1)@2001-01-02, Point(3 1)@2001-01-03)', geometry 'Point(0 1)');
+                                                             tintersects                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ {(f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST)}
+(1 row)
+
+SELECT atGeometry(tgeompoint '(Point(-3 1)@2001-01-01, Point(0 1)@2001-01-02, Point(-3 1)@2001-01-03)', geometry 'Linestring(0 0,0 2)');
+                                 atgeometry                                  
+-----------------------------------------------------------------------------
+ {[01010000000000000000000000000000000000F03F@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+-- The point is in the polygon up to an excluded bound
+SELECT tIntersects(tgeompoint '(Point(1 1)@2001-01-01, Point(5 1)@2001-01-05]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+                                                             tintersects                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ {(t@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, f@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(5 1)@2001-01-01, Point(1 1)@2001-01-05)', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', 1);
+                                              tdwithin                                              
+----------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST)}
+(1 row)
+
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- A temporal point that crosses a line or passes a point meets it at the
+-- microsecond nearest to the instant, a tie at the even one, and lies on a
+-- line or in a polygon at the whole microseconds it does
+-------------------------------------------------------------------------------
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(3.3 -1,3.3 1)');
+                                                                       tintersects                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST], (f@Mon Jan 01 00:00:00.000003 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.5 -1,2.5 1)');
+                                                                       tintersects                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000002 2001 PST], (f@Mon Jan 01 00:00:00.000002 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(3.5 -1,3.5 1)');
+                                                                       tintersects                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000004 2001 PST], (f@Mon Jan 01 00:00:00.000004 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(0.25 -1,0.25 1)');
+                               tintersects                                
+--------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'MultiPoint(1.25 0,7.75 0)');
+                                                                                                               tintersects                                                                                                                
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000001 2001 PST], (f@Mon Jan 01 00:00:00.000001 2001 PST, t@Mon Jan 01 00:00:00.000008 2001 PST], (f@Mon Jan 01 00:00:00.000008 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.5 0,5.5 0)');
+                                                                                           tintersects                                                                                           
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST, t@Mon Jan 01 00:00:00.000005 2001 PST], (f@Mon Jan 01 00:00:00.000005 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.25 0,2.75 0)');
+                               tintersects                                
+--------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.5 0,5.5 0)', 0);
+                                                                                            tdwithin                                                                                             
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000003 2001 PST, t@Mon Jan 01 00:00:00.000005 2001 PST], (f@Mon Jan 01 00:00:00.000005 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Point(3.5 0)', 0);
+                                                                         tdwithin                                                                         
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000004 2001 PST], (f@Mon Jan 01 00:00:00.000004 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT whenTrue(tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.5 0,5.5 0)')) = getTime(atGeometry(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Linestring(2.5 0,5.5 0)'));
+ ?column? 
+----------
+ t
+(1 row)
+
+-- A collection answers as its parts: the corner of the triangle touched
+-- between two microseconds is met at none, the line crossed is met at the
+-- nearest one
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'Polygon((2.25 0,3 1,2 1,2.25 0))');
+                               tintersects                                
+--------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geometry 'GeometryCollection(Polygon((2.25 0,3 1,2 1,2.25 0)),Linestring(7.75 -1,7.75 1))');
+                                                                       tintersects                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000008 2001 PST], (f@Mon Jan 01 00:00:00.000008 2001 PST, f@Mon Jan 01 00:00:00.00001 2001 PST]}
+(1 row)
+
+-- A bound that a sequence excludes holds nothing at the instant at which
+-- another sequence starts, or ends, at another position
+SELECT tIntersects(tgeompoint '{[Point(2.5 1)@2001-01-01, Point(2.5 1)@2001-01-03), [Point(9 9)@2001-01-03]}', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))');
+                            tintersects                             
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tDwithin(tgeompoint '{[Point(9 9)@2001-01-01, Point(9 9)@2001-01-03], (Point(4 1)@2001-01-03, Point(4 1)@2001-01-05]}', geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))', 1);
+                                                               tdwithin                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST], (t@Wed Jan 03 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tIntersects(tgeompoint '{[Point(2.5 1 0)@2001-01-01, Point(2.5 1 0)@2001-01-03), [Point(9 9 0)@2001-01-03]}', geometry 'Polygon((1 0 0,3 0 0,3 2 0,1 2 0,1 0 0))');
+                            tintersects                             
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tCovers(geography 'Polygon((1 0,3 0,3 2,1 2,1 0))', tgeogpoint '{[Point(9 9)@2001-01-01, Point(9 9)@2001-01-03], (Point(2.5 1)@2001-01-03, Point(2.5 1)@2001-01-05]}');
+                                                               tcovers                                                                
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 00:00:00 2001 PST], (t@Wed Jan 03 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+-- The boundary of several areas is that of their union: an edge within another
+-- area, or shared by two, is not on it
+SELECT tContains(geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))', tgeompoint '[Point(0.5 1.5)@2001-01-01, Point(3.5 1.5)@2001-01-04]');
+                                             tcontains                                              
+----------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, f@Wed Jan 03 12:00:00 2001 PST, f@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(0.5 1.5)@2001-01-01, Point(3.5 1.5)@2001-01-04]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))');
+                                                               ttouches                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 12:00:00 2001 PST], (f@Wed Jan 03 12:00:00 2001 PST, f@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(2 0)@2001-01-01, Point(2 3)@2001-01-04]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Polygon((1 1,3 1,3 3,1 3,1 1)))');
+                                                               ttouches                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, t@Thu Jan 04 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tContains(geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))', tgeompoint '[Point(1 1)@2001-01-01, Point(3 1)@2001-01-03]');
+                             tcontains                              
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Wed Jan 03 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '{Point(2 1)@2001-01-01, Point(2 2)@2001-01-02}', geometry 'MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((2 0,4 0,4 2,2 2,2 0)))');
+                             ttouches                             
+------------------------------------------------------------------
+ {f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST}
+(1 row)
+
+-- So for areas bounded by arcs
+SELECT tTouches(tgeompoint '[Point(0 0)@2001-01-01, Point(12 0)@2001-01-13]', geometry 'GeometryCollection(CurvePolygon(CircularString(0 0,5 5,10 0,5 -5,0 0)),Polygon((8 -2,12 -2,12 2,8 2,8 -2)))');
+                                               ttouches                                               
+------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST], (f@Mon Jan 01 00:00:00 2001 PST, t@Sat Jan 13 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(13 4)@2001-01-01, Point(-11 -8)@2001-01-13]', geometry 'GeometryCollection(CurvePolygon(CircularString(5 0,-5 0,5 0)))');
+                                                                                                ttouches                                                                                                
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST], (f@Fri Jan 05 00:00:00 2001 PST, t@Tue Jan 09 00:00:00 2001 PST], (f@Tue Jan 09 00:00:00 2001 PST, f@Sat Jan 13 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tContains(geometry 'GeometryCollection(CurvePolygon(CircularString(5 0,-5 0,5 0)))', tgeompoint '[Point(13 4)@2001-01-01, Point(-11 -8)@2001-01-13]');
+                                                                              tcontains                                                                               
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Fri Jan 05 00:00:00 2001 PST], (t@Fri Jan 05 00:00:00 2001 PST, f@Tue Jan 09 00:00:00 2001 PST, f@Sat Jan 13 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(500279.59 6000346.44)@2001-01-01, Point(500291.59 6000346.35)@2001-01-01 01:00:00]', geometry 'GeometryCollection(CurvePolygon(CircularString(500292 6000349,500287 6000354,500282 6000349,500287 6000344,500292 6000349)))');
+                                                                                                              ttouches                                                                                                              
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:15:38.744537 2001 PST], (f@Mon Jan 01 00:15:38.744537 2001 PST, t@Mon Jan 01 00:58:15.486037 2001 PST], (f@Mon Jan 01 00:58:15.486037 2001 PST, f@Mon Jan 01 01:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(5 0)@2001-01-01, Point(1 8)@2001-01-01 00:00:00.0002]', geometry 'GeometryCollection(CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0)),Polygon((5 0,1 8,1 -2,5 0)))');
+                                                                    ttouches                                                                    
+------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST], (f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.0001 2001 PST, t@Mon Jan 01 00:00:00.0002 2001 PST]}
+(1 row)
+
+SELECT tContains(geometry 'GeometryCollection(CurvePolygon(CircularString(5 0,0 5,-5 0,0 -5,5 0)),Polygon((5 0,1 8,1 -2,5 0)))', tgeompoint '[Point(5 0)@2001-01-01, Point(1 8)@2001-01-01 00:00:00.0002]');
+                                                                   tcontains                                                                    
+------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST], (t@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.0001 2001 PST, f@Mon Jan 01 00:00:00.0002 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(-50 0)@2001-01-01, Point(31 0)@2001-01-01 00:00:01]', geometry 'GeometryCollection(Polygon((-50 0,50 0,0 50,-50 0)),CurvePolygon(CircularString(5 1,-5 1,5 1)))');
+                                                                                         ttouches                                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.556802 2001 PST], (f@Mon Jan 01 00:00:00.556802 2001 PST, t@Mon Jan 01 00:00:00.677766 2001 PST, t@Mon Jan 01 00:00:01 2001 PST]}
+(1 row)
+
+SELECT tContains(geometry 'GeometryCollection(Polygon((-50 0,50 0,0 50,-50 0)),CurvePolygon(CircularString(5 1,-5 1,5 1)))', tgeompoint '[Point(-50 0)@2001-01-01, Point(31 0)@2001-01-01 00:00:01]');
+                                                                                         tcontains                                                                                         
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.556802 2001 PST], (t@Mon Jan 01 00:00:00.556802 2001 PST, f@Mon Jan 01 00:00:00.677766 2001 PST, f@Mon Jan 01 00:00:01 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(-2 4)@2001-01-01, Point(16 -2)@2001-01-01 00:00:00.001001)', geometry 'GeometryCollection(CurvePolygon(CompoundCurve(CircularString(2 -1,5 -2,5 8),(5 8,2 -1))),CurvePolygon(CompoundCurve(CircularString(10 0,5 5,1 3),(1 3,10 0))))');
+                                                                                                                                                        ttouches                                                                                                                                                         
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000167 2001 PST, t@Mon Jan 01 00:00:00.000283 2001 PST], (f@Mon Jan 01 00:00:00.000283 2001 PST, t@Mon Jan 01 00:00:00.000623 2001 PST, t@Mon Jan 01 00:00:00.000667 2001 PST], (f@Mon Jan 01 00:00:00.000667 2001 PST, f@Mon Jan 01 00:00:00.001001 2001 PST)}
+(1 row)
+
+-- The boundary of lines is the points at which an odd number of them end
+SELECT tTouches(tgeompoint '[Point(0 0)@2001-01-01, Point(4 0)@2001-01-05]', geometry 'GeometryCollection(Linestring(0 0,2 0),Linestring(2 0,3 0),Linestring(3 -1,3 1))');
+                                                                                ttouches                                                                                
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST], (f@Mon Jan 01 00:00:00 2001 PST, t@Thu Jan 04 00:00:00 2001 PST], (f@Thu Jan 04 00:00:00 2001 PST, f@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tContains(geometry 'GeometryCollection(Linestring(0 0,2 0),Linestring(2 0,3 0),Linestring(3 -1,3 1))', tgeompoint '[Point(0 0)@2001-01-01, Point(4 0)@2001-01-05]');
+                                                              tcontains                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST], (t@Mon Jan 01 00:00:00 2001 PST, f@Thu Jan 04 00:00:00 2001 PST, f@Fri Jan 05 00:00:00 2001 PST]}
+(1 row)
+
+-- A point in the interior of the areas or of the lines is in that of a
+-- collection of both
+SELECT tTouches(tgeompoint '[Point(-1 1)@2001-01-01, Point(5 1)@2001-01-07]', geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Linestring(1 1,4 1))');
+                                                                                                ttouches                                                                                                
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST], (f@Tue Jan 02 00:00:00 2001 PST, t@Sat Jan 06 00:00:00 2001 PST], (f@Sat Jan 06 00:00:00 2001 PST, f@Sun Jan 07 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tContains(geometry 'GeometryCollection(Polygon((0 0,2 0,2 2,0 2,0 0)),Linestring(1 1,4 1))', tgeompoint '[Point(-1 1)@2001-01-01, Point(5 1)@2001-01-07]');
+                                                                              tcontains                                                                               
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST], (t@Tue Jan 02 00:00:00 2001 PST, f@Sat Jan 06 00:00:00 2001 PST, f@Sun Jan 07 00:00:00 2001 PST]}
+(1 row)
+
+-- A member enclosing no area is on the boundary of a multipolygon where no other
+-- one holds it, and is a line of a collection
+SELECT tTouches(tgeompoint '[Point(-1 0)@2001-01-01, Point(7 0)@2001-01-09]', geometry 'MultiPolygon(((0 0,2 0,4 0,0 0)),((3 -1,6 -1,6 1,3 1,3 -1)))');
+                                                                                                                ttouches                                                                                                                
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST, t@Fri Jan 05 00:00:00 2001 PST], (f@Fri Jan 05 00:00:00 2001 PST, t@Mon Jan 08 00:00:00 2001 PST], (f@Mon Jan 08 00:00:00 2001 PST, f@Tue Jan 09 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(-1 0)@2001-01-01, Point(4 5)@2001-01-01 00:00:01.000002]', geometry 'MultiPolygon(((2 2,3 2,3 5,2 5,2 2)),((2 3,4 5,3 4,2 3)))');
+                                                                                                                 ttouches                                                                                                                  
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.600001 2001 PST], (f@Mon Jan 01 00:00:00.600001 2001 PST, f@Mon Jan 01 00:00:00.800001 2001 PST], (t@Mon Jan 01 00:00:00.800001 2001 PST, t@Mon Jan 01 00:00:01.000002 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(3 0)@2001-01-01, Point(6 0)@2001-01-01 00:00:00.001001]', geometry 'MultiSurface(CurvePolygon(CircularString(5 0,-5 0,5 0)),Polygon((5 0,7 0,9 0,5 0)))');
+                                                                                             ttouches                                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000667 2001 PST], (f@Mon Jan 01 00:00:00.000667 2001 PST, t@Mon Jan 01 00:00:00.000668 2001 PST, t@Mon Jan 01 00:00:00.001001 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(0 6000084)@2001-01-01, Point(0 6000094)@2001-01-01 23:59:59.999999]', geometry 'GeometryCollection(Polygon((0 5998000,0 6002000,2000 6000000,0 5998000)),CurvePolygon(CircularString(2 6000099,2 6000089,2 6000099)))');
+                                                                         ttouches                                                                          
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 13:00:06.545995 2001 PST], (f@Mon Jan 01 13:00:06.545995 2001 PST, f@Mon Jan 01 23:59:59.999999 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(499998 5999996)@2001-01-01, Point(500002 6000000)@2001-01-01 00:00:02]', geometry 'GeometryCollection(CurvePolygon(CircularString(500006 6000006,499999 6000004,500005 5999998,500007 6000005,500006 6000006)),CurvePolygon(CircularString(499994 6000004,500000 5999991,499994 6000004)))');
+                              ttouches                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:02 2001 PST]}
+(1 row)
+
+SELECT tContains(geometry 'GeometryCollection(CurvePolygon(CircularString(500006 6000006,499999 6000004,500005 5999998,500007 6000005,500006 6000006)),CurvePolygon(CircularString(499994 6000004,500000 5999991,499994 6000004)))', tgeompoint '[Point(499998 5999996)@2001-01-01, Point(500002 6000000)@2001-01-01 00:00:02]');
+                             tcontains                              
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:02 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(7 0)@2001-01-01, Point(1 0)@2001-01-07]', geometry 'MultiSurface(Polygon((0 0,4 0,8 0,0 0)))');
+                              ttouches                              
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Sun Jan 07 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tContains(geometry 'MultiSurface(CurvePolygon(CircularString(13 34,-17 -6,13 34)),Polygon((23 14,29 22,35 30,23 14)))', tgeompoint '[Point(26 18)@2001-01-01, Point(32 26)@2001-01-02]');
+                             tcontains                              
+--------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(26 18)@2001-01-01, Point(32 26)@2001-01-02]', geometry 'MultiSurface(CurvePolygon(CircularString(13 34,-17 -6,13 34)),Polygon((23 14,29 22,35 30,23 14)))');
+                              ttouches                              
+--------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(-1 0)@2001-01-01, Point(7 0)@2001-01-09]', geometry 'GeometryCollection(Polygon((0 0,2 0,4 0,0 0)),Polygon((3 -1,6 -1,6 1,3 1,3 -1)))');
+                                                               ttouches                                                               
+--------------------------------------------------------------------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 08 00:00:00 2001 PST], (f@Mon Jan 08 00:00:00 2001 PST, f@Tue Jan 09 00:00:00 2001 PST]}
+(1 row)
+
+-- A run along two edges is one, whether or not a microsecond is at their end
+SELECT tTouches(tgeompoint '[Point(9 4)@2001-01-01, Point(4 4)@2001-01-01 00:00:10.000001]', geometry 'MultiPolygon(((3 4,6 4,6 6,3 6,3 4)),((6 4,9 4,9 6,6 6,6 4)))');
+                                 ttouches                                  
+---------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:10.000001 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '(Point(0 0)@2001-01-01, Point(9 0)@2001-01-01 00:00:00.000002]', geometry 'MultiPolygon(((0 0,4 0,4 4,0 4,0 0)),((4 0,9 0,9 4,4 4,4 0)))');
+                                 ttouches                                  
+---------------------------------------------------------------------------
+ {(t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.000002 2001 PST]}
+(1 row)
+
+SELECT tContains(geometry 'MultiPolygon(((0 0,4 0,4 4,0 4,0 0)),((4 0,9 0,9 4,4 4,4 0)))', tgeompoint '[Point(0 0)@2001-01-01, Point(9 0)@2001-01-01 00:00:00.000001]');
+                                 tcontains                                 
+---------------------------------------------------------------------------
+ {[f@Mon Jan 01 00:00:00 2001 PST, f@Mon Jan 01 00:00:00.000001 2001 PST]}
+(1 row)
+
+SELECT tTouches(tgeompoint '[Point(4 3)@2001-01-01, Point(4 10)@2001-01-01 00:00:00.0001]', geometry 'MultiPolygon(((2 3,4 3,4 7,2 7,2 3)),((4 7,4 8,4 10,4 7)))');
+                                ttouches                                 
+-------------------------------------------------------------------------
+ {[t@Mon Jan 01 00:00:00 2001 PST, t@Mon Jan 01 00:00:00.0001 2001 PST]}
+(1 row)
+
+-------------------------------------------------------------------------------
+-- The restriction and the covers hold the microseconds that tIntersects states,
+-- the touches those at which the point meets the edges, and the contains the
+-- first without the second
+SELECT getTime(atGeometry(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))'));
+                                   gettime                                    
+------------------------------------------------------------------------------
+ {[Mon Jan 01 00:00:00.000003 2001 PST, Mon Jan 01 00:00:00.000005 2001 PST]}
+(1 row)
+
+SELECT getTime(atGeometry(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((3 -1,6 -1,6 1,3 1,3 -1))'));
+                                   gettime                                    
+------------------------------------------------------------------------------
+ {[Mon Jan 01 00:00:00.000003 2001 PST, Mon Jan 01 00:00:00.000006 2001 PST]}
+(1 row)
+
+SELECT atGeometry(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.25 -1,2.75 -1,2.75 1,2.25 1,2.25 -1))') IS NULL;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT whenTrue(tCovers(geography 'Polygon((3 -1,6 -1,6 1,3 1,3 -1))', tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]'));
+                                   whentrue                                   
+------------------------------------------------------------------------------
+ {[Mon Jan 01 00:00:00.000003 2001 PST, Mon Jan 01 00:00:00.000006 2001 PST]}
+(1 row)
+
+SELECT whenTrue(tContains(geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))', tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]'));
+                                   whentrue                                   
+------------------------------------------------------------------------------
+ {[Mon Jan 01 00:00:00.000003 2001 PST, Mon Jan 01 00:00:00.000005 2001 PST]}
+(1 row)
+
+SELECT whenTrue(tContains(geography 'Polygon((3 -1,6 -1,6 1,3 1,3 -1))', tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]'));
+                                   whentrue                                   
+------------------------------------------------------------------------------
+ {(Mon Jan 01 00:00:00.000003 2001 PST, Mon Jan 01 00:00:00.000006 2001 PST)}
+(1 row)
+
+SELECT whenTrue(tTouches(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))'));
+                                                                         whentrue                                                                         
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Mon Jan 01 00:00:00.000002 2001 PST, Mon Jan 01 00:00:00.000002 2001 PST], [Mon Jan 01 00:00:00.000006 2001 PST, Mon Jan 01 00:00:00.000006 2001 PST]}
+(1 row)
+
+SELECT whenTrue(tTouches(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((3 -1,6 -1,6 1,3 1,3 -1))'));
+                                                                         whentrue                                                                         
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Mon Jan 01 00:00:00.000003 2001 PST, Mon Jan 01 00:00:00.000003 2001 PST], [Mon Jan 01 00:00:00.000006 2001 PST, Mon Jan 01 00:00:00.000006 2001 PST]}
+(1 row)
+
+SELECT whenTrue(tTouches(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.25 -1,2.75 -1,2.75 1,2.25 1,2.25 -1))'));
+                                   whentrue                                   
+------------------------------------------------------------------------------
+ {[Mon Jan 01 00:00:00.000002 2001 PST, Mon Jan 01 00:00:00.000003 2001 PST]}
+(1 row)
+
+SELECT getTime(atGeometry(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))')) = whenTrue(tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))'));
+ ?column? 
+----------
+ t
+(1 row)
+
+-- A pole has every longitude, and the meridian at 180 degrees is that at -180
+SELECT whenTrue(tCovers(geography 'Polygon((4 -87,-19 -89,4 -90,26 -89,4 -87))', tgeogpoint '[Point(60 -90)@2001-01-01, Point(60 -80)@2001-01-02]'));
+                            whentrue                            
+----------------------------------------------------------------
+ {[Mon Jan 01 00:00:00 2001 PST, Mon Jan 01 00:00:00 2001 PST]}
+(1 row)
+
+SELECT whenTrue(tTouches(tgeogpoint '[Point(170 0)@2001-01-01, Point(180 0)@2001-01-02]', geography 'Polygon((-180 -1,-170 -1,-170 1,-180 1,-180 -1))'));
+                            whentrue                            
+----------------------------------------------------------------
+ {[Tue Jan 02 00:00:00 2001 PST, Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT eTouches(tgeogpoint '[Point(170 0)@2001-01-01, Point(180 0)@2001-01-02]', geography 'Polygon((-180 -1,-170 -1,-170 1,-180 1,-180 -1))');
+ etouches 
+----------
+ t
 (1 row)
 

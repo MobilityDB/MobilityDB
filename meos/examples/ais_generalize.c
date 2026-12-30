@@ -80,6 +80,7 @@ int main(void)
 
   /* Initialize MEOS */
   meos_initialize();
+  text *utc = cstring_to_text("UTC");
   meos_initialize_timezone("UTC");
 
   /* Get start time */
@@ -174,47 +175,47 @@ int main(void)
     Temporal *temp = temporal_douglas_peucker_simplify(trips[i].trip, 1, false);
     dp_ed_1 += temporal_mem_size(temp);
     no_dp_ed_1 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
     temp = temporal_douglas_peucker_simplify(trips[i].trip, 10, false);
     dp_ed_10 += temporal_mem_size(temp);
     no_dp_ed_10 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
     temp = temporal_douglas_peucker_simplify(trips[i].trip, 1, true);
     dp_sed_1 += temporal_mem_size(temp);
     no_dp_sed_1 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
     temp = temporal_douglas_peucker_simplify(trips[i].trip, 10, true);
     dp_sed_10 += temporal_mem_size(temp);
     no_dp_sed_10 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
 
     /* Douglas-Peucker maximum distance simplification */
     temp = temporal_max_dist_simplify(trips[i].trip, 1, false);
     max_dist_ed_1 += temporal_mem_size(temp);
     no_max_dist_ed_1 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
     temp = temporal_max_dist_simplify(trips[i].trip, 10, false);
     max_dist_ed_10 += temporal_mem_size(temp);
     no_max_dist_ed_10 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
     temp = temporal_max_dist_simplify(trips[i].trip, 1, true);
     max_dist_sed_1 += temporal_mem_size(temp);
     no_max_dist_sed_1 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
     temp = temporal_max_dist_simplify(trips[i].trip, 10, true);
     max_dist_sed_10 += temporal_mem_size(temp);
     no_max_dist_sed_10 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
 
     /* Minimum distance simplification */
     temp = temporal_min_dist_simplify(trips[i].trip, 1);
     min_dist_1 += temporal_mem_size(temp);
     no_min_dist_1 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
     temp = temporal_min_dist_simplify(trips[i].trip, 10);
     min_dist_10 += temporal_mem_size(temp);
     no_min_dist_10 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
 
     /* Minimum tdelta simplification */
     Interval *secs1 = interval_in("1 second", -1);
@@ -222,22 +223,22 @@ int main(void)
     temp = temporal_min_time_delta_simplify(trips[i].trip, secs1);
     min_tdelta_1 += temporal_mem_size(temp);
     no_min_tdelta_1 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
     temp = temporal_min_time_delta_simplify(trips[i].trip, secs10);
     min_tdelta_10 += temporal_mem_size(temp);
     no_min_tdelta_10 += temporal_num_instants(temp);
-    free(temp);
+    meos_free(temp);
 
     /* Tprecision simplification */
     TimestampTz origin = timestamp_in("2000-01-01", -1);
-    temp = temporal_tprecision(trips[i].trip, secs1, origin);
+    temp = temporal_tprecision(trips[i].trip, secs1, origin, utc);
     tprec_1s += temporal_mem_size(temp);
     no_tprec_1s += temporal_num_instants(temp);
-    free(temp);
-    temp = temporal_tprecision(trips[i].trip, secs10, origin);
+    meos_free(temp);
+    temp = temporal_tprecision(trips[i].trip, secs10, origin, utc);
     tprec_10s += temporal_mem_size(temp);
     no_tprec_10s += temporal_num_instants(temp);
-    free(temp); free(secs1); free(secs10);
+    meos_free(temp); meos_free(secs1); meos_free(secs10);
   }
 
   printf("\n---------------------------------------------------------------------------------\n");
@@ -272,11 +273,12 @@ cleanup:
  /* Free memory */
   for (i = 0; i < num_ships; i++)
   {
-    free(trips[i].trip);
-    free(trips[i].SOG);
+    meos_free(trips[i].trip);
+    meos_free(trips[i].SOG);
   }
 
   /* Finalize MEOS */
+  meos_free(utc);
   meos_finalize();
 
   return exit_value;

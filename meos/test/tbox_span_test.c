@@ -64,7 +64,7 @@ check(const char *text, Temporal *temp, Span *(*typed)(const TBox *))
   assert(meos_errno() == MEOS_SUCCESS);
   assert(span_eq(result, expected));
   assert(span_eq(result, own));
-  free(out); free(own); free(expected); free(result); free(box); free(temp);
+  meos_free(out); meos_free(own); meos_free(expected); meos_free(result); meos_free(box); meos_free(temp);
 }
 
 /* Main program */
@@ -119,7 +119,7 @@ int main(void)
   assert(! none);
   assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
   meos_errno_reset();
-  free(tonly);
+  meos_free(tonly);
 
   meos_finalize();
   return EXIT_SUCCESS;

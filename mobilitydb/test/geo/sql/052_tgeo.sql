@@ -132,6 +132,17 @@ SELECT tgeography 'SRID=7844;{[Point(1 1)@2001-01-01 08:00:00],[SRID=4269;Point(
 SELECT format_type(oid, -1) FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
 SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'Instant','PointZ','5676']))
 FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+-- Each modifier is written, whichever others the column leaves open
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'SequenceSet','Geometry','4326']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'Sequence','5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring '5676']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+SELECT format_type(oid, tgeometry_typmod_in(ARRAY[cstring 'Sequence']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeometry') t;
+SELECT format_type(oid, tgeography_typmod_in(ARRAY[cstring 'Instant']))
+FROM (SELECT oid FROM pg_type WHERE typname = 'tgeography') t;
 /* Errors */
 SELECT tgeometry_typmod_in(ARRAY[cstring 'Instant', NULL,'5676']);
 SELECT tgeometry_typmod_in(ARRAY[[cstring 'Instant'],[cstring 'PointZ'],[cstring '5676']]);

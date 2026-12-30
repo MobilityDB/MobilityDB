@@ -43,3 +43,4 @@ add_library(pg_quadbin OBJECT
   # generic Temporal_* symbols, so no standalone C wrapper file is
   # needed for the quadbinset machinery nor for the tquadbin I/O.
   )
+target_link_libraries(pg_quadbin PRIVATE mobilitydb_headers)

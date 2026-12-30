@@ -89,7 +89,7 @@ box(const char *text, double area_sphere, double area_spheroid,
   check(what, stbox_perimeter(b, false), per_sphere, 1e-9);
   snprintf(what, sizeof(what), "perimeter on the spheroid of %s", text);
   check(what, stbox_perimeter(b, true), per_spheroid, 3e-8);
-  free(b);
+  meos_free(b);
 }
 
 int

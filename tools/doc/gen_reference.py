@@ -309,7 +309,10 @@ def emit_group(spec, docdir):
 
 
 def generate(docdir):
-    out = [HEADER, '<appendix xml:id="reference">\n\t<title>MobilityDB Reference</title>\n\n']
+    out = [HEADER, '<appendix xmlns="http://docbook.org/ns/docbook"\n'
+           '  xmlns:xl="http://www.w3.org/1999/xlink"\n'
+           '  xml:id="reference">\n'
+           '\t<title>MobilityDB Reference</title>\n\n']
     for spec in LAYOUT:
         out.append(emit_group(spec, docdir))
     out.append('</appendix>\n')

@@ -880,11 +880,12 @@ Tpoint_as_mvtgeom(PG_FUNCTION_ARGS)
   int32_t extent = PG_GETARG_INT32(2);
   int32_t buffer = PG_GETARG_INT32(3);
   bool clip_geom = PG_GETARG_BOOL(4);
+  bool syncdist = PG_GETARG_BOOL(5);
 
   int64 *times; /* Timestamps are returned in Unix time */
   int count;
   GSERIALIZED *geom = tpoint_as_mvtgeom(temp, bounds, extent, buffer,
-    clip_geom, &times, &count);
+    clip_geom, syncdist, &times, &count);
   if (! geom)
   {
     PG_FREE_IF_COPY(temp, 0);
@@ -1103,7 +1104,7 @@ PGDLLEXPORT Datum Tpoint_twcentroid(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Tpoint_twcentroid);
 /**
  * @ingroup mobilitydb_geo_agg
- * @brief Return the time-weighed centroid of a temporal geometry point
+ * @brief Return the time-weighed centroid of a temporal point
  * @sqlfn twCentroid()
  */
 Datum
