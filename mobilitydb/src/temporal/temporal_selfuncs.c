@@ -840,7 +840,7 @@ temporal_joinsel(PlannerInfo *root, Oid operid, List *args, JoinType jointype,
     if (! stats1 || ! stats2)
       selec *= tspatial_joinsel_default(oper);
     else
-      selec *= geo_joinsel(stats1, stats2);
+      selec *= geo_joinsel(stats1, stats2, oper);
     if (stats1)
       pfree(stats1);
     if (stats2)
