@@ -1806,10 +1806,11 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
   {
     TInstant *penult = (TInstant *) TSEQUENCE_INST_N(seq, seq->count - 2);
     Datum value2 = tinstant_value_p(penult);
-    if (tsequence_norm_test(value2, value1, value, basetype, interp,
-      penult->t, last->t, inst->t))
+    if (last->t == inst->t || tsequence_norm_test(value2, value1, value,
+      basetype, interp, penult->t, last->t, inst->t))
     {
-      /* The new instant replaces the last instant of the sequence */
+      /* The new instant replaces the last instant of the sequence, which is
+       * the bound that the sequence excludes when both have one timestamp */
       count--;
     }
 #if POSE
@@ -1882,11 +1883,13 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
    * edge from the instant preceding the appended one in the result, as
    * #tinstarr_set_bbox computes the box of any sequence: the box of the two
    * instants does not hold an edge that leaves it, such as the geodesic of a
-   * geodetic point or the stretch of route of a network point */
+   * geodetic point or the stretch of route of a network point. The edge that
+   * starts the sequence excludes its start when the sequence does */
   size_t bboxsize = DOUBLE_PAD(temporal_bbox_size(seq->temptype));
   bboxunion bbox, bbox1;
   memcpy(&bbox, TSEQUENCE_BBOX_PTR(seq), bboxsize);
-  tinstarr_set_bbox(&instants[count - 2], 2, true, true, interp, &bbox1);
+  tinstarr_set_bbox(&instants[count - 2], 2,
+    count > 2 || seq->period.lower_inc, true, interp, &bbox1);
   bbox_expand(&bbox1, &bbox, seq->temptype);
   TSequence *result = tsequence_make_exp1(instants, count, maxcount,
     seq->period.lower_inc, true, interp, runs, &bbox);

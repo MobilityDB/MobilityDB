@@ -2811,6 +2811,25 @@ SELECT appendInstant(tfloat '{[1@2001-01-01, 1@2001-01-02]}', tfloat '2@2001-01-
 ERROR:  The temporal values have different value at their common timestamp Tue Jan 02 00:00:00 2001 PST
 SELECT appendInstant(tfloat '[1@2001-01-01, 2@2001-01-03]', tfloat '1@2001-01-02');
 ERROR:  Timestamps for temporal value must be increasing: Wed Jan 03 00:00:00 2001 PST, Tue Jan 02 00:00:00 2001 PST
+-- A sequence that excludes its start still excludes it, and an instant at an excluded end takes its place
+SELECT appendInstant(tfloat '(1@2001-01-01, 2@2001-01-02]', tfloat '3@2001-01-03');
+                          appendinstant                           
+------------------------------------------------------------------
+ (1@Mon Jan 01 00:00:00 2001 PST, 3@Wed Jan 03 00:00:00 2001 PST]
+(1 row)
+
+SELECT appendInstant(tint '(1@2001-01-01, 1@2001-01-02)', tint '3@2001-01-02');
+                          appendinstant                           
+------------------------------------------------------------------
+ (1@Mon Jan 01 00:00:00 2001 PST, 3@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT appendInstant(tfloat '[1@2001-01-01, 2@2001-01-02)', tfloat '2@2001-01-02');
+                          appendinstant                           
+------------------------------------------------------------------
+ [1@Mon Jan 01 00:00:00 2001 PST, 2@Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
 -------------------------------------------------------------------------------
 SELECT appendSequence(tfloat '{[1@2001-01-01, 1@2001-01-02)}', tfloat '[2@2001-01-02]');
                                             appendsequence                                            
