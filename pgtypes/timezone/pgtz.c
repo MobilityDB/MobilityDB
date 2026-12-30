@@ -552,14 +552,14 @@ program_tz_lock_release(void)
  * thread naming none takes, the last naming winning. `NULL` or empty takes
  * that zone, or the zone of the machine (#meos_default_timezone) while the
  * program names none, or GMT when there is none.
- * @param[in] tz_str Name of the time zone, `NULL` or empty for the local one, or
+ * @param[in] name Name of the time zone, `NULL` or empty for the local one, or
  * GMT when there is none @nullable
  */
 void
-meos_initialize_timezone(const char *tz_str)
+meos_initialize_timezone(const char *name)
 {
   char program_tz[TZ_STRLEN_MAX + 1];
-  bool named = (tz_str != NULL && strlen(tz_str) != 0);
+  bool named = (name != NULL && strlen(name) != 0);
   unsigned int gen = 0;
   if (! named)
   {
@@ -569,13 +569,13 @@ meos_initialize_timezone(const char *tz_str)
     if (gen != 0)
       strlcpy(program_tz, meos_program_tz_name, sizeof(program_tz));
     program_tz_lock_release();
-    tz_str = (gen != 0) ? program_tz :
+    name = (gen != 0) ? program_tz :
       /* fetch local timezone (probed once, process-wide -- MEOS) */
       meos_default_timezone();
   }
-  if (tz_str == NULL)
+  if (name == NULL)
     /* default timezone */
-    tz_str = "GMT";
+    name = "GMT";
 
 #if MEOS
   /* The abbreviations a timestamp may carry, installed once per process */
@@ -585,7 +585,7 @@ meos_initialize_timezone(const char *tz_str)
 #endif
 
   /* The previous zone stays in the cache, which owns it */
-  session_timezone = pg_tzset(tz_str);
+  session_timezone = pg_tzset(name);
   /* The cache of timezone abbreviations may hold the zone just replaced, as
    * PostgreSQL's assign_timezone clears it after a change of timezone */
   ClearTimeZoneAbbrevCache();
@@ -601,7 +601,7 @@ meos_initialize_timezone(const char *tz_str)
   {
     /* A zone that loads becomes the zone of the program */
     program_tz_lock_acquire();
-    strlcpy(meos_program_tz_name, tz_str, sizeof(meos_program_tz_name));
+    strlcpy(meos_program_tz_name, name, sizeof(meos_program_tz_name));
     unsigned int next = meos_program_tz_gen + 1;
     /* 0 means none named: a wrap skips it */
     __atomic_store_n(&meos_program_tz_gen, next ? next : 1, __ATOMIC_RELEASE);

@@ -2072,8 +2072,8 @@ tjsonb_extract_path_common(const Temporal *temp, text **path_elems,
  * is added at the beginning of the array if the index is negative, or at the
  * end of the array if it is positive.
  * @param[in] temp Temporal JSONB value
- * @param[in] path_elems Array of path elements @nullable_elements
- * @param[in] path_len Number of elements in the input array
+ * @param[in] keys Array of path elements @nullable_elements
+ * @param[in] count Number of elements in the input array
  * @param[in] newjb New value
  * @param[in] after When true, if the last path step is an array index that
  * is out of range, the new value is added at the beginning of the array if
@@ -2081,13 +2081,13 @@ tjsonb_extract_path_common(const Temporal *temp, text **path_elems,
  * @csqlfn #Tjsonb_insert()
  */
 Temporal *
-tjsonb_insert(const Temporal *temp, text **path_elems, int path_len,
-  const Jsonb *newjb, bool after)
+tjsonb_insert(const Temporal *temp, text **keys, int count, const Jsonb *newjb,
+  bool after)
 {
   /* Ensure the validity of the arguments */
-  VALIDATE_TJSONB(temp, NULL); VALIDATE_NOT_NULL(path_elems, NULL);
+  VALIDATE_TJSONB(temp, NULL); VALIDATE_NOT_NULL(keys, NULL);
   VALIDATE_NOT_NULL(newjb, NULL);
-  if (! ensure_positive(path_len))
+  if (! ensure_positive(count))
     return NULL;
 
   LiftedFunctionInfo lfinfo;
@@ -2095,8 +2095,8 @@ tjsonb_insert(const Temporal *temp, text **path_elems, int path_len,
   lfinfo.func = (varfunc) &datum_jsonb_insert;
   lfinfo.argtype[0] = T_TJSONB;
   lfinfo.numparam = 4;
-  lfinfo.param[0] = PointerGetDatum(path_elems);
-  lfinfo.param[1] = Int32GetDatum(path_len);
+  lfinfo.param[0] = PointerGetDatum(keys);
+  lfinfo.param[1] = Int32GetDatum(count);
   lfinfo.param[2] = PointerGetDatum(newjb);
   lfinfo.param[3] = BoolGetDatum(after);
   lfinfo.restype = T_TJSONB;
