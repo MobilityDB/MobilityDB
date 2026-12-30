@@ -19,8 +19,10 @@ var searchData=
   ['meststboxoptions_16',['MestStboxOptions',['../structMestStboxOptions.html',1,'']]],
   ['mesttileoptions_17',['MestTileOptions',['../structMestTileOptions.html',1,'']]],
   ['mobilitydb_5fconstants_18',['mobilitydb_constants',['../structmobilitydb__constants.html',1,'']]],
-  ['motionat_19',['MotionAt',['../structMotionAt.html',1,'']]],
-  ['motionedges_20',['MotionEdges',['../structMotionEdges.html',1,'']]],
-  ['motionface_21',['MotionFace',['../structMotionFace.html',1,'']]],
-  ['motionstate_22',['MotionState',['../structMotionState.html',1,'']]]
+  ['motion3dpart_19',['Motion3DPart',['../structMotion3DPart.html',1,'']]],
+  ['motionareagap_20',['MotionAreaGap',['../structMotionAreaGap.html',1,'']]],
+  ['motionat_21',['MotionAt',['../structMotionAt.html',1,'']]],
+  ['motionedges_22',['MotionEdges',['../structMotionEdges.html',1,'']]],
+  ['motionsolidgap_23',['MotionSolidGap',['../structMotionSolidGap.html',1,'']]],
+  ['motionstate_24',['MotionState',['../structMotionState.html',1,'']]]
 ];

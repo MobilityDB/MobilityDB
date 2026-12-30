@@ -1,15 +1,16 @@
 var searchData=
 [
-  ['edge_5fno_5fext_0',['EDGE_NO_EXT',['../geo__funcs_8h_a9bda7d0944f8ef847e2dd425dd58393a.html#a9bda7d0944f8ef847e2dd425dd58393a',1,'geo_funcs.h']]],
-  ['edge_5fsegment_5finit_1',['EDGE_SEGMENT_INIT',['../geo__funcs_8h_a24366eb3d4f9679180ceebd877f8c22c.html#a24366eb3d4f9679180ceebd877f8c22c',1,'geo_funcs.h']]],
-  ['ekf_5fm_2',['EKF_M',['../meos_2src_2temporal_2temporal__analytics_8c_afdccae2f6ac5625fa693b2646b02a529.html#afdccae2f6ac5625fa693b2646b02a529',1,'temporal_analytics.c']]],
-  ['ekf_5fn_3',['EKF_N',['../meos_2src_2temporal_2temporal__analytics_8c_aa77a36f2da098625f2ef7618b8de7627.html#aa77a36f2da098625f2ef7618b8de7627',1,'temporal_analytics.c']]],
-  ['empty_4',['EMPTY',['../shift__range__test_8c_abe258ec339f86ad7cfa995df27e90fc2.html#abe258ec339f86ad7cfa995df27e90fc2',1,'shift_range_test.c']]],
-  ['eps_5',['EPS',['../rtree__knn__test_8c_a6ebf6899d6c1c8b7b9d09be872c05aae.html#a6ebf6899d6c1c8b7b9d09be872c05aae',1,'EPS():&#160;rtree_knn_test.c'],['../sptree__test_8c_a6ebf6899d6c1c8b7b9d09be872c05aae.html#a6ebf6899d6c1c8b7b9d09be872c05aae',1,'EPS():&#160;sptree_test.c']]],
-  ['err_6',['ERR',['../subtype__input__unit_8c_a735563036dced0b7d6cc98f97ea4978b.html#a735563036dced0b7d6cc98f97ea4978b',1,'subtype_input_unit.c']]],
-  ['ever_7',['EVER',['../meos_2include_2temporal_2temporal_8h_a2b912ed39df233b43d7a093814705afb.html#a2b912ed39df233b43d7a093814705afb',1,'temporal.h']]],
-  ['exact_5farea_5fdifference_8',['EXACT_AREA_DIFFERENCE',['../geo__op__diff_8c_af2ddf83148ec419f9371771b49de5772.html#af2ddf83148ec419f9371771b49de5772',1,'geo_op_diff.c']]],
-  ['exact_5fsum_5fmaxterms_9',['EXACT_SUM_MAXTERMS',['../geo__dyadic_8h_aa6dde7143a77884173476dc0b41de375.html#aa6dde7143a77884173476dc0b41de375',1,'geo_dyadic.h']]],
-  ['expand_10',['EXPAND',['../tpoint__expand_8c_a4e1ead0ea3ebe3b9eb9dc9564c524ccc.html#a4e1ead0ea3ebe3b9eb9dc9564c524ccc',1,'tpoint_expand.c']]],
-  ['expand_5fseq_11',['EXPAND_SEQ',['../ttext__expand_8c_accc65d8dc3b6c9d7b9dd81f43f2538bb.html#accc65d8dc3b6c9d7b9dd81f43f2538bb',1,'ttext_expand.c']]]
+  ['ea_5fdwithin_5findex_5fsegs_0',['EA_DWITHIN_INDEX_SEGS',['../tpoint__geom__clip_8c_abf53098eac20d7a147362f1e8189bdbb.html#abf53098eac20d7a147362f1e8189bdbb',1,'tpoint_geom_clip.c']]],
+  ['edge_5fno_5fext_1',['EDGE_NO_EXT',['../geo__funcs_8h_a9bda7d0944f8ef847e2dd425dd58393a.html#a9bda7d0944f8ef847e2dd425dd58393a',1,'geo_funcs.h']]],
+  ['edge_5fsegment_5finit_2',['EDGE_SEGMENT_INIT',['../geo__funcs_8h_a24366eb3d4f9679180ceebd877f8c22c.html#a24366eb3d4f9679180ceebd877f8c22c',1,'geo_funcs.h']]],
+  ['ekf_5fm_3',['EKF_M',['../meos_2src_2temporal_2temporal__analytics_8c_afdccae2f6ac5625fa693b2646b02a529.html#afdccae2f6ac5625fa693b2646b02a529',1,'temporal_analytics.c']]],
+  ['ekf_5fn_4',['EKF_N',['../meos_2src_2temporal_2temporal__analytics_8c_aa77a36f2da098625f2ef7618b8de7627.html#aa77a36f2da098625f2ef7618b8de7627',1,'temporal_analytics.c']]],
+  ['empty_5',['EMPTY',['../shift__range__test_8c_abe258ec339f86ad7cfa995df27e90fc2.html#abe258ec339f86ad7cfa995df27e90fc2',1,'shift_range_test.c']]],
+  ['eps_6',['EPS',['../rtree__knn__test_8c_a6ebf6899d6c1c8b7b9d09be872c05aae.html#a6ebf6899d6c1c8b7b9d09be872c05aae',1,'EPS():&#160;rtree_knn_test.c'],['../sptree__test_8c_a6ebf6899d6c1c8b7b9d09be872c05aae.html#a6ebf6899d6c1c8b7b9d09be872c05aae',1,'EPS():&#160;sptree_test.c']]],
+  ['err_7',['ERR',['../subtype__input__unit_8c_a735563036dced0b7d6cc98f97ea4978b.html#a735563036dced0b7d6cc98f97ea4978b',1,'subtype_input_unit.c']]],
+  ['ever_8',['EVER',['../meos_2include_2temporal_2temporal_8h_a2b912ed39df233b43d7a093814705afb.html#a2b912ed39df233b43d7a093814705afb',1,'temporal.h']]],
+  ['exact_5farea_5fdifference_9',['EXACT_AREA_DIFFERENCE',['../geo__op__diff_8c_af2ddf83148ec419f9371771b49de5772.html#af2ddf83148ec419f9371771b49de5772',1,'geo_op_diff.c']]],
+  ['exact_5fsum_5fmaxterms_10',['EXACT_SUM_MAXTERMS',['../geo__dyadic_8h_aa6dde7143a77884173476dc0b41de375.html#aa6dde7143a77884173476dc0b41de375',1,'geo_dyadic.h']]],
+  ['expand_11',['EXPAND',['../tpoint__expand_8c_a4e1ead0ea3ebe3b9eb9dc9564c524ccc.html#a4e1ead0ea3ebe3b9eb9dc9564c524ccc',1,'tpoint_expand.c']]],
+  ['expand_5fseq_12',['EXPAND_SEQ',['../ttext__expand_8c_accc65d8dc3b6c9d7b9dd81f43f2538bb.html#accc65d8dc3b6c9d7b9dd81f43f2538bb',1,'ttext_expand.c']]]
 ];

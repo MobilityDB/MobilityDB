@@ -76,29 +76,37 @@ $(function() {
 </div><!--header-->
 <div class="contents">
 
-<p>Geometry in 3D that a moving point is read against (<a class="el" href="postgis__funcs_8h_a8a8a70c7b11039587993796801d5fb9d.html#a8a8a70c7b11039587993796801d5fb9d" title="Return a geometry in 3D prepared to be read against a moving point (geom_motion3d_dwithin_periods),...">geom_motion3d_make</a>)  
+<p>Geometry in 3D that a moving point is read against (<a class="el" href="postgis__funcs_8h_a8a8a70c7b11039587993796801d5fb9d.html#a8a8a70c7b11039587993796801d5fb9d" title="Return a geometry in 3D prepared to be read against a moving point (geom_motion3d_dwithin_periods,...">geom_motion3d_make</a>)  
  <a href="structGeomMotion3D.html#details">More...</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Data Fields</h2></td></tr>
-<tr class="memitem:a82e99e060e91f5a5f3698b2f68fe194d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structMotionFace.html">MotionFace</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_a82e99e060e91f5a5f3698b2f68fe194d.html#a82e99e060e91f5a5f3698b2f68fe194d">faces</a></td></tr>
-<tr class="memdesc:a82e99e060e91f5a5f3698b2f68fe194d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its faces, those on a line left out.  <a href="structGeomMotion3D_a82e99e060e91f5a5f3698b2f68fe194d.html#a82e99e060e91f5a5f3698b2f68fe194d">More...</a><br /></td></tr>
-<tr class="separator:a82e99e060e91f5a5f3698b2f68fe194d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a64419e446b7856c5e62de84dbf9f4cad"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_a64419e446b7856c5e62de84dbf9f4cad.html#a64419e446b7856c5e62de84dbf9f4cad">box</a> [6]</td></tr>
+<tr class="memdesc:a64419e446b7856c5e62de84dbf9f4cad"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its three least coordinates, then its three greatest.  <a href="structGeomMotion3D_a64419e446b7856c5e62de84dbf9f4cad.html#a64419e446b7856c5e62de84dbf9f4cad">More...</a><br /></td></tr>
+<tr class="separator:a64419e446b7856c5e62de84dbf9f4cad"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab5a31f44c15c481225bba0aa81481541"><td class="memItemLeft" align="right" valign="top">double(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_ab5a31f44c15c481225bba0aa81481541.html#ab5a31f44c15c481225bba0aa81481541">fitted</a> )[2][3]</td></tr>
+<tr class="memdesc:ab5a31f44c15c481225bba0aa81481541"><td class="mdescLeft">&#160;</td><td class="mdescRight">Point and normal of the plane fitted to a face whose vertices are not in one, or NULL.  <a href="structGeomMotion3D_ab5a31f44c15c481225bba0aa81481541.html#ab5a31f44c15c481225bba0aa81481541">More...</a><br /></td></tr>
+<tr class="separator:ab5a31f44c15c481225bba0aa81481541"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7f74e721ed848a182225f6a1a798c57c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_a7f74e721ed848a182225f6a1a798c57c.html#a7f74e721ed848a182225f6a1a798c57c">flat</a></td></tr>
+<tr class="memdesc:a7f74e721ed848a182225f6a1a798c57c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether each face lies in one plane.  <a href="structGeomMotion3D_a7f74e721ed848a182225f6a1a798c57c.html#a7f74e721ed848a182225f6a1a798c57c">More...</a><br /></td></tr>
+<tr class="separator:a7f74e721ed848a182225f6a1a798c57c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a12437b43ed3f0e50cd1c1c4834896520"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structGeomFaces.html">GeomFaces</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_a12437b43ed3f0e50cd1c1c4834896520.html#a12437b43ed3f0e50cd1c1c4834896520">gf</a></td></tr>
-<tr class="memdesc:a12437b43ed3f0e50cd1c1c4834896520"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its points, segments and faces.  <a href="structGeomMotion3D_a12437b43ed3f0e50cd1c1c4834896520.html#a12437b43ed3f0e50cd1c1c4834896520">More...</a><br /></td></tr>
+<tr class="memdesc:a12437b43ed3f0e50cd1c1c4834896520"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its points, segments and faces, those on a line left out.  <a href="structGeomMotion3D_a12437b43ed3f0e50cd1c1c4834896520.html#a12437b43ed3f0e50cd1c1c4834896520">More...</a><br /></td></tr>
 <tr class="separator:a12437b43ed3f0e50cd1c1c4834896520"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a17056fbcbc1e475ad9c52b1e4c35d308"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_a17056fbcbc1e475ad9c52b1e4c35d308.html#a17056fbcbc1e475ad9c52b1e4c35d308">gs</a></td></tr>
-<tr class="memdesc:a17056fbcbc1e475ad9c52b1e4c35d308"><td class="mdescLeft">&#160;</td><td class="mdescRight">Geometry, which the arrays reference.  <a href="structGeomMotion3D_a17056fbcbc1e475ad9c52b1e4c35d308.html#a17056fbcbc1e475ad9c52b1e4c35d308">More...</a><br /></td></tr>
-<tr class="separator:a17056fbcbc1e475ad9c52b1e4c35d308"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a3cbe0b3fd702cadeee94140a16c48c1f"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_a3cbe0b3fd702cadeee94140a16c48c1f.html#a3cbe0b3fd702cadeee94140a16c48c1f">nfaces</a></td></tr>
-<tr class="memdesc:a3cbe0b3fd702cadeee94140a16c48c1f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Their number.  <a href="structGeomMotion3D_a3cbe0b3fd702cadeee94140a16c48c1f.html#a3cbe0b3fd702cadeee94140a16c48c1f">More...</a><br /></td></tr>
-<tr class="separator:a3cbe0b3fd702cadeee94140a16c48c1f"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af25b0dfc39d4420810a911f8fa811770"><td class="memItemLeft" align="right" valign="top">uint32_t *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_af25b0dfc39d4420810a911f8fa811770.html#af25b0dfc39d4420810a911f8fa811770">owner</a></td></tr>
-<tr class="memdesc:af25b0dfc39d4420810a911f8fa811770"><td class="mdescLeft">&#160;</td><td class="mdescRight">For each point array of <code>gf</code>, the number of the face it is a ring of, from 1, or 0.  <a href="structGeomMotion3D_af25b0dfc39d4420810a911f8fa811770.html#af25b0dfc39d4420810a911f8fa811770">More...</a><br /></td></tr>
-<tr class="separator:af25b0dfc39d4420810a911f8fa811770"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad3afa23e2f3392600ad2c9b56e287914"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_ad3afa23e2f3392600ad2c9b56e287914.html#ad3afa23e2f3392600ad2c9b56e287914">nparts</a></td></tr>
+<tr class="memdesc:ad3afa23e2f3392600ad2c9b56e287914"><td class="mdescLeft">&#160;</td><td class="mdescRight">Number of segments and points, and of parts.  <a href="structGeomMotion3D_ad3afa23e2f3392600ad2c9b56e287914.html#ad3afa23e2f3392600ad2c9b56e287914">More...</a><br /></td></tr>
+<tr class="separator:ad3afa23e2f3392600ad2c9b56e287914"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a803d9340fb768dab31941b2e2c299a0f"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_a803d9340fb768dab31941b2e2c299a0f.html#a803d9340fb768dab31941b2e2c299a0f">nsegms</a></td></tr>
+<tr class="separator:a803d9340fb768dab31941b2e2c299a0f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac1c13a257657ad1e5bca2f29c403166c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structMotion3DPart.html">Motion3DPart</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_ac1c13a257657ad1e5bca2f29c403166c.html#ac1c13a257657ad1e5bca2f29c403166c">parts</a></td></tr>
+<tr class="memdesc:ac1c13a257657ad1e5bca2f29c403166c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its segments and points, then its faces.  <a href="structGeomMotion3D_ac1c13a257657ad1e5bca2f29c403166c.html#ac1c13a257657ad1e5bca2f29c403166c">More...</a><br /></td></tr>
+<tr class="separator:ac1c13a257657ad1e5bca2f29c403166c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab557cb2b064855944be715b61c4a89dc"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGeomMotion3D_ab557cb2b064855944be715b61c4a89dc.html#ab557cb2b064855944be715b61c4a89dc">solid</a></td></tr>
+<tr class="memdesc:ab557cb2b064855944be715b61c4a89dc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether it is the solid its faces bound.  <a href="structGeomMotion3D_ab557cb2b064855944be715b61c4a89dc.html#ab557cb2b064855944be715b61c4a89dc">More...</a><br /></td></tr>
+<tr class="separator:ab557cb2b064855944be715b61c4a89dc"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p >Geometry in 3D that a moving point is read against (<a class="el" href="postgis__funcs_8h_a8a8a70c7b11039587993796801d5fb9d.html#a8a8a70c7b11039587993796801d5fb9d" title="Return a geometry in 3D prepared to be read against a moving point (geom_motion3d_dwithin_periods),...">geom_motion3d_make</a>) </p>
+<div class="textblock"><p >Geometry in 3D that a moving point is read against (<a class="el" href="postgis__funcs_8h_a8a8a70c7b11039587993796801d5fb9d.html#a8a8a70c7b11039587993796801d5fb9d" title="Return a geometry in 3D prepared to be read against a moving point (geom_motion3d_dwithin_periods,...">geom_motion3d_make</a>) </p>
 </div><hr/>The documentation for this struct was generated from the following file:<ul>
 <li>meos/src/geo/<a class="el" href="postgis__funcs_8c.html">postgis_funcs.c</a></li>
 </ul>
