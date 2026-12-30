@@ -3624,8 +3624,8 @@ SELECT op, no_idx FROM test_ts2cell_mest ORDER BY op;
  #>> ts2cell          | 173274
  #>> tstzspan         | 294875
  #>> tstzspanset      | 163857
- %&& stbox            | 346
- && stbox             | 628
+ %&& stbox            | 350
+ && stbox             | 630
  && stbox x           | 283579
  && ts2cell           | 92
  && tstzspan          | 718
@@ -3634,7 +3634,7 @@ SELECT op, no_idx FROM test_ts2cell_mest ORDER BY op;
  &<# ts2cell          | 89197
  &<# tstzspan         | 177579
  &<# tstzspanset      | 98620
- &<| stbox            | 246797
+ &<| stbox            | 246785
  &<| stbox x          | 206909
  &<| ts2cell          | 164158
  -|- stbox            | 19
@@ -3646,28 +3646,28 @@ SELECT op, no_idx FROM test_ts2cell_mest ORDER BY op;
  <<# ts2cell          | 89134
  <<# tstzspan         | 176907
  <<# tstzspanset      | 97390
- <<| stbox            | 49346
+ <<| stbox            | 49350
  <<| stbox x          | 46183
  <<| ts2cell          | 20701
- <@ stbox             | 315
+ <@ stbox             | 318
  <@ stbox x           | 80240
  <@ ts2cell           | 50
  <@ tstzspan          | 658
  <@ tstzspanset       | 1219
- ?&& stbox            | 534
+ ?&& stbox            | 536
  @> stbox             | 43
  @> stbox x           | 137924
  @> ts2cell           | 30
  @> tstzspan          | 39
  @> tstzspanset       | 19
  stbox #>> ts2cell    | 171333
- stbox && ts2cell     | 628
+ stbox && ts2cell     | 630
  stbox -|- ts2cell    | 19
  stbox <<# ts2cell    | 300424
- stbox <<| ts2cell    | 40387
+ stbox <<| ts2cell    | 40393
  stbox <@ ts2cell     | 43
- stbox @> ts2cell     | 315
- stbox |>> ts2cell    | 49346
+ stbox @> ts2cell     | 318
+ stbox |>> ts2cell    | 49350
  stbox ~= ts2cell     | 15
  tstzspan #>> ts2cell | 176907
  tstzspan && ts2cell  | 718
@@ -3676,10 +3676,10 @@ SELECT op, no_idx FROM test_ts2cell_mest ORDER BY op;
  tstzspan <@ ts2cell  | 39
  tstzspan @> ts2cell  | 658
  tstzspan ~= ts2cell  | 14
- |&> stbox            | 223845
+ |&> stbox            | 223836
  |&> stbox x          | 188051
  |&> ts2cell          | 149466
- |>> stbox            | 40387
+ |>> stbox            | 40393
  |>> stbox x          | 39233
  |>> ts2cell          | 15924
  ~= stbox             | 15
