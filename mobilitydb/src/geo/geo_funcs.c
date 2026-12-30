@@ -664,7 +664,10 @@ Line_interpolate_point(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
   double fraction = PG_GETARG_FLOAT8(1);
-  GSERIALIZED *result = line_interpolate_point(gs, fraction, false);
+  bool spheroid = true;
+  if (PG_NARGS() > 2)
+    spheroid = PG_GETARG_BOOL(2);
+  GSERIALIZED *result = line_interpolate_point(gs, fraction, false, spheroid);
   PG_FREE_IF_COPY(gs, 0);
   if (! result)
     PG_RETURN_NULL();
@@ -684,7 +687,10 @@ Line_substring(PG_FUNCTION_ARGS)
   GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(0);
   double from = PG_GETARG_FLOAT8(1);
   double to = PG_GETARG_FLOAT8(2);
-  GSERIALIZED *result = line_substring(gs, from, to);
+  bool spheroid = true;
+  if (PG_NARGS() > 3)
+    spheroid = PG_GETARG_BOOL(3);
+  GSERIALIZED *result = line_substring(gs, from, to, spheroid);
   PG_FREE_IF_COPY(gs, 0);
   if (! result)
     PG_RETURN_NULL();
@@ -704,7 +710,10 @@ Line_locate_point(PG_FUNCTION_ARGS)
 {
   GSERIALIZED *gs1 = PG_GETARG_GSERIALIZED_P(0);
   GSERIALIZED *gs2 = PG_GETARG_GSERIALIZED_P(1);
-  double result = line_locate_point(gs1, gs2);
+  bool spheroid = true;
+  if (PG_NARGS() > 2)
+    spheroid = PG_GETARG_BOOL(2);
+  double result = line_locate_point(gs1, gs2, spheroid);
   PG_FREE_IF_COPY(gs1, 0);
   PG_FREE_IF_COPY(gs2, 1);
   if (result < 0.0)

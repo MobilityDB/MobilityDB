@@ -1104,7 +1104,7 @@ PGDLLEXPORT Datum Tpoint_twcentroid(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Tpoint_twcentroid);
 /**
  * @ingroup mobilitydb_geo_agg
- * @brief Return the time-weighed centroid of a temporal geometry point
+ * @brief Return the time-weighed centroid of a temporal point
  * @sqlfn twCentroid()
  */
 Datum

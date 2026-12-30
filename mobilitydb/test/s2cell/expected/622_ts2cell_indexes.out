@@ -584,14 +584,14 @@ SELECT op, split_part(no_idx, ':', 1) AS no_idx FROM test_ts2cell_idx ORDER BY o
  #>> stbox    | 15066
  #>> ts2cell  | 28480
  #>> tstzspan | 22316
- && stbox     | 1249
+ && stbox     | 676
  && stbox x   | 1748
  && ts2cell   | 428
  && tstzspan  | 3210
  &<# stbox    | 19557
  &<# ts2cell  | 28922
  &<# tstzspan | 26626
- &<| stbox    | 20088
+ &<| stbox    | 18423
  &<| stbox x  | 26508
  &<| ts2cell  | 29700
  -|- stbox    | 51
@@ -601,10 +601,10 @@ SELECT op, split_part(no_idx, ':', 1) AS no_idx FROM test_ts2cell_idx ORDER BY o
  <<# stbox    | 16584
  <<# ts2cell  | 28480
  <<# tstzspan | 23674
- <<| stbox    | 14328
+ <<| stbox    | 15828
  <<| stbox x  | 22008
  <<| ts2cell  | 24529
- <@ stbox     | 952
+ <@ stbox     | 450
  <@ stbox x   | 470
  <@ ts2cell   | 240
  <@ tstzspan  | 2802
@@ -612,10 +612,10 @@ SELECT op, split_part(no_idx, ':', 1) AS no_idx FROM test_ts2cell_idx ORDER BY o
  @> stbox x   | 475
  @> ts2cell   | 240
  @> tstzspan  | 195
- |&> stbox    | 18559
+ |&> stbox    | 16783
  |&> stbox x  | 23733
  |&> ts2cell  | 29700
- |>> stbox    | 12681
+ |>> stbox    | 14208
  |>> stbox x  | 19448
  |>> ts2cell  | 24529
  ~= stbox     | 60
