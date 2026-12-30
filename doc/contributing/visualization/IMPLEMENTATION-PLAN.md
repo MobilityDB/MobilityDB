@@ -49,6 +49,11 @@ owner, 2026-12-30):
   file: `mvt/trips.sql` of MobilityDeck, `sql/trips.sql` of MobilityGeoServer.
 - **The positions.** MEOS decodes every trip once: `meos.js/viewer` and `meos.js/deckgl` in the
   browser, PyMEOS in QGIS. No viewer reads a trip in another way.
+- **MEOS.js.** Every browser viewer builds MEOS.js from the one commit its `tools/build_meosjs.sh`
+  names, `4593ac0fe2`, so all of them follow a change of MEOS without a release: MobilityDeck #20,
+  MobilityLeaflet #3, MobilityOpenLayers #4 and MobilityGeoServer #3. That commit reads a collection
+  of MobilityAPI whole, page by page, and keeps the steps of a speed or a direction in the value made
+  with a moving point.
 - **The page.** One panel over the map with the state, the clock in UTC, the slider, the play button
   and the speed, 60 times that of the trips by default (5 for one trip, in `shapes/`); in QGIS, the
   temporal controller.
@@ -57,9 +62,6 @@ owner, 2026-12-30):
   points from 35.2 ms to 45.1 ms. A path has the same color, fainter.
 - **The scripts.** `npm run data`, `npm test`, `npm run dev` and `npm run build`, run in this form by
   the CI of each repository.
-
-Left to bring to it: the single-feature page of `stream/map` in MobilityDeck, whose trail is
-rgb(44, 123, 182) and whose point is red, with its next pull request.
 
 ## The order
 
