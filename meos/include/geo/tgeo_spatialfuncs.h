@@ -152,6 +152,15 @@ extern int eacomp_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs,
 /* Functions derived from PostGIS to increase floating-point precision */
 
 
+/* Fractions of the length of a geography line */
+
+extern POINTARRAY *geog_ptarray_interpolate_points(const POINTARRAY *pa,
+  double fraction, const SPHEROID *s, bool repeat);
+extern POINTARRAY *geog_ptarray_substring(const POINTARRAY *pa, double from,
+  double to, const SPHEROID *s);
+extern double geog_ptarray_locate_point(const POINTARRAY *pa,
+  const POINT4D *p, const SPHEROID *s);
+
 /* Functions specializing the PostGIS functions ST_LineInterpolatePoint and
  * ST_LineLocatePoint */
 

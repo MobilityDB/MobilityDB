@@ -1238,7 +1238,7 @@ npoint_to_geompoint(const Npoint *np)
   const GSERIALIZED *line = route_geom(np->rid);
   if (! line)
     return NULL;
-  GSERIALIZED *result = line_interpolate_point(line, np->pos, 0);
+  GSERIALIZED *result = line_interpolate_point(line, np->pos, 0, true);
   return result;
 }
 
@@ -1320,7 +1320,7 @@ nsegment_to_geom(const Nsegment *ns)
   if (! line)
     return NULL;
   if (fabs(ns->pos1 - ns->pos2) < MEOS_EPSILON)
-    return line_interpolate_point(line, ns->pos1, 0);
+    return line_interpolate_point(line, ns->pos1, 0, true);
   else
     return route_stretch_geom(line, ns->pos1, ns->pos2);
 }
@@ -1420,7 +1420,7 @@ route_nearest_update(const GSERIALIZED *gs, int64 gid,
       dist > *min_dist || (dist == *min_dist && gid > *min_gid))
     return;
   /* A position raising an error makes no candidate either */
-  double pos = line_locate_point(line, gs);
+  double pos = line_locate_point(line, gs, true);
   if (pos < 0.0)
     return;
   *min_gid = gid;
@@ -1550,7 +1550,8 @@ npointarr_geom(Npoint **points, int count)
     }
     assert(gserialized_get_srid(gsline) == srid);
     LWGEOM *line = lwgeom_from_gserialized(gsline);
-    geoms[i] = lwgeom_line_interpolate_point(line, points[i]->pos, srid, 0);
+    geoms[i] = lwgeom_line_interpolate_point(line, points[i]->pos, srid, 0,
+      true);
     lwgeom_free(line);
   }
   int newcount;
@@ -1587,7 +1588,7 @@ nsegmentarr_geom(Nsegment **segments, int count)
     if (segments[i]->pos1 == 0 && segments[i]->pos2 == 1)
       geoms[i] = geo_copy(line);
     else if (segments[i]->pos1 == segments[i]->pos2)
-      geoms[i] = line_interpolate_point(line, segments[i]->pos1, 0);
+      geoms[i] = line_interpolate_point(line, segments[i]->pos1, 0, true);
     else
       geoms[i] = route_stretch_geom(line, segments[i]->pos1,
         segments[i]->pos2);

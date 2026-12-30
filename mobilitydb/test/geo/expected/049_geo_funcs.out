@@ -2436,6 +2436,93 @@ SELECT lineLocatePoint(geometry 'Linestring(0 0,4 0,4 3)', geometry 'Point empty
                 
 (1 row)
 
+-- A position on a geography line is on the great circle of its edge, and its
+-- length is measured on the spheroid by default and on the sphere when asked
+SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring(0 60,90 60)', 0.5), 6);
+      st_astext      
+---------------------
+ POINT(45 67.792346)
+(1 row)
+
+SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring(0 0,0 60,60 60)', 0.5), 6),
+  ST_AsText(lineInterpolatePoint(geography 'Linestring(0 0,0 60,60 60)', 0.5, false), 6);
+     st_astext      |     st_astext      
+--------------------+--------------------
+ POINT(0 44.620079) | POINT(0 44.477512)
+(1 row)
+
+SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring Z(0 0 10,10 0 20)', 0.5), 6);
+    st_astext     
+------------------
+ POINT Z (5 0 15)
+(1 row)
+
+SELECT ST_AsText(lineSubstring(geography 'Linestring(0 0,0 60,60 60)', 0.25, 0.75), 6),
+  ST_AsText(lineSubstring(geography 'Linestring(0 0,0 60,60 60)', 0.25, 0.75, false), 6);
+                    st_astext                     |                    st_astext                     
+--------------------------------------------------+--------------------------------------------------
+ LINESTRING(0 22.339211,0 60,13.248547 62.428315) | LINESTRING(0 22.238756,0 60,13.050747 62.403727)
+(1 row)
+
+SELECT ST_AsText(lineSubstring(geography 'Linestring(0 0,0 60,60 60)', 0, 1), 6);
+         st_astext          
+----------------------------
+ LINESTRING(0 0,0 60,60 60)
+(1 row)
+
+SELECT ST_AsText(lineSubstring(geography 'MultiLinestring((0 0,0 10),(20 0,20 10))', 0.25, 0.75), 6);
+                       st_astext                       
+-------------------------------------------------------
+ MULTILINESTRING((0 5.000379,0 10),(20 0,20 5.000379))
+(1 row)
+
+SELECT round(lineLocatePoint(geography 'Linestring(0 0,0 60,60 60)', geography 'Point(45 80)')::numeric, 6),
+  round(lineLocatePoint(geography 'Linestring(0 0,0 60,60 60)', geography 'Point(45 80)', false)::numeric, 6);
+  round   |  round   
+----------+----------
+ 0.866955 | 0.867512
+(1 row)
+
+SELECT lineLocatePoint(geography 'Linestring empty', geography 'Point(4 4)');
+ linelocatepoint 
+-----------------
+                
+(1 row)
+
+SELECT lineLocatePoint(geography 'Linestring(180 0,-180 0,-170 0)', geography 'Point(180 0)');
+ linelocatepoint 
+-----------------
+               0
+(1 row)
+
+-- The answer is on the line, the part up to a fraction has that share of the
+-- length, the fraction of the position at a fraction is that fraction, and the
+-- line in the other direction has the same position at the remaining fraction
+WITH l(line) AS (VALUES
+  (geography 'Linestring(0 60,90 60)'),
+  (geography 'Linestring(4.35 50.85,2.35 48.85,-74 40.7)'),
+  (geography 'Linestring Z(170 10 0,-170 20 5000,-160 -30 100)')),
+f(x) AS (VALUES (0.0), (0.25), (0.5), (0.8), (1.0)), b(sph) AS (VALUES (true), (false))
+SELECT
+  bool_and(ST_Distance(lineInterpolatePoint(line, x, sph), line, false) < 1e-3) AS on_line,
+  bool_and(abs(length(lineSubstring(line, 0, x, sph), sph) - x * length(line, sph)) <= 1e-4 * length(line)) AS part,
+  bool_and(abs(lineLocatePoint(line, lineInterpolatePoint(line, x, sph), sph) - x) < 1e-9) AS inverse,
+  bool_and(ST_Distance(lineInterpolatePoint(line, x, sph),
+    lineInterpolatePoint(ST_Reverse(line::geometry)::geography, 1 - x, sph)) < 1e-3) AS reversed
+FROM l, f, b;
+ on_line | part | inverse | reversed 
+---------+------+---------+----------
+ t       | t    | t       | t
+(1 row)
+
+-- On the sphere it is where a temporal geography point is
+SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring(4.35 50.85,-74 40.7)', 0.25, false), 6) =
+  ST_AsText(valueAtTimestamp(tgeogpoint '[Point(4.35 50.85)@2001-01-01, Point(-74 40.7)@2001-01-05]', '2001-01-02'), 6);
+ ?column? 
+----------
+ t
+(1 row)
+
 -------------------------------------------------------------------------------
 -- SRID, size, emptiness, points, azimuth, unions and vertex equality
 -- Each answers as the PostGIS function of the same name with the prefix ST_ on
