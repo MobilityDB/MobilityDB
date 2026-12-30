@@ -149,8 +149,8 @@ temporal_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
 
     total_width += VARSIZE_ANY(DatumGetPointer(value));
 
-    /* Get temporal value */
-    Temporal *temp = DatumGetTemporalP(value);
+    /* Get the header of the temporal value, which has its bounding box */
+    Temporal *temp = temporal_slice(value);
 
     /* Remember the spans for further usage in histograms */
     if (tnumber)
