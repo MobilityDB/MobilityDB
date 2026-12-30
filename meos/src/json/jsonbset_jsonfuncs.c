@@ -251,7 +251,7 @@ jsonbset_delete(const Set *set, const text *key)
  * @ingroup meos_json_set_json
  * @brief Delete an array of keys from a JSONB set
  * @param[in] set JSONB set
- * @param[in] keys Keys
+ * @param[in] keys Keys @nullable_elements
  * @param[in] count Number of elements in the input array
  * @csqlfn #Jsonbset_delete_array()
  */
@@ -307,7 +307,7 @@ jsonbset_exists(const Set *set, const text *key, int *count)
  * @brief Return for every value of a JSONB set whether it contains the keys of
  * an array
  * @param[in] set JSONB set
- * @param[in] keys Keys
+ * @param[in] keys Keys @nullable_elements
  * @param[in] count Number of elements in the input array
  * @param[in] any True for the 'any' semantics, false for the 'all' semantics
  * @param[out] rescount Number of values in the output array
@@ -380,7 +380,7 @@ jsonbset_set_intl(const Set *set, text **keys, int count,
  * @details The value at the path of each JSONB value, as #jsonb_set replaces
  * it in a JSONB value
  * @param[in] set JSONB set
- * @param[in] keys Keys
+ * @param[in] keys Keys @nullable_elements
  * @param[in] count Number of elements in the input array
  * @param[in] newjb Value
  * @param[in] create When true, if the last path step is an array index that
@@ -407,7 +407,7 @@ jsonbset_set(const Set *set, text **keys, int count, const Jsonb *newjb,
  * @details The value at the path of each JSONB value, as #jsonb_set_lax
  * replaces it in a JSONB value
  * @param[in] set JSONB set
- * @param[in] keys Keys
+ * @param[in] keys Keys @nullable_elements
  * @param[in] count Number of elements in the input array
  * @param[in] newjb Value, `NULL` treated as @p null_handle states @nullable
  * @param[in] create When true, if the last path step is an array index that
@@ -653,7 +653,7 @@ jsonbset_array_element_text(const Set *set, int idx,
  * @ingroup meos_json_set_json
  * @brief Extract a JSONB set specified by a path
  * @param[in] set JSONB set
- * @param[in] path_elems Keys
+ * @param[in] path_elems Keys @nullable_elements
  * @param[in] path_len Number of elements in the input array
  * @param[in] null_handle States the null value treatment
  * @csqlfn #Jsonbset_extract_path()
@@ -674,7 +674,7 @@ jsonbset_extract_path(const Set *set, text **path_elems, int path_len,
  * @ingroup meos_json_set_json
  * @brief Extract a JSONB set specified by a path as a text set
  * @param[in] set JSONB set
- * @param[in] path_elems Keys
+ * @param[in] path_elems Keys @nullable_elements
  * @param[in] path_len Number of elements in the input array
  * @param[in] null_handle States the null value treatment
  * @csqlfn #Jsonbset_extract_path_text()
@@ -699,7 +699,7 @@ jsonbset_extract_path_text(const Set *set, text **path_elems, int path_len,
  * @ingroup meos_json_set_json
  * @brief Delete an item specified by a path from a JSONB set
  * @param[in] set JSONB set
- * @param[in] path_elems Array of path elements
+ * @param[in] path_elems Array of path elements @nullable_elements
  * @param[in] path_len Number of elements in the input array
  * @csqlfn #Jsonbset_delete_path()
  */
@@ -773,7 +773,7 @@ jsonbset_extract_path_common(const Set *set, text **path_elems, int path_len,
  * is added at the beginning of the array if the index is negative, or at the
  * end of the array if it is positive.
  * @param[in] set JSONB set
- * @param[in] path_elems Array of path elements
+ * @param[in] path_elems Array of path elements @nullable_elements
  * @param[in] path_len Number of elements in the input array
  * @param[in] newjb New value
  * @param[in] after When true, if the last path step is an array index that

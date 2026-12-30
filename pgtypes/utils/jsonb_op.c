@@ -75,6 +75,10 @@ pg_jsonb_exists(const Jsonb *jb, const text *key)
  * @ingroup meos_json_base_accessor
  * @brief Return true if the text string exists as a top-level key or array
  * element within the JSONB value
+ * @param[in] jb JSONB value
+ * @param[in] keys_elems Keys @nullable_elements
+ * @param[in] keys_len Number of keys
+ * @param[in] any True to test for any of the keys, false for all of them
  * @csqlfn #Jsonb_exists_any() #Jsonb_exists_all()
  * @note Derived from PostgreSQL function @p jsonb_exists_any()
  * @note Derived from PostgreSQL function @p jsonb_exists_all()

@@ -972,7 +972,7 @@ tjsonb_delete(const Temporal *temp, const text *key)
  * @ingroup meos_json_json
  * @brief Delete an array of keys from a temporal JSONB value
  * @param[in] temp Temporal JSONB value
- * @param[in] keys Keys
+ * @param[in] keys Keys @nullable_elements
  * @param[in] count Number of elements in the input array
  * @csqlfn #Tjsonb_delete_array()
  */
@@ -1030,7 +1030,7 @@ tjsonb_exists(const Temporal *temp, const text *key)
  * function is common to the #tjsonb_exists_any() and #tjsonb_exists_all()
  * functions.
  * @param[in] temp Temporal JSONB value
- * @param[in] keys Keys
+ * @param[in] keys Keys @nullable_elements
  * @param[in] count Number of elements in the input array
  * @param[in] any True for the 'any' semantics, false for the 'all' semantics
  * @csqlfn #Tjsonb_exists_any(), #Tjsonb_exists_all()
@@ -1062,7 +1062,7 @@ tjsonb_exists_array(const Temporal *temp, text **keys, int count, bool any)
  * @details The keys are searched as top-level keys or array elements within
  * the temporal JSONB value.
  * @param[in] temp Temporal JSONB value
- * @param[in] keys Keys
+ * @param[in] keys Keys @nullable_elements
  * @param[in] count Number of elements in the input array
  * @csqlfn #Tjsonb_exists_any()
  */
@@ -1079,7 +1079,7 @@ tjsonb_exists_any(const Temporal *temp, text **keys, int count)
  * @details The keys exist when they are top-level keys or array elements of
  * the value.
  * @param[in] temp Temporal JSONB value
- * @param[in] keys Keys
+ * @param[in] keys Keys @nullable_elements
  * @param[in] count Number of elements in the input array
  * @csqlfn #Tjsonb_exists_all()
  */
@@ -1138,7 +1138,7 @@ tjsonb_set_intl(const Temporal *temp, text **keys, int count,
  * @details The value at the path of each JSONB value, as #jsonb_set replaces
  * it in a JSONB value
  * @param[in] temp Temporal JSONB value
- * @param[in] keys Keys
+ * @param[in] keys Keys @nullable_elements
  * @param[in] count Number of elements in the input array
  * @param[in] newjb Value
  * @param[in] create When true, if the last path step is an array index that
@@ -1166,7 +1166,7 @@ tjsonb_set(const Temporal *temp, text **keys, int count, const Jsonb *newjb,
  * @details The value at the path of each JSONB value, as #jsonb_set_lax
  * replaces it in a JSONB value
  * @param[in] temp Temporal JSONB value
- * @param[in] keys Keys
+ * @param[in] keys Keys @nullable_elements
  * @param[in] count Number of elements in the input array
  * @param[in] newjb Value, `NULL` treated as @p null_handle states @nullable
  * @param[in] create When true, if the last path step is an array index that
@@ -1898,7 +1898,7 @@ tjsonb_array_element_text(const Temporal *temp, int idx,
  * @ingroup meos_json_json
  * @brief Extract a temporal JSONB value specified by a path
  * @param[in] temp Temporal JSONB value
- * @param[in] path_elems Keys
+ * @param[in] path_elems Keys @nullable_elements
  * @param[in] path_len Number of elements in the input array
  * @param[in] null_handle States the null value treatment
  * @csqlfn #Tjsonb_extract_path()
@@ -1920,7 +1920,7 @@ tjsonb_extract_path(const Temporal *temp, text **path_elems, int path_len,
  * @brief Extract a temporal JSONB value specified by a path as a temporal
  * text
  * @param[in] temp Temporal JSONB value
- * @param[in] path_elems Keys
+ * @param[in] path_elems Keys @nullable_elements
  * @param[in] path_len Number of elements in the input array
  * @param[in] null_handle States the null value treatment
  * @csqlfn #Tjsonb_extract_path_text()
@@ -1945,7 +1945,7 @@ tjsonb_extract_path_text(const Temporal *temp, text **path_elems,
  * @ingroup meos_json_json
  * @brief Delete an item specified by a path from a temporal JSONB value
  * @param[in] temp Temporal JSONB value
- * @param[in] path_elems Array of path elements
+ * @param[in] path_elems Array of path elements @nullable_elements
  * @param[in] path_len Number of elements in the input array
  * @csqlfn #Tjsonb_delete_path()
  */
@@ -1993,7 +1993,7 @@ path_contains_nulls(text **path_elems, int path_len)
  * @ingroup meos_json_json
  * @brief Extract an item specified by a path from a temporal JSON value
  * @param[in] temp Temporal JSON value
- * @param[in] path_elems Keys
+ * @param[in] path_elems Keys @nullable_elements
  * @param[in] path_len Number of elements in the input array
  * @param[in] null_handle States the null value treatment
  * @csqlfn #Tjson_extract_path()
@@ -2072,7 +2072,7 @@ tjsonb_extract_path_common(const Temporal *temp, text **path_elems,
  * is added at the beginning of the array if the index is negative, or at the
  * end of the array if it is positive.
  * @param[in] temp Temporal JSONB value
- * @param[in] path_elems Array of path elements
+ * @param[in] path_elems Array of path elements @nullable_elements
  * @param[in] path_len Number of elements in the input array
  * @param[in] newjb New value
  * @param[in] after When true, if the last path step is an array index that
