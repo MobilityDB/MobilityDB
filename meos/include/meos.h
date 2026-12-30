@@ -406,6 +406,12 @@ typedef struct SkipList SkipList;
 typedef struct SpanStats SpanStats;
 
 /**
+ * Structure for the statistics of an array of temporal values, from which the
+ * selectivity of the temporal operators is estimated
+ */
+typedef struct TemporalStats TemporalStats;
+
+/**
  * Structure for the state of the reachability filter of a stream of reports
  */
 typedef struct ReachabilityState ReachabilityState;
@@ -2341,6 +2347,17 @@ extern SkipList *temporal_merge_transfn(SkipList *state, const Temporal *temp);
 extern SkipList *temporal_merge_combinefn(SkipList *state1, SkipList *state2);
 extern SkipList *ttext_tmax_transfn(SkipList *state, const Temporal *temp);
 extern SkipList *ttext_tmin_transfn(SkipList *state, const Temporal *temp);
+
+/*****************************************************************************
+ * Statistics functions for temporal types
+ *****************************************************************************/
+
+extern TemporalStats *temporal_stats_deserialize(const uint8 *bytes, size_t size);
+extern void temporal_stats_free(TemporalStats *stats);
+extern TemporalStats *temporal_stats_make(Temporal **temparr, int count, int nbins);
+extern uint8 *temporal_stats_serialize(const TemporalStats *stats, size_t *size_out);
+extern SpanStats *temporal_stats_time(const TemporalStats *stats);
+extern SpanStats *temporal_stats_value(const TemporalStats *stats);
 
 /*****************************************************************************
  * Analytics functions for temporal types
