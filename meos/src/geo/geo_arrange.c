@@ -10296,6 +10296,54 @@ arrange_wound_tangent_surfaces_signed(const MeosArray *edges, int sense,
 }
 
 /*
+ * Have the offsets of input arcs that lie on one circle, whichever points
+ * write those arcs, and the circle about a point of the input equal to one
+ * stand for one circle: @p of holds the circle of every arc, and UINT32_MAX
+ * for an edge on none, each of the circles found equal exactly
+ * (#tower_circles_meet) becoming the first of them. The circles compared are
+ * those, one of them an offset, whose centres meet as intervals
+ * (#arr_box_pairs), whose radii do, and whose centres are at one height,
+ * which is cheaper to tell
+ */
+static void
+arr_circles_unite(const Edge *circ, uint32_t ncirc, uint32_t *of, uint32_t n)
+{
+  double (*box)[4] = palloc(sizeof(double[4]) * ncirc);
+  Ival *rad = palloc(sizeof(Ival) * ncirc);
+  uint32_t *parent = palloc(sizeof(uint32_t) * ncirc);
+  for (uint32_t i = 0; i < ncirc; i++)
+  {
+    Ival cx, cy;
+    arr_circle_ivals(&circ[i], &cx, &cy, &rad[i]);
+    box[i][0] = cx.lo; box[i][1] = cx.hi;
+    box[i][2] = cy.lo; box[i][3] = cy.hi;
+    parent[i] = i;
+  }
+  uint32_t npairs;
+  ArrPair *pairs = arr_box_pairs((const double (*)[4]) box, ncirc, &npairs);
+  for (uint32_t k = 0; k < npairs; k++)
+  {
+    uint32_t i = pairs[k].i, j = pairs[k].j;
+    const Edge *p = &circ[i], *q = &circ[j];
+    /* Two circles about points of the input are told apart by their doubles
+     * (#arr_same_circle) */
+    if ((! p->ext->offset && ! q->ext->offset) || rad[i].hi < rad[j].lo ||
+        rad[j].hi < rad[i].lo)
+      continue;
+    i = arr_class_root(parent, i);
+    j = arr_class_root(parent, j);
+    if (i != j && arr_circles_cmp(p, q, false) == 0 &&
+        tower_circles_meet(p, q) == 3)
+      parent[Max(i, j)] = Min(i, j);
+  }
+  for (uint32_t i = 0; i < n; i++)
+    if (of[i] != UINT32_MAX)
+      of[i] = arr_class_root(parent, of[i]);
+  pfree(box); pfree(rad); pfree(parent); pfree(pairs);
+  return;
+}
+
+/*
  * The region closed curves of segments and arcs between tangent points wind
  * around, as #arrange_wound_tangent_surfaces answers it, read with the sense
  * @p sense as #arr_arrange_stretches reads it
@@ -10381,28 +10429,16 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
     xto[i - 1] = q;
     xfrom[j] = p;
   }
-  uint32_t m = 0;
-  ArrangeStatus status = ARR_ANSWERED;
-  for (uint32_t i = 0; i < n && status == ARR_ANSWERED; i++)
+  /* The circle each arc lies on, UINT32_MAX for a segment or a dropped arc */
+  uint32_t *of = palloc(sizeof(uint32_t) * Max(n, 1u));
+  uint32_t noffset = 0;
+  for (uint32_t i = 0; i < n; i++)
   {
     const Edge *s = &e[i];
     const EdgeExt *sx = s->ext;
-    assert(sx->from && sx->to);
-    if (drop[i])
+    of[i] = UINT32_MAX;
+    if (drop[i] || ! sx->centred)
       continue;
-    if (! sx->centred)
-    {
-      w[m] = 1;
-      src[m] = i;
-      ArrMeet from = xfrom[i] ?
-        (ArrMeet) {MEET_LINES, xfrom[i], s, 0, 0.0, 0.0, NULL} :
-        (ArrMeet) {MEET_TANGENT, NULL, NULL, 0, 0.0, 0.0, sx->from};
-      ArrMeet to = xto[i] ?
-        (ArrMeet) {MEET_LINES, s, xto[i], 0, 0.0, 0.0, NULL} :
-        (ArrMeet) {MEET_TANGENT, NULL, NULL, 0, 0.0, 0.0, sx->to};
-      arr_stretch_set(&st[m++], s, &from, &to);
-      continue;
-    }
     /* The circle of its centre and radius, made once */
     if (! ctab)
     {
@@ -10429,9 +10465,36 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
         circ[ncirc].y1 = circ[ncirc].y2 = sx->cy;
         cx->theta0 = cx->theta1 = M_PI;
       }
+      noffset += sx->offset;
       ctab[h] = (int32_t) ncirc++;
     }
-    const Edge *c = &circ[ctab[h]];
+    of[i] = (uint32_t) ctab[h];
+  }
+  if (noffset > 0 && ncirc > 1)
+    arr_circles_unite(circ, ncirc, of, n);
+  uint32_t m = 0;
+  ArrangeStatus status = ARR_ANSWERED;
+  for (uint32_t i = 0; i < n && status == ARR_ANSWERED; i++)
+  {
+    const Edge *s = &e[i];
+    const EdgeExt *sx = s->ext;
+    assert(sx->from && sx->to);
+    if (drop[i])
+      continue;
+    if (! sx->centred)
+    {
+      w[m] = 1;
+      src[m] = i;
+      ArrMeet from = xfrom[i] ?
+        (ArrMeet) {MEET_LINES, xfrom[i], s, 0, 0.0, 0.0, NULL} :
+        (ArrMeet) {MEET_TANGENT, NULL, NULL, 0, 0.0, 0.0, sx->from};
+      ArrMeet to = xto[i] ?
+        (ArrMeet) {MEET_LINES, s, xto[i], 0, 0.0, 0.0, NULL} :
+        (ArrMeet) {MEET_TANGENT, NULL, NULL, 0, 0.0, 0.0, sx->to};
+      arr_stretch_set(&st[m++], s, &from, &to);
+      continue;
+    }
+    const Edge *c = &circ[of[i]];
     /* Its ends counterclockwise */
     int32_t wk = sx->ccw ? 1 : -1;
     const TangentPoint *ta = sx->ccw ? sx->from : sx->to;
@@ -10518,6 +10581,6 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
   if (ctab)
     pfree(ctab);
   pfree(st); pfree(circ); pfree(circext);
-  pfree(xfrom); pfree(xto); pfree(drop);
+  pfree(xfrom); pfree(xto); pfree(drop); pfree(of);
   return status;
 }
