@@ -283,7 +283,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return 1 if a polygonal geography ever/always covers, contains or touches a temporal geography point, 0 if not, and -1 on error. </p>
-<p >The periods of the relationship, decided exactly on the degrees and dated as the restriction of the point to the geography dates its crossings (<a class="el" href="tgeo__restrict_8h_a5d04cbeac0aca4d63a05b4aac954e2b4.html#a5d04cbeac0aca4d63a05b4aac954e2b4" title="Return in result the periods at which a polygonal geography covers, contains or touches a temporal ge...">tgeogpoint_geog_periods</a>): it holds ever where they hold an instant, and always where they hold every instant of the point </p><dl class="params"><dt>Parameters</dt><dd>
+<p >The periods of the relationship over continuous time, decided exactly on the degrees (<a class="el" href="tgeo__restrict_8h_a5d04cbeac0aca4d63a05b4aac954e2b4.html#a5d04cbeac0aca4d63a05b4aac954e2b4" title="Return in result the periods at which a polygonal geography covers, contains or touches a temporal ge...">tgeogpoint_geog_periods</a>): it holds ever where they hold an instant, whether or not a whole microsecond does, and always where they hold every instant of the point </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> geography point </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geography, not empty </td></tr>
