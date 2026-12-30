@@ -741,8 +741,138 @@ pg_get_nd_stats(const Oid tableid, AttrNumber att_num, int mode, bool only_paren
 }
 
 /**
+ * @brief Return the dimension a position operator compares, -1 for the other
+ * operators
+ */
+static int
+position_oper_dim(MeosOper oper)
+{
+  switch (oper)
+  {
+    case LEFT_OP:
+    case OVERLEFT_OP:
+    case RIGHT_OP:
+    case OVERRIGHT_OP:
+      return X_DIM;
+    case BELOW_OP:
+    case OVERBELOW_OP:
+    case ABOVE_OP:
+    case OVERABOVE_OP:
+      return Y_DIM;
+    case FRONT_OP:
+    case OVERFRONT_OP:
+    case BACK_OP:
+    case OVERBACK_OP:
+      return Z_DIM;
+    default:
+      return -1;
+  }
+}
+
+/**
+ * @brief Return an array with the sum of the cells of a histogram at each
+ * position along a dimension
+ * @param[in] stats Histogram
+ * @param[in] dim Dimension
+ * @param[out] size Number of elements in the output array
+ */
+static double *
+nd_stats_dim_counts(const ND_STATS *stats, int dim, int *size)
+{
+  int ncells = (int) roundf(stats->histogram_cells);
+  int stride = 1;
+  for (int d = 0; d < dim; d++)
+    stride *= (int) roundf(stats->size[d]);
+  *size = (int) roundf(stats->size[dim]);
+  double *result = palloc0(sizeof(double) * *size);
+  for (int i = 0; i < ncells; i++)
+    result[(i / stride) % *size] += stats->value[i];
+  return result;
+}
+
+/**
+ * @brief Return the probability that a value of a range is less than one of
+ * another range, both uniformly distributed
+ */
+static double
+range_prob_before(double min1, double max1, double min2, double max2)
+{
+  double width1 = max1 - min1, width2 = max2 - min2;
+  if (max1 < min2)
+    return 1.0;
+  if (min1 >= max2)
+    return 0.0;
+  /* A range without width is a single value */
+  if (width1 <= 0.0)
+    return Min((max2 - min1) / width2, 1.0);
+  if (width2 <= 0.0)
+    return Min((min2 - min1) / width1, 1.0);
+  /* Integrate over the second range the part of the first one before it */
+  double from = Max(min1, min2), to = Min(max1, max2);
+  double result = 0.0;
+  if (to > from)
+    result = (to - from) * ((from + to) / 2 - min1) / width1;
+  if (max2 > max1)
+    result += max2 - Max(max1, min2);
+  return result / width2;
+}
+
+/**
  * @brief Given two statistics histograms, what is the selectivity
- * of a join driven by the && operator?
+ * of a join driven by a position operator?
+ * @details The operator compares a single dimension. The cells of each
+ * histogram are thus summed along it, and the products of the sums are added
+ * up, each weighted by the probability that the position in the first
+ * histogram satisfies the operator with respect to the one in the second.
+ */
+static float8
+geo_joinsel_position(const ND_STATS *s1, const ND_STATS *s2, MeosOper oper)
+{
+  int dim = position_oper_dim(oper);
+  assert(dim >= 0);
+  /* The default estimate of a position operator when a column lacks the
+   * dimension */
+  if (dim >= (int) roundf(s1->ndims) || dim >= (int) roundf(s2->ndims))
+    return DEFAULT_INEQ_SEL;
+
+  /* Not to extend after a value is not to have it before, and conversely */
+  bool after = (oper == RIGHT_OP || oper == ABOVE_OP || oper == BACK_OP ||
+    oper == OVERLEFT_OP || oper == OVERBELOW_OP || oper == OVERFRONT_OP);
+  bool over = (oper == OVERLEFT_OP || oper == OVERBELOW_OP ||
+    oper == OVERFRONT_OP || oper == OVERRIGHT_OP || oper == OVERABOVE_OP ||
+    oper == OVERBACK_OP);
+
+  int size1, size2;
+  double *counts1 = nd_stats_dim_counts(s1, dim, &size1);
+  double *counts2 = nd_stats_dim_counts(s2, dim, &size2);
+  double min1 = s1->extent.min[dim], min2 = s2->extent.min[dim];
+  double cellsize1 = (s1->extent.max[dim] - min1) / size1;
+  double cellsize2 = (s2->extent.max[dim] - min2) / size2;
+  double val = 0.0;
+  for (int i = 0; i < size1; i++)
+  {
+    double from1 = min1 + i * cellsize1, to1 = min1 + (i + 1) * cellsize1;
+    for (int j = 0; j < size2; j++)
+    {
+      double from2 = min2 + j * cellsize2, to2 = min2 + (j + 1) * cellsize2;
+      double prob = after ? range_prob_before(from2, to2, from1, to1) :
+        range_prob_before(from1, to1, from2, to2);
+      val += counts1[i] * counts2[j] * (over ? 1.0 - prob : prob);
+    }
+  }
+  pfree(counts1); pfree(counts2);
+
+  float8 result = val /
+    ((double) s1->histogram_features * s2->histogram_features);
+  if (! isfinite(result))
+    return DEFAULT_INEQ_SEL;
+  CLAMP_PROBABILITY(result);
+  return result;
+}
+
+/**
+ * @brief Given two statistics histograms, what is the selectivity
+ * of a join driven by an operator?
  * @details Join selectivity is defined as the number of rows returned by the
  * join operator divided by the number of rows that an unconstrained join
  * would return (nrows1*nrows2).
@@ -754,9 +884,12 @@ pg_get_nd_stats(const Oid tableid, AttrNumber att_num, int mode, bool only_paren
  *
  * The operator compares the dimensions both sides have. All the cells of a
  * dimension only one of the histograms has are thus traversed.
+ *
+ * The estimate of a position operator is that of #geo_joinsel_position, and
+ * that of any other operator is the one of the && operator.
  */
 float8
-geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
+geo_joinsel(const ND_STATS *s1, const ND_STATS *s2, MeosOper oper)
 {
   int ncells1, ncells2;
   int ndims1, ndims2, ndims;
@@ -785,6 +918,9 @@ geo_joinsel(const ND_STATS *s1, const ND_STATS *s2)
     elog(NOTICE, " Join selectivity estimation called with null inputs");
     return FALLBACK_ND_SEL;
   }
+
+  if ( position_oper_dim(oper) >= 0 )
+    return geo_joinsel_position(s1, s2, oper);
 
   /* We need to know how many cells each side has... */
   ncells1 = (int) roundf(s1->histogram_cells);
