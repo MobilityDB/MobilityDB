@@ -1223,7 +1223,13 @@ GSERIALIZED* gserialized2_from_lwgeom(LWGEOM *geom, size_t *size)
 	/* Calculate size as returned by data processing functions. */
 	return_size = ptr - (uint8_t*)g;
 
-	assert(expected_size == return_size);
+	/* A part whose dimensions are not those of the whole is refused with an
+	 * error and writes nothing, so the buffer is not the geometry; MEOS */
+	if (return_size != expected_size)
+	{
+		lwfree(g);
+		return NULL;
+	}
 	if (size) /* Return the output size to the caller if necessary. */
 		*size = return_size;
 
