@@ -89,6 +89,7 @@ $(function() {
 <code>#include &lt;math.h&gt;</code><br />
 <code>#include &lt;stdio.h&gt;</code><br />
 <code>#include &lt;stdlib.h&gt;</code><br />
+<code>#include &lt;string.h&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos_8h_source.html">meos.h</a>&gt;</code><br />
 <code>#include &lt;<a class="el" href="meos__geo_8h_source.html">meos_geo.h</a>&gt;</code><br />
 </div><table class="memberdecls">
@@ -97,6 +98,8 @@ Data Structures</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structOperTest.html">OperTest</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structStats.html">Stats</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structWide.html">Wide</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="define-members" name="define-members"></a>
@@ -140,10 +143,24 @@ Functions</h2></td></tr>
 <tr class="separator:ae6dcf7ec3766a3349bec41c6c796fe90"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af9118f1ec831b888f2f9c6de131ce054"><td class="memItemLeft" align="right" valign="top">static void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__sel__test_8c_af9118f1ec831b888f2f9c6de131ce054.html#af9118f1ec831b888f2f9c6de131ce054">make_value</a> (int k, int i, int shift)</td></tr>
 <tr class="separator:af9118f1ec831b888f2f9c6de131ce054"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3f674ba3d5170eb0a27a561597067d76"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__sel__test_8c_a3f674ba3d5170eb0a27a561597067d76.html#a3f674ba3d5170eb0a27a561597067d76">make_wide_boxes</a> (const <a class="el" href="structWide.html">Wide</a> *wide, void **<a class="el" href="temporal__sortkey__test_8c_ae0797bfba6336bfe4a07f8a99a8f663b.html#ae0797bfba6336bfe4a07f8a99a8f663b">values</a>)</td></tr>
+<tr class="separator:a3f674ba3d5170eb0a27a561597067d76"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae2986efbb0013c86bbf02150e727695c"><td class="memItemLeft" align="right" valign="top">static double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__sel__test_8c_ae2986efbb0013c86bbf02150e727695c.html#ae2986efbb0013c86bbf02150e727695c">random_double</a> (double max)</td></tr>
+<tr class="separator:ae2986efbb0013c86bbf02150e727695c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abcca78a6d3ca86053cee294fb2b492cf"><td class="memItemLeft" align="right" valign="top">static double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__sel__test_8c_abcca78a6d3ca86053cee294fb2b492cf.html#abcca78a6d3ca86053cee294fb2b492cf">random_level</a> (int levels)</td></tr>
+<tr class="separator:abcca78a6d3ca86053cee294fb2b492cf"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0e63c3eb29c9150851793f8af2b3cc21"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="structNDStats.html">NDStats</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__sel__test_8c_a0e63c3eb29c9150851793f8af2b3cc21.html#a0e63c3eb29c9150851793f8af2b3cc21">replace_widths</a> (const <a class="el" href="structNDStats.html">NDStats</a> *stats, int ndims, double width)</td></tr>
+<tr class="separator:a0e63c3eb29c9150851793f8af2b3cc21"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7942109f22ee42ddb04cb455fb923be3"><td class="memItemLeft" align="right" valign="top">static double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__sel__test_8c_a7942109f22ee42ddb04cb455fb923be3.html#a7942109f22ee42ddb04cb455fb923be3">stats_joinsel</a> (int k, <a class="el" href="structStats.html">Stats</a> stats1, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870db">MeosOper</a> oper, <a class="el" href="structStats.html">Stats</a> stats2)</td></tr>
 <tr class="separator:a7942109f22ee42ddb04cb455fb923be3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a73c23ee70c6feacfde58fdbef6f6c1e4"><td class="memItemLeft" align="right" valign="top">static double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__sel__test_8c_a73c23ee70c6feacfde58fdbef6f6c1e4.html#a73c23ee70c6feacfde58fdbef6f6c1e4">stats_sel</a> (int k, <a class="el" href="structStats.html">Stats</a> stats, <a class="el" href="meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870db">MeosOper</a> oper, const <a class="el" href="structSTBox.html">STBox</a> *<a class="el" href="geodetic__box__measure__test_8c_a50ac7e74ab265077db7aaa9926cfa65d.html#a50ac7e74ab265077db7aaa9926cfa65d">box</a>)</td></tr>
 <tr class="separator:a73c23ee70c6feacfde58fdbef6f6c1e4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a976c94441be6d50126624384b8d2f161"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__sel__test_8c_a976c94441be6d50126624384b8d2f161.html#a976c94441be6d50126624384b8d2f161">test_equal_positions</a> (void)</td></tr>
+<tr class="separator:a976c94441be6d50126624384b8d2f161"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a87c807c7e17b320ef2a8ea067144c915"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__sel__test_8c_a87c807c7e17b320ef2a8ea067144c915.html#a87c807c7e17b320ef2a8ea067144c915">test_repeated_points</a> (void)</td></tr>
+<tr class="separator:a87c807c7e17b320ef2a8ea067144c915"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab20e7f662a2f226565f0dbff8f1dae26"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="tspatial__sel__test_8c_ab20e7f662a2f226565f0dbff8f1dae26.html#ab20e7f662a2f226565f0dbff8f1dae26">test_wide_joins</a> (void)</td></tr>
+<tr class="separator:ab20e7f662a2f226565f0dbff8f1dae26"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>

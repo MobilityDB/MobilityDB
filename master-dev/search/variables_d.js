@@ -1,8 +1,8 @@
 var searchData=
 [
-  ['l_0',['l',['../structArcarcCircles_a30f3ab61ce2fca039cb595984753b72e.html#a30f3ab61ce2fca039cb595984753b72e',1,'ArcarcCircles::l()'],['../structArcArcState_a87dacbfb1053c7715ae0816d7eac6dec.html#a87dacbfb1053c7715ae0816d7eac6dec',1,'ArcArcState::l()']]],
-  ['l_1',['L',['../structSegmentOffsetSide_ae1ebb379f32b179cfc84618bf69e1a1a.html#ae1ebb379f32b179cfc84618bf69e1a1a',1,'SegmentOffsetSide::L()'],['../structSpheroidWide_aa4c460eafd6481763dca02a4f6539ac6.html#aa4c460eafd6481763dca02a4f6539ac6',1,'SpheroidWide::L()'],['../trgeo__distance_8txt_a912268ab84e9ca487721bed51b5372aa.html#a912268ab84e9ca487721bed51b5372aa',1,'L():&#160;trgeo_distance.txt']]],
-  ['l_2',['l',['../structContainsGrid_afa95bad159e10daaf030796e947d5f42.html#afa95bad159e10daaf030796e947d5f42',1,'ContainsGrid']]],
+  ['l_0',['L',['../structSpheroidWide_aa4c460eafd6481763dca02a4f6539ac6.html#aa4c460eafd6481763dca02a4f6539ac6',1,'SpheroidWide']]],
+  ['l_1',['l',['../structContainsGrid_afa95bad159e10daaf030796e947d5f42.html#afa95bad159e10daaf030796e947d5f42',1,'ContainsGrid::l()'],['../structArcarcCircles_a30f3ab61ce2fca039cb595984753b72e.html#a30f3ab61ce2fca039cb595984753b72e',1,'ArcarcCircles::l()'],['../structArcArcState_a87dacbfb1053c7715ae0816d7eac6dec.html#a87dacbfb1053c7715ae0816d7eac6dec',1,'ArcArcState::l()']]],
+  ['l_2',['L',['../trgeo__distance_8txt_a912268ab84e9ca487721bed51b5372aa.html#a912268ab84e9ca487721bed51b5372aa',1,'L():&#160;trgeo_distance.txt'],['../structSegmentOffsetSide_ae1ebb379f32b179cfc84618bf69e1a1a.html#ae1ebb379f32b179cfc84618bf69e1a1a',1,'SegmentOffsetSide::L()']]],
   ['l1_3',['l1',['../structArrTurn_a9ba98f2c79db8755cd94d18737401f10.html#a9ba98f2c79db8755cd94d18737401f10',1,'ArrTurn']]],
   ['l2_4',['l2',['../structArrTurn_ace8c59074f1202b70b055d7c61cff2c4.html#ace8c59074f1202b70b055d7c61cff2c4',1,'ArrTurn']]],
   ['l2d_5',['l2D',['../structSegmWithinGrid_afed9d9e9cbe1d906e0a288ca6a9c2fa8.html#afed9d9e9cbe1d906e0a288ca6a9c2fa8',1,'SegmWithinGrid']]],

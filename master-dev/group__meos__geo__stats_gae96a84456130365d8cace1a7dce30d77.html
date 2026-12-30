@@ -126,7 +126,7 @@ $(function() {
 <p >The bytes are the same on every machine:</p><ul>
 <li>the header of the statistics of every type, as <a class="el" href="group__meos__setspan__stats_gae4c3b3ccfa6bd5aee90935ca42179cd2.html#gae4c3b3ccfa6bd5aee90935ca42179cd2" title="Return the bytes of the statistics of spans, read back by span_stats_deserialize.">span_stats_serialize</a> states it, whose kind is 3 and whose type is that of the values</li>
 <li>the SRID, 1 when the boxes of the values are geodetic and 0 otherwise, and the number of dimensions as <code>int32</code>, 0 when the statistics have no histogram, whose bytes end here</li>
-<li>for each dimension, the number of cells as <code>int32</code> and the lower and upper bounds of the histogram as <code>float64</code></li>
+<li>for each dimension, the number of cells as <code>int32</code> and, as <code>float64</code>, the lower and upper bounds of the histogram, the average width of the boxes, -1 when it is not known, and the fraction of the boxes that have no width</li>
 <li>the numbers of values in the table, in the sample, with a box, and in the histogram, and the sum of the cells, as <code>float64</code></li>
 <li>the values of the cells as <code>float64</code>, the first dimension varying first <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">

@@ -91,7 +91,9 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="nd__stats_8h_a794d33a86bb1abc7eb463517ba6dc581.html#a794d33a86bb1abc7eb463517ba6dc581">nd_stats_build</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="nd__stats_8h_a0bec90a68c9e317289155133409d045d.html#a0bec90a68c9e317289155133409d045d">nd_stats_joinsel</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="nd__stats_8h_ad1922494656e4e624bfbb0d8fd89af2f.html#ad1922494656e4e624bfbb0d8fd89af2f">nd_stats_sel</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="nd__stats_8h_a0efc46ebcc837b59d87ca311d95444c2.html#a0efc46ebcc837b59d87ca311d95444c2">ND_STATS_SIZE</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="nd__stats_8h_a9aeeb8968af56c0229bad7d13832d368.html#a9aeeb8968af56c0229bad7d13832d368">nd_stats_value_index</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="nd__stats_8h_ad2b4c0e41c38651d46d4933efd6db7b4.html#ad2b4c0e41c38651d46d4933efd6db7b4">nd_stats_widths</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="nd__stats_8h_a1c87dca110ab4a5d6a8ce1ec159fe5ad.html#a1c87dca110ab4a5d6a8ce1ec159fe5ad">position_oper_dim</a></td></tr>
         </table>
       </div>
@@ -133,7 +135,7 @@ $(function() {
 <p >Join selectivity is defined as the number of rows returned by the join operator divided by the number of rows that an unconstrained join would return (nrows1*nrows2).</p>
 <p >To get the estimate of join rows, we walk through the cells of one histogram, and multiply the cell value by the proportion of the cells in the other histogram the cell overlaps: val += val1 * ( val2 * overlap_ratio )</p>
 <p >The operator compares the dimensions both sides have. All the cells of a dimension only one of the histograms has are thus traversed.</p>
-<p >The estimate of a position operator is that of <a class="el" href="nd__sel_8c_a5a5ee456d84216e7953d49a805a79677.html#a5a5ee456d84216e7953d49a805a79677" title="Given two statistics histograms, what is the selectivity of a join driven by a position operator?">nd_stats_joinsel_position</a>, and that of any other operator is the one of the &amp;&amp; operator. </p>
+<p >This counts a pair of boxes by the part of them that a cell holds. The &amp;&amp; operator is thus estimated by <a class="el" href="nd__sel_8c_aaa3c3ca8e18d9dd625256c8862b41964.html#aaa3c3ca8e18d9dd625256c8862b41964" title="Return the number of pairs of boxes of two histograms that meet, from the average widths of the boxes...">nd_stats_meet_widths</a> when the widths of the boxes are known. The estimate of a position operator is that of <a class="el" href="nd__sel_8c_a5a5ee456d84216e7953d49a805a79677.html#a5a5ee456d84216e7953d49a805a79677" title="Given two statistics histograms, what is the selectivity of a join driven by a position operator?">nd_stats_joinsel_position</a>. </p>
 
 </div>
 </div>
