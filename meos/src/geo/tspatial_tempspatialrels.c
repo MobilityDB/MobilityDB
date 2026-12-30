@@ -1023,7 +1023,7 @@ tbool_on_periods_temp(const Temporal *temp, const SpanSet *periods)
  * degrees
  * @details True on the periods of the relationship, dated as the restriction
  * of the point to the geography dates its crossings
- * (#tgeogpoint_geog_periods), and false on the rest of its time
+ * (#tgeogpoint_geog_rel_periods), and false on the rest of its time
  * (#tbool_on_periods_temp)
  * @param[in] temp Temporal geography point
  * @param[in] gs Geography, not empty
@@ -1036,7 +1036,7 @@ trelate_geog_tgeogpoint(const Temporal *temp, const GSERIALIZED *gs,
 {
   int last_errno = meos_errno_reset();
   SpanSet *periods;
-  if (! tgeogpoint_geog_periods(temp, gs, rel, &periods))
+  if (! tgeogpoint_geog_rel_periods(temp, gs, rel, &periods))
     return lifting_result(NULL, last_errno);
   Temporal *result = tbool_on_periods_temp(temp, periods);
   if (periods)
@@ -3360,11 +3360,13 @@ tdwithin_geogedges_segm(void *ctx, Datum sv1, Datum ev1, Datum sv2, Datum ev2,
  * @param[in] geom The same geography, deserialized
  * @param[in] dist Distance
  * @param[in] sa,sb Semi-axes, equal for a sphere
+ * @param[in] boundary True to read the edges of the polygons as lines, and
+ * not the polygons they bound
  * @errval NULL
  */
 static Temporal *
 tdwithin_tgeogpoint_geog_exact(const Temporal *temp, const GSERIALIZED *gs,
-  const LWGEOM *geom, double dist, double sa, double sb)
+  const LWGEOM *geom, double dist, double sa, double sb, bool boundary)
 {
   int npoints = (int) lwgeom_count_vertices(geom);
   TDwithinGeogEdges ge;
@@ -3378,6 +3380,13 @@ tdwithin_tgeogpoint_geog_exact(const Temporal *temp, const GSERIALIZED *gs,
   Temporal *result = NULL;
   if (geog_edges_add(&ge, geom))
   {
+    int ncovers = ge.ncovers;
+    if (boundary)
+    {
+      ge.ncovers = 0;
+      for (int i = 0; i < ge.nedges; i++)
+        ge.edges[i].area = false;
+    }
     int maxper = ge.nedges * GEOG_EDGE_MAXPERIODS + 1;
     ge.per = palloc(sizeof(int64) * 2 * maxper);
     ge.lo = palloc(sizeof(int64) * maxper);
@@ -3389,6 +3398,7 @@ tdwithin_tgeogpoint_geog_exact(const Temporal *temp, const GSERIALIZED *gs,
       4 * maxper + 4, 2, &ge, temp, NULL, PointerGetDatum(gs));
     pfree(ge.per); pfree(ge.lo); pfree(ge.hi); pfree(ge.dated);
     pfree(ge.after);
+    ge.ncovers = ncovers;
   }
   for (int i = 0; i < ge.ncovers; i++)
     geog_poly_cover_free(ge.covers[i]);
@@ -3489,7 +3499,7 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
        sg->sph.a * sg->sph.a < 2.0 * sg->sph.b * sg->sph.b))
   {
     Temporal *res = tdwithin_tgeogpoint_geog_exact(temp, gs, sg->geom,
-      dist, sg->sph.a, sg->sph.b);
+      dist, sg->sph.a, sg->sph.b, false);
     lwgeom_free(sg->geom);
     return res;
   }
@@ -3518,6 +3528,91 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
   pfree(gg.frac); pfree(gg.ext);
   lwgeom_free(sg->geom);
   return result;
+}
+
+/* The periods at which a temporal geography point with linear interpolation
+ * lies on a polygonal geography, or on its boundary, NULL where there is none
+ * @errval false
+ */
+static bool
+tgeogpoint_geog_on_periods(const Temporal *temp, const GSERIALIZED *gs,
+  const LWGEOM *geom, bool boundary, SpanSet **result)
+{
+  /* The surface plays no role at a distance of zero */
+  Temporal *on = tdwithin_tgeogpoint_geog_exact(temp, gs, geom, 0.0,
+    WGS84_RADIUS, WGS84_RADIUS, boundary);
+  if (! on)
+    return false;
+  *result = tbool_when_true(on);
+  pfree(on);
+  return true;
+}
+
+/**
+ * @brief Return in @p result the periods at which a polygonal geography
+ * covers, contains or touches a temporal geography point, NULL where there is
+ * none, as the temporal relationships and the restriction state them
+ * @details The geodetic twin of the planar relationships. A point with linear
+ * interpolation is covered at the whole microseconds at which it lies on the
+ * geography, as #tintersects_tgeo_geo states them. It touches the geography
+ * where it lies on the boundary, a line: it follows an edge at the whole
+ * microseconds at which it lies on it, and crosses one at the microsecond
+ * nearest to the instant. It is contained where it is covered and does not
+ * touch. Any other point has a position at each instant alone and is read by
+ * #tgeogpoint_geog_periods, as are the ever and always relationships, which
+ * hold over continuous time whether or not a whole microsecond does
+ * @param[in] temp Temporal geodetic value
+ * @param[in] gs Geography, not empty
+ * @param[in] rel Relationship: #COVERS, #CONTAINS or #TOUCHES
+ * @param[out] result Periods
+ * @pre The arguments have the same SRID
+ * @errval false
+ */
+bool
+tgeogpoint_geog_rel_periods(const Temporal *temp, const GSERIALIZED *gs,
+  spatialRel rel, SpanSet **result)
+{
+  assert(temp); assert(gs); assert(MEOS_FLAGS_GET_GEODETIC(temp->flags));
+  assert(rel == COVERS || rel == CONTAINS || rel == TOUCHES);
+  uint32_t gstype = gserialized_get_type(gs);
+  if (! tpoint_type(temp->temptype) || temp->subtype == TINSTANT ||
+      ! MEOS_FLAGS_LINEAR_INTERP(temp->flags) ||
+      (gstype != POLYGONTYPE && gstype != MULTIPOLYGONTYPE))
+    return tgeogpoint_geog_periods(temp, gs, rel, result);
+
+  *result = NULL;
+  /* Bounding box test */
+  STBox box1, box2;
+  tspatial_set_stbox(temp, &box1);
+  if (! geo_set_stbox(gs, &box2))
+    return false;
+  if (geog_stboxes_apart(&box1, &box2))
+    return true;
+
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return false;
+  SpanSet *covered = NULL, *boundary = NULL;
+  bool ok = (rel == TOUCHES ||
+      tgeogpoint_geog_on_periods(temp, gs, geom, false, &covered)) &&
+    (rel == COVERS || (rel == CONTAINS && ! covered) ||
+      tgeogpoint_geog_on_periods(temp, gs, geom, true, &boundary));
+  lwgeom_free(geom);
+  if (ok && rel == CONTAINS && covered && boundary)
+    *result = minus_spanset_spanset(covered, boundary);
+  else if (ok)
+  {
+    *result = (rel == TOUCHES) ? boundary : covered;
+    if (rel == TOUCHES)
+      boundary = NULL;
+    else
+      covered = NULL;
+  }
+  if (covered)
+    pfree(covered);
+  if (boundary)
+    pfree(boundary);
+  return ok;
 }
 
 /*****************************************************************************

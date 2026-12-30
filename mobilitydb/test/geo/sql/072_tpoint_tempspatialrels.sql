@@ -737,3 +737,20 @@ SELECT tContains(geometry 'MultiPolygon(((0 0,4 0,4 4,0 4,0 0)),((4 0,9 0,9 4,4 
 SELECT tTouches(tgeompoint '[Point(4 3)@2001-01-01, Point(4 10)@2001-01-01 00:00:00.0001]', geometry 'MultiPolygon(((2 3,4 3,4 7,2 7,2 3)),((4 7,4 8,4 10,4 7)))');
 
 -------------------------------------------------------------------------------
+-- The restriction and the covers hold the microseconds that tIntersects states,
+-- the touches those at which the point meets the edges, and the contains the
+-- first without the second
+SELECT getTime(atGeometry(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))'));
+SELECT getTime(atGeometry(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((3 -1,6 -1,6 1,3 1,3 -1))'));
+SELECT atGeometry(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.25 -1,2.75 -1,2.75 1,2.25 1,2.25 -1))') IS NULL;
+SELECT whenTrue(tCovers(geography 'Polygon((3 -1,6 -1,6 1,3 1,3 -1))', tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]'));
+SELECT whenTrue(tContains(geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))', tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]'));
+SELECT whenTrue(tContains(geography 'Polygon((3 -1,6 -1,6 1,3 1,3 -1))', tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]'));
+SELECT whenTrue(tTouches(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))'));
+SELECT whenTrue(tTouches(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((3 -1,6 -1,6 1,3 1,3 -1))'));
+SELECT whenTrue(tTouches(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.25 -1,2.75 -1,2.75 1,2.25 1,2.25 -1))'));
+SELECT getTime(atGeometry(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))')) = whenTrue(tIntersects(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-01 00:00:00.00001]', geography 'Polygon((2.5 -1,5.5 -1,5.5 1,2.5 1,2.5 -1))'));
+-- A pole has every longitude, and the meridian at 180 degrees is that at -180
+SELECT whenTrue(tCovers(geography 'Polygon((4 -87,-19 -89,4 -90,26 -89,4 -87))', tgeogpoint '[Point(60 -90)@2001-01-01, Point(60 -80)@2001-01-02]'));
+SELECT whenTrue(tTouches(tgeogpoint '[Point(170 0)@2001-01-01, Point(180 0)@2001-01-02]', geography 'Polygon((-180 -1,-170 -1,-170 1,-180 1,-180 -1))'));
+SELECT eTouches(tgeogpoint '[Point(170 0)@2001-01-01, Point(180 0)@2001-01-02]', geography 'Polygon((-180 -1,-170 -1,-170 1,-180 1,-180 -1))');
