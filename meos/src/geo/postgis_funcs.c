@@ -13438,6 +13438,8 @@ geom_from_hexewkb(const char *hexwkb)
  * @brief Return the ASCII hex-encoded Well-Known Binary (HexWKB)
  * representation of a geometry/geography
  * @details It writes the variant it is given, as #temporal_as_hexwkb does
+ * and carries the Z and M coordinates, by ISO WKB when the variant is not
+ * extended
  * @param[in] gs Geometry/geography
  * @param[in] variant Output variant
  * @param[out] size_out Size of the result, the terminating null character
@@ -13451,6 +13453,9 @@ geo_as_hexwkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out)
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
+  /* The ISO form carries the Z and M coordinates without the SRID */
+  if (! (variant & WKB_EXTENDED))
+    variant |= (uint8) WKB_ISO;
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   if (! geom)
     return NULL;
@@ -13562,6 +13567,8 @@ geo_as_ewkb(const GSERIALIZED *gs, uint8 variant, size_t *size)
  * @brief Return the Well-Known Binary (WKB) representation of a
  * geometry/geography
  * @details It writes the variant it is given, as #temporal_as_wkb does
+ * and carries the Z and M coordinates, by ISO WKB when the variant is not
+ * extended
  * @param[in] gs Geometry/geography
  * @param[in] variant Output variant
  * @param[out] size Size of result
@@ -13579,6 +13586,9 @@ geo_as_wkb(const GSERIALIZED *gs, uint8 variant, size_t *size)
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   if (! geom)
     return NULL;
+  /* The ISO form carries the Z and M coordinates without the SRID */
+  if (! (variant & WKB_EXTENDED))
+    variant |= (uint8) WKB_ISO;
   lwvarlena_t *wkb = lwgeom_to_wkb_varlena(geom, variant);
 
   size_t data_size = VARSIZE(wkb) - LWVARHDRSZ;
