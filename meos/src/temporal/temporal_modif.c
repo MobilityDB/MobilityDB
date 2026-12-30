@@ -1901,7 +1901,7 @@ tsequence_append_tinstant1(TSequence *seq, const TInstant *inst,
 /**
  * @ingroup meos_internal_temporal_modif
  * @brief Append an instant to a temporal sequence accounting for potential gaps
- * @param[in,out] seq Temporal sequence
+ * @param[in,out] seq Temporal sequence @freed{expand}
  * @param[in] inst Temporal instant
  * @param[in] maxdist Maximum distance for defining a gap
  * @param[in] maxt Maximum time interval for defining a gap @nullable
@@ -1929,10 +1929,12 @@ tsequence_append_tinstant(TSequence *seq, const TInstant *inst, double maxdist,
 /**
  * @ingroup meos_internal_temporal_modif
  * @brief Append a sequence to a temporal sequence
- * @param[in,out] seq1 Temporal sequence
+ * @param[in] seq1 Temporal sequence
  * @param[in] seq2 Temporal sequence to append
  * @param[in] expand True when reserving space for additional sequences
  * @csqlfn #Temporal_append_tsequence()
+ * @return A NEW temporal value, the sequences passed as arguments are neither
+ * modified nor freed
  */
 Temporal *
 tsequence_append_tsequence(const TSequence *seq1, const TSequence *seq2,
@@ -1985,7 +1987,7 @@ tsequence_append_tsequence(const TSequence *seq1, const TSequence *seq2,
 /**
  * @ingroup meos_internal_temporal_modif
  * @brief Append an instant to a temporal sequence set
- * @param[in,out] ss Temporal sequence set
+ * @param[in,out] ss Temporal sequence set @freed{expand}
  * @param[in] inst Temporal instant
  * @param[in] maxdist Maximum distance for defining a gap
  * @param[in] maxt Maximum time interval for defining a gap @nullable
@@ -2110,7 +2112,7 @@ tsequenceset_append_tinstant(TSequenceSet *ss, const TInstant *inst,
 /**
  * @ingroup meos_internal_temporal_modif
  * @brief Append a sequence to a temporal sequence set
- * @param[in,out] ss Temporal sequence set
+ * @param[in,out] ss Temporal sequence set @freed{expand}
  * @param[in] seq Temporal sequence
  * @param[in] expand True when reserving space for additional sequences
  * @csqlfn #Temporal_append_tsequence()
@@ -2227,7 +2229,7 @@ tsequenceset_append_tsequence(TSequenceSet *ss, const TSequence *seq,
 /**
  * @ingroup meos_temporal_modif
  * @brief Append an instant to a temporal value
- * @param[in,out] temp Temporal value
+ * @param[in,out] temp Temporal value @freed{expand}
  * @param[in] inst Temporal instant
  * @param[in] interp Interpolation
  * @param[in] maxdist Maximum distance for defining a gap
@@ -2267,8 +2269,8 @@ temporal_append_tinstant(Temporal *temp, const TInstant *inst,
   /* A temporal rigid geometry carries a reference geometry that a value
    * rebuilt from instants does not reproduce. It appends as the poses it is
    * made of and takes its body back afterwards, which the rigid geometry
-   * entry does; unlike the operations that read their argument, this one
-   * consumes it in expandable mode, so the entry owns that contract */
+   * entry does without consuming its argument, so that this function consumes
+   * it in expandable mode */
   if (temp->temptype == T_TRGEOMETRY)
   {
     /* The instant is the same body, since the answer carries a single
@@ -2276,8 +2278,11 @@ temporal_append_tinstant(Temporal *temp, const TInstant *inst,
     if (! ensure_same_geom(trgeometry_geom_p(temp),
           trgeometry_geom_p((const Temporal *) inst)))
       return NULL;
-    return trgeometry_append_tinstant(temp, inst, interp, maxdist, maxt,
-      expand);
+    Temporal *result = trgeometry_append_tinstant(temp, inst, interp, maxdist,
+      maxt, expand);
+    if (result)
+      temporal_append_free(temp, expand);
+    return result;
   }
 #endif /* RGEO */
 
@@ -2316,10 +2321,17 @@ temporal_append_tinstant(Temporal *temp, const TInstant *inst,
 /**
  * @ingroup meos_temporal_modif
  * @brief Append a sequence to a temporal value
- * @param[in,out] temp Temporal value
+ * @param[in,out] temp Temporal value @freed{expand}
  * @param[in] seq Temporal sequence
  * @param[in] expand True when reserving space for additional sequences
  * @csqlfn #Temporal_append_tsequence()
+ * @return When the temporal value passed as first argument has space for
+ * adding the sequence, the function returns the temporal value. Otherwise,
+ * a NEW temporal value is returned and the input value is freed.
+ * @note The input value is consumed exactly when expandable mode is requested,
+ * so that the calling function must never free it in that mode. When an error
+ * occurs the input value is not consumed. In the PostgreSQL build the input
+ * value is freed by the calling context instead
  */
 Temporal *
 temporal_append_tsequence(Temporal *temp, const TSequence *seq, bool expand)
@@ -2343,7 +2355,10 @@ temporal_append_tsequence(Temporal *temp, const TSequence *seq, bool expand)
     if (! ensure_same_geom(trgeometry_geom_p(temp),
           trgeometry_geom_p((const Temporal *) seq)))
       return NULL;
-    return trgeometry_append_tsequence(temp, seq, expand);
+    Temporal *result = trgeometry_append_tsequence(temp, seq, expand);
+    if (result)
+      temporal_append_free(temp, expand);
+    return result;
   }
 #endif /* RGEO */
 
@@ -2362,11 +2377,19 @@ temporal_append_tsequence(Temporal *temp, const TSequence *seq, bool expand)
       Temporal *result = (Temporal *) tsequence_append_tsequence(
         (const TSequence *) seq1, seq, expand);
       pfree(seq1);
+      if (result)
+        temporal_append_free(temp, expand);
       return result;
     }
     case TSEQUENCE:
-      return (Temporal *) tsequence_append_tsequence((const TSequence *) temp, seq,
-        expand);
+    {
+      /* The function called always returns a new value */
+      Temporal *result = tsequence_append_tsequence((const TSequence *) temp,
+        seq, expand);
+      if (result)
+        temporal_append_free(temp, expand);
+      return result;
+    }
     default: /* TSEQUENCESET */
       return (Temporal *) tsequenceset_append_tsequence((TSequenceSet *) temp,
         seq, expand);

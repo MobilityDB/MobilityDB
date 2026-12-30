@@ -2154,7 +2154,8 @@ TGEOMETRY_CONFIG = dict(
     if (mvt_geom) free(mvt_geom);
     if (mvt_times) free(mvt_times);
   }
-  /* The statistics of spatial values, made, written, read back and freed */
+  /* The statistics of spatial values, made, written, read back, used and
+   * freed */
   {
     size_t stats_size = 0;
     NDStats *stats = tspatial_stats_make((Temporal **) tgeoarr1, 1, 4);
@@ -2172,6 +2173,14 @@ TGEOMETRY_CONFIG = dict(
     if (stats_cells) free(stats_cells);
     if (stats_values) free(stats_values);
     if (stats_bytes) free(stats_bytes);
+    TemporalStats *stats_time = temporal_stats_make((Temporal **) tgeoarr1, 1, 4);
+    STBox *stats_box = tspatial_to_stbox(tgeoarr1[0]);
+    printf("tspatial_stats_sel: %.6f\\n",
+      tspatial_stats_sel(stats, stats_time, OVERLAPS_OP, stats_box));
+    printf("tspatial_stats_joinsel: %.6f\\n",
+      tspatial_stats_joinsel(stats, stats_time, OVERLAPS_OP, stats, stats_time));
+    free(stats_box);
+    temporal_stats_free(stats_time);
     tspatial_stats_free(stats_read);
     tspatial_stats_free(stats);
     printf("tspatial_stats_free: ok\\n");
@@ -2194,6 +2203,10 @@ TGEOMETRY_CONFIG = dict(
     if (stats_cells) free(stats_cells);
     if (stats_values) free(stats_values);
     if (stats_bytes) free(stats_bytes);
+    STBox *stats_box = geo_to_stbox(geom1);
+    printf("geo_stats_sel: %.6f\\n", geo_stats_sel(stats, OVERLAPS_OP, stats_box));
+    printf("geo_stats_joinsel: %.6f\\n", geo_stats_joinsel(stats, OVERLAPS_OP, stats));
+    free(stats_box);
     geo_stats_free(stats_read);
     geo_stats_free(stats);
     printf("geo_stats_free: ok\\n");
