@@ -150,8 +150,10 @@ change no answer.
 The share of an edge before a position is the distance to its start over the sum of the distances to
 its two ends. The distance to the start over the length of the edge is not the same in the two
 directions of the edge, since the great circle is longer than the geodesic: it placed the half of
-`(0 60, 90 60)` at `(44.999995 67.792346)`, not at 45 degrees. Branch
-`fix/points-of-a-geography`; the CGAL witness is claude-kits geog-line-kit, 6000 of 6000.
+`(0 60, 90 60)` at `(44.999995 67.792346)`, not at 45 degrees. MobilityDB #4453, OPEN, head
+`556c70f369`, branch `fix/points-of-a-geography`; the CGAL witness is claude-kits geog-line-kit, 6000
+of 6000, and against GeographicLib a position differs by at most 0.03 micrometers and a part by at
+most 0.5.
 The search of a position ends when a step reaches the longitude and latitude of the step before, so it
 decides by no tolerance.
 
