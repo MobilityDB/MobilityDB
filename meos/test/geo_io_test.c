@@ -112,6 +112,17 @@ static const char *SVG[][3] = {
     "cx=\"1\" cy=\"-2\";M 0 0 L 1 -1", "x=\"1\" y=\"-2\";M 0 0 l 1 -1"},
 };
 
+/* The WKB of a geometry with Z, M, or both, in the little-endian order: ISO
+ * WKB adds 1000, 2000, or 3000 to the type of the geometry */
+static const char *DIMS[][2] = {
+  {"POINT Z (1 2 3)",
+    "01E9030000000000000000F03F00000000000000400000000000000840"},
+  {"POINT M (1 2 4)",
+    "01D1070000000000000000F03F00000000000000400000000000001040"},
+  {"POINT ZM (1 2 3 4)", "01B90B0000000000000000F03F000000000000004000000000"
+    "000008400000000000001040"},
+};
+
 static int failures = 0;
 
 /**
@@ -265,6 +276,24 @@ main(void)
     written("  geo_as_svg relative", s, "x=\"1\" y=\"-2\""); meos_free(s);
   }
   meos_free(geom); meos_free(geog);
+
+  /* The WKB carries the Z and M coordinates, and its readers read them */
+  printf("Z and M\n");
+  for (size_t i = 0; i < sizeof(DIMS) / sizeof(DIMS[0]); i++)
+  {
+    size_t size;
+    GSERIALIZED *gs = geom_from_ewkt(DIMS[i][0]);
+    uint8_t *wkb = geo_as_wkb(gs, WKB_NDR, &size);
+    char *s = bytes_hex(wkb, size);
+    written("  geo_as_wkb", s, DIMS[i][1]); free(s);
+    GSERIALIZED *read = geo_from_ewkb(wkb, size, 0);
+    s = geo_as_text(read, 15, &size);
+    written("  geo_from_ewkb", s, DIMS[i][0]);
+    meos_free(s); meos_free(read); meos_free(wkb);
+    s = geo_as_hexwkb(gs, WKB_NDR, &size);
+    written("  geo_as_hexwkb", s, DIMS[i][1]);
+    meos_free(s); meos_free(gs);
+  }
 
   printf("SVG path data\n");
   for (size_t i = 0; i < sizeof(SVG) / sizeof(SVG[0]); i++)
