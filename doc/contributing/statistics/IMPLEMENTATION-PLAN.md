@@ -41,7 +41,7 @@ the bytes and the SQL access are the rulings of [the index](00-INDEX.md#the-ruli
 
 | Task | Content | Pull request or branch |
 |---|---|---|
-| ST6 | The statistics of temporal values in MEOS: the time dimension, and the value dimension of temporal numbers, as statistics of spans (ST3); `Temporal_analyze` calls the builders | TAKEN: session "PR 4022 statistics plan", branch `meos/temporal-stats` |
+| ST6 | The statistics of temporal values in MEOS: the time dimension, and the value dimension of temporal numbers, as statistics of spans (ST3); `Temporal_analyze` calls the builders | MobilityDB #4428 |
 | ST7 | The selectivity and join selectivity of the temporal and temporal number operators in MEOS (`tnumber_joinsel_components` and the default estimates). `temporal_oper_sel` and `temporal_oper_sel_family` read the SQL types of the operands and stay in the extension, and `sel_dim_product` moves with ST9 | TAKEN: session "PR 4022 statistics plan", branch `meos/temporal-sel` |
 
 ## Part IV: spatial values
