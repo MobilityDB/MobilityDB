@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: tstzspan_delta_scale_iter</title>
+<title>MobilityDB: tstz_shift_scale_init</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -118,43 +118,48 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2span_8h_af48dc2ea13984f31204c133b6dfab699.html#af48dc2ea13984f31204c133b6dfab699">spanarr_normalize</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2span_8h_a1399f59afe3114c014377cdb28db51d2.html#a1399f59afe3114c014377cdb28db51d2">SpanPGetDatum</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2span_8h_a647c05ea5f099c16d2e8c9700a7a82ca.html#a647c05ea5f099c16d2e8c9700a7a82ca">SpanSetPGetDatum</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2span_8h_a30c9ec7784d52270048027a0211b6bfe.html#a30c9ec7784d52270048027a0211b6bfe">timestamps_shift_scale</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2span_8h_a836a37ca34e6bee88ff44545073435bc.html#a836a37ca34e6bee88ff44545073435bc">tstz_bounds_whole_us</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2include_2temporal_2span_8h_a9910be1cf8970c5b7258ff779aaba3f9.html#a9910be1cf8970c5b7258ff779aaba3f9">tstzspan_delta_scale_iter</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2span_8h_ad6232316b8f640a48267fe079553ddf2.html#ad6232316b8f640a48267fe079553ddf2">tstzspan_shift_scale1</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2include_2temporal_2span_8h_aa199325d5628c3553aa251c5caaf03f8.html#aa199325d5628c3553aa251c5caaf03f8">tstz_shift_scale_init</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2include_2temporal_2span_8h_af9856ca5aeba1ebdfb72a121701065b7.html#af9856ca5aeba1ebdfb72a121701065b7">tstzspan_shift_scale_iter</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a9910be1cf8970c5b7258ff779aaba3f9" name="a9910be1cf8970c5b7258ff779aaba3f9"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9910be1cf8970c5b7258ff779aaba3f9">&#9670;&#160;</a></span>tstzspan_delta_scale_iter()</h2>
+<a id="aa199325d5628c3553aa251c5caaf03f8" name="aa199325d5628c3553aa251c5caaf03f8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa199325d5628c3553aa251c5caaf03f8">&#9670;&#160;</a></span>tstz_shift_scale_init()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void tstzspan_delta_scale_iter </td>
+          <td class="memname">pg_nodiscard bool tstz_shift_scale_init </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="structSpan.html">Span</a> *&#160;</td>
-          <td class="paramname"><em>s</em>, </td>
+          <td class="paramtype">TimestampTz&#160;</td>
+          <td class="paramname"><em>first</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">TimestampTz&#160;</td>
-          <td class="paramname"><em>origin</em>, </td>
+          <td class="paramname"><em>last</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">TimestampTz&#160;</td>
-          <td class="paramname"><em>delta</em>, </td>
+          <td class="paramtype">const <a class="el" href="structInterval.html">Interval</a> *&#160;</td>
+          <td class="paramname"><em>shift</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>scale</em>&#160;</td>
+          <td class="paramtype">const <a class="el" href="structInterval.html">Interval</a> *&#160;</td>
+          <td class="paramname"><em>duration</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structShiftScale.html">ShiftScale</a> *&#160;</td>
+          <td class="paramname"><em>state</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -164,7 +169,17 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Shift and/or scale a timestamptz span by a delta and a scale. </p>
+<p><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> the structure that shifts and/or scales the timestamps of an extent, as <a class="el" href="meos_2src_2temporal_2span_8c_a0af3176fcbf09fd252e8f0c0b30a2811.html#a0af3176fcbf09fd252e8f0c0b30a2811" title="Set the structure that shifts and/or scales the values of an extent.">shift_scale_init</a> does for the numbers. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">first,last</td><td>First and last timestamps of the extent </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">shift</td><td><a class="el" href="structInterval.html">Interval</a> to shift the extent (accepts <code>NULL</code>) </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">duration</td><td><a class="el" href="structInterval.html">Interval</a> for the duration of the result (accepts <code>NULL</code>) </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">state</td><td>Structure </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>False, after raising an error, when a timestamp of the result is out of range </dd></dl>
 
 </div>
 </div>
