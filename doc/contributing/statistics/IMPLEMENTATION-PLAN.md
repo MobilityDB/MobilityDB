@@ -42,14 +42,14 @@ the bytes and the SQL access are the rulings of [the index](00-INDEX.md#the-ruli
 | Task | Content | Pull request or branch |
 |---|---|---|
 | ST6 | The statistics of temporal values in MEOS: the time dimension, and the value dimension of temporal numbers, as statistics of spans (ST3); `Temporal_analyze` calls the builders | MobilityDB #4428 |
-| ST7 | The selectivity and join selectivity of the temporal and temporal number operators in MEOS (`tnumber_joinsel_components` and the default estimates). `temporal_oper_sel` and `temporal_oper_sel_family` read the SQL types of the operands and stay in the extension, and `sel_dim_product` moves with ST9 | TAKEN: session "PR 4022 statistics plan", #4430 |
+| ST7 | The selectivity and join selectivity of the temporal and temporal number operators in MEOS (`tnumber_joinsel_components` and the default estimates). `temporal_oper_sel` and `temporal_oper_sel_family` read the SQL types of the operands and stay in the extension, and `sel_dim_product` moves with ST9 | MobilityDB #4430 |
 
 ## Part IV: spatial values
 
 | Task | Content | Pull request or branch |
 |---|---|---|
 | ST8 | The multidimensional histogram in MEOS (`meos/src/geo/`): the boxes of `tspatial_analyze.c` (`nd_box_*`, `nd_stats_value_index`, `nd_box_array_distribution`), keeping the attribution of PostGIS's `gserialized_estimate.c`; `Tspatial_analyze`, `Spatialset_analyze` and the geometry sets call the builder. Before the move, ANALYZE stores the average width of the values, the histogram counts every spatial value, and the box of a geodetic pose is geodetic | TAKEN: session "PR 4022 statistics plan", branch `meos/nd-histogram`; the defects are #4402 (average width), #4391 (histogram), #4403 (expansion into bounds the type refuses), and #4422 (box of a geodetic pose) |
-| ST9 | The selectivity and join selectivity of the spatial and spatiotemporal operators in MEOS (the ratios and positions of `tspatial_selfuncs.c`, `tspatial_joinsel_components`, `sel_dim_product`) | TAKEN: session "PR 4022 statistics plan", after two defects of the join estimate, each its own PR: a column without Z joined with one with Z is read as at Z = 0 (branch `fix/joinsel-mixed-dimensions`), and a position operator is estimated as `&&` |
+| ST9 | The selectivity and join selectivity of the spatial and spatiotemporal operators in MEOS (the ratios and positions of `tspatial_selfuncs.c`, `tspatial_joinsel_components`, `sel_dim_product`) | TAKEN: session "PR 4022 statistics plan", after three defects of the estimates, each its own PR: a column without Z joined with one with Z is read as at Z = 0 (branch `fix/joinsel-mixed-dimensions`), an over position operator counts the part of a cell that does not satisfy it (branch `fix/position-cell-part`), and a join on a position operator is estimated as `&&` (branch `fix/joinsel-position-operators`) |
 
 ## Part V: the hosts
 
