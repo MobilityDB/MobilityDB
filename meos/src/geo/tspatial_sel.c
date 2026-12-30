@@ -95,11 +95,25 @@ tspatial_sel_dimensions(const STBox *bbox, MeosOper oper, bool *space,
 }
 
 /**
+ * @brief Return true if a type is a spatiotemporal box
+ */
+static bool
+spatialbox_type(MeosType type)
+{
+  return type == T_STBOX
+#if POINTCLOUD
+    || type == T_TPCBOX
+#endif
+    ;
+}
+
+/**
  * @brief Determine whether the space, the time, or both dimensions are taken
  * into account for estimating the join selectivity of an operator on
- * spatiotemporal values
+ * spatiotemporal values and their boxes
  * @param[in] oper Operator
- * @param[in] type1,type2 Types of the operands, one of them spatiotemporal
+ * @param[in] type1,type2 Types of the operands, one of them spatiotemporal or a
+ * box
  * @param[out] space,time Dimensions of the operator
  */
 void
@@ -107,8 +121,9 @@ tspatial_joinsel_dimensions(MeosOper oper, MeosType type1, MeosType type2,
   bool *space, bool *time)
 {
   assert(space); assert(time);
-  /* Get the argument which may not be a spatiotemporal value */
-  MeosType arg = tspatial_type(type1) ? type2 : type1;
+  /* Get the argument which may be neither a spatiotemporal value nor a box */
+  MeosType arg = (tspatial_type(type1) || spatialbox_type(type1)) ?
+    type2 : type1;
 
   if (spatial_basetype(arg) || space_position_oper(oper) ||
     oper == ADJACENT_OP)
@@ -121,9 +136,9 @@ tspatial_joinsel_dimensions(MeosOper oper, MeosType type1, MeosType type2,
     *space = false;
     *time = true;
   }
-  else if (tspatial_type(arg) && (oper == OVERLAPS_OP ||
-    oper == CONTAINS_OP || oper == CONTAINED_OP ||
-    oper == SAME_OP))
+  else if ((tspatial_type(arg) || spatialbox_type(arg)) &&
+    (oper == OVERLAPS_OP || oper == CONTAINS_OP || oper == CONTAINED_OP ||
+     oper == SAME_OP))
   {
     *space = true;
     *time = true;

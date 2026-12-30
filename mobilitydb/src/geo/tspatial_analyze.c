@@ -65,6 +65,12 @@
 #include <meos_internal_geo.h>
 #include "temporal/set.h"
 #include "temporal/temporal.h"
+#include "geo/stbox.h"
+#if POINTCLOUD
+  #include <meos_pointcloud.h>
+  #include "pointcloud/tpcbox.h"
+  #include "pointcloud/tpc_boxops.h"
+#endif /* POINTCLOUD */
 /* MobilityDB */
 #include "pg_temporal/meos_catalog.h"
 #include "pg_temporal/span_analyze.h"
@@ -359,6 +365,82 @@ Datum
 Tspatial_analyze(PG_FUNCTION_ARGS)
 {
   return temporal_analyze(fcinfo, &tspatial_compute_stats);
+}
+
+/*****************************************************************************
+ * Statistics for spatiotemporal boxes
+ *****************************************************************************/
+
+/**
+ * @brief Compute the statistics for columns of spatiotemporal boxes or of
+ * temporal pointcloud boxes (callback function), as #tspatial_compute_stats
+ * does for spatiotemporal columns
+ * @details A dimension that a box of the sample lacks has no statistics
+ */
+static void
+spatialbox_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
+  int sample_rows, double total_rows)
+{
+  int notnull_cnt = 0;      /* # not null rows in the sample */
+  int slot_idx = 2;         /* Starting slot for storing temporal statistics */
+  bool hasx = true, hast = true;
+
+  box_compute_stats_std(stats, fetchfunc, sample_rows, total_rows);
+
+  Span *periods = palloc(sizeof(Span) * sample_rows);
+  STBox *boxes = palloc(sizeof(STBox) * sample_rows);
+  for (int i = 0; i < sample_rows; i++)
+  {
+    /* Get value and determine whether is null */
+    bool is_null;
+    Datum value = fetchfunc(stats, i, &is_null);
+    /* Skip all NULLs. */
+    if (is_null)
+      continue;
+
+    /* Remember the box and its period for further usage in histograms */
+    STBox *box = &boxes[notnull_cnt];
+#if POINTCLOUD
+    if (oid_meostype(stats->attrtypid) == T_TPCBOX)
+      tpcbox_set_stbox(DatumGetTpcboxP(value), box);
+    else
+#endif /* POINTCLOUD */
+      memcpy(box, DatumGetSTboxP(value), sizeof(STBox));
+    periods[notnull_cnt] = box->period;
+    hasx = hasx && MEOS_FLAGS_GET_X(box->flags);
+    hast = hast && MEOS_FLAGS_GET_T(box->flags);
+    notnull_cnt++;
+
+    /* Give backend a chance of interrupting us */
+    analyze_delay_point();
+  }
+
+  if (notnull_cnt > 0)
+  {
+    if (hasx)
+    {
+      spatial_compute_stats(stats, boxes, notnull_cnt, sample_rows,
+        total_rows);
+      /* The other statistics are valid when the space has no histogram */
+      stats->stats_valid = true;
+    }
+    if (hast)
+      span_compute_stats_generic(stats, periods, notnull_cnt, &slot_idx,
+        false);
+  }
+  pfree(boxes); pfree(periods);
+  return;
+}
+
+PGDLLEXPORT Datum Stbox_analyze(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Stbox_analyze);
+/**
+ * @brief Compute the statistics for spatiotemporal box columns
+ */
+Datum
+Stbox_analyze(PG_FUNCTION_ARGS)
+{
+  return box_analyze(fcinfo, &spatialbox_compute_stats);
 }
 
 /*****************************************************************************/

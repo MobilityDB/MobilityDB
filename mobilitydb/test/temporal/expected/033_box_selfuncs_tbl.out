@@ -1,9 +1,6 @@
 -------------------------------------------------------------------------------
--- A column of temporal or spatiotemporal boxes has no statistics for the
--- estimator, so the planner estimates the rows an operator selects from it
--- with the default selectivity of the operator: 0.005 for overlaps, 0.002 for
--- contains and contained, 0.001 for same, one third for a position operator,
--- and the rows of a join on it with the default join selectivity, 0.001.
+-- The rows that the planner estimates over a column of boxes, from the
+-- statistics of each dimension, and the rows kept
 -------------------------------------------------------------------------------
 CREATE FUNCTION pg_temp.test_estimated_rows(query text)
 RETURNS bigint LANGUAGE plpgsql AS $$
@@ -14,6 +11,15 @@ BEGIN
   RETURN (plan -> 0 -> 'Plan' ->> 'Plan Rows')::bigint;
 END;
 $$;
+CREATE FUNCTION pg_temp.test_kept_rows(query text)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE
+  kept bigint;
+BEGIN
+  EXECUTE 'SELECT COUNT(*) FROM (' || query || ') t' INTO kept;
+  RETURN kept;
+END;
+$$;
 DROP TABLE IF EXISTS tbl_tbox_sel;
 NOTICE:  table "tbl_tbox_sel" does not exist, skipping
 CREATE TEMP TABLE tbl_tbox_sel AS
@@ -22,47 +28,47 @@ FROM tbl_tboxfloat t1, generate_series(1, 100) t2(k);
 ANALYZE tbl_tbox_sel;
 SELECT op, pg_temp.test_estimated_rows(format(
   'SELECT * FROM tbl_tbox_sel WHERE b %s tbox %L', op,
-  'TBOXFLOAT XT([0, 50],[2001-03-01, 2001-06-01])')) AS rows
+  'TBOXFLOAT XT([0, 50],[2001-03-01, 2001-06-01])'))
+  AS rows,
+  pg_temp.test_kept_rows(format(
+  'SELECT * FROM tbl_tbox_sel WHERE b %s tbox %L', op,
+  'TBOXFLOAT XT([0, 50],[2001-03-01, 2001-06-01])')) AS kept
 FROM unnest(ARRAY['&&', '@>', '<@', '~=', '-|-', '<<', '&<', '>>', '&>',
   '<<#', '&<#', '#>>', '#&>']) WITH ORDINALITY AS t(op, n)
 ORDER BY n;
- op  | rows 
------+------
- &&  |   50
- @>  |   20
- <@  |   20
- ~=  |   10
- -|- |   10
- <<  | 3333
- &<  | 3333
- >>  | 3333
- &>  | 3333
- <<# | 3333
- &<# | 3333
- #>> | 3333
- #&> | 3333
+ op  | rows  | kept 
+-----+-------+------
+ &&  |  1018 | 1400
+ @>  |     1 |    0
+ <@  |   949 | 1300
+ ~=  |    10 |    0
+ -|- |    10 |    0
+ <<  |     1 |    0
+ &<  |  5258 | 5200
+ >>  |  4332 | 4300
+ &>  | 10000 | 9900
+ <<# |  2565 | 2500
+ &<# |  4361 | 4300
+ #>> |  5639 | 5600
+ #&> |  7435 | 7400
 (13 rows)
 
 SELECT pg_temp.test_estimated_rows(
-  'SELECT * FROM tbl_tbox_sel WHERE b && tbox ''TBOXFLOAT X([0, 50])''') AS rows;
- rows 
-------
-   50
+  'SELECT * FROM tbl_tbox_sel WHERE b && tbox ''TBOXFLOAT X([0, 50])''') AS rows,
+  pg_temp.test_kept_rows(
+  'SELECT * FROM tbl_tbox_sel WHERE b && tbox ''TBOXFLOAT X([0, 50])''') AS kept;
+ rows | kept 
+------+------
+ 5668 | 5600
 (1 row)
 
 SELECT pg_temp.test_estimated_rows(
-  'SELECT * FROM tbl_tbox_sel WHERE b && tbox ''TBOX T([2001-03-01, 2001-06-01])''')
-  AS rows;
- rows 
-------
-   50
-(1 row)
-
-SELECT pg_temp.test_estimated_rows(
-  'SELECT * FROM tbl_tbox_sel t1, tbl_tbox_sel t2 WHERE t1.b && t2.b') AS rows;
-  rows  
---------
- 100000
+  'SELECT * FROM tbl_tbox_sel WHERE b && tbox ''TBOX T([2001-03-01, 2001-06-01])''') AS rows,
+  pg_temp.test_kept_rows(
+  'SELECT * FROM tbl_tbox_sel WHERE b && tbox ''TBOX T([2001-03-01, 2001-06-01])''') AS kept;
+ rows | kept 
+------+------
+ 1796 | 1800
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -74,56 +80,212 @@ FROM tbl_tbox_sel;
 ANALYZE tbl_stbox_sel;
 SELECT op, pg_temp.test_estimated_rows(format(
   'SELECT * FROM tbl_stbox_sel WHERE b %s stbox %L', op,
-  'STBOX XT(((0,0),(50,50)),[2001-03-01, 2001-06-01])')) AS rows
+  'STBOX XT(((0,0),(50,50)),[2001-03-01, 2001-06-01])'))
+  AS rows,
+  pg_temp.test_kept_rows(format(
+  'SELECT * FROM tbl_stbox_sel WHERE b %s stbox %L', op,
+  'STBOX XT(((0,0),(50,50)),[2001-03-01, 2001-06-01])')) AS kept
 FROM unnest(ARRAY['&&', '@>', '<@', '~=', '-|-', '<<', '&<', '>>', '&>',
   '<<|', '&<|', '|>>', '|&>', '<<#', '&<#', '#>>', '#&>'])
   WITH ORDINALITY AS t(op, n)
 ORDER BY n;
- op  | rows 
------+------
- &&  |   50
- @>  |   20
- <@  |   20
- ~=  |   10
- -|- |   10
- <<  | 3333
- &<  | 3333
- >>  | 3333
- &>  | 3333
- <<| | 3333
- &<| | 3333
- |>> | 3333
- |&> | 3333
- <<# | 3333
- &<# | 3333
- #>> | 3333
- #&> | 3333
+ op  | rows | kept 
+-----+------+------
+ &&  |  975 | 1400
+ @>  |    1 |    0
+ <@  |  974 | 1300
+ ~=  |   10 |    0
+ -|- |    1 |    0
+ <<  |    3 |    0
+ &<  | 5523 | 5200
+ >>  | 4477 | 4300
+ &>  | 9997 | 9900
+ <<| |    3 |    0
+ &<| | 5523 | 5200
+ |>> | 4477 | 4300
+ |&> | 9997 | 9900
+ <<# | 2565 | 2500
+ &<# | 4361 | 4300
+ #>> | 5639 | 5600
+ #&> | 7435 | 7400
 (17 rows)
 
 SELECT pg_temp.test_estimated_rows(
-  'SELECT * FROM tbl_stbox_sel WHERE b && stbox ''STBOX X((0,0),(50,50))''')
-  AS rows;
- rows 
-------
-   50
+  'SELECT * FROM tbl_stbox_sel WHERE b && stbox ''STBOX X((0,0),(50,50))''') AS rows,
+  pg_temp.test_kept_rows(
+  'SELECT * FROM tbl_stbox_sel WHERE b && stbox ''STBOX X((0,0),(50,50))''') AS kept;
+ rows | kept 
+------+------
+ 5426 | 5600
 (1 row)
 
 SELECT pg_temp.test_estimated_rows(
-  'SELECT * FROM tbl_stbox_sel WHERE b && stbox ''STBOX T([2001-03-01, 2001-06-01])''')
-  AS rows;
- rows 
-------
-   50
+  'SELECT * FROM tbl_stbox_sel WHERE b && stbox ''STBOX T([2001-03-01, 2001-06-01])''') AS rows,
+  pg_temp.test_kept_rows(
+  'SELECT * FROM tbl_stbox_sel WHERE b && stbox ''STBOX T([2001-03-01, 2001-06-01])''') AS kept;
+ rows | kept 
+------+------
+ 1796 | 1800
 (1 row)
 
+-------------------------------------------------------------------------------
+-- The joins of distinct boxes, whose dimensions are independent. The boxes of
+-- the columns bv and sv have no time, and those of bt and st only time
+DROP TABLE IF EXISTS tbl_join_sel;
+NOTICE:  table "tbl_join_sel" does not exist, skipping
+CREATE TEMP TABLE tbl_join_sel AS
+SELECT k, tbox(span(x, x + w), p) AS b, tbox(span(x, x + w)) AS bv, tbox(p) AS bt,
+  stboxXT(x, y, x + w, y + w, p) AS s, stboxX(x, y, x + w, y + w) AS sv, stboxT(p) AS st
+FROM (SELECT k, ((k * 7919) % 1009)::float AS x, ((k * 3571) % 1013)::float AS y,
+    (1 + (k * 104729) % 199)::float AS w,
+    tstzspan(span(timestamptz '2001-01-01' + interval '1 hour' * ((k * 6101) % 8761),
+      timestamptz '2001-01-01' + interval '1 hour' * ((k * 6101) % 8761 +
+        1 + (k * 15485) % 1499))) AS p
+  FROM generate_series(1, 2000) k) t;
+ANALYZE tbl_join_sel;
+SELECT col, op, pg_temp.test_estimated_rows(format(
+  'SELECT * FROM tbl_join_sel t1, tbl_join_sel t2 WHERE t1.%s %s t2.%s', col, op, col))
+  AS rows,
+  pg_temp.test_kept_rows(format(
+  'SELECT * FROM tbl_join_sel t1, tbl_join_sel t2 WHERE t1.%s %s t2.%s', col, op, col))
+  AS kept
+FROM unnest(ARRAY['b', 's']) WITH ORDINALITY AS c(col, m),
+  unnest(ARRAY['&&', '@>', '<@', '<<', '&<', '<<#', '&<#']) WITH ORDINALITY AS t(op, n)
+ORDER BY m, n;
+ col | op  |  rows   |  kept   
+-----+-----+---------+---------
+ b   | &&  |  119711 |  138016
+ b   | @>  |    1756 |    7961
+ b   | <@  |    2050 |    7961
+ b   | <<  | 1630023 | 1631690
+ b   | &<  | 2000000 | 2001947
+ b   | <<# | 1676437 | 1676333
+ b   | &<# | 2000000 | 2001000
+ s   | &&  |    2220 |   29932
+ s   | @>  |     268 |    2545
+ s   | <@  |     290 |    2545
+ s   | <<  | 2000000 | 1628119
+ s   | &<  | 2000000 | 2001947
+ s   | <<# | 1676437 | 1676333
+ s   | &<# | 2000000 | 2001000
+(14 rows)
+
+SELECT col, pg_temp.test_estimated_rows(format(
+  'SELECT * FROM tbl_join_sel t1, tbl_join_sel t2 WHERE t1.%s && t2.%s', col, col))
+  AS rows,
+  pg_temp.test_kept_rows(format(
+  'SELECT * FROM tbl_join_sel t1, tbl_join_sel t2 WHERE t1.%s && t2.%s', col, col))
+  AS kept
+FROM unnest(ARRAY['bv', 'bt', 'sv', 'st']) WITH ORDINALITY AS c(col, m)
+ORDER BY m;
+ col |  rows  |  kept  
+-----+--------+--------
+ bv  | 739954 | 736620
+ bt  | 647125 | 647334
+ sv  |  13722 | 159388
+ st  | 647125 | 647334
+(4 rows)
+
+-- The columns of boxes have no statistics, thus one default selectivity
+DROP TABLE IF EXISTS tbl_nostats_sel;
+NOTICE:  table "tbl_nostats_sel" does not exist, skipping
+CREATE TEMP TABLE tbl_nostats_sel AS SELECT k, b, s FROM tbl_join_sel;
+ANALYZE tbl_nostats_sel(k);
+SELECT col, pg_temp.test_estimated_rows(format(
+  'SELECT * FROM tbl_nostats_sel t1, tbl_nostats_sel t2 WHERE t1.%s && t2.%s', col, col))
+  AS rows
+FROM unnest(ARRAY['b', 's']) WITH ORDINALITY AS c(col, m)
+ORDER BY m;
+ col | rows  
+-----+-------
+ b   | 20000
+ s   | 20000
+(2 rows)
+
+DROP TABLE tbl_nostats_sel;
+DROP TABLE tbl_join_sel;
+-------------------------------------------------------------------------------
+-- The equality is estimated from the most common boxes
+DROP TABLE IF EXISTS tbl_common_sel;
+NOTICE:  table "tbl_common_sel" does not exist, skipping
+CREATE TEMP TABLE tbl_common_sel AS
+SELECT k, CASE WHEN k % 4 = 0 THEN tbox 'TBOXFLOAT X([1, 2])'
+    ELSE tbox(k::float) END AS b,
+  CASE WHEN k % 4 = 0 THEN stbox 'STBOX X((1,1),(2,2))'
+    ELSE stboxX(k, k, k + 1, k + 1) END AS s
+FROM generate_series(1, 10000) k;
+ANALYZE tbl_common_sel;
 SELECT pg_temp.test_estimated_rows(
-  'SELECT * FROM tbl_stbox_sel t1, tbl_stbox_sel t2 WHERE t1.b && t2.b') AS rows;
-  rows  
---------
- 100000
+  'SELECT * FROM tbl_common_sel WHERE b = tbox ''TBOXFLOAT X([1, 2])''')
+  AS tbox_rows,
+  pg_temp.test_estimated_rows(
+  'SELECT * FROM tbl_common_sel WHERE s = stbox ''STBOX X((1,1),(2,2))''')
+  AS stbox_rows;
+ tbox_rows | stbox_rows 
+-----------+------------
+      2500 |       2501
 (1 row)
 
+DROP TABLE tbl_common_sel;
+-------------------------------------------------------------------------------
+-- A dimension that some boxes lack has no statistics, so an operator on it is
+-- estimated with its default selectivity, and one on the other dimension is
+-- estimated from its statistics
+DROP TABLE IF EXISTS tbl_lack_sel;
+NOTICE:  table "tbl_lack_sel" does not exist, skipping
+CREATE TEMP TABLE tbl_lack_sel AS
+SELECT k, CASE WHEN k % 2 = 0 THEN b ELSE tbox(b::tstzspan) END AS b
+FROM tbl_tbox_sel;
+ANALYZE tbl_lack_sel;
+SELECT pg_temp.test_estimated_rows(
+  'SELECT * FROM tbl_lack_sel WHERE b && tbox ''TBOXFLOAT X([0, 50])''')
+  AS value_rows,
+  pg_temp.test_estimated_rows(
+  'SELECT * FROM tbl_lack_sel WHERE b && tbox ''TBOX T([2001-03-01, 2001-06-01])''')
+  AS time_rows;
+ value_rows | time_rows 
+------------+-----------
+         50 |      1796
+(1 row)
+
+DROP TABLE tbl_lack_sel;
+-------------------------------------------------------------------------------
+-- A join of boxes of integers and boxes of floats has no estimate on values
+DROP TABLE IF EXISTS tbl_int_sel;
+NOTICE:  table "tbl_int_sel" does not exist, skipping
+CREATE TEMP TABLE tbl_int_sel AS
+SELECT k, tbox(k) AS b FROM generate_series(1, 10000) k;
+ANALYZE tbl_int_sel;
+SELECT pg_temp.test_estimated_rows(
+  'SELECT * FROM tbl_int_sel t1, tbl_tbox_sel t2 WHERE t1.b << t2.b')
+  AS mixed_rows;
+ mixed_rows 
+------------
+     100000
+(1 row)
+
+DROP TABLE tbl_int_sel;
+-------------------------------------------------------------------------------
+-- The time has statistics when the coordinates are too large for a histogram
+DROP TABLE IF EXISTS tbl_large_sel;
+NOTICE:  table "tbl_large_sel" does not exist, skipping
+CREATE TEMP TABLE tbl_large_sel AS
+SELECT k, stboxXT(1e300, 1e300, 1e300, 1e300, b::tstzspan) AS b
+FROM tbl_tbox_sel;
+SET client_min_messages TO warning;
+ANALYZE tbl_large_sel;
+RESET client_min_messages;
+SELECT pg_temp.test_estimated_rows(
+  'SELECT * FROM tbl_large_sel WHERE b && stbox ''STBOX T([2001-03-01, 2001-06-01])''')
+  AS time_rows;
+ time_rows 
+-----------
+      1796
+(1 row)
+
+DROP TABLE tbl_large_sel;
 DROP TABLE tbl_stbox_sel;
 DROP TABLE tbl_tbox_sel;
+DROP FUNCTION pg_temp.test_kept_rows(text);
 DROP FUNCTION pg_temp.test_estimated_rows(text);
 -------------------------------------------------------------------------------
