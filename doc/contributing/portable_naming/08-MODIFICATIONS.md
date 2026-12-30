@@ -85,7 +85,11 @@ and North Star solution"). A sequence set follows the rule of a sequence:
 
 Branch `fix/delete-connects-only-deleted-gaps`: `tcontseqarr_delete_tstzspanset_iter` of
 `meos/src/temporal/temporal_modif.c`, the manual in English and Spanish and `022_temporal.sql`; its
-pull request follows the one of `fix/tnpoint-set-route-change`, which changes the same file.
+pull request follows MobilityDB #4405, which changes the same file.
+
+MobilityDB #4405, branch `fix/tnpoint-set-route-change`: `insert`, `update` and `deleteTime` leave
+apart the fragments of a temporal network point that are on two routes, as `merge` does (the owner,
+2026-12-29: "as you recommend"), and `appendInstant` takes an instant on another route after a gap.
 
 ## Checks
 
