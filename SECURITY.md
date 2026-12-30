@@ -10,8 +10,10 @@ release series.
 | Version | Supported |
 | ------- | --------- |
 | 1.3.x   | yes       |
-| 1.2.x   | yes       |
-| < 1.2   | no        |
+| < 1.3   | no        |
+
+A database of version 1.2 moves to 1.3 by a backup and restore, as the
+binary format of the temporal types differs between the two versions.
 
 Reporting a Vulnerability
 -------------------------
