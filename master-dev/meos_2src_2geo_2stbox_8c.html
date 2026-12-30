@@ -76,7 +76,8 @@ $(function() {
 <div class="header">
   <div class="summary">
 <a href="#define-members">Macros</a> &#124;
-<a href="#func-members">Functions</a>  </div>
+<a href="#func-members">Functions</a> &#124;
+<a href="#var-members">Variables</a>  </div>
   <div class="headertitle"><div class="title">stbox.c File Reference</div></div>
 </div><!--header-->
 <div class="contents">
@@ -102,6 +103,7 @@ $(function() {
 <code>#include &quot;<a class="el" href="type__inout_8h_source.html">temporal/type_inout.h</a>&quot;</code><br />
 <code>#include &quot;temporal/type_util.h&quot;</code><br />
 <code>#include &quot;<a class="el" href="geo__funcs_8h_source.html">geo/geo_funcs.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="geo__ival_8h_source.html">geo/geo_ival.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="meos__transform_8h_source.html">geo/meos_transform.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="postgis__funcs_8h_source.html">geo/postgis_funcs.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="tgeo_8h_source.html">geo/tgeo.h</a>&quot;</code><br />
@@ -246,6 +248,9 @@ Functions</h2></td></tr>
 <tr class="memitem:a63872414fe102f937decfb6a314dd494"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_2src_2geo_2stbox_8c_a63872414fe102f937decfb6a314dd494.html#a63872414fe102f937decfb6a314dd494">geodstbox_area</a> (double xmin, double xmax, double ymin, double ymax, const <a class="el" href="structSPHEROID.html">SPHEROID</a> *sph, bool spheroid)</td></tr>
 <tr class="memdesc:a63872414fe102f937decfb6a314dd494"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the area of the region of a geodetic box, the positions whose longitude and latitude lie between its bounds.  <a href="meos_2src_2geo_2stbox_8c_a63872414fe102f937decfb6a314dd494.html#a63872414fe102f937decfb6a314dd494">More...</a><br /></td></tr>
 <tr class="separator:a63872414fe102f937decfb6a314dd494"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa31eb257a07f7e3ab841d7d86e543b0a"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_2src_2geo_2stbox_8c_aa31eb257a07f7e3ab841d7d86e543b0a.html#aa31eb257a07f7e3ab841d7d86e543b0a">geodstbox_expand_space</a> (const <a class="el" href="structSTBox.html">STBox</a> *bbox, double d, <a class="el" href="structSTBox.html">STBox</a> *<a class="el" href="infinite__time__refusal__test_8c_a9c75e20020f82fd14cc4fba83e0b403b.html#a9c75e20020f82fd14cc4fba83e0b403b">result</a>)</td></tr>
+<tr class="memdesc:aa31eb257a07f7e3ab841d7d86e543b0a"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> a geodetic box to another one with the longitudes, the latitudes and the altitudes, when it has them, expanded/decreased by a distance in metres.  <a href="meos_2src_2geo_2stbox_8c_aa31eb257a07f7e3ab841d7d86e543b0a.html#aa31eb257a07f7e3ab841d7d86e543b0a">More...</a><br /></td></tr>
+<tr class="separator:aa31eb257a07f7e3ab841d7d86e543b0a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa4b8ccf5d39a916f887ca988814cbce4"><td class="memItemLeft" align="right" valign="top">static double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_2src_2geo_2stbox_8c_aa4b8ccf5d39a916f887ca988814cbce4.html#aa4b8ccf5d39a916f887ca988814cbce4">geodstbox_perimeter</a> (const <a class="el" href="structSTBox.html">STBox</a> *<a class="el" href="geodetic__box__measure__test_8c_a50ac7e74ab265077db7aaa9926cfa65d.html#a50ac7e74ab265077db7aaa9926cfa65d">box</a>, const <a class="el" href="structSPHEROID.html">SPHEROID</a> *sph, bool spheroid)</td></tr>
 <tr class="memdesc:aa4b8ccf5d39a916f887ca988814cbce4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the perimeter of the region of a geodetic box, the positions whose longitude and latitude lie between its bounds.  <a href="meos_2src_2geo_2stbox_8c_aa4b8ccf5d39a916f887ca988814cbce4.html#aa4b8ccf5d39a916f887ca988814cbce4">More...</a><br /></td></tr>
 <tr class="separator:aa4b8ccf5d39a916f887ca988814cbce4"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -261,6 +266,9 @@ Functions</h2></td></tr>
 <tr class="memitem:ga3c8e4d9e99477d92f006542ceac9681c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__meos__geo__box__pos_ga3c8e4d9e99477d92f006542ceac9681c.html#ga3c8e4d9e99477d92f006542ceac9681c">left_stbox_stbox</a> (const <a class="el" href="structSTBox.html">STBox</a> *box1, const <a class="el" href="structSTBox.html">STBox</a> *box2)</td></tr>
 <tr class="memdesc:ga3c8e4d9e99477d92f006542ceac9681c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return true if the first spatiotemporal box is to the left of the second one.  <a href="group__meos__geo__box__pos_ga3c8e4d9e99477d92f006542ceac9681c.html#ga3c8e4d9e99477d92f006542ceac9681c">More...</a><br /></td></tr>
 <tr class="separator:ga3c8e4d9e99477d92f006542ceac9681c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4b83b7943d8358a2c712418f4c8e66a1"><td class="memItemLeft" align="right" valign="top">static double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_2src_2geo_2stbox_8c_a4b83b7943d8358a2c712418f4c8e66a1.html#a4b83b7943d8358a2c712418f4c8e66a1">lonlat_reach</a> (double <a class="el" href="meos_2src_2quadbin_2quadbin_8c_a7972334534f68166121a6e51b0aac2d6.html#a7972334534f68166121a6e51b0aac2d6">lat</a>, <a class="el" href="structIval.html">Ival</a> delta)</td></tr>
+<tr class="memdesc:a4b83b7943d8358a2c712418f4c8e66a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the difference of longitude, in degrees, that a distance reaches from a latitude, or 360 when it reaches a pole.  <a href="meos_2src_2geo_2stbox_8c_a4b83b7943d8358a2c712418f4c8e66a1.html#a4b83b7943d8358a2c712418f4c8e66a1">More...</a><br /></td></tr>
+<tr class="separator:a4b83b7943d8358a2c712418f4c8e66a1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aba73c637aedf447ace7a4707e41288d7"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_2src_2geo_2stbox_8c_aba73c637aedf447ace7a4707e41288d7.html#aba73c637aedf447ace7a4707e41288d7">lwgeom_extend_lonlat_box</a> (const <a class="el" href="structLWGEOM.html">LWGEOM</a> *geom, <a class="el" href="structSTBox.html">STBox</a> *<a class="el" href="geodetic__box__measure__test_8c_a50ac7e74ab265077db7aaa9926cfa65d.html#a50ac7e74ab265077db7aaa9926cfa65d">box</a>)</td></tr>
 <tr class="memdesc:aba73c637aedf447ace7a4707e41288d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Extend the box of a geography by the great circles of its edges.  <a href="meos_2src_2geo_2stbox_8c_aba73c637aedf447ace7a4707e41288d7.html#aba73c637aedf447ace7a4707e41288d7">More...</a><br /></td></tr>
 <tr class="separator:aba73c637aedf447ace7a4707e41288d7"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -666,6 +674,11 @@ Functions</h2></td></tr>
 <tr class="memitem:ga0c7e3c5575170bb082dbfb893dc7f6f6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structSTBox.html">STBox</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__meos__geo__box__set_ga0c7e3c5575170bb082dbfb893dc7f6f6.html#ga0c7e3c5575170bb082dbfb893dc7f6f6">union_stbox_stbox</a> (const <a class="el" href="structSTBox.html">STBox</a> *box1, const <a class="el" href="structSTBox.html">STBox</a> *box2, bool strict)</td></tr>
 <tr class="memdesc:ga0c7e3c5575170bb082dbfb893dc7f6f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the union of the spatiotemporal boxes.  <a href="group__meos__geo__box__set_ga0c7e3c5575170bb082dbfb893dc7f6f6.html#ga0c7e3c5575170bb082dbfb893dc7f6f6">More...</a><br /></td></tr>
 <tr class="separator:ga0c7e3c5575170bb082dbfb893dc7f6f6"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:a05102d6be7c78bc91cd17abcc835f912"><td class="memItemLeft" align="right" valign="top">static const <a class="el" href="structIval.html">Ival</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="meos_2src_2geo_2stbox_8c_a05102d6be7c78bc91cd17abcc835f912.html#a05102d6be7c78bc91cd17abcc835f912">IVAL_PI</a> = {0x1.921fb54442d18p+1, 0x1.921fb54442d19p+1}</td></tr>
+<tr class="separator:a05102d6be7c78bc91cd17abcc835f912"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p >Functions for spatiotemporal bounding boxes. </p>

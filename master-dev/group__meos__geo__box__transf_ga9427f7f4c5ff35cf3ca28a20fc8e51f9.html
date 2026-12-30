@@ -122,10 +122,11 @@ $(function() {
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">bbox</td><td>Spatiotemporal box </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">d</td><td>Value for expanding </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">d</td><td>Value for expanding, in the units of the coordinates, or in metres when the box is geodetic </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section note"><dt>Note</dt><dd>A geodetic box expanded by a distance holds the longitude and the latitude of every position within that distance of a position of the box. Its altitudes, when it has them, expand by the same distance </dd></dl>
 <dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__geo__box__transf_ga291f838ba4da093dd17d43da4d6342c4.html#ga291f838ba4da093dd17d43da4d6342c4" title="Return a spatiotemporal box with the space bounds expanded/shrinked by a double.">Stbox_expand_space()</a> </dd></dl>
 
 </div>
