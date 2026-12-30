@@ -611,7 +611,6 @@ span_sel_contains(const SpanBound *const_lower, const SpanBound *const_upper,
  * @param[in] oper Operator
  * @param[in] s Constant span
  * @errval DBL_MAX
- * @csqlfn #Span_sel_column()
  */
 double
 span_stats_sel(const SpanStats *stats, MeosOper oper, const Span *s)
