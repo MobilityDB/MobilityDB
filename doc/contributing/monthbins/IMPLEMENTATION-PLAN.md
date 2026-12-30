@@ -71,7 +71,7 @@ function writes. The functions of dates take none.
 
 ## The tasks
 
-M1 to M6 are TAKEN: "Bins" on P-ULB-PF59GXL3, branch `feat/month-bins`, MobilityDB #4389. The bindings M6
+M1 to M6 are MERGED: MobilityDB #4389 and the pull requests of the bindings in the row of M6. The bindings M6
 reaches are generated from the catalog: the binding census reads 0 hand-written lines on MobilityDuck
 main `c0cc9bd3` and PyMEOS main `9b5c46e0`. The tasks are the commits of one pull request, in this
 order, so that no master bins by months in one function and refuses them in another; each commit
@@ -85,7 +85,7 @@ UTC; M6 gives the wrappers the argument.
 | M3 (#4389) | MEOS: the time bins and splits of temporal values and the time and value-time tiles of `TBox` (`TboxGridState`) | each piece of a split bounded by its bin, the union of the pieces the value: 12000 splits, 46499 pieces, 0 wrong |
 | M4 (#4389) | MEOS: the space-time tiles, splits and boxes (`STboxGridState`) | as M3: 2400 values, 50401 tiles, 32602 pieces, 0 wrong |
 | M5 (#4389) | MEOS: `tsample` and `tprecision` | the precision of a bin is the time-weighted average of the value over it, a sample its value at the start of the bin: 4800 values, 25196 bins, 20754 samples, 0 wrong |
-| M6 (SQL and manual in #4389; PyMEOS-CFFI #138, PyMEOS #202 and its tests #204, GoMEOS #145, MEOS.js #170, MEOS.NET #149 and JMEOS #311; MobilityDuck #711 open) | SQL: the defaults (D1), the `zone` argument (D2), the manual (English and Spanish), the migration notes; the MEOS-API catalog regenerated, then MobilityDuck and PyMEOS | the regression tests of the `025` family in two time zones |
+| M6 (SQL and manual in #4389; PyMEOS-CFFI #138, PyMEOS #202 and its tests #204, GoMEOS #145, MEOS.js #170, MEOS.NET #149, JMEOS #311 and MobilityDuck #711) | SQL: the defaults (D1), the `zone` argument (D2), the manual (English and Spanish), the migration notes; the MEOS-API catalog regenerated, then MobilityDuck and PyMEOS | the regression tests of the `025` family in two time zones |
 
 **The oracle.** Python's `datetime` with `zoneinfo`, the calendar arithmetic written independently of
 MEOS: the bounds of a grid are listed from the origin, and the bin of `t` is the last one starting at
