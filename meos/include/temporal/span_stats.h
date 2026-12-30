@@ -110,6 +110,7 @@ extern SpanStats *span_stats_get(meos_wkb_parse_state *reader,
 
 extern double span_sel_default(MeosOper oper);
 extern double span_joinsel_default(MeosOper oper);
+extern bool span_stats_has_histograms(const SpanStats *stats, MeosOper oper);
 
 /*****************************************************************************/
 

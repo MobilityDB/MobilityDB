@@ -1860,6 +1860,8 @@ tstzspan_expand(const Span *s, const Interval *interv)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(interv, NULL);
+  if (! ensure_finite_interval(interv))
+    return NULL;
   /* A decrease longer than the span leaves nothing of it, and is told before
    * its bounds leave the range of the timestamps */
   if (interv->month <= 0 && interv->day <= 0 && interv->time <= 0)
@@ -1943,6 +1945,7 @@ span_bounds_shift_scale_time(const Interval *shift, const Interval *duration,
 {
   assert(shift || duration); assert(lower); assert(upper);
   assert(! duration || positive_duration(duration));
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
 
   bool instant = (*lower == *upper);
   if (shift)
@@ -2662,6 +2665,7 @@ tstzspan_shift_scale_intl(const Span *s, const Interval *shift,
 {
   assert(s); assert(s->spantype == T_TSTZSPAN); assert(shift || duration);
   assert(! duration || positive_duration(duration));
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
   /* Shift and/or scale the period */
   TimestampTz lower = DatumGetTimestampTz(s->lower);
   TimestampTz upper = DatumGetTimestampTz(s->upper);
@@ -2685,6 +2689,8 @@ tstzspan_shift(const Span *s, const Interval *shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(shift, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   return tstzspan_shift_scale_intl(s, shift, NULL);
 }
 
@@ -2720,6 +2726,8 @@ tstzspan_shift_scale(const Span *s, const Interval *shift,
   /* Ensure the validity of the arguments */
   VALIDATE_TSTZSPAN(s, NULL); VALIDATE_NOT_NULL(shift, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_positive_duration(duration))
     return NULL;
   return tstzspan_shift_scale_intl(s, shift, duration);

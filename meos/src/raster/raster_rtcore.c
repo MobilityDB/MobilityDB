@@ -561,7 +561,8 @@ raster_gdal_unlink_files(const char *dir, const char *base)
  * @param[in] format Short name of the GDAL driver, as `GTiff`, `PNG`, `JPEG`
  * or `netCDF`
  * @param[in] options Creation options of the driver, one `KEY=VALUE` an
- * element, a NULL element stating none, as GDAL takes them @nullable
+ * element, a NULL element stating none, as GDAL takes
+ * them @nullable @nullable_elements
  * @param[in] count Number of elements of the options
  * @param[in] srid Spatial reference system the file states, or 0 for the
  * raster's own; the pixels are not reprojected
@@ -737,7 +738,7 @@ raster_as_gdal(const Raster *rast, const char *format, text **options,
  * @details The raster is written as PostGIS's `ST_AsTIFF` writes it
  * @param[in] rast Raster
  * @param[in] options Creation options of the GTiff driver, as
- * #raster_as_gdal() takes them @nullable
+ * #raster_as_gdal() takes them @nullable @nullable_elements
  * @param[in] count Number of elements of the options
  * @param[in] srid Spatial reference system the file states, or 0 for the
  * raster's own
@@ -759,7 +760,7 @@ raster_as_tiff(const Raster *rast, text **options, int count, int32 srid,
  * driver takes one to four bands of 8 or 16 unsigned bits
  * @param[in] rast Raster
  * @param[in] options Creation options of the PNG driver, as
- * #raster_as_gdal() takes them @nullable
+ * #raster_as_gdal() takes them @nullable @nullable_elements
  * @param[in] count Number of elements of the options
  * @param[out] size_out Size of the result
  * @errval NULL
@@ -779,7 +780,7 @@ raster_as_png(const Raster *rast, text **options, int count,
  * JPEG driver takes one or three bands of 8 unsigned bits
  * @param[in] rast Raster
  * @param[in] options Creation options of the JPEG driver, as
- * #raster_as_gdal() takes them @nullable
+ * #raster_as_gdal() takes them @nullable @nullable_elements
  * @param[in] count Number of elements of the options
  * @param[out] size_out Size of the result
  * @errval NULL
