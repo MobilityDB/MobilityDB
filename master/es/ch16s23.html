@@ -2,7 +2,7 @@
 		
 		<p>Las operaciones de más abajo no tienen análogo en H3 ni en QUADBIN. Se presentan sobre una <code class="varname">s2cell</code> estática, ya que un identificador de celda las responde sin referencia al tiempo; las operaciones compartidas que presentan las secciones anteriores se aplican a un <code class="varname">ts2cell</code> a través de la notación <code class="varname">tcell</code>.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_s2_get_face"></a>
-				<a class="indexterm" name="id15817"></a>
+				<a class="indexterm" name="id15818"></a>
 				<p>Devolver la cara del cubo de 0 a 5 sobre la que se asienta una celda S2</p>
 				<pre class="programlisting">
 s2GetFace(s2cell) → integer
@@ -15,9 +15,9 @@ SELECT s2GetFace(geoToS2Cell(geography 'SRID=4326;Point(-122.4 37.8)', 10));
 -- 4
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_token"></a>
-				<a class="indexterm" name="id15825"></a>
-				<a class="indexterm" name="id15828"></a>
-				<a class="indexterm" name="id15831"></a>
+				<a class="indexterm" name="id15826"></a>
+				<a class="indexterm" name="id15829"></a>
+				<a class="indexterm" name="id15832"></a>
 				<p>Convertir entre una celda S2 y su token, la forma que publican las bibliotecas de S2</p>
 				<pre class="programlisting">
 s2CellToToken(s2cell) → text
@@ -34,8 +34,8 @@ SELECT asText(ts2CellToToken(ts2cell '47c3c3@2001-01-01'));
 -- "47c3c3"@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_grid_distance"></a>
-				<a class="indexterm" name="id15839"></a>
-				<a class="indexterm" name="id15842"></a>
+				<a class="indexterm" name="id15840"></a>
+				<a class="indexterm" name="id15843"></a>
 				<p>Devolver la distancia temporal en la cuadrícula entre dos celdas S2 temporales</p>
 				<pre class="programlisting">
 tGridDistance(ts2cell,ts2cell) → tbigint
@@ -54,7 +54,7 @@ SELECT ts2cell(geoToS2Cell(geography 'Point(0 0)', 30),
 -- 2147483648@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_common_ancestor"></a>
-				<a class="indexterm" name="id15852"></a>
+				<a class="indexterm" name="id15853"></a>
 				<p>Devolver el nivel de la celda más profunda que contiene a dos celdas S2</p>
 				<pre class="programlisting">
 s2CommonAncestorLevel(s2cell,s2cell) → integer
@@ -67,7 +67,7 @@ SELECT s2CommonAncestorLevel(s2cell '47c3c3', s2cell '808581');
 -- -1
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_cell_contains"></a>
-				<a class="indexterm" name="id15860"></a>
+				<a class="indexterm" name="id15861"></a>
 				<p>Devolver verdadero si la primera celda S2 contiene a la segunda</p>
 				<pre class="programlisting">
 s2CellContains(s2cell,s2cell) → boolean
@@ -77,8 +77,8 @@ SELECT s2CellContains(s2cell '47c4', s2cell '47c3c3');
 -- t
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_cell_range"></a>
-				<a class="indexterm" name="id15867"></a>
-				<a class="indexterm" name="id15870"></a>
+				<a class="indexterm" name="id15868"></a>
+				<a class="indexterm" name="id15871"></a>
 				<p>Devolver la primera y la última celda hoja que contiene una celda S2</p>
 				<pre class="programlisting">
 s2RangeMin(s2cell) → s2cell
@@ -92,7 +92,7 @@ SELECT s2RangeMax(s2cell '47c3c3');
 -- 47c3c3ffffffffff
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_cell_to_child"></a>
-				<a class="indexterm" name="id15881"></a>
+				<a class="indexterm" name="id15882"></a>
 				<p>Devolver el descendiente de una celda S2 en la posición dada a lo largo de la curva de Hilbert</p>
 				<pre class="programlisting">
 s2CellToChild(s2cell,level integer,position integer) → s2cell
@@ -103,7 +103,7 @@ SELECT s2CellToChild(s2cell '47c3c3', 11, 0);
 -- 47c3c24
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_cell_edge_length"></a>
-				<a class="indexterm" name="id15890"></a>
+				<a class="indexterm" name="id15891"></a>
 				<p>Devolver la longitud en metros de una arista de una celda S2</p>
 				<pre class="programlisting">
 s2EdgeLength(s2cell,edge integer) → float
@@ -114,7 +114,7 @@ SELECT round(s2EdgeLength(s2cell '47c3c3', 0)::numeric, 3);
 -- 9270.048
 </pre>
 			</li><li class="listitem"><a name="tcell_s2_cell_neighbors"></a>
-				<a class="indexterm" name="id15898"></a>
+				<a class="indexterm" name="id15899"></a>
 				<p>Devolver las cuatro celdas que comparten una arista con una celda S2</p>
 				<pre class="programlisting">
 s2EdgeNeighbors(s2cell) → s2cellset

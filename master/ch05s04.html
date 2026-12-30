@@ -24,13 +24,13 @@ SELECT tgeography '[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-02]' =
 			</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_eq"></a>
-					<a class="indexterm" name="id4983"></a>
-					<a class="indexterm" name="id4986"></a>
-					<a class="indexterm" name="id4989"></a>
-					<a class="indexterm" name="id4992"></a>
-					<a class="indexterm" name="id4995"></a>
-					<a class="indexterm" name="id4998"></a>
-					<a class="indexterm" name="id5001"></a>
+					<a class="indexterm" name="id4984"></a>
+					<a class="indexterm" name="id4987"></a>
+					<a class="indexterm" name="id4990"></a>
+					<a class="indexterm" name="id4993"></a>
+					<a class="indexterm" name="id4996"></a>
+					<a class="indexterm" name="id4999"></a>
+					<a class="indexterm" name="id5002"></a>
 					<p>Traditional comparisons</p>
 					<pre class="programlisting">
 ttype {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} ttype → boolean
@@ -54,8 +54,8 @@ SELECT cmp(tfloat '[1@2001-01-01, 1@2001-01-04)', '[2@2001-01-03, 2@2001-01-05)'
 -- -1
 </pre>
 				</li><li class="listitem"><a name="ttype_hash"></a>
-					<a class="indexterm" name="id5010"></a>
-					<a class="indexterm" name="id5013"></a>
+					<a class="indexterm" name="id5011"></a>
+					<a class="indexterm" name="id5014"></a>
 					<p>Hash values</p>
 					<pre class="programlisting">
 hash(ttype) → integer
@@ -83,18 +83,18 @@ SELECT hashExtended(tint '[1@2001-01-01, 2@2001-01-02]', 0) &lt;&gt;
 				A possible generalization of the traditional comparison operators (<code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>, etc.) to temporal types consists in determining whether the comparison is ever or always true. In this case, the result is a Boolean value. MobilityDB provides operators to test whether the comparison of a temporal value and a value of the base type or two temporal values is ever or always true. These operators are denoted by prefixing the traditional comparison operators with, respectively, <code class="varname">?</code> (ever) and <code class="varname">%</code> (always). Some examples are <code class="varname">?=</code>, <code class="varname">%&lt;&gt;</code>, or <code class="varname">?&lt;=</code>. Ever and always equality and non-equality are available for all temporal types, while ever and always inequalities are only available for temporal types whose base type has a total order defined, that is, <code class="varname">tint</code>, <code class="varname">tfloat</code>, or <code class="varname">ttext</code>. The ever and always comparisons are inverse operators: for example, <code class="varname">?=</code> is the inverse of <code class="varname">%&lt;&gt;</code>, and <code class="varname">?&gt;</code> is the inverse of <code class="varname">%&lt;=</code>.
 			</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_ever_always"></a>
-					<a class="indexterm" name="id5043"></a>
-					<a class="indexterm" name="id5046"></a>
-					<a class="indexterm" name="id5049"></a>
-					<a class="indexterm" name="id5052"></a>
-					<a class="indexterm" name="id5055"></a>
-					<a class="indexterm" name="id5058"></a>
-					<a class="indexterm" name="id5061"></a>
-					<a class="indexterm" name="id5064"></a>
-					<a class="indexterm" name="id5067"></a>
-					<a class="indexterm" name="id5070"></a>
-					<a class="indexterm" name="id5073"></a>
-					<a class="indexterm" name="id5076"></a>
+					<a class="indexterm" name="id5044"></a>
+					<a class="indexterm" name="id5047"></a>
+					<a class="indexterm" name="id5050"></a>
+					<a class="indexterm" name="id5053"></a>
+					<a class="indexterm" name="id5056"></a>
+					<a class="indexterm" name="id5059"></a>
+					<a class="indexterm" name="id5062"></a>
+					<a class="indexterm" name="id5065"></a>
+					<a class="indexterm" name="id5068"></a>
+					<a class="indexterm" name="id5071"></a>
+					<a class="indexterm" name="id5074"></a>
+					<a class="indexterm" name="id5077"></a>
 					<p>Ever and always comparisons</p>
 					<pre class="programlisting">
 {base,ttype} {?=, ?&lt;&gt;, ?&lt;, ?&gt;, ?&lt;=, ?&gt;=} {base,ttype} → boolean
@@ -152,8 +152,8 @@ SELECT ttext '{[AAA@2001-01-01, AAA@2001-01-03),
 -- false
 </pre>
 				</li><li class="listitem"><a name="ttype_ever_always_overlaps"></a>
-					<a class="indexterm" name="id5089"></a>
-					<a class="indexterm" name="id5092"></a>
+					<a class="indexterm" name="id5090"></a>
+					<a class="indexterm" name="id5093"></a>
 					<p>Ever and always overlaps</p>
 					<pre class="programlisting">
 {tstzspan,tstzspanset,tbool,ttext,tjsonb} ?&amp;&amp; {tstzspan,tstzspanset,tbool,ttext,tjsonb} → boolean
@@ -211,12 +211,12 @@ SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(2 2)@2001-01-03]' ?&amp;&amp;
 			<p>Another possible generalization of the traditional comparison operators (<code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>,  etc.) to temporal types consists in determining whether the comparison is true or false at each instant. In this case, the result is a temporal Boolean. The temporal comparison operators are denoted by prefixing the traditional comparison operators with <code class="varname">#</code>. Some examples are <code class="varname">#=</code> or <code class="varname">#&lt;=</code>. Temporal equality and non-equality are available for all temporal types, while temporal inequalities are only available for temporal types whose base type has a total order defined, that is, <code class="varname">tint</code>, <code class="varname">tfloat</code>, or <code class="varname">ttext</code>.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_tcomp"></a>
-					<a class="indexterm" name="id5121"></a>
-					<a class="indexterm" name="id5124"></a>
-					<a class="indexterm" name="id5127"></a>
-					<a class="indexterm" name="id5130"></a>
-					<a class="indexterm" name="id5133"></a>
-					<a class="indexterm" name="id5136"></a>
+					<a class="indexterm" name="id5122"></a>
+					<a class="indexterm" name="id5125"></a>
+					<a class="indexterm" name="id5128"></a>
+					<a class="indexterm" name="id5131"></a>
+					<a class="indexterm" name="id5134"></a>
+					<a class="indexterm" name="id5137"></a>
 					<p>Temporal comparisons</p>
 					<pre class="programlisting">
 {base,ttype} {#=, #&lt;&gt;, #&lt;, #&gt;, #&lt;=, #&gt;=} {base,ttype} → boolean
