@@ -97,6 +97,11 @@ excluded end takes the place of that bound, for every type. Branch `fix/append-a
 `052_tpoint.sql`; 1118 of 19068 random appends differ from the value read from the same instants
 without the change, and none with it.
 
+MobilityDB #4418, branch `fix/pose-chain-set-link-count`: `insert`, `update`, `merge`,
+`appendInstant` and the sequence sets refuse to put together temporal pose chains of different
+numbers of links, with the error of a sequence; `ensure_spatial_validity` of
+`meos/src/geo/tgeo_spatialfuncs.c` states it once.
+
 The C functions over a geometry that take a geography, measured on 2026-12-30 (the SQL functions take
 a geometry alone):
 
