@@ -26,7 +26,7 @@
 asText({geometry,geography},maxdecimaldigits integer=15) → text
 asEWKT({geometry,geography},maxdecimaldigits integer=15) → text
 </programlisting>
-				<para>Each answers as the PostGIS function of the same name with the prefix <varname>ST_</varname>.</para>
+				<para>Each answers as the PostGIS function of the same name with the prefix <varname>ST_</varname>, but for a solid, as the geometry of a 3D box or of <varname>CG_MakeSolid</varname>. A solid is written with the keyword <varname>SOLID</varname> and the shell that bounds it, as SFCGAL writes it, whereas <varname>ST_AsText</varname> writes that shell alone, a polyhedral surface, which reads back as the faces without their inside. The shell of a solid is closed, a solid is no member of a collection, and it has no interior shell: the readers refuse an open shell, a solid in a collection and an interior shell.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(geometry 'SRID=3857;Point(1.123456789 2)', 3);
 -- POINT(1.123 2)
@@ -36,6 +36,8 @@ SELECT asEWKT(geometry 'SRID=3857;Point(1 2)');
 -- SRID=3857;POINT(1 2)
 SELECT asEWKT(geography 'Linestring(1 2,3 4)');
 -- SRID=4326;LINESTRING(1 2,3 4)
+SELECT asText(stbox 'STBOX Z((1,1,1),(5,5,5))'::geometry);
+-- SOLID Z ((((1 1 1,1 5 1,5 5 1,5 1 1,1 1 1)),((1 1 5,5 1 5,5 5 5,1 5 5,1 1 5)),...))
 </programlisting>
 			</listitem>
 
@@ -69,7 +71,7 @@ asEWKB({geometry,geography},endian text='') → bytea
 asHexWKB({geometry,geography},endian text='') → text
 asHexEWKB({geometry,geography},endian text='') → text
 </programlisting>
-				<para>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used. A geometry or a geography carries its SRID: <varname>asEWKB</varname> and <varname>asHexEWKB</varname> embed it, while the plain <varname>asBinary</varname> and <varname>asHexWKB</varname> forms omit it. Every form carries the Z and M coordinates.</para>
+				<para>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used. A geometry or a geography carries its SRID: <varname>asEWKB</varname> and <varname>asHexEWKB</varname> embed it, while the plain <varname>asBinary</varname> and <varname>asHexWKB</varname> forms omit it. Every form carries the Z and M coordinates. A solid is written with the type 25 of ISO/IEC 13249-3, the number of its shells and its shell, as SFCGAL writes it, which PostGIS does not read.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(geometry 'SRID=3812;Point(1 2)');
 -- \x0101000000000000000000f03f0000000000000040

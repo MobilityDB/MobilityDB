@@ -80,4 +80,6 @@ LWGEOM* wkt_parser_compound_finalize(LWGEOM *col, char *dimensionality);
 LWGEOM* wkt_parser_collection_new(LWGEOM *geom);
 LWGEOM* wkt_parser_collection_add_geom(LWGEOM *col, LWGEOM *geom);
 LWGEOM* wkt_parser_collection_finalize(int lwtype, LWGEOM *col, char *dimensionality);
+LWGEOM* wkt_parser_solid_add_shell(LWGEOM *solid, LWGEOM *shell);
+LWGEOM* wkt_parser_solid_finalize(LWGEOM *shell, char *dimensionality);
 void wkt_parser_geometry_new(LWGEOM *geom, int32_t srid);

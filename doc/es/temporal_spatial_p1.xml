@@ -26,7 +26,7 @@
 asText({geometry,geography},maxdecimaldigits integer=15) → text
 asEWKT({geometry,geography},maxdecimaldigits integer=15) → text
 </programlisting>
-				<para>Cada una responde como la función de PostGIS del mismo nombre con el prefijo <varname>ST_</varname>.</para>
+				<para>Cada una responde como la función de PostGIS del mismo nombre con el prefijo <varname>ST_</varname>, salvo para un sólido, como la geometría de un cuadro 3D o de <varname>CG_MakeSolid</varname>. Un sólido se escribe con la palabra clave <varname>SOLID</varname> y la envoltura que lo delimita, como lo escribe SFCGAL, mientras que <varname>ST_AsText</varname> escribe solo esa envoltura, una superficie poliédrica, que se lee como las caras sin su interior. La envoltura de un sólido es cerrada, un sólido no es miembro de una colección y no tiene envolturas interiores: las funciones de lectura rechazan una envoltura abierta, un sólido en una colección y una envoltura interior.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(geometry 'SRID=3857;Point(1.123456789 2)', 3);
 -- POINT(1.123 2)
@@ -36,6 +36,8 @@ SELECT asEWKT(geometry 'SRID=3857;Point(1 2)');
 -- SRID=3857;POINT(1 2)
 SELECT asEWKT(geography 'Linestring(1 2,3 4)');
 -- SRID=4326;LINESTRING(1 2,3 4)
+SELECT asText(stbox 'STBOX Z((1,1,1),(5,5,5))'::geometry);
+-- SOLID Z ((((1 1 1,1 5 1,5 5 1,5 1 1,1 1 1)),((1 1 5,5 1 5,5 5 5,1 5 5,1 1 5)),...))
 </programlisting>
 			</listitem>
 
@@ -69,7 +71,7 @@ asEWKB({geometry,geography},endian text='') → bytea
 asHexWKB({geometry,geography},endian text='') → text
 asHexEWKB({geometry,geography},endian text='') → text
 </programlisting>
-				<para>El resultado se codifica utilizando la codificación little-endian (NDR) o big-endian (XDR). Si no se especifica ninguna codificación, se utiliza la codificación de la máquina. Una geometría o una geografía lleva su SRID: <varname>asEWKB</varname> y <varname>asHexEWKB</varname> lo incluyen, mientras que las formas simples <varname>asBinary</varname> y <varname>asHexWKB</varname> lo omiten. Todas las formas llevan las coordenadas Z y M.</para>
+				<para>El resultado se codifica utilizando la codificación little-endian (NDR) o big-endian (XDR). Si no se especifica ninguna codificación, se utiliza la codificación de la máquina. Una geometría o una geografía lleva su SRID: <varname>asEWKB</varname> y <varname>asHexEWKB</varname> lo incluyen, mientras que las formas simples <varname>asBinary</varname> y <varname>asHexWKB</varname> lo omiten. Todas las formas llevan las coordenadas Z y M. Un sólido se escribe con el tipo 25 de ISO/IEC 13249-3, el número de sus envolturas y su envoltura, como lo escribe SFCGAL, que PostGIS no lee.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(geometry 'SRID=3812;Point(1 2)');
 -- \x0101000000000000000000f03f0000000000000040

@@ -31,6 +31,11 @@ SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'SRID=3812;PolyhedralSurf
 SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'PolyhedralSurface(((0 0,2 0,2 2,0 2,0 0)));Pose(Point(1 1),0.3)@2001-01-01')));
 WITH t(temp) AS (SELECT trgeometry 'PolyhedralSurface Z(((0 0 0,2 0 0,2 2 0,0 0 0)),((0 0 0,2 2 0,0 0 2,0 0 0)));[Pose(Point(1 1 5),1,0,0,0)@2001-01-01, Pose(Point(2 2 5),0.96,0,0,0.28)@2001-01-02]')
 SELECT trgeometryFromMFJSON(asMFJSON(temp)) = temp, ST_GeometryType(referenceGeometry(trgeometryFromMFJSON(asMFJSON(temp)))) FROM t;
+-- A closed polyhedral surface bounds a solid, and the body is written as that solid
+SELECT asEWKT(trgeometry 'SRID=3812;PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(1 0 0),1,0,0,0)@2001-01-02]');
+SELECT asEWKT(trgeometry 'SRID=3812;Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(1 0 0),1,0,0,0)@2001-01-02]');
+SELECT asEWKT(trgeometryFromEWKB(asEWKB(trgeometry 'SRID=3812;Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(1 0 0),1,0,0,0)@2001-01-02]')));
+SELECT trgeometry 'SRID=3812;Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(1 0 0),1,0,0,0)@2001-01-02]' = trgeometry 'SRID=3812;PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(1 0 0),1,0,0,0)@2001-01-02]';
 
 -- Additional attributes
 SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'SRID=4326;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 2),0.5)@2001-01-01',1,0,2)));

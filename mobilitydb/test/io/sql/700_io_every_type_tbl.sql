@@ -2347,6 +2347,51 @@ select asHexEWKB(tgeometry 'SRID=5676;Point(1 1)@2001-01-01', 'NDR');
 select asHexEWKB(tgeometry 'SRID=5676;Point(1 1)@2001-01-01', 'XDR');
 select asEWKB(tgeometry 'SRID=5676;Point(1 1)@2001-01-01', 'ABCD');
 SELECT astext('{}'::geometry[]);
+SELECT asText(stbox 'STBOX Z((1,1,1),(5,5,5))'::geometry);
+SELECT asEWKT(stbox 'SRID=5676;STBOX Z((1,1,1),(5,5,5))'::geometry);
+SELECT asText(geometryFromText('Solid Z((((0 0 0,0 1.123456789 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1.123456789 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1.123456789 0,0 0 1,1 0 0))))'), 3);
+WITH g(kind, geom) AS (VALUES
+  (1, stbox 'SRID=5676;STBOX Z((1,1,1),(5,5,5))'::geometry),
+  (2, geometry 'SRID=5676;PolyhedralSurface Z(((1 1 1,1 5 1,5 5 1,5 1 1,1 1 1)),((1 1 5,5 1 5,5 5 5,1 5 5,1 1 5)),((1 1 1,1 1 5,1 5 5,1 5 1,1 1 1)),((5 1 1,5 5 1,5 5 5,5 1 5,5 1 1)),((1 1 1,5 1 1,5 1 5,1 1 5,1 1 1)),((1 5 1,1 5 5,5 5 5,5 5 1,1 5 1)))'))
+SELECT kind, eDwithin(tgeompoint 'SRID=5676;Point(3 3 3)@2001-01-01', geom, 1) AS value,
+  eDwithin(tgeompoint 'SRID=5676;Point(3 3 3)@2001-01-01', geometryFromEWKT(asEWKT(geom)), 1) AS text,
+  eDwithin(tgeompoint 'SRID=5676;Point(3 3 3)@2001-01-01', geometryFromEWKB(asEWKB(geom)), 1) AS binary,
+  eDwithin(tgeompoint 'SRID=5676;Point(3 3 3)@2001-01-01', geometryFromEWKB(asEWKB(geom, 'XDR')), 1) AS xdr,
+  eDwithin(tgeompoint 'SRID=5676;Point(3 3 3)@2001-01-01', geometryFromHexEWKB(asHexEWKB(geom)), 1) AS hex
+FROM g ORDER BY kind;
+SELECT asHexEWKB(geometryFromEWKT('SRID=5676;Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))'), 'NDR');
+SELECT asHexEWKB(geometryFromEWKT('SRID=5676;Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))'), 'XDR');
+SELECT asEWKT(geometryFromHexEWKB('01190000A02C16000001000000010F0000A0E610000000000000'));
+SELECT asText(geometryFromText('Solid Z(Tin Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))'));
+SELECT asEWKT(geometryFromEWKB(asEWKB(geometryFromEWKT('SRID=5676;Solid Z(Tin Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))'))));
+SELECT asText(geometryFromText('Solid Z empty')), asText(geometryFromEWKB(asEWKB(geometryFromText('Solid Z empty'))));
+WITH g(geom) AS (VALUES (geometryFromText('Solid Z((((0 0 0,0 9 0,9 9 0,9 0 0,0 0 0),(6 3 0,6 6 0,3 6 0,3 3 0,6 3 0)),((9 0 9,9 9 9,0 9 9,0 0 9,9 0 9),(3 3 9,3 6 9,6 6 9,6 3 9,3 3 9)),((0 0 0,9 0 0,9 0 9,0 0 9,0 0 0)),((9 0 0,9 9 0,9 9 9,9 0 9,9 0 0)),((9 9 0,0 9 0,0 9 9,9 9 9,9 9 0)),((0 9 0,0 0 0,0 0 9,0 9 9,0 9 0)),((3 3 9,6 3 9,6 3 0,3 3 0,3 3 9)),((6 3 9,6 6 9,6 6 0,6 3 0,6 3 9)),((6 6 9,3 6 9,3 6 0,6 6 0,6 6 9)),((3 6 9,3 3 9,3 3 0,3 6 0,3 6 9))))')))
+SELECT asText(geom) = upper(replace('Solid Z((((0 0 0,0 9 0,9 9 0,9 0 0,0 0 0),(6 3 0,6 6 0,3 6 0,3 3 0,6 3 0)),((9 0 9,9 9 9,0 9 9,0 0 9,9 0 9),(3 3 9,3 6 9,6 6 9,6 3 9,3 3 9)),((0 0 0,9 0 0,9 0 9,0 0 9,0 0 0)),((9 0 0,9 9 0,9 9 9,9 0 9,9 0 0)),((9 9 0,0 9 0,0 9 9,9 9 9,9 9 0)),((0 9 0,0 0 0,0 0 9,0 9 9,0 9 0)),((3 3 9,6 3 9,6 3 0,3 3 0,3 3 9)),((6 3 9,6 6 9,6 6 0,6 3 0,6 3 9)),((6 6 9,3 6 9,3 6 0,6 6 0,6 6 9)),((3 6 9,3 3 9,3 3 0,3 6 0,3 6 9))))', 'Solid Z(', 'Solid Z (')) AS astext,
+  geometryFromEWKB(asEWKB(geom)) = geom AS binary,
+  eDwithin(tgeompoint 'Point(1.5 1.5 4.5)@2001-01-01', geom, 0.5) AS inside,
+  eDwithin(tgeompoint 'Point(4.5 4.5 4.5)@2001-01-01', geom, 0.5) AS tunnel FROM g;
+WITH g(kind, geom) AS (VALUES
+  (1, geometryFromText('Solid Z((((0 0 0,0 9 0,9 0 0,0 0 0)),((0 0 0,0 0 9,0 9 0,0 0 0)),((0 0 0,9 0 0,0 0 9,0 0 0)),((9 0 0,0 9 0,0 0 9,9 0 0))))')),
+  (2, geometryFromText('Solid Z(Tin Z(((0 0 0,0 9 0,9 0 0,0 0 0)),((0 0 0,0 0 9,0 9 0,0 0 0)),((0 0 0,9 0 0,0 0 9,0 0 0)),((9 0 0,0 9 0,0 0 9,9 0 0))))')),
+  (3, geometryFromText('Tin Z(((0 0 0,0 9 0,9 0 0,0 0 0)),((0 0 0,0 0 9,0 9 0,0 0 0)),((0 0 0,9 0 0,0 0 9,0 0 0)),((9 0 0,0 9 0,0 0 9,9 0 0)))')))
+SELECT kind, eDwithin(tgeompoint 'Point(1.8 1.8 1.8)@2001-01-01', geom, 0.5) FROM g ORDER BY kind;
+SELECT asEWKT(tgeometry 'SRID=5676;[Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))@2001-01-01, Point(1 1 1)@2001-01-02]');
+WITH t(temp) AS (SELECT tgeometry 'SRID=5676;[Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))@2001-01-01, Point(1 1 1)@2001-01-02]')
+SELECT tgeometryFromEWKT(asEWKT(temp)) = temp AS text, tgeometryFromEWKB(asEWKB(temp)) = temp AS binary,
+  tgeometryFromHexEWKB(asHexEWKB(temp)) = temp AS hex, asEWKT(tgeometryFromEWKB(asEWKB(temp))) = asEWKT(temp) AS written
+FROM t;
+SELECT geometryFromText('Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))),(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))');
+SELECT geometryFromHexEWKB('0119000080020000000000000000');
+SELECT geometryFromText('GeometryCollection Z(Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)))))');
+SELECT geometryFromText('GeometryCollection Z(Point Z(1 1 1),Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)))))');
+SELECT geometryFromHexEWKB('010700008001000000011900008000000000');
+SELECT geometryFromText('Solid Z(((0 0 0,0 1 0,1 0 0,0 0 0)))');
+SELECT geometryFromHexEWKB('0119000080010000000101000080000000000000F03F00000000000000400000000000000840');
+SELECT geometryFromHexEWKB('011900008001000000010F00000000000000');
+SELECT geometryFromText('Solid M(Tin Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))))');
+SELECT geometryFromText('Solid Z((((0 0 0,0 9 0,9 9 0,9 0 0,0 0 0),(6 3 0,6 6 0,3 6 0,3 3 0,6 3 0)),((9 0 9,9 9 9,0 9 9,0 0 9,9 0 9),(3 3 9,3 6 9,6 6 9,6 3 9,3 3 9)),((0 0 0,9 0 0,9 0 9,0 0 9,0 0 0)),((9 0 0,9 9 0,9 9 9,9 0 9,9 0 0)),((9 9 0,0 9 0,0 9 9,9 9 9,9 9 0)),((0 9 0,0 0 0,0 0 9,0 9 9,0 9 0)),((3 3 9,6 3 9,6 3 0,3 3 0,3 3 9)),((6 3 9,6 6 9,6 6 0,6 3 0,6 3 9)),((6 6 9,3 6 9,3 6 0,6 6 0,6 6 9))))');
+SELECT geometryFromText('Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0))))');
+SELECT geometryFromHexEWKB('011900008001000000' || substr(asHexEWKB(geometryFromText('PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))'), 'NDR'), 1));
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/053_tgeo_inout_tbl.sql
 -------------------------------------------------------------------------------
@@ -7844,6 +7889,10 @@ SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'SRID=3812;PolyhedralSurf
 SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'PolyhedralSurface(((0 0,2 0,2 2,0 2,0 0)));Pose(Point(1 1),0.3)@2001-01-01')));
 WITH t(temp) AS (SELECT trgeometry 'PolyhedralSurface Z(((0 0 0,2 0 0,2 2 0,0 0 0)),((0 0 0,2 2 0,0 0 2,0 0 0)));[Pose(Point(1 1 5),1,0,0,0)@2001-01-01, Pose(Point(2 2 5),0.96,0,0,0.28)@2001-01-02]')
 SELECT trgeometryFromMFJSON(asMFJSON(temp)) = temp, ST_GeometryType(referenceGeometry(trgeometryFromMFJSON(asMFJSON(temp)))) FROM t;
+SELECT asEWKT(trgeometry 'SRID=3812;PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(1 0 0),1,0,0,0)@2001-01-02]');
+SELECT asEWKT(trgeometry 'SRID=3812;Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(1 0 0),1,0,0,0)@2001-01-02]');
+SELECT asEWKT(trgeometryFromEWKB(asEWKB(trgeometry 'SRID=3812;Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(1 0 0),1,0,0,0)@2001-01-02]')));
+SELECT trgeometry 'SRID=3812;Solid Z((((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0))));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(1 0 0),1,0,0,0)@2001-01-02]' = trgeometry 'SRID=3812;PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(1 0 0),1,0,0,0)@2001-01-02]';
 SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'SRID=4326;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 2),0.5)@2001-01-01',1,0,2)));
 SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'SRID=4326;Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 2),0.5)@2001-01-01, Pose(Point(3 4),0.5)@2001-01-02}',1,0,2)));
 SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'SRID=4326;Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 2),0.5)@2001-01-01, Pose(Point(3 4),0.5)@2001-01-02]',1,0,2)));

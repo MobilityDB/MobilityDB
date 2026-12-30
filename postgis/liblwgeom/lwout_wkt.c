@@ -611,6 +611,35 @@ static void lwpsurface_to_wkt_sb(const LWPSURFACE *psurf, stringbuffer_t *sb, in
 
 
 /*
+* SOLID
+*
+* A solid is a surface with the solid flag, the one shell that bounds it. The
+* shell is untagged when it is a polyhedral surface, and tagged when it is a
+* TIN, so that the text reads back as the type it was written from. An empty
+* solid has no shell, and reads back as an empty polyhedral surface.
+*/
+static void lwsolid_to_wkt_sb(const LWGEOM *geom, stringbuffer_t *sb, int precision, uint8_t variant)
+{
+	if ( ! (variant & WKT_NO_TYPE) )
+	{
+		stringbuffer_append_len(sb, "SOLID", 5); /* "SOLID" */
+		dimension_qualifiers_to_wkt_sb(geom, sb, variant);
+	}
+	if ( lwgeom_is_empty(geom) )
+	{
+		empty_to_wkt_sb(sb);
+		return;
+	}
+
+	stringbuffer_append_len(sb, "(", 1);
+	if ( geom->type == TINTYPE )
+		lwtin_to_wkt_sb((LWTIN*)geom, sb, precision, (variant & ~WKT_NO_TYPE) | WKT_IS_CHILD);
+	else
+		lwpsurface_to_wkt_sb((LWPSURFACE*)geom, sb, precision, variant | WKT_IS_CHILD | WKT_NO_TYPE);
+	stringbuffer_append_len(sb, ")", 1);
+}
+
+/*
 * Generic GEOMETRY
 */
 static void lwgeom_to_wkt_sb(const LWGEOM *geom, stringbuffer_t *sb, int precision, uint8_t variant)
@@ -661,10 +690,16 @@ static void lwgeom_to_wkt_sb(const LWGEOM *geom, stringbuffer_t *sb, int precisi
 		lwtriangle_to_wkt_sb((LWTRIANGLE*)geom, sb, precision, variant);
 		break;
 	case TINTYPE:
-		lwtin_to_wkt_sb((LWTIN*)geom, sb, precision, variant);
+		if ( lwgeom_is_solid(geom) )
+			lwsolid_to_wkt_sb(geom, sb, precision, variant);
+		else
+			lwtin_to_wkt_sb((LWTIN*)geom, sb, precision, variant);
 		break;
 	case POLYHEDRALSURFACETYPE:
-		lwpsurface_to_wkt_sb((LWPSURFACE*)geom, sb, precision, variant);
+		if ( lwgeom_is_solid(geom) )
+			lwsolid_to_wkt_sb(geom, sb, precision, variant);
+		else
+			lwpsurface_to_wkt_sb((LWPSURFACE*)geom, sb, precision, variant);
 		break;
 	default:
 		lwerror("lwgeom_to_wkt_sb: Type %d - %s unsupported.",

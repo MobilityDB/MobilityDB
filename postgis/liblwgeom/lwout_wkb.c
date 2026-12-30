@@ -79,6 +79,15 @@ static int lwgeom_wkb_needs_srid(const LWGEOM *geom, uint8_t variant)
 }
 
 /*
+* A solid is in 3D, so a form that carries no Z states the surface that bounds
+* it, as the one of SFSQL, which has no solid either
+*/
+static int lwgeom_wkb_is_solid(const LWGEOM *geom, uint8_t variant)
+{
+	return (variant & (WKB_ISO | WKB_EXTENDED)) && lwgeom_is_solid(geom);
+}
+
+/*
 * GeometryType
 */
 static uint32_t lwgeom_wkb_type(const LWGEOM *geom, uint8_t variant)
@@ -124,10 +133,10 @@ static uint32_t lwgeom_wkb_type(const LWGEOM *geom, uint8_t variant)
 		wkb_type = WKB_MULTISURFACE_TYPE;
 		break;
 	case POLYHEDRALSURFACETYPE:
-		wkb_type = WKB_POLYHEDRALSURFACE_TYPE;
+		wkb_type = lwgeom_wkb_is_solid(geom, variant) ? WKB_SOLID_TYPE : WKB_POLYHEDRALSURFACE_TYPE;
 		break;
 	case TINTYPE:
-		wkb_type = WKB_TIN_TYPE;
+		wkb_type = lwgeom_wkb_is_solid(geom, variant) ? WKB_SOLID_TYPE : WKB_TIN_TYPE;
 		break;
 	case TRIANGLETYPE:
 		wkb_type = WKB_TRIANGLE_TYPE;
@@ -674,6 +683,51 @@ static uint8_t* lwcollection_to_wkb_buf(const LWCOLLECTION *col, uint8_t *buf, u
 }
 
 /*
+* SOLID
+*
+* A solid is a surface with the solid flag, written as the array of its shells,
+* of which it has one, the surface itself, or none when it is empty.
+*/
+static size_t lwsolid_to_wkb_size(const LWCOLLECTION *col, uint8_t variant)
+{
+	/* Endian flag + type number + number of shells */
+	size_t size = WKB_BYTE_SIZE + WKB_INT_SIZE + WKB_INT_SIZE;
+
+	/* Extended WKB needs space for optional SRID integer */
+	if ( lwgeom_wkb_needs_srid((LWGEOM*)col, variant) )
+		size += WKB_INT_SIZE;
+
+	/* The size of the shell does not depend on the solid flag */
+	if ( col->ngeoms > 0 )
+		size += lwcollection_to_wkb_size(col, variant | WKB_NO_SRID);
+
+	return size;
+}
+
+static uint8_t* lwsolid_to_wkb_buf(const LWCOLLECTION *col, uint8_t *buf, uint8_t variant)
+{
+	/* Set the endian flag */
+	buf = endian_to_wkb_buf(buf, variant);
+	/* Set the geometry type */
+	buf = integer_to_wkb_buf(lwgeom_wkb_type((LWGEOM*)col, variant), buf, variant);
+	/* Set the optional SRID for extended variant */
+	if ( lwgeom_wkb_needs_srid((LWGEOM*)col, variant) )
+		buf = integer_to_wkb_buf(col->srid, buf, variant);
+	/* Set the number of shells */
+	buf = integer_to_wkb_buf(col->ngeoms > 0 ? 1 : 0, buf, variant);
+
+	/* Write the shell, which is the surface without the solid flag */
+	if ( col->ngeoms > 0 )
+	{
+		LWCOLLECTION shell = *col;
+		FLAGS_SET_SOLID(shell.flags, 0);
+		buf = lwcollection_to_wkb_buf(&shell, buf, variant | WKB_NO_SRID);
+	}
+
+	return buf;
+}
+
+/*
 * GEOMETRY
 */
 // MEOS removed static
@@ -726,9 +780,15 @@ lwgeom_to_wkb_size(const LWGEOM *geom, uint8_t variant)
 		case MULTICURVETYPE:
 		case MULTISURFACETYPE:
 		case COLLECTIONTYPE:
+			size += lwcollection_to_wkb_size((LWCOLLECTION*)geom, variant);
+			break;
+
+		/* A surface with the solid flag is the shell of a solid */
 		case POLYHEDRALSURFACETYPE:
 		case TINTYPE:
-			size += lwcollection_to_wkb_size((LWCOLLECTION*)geom, variant);
+			size += lwgeom_wkb_is_solid(geom, variant) ?
+				lwsolid_to_wkb_size((LWCOLLECTION*)geom, variant) :
+				lwcollection_to_wkb_size((LWCOLLECTION*)geom, variant);
 			break;
 
 		/* Unknown type! */
@@ -775,9 +835,14 @@ uint8_t* lwgeom_to_wkb_buf(const LWGEOM *geom, uint8_t *buf, uint8_t variant)
 		case MULTICURVETYPE:
 		case MULTISURFACETYPE:
 		case COLLECTIONTYPE:
+			return lwcollection_to_wkb_buf((LWCOLLECTION*)geom, buf, variant);
+
+		/* A surface with the solid flag is the shell of a solid */
 		case POLYHEDRALSURFACETYPE:
 		case TINTYPE:
-			return lwcollection_to_wkb_buf((LWCOLLECTION*)geom, buf, variant);
+			return lwgeom_wkb_is_solid(geom, variant) ?
+				lwsolid_to_wkb_buf((LWCOLLECTION*)geom, buf, variant) :
+				lwcollection_to_wkb_buf((LWCOLLECTION*)geom, buf, variant);
 
 		/* Unknown type! */
 		default:
