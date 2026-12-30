@@ -135,6 +135,65 @@ FROM test_mest_supportfn ORDER BY k;
 (21 rows)
 
 DROP TABLE test_mest_supportfn;
+-------------------------------------------------------------------------------
+-- The tile split of the temporal points with the tile it takes without
+-- options, of size 1 in every dimension. The tests of each type state a tile
+-- fitting their large tables.
+-------------------------------------------------------------------------------
+DROP TABLE IF EXISTS test_mest_tile;
+NOTICE:  table "test_mest_tile" does not exist, skipping
+CREATE TEMP TABLE test_mest_tile(k int, query text, no_idx bigint,
+  rtree_idx bigint, rtree_probe boolean, quadtree_idx bigint,
+  quadtree_probe boolean, kdtree_idx bigint, kdtree_probe boolean);
+INSERT INTO test_mest_tile(k, query) VALUES
+(1, 'SELECT COUNT(*) FROM tbl_tgeompoint WHERE temp ?&& stbox ''STBOX X((20,20),(40,40))'''),
+(2, 'SELECT COUNT(*) FROM tbl_tgeompoint WHERE temp %&& stbox ''STBOX X((0,0),(60,60))'''),
+(3, 'SELECT COUNT(*) FROM tbl_tgeogpoint WHERE temp ?&& stbox ''SRID=4326;GEODSTBOX X((0,40),(10,45))'''),
+(4, 'SELECT COUNT(*) FROM tbl_tgeogpoint WHERE temp %&& stbox ''SRID=4326;GEODSTBOX X((-5,35),(20,50))''');
+UPDATE test_mest_tile SET no_idx = pg_temp.test_count(query);
+CREATE INDEX tbl_tgeompoint_rtree_tile_idx ON tbl_tgeompoint
+  USING mgist(temp tgeompoint_mrtree_tilesplit_ops);
+CREATE INDEX tbl_tgeogpoint_rtree_tile_idx ON tbl_tgeogpoint
+  USING mgist(temp tgeogpoint_mrtree_tilesplit_ops);
+SET enable_seqscan = off;
+UPDATE test_mest_tile SET rtree_idx = pg_temp.test_count(query),
+  rtree_probe = pg_temp.test_probes_index(query);
+RESET enable_seqscan;
+DROP INDEX tbl_tgeompoint_rtree_tile_idx;
+DROP INDEX tbl_tgeogpoint_rtree_tile_idx;
+CREATE INDEX tbl_tgeompoint_quadtree_tile_idx ON tbl_tgeompoint
+  USING mspgist(temp tgeompoint_mquadtree_tilesplit_ops);
+CREATE INDEX tbl_tgeogpoint_quadtree_tile_idx ON tbl_tgeogpoint
+  USING mspgist(temp tgeogpoint_mquadtree_tilesplit_ops);
+SET enable_seqscan = off;
+UPDATE test_mest_tile SET quadtree_idx = pg_temp.test_count(query),
+  quadtree_probe = pg_temp.test_probes_index(query);
+RESET enable_seqscan;
+DROP INDEX tbl_tgeompoint_quadtree_tile_idx;
+DROP INDEX tbl_tgeogpoint_quadtree_tile_idx;
+CREATE INDEX tbl_tgeompoint_kdtree_tile_idx ON tbl_tgeompoint
+  USING mspgist(temp tgeompoint_mkdtree_tilesplit_ops);
+CREATE INDEX tbl_tgeogpoint_kdtree_tile_idx ON tbl_tgeogpoint
+  USING mspgist(temp tgeogpoint_mkdtree_tilesplit_ops);
+SET enable_seqscan = off;
+UPDATE test_mest_tile SET kdtree_idx = pg_temp.test_count(query),
+  kdtree_probe = pg_temp.test_probes_index(query);
+RESET enable_seqscan;
+DROP INDEX tbl_tgeompoint_kdtree_tile_idx;
+DROP INDEX tbl_tgeogpoint_kdtree_tile_idx;
+SELECT k, no_idx, rtree_idx = no_idx AS rtree_same, rtree_probe,
+  quadtree_idx = no_idx AS quadtree_same, quadtree_probe,
+  kdtree_idx = no_idx AS kdtree_same, kdtree_probe
+FROM test_mest_tile ORDER BY k;
+ k | no_idx | rtree_same | rtree_probe | quadtree_same | quadtree_probe | kdtree_same | kdtree_probe 
+---+--------+------------+-------------+---------------+----------------+-------------+--------------
+ 1 |     47 | t          | t           | t             | t              | t           | t
+ 2 |      8 | t          | t           | t             | t              | t           | t
+ 3 |     40 | t          | t           | t             | t              | t           | t
+ 4 |      5 | t          | t           | t             | t              | t           | t
+(4 rows)
+
+DROP TABLE test_mest_tile;
 DROP FUNCTION pg_temp.test_probes_index(text);
 DROP FUNCTION pg_temp.test_count(text);
 -------------------------------------------------------------------------------

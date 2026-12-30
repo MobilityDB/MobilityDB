@@ -807,7 +807,7 @@ DROP INDEX tbl_tgeompoint_idx_rtree_seg;
 -------------------------------------------------------------------------------
 
 CREATE INDEX tbl_tgeompoint_idx_rtree_tile ON tbl_tgeompoint_idx
-  USING mgist(temp tgeompoint_mrtree_tilesplit_ops);
+  USING mgist(temp tgeompoint_mrtree_tilesplit_ops(xsize = 10));
 SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
@@ -2475,7 +2475,7 @@ DROP INDEX tbl_tgeompoint_idx_quadtree_seg;
 -------------------------------------------------------------------------------
 
 CREATE INDEX tbl_tgeompoint_idx_quadtree_tile ON tbl_tgeompoint_idx
-  USING mspgist(temp tgeompoint_mquadtree_tilesplit_ops);
+  USING mspgist(temp tgeompoint_mquadtree_tilesplit_ops(xsize = 10));
 SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
@@ -4143,7 +4143,7 @@ DROP INDEX tbl_tgeompoint_idx_kdtree_seg;
 -------------------------------------------------------------------------------
 
 CREATE INDEX tbl_tgeompoint_idx_kdtree_tile ON tbl_tgeompoint_idx
-  USING mspgist(temp tgeompoint_mkdtree_tilesplit_ops);
+  USING mspgist(temp tgeompoint_mkdtree_tilesplit_ops(xsize = 10));
 SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;

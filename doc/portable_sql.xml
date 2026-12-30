@@ -489,10 +489,52 @@
 	</sect1>
 
 	<sect1 xml:id="portable_sql_null_elements">
-		<title>NULL in an Array</title>
-		<para>A function taking an array, or a list in DuckDB, refuses one that holds a NULL element, in every engine: <literal>set(ARRAY[1, NULL])</literal> raises <literal>null array element not allowed in this context</literal>. A NULL is accepted only where it has a meaning: in the path or the keys of a JSON function, which reads it as PostgreSQL does, in the values of a function building a JSON object, where it is the JSON <literal>null</literal>, in the creation options of a function writing a raster, where it states no option, and in the values of <varname>setValues</varname>, where it is a pixel without data. The PostGIS functions <varname>ST_Collect</varname> and <varname>ST_Union</varname> skip a NULL element, while <varname>collect</varname> and <varname>geoUnion</varname> refuse it.</para>
+		<title>NULL Values</title>
+		<para>A NULL is the absence of a value, and where it stands decides what a call answers, the same in every engine.</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<tgroup cols="3">
+				<thead>
+					<row>
+						<entry>Where the NULL stands</entry>
+						<entry>Answer</entry>
+						<entry>Example</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry>an argument of a function</entry>
+						<entry>NULL</entry>
+						<entry><literal>atTime(trip, NULL)</literal> answers NULL</entry>
+					</row>
+					<row>
+						<entry>a row read by an aggregate</entry>
+						<entry>the row is skipped; over NULL rows alone, NULL</entry>
+						<entry><literal>setUnion(v)</literal> over the rows 1, NULL and 2 answers <literal>{1, 2}</literal></entry>
+					</row>
+					<row>
+						<entry>an element of an array</entry>
+						<entry>an error</entry>
+						<entry><literal>set(ARRAY[1, NULL, 2])</literal> raises <literal>null array element not allowed in this context</literal></entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
 
-		<para>An aggregate skips a NULL row, as every aggregate of SQL does. To leave out the NULL elements of an array, remove them before the call, as follows in PostgreSQL and in DuckDB.</para>
+		<para>Rows are combined by the aggregates of MobilityDB, such as <varname>setUnion</varname>, <varname>spanUnion</varname>, <varname>merge</varname> and <varname>appendInstant</varname>, under the names of <xref linkend="portable_sql_aggregates"/>. A missing row needs no test, as for every aggregate of SQL.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT setUnion(v) FROM (VALUES (1), (NULL), (2)) t(v);
+-- {1, 2}
+</programlisting>
+
+		<para>A function taking an array, or a list in DuckDB, refuses one that holds a NULL element, in every engine: <literal>set(ARRAY[1, NULL])</literal> raises <literal>null array element not allowed in this context</literal>. A NULL is read only where it has a meaning, as in the value that <varname>jsonbSetLax</varname> writes. In an array, that is in the path or the keys of a JSON function, which reads it as PostgreSQL does, in the values of a function building a JSON object, where it is the JSON <literal>null</literal>, in the creation options of a function writing a raster, where it states no option, and in the values of <varname>setValues</varname>, where it is a pixel without data. The PostGIS functions <varname>ST_Collect</varname> and <varname>ST_Union</varname> skip a NULL element, while <varname>collect</varname> and <varname>geoUnion</varname> refuse it.</para>
+
+		<para>A function taking an array, such as <varname>minDistance</varname> or <varname>eIntersectsPairs</varname>, takes the rows holding a value. The condition <literal>IS NOT NULL</literal> selects them before they are gathered.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT set(array_agg(v)) FROM (VALUES (1), (NULL), (2)) t(v) WHERE v IS NOT NULL;
+-- {1, 2}
+</programlisting>
+
+		<para>The NULL elements of an array already built are removed before the call, as follows in PostgreSQL and in DuckDB.</para>
 		<programlisting language="sql" xml:space="preserve">
 -- PostgreSQL
 SELECT set(array_remove(ARRAY[1, NULL, 2], NULL));

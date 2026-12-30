@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v0.8.0 |
+| Version | v0.9.0 |
 | Scope | The values a binding of MEOS holds, the functions it calls on them, and the casts that connect them to the types of its host language |
 | Reference | `meos/include/meos.h` (`timestamptz_to_unix_us`, `timestamptz_to_unix_ms`, `timestamp_to_unix_us`, `date_to_unix_days`, `interval_to_parts` and their inverses), `pgtypes/pg_time.h` (`time_to_parts`, `timetz_to_parts` and their inverses), `meos/src/temporal/span.c`, `meos/test/unix_epoch_test.c`, `meos/include/meos_geo.h` (`geo_from_ewkb`, `geog_from_ewkb`, `geo_as_wkb`, `geo_as_ewkb`, `geo_srid`); the MEOS-API catalog (`typeEncodings`, `bindingScope`) |
 
@@ -60,23 +60,33 @@ calls the C functions of MEOS under their C names, is not the object layer:
 it wraps every public MEOS function, those of the types out of binding scope
 (section 6) included.
 
-### 3.1 An array holding a NULL element
+### 3.1 A NULL value
 
-An array, or the list of a host, that a function takes holds values. A NULL
-among them has no value to give the function, and three rules decide what a
-call holding one answers, the same in every binding:
+A NULL is the absence of a value, and where it stands decides what a call
+answers. The rule is one, the same in every binding:
 
-1. **A NULL element is refused.** The call raises the error of PostgreSQL,
-   "null array element not allowed in this context", in the idiom of the
-   language (section 5.9). The binding neither skips the element, which would
-   answer another question than the one asked, nor passes MEOS a value in its
-   place.
-2. **A NULL element is read where it has a meaning**, and only there. The
-   functions reading one are those below.
-3. **An aggregate over rows skips a NULL row**, as the aggregates of SQL do.
-   An aggregate reads rows and not an array, so rule 1 does not reach it. A
-   caller who wants the NULL elements of an array left out removes them before
-   the call.
+| Where the NULL stands | What the call answers |
+|---|---|
+| an argument of a SQL function | NULL |
+| a row an aggregate reads | what it answers over the other rows; over NULL rows alone, NULL |
+| an element of an array, or of the list of a host | the error "null array element not allowed in this context" |
+
+1. **An argument.** An engine answers NULL without calling MEOS.
+2. **A row.** An aggregate skips a NULL row, as the aggregates of SQL do.
+   Rows are combined by the aggregates of MEOS, which every engine registers
+   from the catalog, so one query answers the same in all of them. A function
+   taking an array and having no aggregate form, such as `minDistance` or the
+   pairs of two arrays, takes the rows an `IS NOT NULL` condition selects.
+3. **An element.** The call raises the error of PostgreSQL, in the idiom of
+   the language (section 5.9). The binding neither skips the element, which
+   would answer another question than the one asked, nor passes MEOS a value
+   in its place.
+
+A NULL is read where it has a meaning, and only there. The catalog marks each
+such parameter: `shape.nullable` for an argument, from the tag `@nullable`, and
+`nullableElements` for the elements of an array, from the tag
+`@nullable_elements`. A binding reads the marks and lists no function itself.
+The arrays read with their NULL elements are these:
 
 | Array | Meaning of a NULL element |
 |---|---|
@@ -558,6 +568,7 @@ follows the same rules in every binding.
 | v0.6.0 | A value built from a host time by a constructor over the cast, never through the host's text of the time |
 | v0.7.0 | A host timestamp counting milliseconds cast through `timestamptz_to_unix_ms` and `unix_ms_to_timestamptz`; the layer a binding writes beside the catalog: errors, initialization, text read back, values moved between threads, no pointer, every method calling MEOS, operands of any subtype, optional families, the documentation of a prefix; `geometry` and `geography` over a host with types of its own and one without |
 | v0.8.0 | An array holding a NULL element: refused, except where the element has a meaning |
+| v0.9.0 | One rule for a NULL value: an argument answers NULL, a row is skipped, an element of an array is refused; the marks of the catalog where a NULL has a meaning |
 
 A minor version adds what MEOS and the catalog newly guarantee; a major
 version changes a rule a binding follows.
@@ -566,8 +577,7 @@ version changes a rule a binding follows.
 
 Future: the casts between a geometry and the geometry types of a host's
 libraries beyond the rule of section 5.11: which class of which library each
-binding offers. A mark in the catalog on each array of texts whose NULL
-elements MEOS reads, which section 3.1 lists by name.
+binding offers.
 
 ## 10. References
 

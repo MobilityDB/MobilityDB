@@ -497,6 +497,27 @@ FROM g;
 SELECT asEWKB(geometry 'Point(1 2)', 'xdr') = ST_AsEWKB(geometry 'Point(1 2)', 'XDR'),
   asEWKB(geography 'Point(1 2)', 'ndr') = ST_AsEWKB(geometry 'SRID=4326;Point(1 2)', 'NDR');
 SELECT asEWKB(geometry 'Point(1 2)', 'big');
+WITH g(id, geom) AS (VALUES
+  (1, geometry 'Point(1 2)'),
+  (2, geometry 'Point Z(1 2 3)'),
+  (3, geometry 'Point M(1 2 4)'),
+  (4, geometry 'Point ZM(1 2 3 4)'),
+  (5, geometry 'SRID=3857;Point Z(1 2 3)'),
+  (6, geometry 'Linestring ZM(1 2 3 4,5 6 7 8)'),
+  (7, geometry 'Polygon Z((0 0 1,4 0 1,4 4 1,0 4 1,0 0 1))'),
+  (8, geometry 'CircularString M(0 0 1,1 1 2,2 0 3)'),
+  (9, geometry 'GeometryCollection Z(Point Z(1 2 3),Linestring Z(0 0 1,1 1 2))'),
+  (10, geometry 'Point Z empty'),
+  (11, geometry 'Tin Z(((0 0 1,1 0 1,0 1 1,0 0 1)))'))
+SELECT
+  count(*) FILTER (WHERE asBinary(geom) IS DISTINCT FROM ST_AsBinary(geom)) AS asbinary,
+  count(*) FILTER (WHERE asBinary(geom, 'XDR') IS DISTINCT FROM ST_AsBinary(geom, 'XDR')) AS asbinaryxdr,
+  count(*) FILTER (WHERE asHexWKB(geom) IS DISTINCT FROM upper(encode(ST_AsBinary(geom), 'hex'))) AS ashexwkb,
+  count(*) FILTER (WHERE asEWKT(geometryFromBinary(asBinary(geom))) IS DISTINCT FROM asEWKT(ST_SetSRID(geom, 0))) AS frombinary,
+  count(*) FILTER (WHERE asEWKT(geometryFromHexWKB(asHexWKB(geom))) IS DISTINCT FROM asEWKT(ST_SetSRID(geom, 0))) AS fromhexwkb
+FROM g;
+SELECT asBinary(geography 'Point Z(1 2 3)') = ST_AsBinary(geography 'Point Z(1 2 3)');
+SELECT asMFJSON(tgeometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))@2001-01-01');
 WITH g(geog) AS (VALUES
   (geography 'Point(4.35 50.85)'),
   (geography 'Linestring(4.35 50.85,2.35 48.85)'),

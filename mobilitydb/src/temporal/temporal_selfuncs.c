@@ -57,6 +57,7 @@
 #include "geo/tspatial_stats.h"
 /* MobilityDB */
 #include "pg_temporal/meos_catalog.h"
+#include "pg_temporal/span_analyze.h"
 #include "pg_temporal/span_selfuncs.h"
 #include "pg_geo/tspatial_selfuncs.h"
 #if POINTCLOUD
@@ -636,6 +637,28 @@ Tspatial_sel(PG_FUNCTION_ARGS)
  *****************************************************************************/
 
 /**
+ * @brief Return true if the two columns of a join have a histogram of a kind
+ */
+static bool
+joinsel_have_hist(PlannerInfo *root, List *args, SpecialJoinInfo *sjinfo,
+  int kind)
+{
+  VariableStatData vardata1, vardata2;
+  bool join_is_reversed;
+  get_join_variables(root, args, sjinfo, &vardata1, &vardata2,
+    &join_is_reversed);
+  /* Without flags the slot is only looked for and nothing is to be freed */
+  AttStatsSlot slot;
+  bool result = HeapTupleIsValid(vardata1.statsTuple) &&
+    HeapTupleIsValid(vardata2.statsTuple) &&
+    get_attstatsslot(&slot, vardata1.statsTuple, kind, InvalidOid, 0) &&
+    get_attstatsslot(&slot, vardata2.statsTuple, kind, InvalidOid, 0);
+  ReleaseVariableStats(vardata1);
+  ReleaseVariableStats(vardata2);
+  return result;
+}
+
+/**
  * @brief Return an estimate of the join selectivity for columns of temporal
  * values
  * @details For the traditional comparison operators (<, <=, ...), we follow the
@@ -688,6 +711,21 @@ temporal_joinsel(PlannerInfo *root, Oid operid, List *args, JoinType jointype,
     MeosType oprleft = oid_meostype(var1->vartype);
     MeosType oprright = oid_meostype(var2->vartype);
     tspatial_joinsel_dimensions(oper, oprleft, oprright, &space, &time);
+  }
+  /*
+   * An operator on boxes compares the dimensions both boxes have, thus a
+   * dimension that a column lacks is not taken into account. Without any
+   * statistics the default selectivity of the time is taken alone
+   */
+  if ((value || space) && time && list_length(args) == 2 &&
+    (bbox_type(ltype) || bbox_type(rtype)))
+  {
+    if (! joinsel_have_hist(root, args, sjinfo, value ?
+        STATISTIC_KIND_VALUE_BOUNDS_HISTOGRAM : STATISTIC_KIND_ND))
+      value = space = false;
+    else if (! joinsel_have_hist(root, args, sjinfo,
+        STATISTIC_KIND_TIME_BOUNDS_HISTOGRAM))
+      time = false;
   }
   /*
    * Multiply the components of the join selectivity estimation
