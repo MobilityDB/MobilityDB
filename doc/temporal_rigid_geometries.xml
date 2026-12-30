@@ -196,13 +196,33 @@ SELECT asText(tpose(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<programlisting role="syntax" xml:space="preserve">
 tgeompoint(trgeometry) → tgeompoint
 tgeogpoint(trgeometry) → tgeogpoint
-tgeography(trgeometry) → tgeography
 </programlisting>
 				<para>The conversions follow the rule of <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tgeompoint(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]'));
 -- [POINT(0 0)@..., POINT(10 0)@...]
+</programlisting>
+			</listitem>
+
+			<listitem xml:id="trgeometry_to_tgeometry">
+				<indexterm significance="normal"><primary><varname>tgeometry</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tgeography</varname></primary></indexterm>
+				<para>Return the body where it is at each instant, as a temporal geometry or geography</para>
+				<programlisting role="syntax" xml:space="preserve">
+tgeometry(trgeometry) → tgeometry
+tgeography(trgeometry) → tgeography
+</programlisting>
+				<para>A temporal geometry holds each of its values until the next one, so a body that moves with linear interpolation does not convert: the function <varname>instants</varname> gives the instants of such a value, which convert as a value with discrete interpolation.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT asText(tgeometry(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
+  [Pose(Point(0 0), 0)@2001-01-01, Pose(Point(10 0), 0)@2001-01-02]'));
+/* [POLYGON((0 0,1 0,1 1,0 1,0 0))@2001-01-01,
+   POLYGON((10 0,11 0,11 1,10 1,10 0))@2001-01-02] */
+SELECT numInstants(tgeometry(trgeometrySeq(instants(trgeometry
+  'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01,
+  Pose(Point(10 0), 0)@2001-01-02]'), 'discrete')));
+-- 2
 </programlisting>
 			</listitem>
 		</itemizedlist>
@@ -313,13 +333,14 @@ SELECT asText(pitch(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			</listitem>
 
 			<listitem xml:id="trgeometry_geom">
-				<indexterm significance="normal"><primary><varname>geometry</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>referenceGeometry</varname></primary></indexterm>
 				<para>Return the static reference geometry</para>
 				<programlisting role="syntax" xml:space="preserve">
-geometry(trgeometry) → geometry
+referenceGeometry(trgeometry) → geometry
 </programlisting>
+				<para>The reference geometry is the body as the value holds it, without its position, its rotation, or its time. The body where it is at each instant is the value of the cast to <link linkend="trgeometry_to_tgeometry"><varname>tgeometry</varname></link>.</para>
 				<programlisting language="sql" xml:space="preserve">
-SELECT ST_AsText(geometry(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
+SELECT ST_AsText(referenceGeometry(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   Pose(Point(5 0), 0.5)@2001-01-01'));
 -- POLYGON((0 0,1 0,1 1,0 1,0 0))
 </programlisting>
