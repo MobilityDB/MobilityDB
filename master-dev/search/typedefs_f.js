@@ -13,10 +13,11 @@ var searchData=
   ['rasterpixelfn_10',['RasterPixelFn',['../raster__rtcore_8c_a49e42bffb5258e7ab86f7b3b93a112dc.html#a49e42bffb5258e7ab86f7b3b93a112dc',1,'raster_rtcore.c']]],
   ['rasterseriesread_11',['RasterSeriesRead',['../raster__series_8c_a9d095cb0096cc12de10e26d0f4764a02.html#a9d095cb0096cc12de10e26d0f4764a02',1,'raster_series.c']]],
   ['reachabilitystate_12',['ReachabilityState',['../meos_8h_a242764cb9a824a425aa2ec68d06b3512.html#a242764cb9a824a425aa2ec68d06b3512',1,'meos.h']]],
-  ['relateedges_13',['RelateEdges',['../geo__funcs_8h_ad7b9c6e049e7fe440f27583dead01c84.html#ad7b9c6e049e7fe440f27583dead01c84',1,'geo_funcs.h']]],
-  ['rootgapfn_14',['RootGapFn',['../meos_2src_2geo_2geo__funcs_8c_af11dd5fc737a85abb64129cda8bdce67.html#af11dd5fc737a85abb64129cda8bdce67',1,'geo_funcs.c']]],
-  ['rtree_15',['RTree',['../meos_8h_a3dbd73b6367ac05a5b7a41205de49460.html#a3dbd73b6367ac05a5b7a41205de49460',1,'meos.h']]],
-  ['rtreenncursor_16',['RTreeNNCursor',['../meos_8h_a1a246a111be2aaddf6a8a458906ee4b6.html#a1a246a111be2aaddf6a8a458906ee4b6',1,'meos.h']]],
-  ['rtreennentry_17',['RTreeNNEntry',['../temporal__rtree_8c_aa0e2f15c4fc62314de4552df6fc15b31.html#aa0e2f15c4fc62314de4552df6fc15b31',1,'temporal_rtree.c']]],
-  ['rtreenode_18',['RTreeNode',['../temporal__rtree_8h_afe479577f2d312dc7122eeb5e6d51a4d.html#afe479577f2d312dc7122eeb5e6d51a4d',1,'temporal_rtree.h']]]
+  ['relatearrangefn_13',['RelateArrangeFn',['../meos_2src_2geo_2geo__funcs_8c_a912eb8af48f4e8fda59a8dbc1f9b3ba2.html#a912eb8af48f4e8fda59a8dbc1f9b3ba2',1,'geo_funcs.c']]],
+  ['relateedges_14',['RelateEdges',['../geo__funcs_8h_ad7b9c6e049e7fe440f27583dead01c84.html#ad7b9c6e049e7fe440f27583dead01c84',1,'geo_funcs.h']]],
+  ['rootgapfn_15',['RootGapFn',['../meos_2src_2geo_2geo__funcs_8c_af11dd5fc737a85abb64129cda8bdce67.html#af11dd5fc737a85abb64129cda8bdce67',1,'geo_funcs.c']]],
+  ['rtree_16',['RTree',['../meos_8h_a3dbd73b6367ac05a5b7a41205de49460.html#a3dbd73b6367ac05a5b7a41205de49460',1,'meos.h']]],
+  ['rtreenncursor_17',['RTreeNNCursor',['../meos_8h_a1a246a111be2aaddf6a8a458906ee4b6.html#a1a246a111be2aaddf6a8a458906ee4b6',1,'meos.h']]],
+  ['rtreennentry_18',['RTreeNNEntry',['../temporal__rtree_8c_aa0e2f15c4fc62314de4552df6fc15b31.html#aa0e2f15c4fc62314de4552df6fc15b31',1,'temporal_rtree.c']]],
+  ['rtreenode_19',['RTreeNode',['../temporal__rtree_8h_afe479577f2d312dc7122eeb5e6d51a4d.html#afe479577f2d312dc7122eeb5e6d51a4d',1,'temporal_rtree.h']]]
 ];

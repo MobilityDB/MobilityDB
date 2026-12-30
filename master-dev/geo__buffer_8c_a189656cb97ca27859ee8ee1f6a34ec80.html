@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: areal_add_weighted_edges</title>
+<title>MobilityDB: areal_add_weighted_edges_from</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -79,7 +79,8 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__buffer_8c_ad4787291774ef614a4e91cb692a70cf1.html#ad4787291774ef614a4e91cb692a70cf1">areal_add_weighted_edges</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a261be5b1283e278486d0044d3a63bddd.html#a261be5b1283e278486d0044d3a63bddd">areal_add_weighted_edges</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__buffer_8c_a189656cb97ca27859ee8ee1f6a34ec80.html#a189656cb97ca27859ee8ee1f6a34ec80">areal_add_weighted_edges_from</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_aadd9d5e6eb088ae5d1e39f585d97f237.html#aadd9d5e6eb088ae5d1e39f585d97f237">buffer_add_arc</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_aaae063d7b2eb901e38b2fed40c873400.html#aaae063d7b2eb901e38b2fed40c873400">buffer_add_bevel_join</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_abbda05b396666ed4577f252411bb8dde.html#abbda05b396666ed4577f252411bb8dde">buffer_add_intersection_point</a></td></tr>
@@ -398,14 +399,17 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="ad4787291774ef614a4e91cb692a70cf1" name="ad4787291774ef614a4e91cb692a70cf1"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad4787291774ef614a4e91cb692a70cf1">&#9670;&#160;</a></span>areal_add_weighted_edges()</h2>
+<a id="a189656cb97ca27859ee8ee1f6a34ec80" name="a189656cb97ca27859ee8ee1f6a34ec80"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a189656cb97ca27859ee8ee1f6a34ec80">&#9670;&#160;</a></span>areal_add_weighted_edges_from()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">bool areal_add_weighted_edges </td>
+          <td class="memname">static bool areal_add_weighted_edges_from </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structLWGEOM.html">LWGEOM</a> *&#160;</td>
           <td class="paramname"><em>geom</em>, </td>
@@ -415,6 +419,18 @@ $(function() {
           <td></td>
           <td class="paramtype">int32_t&#160;</td>
           <td class="paramname"><em>unit</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structMeosArray.html">MeosArray</a> *&#160;</td>
+          <td class="paramname"><em>known</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t *&#160;</td>
+          <td class="paramname"><em>next</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -440,20 +456,12 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
-
-<p>Add to an edge array the rings of an areal geometry, each edge weighted by how much the winding number rises to its left. </p>
-<p >Every surface raises the winding number by <code>unit</code> where it lies and by 0 elsewhere. The rings of segments are turned to do so (<a class="el" href="geo__buffer_8c_af7020a8e15379c58a150d4fa6363a60a.html#af7020a8e15379c58a150d4fa6363a60a" title="Add to an edge array the edges of a ring, turning in the sense asked.">buffer_ring_add_edges</a>). Those holding arcs keep the way they are given, and one turning the other way weighs the opposite of <code>unit</code> (<a class="el" href="geo__buffer_8c_a30017853d4c058eef60544b31a42d3f1.html#a30017853d4c058eef60544b31a42d3f1" title="Return the sense a ring of segments and arcs turns in, decided exactly, 1 counterclockwise and -1 clo...">buffer_curve_ring_sense</a>) </p><dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">geom</td><td>Areal geometry </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">unit</td><td>Weight of a surface </td></tr>
-    <tr><td class="paramdir">[in,out]</td><td class="paramname">edges</td><td>Edges, appended to </td></tr>
-    <tr><td class="paramdir">[in,out]</td><td class="paramname">weights</td><td>Weight of each edge, appended to </td></tr>
-    <tr><td class="paramdir">[in,out]</td><td class="paramname">members</td><td>Number of surfaces, added to </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>False where a member is no surface or the sense of a ring is not told, as of one that encloses nothing </dd></dl>
 
 </div>
 </div>
