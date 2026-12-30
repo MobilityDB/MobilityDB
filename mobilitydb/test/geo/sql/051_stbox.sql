@@ -274,6 +274,9 @@ SELECT expandTime(stbox 'STBOX XT(((1.0,2.0),(1.0,2.0)),[2001-01-01,2001-01-02))
 SELECT expandTime(stbox 'STBOX XT(((1.0,2.0),(1.0,2.0)),[2001-01-01,2001-01-02])', '-1 day');
 /* Errors */
 SELECT expandSpace(stbox 'STBOX T([2001-01-01,2001-01-01])', 2.0);
+-- A bound beyond the largest double
+SELECT expandSpace(stbox 'STBOX X((0,0),(1e308,1))', 1.5e308);
+SELECT expandSpace(stbox 'STBOX Z((0,0,-1e308),(1,1,1))', 1.5e308);
 SELECT expandTime(stbox 'STBOX X((1.0,2.0),(1.0,2.0))', '1 day');
 
 -------------------------------------------------------------------------------

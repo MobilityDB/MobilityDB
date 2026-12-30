@@ -1133,6 +1133,23 @@ tsequence_drop_junctions(const TSequence *seq, const TimestampTz *junctions,
 }
 
 /**
+ * @brief Return true if one continuous sequence can hold two instants of the
+ * same type, which for a temporal network point must be on one route
+ * (#ensure_same_rid_tnpointinst)
+ * @param[in] inst1,inst2 Temporal instants
+ */
+bool
+tinstant_same_sequence(const TInstant *inst1 UNUSED,
+  const TInstant *inst2 UNUSED)
+{
+#if NPOINT
+  if (inst1->temptype == T_TNPOINT)
+    return tnpointinst_route(inst1) == tnpointinst_route(inst2);
+#endif /* NPOINT */
+  return true;
+}
+
+/**
  * @brief Test whether two sequences can be joined during normalization
  * @details
  * The input sequences must ordered and either (1) are non-overlapping, or
@@ -1216,8 +1233,10 @@ tsequence_join_test(const TSequence *seq1, const TSequence *seq2,
      by definition the first sequence has the last segment constant
      ..., 1@t1, 1@t2) [2@t2, 3@t3, ... -> ..., 1@t1, 2@t2, 3@t3, ...
      ..., 1@t1, 1@t2) [2@t2] -> ..., 1@t1, 2@t2]
+     The two values may differ, so one sequence must be able to hold them
    */
-  else if (adjacent && interp == STEP && ! seq1->period.upper_inc)
+  else if (adjacent && interp == STEP && ! seq1->period.upper_inc &&
+    tinstant_same_sequence(last1, first1))
   {
     /* Remove the last instant of the first sequence */
     *removelast = true;
@@ -2638,21 +2657,43 @@ tsequence_set_interp(const TSequence *seq, interpType interp)
  * temporal integer cannot hold, as #tinstant_make refuses it
  */
 bool
-tnumberseq_shift_scale_value_iter(TSequence *seq, Datum origin, Datum last,
-  Datum delta, bool hasdelta, double scale)
+tnumberseq_shift_scale_value_iter(TSequence *seq, ShiftScale *state)
 {
-  MeosType basetype = temptype_basetype(seq->temptype);
+  Datum prev = (Datum) 0; /* make compiler quiet */
   for (int i = 0; i < seq->count; i++)
   {
     TInstant *inst = (TInstant *) TSEQUENCE_INST_N(seq, i);
-    /* The default value when there is not scale is 1.0 */
-    Datum value = datum_shift_scale(tinstant_value_p(inst), origin, last,
-      delta, hasdelta, scale != 1.0, scale, basetype);
-    if (! ensure_span_bound_has_next(value, basetype))
+    Datum value = datum_shift_scale(tinstant_value_p(inst), state);
+    if (! ensure_span_bound_has_next(value, state->basetype))
       return false;
     tinstant_set(inst, value, inst->t);
+    if (state->canmeet && ! state->meet && i > 0)
+      state->meet = datum_eq(prev, value, state->basetype);
+    prev = value;
   }
+  /* The values of floats that meet can reach an exclusive bound of the box */
+  const Span *s = &((TBox *) TSEQUENCE_BBOX_PTR(seq))->span;
+  if (state->canmeet && state->basetype == T_FLOAT8 &&
+      ! (s->lower_inc && s->upper_inc))
+    tsequence_compute_bbox(seq);
   return true;
+}
+
+/**
+ * @brief Return a temporal sequence normalized
+ * @param[in] seq Temporal sequence
+ */
+TSequence *
+tsequence_normalize(const TSequence *seq)
+{
+  assert(seq);
+  int count;
+  const TInstant **instants = tsequence_insts_p(seq, &count);
+  TSequence *result = tsequence_make((TInstant **) instants, count,
+    seq->period.lower_inc, seq->period.upper_inc,
+    MEOS_FLAGS_GET_INTERP(seq->flags), NORMALIZE);
+  pfree(instants);
+  return result;
 }
 
 /**
@@ -2711,26 +2752,27 @@ tnumberseq_shift_scale_value(const TSequence *seq, Datum shift, Datum width,
   TSequence *result = tsequence_copy(seq);
 
   /* Shift and/or scale the bounding span */
-  Datum delta;
-  double scale;
+  ShiftScale state;
   TBox *box = TSEQUENCE_BBOX_PTR(result);
   if (! numspan_shift_scale_iter(&box->span, shift, width, hasshift, haswidth,
-        &delta, &scale))
+        &state))
   {
     pfree(result);
     return NULL;
   }
-  Datum origin = box->span.lower;
-  Datum last = span_decr_bound(box->span.upper, box->span.basetype);
 
   /* Shift and/or scale the result */
-  if (! tnumberseq_shift_scale_value_iter(result, origin, last, delta,
-      hasshift, scale))
+  if (! tnumberseq_shift_scale_value_iter(result, &state))
   {
     pfree(result);
     return NULL;
   }
-  return result;
+  if (! state.meet || MEOS_FLAGS_GET_INTERP(result->flags) == DISCRETE)
+    return result;
+  /* Several values can meet after scaling */
+  TSequence *normseq = tsequence_normalize(result);
+  pfree(result);
+  return normseq;
 }
 
 /**

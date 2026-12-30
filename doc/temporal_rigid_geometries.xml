@@ -8,7 +8,8 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="trgeometry">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xml:id="trgeometry">
 	<title>Temporal Rigid Geometries</title>
 
 	<para>A temporal rigid geometry (<varname>trgeometry</varname>) is a static reference geometry, in two or three dimensions, typically a polygon describing the shape of a moving body, paired with a temporal pose (<varname>tpose</varname>) describing how that geometry translates and rotates over time. The materialised geometry at time <varname>t</varname> is the reference geometry rotated and translated according to the pose interpolated at <varname>t</varname>.</para>
@@ -22,7 +23,7 @@
 
 		<para>A <varname>trgeometry</varname> literal pairs a reference geometry with a temporal pose. The reference geometry comes first, separated from the pose by a semicolon; the pose follows the standard <varname>tpose</varname> syntax (instant, sequence, or sequence set).</para>
 
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(0 0), 0.5)@2001-01-01';
 SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0), 0.0)@2001-01-01,
   Pose(Point(5 0), 0.5)@2001-01-02, Pose(Point(0 0), 0.0)@2001-01-03}';
@@ -36,7 +37,7 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 		<para>The reference geometry can be any polygon or polyhedral surface, with the dimension of the pose: a pose with a quaternion needs a reference geometry in three dimensions, and <varname>ST_Force3D</varname> gives a flat one, in the plane z = 0 of the body. A closed polyhedral surface bounds a solid, and the body is that solid: a point inside it meets the body, as PostGIS reads a geometry of <varname>ST_MakeSolid</varname>, whereas <varname>ST_3DIntersects</varname> reads the same text as its faces alone. An open polyhedral surface is its faces. Other values give an error. The pose interpolation is linear in translation and angular-shortest-path in rotation. SRIDs are inherited from the reference geometry and the pose; they must agree.</para>
 
 		<para>An SRID can be specified for a trgeometry at the beginning of the literal as shown below, or before its first pose, and it is then the SRID of the reference geometry and of every pose.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT trgeometry 'SRID=25832;Polygon((0 0,1 0,1 1,0 1,0 0));
   Pose(Point(0 0), 0.5)@2001-01-01';
 SELECT asEWKT(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
@@ -45,7 +46,7 @@ SELECT asEWKT(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 </programlisting>
 
 		<para>Step interpolation can also be specified in the same way as for other temporal types:</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]';
 </programlisting>
@@ -56,10 +57,10 @@ SELECT trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_asText">
 				<indexterm significance="normal"><primary><varname>asText</varname></primary></indexterm>
 				<para>Return the Well-Known Text (WKT) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asText({trgeometry,trgeometry[]} [, maxdecimaldigits integer=15]) → text
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
   Pose(Point(1.123456789 1.123456789), 0.5)@2001-01-01', 6);
 -- POLYGON((1 1,2 2,3 1,1 1));Pose(POINT(1.123457 1.123457),0.5)@2001-01-01
@@ -69,10 +70,10 @@ SELECT asText(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
 			<listitem xml:id="trgeometry_asEWKT">
 				<indexterm significance="normal"><primary><varname>asEWKT</varname></primary></indexterm>
 				<para>Return the Extended Well-Known Text (EWKT) representation, prefixed with the SRID</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asEWKT({trgeometry,trgeometry[]} [, maxdecimaldigits integer=15]) → text
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(trgeometry 'SRID=25832;Polygon((1 1,2 2,3 1,1 1));
   Pose(Point(1 1),0.5)@2001-01-01');
 -- SRID=25832;POLYGON((1 1,2 2,3 1,1 1));Pose(POINT(1 1),0.5)@2001-01-01
@@ -82,11 +83,11 @@ SELECT asEWKT(trgeometry 'SRID=25832;Polygon((1 1,2 2,3 1,1 1));
 			<listitem xml:id="trgeometry_asMFJSON">
 				<indexterm significance="normal"><primary><varname>asMFJSON</varname></primary></indexterm>
 				<para>Return the Moving Features JSON representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asMFJSON(trgeometry [, options integer=0 [, flags integer=0
   [, maxdecimaldigits integer=15]]]) → text
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asMFJSON(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   Pose(Point(0 0),0)@2001-01-01');
 </programlisting>
@@ -98,13 +99,13 @@ SELECT asMFJSON(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>asHexWKB</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>asHexEWKB</varname></primary></indexterm>
 				<para>Return the Extended Well-Known Binary (EWKB), the Hexadecimal Well-Known Binary (HexWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asEWKB(trgeometry [, endian text]) → bytea
 asHexWKB(trgeometry [, endian text]) → text
 asHexEWKB(trgeometry [, endian text]) → text
 </programlisting>
 				<para>Companion <varname>asHexWKB</varname> and <varname>asHexEWKB</varname> return the hex-encoded text of, respectively, the plain and the SRID-carrying representation; the two coincide only when the value has no SRID, as in the example below.</para>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT length(asEWKB(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   Pose(Point(1 1), 0.5)@2001-01-01'));
 -- 130
@@ -126,7 +127,7 @@ SELECT asText(trgeometryFromHexEWKB(asHexWKB(trgeometry 'Polygon((0 0,1 0,1 1,0 
 				<indexterm significance="normal"><primary><varname>trgeometryFromHexWKB</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>trgeometryFromHexEWKB</varname></primary></indexterm>
 				<para>Input from the Well-Known Text (WKT), the Extended Well-Known Text (EWKT), the Moving Features JSON (MF-JSON), the Extended Well-Known Binary (EWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 trgeometryFromText(text) → trgeometry
 trgeometryFromEWKT(text) → trgeometry
 trgeometryFromMFJSON(text) → trgeometry
@@ -134,7 +135,7 @@ trgeometryFromEWKB(bytea) → trgeometry
 trgeometryFromHexWKB(text) → trgeometry
 trgeometryFromHexEWKB(text) → trgeometry
 </programlisting>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT asText(trgeometryFromEWKT('SRID=4326;Polygon((0 0,1 0,1 1,0 1,0 0));
   Pose(Point(1 1), 0.5)@2001-01-01'));
 -- POLYGON((0 0,1 0,1 1,0 1,0 0));Pose(POINT(1 1),0.5)@2001-01-01
@@ -155,10 +156,10 @@ SELECT asText(trgeometryFromHexEWKB(asHexEWKB(trgeometry 'Polygon((0 0,1 0,1 1,0
 			<listitem xml:id="trgeometry_constructor">
 				<indexterm significance="normal"><primary><varname>trgeometry</varname></primary></indexterm>
 				<para>Construct a temporal rigid geometry from a reference geometry and a temporal pose</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 trgeometry(geometry,tpose) → trgeometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(trgeometry(geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))',
   tpose 'Pose(Point(0 0), 0.0)@2001-01-01'));
 -- POLYGON((0 0,1 0,1 1,0 1,0 0));Pose(POINT(0 0),0)@2001-01-01
@@ -179,10 +180,10 @@ SELECT asText(trgeometry(geometry 'Polygon((0 0,1 0,1 1,0 1,0 0))',
 			<listitem xml:id="trgeometry_to_tpose">
 				<indexterm significance="normal"><primary><varname>tpose</varname></primary></indexterm>
 				<para>Return the underlying temporal pose</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tpose(trgeometry) → tpose
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tpose(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.5)@2001-01-02]'));
 -- [Pose(POINT(0 0),0)@..., Pose(POINT(10 0),0.5)@...]
@@ -192,13 +193,13 @@ SELECT asText(tpose(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_to_tgeompoint">
 				<indexterm significance="normal"><primary><varname>tgeompoint</varname></primary></indexterm>
 				<para>Return the trajectory of the position of the pose as a temporal point</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tgeompoint(trgeometry) → tgeompoint
 tgeogpoint(trgeometry) → tgeogpoint
 tgeography(trgeometry) → tgeography
 </programlisting>
 				<para>The conversions follow the rule of <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tgeompoint(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]'));
 -- [POINT(0 0)@..., POINT(10 0)@...]
@@ -218,12 +219,12 @@ SELECT asText(tgeompoint(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>endValue</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>valueAtTimestamp</varname></primary></indexterm>
 				<para>Return the materialised geometry at the start, end, or a chosen timestamp</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 startValue(trgeometry) → geometry
 endValue(trgeometry) → geometry
 valueAtTimestamp(trgeometry,timestamptz) → geometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(startValue(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]'));
 -- POLYGON((0 0,1 0,1 1,0 1,0 0))
@@ -240,12 +241,12 @@ SELECT asText(valueAtTimestamp( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>numSequences</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>numTimestamps</varname></primary></indexterm>
 				<para>Return the number of distinct instants, sequences, or timestamps</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 numInstants(trgeometry) → integer
 numSequences(trgeometry) → integer
 numTimestamps(trgeometry) → integer
 </programlisting>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT numInstants(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]');
 -- 2
@@ -263,12 +264,12 @@ SELECT numTimestamps(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>sequences</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>segments</varname></primary></indexterm>
 				<para>Return the array of constituent instants, sequences, or inter-instant segments</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 instants(trgeometry) → trgeometry[]
 sequences(trgeometry) → trgeometry[]
 segments(trgeometry) → trgeometry[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT array_length( instants(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   {Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(5 0), 0.5)@2001-01-02,
   Pose(Point(0 0), 0.0)@2001-01-03}'), 1);
@@ -279,10 +280,10 @@ SELECT array_length( instants(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_points">
 				<indexterm significance="normal"><primary><varname>points</varname></primary></indexterm>
 				<para>Return the set of distinct positions of the pose along the temporal rigid geometry</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 points(trgeometry) → geomset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(points(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   {Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(5 5), 0.0)@2001-01-02,
   Pose(Point(0 0), 0.0)@2001-01-03}'));
@@ -295,13 +296,13 @@ SELECT asText(points(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>pitch</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>roll</varname></primary></indexterm>
 				<para>Return the yaw, pitch, or roll angle as a temporal float, in radians, under the ZYX intrinsic Tait-Bryan convention required by the OGC GeoPose Basic-YPR conformance class</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 yaw(trgeometry) → tfloat
 pitch(trgeometry) → tfloat
 roll(trgeometry) → tfloat
 </programlisting>
 				<para>A rigid geometry carries its orientation in its poses, so each of these projects onto the temporal pose and asks it, exactly as the <link linkend="pose_yaw_pitch_roll"><varname>tpose</varname></link> accessors of the same name do. A 2D rigid geometry yaws by the stored angle of each pose and neither pitches nor rolls.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(yaw(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(0 0), 1.5)@2001-01-02]'));
 -- [0@2001-01-01, 1.5@2001-01-02]
@@ -314,10 +315,10 @@ SELECT asText(pitch(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_geom">
 				<indexterm significance="normal"><primary><varname>geometry</varname></primary></indexterm>
 				<para>Return the static reference geometry</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 geometry(trgeometry) → geometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(geometry(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   Pose(Point(5 0), 0.5)@2001-01-01'));
 -- POLYGON((0 0,1 0,1 1,0 1,0 0))
@@ -335,10 +336,10 @@ SELECT ST_AsText(geometry(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_traversedArea_func">
 				<indexterm significance="normal"><primary><varname>traversedArea</varname></primary></indexterm>
 				<para>Return the area traversed by the temporal rigid geometry</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 traversedArea(trgeometry,unary_union boolean=false) → geometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(traversedArea( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]'));
 -- MULTIPOLYGON(((0 0,1 0,1 1,0 1,0 0)),((10 0,11 0,11 1,10 1,10 0)))
@@ -354,11 +355,11 @@ SELECT ST_AsText(traversedArea( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_spaceTimeVolume">
 				<indexterm significance="normal"><primary><varname>spaceTimeVolume</varname></primary></indexterm>
 				<para>Return the space-time volume of the temporal rigid geometry, the integral of the area of its body over the time</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 spaceTimeVolume(trgeometry) → float
 </programlisting>
 				<para>A rigid motion keeps the area of the body, so the volume is the area of the reference geometry times the time the value holds, whatever the motion. The time is read in microseconds, as <link linkend="tnumber_integral"><varname>integral</varname></link> reads it, so the result is in the square units of the body times microseconds. A value of instants has a volume of zero; a value with Z coordinates is refused.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT spaceTimeVolume(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0),0)@2026-01-01, Pose(Point(2 0),1)@2026-01-02]') / (24 * 3600 * 1e6);
 -- 1
@@ -376,10 +377,10 @@ SELECT spaceTimeVolume(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_centroid_func">
 				<indexterm significance="normal"><primary><varname>centroid</varname></primary></indexterm>
 				<para>Return the centroid of the moving body as a temporal point</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 centroid(trgeometry) → tgeompoint
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(centroid( trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02]'));
 -- [POINT(0.5 0.5)@2001-01-01, POINT(2.5 0.5)@2001-01-02]
@@ -389,10 +390,10 @@ SELECT asText(centroid( trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0));
 			<listitem xml:id="trgeometry_convexHull_func">
 				<indexterm significance="normal"><primary><varname>convexHull</varname></primary></indexterm>
 				<para>Return the convex hull of the area traversed by the moving body</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 convexHull(trgeometry) → geometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_GeometryType(convexHull( trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02]'));
 -- ST_Polygon
@@ -402,11 +403,11 @@ SELECT ST_GeometryType(convexHull( trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0)
 			<listitem xml:id="trgeometry_bodyPointTrajectory_func">
 				<indexterm significance="normal"><primary><varname>bodyPointTrajectory</varname></primary></indexterm>
 				<para>Return the world-frame trajectory of a body-frame point carried by the moving rigid geometry</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 bodyPointTrajectory(trgeometry,geometry) → tgeompoint
 </programlisting>
 				<para>The point is expressed in the reference shape's local frame and the time-varying pose is applied to it at each instant. The result has the interpolation of the temporal rigid geometry. With linear interpolation, the result is exact along a segment in which the body does not rotate. Along a segment in which the body rotates, the point follows a curve, which the result replaces by the segment joining its positions at the two instants, as in the second example below, where the point moves from (1 0) to (0 1) along a quarter of a circle.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(bodyPointTrajectory( trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02]',
   geometry 'Point(0 0)'));
@@ -430,11 +431,11 @@ SELECT asText(round(bodyPointTrajectory( trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1
 				<indexterm significance="normal"><primary><varname>length</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>cumulativeLength</varname></primary></indexterm>
 				<para>Return the total length traversed by the position of the pose, or its cumulative length over time</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 length(trgeometry) → float
 cumulativeLength(trgeometry) → tfloat
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT length(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(3 4),0)@2001-01-02]');
 -- 5
@@ -444,10 +445,10 @@ SELECT length(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_speed">
 				<indexterm significance="normal"><primary><varname>speed</varname></primary></indexterm>
 				<para>Return the speed of the position of the pose as a temporal float</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 speed(trgeometry) → tfloat
 </programlisting>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT speed(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]');
 -- Interp=Step;[0.000115740740741@2001-01-01, 0.000115740740741@2001-01-02]
@@ -457,11 +458,11 @@ SELECT speed(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_angular_speed">
 				<indexterm significance="normal"><primary><varname>angularSpeed</varname></primary></indexterm>
 				<para>Return the angular speed as a temporal float</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 angularSpeed(trgeometry) → tfloat
 </programlisting>
 				<para>The shape of a rigid geometry never changes, so its angular speed is the angular speed of the pose that carries it, in radians per unit time.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(angularSpeed(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),1)@2001-01-02]'));
 -- Interp=Step;[0.000011574074074@2001-01-01, 0.000011574074074@2001-01-02]
@@ -471,10 +472,10 @@ SELECT asText(angularSpeed(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_twcentroid">
 				<indexterm significance="normal"><primary><varname>twCentroid</varname></primary></indexterm>
 				<para>Return the time-weighted centroid of the trajectory of the position of the pose as a geometry</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 twCentroid(trgeometry) → geometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(twCentroid(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(3 4),0)@2001-01-02]'));
 -- POINT(1.5 2)
@@ -492,11 +493,11 @@ SELECT ST_AsText(twCentroid(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_round">
 				<indexterm significance="normal"><primary><varname>round</varname></primary></indexterm>
 				<para>Round all numeric components to a given number of decimal places</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 round(trgeometry,integer) → trgeometry
 </programlisting>
 				<para>The coordinates of the reference geometry, a polygon or a polyhedral surface, are rounded as those of the poses are.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(round( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   Pose(Point(1.123456789 1.123456789), 0.123456)@2001-01-01', 3));
 -- POLYGON((0 0,1 0,1 1,0 1,0 0));Pose(POINT(1.123 1.123),0.123)@...
@@ -506,11 +507,11 @@ SELECT asText(round( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_stops">
 				<indexterm significance="normal"><primary><varname>stops</varname></primary></indexterm>
 				<para>Extract the subsequences where the temporal rigid geometry stays within an area with a specified maximum size for at least the given duration</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 stops(trgeometry,maxdist float=0.0,minduration interval='0 minutes') &#8594; trgeometry
 </programlisting>
 				<para>The size of the area is the greatest distance between two positions of the pose of the subsequence, so a body that turns in place stays within it, and the distance and the bounds of a stop are as stated for a temporal point in <link linkend="tgeo_stops"><varname>stops</varname></link>.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2001-01-01,
   Pose(Point(1 1),0)@2001-01-02, Pose(Point(5 5),0)@2001-01-03, Pose(Point(5 5),0)@2001-01-04]'));
 -- POLYGON((0 0,1 0,1 1,0 0));{[Pose(POINT(1 1),0)@2001-01-01, Pose(POINT(1 1),0)@2001-01-02],
@@ -522,13 +523,13 @@ SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2
 				<indexterm significance="normal"><primary><varname>transform</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>transformPipeline</varname></primary></indexterm>
 				<para>Transform to a spatial reference identifier</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 transform(trgeometry,integer) &#8594; trgeometry
 transformPipeline(trgeometry,pipeline text,srid integer,
   is_forward boolean=true) &#8594; trgeometry
 </programlisting>
 				<para>The reference geometry is the shape of the body in its own frame, which a change of the reference system of the poses leaves as it is. The poses are transformed as those of a <link linkend="tpose_transform"><varname>tpose</varname></link>, each orientation turning by the angle between the two systems at its position, so that the body keeps its shape and faces the same direction on the ground. The body is placed in the plane of the reference system of its poses, so the target system is not geographic.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(round(transform(trgeometry 'SRID=4326;Polygon((-10 -5,50 -5,50 5,-10 5,-10 -5));
   Pose(Point(4.35 50.85), 0.5)@2001-01-01', 32631), 3));
 -- SRID=32631;POLYGON((-10 -5,50 -5,50 5,-10 5,-10 -5));Pose(POINT(595032.295 5634012.833),0.518)@2001-01-01
@@ -538,10 +539,10 @@ SELECT asEWKT(round(transform(trgeometry 'SRID=4326;Polygon((-10 -5,50 -5,50 5,-
 			<listitem xml:id="trgeometry_setInterp">
 				<indexterm significance="normal"><primary><varname>setInterp</varname></primary></indexterm>
 				<para>Convert between linear and step interpolations</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 setInterp(trgeometry,text) → trgeometry
 </programlisting>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT asText(setInterp(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]', 'linear'));
 -- POLYGON((0 0,1 0,1 1,0 1,0 0));
@@ -555,12 +556,12 @@ SELECT asText(setInterp(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>scaleTime</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>shiftScaleTime</varname></primary></indexterm>
 				<para>Shift, scale, or both shift and scale the time domain of a trgeometry</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 shiftTime(trgeometry,interval) → trgeometry
 scaleTime(trgeometry,interval) → trgeometry
 shiftScaleTime(trgeometry,interval,interval) → trgeometry
 </programlisting>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT asText(shiftTime(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0),
   0.0)@2001-01-02]', interval '1 day'));
@@ -582,10 +583,10 @@ SELECT asText(shiftScaleTime(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_unnest">
 				<indexterm significance="normal"><primary><varname>unnest</varname></primary></indexterm>
 				<para>Transform a nonlinear trgeometry into a set of rows, one per distinct pose, each one is a pair composed of the reference geometry with the pose applied and the period set during which the trgeometry takes that pose &SRF;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 unnest(trgeometry) → {(value,time)}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText((un).value), (un).time
 FROM (SELECT unnest(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   {Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(4 0), 0.0)@2001-01-02,
@@ -606,13 +607,13 @@ FROM (SELECT unnest(merge(
 			<listitem xml:id="trgeometry_translate">
 				<indexterm significance="normal"><primary><varname>translate</varname></primary></indexterm>
 				<para>Return a temporal value translated by given offsets &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 translate(trgeometry,deltax float,deltay float,deltaz float=0) &#8594; trgeometry
 </programlisting>
 				<para>A vertical offset takes a two-dimensional value out of its plane, so the result is three-dimensional.</para>
 				<para>The motion moves the pose of every instant and keeps the reference geometry. A motion that takes a two-dimensional value out of its plane takes the reference geometry with it, in the plane z = 0.</para>
 				<para>The motion is a planar map, so a geodetic value raises an error.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(translate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
   [Pose(Point(1 1),0.3)@2001-01-01, Pose(Point(3 2),1.1)@2001-01-02]', 1, 2), 6);
 /* POLYGON((0 0,2 0,2 1,0 1,0 0));[Pose(POINT(2 3),0.3)@2001-01-01,
@@ -623,13 +624,13 @@ SELECT asText(translate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
 			<listitem xml:id="trgeometry_rotate">
 				<indexterm significance="normal"><primary><varname>rotate</varname></primary></indexterm>
 				<para>Return a temporal value rotated counter-clockwise about the origin or about a point &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 rotate(trgeometry,angle float) &#8594; trgeometry
 rotate(trgeometry,angle float,x0 float,y0 float) &#8594; trgeometry
 </programlisting>
 				<para>The motion moves the pose of every instant and keeps the reference geometry. A motion that takes a two-dimensional value out of its plane takes the reference geometry with it, in the plane z = 0.</para>
 				<para>The motion is a planar map, so a geodetic value raises an error.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(rotate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
   [Pose(Point(1 1),0.3)@2001-01-01, Pose(Point(3 2),1.1)@2001-01-02]', 0.7, 1, 1), 6);
 /* POLYGON((0 0,2 0,2 1,0 1,0 0));[Pose(POINT(1 1),1)@2001-01-01,
@@ -640,13 +641,13 @@ SELECT asText(rotate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
 			<listitem xml:id="trgeometry_rotateX">
 				<indexterm significance="normal"><primary><varname>rotateX</varname></primary></indexterm>
 				<para>Return a temporal value rotated counter-clockwise about the x axis &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 rotateX(trgeometry,angle float) &#8594; trgeometry
 </programlisting>
 				<para>The rotation takes a two-dimensional value out of its plane, so the result is three-dimensional: each position gains the height the rotation gives it, and each orientation is the rotation composed with the angle about the vertical that the value states.</para>
 				<para>The motion moves the pose of every instant and keeps the reference geometry. A motion that takes a two-dimensional value out of its plane takes the reference geometry with it, in the plane z = 0.</para>
 				<para>The motion is a planar map, so a geodetic value raises an error.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(rotateX(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
   [Pose(Point(1 1),0.3)@2001-01-01, Pose(Point(3 2),1.1)@2001-01-02]', 0.7), 6);
 /* POLYGON Z ((0 0 0,2 0 0,2 1 0,0 1 0,0 0 0));
@@ -658,7 +659,7 @@ SELECT asText(rotateX(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
 			<listitem xml:id="trgeometry_rotateY">
 				<indexterm significance="normal"><primary><varname>rotateY</varname></primary></indexterm>
 				<para>Return a temporal value rotated counter-clockwise about the y axis &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 rotateY(trgeometry,angle float) &#8594; trgeometry
 </programlisting>
 				<para>The rotation takes a two-dimensional value out of its plane, so the result is three-dimensional: each position gains the height the rotation gives it, and each orientation is the rotation composed with the angle about the vertical that the value states.</para>
@@ -669,7 +670,7 @@ rotateY(trgeometry,angle float) &#8594; trgeometry
 			<listitem xml:id="trgeometry_rotateZ">
 				<indexterm significance="normal"><primary><varname>rotateZ</varname></primary></indexterm>
 				<para>Return a temporal value rotated counter-clockwise about the z axis &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 rotateZ(trgeometry,angle float) &#8594; trgeometry
 </programlisting>
 				<para>The motion moves the pose of every instant and keeps the reference geometry. A motion that takes a two-dimensional value out of its plane takes the reference geometry with it, in the plane z = 0.</para>
@@ -679,11 +680,11 @@ rotateZ(trgeometry,angle float) &#8594; trgeometry
 			<listitem xml:id="trgeometry_force2D">
 				<indexterm significance="normal"><primary><varname>force2D</varname></primary></indexterm>
 				<para>Return a temporal rigid geometry projected to the ground &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 force2D(trgeometry) &#8594; trgeometry
 </programlisting>
 				<para>The reference geometry loses its Z and each pose is projected as <link linkend="tpose_force2D"><varname>force2D</varname></link> projects a temporal pose, so the functions in two dimensions answer about the ground: in the second example, two flat bodies at different heights touch. A reference geometry that is not a polygon in a plane gives an error, and a value in two dimensions stays as it is.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(force2D(trgeometry 'Polygon((-2 -1 0,2 -1 0,2 1 0,-2 1 0,-2 -1 0));
   [Pose(Point(0 0 0),1,0,0,0)@2001-01-01,
   Pose(Point(10 0 0),0.7071067811865476,0,0,0.7071067811865476)@2001-01-02]'), 6);
@@ -707,10 +708,10 @@ SELECT round(nearestApproachDistance(
 			<listitem xml:id="trgeometry_appendInstant">
 				<indexterm significance="normal"><primary><varname>appendInstant</varname></primary></indexterm>
 				<para>Append a single instant to an existing trgeometry, growing the underlying pose path</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 appendInstant(trgeometry,trgeometry [, maxdist float [, maxt interval]]) → trgeometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT appendInstant( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01]',
   trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(5 0), 0.0)@2001-01-02');
@@ -719,10 +720,10 @@ SELECT appendInstant( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_appendSequence">
 				<indexterm significance="normal"><primary><varname>appendSequence</varname></primary></indexterm>
 				<para>Append an entire sequence to an existing trgeometry</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 appendSequence(trgeometry,trgeometry) → trgeometry
 </programlisting>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT asText(appendSequence(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]',
   trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
@@ -735,11 +736,11 @@ SELECT asText(appendSequence(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_merge">
 				<indexterm significance="normal"><primary><varname>merge</varname></primary></indexterm>
 								<para>Combine two trgeometries with the same reference geometry into a single sequence-set</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 merge(trgeometry,trgeometry) → trgeometry
 merge(trgeometry) → trgeometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(merge( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(5 0), 0.0)@2001-01-02]',
   trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
@@ -765,13 +766,13 @@ SELECT asText(merge( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>atValues</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusValues</varname></primary></indexterm>
 				<para>Restrict to (the complement of) a pose or a set of poses</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atValue(trgeometry,pose) &#8594; trgeometry
 minusValue(trgeometry,pose) &#8594; trgeometry
 atValues(trgeometry,poseset) &#8594; trgeometry
 minusValues(trgeometry,poseset) &#8594; trgeometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(atValue(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
   [Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02,
   Pose(Point(1 1), 0.5)@2001-01-03]', pose 'Pose(Point(1 1), 0.5)'));
@@ -788,11 +789,11 @@ SELECT asText(minusValue(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
 				<indexterm significance="normal"><primary><varname>atGeometry</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusGeometry</varname></primary></indexterm>
 				<para>Restrict a trgeometry to (the complement of) a geometry</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atGeometry(trgeometry,geometry) → trgeometry
 minusGeometry(trgeometry,geometry) → trgeometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT getTime(atGeometry( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(4 0), 0.0)@2001-01-05]',
   geometry 'Polygon((1 -1,3 -1,3 1,1 1,1 -1))'));
@@ -809,11 +810,11 @@ SELECT getTime(minusGeometry( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>atStbox</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusStbox</varname></primary></indexterm>
 				<para>Restrict a trgeometry to (the complement of) a spatiotemporal box</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atStbox(trgeometry,stbox[,border_inc boolean=true]) → trgeometry
 minusStbox(trgeometry,stbox[,border_inc boolean=true]) → trgeometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT getTime(atStbox( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(4 0), 0.0)@2001-01-05]',
   stbox 'STBOX X((1, -1), (3, 1))'));
@@ -834,7 +835,7 @@ SELECT getTime(atStbox( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 		<para>The values of a temporal distance are exact. When a body turns, the distance between two instants does not change linearly, so the temporal distance also has an instant at each minimum and maximum of the distance. Thus the nearest approach distance and the nearest approach instant are exact.</para>
 
 		<para>The reference geometry may be a polygon of any shape, holes included. It is read as an exact cover of convex pieces whose vertices are its own and whose union is its area, so the distance of the body is the least distance of a piece, and it is 0 exactly where a piece meets the other argument. A polygon of the other argument may also have any shape and holes: the distance to it is 0 while the body has a point in it, and otherwise the distance to its rings. A geometry collection, nested ones included, is read as its members, as a multi-geometry is. Two temporal rigid geometries may both turn in the same segment, whatever the shape of their bodies. A temporal rigid geometry in three dimensions in step or discrete interpolation keeps its pose between its instants, so its distance is the distance of the placed bodies at each instant, a closed surface being read as the solid it bounds; in linear interpolation its distance is not yet supported, and neither is the distance to a curve.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tDistance(trgeometry 'Polygon((0 0,4 0,4 4,2 1,0 4,0 0));
   Pose(Point(0 0),0)@2001-01-01', geometry 'Point(7 3)');
 -- 3@2001-01-01
@@ -844,12 +845,12 @@ SELECT tDistance(trgeometry 'Polygon((0 0,4 0,4 4,2 1,0 4,0 0));
 			<listitem xml:id="trgeometry_tdistance">
 				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 				<para>Return the temporal distance</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {geometry,tgeompoint,trgeometry} &lt;-&gt; {geometry,tgeompoint,trgeometry} → tfloat
 tDistance({geometry,tgeompoint,trgeometry},{geometry,tgeompoint,trgeometry}) → tfloat
 </programlisting>
 				<para>In the first example, a square moves past a point. Its side stays at distance 2 from the point from 10:00 to 14:00. In the second example, the square turns a quarter turn next to the point. A corner of the square comes nearest to the point at 12:00, and the result has an instant there. In the third example, a square passes two squares. The distance to a geometry of several parts is the least of the distances to its parts, and the closest part changes where the square is at the same distance from both, at 13:12. The distance has a maximum there, and the result has an instant at it.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));
   [Pose(Point(-6 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]' &lt;-&gt;
   geometry 'Point(0 3)';
@@ -880,12 +881,12 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_nad">
 				<indexterm significance="normal"><primary><varname>|=|</varname></primary></indexterm>
 				<para>Return the nearest approach distance</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {geometry,stbox,tgeompoint,trgeometry} |=| {geometry,stbox,tgeompoint,trgeometry} → float
 nearestApproachDistance({geometry,stbox,tgeompoint,trgeometry},
   {geometry,stbox,tgeompoint,trgeometry}) → float
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-02]' |=|
   trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
@@ -902,12 +903,12 @@ SELECT round(nearestApproachDistance(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1
 			<listitem xml:id="trgeometry_nai">
 				<indexterm significance="normal"><primary><varname>nearestApproachInstant</varname></primary></indexterm>
 				<para>Return the instant of the first argument at which the two arguments are nearest</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 nearestApproachInstant({geometry,tgeompoint,trgeometry},
   {geometry,tgeompoint,trgeometry}) → trgeometry
 </programlisting>
 				<para>If the distance stays at its minimum during an interval, the result is the first instant of the interval. In the second example, the square is at distance 4 from the point from 09:36 to 12:00.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(nearestApproachInstant(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),1.5707963267948966)@2001-01-02]',
   geometry 'Point(3 0)'), 6);
@@ -922,11 +923,11 @@ SELECT asText(nearestApproachInstant(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_shortestLine">
 				<indexterm significance="normal"><primary><varname>shortestLine</varname></primary></indexterm>
 				<para>Return the line between the nearest points of the two arguments at their nearest approach instant</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 shortestLine({geometry,tgeompoint,trgeometry},{geometry,tgeompoint,trgeometry})
   → geometry
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(shortestLine(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   Pose(Point(0 0),0)@2001-01-01', geometry 'Point(10 0)'));
 -- LINESTRING(1 0,10 0)
@@ -943,7 +944,7 @@ SELECT ST_AsText(shortestLine(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 		<itemizedlist>
 			<listitem>
 				<para>Compare the trajectories of the reference points of two temporal rigid geometries</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT round(frechetDistance(
   tgeompoint(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
     [Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-03]'),
@@ -968,7 +969,7 @@ SELECT round(frechetDistance(
 				<indexterm significance="normal"><primary><varname>~=</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>-|-</varname></primary></indexterm>
 				<para>Standard topological operators on bounding boxes</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]' &amp;&amp;
        stbox 'STBOX X((5, -1), (15, 1))';
@@ -987,7 +988,7 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>#&gt;&gt;</varname></primary></indexterm>
 				<para>Spatial and temporal position operators</para>
 				<para>The full set <varname>&lt;&lt;</varname>, <varname>&gt;&gt;</varname>, <varname>&amp;&lt;</varname>, <varname>&amp;&gt;</varname>, <varname>&lt;&lt;|</varname>, <varname>&amp;&lt;|</varname>, <varname>|&gt;&gt;</varname>, <varname>|&amp;&gt;</varname>, <varname>&lt;&lt;/</varname>, <varname>&amp;&lt;/</varname>, <varname>/&gt;&gt;</varname>, <varname>/&amp;&gt;</varname>, <varname>&lt;&lt;#</varname>, <varname>&amp;&lt;#</varname>, <varname>#&gt;&gt;</varname>, <varname>#&amp;&gt;</varname> all accept <varname>trgeometry</varname> on either side. The operators <varname>&lt;&lt;/</varname>, <varname>&amp;&lt;/</varname>, <varname>/&gt;&gt;</varname> and <varname>/&amp;&gt;</varname> compare the Z axis and require both arguments to have a Z dimension.</para>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01,
   Pose(Point(3 0),0)@2001-01-02]' &lt;&lt; stbox 'STBOX X((5,5),(6,6))';
 -- true
@@ -1024,7 +1025,7 @@ SELECT trgeometry 'Polygon Z((0 0 0,1 0 0,1 1 0,0 1 0,0 0 0));
 				<indexterm significance="normal"><primary><varname>eTouches</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>aTouches</varname></primary></indexterm>
 				<para>Ever and always relationships</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 eContains({geometry,trgeometry},{geometry,trgeometry}) → boolean
 aContains({geometry,trgeometry},{geometry,trgeometry}) → boolean
 eCovers({geometry,trgeometry},{geometry,trgeometry}) → boolean
@@ -1039,7 +1040,7 @@ eTouches({geometry,trgeometry},{geometry,trgeometry}) → boolean
 aTouches({geometry,trgeometry},{geometry,trgeometry}) → boolean
 </programlisting>
 				<para>The <emphasis>ever</emphasis> relationships determine whether the relationship holds at some instant, and the <emphasis>always</emphasis> ones whether it holds at every instant. A temporal rigid geometry answers them at the body its reference geometry places at each instant, so the relationship read is the one of the placed body rather than of the reference geometry at the origin. With linear interpolation the body moves and turns between its instants, and <varname>eIntersects</varname>, <varname>aIntersects</varname>, <varname>eDisjoint</varname> and <varname>aDisjoint</varname> read that motion through the temporal distance, so they answer what the distance answers: a body in two dimensions of any shape, holes included, against a geometry whose polygons may have any shape and holes. The other relationships raise an error for it. A value in two dimensions reads a geometry with Z in two dimensions, as <xref linkend="tgeo_different_dimensions"/> states, in these relationships and in the temporal ones; a value in three dimensions against a geometry in two, and two values of different dimensions, give an error. For a value in three dimensions, <varname>eIntersects</varname>, <varname>eDisjoint</varname> and <varname>aDisjoint</varname> read Z, a body whose reference geometry is a closed polyhedral surface being the solid it encloses, while <varname>eContains</varname>, <varname>eCovers</varname> and <varname>eTouches</varname> do not yet read Z, so a geometry above the body can answer as if it met the body, and <varname>aContains</varname> and <varname>aCovers</varname> do not yet support a geometry with Z in every form.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT eIntersects(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(3 3),0)@2001-01-03]',
   geometry 'Polygon((0 0,0 2,2 2,2 0,0 0))');
@@ -1050,7 +1051,7 @@ SELECT aIntersects(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- false
 </programlisting>
 				<para><varname>eDwithin</varname> and <varname>aDwithin</varname> use the temporal distance of <xref linkend="trgeometry_distance"/>, with the same requirements on the geometries. In the example, a square turns next to a point. It is at distance 2 from the point at the two instants, but it comes within 1.7 of the point between them.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT eDwithin(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),1.5707963267948966)@2001-01-02]',
   geometry 'Point(3 0)', 1.7);
@@ -1075,7 +1076,7 @@ SELECT aDwithin(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));
 				<indexterm significance="normal"><primary><varname>tIntersects</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tTouches</varname></primary></indexterm>
 				<para>Spatiotemporal relationships</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tContains({geometry,trgeometry},{geometry,trgeometry}) → tbool
 tCovers({geometry,trgeometry},{geometry,trgeometry}) → tbool
 tDisjoint({geometry,trgeometry},{geometry,trgeometry}) → tbool
@@ -1084,14 +1085,14 @@ tIntersects({geometry,trgeometry},{geometry,trgeometry}) → tbool
 tTouches({geometry,trgeometry},{geometry,trgeometry}) → tbool
 </programlisting>
 				<para>The <emphasis>temporal</emphasis> relationships compute the topological or distance relationship at each instant and result in a <varname>tbool</varname>. A rigid geometry covers an area, so every relationship is declared in both directions and between two temporal rigid geometries. Except <varname>tDwithin</varname>, they compute the relationship of the temporal geometry that places the reference geometry at the pose of each instant and keeps it until the next one. A temporal rigid geometry with linear interpolation moves and turns between its instants, which no temporal geometry states: <varname>tIntersects</varname> and <varname>tDisjoint</varname> then answer as <varname>tDwithin</varname> at a distance of 0, so they need what the distance needs, and the other relationships, and the cast to <varname>tgeometry</varname>, raise an error for it. For a value in three dimensions, <varname>tIntersects</varname> and <varname>tDisjoint</varname> read Z, and <varname>tContains</varname>, <varname>tCovers</varname> and <varname>tTouches</varname> are not yet supported.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tIntersects(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(3 3),0)@2001-01-03]',
   geometry 'Polygon((0 0,0 2,2 2,2 0,0 0))');
 -- [t@2001-01-01, f@2001-01-03]
 </programlisting>
 				<para><varname>tDwithin</varname> uses the temporal distance of <xref linkend="trgeometry_distance"/>, with the same requirements on the geometries. Its result changes at the exact times at which the distance crosses the given distance. In the example, a square turns a quarter turn next to a point. It is within 1.7 of the point from 07:26:20 to 16:33:39.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tDwithin(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),1.5707963267948966)@2001-01-02]',
   geometry 'Point(3 0)', 1.7);
@@ -1114,10 +1115,10 @@ SELECT tDwithin(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));
 				<indexterm significance="normal"><primary><varname>&lt;=</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>&gt;=</varname></primary></indexterm>
 				<para>Traditional comparisons</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 trgeometry {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} trgeometry → boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
     [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]' = 
   trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
@@ -1137,10 +1138,10 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>?&lt;&gt;</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>%&lt;&gt;</varname></primary></indexterm>
 				<para>Ever and always comparisons</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {geometry,trgeometry} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {geometry,trgeometry} &#8594; boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), 0.0)@2001-01-01,
   Pose(Point(5 0), 0.0)@2001-01-02]' ?= geometry 'Polygon((5 0,6 0,6 1,5 1,5 0))';
 -- t
@@ -1151,12 +1152,12 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), 0.0)@2001-01
 				<indexterm significance="normal"><primary><varname>?&amp;&amp;</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>%&amp;&amp;</varname></primary></indexterm>
 				<para>Ever and always overlaps</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 trgeometry {?&amp;&amp;, %&amp;&amp;} stbox → boolean
 stbox {?&amp;&amp;, %&amp;&amp;} trgeometry → boolean
 </programlisting>
 				<para>Whether the value lies in a spatiotemporal box at some instant, or at every instant at which it is defined, as <link linkend="ttype_ever_always_overlaps"><varname>?&amp;&amp;</varname> and <varname>%&amp;&amp;</varname></link> state it for the temporal geometries; a rigid geometry lies in a box when it intersects it, as the restriction of a temporal rigid geometry to a box reads it.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00:00,
   Pose(Point(10 10), 0)@2001-01-01 10:00]' ?&amp;&amp;
   stbox 'STBOX XT(((8,0),(10,2)),[2001-01-01 00:00, 2001-01-01 10:00])';
@@ -1182,10 +1183,10 @@ SELECT trgeometry 'Polygon((0 0,1 0,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01 00
 				<para>Temporal comparisons</para>
 				<para>Where two segments meet between their instants, the meeting is decided exactly and dated at the microsecond nearest to it, a tie going to the even timestamp; a meeting whose nearest microsecond is an instant of the segments is answered at that instant.</para>
 				<para>The value of a temporal rigid geometry at an instant is its body placed by its pose, so two values with different bodies are equal where the placed bodies are equal: where the poses differ by the rigid motion that maps the first body onto the second. Bodies that no rigid motion maps onto each other are never equal. The motion is read from the vertices of the bodies, which therefore need two distinct vertices in 2D and three not on a line in 3D; other bodies raise an error. A geometry is a body held still, so a temporal rigid geometry and a geometry are equal where the pose places the body on the geometry; a geometry of another type than the body, or with M, is never equal to it. The ever and always comparisons read the values in the same way.</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {geometry,trgeometry} {#=, #&lt;&gt;} {geometry,trgeometry} &#8594; tbool
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01,
   Pose(Point(4 1), 0)@2001-01-02]' #= trgeometry 'Polygon((1 1,2 2,3 1,1 1));
   [Pose(Point(3 1), 0)@2001-01-01, Pose(Point(3 1), 0)@2001-01-02]';
@@ -1217,7 +1218,7 @@ SELECT trgeometry 'Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 1), 0)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>timeBoxes</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spaceTimeBoxes</varname></primary></indexterm>
 				<para>Return the spatiotemporal boxes of a temporal rigid geometry split with respect to a spatial, temporal, or spatiotemporal grid</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 spaceBoxes(trgeometry,xsize float [, ysize float [, zsize float]],
   sorigin geometry='Point(0 0 0)',bitmatrix boolean=true,
   borderInc boolean=true) → stbox[]
@@ -1227,7 +1228,7 @@ spaceTimeBoxes(trgeometry,xsize float [, ysize float [, zsize float]],duration i
   sorigin geometry='Point(0 0 0)',torigin timestamptz='-infinity',
   bitmatrix boolean=true,borderInc boolean=true,zone text='UTC') → stbox[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT array_length(spaceBoxes( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-02]', 2.0), 1);
 -- 6
@@ -1246,11 +1247,11 @@ SELECT array_length(spaceBoxes( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>stboxes</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>spans</varname></primary></indexterm>
 				<para>Return the array of spatiotemporal boxes or time spans of the segments of a temporal rigid geometry</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 stboxes(trgeometry) → stbox[]
 spans(trgeometry) → tstzspan[]
 </programlisting>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT stboxes(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]');
 -- {"STBOX XT(((0,0),(11,1)),[2001-01-01, 2001-01-02])"}
@@ -1266,13 +1267,13 @@ SELECT spans(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>splitNSpans</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>splitEachNSpans</varname></primary></indexterm>
 				<para>Return the spatiotemporal boxes or time spans of a temporal rigid geometry split into a given number of bins, or with a given number of segments per bin</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 splitNStboxes(trgeometry,integer) → stbox[]
 splitEachNStboxes(trgeometry,integer) → stbox[]
 splitNSpans(trgeometry,integer) → tstzspan[]
 splitEachNSpans(trgeometry,integer) → tstzspan[]
 </programlisting>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT splitNStboxes(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]', 2);
 -- {"STBOX XT(((0,0),(11,1)),[2001-01-01, 2001-01-02])"}
@@ -1288,13 +1289,13 @@ SELECT splitNSpans(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>mergeNSpans</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>mergeEachNSpans</varname></primary></indexterm>
 				<para>Return the spatiotemporal boxes or time spans of a temporal rigid geometry merged into a given number of boxes, or until a box holds on average a given number of segments, each time the consecutive pair whose union adds the least size to theirs</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mergeNStboxes(trgeometry,integer) → stbox[]
 mergeEachNStboxes(trgeometry,integer) → stbox[]
 mergeNSpans(trgeometry,integer) → tstzspan[]
 mergeEachNSpans(trgeometry,integer) → tstzspan[]
 </programlisting>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT mergeNStboxes(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]', 2);
 -- {"STBOX XT(((0,0),(11,1)),[2001-01-01, 2001-01-02])"}
@@ -1308,11 +1309,11 @@ SELECT mergeNSpans(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<indexterm significance="normal"><primary><varname>mergeQueryStboxes</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>mergeQuerySpans</varname></primary></indexterm>
 				<para>Return the spatiotemporal boxes or time spans of a temporal rigid geometry merged into those a query of the extents of a query box is expected to read least: the widths of the query box are the extents of a query, its position is not read, and a dimension it lacks restricts no query</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 mergeQueryStboxes(trgeometry,stbox) → stbox[]
 mergeQuerySpans(trgeometry,tstzspan) → tstzspan[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT mergeQueryStboxes(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(1 0), 0.0)@2001-01-02,
   Pose(Point(10 0), 0.0)@2001-01-03]',
@@ -1331,10 +1332,10 @@ SELECT mergeQueryStboxes(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_tCount">
 				<indexterm significance="normal"><primary><varname>tCount</varname></primary></indexterm>
 				<para>Number of overlapping temporal rigid geometries at each instant, equivalent to <varname>tCount</varname> on the underlying tpose</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tCount(trgeometry) → tint
 </programlisting>
-							<programlisting language="sql" xml:space="preserve" format="linespecific">
+							<programlisting language="sql" xml:space="preserve">
 SELECT tCount(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]');
 -- {[1@2001-01-01, 1@2001-01-02]}
@@ -1344,10 +1345,10 @@ SELECT tCount(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			<listitem xml:id="trgeometry_extent">
 				<indexterm significance="normal"><primary><varname>extent</varname></primary></indexterm>
 				<para>Aggregate bounding box of a column of temporal rigid geometries</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 extent(trgeometry) → stbox
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT extent(temp) FROM tbl_trgeometry;
 </programlisting>
 			</listitem>
@@ -1366,7 +1367,7 @@ SELECT extent(temp) FROM tbl_trgeometry;
 			<listitem><para><varname>SPGIST(temp trgeometry_kdtree_ops)</varname>, kd-tree SP-GiST.</para></listitem>
 		</itemizedlist>
 
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 CREATE INDEX tbl_trgeometry_gist_idx ON tbl_trgeometry USING GIST(temp);
 -- Topological lookup
 SELECT count(*) FROM tbl_trgeometry WHERE temp &amp;&amp; stbox 'STBOX XT(((0, 0),

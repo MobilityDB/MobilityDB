@@ -791,7 +791,7 @@ datum_bin(Datum value, Datum size, Datum origin, MeosType type)
 
 /**
  * @brief Return true when the bin starting at a value ends within the range of
- * its integer type, otherwise raise an error, as #intspan_get_bin refuses a
+ * its type, otherwise raise an error, as #intspan_get_bin refuses a
  * bin whose upper bound exceeds the integer range and with the messages of
  * #ensure_span_bound_has_next
  * @param[in] bin Start of the bin
@@ -811,7 +811,8 @@ bin_end_in_range(Datum bin, Datum size, MeosType basetype)
       }
       return true;
     case T_DATE:
-      if (DatumGetDateADT(bin) > PG_INT32_MAX - DatumGetInt32(size))
+      if (DatumGetDateADT(bin) > PG_INT32_MAX - DatumGetInt32(size) ||
+          ! IS_VALID_DATE(DatumGetDateADT(bin) + DatumGetInt32(size)))
       {
         meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE, "date out of range");
         return false;
@@ -825,7 +826,8 @@ bin_end_in_range(Datum bin, Datum size, MeosType basetype)
       }
       return true;
     case T_TIMESTAMPTZ:
-      if (DatumGetTimestampTz(bin) > PG_INT64_MAX - DatumGetInt64(size))
+      if (DatumGetTimestampTz(bin) > PG_INT64_MAX - DatumGetInt64(size) ||
+          ! IS_VALID_TIMESTAMP(DatumGetTimestampTz(bin) + DatumGetInt64(size)))
       {
         meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE,
           "timestamp out of range");
@@ -997,6 +999,9 @@ span_bins_fixed(const Span *s, Datum size, Datum origin, bool border_inc,
 {
   Datum start_bin, end_bin;
   int nbins = span_num_bins(s, size, origin, border_inc, &start_bin, &end_bin);
+  /* A span has at least one bin: none states that an error was raised */
+  if (! nbins)
+    return NULL;
   Span *bins = palloc0(sizeof(Span) * nbins);
   /* Iterate for each bin */
   Datum lower = start_bin;
@@ -3863,6 +3868,13 @@ tnumber_value_split(const Temporal *temp, Datum vsize, Datum vorigin,
   tnumber_set_span(temp, &s);
   Datum start_bin, end_bin, end_bin_border;
   int nbins = span_num_bins(&s, vsize, vorigin, true, &start_bin, &end_bin);
+  /* A span has at least one bin: none states that an error was raised */
+  if (! nbins)
+  {
+    *bins = NULL;
+    *count = 0;
+    return NULL;
+  }
 
   /* Split the temporal value over every bin, since the kernels place each
    * piece by the position of its bin */
@@ -4026,6 +4038,13 @@ tint_value_split(const Temporal *temp, int32 vsize, int32 vorigin, bool border_i
   Datum *datum_bins;
   Temporal **result = tnumber_value_split(temp, Int32GetDatum(vsize),
     Int32GetDatum(vorigin), border_inc, &datum_bins, count);
+  if (! result)
+  {
+    if (bins)
+      *bins = NULL;
+    return NULL;
+  }
+
   /* Transform the datum bins into integer bins and return */
   int *values = palloc(sizeof(int) * *count);
   for (int i = 0; i < *count; i++)
@@ -4066,6 +4085,13 @@ tbigint_value_split(const Temporal *temp, int64 vsize, int64 vorigin,
   Datum *datum_bins;
   Temporal **result = tnumber_value_split(temp, Int64GetDatum(vsize),
     Int64GetDatum(vorigin), border_inc, &datum_bins, count);
+  if (! result)
+  {
+    if (bins)
+      *bins = NULL;
+    return NULL;
+  }
+
   /* Transform the datum bins into big integer bins and return */
   int64 *values = palloc(sizeof(int64) * *count);
   for (int i = 0; i < *count; i++)
@@ -4107,6 +4133,13 @@ tfloat_value_split(const Temporal *temp, double vsize, double vorigin,
   Datum *datum_bins;
   Temporal **result = tnumber_value_split(temp, Float8GetDatum(vsize),
     Float8GetDatum(vorigin), border_inc, &datum_bins, count);
+  if (! result)
+  {
+    if (bins)
+      *bins = NULL;
+    return NULL;
+  }
+
   /* Transform the datum bins into float bins and return */
   double *values = palloc(sizeof(double) * *count);
   for (int i = 0; i < *count; i++)

@@ -1896,42 +1896,37 @@ tstzspan_expand(const Span *s, const Interval *interv)
 /*****************************************************************************/
 
 /**
- * @brief Shift and/or scale the span bounds by two values
- * @param[in] shift Value for shifting the bounds
- * @param[in] width Width of the result
+ * @brief Shift and/or scale the first and last values of an extent by two
+ * values
+ * @param[in] shift Value for shifting the extent
+ * @param[in] width Distance from the first to the last value of the result
  * @param[in] basetype Type of the values
  * @param[in] hasshift True when the shift argument is given
  * @param[in] haswidth True when the width argument is given
- * @param[in,out] lower,upper Bounds of the period
- * @return False, after raising an error, when a bound is out of range
+ * @param[in,out] first,last First and last values of the extent
+ * @return False, after raising an error, when a value is out of range
+ * @note A single value has no width to scale
  */
-bool
-span_bounds_shift_scale_value(Datum shift, Datum width, MeosType basetype,
-  bool hasshift, bool haswidth, Datum *lower, Datum *upper)
+static bool
+extent_shift_scale_value(Datum shift, Datum width, MeosType basetype,
+  bool hasshift, bool haswidth, Datum *first, Datum *last)
 {
-  assert(hasshift || haswidth); assert(lower); assert(upper);
+  assert(hasshift || haswidth); assert(first); assert(last);
   assert(! haswidth || positive_datum(width, basetype));
 
-  bool instant = datum_eq(*lower, *upper, basetype);
+  bool single = datum_eq(*first, *last, basetype);
   if (hasshift)
   {
-    if (! datum_add_in_range(*lower, shift, basetype, lower))
+    if (! datum_add_in_range(*first, shift, basetype, first))
       return false;
-    /* The upper bound of a span to scale follows from its width */
-    if (instant)
-      *upper = *lower;
-    else if (! haswidth &&
-        ! datum_add_in_range(*upper, shift, basetype, upper))
+    /* The last value of an extent to scale follows from its width */
+    if (single)
+      *last = *first;
+    else if (! haswidth && ! datum_add_in_range(*last, shift, basetype, last))
       return false;
   }
-  if (haswidth && ! instant)
-  {
-    if (! datum_add_in_range(*lower, width, basetype, upper))
-      return false;
-    /* Integer and date spans have exclusive upper bound */
-    if (span_canon_basetype(basetype))
-      return datum_add_in_range(*upper, 1, basetype, upper);
-  }
+  if (haswidth && ! single)
+    return datum_add_in_range(*first, width, basetype, last);
   return true;
 }
 
@@ -1966,73 +1961,163 @@ span_bounds_shift_scale_time(const Interval *shift, const Interval *duration,
 }
 
 /**
- * @brief Return a value shifted and/or scaled with the extent of the span, the
- * set or the temporal value that holds it
- * @param[in] value Value
- * @param[in] origin,last Smallest and greatest value of the resulting extent
- * @param[in] delta Value to shift
- * @param[in] hasdelta True when the shift is given
- * @param[in] hasscale True when the scale is given
- * @param[in] scale Ratio of the resulting width to the one of the input
- * @param[in] type Type of the values
- * @note A value to scale is placed by its distance to the smallest value of the
- * input where the shifted value can leave the range that the scaled one is in
+ * @brief Return the distance from the first to the last value of an extent of
+ * integers, big integers or dates
+ * @note The unsigned difference of two 64-bit integers does not overflow
  */
-Datum
-datum_shift_scale(Datum value, Datum origin, Datum last, Datum delta,
-  bool hasdelta, bool hasscale, double scale, MeosType type)
+static uint64
+extent_width(Datum first, Datum last, MeosType basetype)
 {
-  if (! hasscale)
-    return hasdelta ? datum_add(value, delta, type) : value;
-  if (type == T_FLOAT8)
-  {
-    double start = DatumGetFloat8(origin);
-    double shift = hasdelta ? DatumGetFloat8(delta) : 0.0;
-    double d = DatumGetFloat8(value);
-    /* The shifted float can leave the range that the scaled one is in */
-    double dist = isinf(d + shift) ? d - (start - shift) : d + shift - start;
-    return Float8GetDatum(start + dist * scale);
-  }
-  Datum first = hasdelta ? datum_sub(origin, delta, type) : origin;
-  double offset = distance_value_value_double(value, first, type) * scale;
-  /* The offset of a big integer is rounded, possibly beyond the extent */
-  if (offset >= distance_value_value_double(last, origin, type))
-    return last;
-  return datum_add(origin, double_datum(offset, type), type);
+  assert(span_canon_basetype(basetype));
+  if (basetype == T_INT8)
+    return (uint64) DatumGetInt64(last) - (uint64) DatumGetInt64(first);
+  /* The dates are the integers of their days */
+  return (uint64) ((int64) DatumGetInt32(last) - (int64) DatumGetInt32(first));
 }
 
 /**
- * @brief Return a number span shifted and/or scaled by a delta and a scale
+ * @brief Set the structure that shifts and/or scales the values of an extent
+ * @param[in] first,last First and last values of the extent
+ * @param[in] shift Value for shifting the extent
+ * @param[in] width Distance from the first to the last value of the result
+ * @param[in] basetype Type of the values
+ * @param[in] hasshift True when the shift argument is given
+ * @param[in] haswidth True when the width argument is given
+ * @param[out] state Structure
+ * @return False, after raising an error, when a value of the result is out of
+ * range
+ */
+bool
+shift_scale_init(Datum first, Datum last, Datum shift, Datum width,
+  MeosType basetype, bool hasshift, bool haswidth, ShiftScale *state)
+{
+  assert(state);
+  memset(state, 0, sizeof(ShiftScale));
+  state->basetype = basetype;
+  state->hasshift = hasshift;
+  state->first = state->first1 = first;
+  state->last = state->last1 = last;
+  if (! extent_shift_scale_value(shift, width, basetype, hasshift, haswidth,
+        &state->first1, &state->last1))
+    return false;
+  bool isfloat = (basetype == T_FLOAT8);
+  if (hasshift)
+    state->delta = shift;
+  /* The rounding of the shifted floats can give the same one */
+  state->canmeet = hasshift && isfloat;
+  /* A single value has no width to scale */
+  if (! haswidth || datum_eq(first, last, basetype))
+    return true;
+  if (isfloat)
+  {
+    state->dwidth = distance_value_value_double(last, first, basetype);
+    state->dwidth1 = DatumGetFloat8(width);
+    state->hasscale = (state->dwidth != state->dwidth1);
+  }
+  else
+  {
+    state->width = extent_width(first, last, basetype);
+    state->width1 = extent_width(state->first1, state->last1, basetype);
+    state->hasscale = (state->width != state->width1);
+  }
+  /* The rounded last value of a float extent can meet other ones even where the
+   * width is the one of the extent */
+  state->canmeet |= state->hasscale || isfloat;
+  return true;
+}
+
+/**
+ * @brief Return a float shifted and/or scaled with the extent that holds it
+ * @param[in] d Value
+ * @param[in] state Structure set by #shift_scale_init
+ * @note The result is in the extent of the result, beyond which the rounding
+ * could place it
+ */
+static double
+float8_shift_scale(double d, const ShiftScale *state)
+{
+  double first1 = DatumGetFloat8(state->first1);
+  double last1 = DatumGetFloat8(state->last1);
+  /* The first and last values are those of the result, not rounded again */
+  if (d == DatumGetFloat8(state->first))
+    return first1;
+  if (d == DatumGetFloat8(state->last))
+    return last1;
+  double result;
+  if (state->hasscale)
+  {
+    double first = DatumGetFloat8(state->first);
+    double dist = d - first, width = state->dwidth;
+    /* The width of the input can be beyond the largest double, which its half
+     * is not */
+    if (isinf(width))
+    {
+      dist = d * 0.5 - first * 0.5;
+      width = DatumGetFloat8(state->last) * 0.5 - first * 0.5;
+    }
+    /* The ratio of two widths can leave the range that they are in */
+    double scale = state->dwidth1 / width;
+    result = first1 + (isnormal(scale) ? dist * scale :
+      dist / width * state->dwidth1);
+  }
+  else
+    result = state->hasshift ? d + DatumGetFloat8(state->delta) : d;
+  return Min(Max(result, first1), last1);
+}
+
+/**
+ * @brief Return a value shifted and/or scaled with the extent of the span, the
+ * set or the temporal value that holds it
+ * @param[in] value Value
+ * @param[in] state Structure set by #shift_scale_init
+ */
+Datum
+datum_shift_scale(Datum value, const ShiftScale *state)
+{
+  MeosType type = state->basetype;
+  if (type == T_FLOAT8)
+    return Float8GetDatum(float8_shift_scale(DatumGetFloat8(value), state));
+  if (! state->hasscale)
+    return state->hasshift ? datum_add(value, state->delta, type) : value;
+  /* The offset is at most the width of the result, thus its sum with the first
+   * value is in the range of the type */
+  uint64 offset = (uint64) ((uint128) extent_width(state->first, value, type) *
+    state->width1 / state->width);
+  if (type == T_INT8)
+    return Int64GetDatum((int64) ((uint64) DatumGetInt64(state->first1) +
+      offset));
+  return Int32GetDatum((int32) (DatumGetInt32(state->first1) +
+    (int64) offset));
+}
+
+/**
+ * @brief Set as inclusive the bounds of a span computed from another one when
+ * the rounding of a float gives the same value for both
+ * @param[in,out] s Span
+ */
+static void
+span_close_single(Span *s)
+{
+  if (datum_eq(s->lower, s->upper, s->basetype))
+    s->lower_inc = s->upper_inc = true;
+  return;
+}
+
+/**
+ * @brief Return a number span shifted and/or scaled with the extent of the
+ * span set or the temporal value that holds it
  * @param[in] s Span
- * @param[in] origin,last Smallest and greatest value of the resulting extent
- * @param[in] delta Value to shift
- * @param[in] hasdelta True when the shift is given
- * @param[in] scale Ratio of the resulting width to the one of the input, 1.0
- * when the scale is not given
+ * @param[in] state Structure set by #shift_scale_init
  */
 void
-numspan_delta_scale_iter(Span *s, Datum origin, Datum last, Datum delta,
-  bool hasdelta, double scale)
+numspan_delta_scale_iter(Span *s, const ShiftScale *state)
 {
-  assert(s);
-
-  MeosType type = s->basetype;
-  if (scale == 1.0)
-  {
-    if (hasdelta)
-    {
-      s->lower = datum_add(s->lower, delta, type);
-      s->upper = datum_add(s->upper, delta, type);
-    }
-    return;
-  }
+  assert(s); assert(state);
   /* Integer spans have exclusive upper bound */
-  s->lower = datum_shift_scale(s->lower, origin, last, delta, hasdelta, true,
-    scale, type);
-  s->upper = datum_shift_scale(span_decr_bound(s->upper, type), origin, last,
-    delta, hasdelta, true, scale, type);
-  if (span_canon_basetype(type))
-    s->upper = datum_add(s->upper, 1, type);
+  s->lower = datum_shift_scale(s->lower, state);
+  s->upper = span_incr_bound(datum_shift_scale(
+    span_decr_bound(s->upper, s->basetype), state), s->basetype);
+  span_close_single(s);
   return;
 }
 
@@ -2102,47 +2187,26 @@ tstzspan_delta_scale_iter(Span *s, TimestampTz origin, TimestampTz delta,
  * @param[in] width Width of the result
  * @param[in] hasshift True when the shift argument is given
  * @param[in] haswidth True when the width argument is given
- * @param[out] delta,scale Delta and scale of the transformation
+ * @param[out] state Structure that shifts and/or scales the values of the span
  * @return False, after raising an error, when a bound or the width of a span
  * to scale is out of range
  */
 bool
 numspan_shift_scale_iter(Span *s, Datum shift, Datum width, bool hasshift,
-  bool haswidth, Datum *delta, double *scale)
+  bool haswidth, ShiftScale *state)
 {
-  assert(s); assert(delta); assert(scale);
-  Datum lower = s->lower;
-  Datum upper = s->upper;
-  MeosType type = s->basetype;
-  *delta = 0;   /* Default value when shift is not given */
-  *scale = 1.0; /* Default value when width is not given */
-  /* A single value has no width to scale. Integer spans have exclusive upper
-   * bound */
-  Datum last = span_decr_bound(s->upper, type);
-  if (datum_eq(s->lower, last, type))
-  {
-    if (! hasshift)
-      return true;
-    haswidth = false;
-  }
-  if (! span_bounds_shift_scale_value(shift, width, type, hasshift, haswidth,
-        &lower, &upper))
+  assert(s); assert(state);
+  /* Integer spans have exclusive upper bound */
+  if (! shift_scale_init(s->lower, span_decr_bound(s->upper, s->basetype),
+        shift, width, s->basetype, hasshift, haswidth, state))
     return false;
-  /* Compute delta and scale before overwriting s->lower and s->upper. The float
-   * shift is the one that the rounding of the bound leaves */
-  if (hasshift)
-    *delta = (type == T_FLOAT8) ? datum_sub(lower, s->lower, type) : shift;
-  if (haswidth)
-  {
-    double width1 = distance_value_value_double(span_decr_bound(upper, type),
-      lower, type);
-    double width2 = distance_value_value_double(last, s->lower, type);
-    if (! ensure_finite_result(width1) || ! ensure_finite_result(width2))
-      return false;
-    *scale = width1 / width2;
-  }
-  s->lower = lower;
+  Datum upper = state->last1;
+  if (span_canon_basetype(s->basetype) &&
+      ! datum_add_in_range(upper, 1, s->basetype, &upper))
+    return false;
+  s->lower = state->first1;
   s->upper = upper;
+  span_close_single(s);
   return true;
 }
 
@@ -2196,8 +2260,9 @@ numspan_shift_scale(const Span *s, Datum shift, Datum width, bool hasshift,
   /* Copy the input span to the result */
   Span *result = span_copy(s);
   /* Shift and/or scale the resulting span */
-  if (! span_bounds_shift_scale_value(shift, width, s->basetype, hasshift,
-        haswidth, &result->lower, &result->upper) ||
+  ShiftScale state;
+  if (! numspan_shift_scale_iter(result, shift, width, hasshift, haswidth,
+        &state) ||
       ! ensure_finite_span_bounds(result))
   {
     pfree(result);

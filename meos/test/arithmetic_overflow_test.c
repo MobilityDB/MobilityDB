@@ -38,10 +38,11 @@
  * timestamp or an interval out of range reports
  * #MEOS_ERR_DATETIME_OUT_OF_RANGE. The operations are the arithmetic of
  * temporal integers, big integers and floats, the conversion of temporal
- * floats to temporal integers and big integers, the shift of integer, date
- * and timestamp spans, the input of integers, big integers, floats, dates,
- * timestamps and intervals, and the addition of days to a date, of an interval
- * to a timestamp and of two intervals.
+ * floats to temporal integers and big integers, the expansion of
+ * spatiotemporal boxes, the shift of integer, date and timestamp spans, the
+ * input of integers, big integers, floats, dates, timestamps and intervals,
+ * and the addition of days to a date, of an interval to a timestamp and of two
+ * intervals.
  *
  * The program can be built as follows
  * @code
@@ -136,6 +137,20 @@ int main(void)
   r = temporal_extended_kalman_filter(kffar, 0.5, 1.0, 1.0, false);
   check("Kalman filter of tfloat at +-1.7e308", NUM); meos_free(r);
   meos_free(kfar); meos_free(knear); meos_free(kffar);
+
+  /* Expansion of spatiotemporal boxes */
+  STBox *box = stbox_in("STBOX X((0,0),(1e308,1))");
+  STBox *b = stbox_expand_space(box, 1.5e308);
+  check("stbox xmax 1e308 expanded by 1.5e308", NUM);
+  if (b)
+  {
+    printf("  expected NULL\n");
+    failures++;
+  }
+  meos_free(b);
+  b = stbox_expand_space(box, 1.0);
+  check("stbox xmax 1e308 expanded by 1", 0); meos_free(b);
+  meos_free(box);
 
   /* Shift of spans */
   Span *ispan = intspan_make(1, INT_MAX - 1000, true, false);

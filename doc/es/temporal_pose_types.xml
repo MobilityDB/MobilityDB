@@ -8,11 +8,13 @@
     Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
    ****************************************************************************
 -->
-<chapter xml:id="temporal_pose_types">
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="temporal_pose_types">
 	<title>Poses temporales y cadenas de poses</title>
 
-	<para>El tipo <varname>pose</varname> se utiliza para representar la <emphasis>ubicación</emphasis> y la <emphasis>orientación</emphasis> de objetos geométricos dentro de sistemas de coordenadas anclados a la superficie de la Tierra o dentro de otros sistemas de coordenadas astronómicas. La ubicación se representa mediante un punto 2D o 3D. Para las poses 2D, la orientación se define mediante un ángulo de rotación en (-π, π] expresado en radianes. Para las poses 3D, la orientación se define mediante cuatro valores flotantes <varname>W</varname>, <varname>X</varname>, <varname>Y</varname>, <varname>Z</varname>, que representan un <ulink url="https://es.wikipedia.org/wiki/Cuaterni%C3%B3n">cuaternión</ulink> unitario
-		<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+	<para>El tipo <varname>pose</varname> se utiliza para representar la <emphasis>ubicación</emphasis> y la <emphasis>orientación</emphasis> de objetos geométricos dentro de sistemas de coordenadas anclados a la superficie de la Tierra o dentro de otros sistemas de coordenadas astronómicas. La ubicación se representa mediante un punto 2D o 3D. Para las poses 2D, la orientación se define mediante un ángulo de rotación en (-π, π] expresado en radianes. Para las poses 3D, la orientación se define mediante cuatro valores flotantes <varname>W</varname>, <varname>X</varname>, <varname>Y</varname>, <varname>Z</varname>, que representan un <link xl:href="https://es.wikipedia.org/wiki/Cuaterni%C3%B3n">cuaternión</link> unitario
+		<inlineequation><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
 		<mrow>
 			<mi>Q</mi>
 			<mo>=</mo>
@@ -26,9 +28,9 @@
 			<mi>Z</mi>
 			<mo>〉</mo>
 		</mrow>
-		</math>
+		</math></inlineequation>
 	donde
-		<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+		<inlineequation><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
 		<mrow>
 			<mo>∥</mo>
 			<msup><mi>Q</mi><mi>2</mi></msup>
@@ -46,13 +48,13 @@
 			<mo>=</mo>
 			<mi>1</mi>
 		</mrow>
-		</math>.
+		</math></inlineequation>.
 	</para>
 
 	<para>El constructor de poses acepta cuaterniones cuya norma dista como mucho <varname>1e-3</varname> de la unidad (lo bastante amplio para la deriva de los clientes de fusión de sensores, como las IMU y los entornos de ejecución de RA/RV). Las normas muy alejadas (por ejemplo, <varname>(1, 1, 1, 1)</varname>, donde <varname>|q| = 2</varname>), los cuaterniones nulos y los cuaterniones con componentes <varname>NaN</varname>/<varname>Inf</varname> se rechazan. Un cuaternión aceptado se almacena como un cuaternión unitario, decidido de forma exacta: cuatro dobles son un cuaternión unitario cuando algún cuaternión unitario se redondea a ellos, y tal cuaternión se almacena tal como se da; cualquier otro se almacena como los dobles más cercanos a <varname>q / |q|</varname>, que son un cuaternión unitario. Así, una pose se almacena tal como se escribe siempre que es posible, dos poses escritas con la misma rotación en dígitos distintos son iguales cuando se redondean a los mismos dobles, y una pose almacenada que se vuelve a leer se almacena sin cambios. Por ejemplo, <varname>(1.0001, 0, 0, 0)</varname> se almacena como <varname>(1, 0, 0, 0)</varname>, y <varname>(0.70710678, 0, 0, 0.70710678)</varname> como <varname>(0.7071067811865476, 0, 0, 0.7071067811865476)</varname>.</para>
 
 	<para>
-		El <ulink url="https://www.ogc.org/publications/standard/geopose/">grupo de trabajo de estándares GeoPose</ulink> (SWG), que trabaja bajo los auspicios del <ulink url="https://www.ogc.org/">Open Geospatial Consortium</ulink>, ha definido un estándar para intercambiar información de poses entre distintos usuarios, dispositivos y plataformas. Se puede encontrar más información sobre el estándar en el <ulink url="https://github.com/opengeospatial/GeoPose">repositorio de GitHub</ulink> del SWG GeoPose.
+		El <link xl:href="https://www.ogc.org/publications/standard/geopose/">grupo de trabajo de estándares GeoPose</link> (SWG), que trabaja bajo los auspicios del <link xl:href="https://www.ogc.org/">Open Geospatial Consortium</link>, ha definido un estándar para intercambiar información de poses entre distintos usuarios, dispositivos y plataformas. Se puede encontrar más información sobre el estándar en el <link xl:href="https://github.com/opengeospatial/GeoPose">repositorio de GitHub</link> del SWG GeoPose.
 	</para>
 
 	<para>El tipo <varname>pose</varname> sirve como tipo base para definir el tipo de pose temporal <varname>tpose</varname>. El tipo <varname>tpose</varname> tiene una funcionalidad similar al tipo de punto temporal <varname>tgeompoint</varname>. Por lo tanto, la mayoría de las funciones y operadores descritos anteriormente para el tipo <varname>tgeompoint</varname> también son aplicables para el tipo <varname>tpose</varname>. Además, hay funciones específicas definidas para el tipo <varname>tpose</varname>. En este capítulo cubrimos estas funciones.</para>
@@ -61,13 +63,13 @@
 
 	<itemizedlist>
 		<listitem>
-			Maxime Schoemans, <ulink url="https://docs.mobilitydb.com/pub/ManagingRigidTemporalGeometries.pdf"><emphasis>Managing Rigid Temporal Geometries in Moving Object Databases</emphasis></ulink>, tesis doctoral, Université libre de Bruxelles, 2025.
+			<para>Maxime Schoemans, <link xl:href="https://docs.mobilitydb.com/pub/ManagingRigidTemporalGeometries.pdf"><emphasis>Managing Rigid Temporal Geometries in Moving Object Databases</emphasis></link>, tesis doctoral, Université libre de Bruxelles, 2025.</para>
 		</listitem>
 	</itemizedlist>
 
 	<para>El tipo <varname>posechain</varname> representa un cuerpo cuyas partes se sitúan unas respecto de otras: una cámara sobre un cardán sobre un vehículo, o un brazo cuyo antebrazo se sitúa respecto del brazo. Una cadena de poses es una lista ordenada de al menos una <varname>pose</varname>. El primer eslabón se expresa en el marco exterior de la cadena, y cada eslabón posterior se expresa en el marco que define el eslabón anterior, de modo que un eslabón indica dónde se sitúa una parte respecto de la parte que la sostiene y no respecto del mundo.</para>
 
-	<para>El estándar <ulink url="https://www.ogc.org/publications/standard/geopose/">OGC GeoPose</ulink> denomina a esta estructura una cadena de transformaciones de marcos, donde cada transformación es un par de marcos de referencia en el que el marco exterior es el dominio y el marco interior es el rango. El estándar establece que un marco interior no puede ser un marco topocéntrico, por lo que una cadena lleva exactamente un marco que nombra un lugar sobre la tierra, en su exterior. De ello se derivan dos propiedades, ambas verificadas: toda la cadena tiene un solo SRID y todos los eslabones tienen la misma dimensión. Solo el eslabón exterior puede ser geodésico y solo el eslabón exterior puede llevar un SRID.</para>
+	<para>El estándar <link xl:href="https://www.ogc.org/publications/standard/geopose/">OGC GeoPose</link> denomina a esta estructura una cadena de transformaciones de marcos, donde cada transformación es un par de marcos de referencia en el que el marco exterior es el dominio y el marco interior es el rango. El estándar establece que un marco interior no puede ser un marco topocéntrico, por lo que una cadena lleva exactamente un marco que nombra un lugar sobre la tierra, en su exterior. De ello se derivan dos propiedades, ambas verificadas: toda la cadena tiene un solo SRID y todos los eslabones tienen la misma dimensión. Solo el eslabón exterior puede ser geodésico y solo el eslabón exterior puede llevar un SRID.</para>
 
 	<para>Cuando el marco exterior es geográfico, la posición del eslabón exterior está en grados mientras que la traslación de un eslabón posterior está en metros a lo largo de los ejes locales Este-Norte-Arriba en su marco padre. La composición realiza esa suma en coordenadas geocéntricas y lee de vuelta la posición como geográfica, de modo que una cadena sobre un marco geográfico se compone sobre el elipsoide y no en el plano, y la orientación se vuelve a expresar respecto de la base Este-Norte-Arriba en la posición que alcanza la composición.</para>
 
@@ -97,23 +99,23 @@
 		<title>Poses estáticas y cadenas de poses estáticas</title>
 
 		<para>Una <varname>pose</varname> 2D es un par de la forma <varname>(point2D,radius)</varname> donde <varname>point2D</varname> es un punto geométrico 2D y <varname>radius</varname> es un valor <varname>float</varname> que representa un ángulo de rotación en (-π, π] expresado en radianes. Una <varname>pose</varname> 3D es una tupla de la forma <varname>(point3D,W,Y,X,Z)</varname> donde <varname>point3D</varname> es un punto geométrico 3D, y <varname>W</varname>, <varname>X</varname>, <varname>Y</varname> y <varname>Z</varname> son cuatro <varname>floats</varname> que representan un cuaternión <emphasis>unitario</emphasis>.  Ejemplos de entrada de valores de pose son los siguientes:</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT pose 'Pose(Point(1 1), 0.5)';
 SELECT pose 'Pose(Point Z(1 1 1), 0.5, 0.5, 0.5, 0.5)';
 </programlisting>
 		<para>Se puede especificar un SRID para una pose ya sea al comienzo del literal de pose o antes del literal de punto, como se muestra a continuación.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT pose 'SRID=3812;Pose(Point(1 1), 0.5)';
 SELECT pose 'Pose(SRID=5676;Point Z(1 1 1), 0.5, 0.5, 0.5, 0.5)';
 </programlisting>
 		<para>Al igual que para otros tipos espaciales, un <varname>pose</varname> puede ser planar (geométrico) o geodésico (geográfico). Un pose geodésico se denota con la palabra clave <varname>GeodPose</varname>, de la misma manera que un <varname>stbox</varname> geodésico se denota con <varname>GEODSTBOX</varname>. Un pose geodésico que no indica un SRID tiene el SRID 4326 de una geografía, mientras que un pose planar tiene el SRID 0.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT pose 'GeodPose(Point(1 1), 0.5)';
 SELECT pose 'SRID=4326;GeodPose(Point Z(1 1 1), 1, 0, 0, 0)';
 </programlisting>
 
 		<para>Los valores del tipo pose deben satisfacer varias restricciones para que estén bien definidos. Ejemplos de valores incorrectos del tipo pose son los siguientes.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 -- Empty point
 select pose 'Pose(Point empty, 0.5)';
 -- Incorrect point value
@@ -134,11 +136,11 @@ SELECT pose 'Pose(Point Z(1 1 1), 1.0)';
 					<indexterm significance="normal"><primary><varname>asText</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>asEWKT</varname></primary></indexterm>
 					<para>Devuelve la representación de texto conocido (WKT) o la representación extendida de texto conocido (EWKT)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asText({pose,posechain,pose[],posechain[]}) &#8594; {text,text[]}
 asEWKT({pose,posechain,pose[],posechain[]}) &#8594; {text,text[]}
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asText(pose 'SRID=4326;Pose(Point(0 0),1)');
 -- Pose(POINT(0 0),1)
 SELECT asText(ARRAY[pose 'Pose(Point(0 0),1)', 'Pose(Point(1 1),2)']);
@@ -156,7 +158,7 @@ SELECT asEWKT(ARRAY[pose 'Pose(SRID=5676;Point(0 0),1)', 'Pose(SRID=5676;Point(1
 					<indexterm significance="normal"><primary><varname>asHexWKB</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>asHexEWKB</varname></primary></indexterm>
 					<para>Devuelve la representación binaria conocida (WKB), la representación extendida binaria conocida (EWKB), la representación hexadecimal binaria conocida (HexWKB), o la representación hexadecimal extendida binaria conocida (HexEWKB)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asBinary(base,endian text='') &#8594; bytea
 asEWKB(base,endian text='') &#8594; bytea
 asHexWKB(base,endian text='') &#8594; text
@@ -164,7 +166,7 @@ asHexEWKB(base,endian text='') &#8594; text
 </programlisting>
 					<para>La cadena escribe sus indicadores y su único SRID una sola vez, después el número de eslabones y después los valores de cada eslabón en orden. El resultado se codifica utilizando la codificación little-endian (NDR) o big-endian (XDR). Si no se especifica ninguna codificación, se utiliza la codificación de la máquina.</para>
 					<para>El resultado se codifica utilizando la codificación little-endian (NDR) o big-endian (XDR). Si no se especifica ninguna codificación, se utiliza la codificación de la máquina.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(pose 'Pose(Point(1 2),1)');
 -- \x01360001000000000000f03f0000000000000040000000000000f03f
 SELECT asEWKB(pose 'SRID=7844;Pose(Point(1 2),1)');
@@ -180,14 +182,14 @@ SELECT asHexEWKB(pose 'SRID=3812;Pose(Point(1 2),1)');
 					<indexterm significance="normal"><primary><varname>poseFromText</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>poseFromEWKT</varname></primary></indexterm>
 					<para>Entrada desde la representación de texto conocido (WKT) o desde la representación extendida de texto conocido (EWKT)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 poseFromText(text) &#8594; pose
 poseFromEWKT(text) &#8594; pose
 posechainFromText(text) &#8594; posechain
 posechainFromEWKT(text) &#8594; posechain
 </programlisting>
 					<para>Estas funciones leen solo la forma de texto. La entrada del tipo, <varname>pose '...'</varname>, lee además un documento OGC GeoPose, como la entrada de <varname>geometry</varname> lee uno GeoJSON, y <link linkend="pose_geopose_funcs"><varname>poseFromGeoPose</varname></link> lee solo un documento GeoPose.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(poseFromText(text 'Pose(Point(1 2),1)'));
 -- Pose(POINT(1 2),1)
 SELECT asEWKT(poseFromEWKT(text 'SRID=3812;Pose(Point(1 2),1)'));
@@ -205,7 +207,7 @@ SELECT asEWKT(posechainFromEWKT('SRID=3812;PoseChain(Pose(Point(0 0),0))'));
 					<indexterm significance="normal"><primary><varname>poseFromHexWKB</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>poseFromHexEWKB</varname></primary></indexterm>
 					<para>Entrada desde la representación binaria conocida (WKB), desde la representación extendida binaria conocida (EWKB), desde la representación hexadecimal binaria conocida (HexWKB), o desde la representación hexadecimal extendida binaria conocida (HexEWKB)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 poseFromBinary(bytea) &#8594; pose
 poseFromEWKB(bytea) &#8594; pose
 poseFromHexWKB(text) &#8594; pose
@@ -215,7 +217,7 @@ posechainFromEWKB(bytea) &#8594; posechain
 posechainFromHexWKB(text) &#8594; posechain
 posechainFromHexEWKB(text) &#8594; posechain
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(poseFromBinary('\x01360001000000000000f03f0000000000000040000000000000f03f'));
 -- Pose(POINT(1 2),1)
 SELECT asEWKT(poseFromEWKB(
@@ -242,13 +244,13 @@ SELECT posechainFromHexEWKB(asHexEWKB( posechain 'SRID=3812;
 				<listitem xml:id="geodpose">
 					<indexterm significance="normal"><primary><varname>geodpose</varname></primary></indexterm>
 					<para>Constructor de poses geodésicos a partir de un punto geográfico</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 geodpose(geogpoint2D,float) → pose
 geodpose(geogpoint3D,float,float,float,float) → pose
 geodpose(geogpoint3D,yaw float,pitch float,roll float) → pose
 </programlisting>
 					<para>Es una función propia, como <varname>geodstbox</varname>, ya que un punto escrito como un literal sin tipo se resuelve a una geometría en <varname>pose</varname>.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asText(geodpose(geography 'Point(1 2)', 0.5));
 -- GeodPose(POINT(1 2),0.5)
 SELECT asText(geodpose(geography 'Point(1 2 3)', 1, 0, 0, 0));
@@ -259,13 +261,13 @@ SELECT asText(geodpose(geography 'Point(1 2 3)', 1, 0, 0, 0));
 				<listitem xml:id="pose">
 					<indexterm significance="normal"><primary><varname>pose</varname></primary></indexterm>
 					<para>Constructor para poses</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 pose(geompoint2D,float) → pose
 pose(geompoint3D,float,float,float,float) → pose
 pose(geompoint3D,yaw float,pitch float,roll float) → pose
 </programlisting>
 					<para>La forma de tres ángulos toma la orientación en la otra codificación que prescribe el estándar OGC GeoPose v1.0, una terna yaw / pitch / roll en radianes bajo la convención Tait-Bryan intrínseca ZYX, y almacena el cuaternión que denota. Es la inversa de <link linkend="pose_ypr"><varname>ypr</varname></link>.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asText(pose(ST_Point(1,1), radians(45)), 6);
 -- Pose(POINT(1 1),0.785398)
 SELECT asEWKT(pose(ST_Point(1,1,3812), radians(45)), 6);
@@ -287,13 +289,13 @@ SELECT asText(pose(ST_PointZ(1,1,1), radians(90), 0, 0), 6);
 					<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>stbox</varname></primary></indexterm>
 					<para>Convierte una pose y, opcionalmente, una marca de tiempo o un período, en una caja espaciotemporal</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 base::stbox
 stbox(base) &#8594; stbox
 stbox(base,{timestamptz,tstzspan}) &#8594; stbox
 </programlisting>
 					<para>La caja cubre la posición compuesta de cada prefijo de la cadena y no solo la del conjunto: cada articulación es un lugar, y una ventana de consulta que alcanza el codo pero no la mano alcanza igualmente la cadena.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT stbox(pose 'SRID=5676;Pose(Point(1 1),0.3)');
 -- SRID=5676;STBOX X((1,1),(1,1))
 SELECT stbox(pose 'Pose(Point(1 1),0.3)', timestamptz '2001-01-01');
@@ -307,10 +309,10 @@ SELECT stbox(pose 'Pose(Point(1 1),0.3)', tstzspan '[2001-01-01,2001-01-02]');
 					<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 					<para>Convierte una pose, planar o geodésica, en un punto geográfico</para>
 					<para>Las conversiones siguen la regla de <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 base::geogpoint
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsEWKT(pose 'GeodPose(Point(1 2), 0.5)'::geography);
 -- SRID=4326;POINT(1 2)
 SELECT ST_AsEWKT(pose 'Pose(Point(1 2), 0.5)'::geography);
@@ -323,10 +325,10 @@ SELECT pose 'SRID=3857;Pose(Point(1 2), 0.5)'::geography;
 				<listitem xml:id="pose_geometry">
 					<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 					<para>Convierte una pose, planar o geodésica, en un punto geométrico</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 base::geompoint
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(pose(ST_Point(1, 1), 1)::geometry);
 -- POINT(1 1)
 SELECT ST_AsEWKT(pose(ST_PointZ(1, 1, 1, 5676), 1, 0, 0, 0)::geometry);
@@ -342,10 +344,10 @@ SELECT ST_AsEWKT(pose(ST_PointZ(1, 1, 1, 5676), 1, 0, 0, 0)::geometry);
 				<listitem xml:id="pose_point">
 					<indexterm significance="normal"><primary><varname>point</varname></primary></indexterm>
 					<para>Devuelve el punto, que para una cadena de poses es el punto de su marco más interior</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 point(base) &#8594; geometry
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(point(pose 'Pose(Point(1 1), 0.3)'));
 -- POINT(1 1)
 </programlisting>
@@ -354,11 +356,11 @@ SELECT ST_AsText(point(pose 'Pose(Point(1 1), 0.3)'));
 				<listitem xml:id="pose_quaternion">
 					<indexterm significance="normal"><primary><varname>quaternion</varname></primary></indexterm>
 					<para>Devuelve el cuaternión de orientación de una pose</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 quaternion(pose) → quaternion
 </programlisting>
 					<para>Las componentes se devuelven en el orden <varname>W</varname>, <varname>X</varname>, <varname>Y</varname>, <varname>Z</varname>, la convención de Hamilton en la que una pose 3D las almacena. Esta es una de las dos codificaciones de orientación que prescribe el estándar OGC GeoPose v1.0; la otra, yaw / pitch / roll, la proporciona <link linkend="pose_ypr"><varname>ypr</varname></link>. Ambas están definidas para las dos dimensiones: la orientación de una pose 2D es un giro alrededor de la vertical local por su ángulo almacenado, de modo que coloca la mitad de ese ángulo en <varname>W</varname> y <varname>Z</varname> y deja <varname>X</varname> e <varname>Y</varname> en cero. Este es el cuaternión que un documento GeoPose Basic-Quaternion lleva para una pose plana.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT quaternion(pose 'Pose(Point Z(1 1 1), 0, 0, 0, 1)');
 -- (0,0,0,1)
 SELECT quaternion(pose 'Pose(Point(1 1), 0)');
@@ -375,10 +377,10 @@ SELECT quaternion(pose 'Pose(Point(1 1), 0)');
 					<indexterm significance="normal"><primary><varname>round</varname></primary></indexterm>
 					<para>Redondea el punto y la orientación de la pose al número de posiciones decimales</para>
 					<para>La rotación de una pose 3D se normaliza a longitud unitaria después de redondear sus componentes, por lo que estos pueden tener más posiciones decimales que las pedidas.</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 round({pose,pose[],posechain},integer=0) &#8594; {pose,pose[],posechain}
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asText(round(pose(ST_Point(1.123456789,1.123456789), 0.123456789), 6));
 -- Pose(POINT(1.123457 1.123457),0.123457)
 SELECT asText(round(ARRAY[pose(ST_Point(1.123456789,1.123456789), 0.123456789),
@@ -397,12 +399,12 @@ SELECT asText(round(ARRAY[pose(ST_Point(1.123456789,1.123456789), 0.123456789),
 					<indexterm significance="normal"><primary><varname>SRID</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>setSRID</varname></primary></indexterm>
 					<para>Devuelve o establece el identificador de referencia espacial, que para una cadena de poses es el identificador de su marco exterior</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 SRID(base) &#8594; integer
 setSRID(base,integer) &#8594; base
 </programlisting>
 <para>El SRID se establece como <link linkend="geo_srid"><varname>setSRID</varname></link> lo establece en una geometría: un SRID negativo se establece como el SRID desconocido 0 y un SRID más allá del rango reservado se pliega dentro de él. El SRID inválido se rechaza.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT SRID(pose 'Pose(SRID=5676;Point(1 1), 0.3)');
 -- 5676
 SELECT asEWKT(setSRID(pose 'Pose(Point(0 0),1)', 4326));
@@ -414,7 +416,7 @@ SELECT asEWKT(setSRID(pose 'Pose(Point(0 0),1)', 4326));
 					<indexterm significance="normal"><primary><varname>transform</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>transformPipeline</varname></primary></indexterm>
 					<para>Transforma a un identificador de referencia espacial</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 transform(base,integer) &#8594; base
 transformPipeline(base,pipeline text,srid integer,
   is_forward boolean=true) &#8594; base
@@ -422,7 +424,7 @@ transformPipeline(base,pipeline text,srid integer,
 					<para>La función <varname>transform</varname> especifica la transformación con un SRID de destino. Se genera un error cuando la entrada tiene un SRID desconocido (representado por 0). La posición se transforma como se transforma un punto, y la orientación se escribe en los ejes del marco de destino en la posición transformada, para cualquier par de sistemas de referencia. Un sistema geográfico escribe una orientación en el marco Este-Norte-Arriba en la posición, y cualquier otro sistema en sus ejes de coordenadas. La orientación gira el ángulo entre los dos marcos en la posición, que para una proyección es su convergencia de meridianos, de modo que el cuerpo mira hacia la misma dirección sobre el terreno antes y después de la transformación. Una proyección que no conserva los ángulos lleva esa dirección exactamente, y los demás ejes de una pose 3D son los más próximos que le son ortogonales. En una cadena solo el eslabón exterior nombra un marco y solo él se transforma, siendo cada uno de los demás eslabones una transformación rígida leída en los ejes de su marco padre, que un cambio del marco exterior deja como estaban. La función <varname>transformPipeline</varname> especifica la transformación con una canalización de transformación de coordenadas definida representada con el siguiente formato de cadena:</para>
 					<para><varname>urn:ogc:def:coordinateOperation:AUTHORITY::CODE</varname></para>
 					<para>La canalización transforma la posición sea cual sea el SRID de la pose de entrada, y el SRID de la pose de salida se establecerá en cero a menos que se proporcione un valor a través del parámetro opcional <varname>srid</varname>. La orientación se escribe en el marco de destino como en <varname>transform</varname>, siendo los marcos los que nombran el SRID de la pose de entrada y el parámetro <varname>srid</varname>; se mantiene tal cual cuando alguno de ellos es desconocido. Como se indica en el último parámetro, la canalización se ejecuta de forma predeterminada en dirección hacia adelante; al establecer el parámetro en falso, la canalización se ejecuta en la dirección inversa.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 -- The Belgian Lambert projection turns the North by -0.007111 degrees at this position
 SELECT asEWKT(transform(pose 'SRID=4326;Pose(Point(4.35 50.85),1)', 3812), 6);
 -- SRID=3812;Pose(POINT(648679.018035 671067.055638),0.999876)
@@ -431,7 +433,7 @@ SELECT asEWKT(transform(pose 'SRID=4326;Pose(Point(4.35 50.85),1)', 3812), 6);
 SELECT round(degrees(yaw(transform(pose 'SRID=4326;Pose(Point(12 45),0)', 32632)))::numeric, 6);
 -- 2.122300
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 -- Round-tripping a 3D pose through ECEF and back lands at the input pose
 SELECT asEWKT(round( transform(transform(pose 'SRID=4326;Pose(Point(8 47 0), 1, 0, 0, 0)',
   4978), 4326), 6));
@@ -441,7 +443,7 @@ SELECT asEWKT(round( transform(transform(pose 'SRID=4326;Pose(Point(8 47 0), 1, 
 SELECT asEWKT(round(transform(pose 'SRID=4326;Pose(Point(0 0 0), 1, 0, 0, 0)', 4978), 6));
 -- SRID=4978;Pose(POINT Z (6378137 0 0),0.5,0.5,0.5,0.5)
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 WITH test(pose, pipeline) AS (
   SELECT pose 'Pose(SRID=4326;Point(4.3525 50.846667),1)',
     text 'urn:ogc:def:coordinateOperation:EPSG::16031' )
@@ -460,7 +462,7 @@ SELECT asEWKT(transformPipeline(transformPipeline(pose, pipeline, 32631), pipeli
 				<listitem xml:id="pose_distance_op">
 					<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 					<para>Devuelve la distancia</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 distance({geo,pose},pose) → float
 distance(pose,{geo,pose}) → float
 distance({geo,posechain},posechain) → float
@@ -470,7 +472,7 @@ distance(posechain,{geo,posechain}) → float
 </programlisting>
 					<para>Una cadena de poses se mide por la pose que da su composición. Solo se tiene en cuenta el componente de punto de la pose, la orientación se ignora. La distancia se calcula en dos dimensiones, incluso cuando los argumentos son tridimensionales. El resultado es <varname>NULL</varname> cuando la geometría está vacía.</para>
 					<para>Un pose geodésico y una geografía se miden sobre la superficie de la Tierra, en metros, cualquiera que sea su Z.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT round(pose 'GeodPose(Point(0 0), 0)' &lt;-&gt; geography 'Point(1 0)', 3);
 -- 111319.491
 SELECT round(distance(geometry 'Point(1 0)', pose 'Pose(Point(4 0),0)'), 6);
@@ -490,14 +492,14 @@ SELECT round(distance(posechain 'PoseChain(Pose(Point(1 0),0), Pose(Point(1 0),0
 				<listitem xml:id="pose_nearestApproachDistance">
 					<indexterm significance="normal"><primary><varname>|=|</varname></primary></indexterm>
 					<para>Devuelve la distancia de aproximación más cercana</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 nearestApproachDistance({stbox,pose},{pose,stbox}) → float
 nearestApproachDistance({stbox,posechain},{posechain,stbox}) → float
 {stbox,pose} |=| {pose,stbox} → float
 {stbox,posechain} |=| {posechain,stbox} → float
 </programlisting>
 					<para>El valor es la menor distancia sobre el tiempo que comparten los dos argumentos, y es <varname>NULL</varname> cuando no comparten ninguno. Una pose no lleva período, por lo que está presente en todo tiempo que abarca la caja. Solo se tiene en cuenta el componente de punto de la pose, la orientación se ignora.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT round(nearestApproachDistance(stbox 'STBOX X((1,-1),(3,1))', pose 'Pose(Point(4 0),0)'), 6);
 -- 1
 SELECT round(pose 'Pose(Point(4 0),0)' |=| stbox 'STBOX X((1,-1),(3,1))', 6);
@@ -521,11 +523,11 @@ SELECT round(pose 'Pose(Point(4 0),0)' |=| stbox 'STBOX X((1,-1),(3,1))', 6);
 					<indexterm significance="normal"><primary><varname>&lt;=</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>&gt;=</varname></primary></indexterm>
 					<para>Comparaciones tradicionales</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 base {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} base &#8594; boolean
 </programlisting>
 					<para>El orden compara la dimensión, después el SRID, después los eslabones en orden y por último el número de eslabones, de modo que una cadena precede a toda cadena que la extiende.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT pose 'Pose(Point(3 3), 0.5)' = pose 'Pose(Point(3 3), 0.5)';
 -- true
 SELECT pose 'Pose(Point(3 3), 0.5)' &lt;&gt; pose 'Pose(Point(3 3), 0.6)';
@@ -555,10 +557,10 @@ SELECT pose 'Pose(Point(1 1), 0.6)' &gt;= pose 'Pose(Point(1 1), 0.5)';
 			<listitem xml:id="posechain_constructor">
 				<indexterm significance="normal"><primary><varname>posechain</varname></primary></indexterm>
 				<para>Construye una cadena de poses a partir de un arreglo de poses ordenadas desde el marco más exterior hacia dentro</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 posechain(pose[]) → posechain
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(posechain(ARRAY[pose 'Pose(Point(0 0),0)', pose 'Pose(Point(1 0),0)']));
 -- PoseChain(Pose(POINT(0 0),0),Pose(POINT(1 0),0))
 </programlisting>
@@ -566,10 +568,10 @@ SELECT asEWKT(posechain(ARRAY[pose 'Pose(Point(0 0),0)', pose 'Pose(Point(1 0),0
 			<listitem xml:id="pose_to_posechain">
 				<indexterm significance="normal"><primary><varname>posechain</varname></primary></indexterm>
 				<para>Convierte una pose en una cadena de poses de un solo eslabón</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 posechain(pose) → posechain
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(posechain(pose 'SRID=3812;Pose(Point(1 2),0.5)'));
 -- SRID=3812;PoseChain(Pose(POINT(1 2),0.5))
 </programlisting>
@@ -577,13 +579,13 @@ SELECT asEWKT(posechain(pose 'SRID=3812;Pose(Point(1 2),0.5)'));
 			<listitem xml:id="posechain_to_pose">
 				<indexterm significance="normal"><primary><varname>pose</varname></primary></indexterm>
 				<para>Devuelve la pose de un marco que define la cadena, leída en el marco exterior de la cadena</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 pose(posechain) → pose
 pose(posechain,integer) → pose
 </programlisting>
 				<para>Cada instante contiene la pose a la que compone toda la cadena, que es donde se sitúa su marco más interno en el marco de la cadena. El resultado es una función escalonada: componer una cadena multiplica las rotaciones de sus eslabones, por lo que la pose de la cadena interpolada entre dos instantes no es la pose interpolada entre las dos poses compuestas, y un resultado lineal respondería una pose que la cadena nunca tiene. Una cadena de un solo eslabón se compone a sí misma, y allí la interpolación del argumento se conserva sin cambios.</para>
 				<para>Con un argumento se compone toda la cadena, lo que da la pose de su marco más interior. Con dos se componen los primeros <varname>n</varname> eslabones, lo que da la pose del marco que define el eslabón n-ésimo, es decir, dónde se sitúa esa articulación de la cadena.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(pose(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0),
   Pose(Point(1 0),0))'));
 -- Pose(POINT(2 0),0)
@@ -595,11 +597,11 @@ SELECT asEWKT(pose(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0),
 			<listitem xml:id="posechain_appendPose">
 				<indexterm significance="normal"><primary><varname>appendPose</varname></primary></indexterm>
 				<para>Devuelve una cadena de poses con una pose añadida como su eslabón más interior</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 appendPose(posechain,pose) → posechain
 </programlisting>
 				<para>La pose se lee en el marco que define el último eslabón de la cadena, por lo que no lleva ni un SRID ni el marcador geodésico.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(appendPose(posechain 'PoseChain(Pose(Point(0 0),0))',
   pose 'Pose(Point(1 0),0)'));
 -- PoseChain(Pose(POINT(0 0),0),Pose(POINT(1 0),0))
@@ -608,10 +610,10 @@ SELECT asEWKT(appendPose(posechain 'PoseChain(Pose(Point(0 0),0))',
 			<listitem xml:id="posechain_numPoses">
 				<indexterm significance="normal"><primary><varname>numPoses</varname></primary></indexterm>
 				<para>Devuelve el número de eslabones de una cadena de poses</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 numPoses(posechain) → integer
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT numPoses(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0),
   Pose(Point(2 0),0))');
 -- 3
@@ -623,14 +625,14 @@ SELECT numPoses(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0),
 				<indexterm significance="normal"><primary><varname>poseN</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>poses</varname></primary></indexterm>
 				<para>Devuelve los eslabones de una cadena de poses</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 startPose(posechain) → pose
 endPose(posechain) → pose
 poseN(posechain,integer) → pose
 poses(posechain) → pose[]
 </programlisting>
 				<para>Un eslabón se devuelve tal como está almacenado, es decir, en el marco que define el eslabón anterior. Dónde se sitúa ese marco en el marco exterior de la cadena es lo que responde <varname>pose(posechain,integer)</varname>. La función <varname>poseN</varname> devuelve <varname>NULL</varname> si la cadena tiene menos eslabones que el número dado.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(startPose(posechain 'SRID=3812;
   PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0))'));
 -- SRID=3812;Pose(POINT(0 0),0)
@@ -645,11 +647,11 @@ SELECT asEWKT(poses(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0))'
 			<listitem xml:id="tposechain_numPoses">
 				<indexterm significance="normal"><primary><varname>numPoses</varname></primary></indexterm>
 				<para>Devuelve el número de eslabones que tiene todo valor de una cadena de poses temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 numPoses(tposechain) → integer
 </programlisting>
 				<para>El número es el mismo en todo instante, por lo que un instante responde por todo el valor.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT numPoses(tposechain 'PoseChain(Pose(Point(0 0), 0),
   Pose(Point(10 0), 0))@2001-01-01');
 -- 2
@@ -669,7 +671,7 @@ SELECT numPoses(tposechain 'PoseChain(Pose(Point(0 0), 0),
 
 		<para>Una cadena de poses se ubica donde se ubica la pose que da su composición, por lo que su distancia es la de esa pose, y la distancia de una cadena de poses temporal es la de la pose temporal que da su composición, <varname>tpose(tposechain)</varname>. Esa composición multiplica las rotaciones de los eslabones, por lo que para una cadena de más de un eslabón es una función escalonada, y la distancia conserva entonces el valor de cada instante hasta el siguiente.</para>
 		<para>El tipo de pose temporal <varname>tpose</varname> permite representar la evolución en el tiempo de la posición de los objetos y su orientación. Como todos los tipos temporales, se presenta en tres subtipos, a saber, instante, secuencia y conjunto de secuencias. A continuación se dan ejemplos de valores de <varname>tpose</varname> en estos subtipos.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT tpose 'Pose(Point(1 1), 0.5)@2001-01-01';
 SELECT tpose '{Pose(Point(1 1), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02,
   Pose(Point(1 1), 0.5)@2001-01-03}';
@@ -680,7 +682,7 @@ SELECT tpose '{[Pose(Point(1 1), 1)@2001-01-01, Pose(Point(2 2), 1)@2001-01-02],
 </programlisting>
 		<para>Una pose temporal 2D se desplaza linealmente en su posición y gira su ángulo por el camino más corto entre los ángulos de dos instantes consecutivos, una media vuelta en sentido antihorario. El camino se decide sobre la diferencia exacta de los dos ángulos almacenados, por lo que todas las operaciones leen el mismo movimiento.</para>
 		<para>Al igual que para los tipos de punto temporal, el tipo de pose temporal acepta modificadores de tipo (o <varname>typmod</varname> en la terminología de PostgreSQL) para especificar el subtipo, la dimensionalidad del punto y/o el identificador de referencia espacial (SRID). Los valores posibles para el subtipo son <varname>Instant</varname>, <varname>Sequence</varname> y <varname>SequenceSet</varname> y los valores posibles para el tipo de geometría son <varname>Point</varname> o <varname>PointZ</varname>. Los tres argumentos son opcionales y si alguno de ellos no se especifica para una columna, se permiten valores de cualquier subtipo, dimensionalidad y/o SRID.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(tpose(Sequence,5676) 'SRID=5676;
   [Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-03]');
 -- SRID=5676;[Pose(POINT(1 1),0.2)@2001-01-01, Pose(POINT(1 1),0.5)@2001-01-03]
@@ -698,7 +700,7 @@ SELECT asEWKT(tposechain(Sequence,5676) 'SRID=5676;
 </programlisting>
 
 		<para>Los valores de pose temporal del subtipo de secuencia o conjunto de secuencias se convierten en una forma normal para que los valores equivalentes tengan representaciones idénticas. Para ello, los valores instantáneos consecutivos se fusionan cuando es posible. Tres valores instantáneos consecutivos se pueden fusionar en dos si las funciones lineales que definen la evolución de los valores son las mismas. Los ejemplos de transformación a una forma normal son los siguientes.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT asText(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.4)@2001-01-02,
   Pose(Point(3 3), 0.6)@2001-01-03)');
 -- [Pose(POINT(1 1),0.2)@2001-01-01, Pose(POINT(3 3),0.6)@2001-01-03)
@@ -709,7 +711,7 @@ SELECT asText(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(2 2), 0.3)@2
    Pose(POINT(2 2),0.7)@2001-01-04)} */
 </programlisting>
 		<para>Una pose gira por el arco más corto entre dos instantes, a lo sumo media vuelta, por lo que una rotación uniforme de más de media vuelta se registra con varios segmentos, cuyos instantes intermedios un registro puede situar en cualquier lugar. La forma normal expresa cada serie de segmentos consecutivos que forman un movimiento uniforme, en el que la posición se desplaza a lo largo de una recta a una velocidad y la orientación gira alrededor de un eje a una tasa, también a través del corte de los ángulos, mediante su división igual mínima: una serie que gira un ángulo θ se expresa con n = ⌊|θ|/π⌋ + 1 segmentos que giran θ/n cada uno, estrictamente menos de media vuelta, cuyos instantes intermedios están en t<subscript>1</subscript> + k (t<subscript>2</subscript> − t<subscript>1</subscript>)/n. Cada instante intermedio se fecha en el microsegundo más cercano, un empate yendo a la marca de tiempo par, y expresa la pose del evento exacto. Una pose 3D gira alrededor de un eje el doble del semiángulo de la rotación entre sus cuaterniones, y expresa cada componente de su cuaternión como el doble más cercano al exacto. Una serie en la que la división fecharía un instante en un límite o en el instante anterior, o en la que no puede decidirse el doble más cercano a una componente, se mantiene tal como se registró. En el primer ejemplo a continuación, la rotación de -3 a 3 radianes se expresa con su instante intermedio a las 00:00:03 cualesquiera que sean los instantes que la registran; en el segundo, -2.2831853071795862 es 4 - 2π en dobles, por lo que la rotación gira a un radián por segundo a través del corte de los ángulos.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 SELECT asText(tpose '[Pose(Point(0 0), -3)@2001-01-01 00:00:00,
   Pose(Point(0 0), -2)@2001-01-01 00:00:01, Pose(Point(0 0), 1)@2001-01-01 00:00:04,
   Pose(Point(0 0), 3)@2001-01-01 00:00:06]');
@@ -727,7 +729,7 @@ SELECT asText(tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00:00,
 		<title>Validez de las poses temporales y de las cadenas de poses</title>
 
 		<para>Los valores de pose temporal deben satisfacer las restricciones especificadas en la <xref linkend="ttype_validity"/> para que estén bien definidos. Se genera un error cuando no se cumple una de estas restricciones. Ejemplos de valores incorrectos son los siguientes.</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 -- Null values are not allowed
 SELECT tpose 'NULL@2001-01-01 08:05:00';
 SELECT tpose 'Point(0 0)@NULL';
@@ -744,11 +746,11 @@ SELECT tpose 'Point(0 0)@2001-01-01 08:05:00';
 				<indexterm significance="normal"><primary><varname>asText</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>asEWKT</varname></primary></indexterm>
 				<para>Devuelve la representación de texto conocido (WKT) o la representación extendida de texto conocido (EWKT)</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asText({tpose,tposechain,tpose[],tposechain[]}) &#8594; {text,text[]}
 asEWKT({tpose,tposechain,tpose[],tposechain[]}) &#8594; {text,text[]}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tpose 'SRID=4326;
   [Pose(Point(0 0),1)@2001-01-01, Pose(Point(1 1),2)@2001-01-02)');
 -- [Pose(POINT(0 0),1)@2001-01-01, Pose(POINT(1 1),2)@2001-01-02)
@@ -765,11 +767,11 @@ SELECT asEWKT(ARRAY[pose 'Pose(SRID=5676;Point(0 0),1)', 'Pose(SRID=5676;Point(1
 			<listitem xml:id="tpose_asMFJSON">
 				<indexterm significance="normal"><primary><varname>asMFJSON</varname></primary></indexterm>
 				<para>Devuelve la representación JSON de características móviles (MF-JSON)</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asMFJSON(ttype) &#8594; text
 </programlisting>
 				<para>Una cadena se escribe como el arreglo de sus eslabones, en el orden que indica en el marco de quién se lee cada uno de ellos.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asMFJSON(tpose 'Pose(Point(1 2),0.5)@2001-01-01', 3);
 /* {"type":"MovingPose","bbox":[[1,2],[1,2]],"period":{"begin":"2001-01-01T00:00:00",
    "end":"2001-01-01T00:00:00","lower_inc":true,"upper_inc":true},
@@ -790,14 +792,14 @@ SELECT asMFJSON(tpose 'Pose(Point Z(1 2 3),1,0,0,0)@2001-01-01', 3);
 				<indexterm significance="normal"><primary><varname>asHexWKB</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>asHexEWKB</varname></primary></indexterm>
 				<para>Devuelve la representación binaria conocida (WKB), la representación extendida binaria conocida (EWKB), la representación hexadecimal binaria conocida (HexWKB), o la representación hexadecimal extendida binaria conocida (HexEWKB)</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 asBinary(ttype,endian text='') &#8594; bytea
 asEWKB(ttype,endian text='') &#8594; bytea
 asHexWKB(ttype,endian text='') &#8594; text
 asHexEWKB(ttype,endian text='') &#8594; text
 </programlisting>
 				<para>El resultado se codifica utilizando la codificación little-endian (NDR) o big-endian (XDR). Si no se especifica ninguna codificación, se utiliza la codificación de la máquina.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(tpose 'Pose(Point(1 2),1)@2001-01-01');
 -- \x0138000101000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000
 SELECT asEWKB(tpose 'SRID=7844;Pose(Point(1 2),1)@2001-01-01');
@@ -813,13 +815,13 @@ SELECT asHexEWKB(tpose 'SRID=3812;Pose(Point(1 2),1)@2001-01-01');
 				<indexterm significance="normal"><primary><varname>tposeFromText</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tposeFromEWKT</varname></primary></indexterm>
 				<para>Entrada desde la representación de texto conocido (WKT) o desde la representación extendida de texto conocido (EWKT)</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tposeFromText(text) &#8594; tpose
 tposeFromEWKT(text) &#8594; tpose
 tposechainFromText(text) &#8594; tposechain
 </programlisting>
 				<para>Estas funciones leen solo la forma de texto temporal, como la entrada del tipo <varname>tpose '...'</varname>. Como en el texto de todo tipo temporal, una llave inicial abre una secuencia discreta o un conjunto de secuencias, y un valor dentro de ella puede ir entre comillas. Un documento GeoPose se lee con <link linkend="tpose_geopose_funcs"><varname>tposeFromGeoPose</varname></link>.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(tposeFromText(text '[Pose(Point(1 2),1)@2001-01-01,
   Pose(Point(3 4),2)@2001-01-02]'));
 -- [Pose(POINT(1 2),1)@2001-01-01, Pose(POINT(3 4),2)@2001-01-02]
@@ -841,14 +843,14 @@ SELECT asEWKT(tposechainFromHexEWKB(asHexEWKB(tposechain 'SRID=5676;
 				<indexterm significance="normal"><primary><varname>tposeFromMFJSON</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tposechainFromMFJSON</varname></primary></indexterm>
 				<para>Entrada desde la representación JSON de características móviles (MF-JSON)</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tposeFromMFJSON(text) &#8594; tpose
 tposechainFromMFJSON(text) &#8594; tposechain
 </programlisting>
 				<para>Una cadena de poses se escribe como el arreglo de sus eslabones, de modo que
 					un documento <varname>MovingPoseChain</varname> contiene un arreglo de objetos
 					pose para cada instante</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(tposeFromMFJSON(asMFJSON(tpose 'SRID=3812;Pose(Point(1 2),0.5)@2001-01-01',
   3)));
 -- SRID=3812;Pose(POINT(1 2),0.5)@2001-01-01
@@ -867,7 +869,7 @@ SELECT asEWKT(tposechainFromMFJSON(asMFJSON(tposechain 'SRID=3812;
 				<indexterm significance="normal"><primary><varname>tposeFromHexWKB</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tposeFromHexEWKB</varname></primary></indexterm>
 				<para>Entrada desde la representación binaria conocida (WKB), desde la representación extendida binaria conocida (EWKB), desde la representación hexadecimal binaria conocida (HexWKB), o desde la representación hexadecimal extendida binaria conocida (HexEWKB)</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tposeFromBinary(bytea) &#8594; tpose
 tposeFromEWKB(bytea) &#8594; tpose
 tposeFromHexWKB(text) &#8594; tpose
@@ -876,7 +878,7 @@ tposechainFromBinary(bytea) &#8594; tposechain
 tposechainFromHexWKB(text) &#8594; tposechain
 tposechainFromHexEWKB(text) &#8594; tposechain
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(tposeFromBinary(
   '\x013a0001000000000000f03f0000000000000040000000000000f03f009c57d3c11c0000'));
 -- Pose(POINT(1 2),1)@2001-01-01
@@ -898,7 +900,7 @@ SELECT asEWKT(tposeFromHexEWKB(
 			<listitem xml:id="tpose_const">
 				<indexterm significance="normal"><primary><varname>tpose</varname></primary></indexterm>
 				<para>Constructor para poses temporales con valor constante</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tpose(pose,timestamptz) &#8594; tposeInst
 tpose(pose,tstzset) &#8594; tposeDiscSeq
 tpose(pose,tstzspan,interp text='linear') &#8594; tposeContSeq
@@ -906,7 +908,7 @@ tpose(pose,tstzspanset,interp text='linear') &#8594; tposeSeqSet
 tposechain(posechain,{timestamptz,tstzset}) &#8594; tposechain
 tposechain(posechain,{tstzspan,tstzspanset},interp text='linear') &#8594; tposechain
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tpose('Pose(Point(1 1), 0.5)', timestamptz '2001-01-01'));
 -- Pose(POINT(1 1),0.5)@2001-01-01
 SELECT asText(tpose('Pose(Point Z(1 1 1), 0.5, 0.5, 0.5, 0.5)',
@@ -935,11 +937,11 @@ SELECT asEWKT(tposechain(posechain 'PoseChain(Pose(Point(1 1), 0.5))',
 			<listitem xml:id="tposeSeq">
 				<indexterm significance="normal"><primary><varname>tposeSeq</varname></primary></indexterm>
 				<para>Constructor para poses temporales de subtipo secuencia</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tposeSeq(tposeInst[],interp text={'step','linear'},lower_inc boolean=true,
   upper_inc boolean=true) → tposeSeq
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tposeSeq(ARRAY[tpose 'Pose(Point(1 1), 0.3)@2001-01-01',
   'Pose(Point(2 2), 0.5)@2001-01-02', 'Pose(Point(1 1), 0.5)@2001-01-03']));
 /* {Pose(Point(1 1),0.3)@2001-01-01, Pose(Point(2 2),0.5)@2001-01-02, 
@@ -955,12 +957,12 @@ SELECT asText(tposeSeq(ARRAY[tpose 'Pose(Point(1 1), 0.2)@2001-01-01',
 				<indexterm significance="normal"><primary><varname>tposeSeqSet</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tposeSeqSetGaps</varname></primary></indexterm>
 				<para>Constructor para poses temporales de subtipo conjunto de secuencias</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tposeSeqSet(tpose[]) → tposeSeqSet
 tposeSeqSetGaps(tposeInst[],maxt interval=NULL,maxdist float=NULL,
   interp text='linear') → tposeSeqSet
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tposeSeqSet(ARRAY[tpose '[Pose(Point(1 1),0.2)@2001-01-01,
   Pose(Point(2 2),0.4)@2001-01-02]',
   '[Pose(Point(2 2),0.6)@2001-01-03, Pose(Point(2 2),0.8)@2001-01-04]']));
@@ -976,11 +978,11 @@ SELECT asText(tposeSeqSetGaps(ARRAY[tpose 'Pose(Point(1 1),0.1)@2001-01-01',
 			<listitem xml:id="tgeompoint_tfloat_tpose">
 				<indexterm significance="normal"><primary><varname>tpose</varname></primary></indexterm>
 				<para>Construye una pose temporal 2D a partir de un punto geométrico temporal y un flotante temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tpose(tgeompoint,tfloat) → tpose
 </programlisting>
 				<para>El marco temporal del resultado es la intersección de los marcos temporales del punto temporal y el flotante temporal. Si no se intersecan, se devuelve un valor nulo. Un flotante temporal con interpolación escalonada mantiene su valor mientras el punto se mueve, por lo que el resultado comienza una nueva secuencia donde cambia el ángulo</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tpose(tgeompoint '[POINT(1 1)@2001-01-01, POINT(2 2)@2001-01-02)',
   tfloat '[1@2001-01-01, 2@2001-01-02)'));
 -- [Pose(POINT(1 1),1)@2001-01-01, Pose(POINT(2 2),2)@2001-01-02)
@@ -1003,10 +1005,10 @@ SELECT asText(tpose(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05]',
 			<listitem xml:id="tpose_tgeompoint">
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Convierte una pose temporal, planar o geodésica, en un punto geométrico temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ttype::tgeompoint
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText((tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
   Pose(Point(1 1), 0.3)@2001-01-02)')::tgeompoint);
 -- [POINT(1 1)@2001-01-01, POINT(1 1)@2001-01-02)
@@ -1019,10 +1021,10 @@ SELECT asEWKT((tpose '[Pose(Point Z(1 1 1), 0.5, 0.5, 0.5, 0.5)@2001-01-01,
 			<listitem xml:id="tpose_tgeogpoint">
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Convierte una pose temporal, planar o geodésica, en un punto geográfico temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ttype::tgeogpoint
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText((tpose '[GeodPose(Point(1 1), 0.2)@2001-01-01,
   GeodPose(Point(1 1), 0.3)@2001-01-02)')::tgeogpoint);
 -- [POINT(1 1)@2001-01-01, POINT(1 1)@2001-01-02)
@@ -1037,10 +1039,10 @@ SELECT asText((tpose '[GeodPose(Point(1 1), 0.2)@2001-01-01,
 			<listitem xml:id="tpose_getValues">
 				<indexterm significance="normal"><primary><varname>getValues</varname></primary></indexterm>
 				<para>Devuelve los valores</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 getValues(ttype) &#8594; {poseset,posechainset}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(getValues(tpose '{[Pose(Point(1 1), 0.3)@2001-01-01,
   Pose(Point(1 1), 0.5)@2001-01-02)}'));
 -- {"Pose(POINT(1 1),0.3)","Pose(POINT(1 1),0.5)"}
@@ -1053,10 +1055,10 @@ SELECT asEWKT(getValues(tpose 'SRID=5676;
 			<listitem xml:id="tpose_points">
 				<indexterm significance="normal"><primary><varname>points</varname></primary></indexterm>
 				<para>Devuelve los puntos</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 points(tpose) → geomset
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(points(tpose 'SRID=5676;
   {Pose(Point(3 3), 0.3)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-02}'));
 -- SRID=5676;{POINT(1 1), POINT(3 3)}
@@ -1066,11 +1068,11 @@ SELECT asEWKT(points(tpose 'SRID=5676;
 			<listitem xml:id="tpose_trajectory">
 				<indexterm significance="normal"><primary><varname>trajectory</varname></primary></indexterm>
 				<para>Devuelve la trayectoria</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 trajectory(tpose) → geometry
 </programlisting>
 				<para>Una pose tiene una posición y una orientación, pero no una extensión, por lo que la geometría que cubre a lo largo del tiempo es la trayectoria de su posición, como para un punto temporal. Una pose que interpola se desplaza por la línea entre dos posiciones consecutivas; una que no interpola permanece en cada una de ellas y no cubre nada entre ellas.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(trajectory(tpose '[Pose(Point(1 1),0.5)@2001-01-01,
   Pose(Point(3 3),0.5)@2001-01-02]'));
 -- LINESTRING(1 1,3 3)
@@ -1083,10 +1085,10 @@ SELECT ST_AsText(trajectory(tpose 'Interp=Step;
 			<listitem xml:id="tpose_valueAtTimestamp">
 				<indexterm significance="normal"><primary><varname>valueAtTimestamp</varname></primary></indexterm>
 				<para>Devuelve el valor en una marca de tiempo</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 valueAtTimestamp(tpose,timestamptz) → pose
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(valueAtTimestamp(tpose '[Pose(Point(1 1), 0.3)@2001-01-01,
   Pose(Point(3 3), 0.5)@2001-01-03)', '2001-01-02'));
 -- Pose(POINT(2 2),0.4)
@@ -1100,12 +1102,12 @@ SELECT asText(valueAtTimestamp(tpose
 			<listitem xml:id="tpose_speed">
 				<indexterm significance="normal"><primary><varname>speed</varname></primary></indexterm>
 				<para>Devuelve la velocidad de una pose temporal como un flotante temporal: la magnitud de la velocidad de la componente de posición (distancia recorrida por unidad de tiempo)</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 speed(tpose) → tfloat
 </programlisting>
 				<para>La orientación no es considerada; para la velocidad angular véase <varname>angularSpeed</varname>.</para>
 				<para>La respuesta se da en las unidades del CRS del SRID, que multiplicadas por 3600 en este caso corresponden a metros por hora.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(speed(tpose '[Pose(Point(0 0), 0)@2001-01-01 08:00,
   Pose(Point(1 1), 0.5)@2001-01-02 08:00]') * 3600);
 -- Interp=Step;[1.414213562373095@2001-01-01, 1.414213562373095@2001-01-02]
@@ -1115,11 +1117,11 @@ SELECT asText(speed(tpose '[Pose(Point(0 0), 0)@2001-01-01 08:00,
 			<listitem xml:id="tpose_angular_speed">
 				<indexterm significance="normal"><primary><varname>angularSpeed</varname></primary></indexterm>
 				<para>Devuelve la velocidad angular de una pose temporal como un flotante temporal con interpolación por pasos (radianes por unidad de tiempo)</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 angularSpeed(tpose) → tfloat
 </programlisting>
 				<para>Para las poses 2D es el delta theta del arco más corto por segmento dividido por la duración del segmento; para las poses 3D es el ángulo <varname>2 · atan2(|v|, w)</varname> de la rotación <varname>(w, v) = q2 · q1*</varname> del segmento, con <varname>q2</varname> tomado en el hemisferio de <varname>q1</varname>, dividido por la duración del segmento. Un segmento gira alrededor de un eje a una velocidad constante, cualquiera que sea su ángulo, por lo que el resultado es constante por tramos.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 -- 90-degree yaw rotation over one day -> pi/2 rad / 86400 s
 SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01,
   Pose(Point(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865475)@2001-01-02]'));
@@ -1131,11 +1133,11 @@ SELECT asText(angularSpeed(tpose '[Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>getValues</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>timeSpan</varname></primary></indexterm>
 				<para>Devuelve el valor de un instante temporal, el conjunto de valores o el lapso de tiempo</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 getValue(ttype) &#8594; base
 timeSpan(ttype) &#8594; tstzspan
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(getValue(tposechain 'PoseChain(Pose(Point(1 1), 0.5))@2001-01-01'));
 -- PoseChain(Pose(POINT(1 1),0.5))
 SELECT asEWKT(getValues(tposechain '{PoseChain(Pose(Point(1 1), 0.5))@2001-01-01,
@@ -1157,12 +1159,12 @@ SELECT timeSpan(tposechain '[PoseChain(Pose(Point(1 1), 0.5))@2001-01-01,
 				<indexterm significance="normal"><primary><varname>tposeSeq</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tposeSeqSet</varname></primary></indexterm>
 				<para>Transforma a otro subtipo</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tposeInst(tpose) → tposeInst
 tposeSeq(tpose) → tposeSeq
 tposeSeqSet(tpose) → tposeSeqSet
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tposeSeq(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', 'discrete'));
 -- {Pose(POINT(1 1),0.5)@2001-01-01}
 SELECT asText(tposeSeq(tpose 'Pose(Point(1 1), 0.5)@2001-01-01'));
@@ -1175,10 +1177,10 @@ SELECT asText(tposeSeqSet(tpose 'Pose(PointZ(1 1 1), 0.5, 0.5, 0.5, 0.5)@2001-01
 			<listitem xml:id="tpose_setInterp">
 				<indexterm significance="normal"><primary><varname>setInterp</varname></primary></indexterm>
 				<para>Transforma a otra interpolación</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 setInterp(tpose,interp text) → tpose
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(setInterp(tpose 'Pose(Point(1 1),0.2)@2001-01-01','linear'));
 -- [Pose(POINT(1 1),0.2)@2001-01-01]
 SELECT asText(setInterp(tpose '{[Pose(Point Z(1 1 1),1,0,0,0)@2001-01-01],
@@ -1190,11 +1192,11 @@ SELECT asText(setInterp(tpose '{[Pose(Point Z(1 1 1),1,0,0,0)@2001-01-01],
 			<listitem xml:id="tpose_round">
 				<indexterm significance="normal"><primary><varname>round</varname></primary></indexterm>
 				<para>Redondea los puntos y las orientaciones de la pose temporal al número de posiciones decimales</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 round(ttype,integer=0) &#8594; ttype
 shiftTime(ttype,interval) &#8594; ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(round(tpose '{[Pose(Point(1 1.123456789),0.123456789)@2001-01-01,
   Pose(Point(1 1),0.5)@2001-01-02)}', 3));
 -- {[Pose(POINT(1 1.123),0.123)@2001-01-01, Pose(POINT(1 1),0.5)@2001-01-02)}
@@ -1209,11 +1211,11 @@ SELECT asEWKT(shiftTime(tposechain 'PoseChain(Pose(Point(1 1), 0.5))@2001-01-01'
 			<listitem xml:id="tpose_stops">
 				<indexterm significance="normal"><primary><varname>stops</varname></primary></indexterm>
 				<para>Extrae las subsecuencias en las que la pose temporal permanece dentro de un área de un tamaño máximo dado durante al menos la duración dada</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 stops(tpose,maxdist float=0.0,minduration interval='0 minutes') &#8594; tpose
 </programlisting>
 				<para>El tamaño del área es la mayor distancia entre dos posiciones de la subsecuencia, de modo que una pose que gira en el sitio permanece dentro de ella, y la distancia y los límites de una parada son los que se indican para un punto temporal en <link linkend="tgeo_stops"><varname>stops</varname></link>.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(stops(tpose '[Pose(Point(1 1),0)@2001-01-01,
   Pose(Point(1 1),0.5)@2001-01-02, Pose(Point(5 5),0.5)@2001-01-03]'));
 -- {[Pose(POINT(1 1),0)@2001-01-01, Pose(POINT(1 1),0.5)@2001-01-02]}
@@ -1222,14 +1224,14 @@ SELECT asText(stops(tpose '[Pose(Point(1 1),0)@2001-01-01,
 			<listitem xml:id="tpose_translate">
 				<indexterm significance="normal"><primary><varname>translate</varname></primary></indexterm>
 				<para>Devuelve un valor temporal trasladado por los desplazamientos dados &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 translate(ttype,deltax float,deltay float,deltaz float=0)
   &#8594; ttype
 </programlisting>
 				<para>Un desplazamiento vertical saca un valor bidimensional de su plano, por lo que el resultado es tridimensional.</para>
 				<para>La cadena de cada instante mueve su primer eslabón, que se expresa en el marco exterior de la cadena, y conserva los demás.</para>
 				<para>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(translate(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 1, 2), 6);
 -- [Pose(POINT(2 3),0.3)@2001-01-01, Pose(POINT(4 4),1.1)@2001-01-02]
@@ -1243,13 +1245,13 @@ SELECT asText(translate(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
 			<listitem xml:id="tpose_rotate">
 				<indexterm significance="normal"><primary><varname>rotate</varname></primary></indexterm>
 				<para>Devuelve un valor temporal rotado en sentido antihorario alrededor del origen o de un punto &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 rotate(ttype,angle float) &#8594; ttype
 rotate(ttype,angle float,x0 float,y0 float) &#8594; ttype
 </programlisting>
 				<para>La cadena de cada instante mueve su primer eslabón, que se expresa en el marco exterior de la cadena, y conserva los demás.</para>
 				<para>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(rotate(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7, 1, 1), 6);
 -- [Pose(POINT(1 1),1)@2001-01-01, Pose(POINT(1.885467 3.053278),1.8)@2001-01-02]
@@ -1263,13 +1265,13 @@ SELECT asText(rotate(tposechain '[PoseChain(Pose(Point(1 1),0.3),Pose(Point(2 0)
 			<listitem xml:id="tpose_rotateX">
 				<indexterm significance="normal"><primary><varname>rotateX</varname></primary></indexterm>
 				<para>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje x &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 rotateX(ttype,angle float) &#8594; ttype
 </programlisting>
 				<para>La rotación saca un valor bidimensional de su plano, por lo que el resultado es tridimensional: cada posición gana la altura que le da la rotación y cada orientación es la rotación compuesta con el ángulo alrededor de la vertical que indica el valor.</para>
 				<para>La cadena de cada instante mueve su primer eslabón, que se expresa en el marco exterior de la cadena, y conserva los demás.</para>
 				<para>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(rotateX(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7), 6);
 /* [Pose(POINT Z (1 0.764842 0.644218),0.928825,0.339047,-0.051242,0.140378)@2001-01-01,
@@ -1280,13 +1282,13 @@ SELECT asText(rotateX(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
 			<listitem xml:id="tpose_rotateY">
 				<indexterm significance="normal"><primary><varname>rotateY</varname></primary></indexterm>
 				<para>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje y &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 rotateY(ttype,angle float) &#8594; ttype
 </programlisting>
 				<para>La rotación saca un valor bidimensional de su plano, por lo que el resultado es tridimensional: cada posición gana la altura que le da la rotación y cada orientación es la rotación compuesta con el ángulo alrededor de la vertical que indica el valor.</para>
 				<para>La cadena de cada instante mueve su primer eslabón, que se expresa en el marco exterior de la cadena, y conserva los demás.</para>
 				<para>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(rotateY(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7), 6);
 /* [Pose(POINT Z (0.764842 1 -0.644218),0.928825,0.051242,0.339047,0.140378)@2001-01-01,
@@ -1297,12 +1299,12 @@ SELECT asText(rotateY(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
 			<listitem xml:id="tpose_rotateZ">
 				<indexterm significance="normal"><primary><varname>rotateZ</varname></primary></indexterm>
 				<para>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje z &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 rotateZ(ttype,angle float) &#8594; ttype
 </programlisting>
 				<para>La cadena de cada instante mueve su primer eslabón, que se expresa en el marco exterior de la cadena, y conserva los demás.</para>
 				<para>El movimiento es una aplicación plana, por lo que un valor geodésico genera un error.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(rotateZ(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
   Pose(Point(3 2),1.1)@2001-01-02]', 0.7), 6);
 /* [Pose(POINT(0.120625 1.40906),1)@2001-01-01,
@@ -1313,11 +1315,11 @@ SELECT asText(rotateZ(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
 			<listitem xml:id="tpose_force2D">
 				<indexterm significance="normal"><primary><varname>force2D</varname></primary></indexterm>
 				<para>Devuelve una pose temporal proyectada sobre el suelo &Z_support;</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 force2D(tpose) &#8594; tpose
 </programlisting>
 				<para>Cada instante conserva la x y la y de su posición y la guiñada de su orientación. La rotación de un segmento en tres dimensiones toma el arco más corto entre dos cuaterniones, de modo que el resultado coincide con el valor en los instantes, y entre ellos donde la rotación es alrededor de la vertical. Un valor en dos dimensiones queda como está.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(force2D(tpose '[Pose(Point(1 1 5),0.7071067811865476,0,0,0.7071067811865476)@2001-01-01,
   Pose(Point(3 2 7),1,0,0,0)@2001-01-02]'), 6);
 -- [Pose(POINT(1 1),1.570796)@2001-01-01, Pose(POINT(3 2),0)@2001-01-02]
@@ -1334,11 +1336,11 @@ SELECT asText(force2D(tpose '[Pose(Point(1 1 5),0.7071067811865476,0,0,0.7071067
 				<indexterm significance="normal"><primary><varname>appendInstant</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>appendSequence</varname></primary></indexterm>
 				<para>Agrega un instante temporal o una secuencia temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 appendInstant(ttype,{tposeInst,tposechainInst}) &#8594; ttype
 appendSequence(ttype,{tposeSeq,tposechainSeq}) &#8594; ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(appendInstant(tpose 'Pose(Point(1 1), 0.5)@2001-01-01',
   'Pose(Point(2 2), 1)@2001-01-02'));
 -- [Pose(POINT(1 1),0.5)@2001-01-01, Pose(POINT(2 2),1)@2001-01-02]
@@ -1351,13 +1353,13 @@ SELECT asText(appendSequence(tpose '[Pose(Point(1 1), 0.5)@2001-01-01]',
 			<listitem xml:id="tpose_merge">
 				<indexterm significance="normal"><primary><varname>merge</varname></primary></indexterm>
 								<para>Fusiona las poses temporales</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 merge(ttype,ttype) &#8594; ttype
 merge(ttype[]) &#8594; ttype
 merge(ttype) &#8594; ttype
 </programlisting>
 				<para>El nombre <varname>merge</varname> designa también una agregación, que fusiona los valores de un conjunto de filas.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(merge(tpose '[Pose(Point(1 1 1),1,0,0,0)@2001-01-01,
   Pose(Point(2 2 2),0,1,0,0)@2001-01-02]',
   '[Pose(Point(2 2 2),0,1,0,0)@2001-01-02, Pose(Point(3 3 3),0,0,0,1)@2001-01-03]'));
@@ -1388,12 +1390,12 @@ SELECT asText(merge(temp)) FROM (VALUES
 				<indexterm significance="normal"><primary><varname>update</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>deleteTime</varname></primary></indexterm>
 				<para>Inserta o actualizar la segunda cadena de poses temporal en la primera, o eliminar de ella un valor de tiempo</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 insert(ttype,ttype,connect boolean=true) &#8594; ttype
 update(ttype,ttype,connect boolean=true) &#8594; ttype
 deleteTime(ttype,times,connect boolean=true) &#8594; ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(deleteTime(tposechain
   '{PoseChain(Pose(Point(1 1),0.5), Pose(Point(2 0),0))@2001-01-01,
   PoseChain(Pose(Point(3 3),0.5), Pose(Point(4 0),0))@2001-01-02}',
@@ -1413,13 +1415,13 @@ SELECT asText(deleteTime(tposechain
 				<indexterm significance="normal"><primary><varname>atValues</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusValues</varname></primary></indexterm>
 				<para>Restringe al (complemento de) un valor o un conjunto de valores</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atValue(ttype,base) &#8594; ttype
 minusValue(ttype,base) &#8594; ttype
 atValues(ttype,{poseset,posechainset}) &#8594; ttype
 minusValues(ttype,{poseset,posechainset}) &#8594; ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT atValue(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
   Pose(Point(2 2), 0.7)@2001-01-03]', 'Pose(Point(2 2), 0.5)');
 -- {[Pose(POINT(2 2),0.5)@2001-01-02]}
@@ -1434,11 +1436,11 @@ SELECT minusValue(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>atGeometry</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusGeometry</varname></primary></indexterm>
 				<para>Restringe al (complemento de) una geometría</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atGeometry(tpose,geometry) → tpose
 minusGeometry(tpose,geometry) → tpose
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT atGeometry(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
   Pose(Point(2 2), 0.7)@2001-01-03]', 'Polygon((40 40,40 50,50 50,50 40,40 40))');
 SELECT minusGeometry(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
@@ -1452,12 +1454,12 @@ SELECT minusGeometry(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>atElevation</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusElevation</varname></primary></indexterm>
 				<para>Restringe al (complemento de) un span de elevación</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atElevation(tpose,floatspan) → tpose
 minusElevation(tpose,floatspan) → tpose
 </programlisting>
 				<para>La elevación de una pose es la elevación de su posición, por lo que la restricción conserva los tiempos en los que esa posición se encuentra dentro del span. La pose temporal debe tener dimensión Z.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(atElevation(tpose '[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,
   Pose(Point(0 0 4),1,0,0,0)@2001-01-05]', floatspan '[1, 2]'));
 /* {[Pose(POINT Z (0 0 1),1,0,0,0)@2001-01-02,
@@ -1473,10 +1475,10 @@ SELECT asText(minusElevation(tpose '[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>atTime</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>atValue</varname></primary></indexterm>
 				<para>Restringe una cadena de poses temporal a un tiempo o a un valor</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atTime(ttype,times) &#8594; ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(atTime(tposechain '[PoseChain(Pose(Point(1 1), 0.5))@2001-01-01,
   PoseChain(Pose(Point(2 2), 0.5))@2001-01-03]', timestamptz '2001-01-02'));
 -- PoseChain(Pose(POINT(1.5 1.5),0.5))@2001-01-02
@@ -1491,12 +1493,12 @@ SELECT asEWKT(atValue(tposechain '{PoseChain(Pose(Point(1 1), 0.5))@2001-01-01,
 				<indexterm significance="normal"><primary><varname>atStbox</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minusStbox</varname></primary></indexterm>
 				<para>Restringe una cadena de poses temporal a (el complemento de) un cuadro espaciotemporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 atStbox(tposechain,stbox,borderInc boolean=true) &#8594; tposechain
 minusStbox(tposechain,stbox,borderInc boolean=true) &#8594; tposechain
 </programlisting>
 				<para>Una cadena está en un cuadro en un instante en que alguna de sus articulaciones está en él, tal como el cuadro delimitador de una cadena cubre todas sus articulaciones. El primer enlace se mueve linealmente entre dos instantes, y una articulación compuesta de más de un enlace se mantiene en su valor de cada instante hasta el siguiente, tal como la conversión de una cadena en una pose temporal mantiene su pose compuesta.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(atStbox(tposechain '[PoseChain(Pose(Point(-5 0), 0), Pose(Point(0 20), 0))@2001-01-01,
   PoseChain(Pose(Point(5 0), 0), Pose(Point(0 20), 0))@2001-01-02]', stbox 'STBOX X((-1,-1),(1,1))'));
 /* {[PoseChain(Pose(POINT(-1 0),0),Pose(POINT(0 20),0))@2001-01-01 09:36:00,
@@ -1516,12 +1518,12 @@ SELECT asText(atStbox(tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(10 0
 				<indexterm significance="normal"><primary><varname>SRID</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>setSRID</varname></primary></indexterm>
 				<para>Devuelve o establece el identificador de referencia espacial, que para una cadena de poses temporal es el identificador de su marco exterior</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 SRID(ttype) &#8594; integer
 setSRID(ttype,integer) &#8594; ttype
 </programlisting>
 <para>El SRID se establece como <link linkend="geo_srid"><varname>setSRID</varname></link> lo establece en una geometría, plegándose dentro del rango reservado un SRID que lo exceda, y los valores y la caja delimitadora toman ese mismo SRID. El SRID inválido se rechaza, así como el SRID desconocido 0, que es como se lee un SRID negativo.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT SRID(tpose 'SRID=5676;
   [Pose(Point(0 0),1)@2001-01-01, Pose(Point(1 1),2)@2001-01-02)'));
 -- 5676
@@ -1535,18 +1537,18 @@ SELECT asEWKT(setSRID(tpose '[Pose(Point(0 0),1)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>transform</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>transformPipeline</varname></primary></indexterm>
 				<para>Transforma a un identificador de referencia espacial</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 transform(ttype,integer) &#8594; ttype
 transformPipeline(ttype,pipeline text,srid integer,
   is_forward boolean=true) &#8594; ttype
 </programlisting>
 				<para>La cadena de cada instante se transforma como se transforma la cadena estática correspondiente, es decir, solo se transforma el eslabón exterior, tal como se describe para <link linkend="pose_transform"><varname>transform</varname></link>.</para>
 				<para>La pose de cada instante se transforma igual que la pose estática correspondiente, con la corrección de orientación incluida, como se describe para <link linkend="pose_transform"><varname>transform</varname></link>. Lo mismo ocurre con un <varname>poseset</varname>. Una <varname>trgeometry</varname> transforma sus poses de este modo y conserva su geometría de referencia, como se indica para <link linkend="trgeometry_transform"><varname>transform</varname></link>.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(transform(tpose 'SRID=4326;Pose(Point(4.35 50.85),1)@2001-01-01', 3812));
 -- SRID=3812;Pose(POINT(648679.0180353033 671067.0556381135),1)@2001-01-01
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 WITH test(tpose, pipeline) AS (
   SELECT tpose 'SRID=4326;{Pose(Point(4.3525 50.846667),1)@2001-01-01,
     Pose(Point(-0.1275 51.507222),2)@2001-01-02}',
@@ -1570,11 +1572,11 @@ SELECT asEWKT(transformPipeline(transformPipeline(tpose, pipeline, 4326), pipeli
 				<indexterm significance="normal"><primary><varname>~=</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>-|-</varname></primary></indexterm>
 				<para>Operadores topológicos</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-}
   {tstzspan,stbox,ttype} &#8594; boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tpose '[Pose(Point(1 1), 0.3)@2001-01-01,
   Pose(Point(1 1), 0.5)@2001-01-03]' &amp;&amp; tstzspan '[2001-01-02,2001-01-04]';
 -- true
@@ -1591,13 +1593,13 @@ SELECT tpose '[Pose(Point(1 1), 0.3)@2001-01-01,
 			<listitem xml:id="tpose_pos">
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Operadores de posición</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {stbox,tpose} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,tpose}  → boolean
 {stbox,tpose} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,tpose}  → boolean
 {stbox,tpose} {&lt;&lt;/, &amp;&lt;/, /&gt;&gt;, /&amp;&gt;} {stbox,tpose}  → boolean
 {tstzspan,stbox,tpose} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,tpose} → boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tpose '[Pose(Point(1 1), 0.3)@2001-01-01,
   Pose(Point(1 1), 0.5)@2001-01-02]' &lt;&lt; stbox(pose 'Pose(Point(2 2), 0.5)');
 -- true
@@ -1619,11 +1621,11 @@ SELECT tpose '[Pose(Point(1 1), 0.3)@2001-01-03, Pose(Point(1 1), 0.5)@2001-01-0
 				<indexterm significance="normal"><primary><varname>expandSpace</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>stboxes</varname></primary></indexterm>
 				<para>Devuelve la caja delimitadora espaciotemporal expandida en la dimensión espacial, o la matriz de cajas que cubren la cadena de poses temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 expandSpace(ttype,float) &#8594; stbox
 stboxes(ttype) &#8594; stbox[]
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT expandSpace(tposechain
   '[PoseChain(Pose(Point(1 1),0.5), Pose(Point(2 0),0))@2001-01-01,
   PoseChain(Pose(Point(3 3),0.5), Pose(Point(4 0),0))@2001-01-03]', 2);
@@ -1644,11 +1646,11 @@ SELECT expandSpace(tposechain
 			<listitem xml:id="tpose_nearestApproachDistance">
 				<indexterm significance="normal"><primary><varname>|=|</varname></primary></indexterm>
 				<para>Devuelve la distancia más pequeña alguna vez</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {geo,pose,tpose,stbox} |=| {geo,pose,tpose,stbox} → float
 {geo,posechain,tposechain,stbox} |=| {geo,posechain,tposechain,stbox} → float
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
   Pose(Point(2 2), 0.7)@2001-01-02]' |=| geometry 'Linestring(50 50,55 55)';
 -- 67.88225099390856
@@ -1668,11 +1670,11 @@ SELECT tpose '[Pose(Point(1 1), 0.3)@2001-01-01,
 			<listitem xml:id="tpose_nearestApproachInstant">
 				<indexterm significance="normal"><primary><varname>nearestApproachInstant</varname></primary></indexterm>
 				<para>Devuelve el instante de la primera pose temporal en el que los dos argumentos están a la distancia más cercana</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 nearestApproachInstant({geo,pose,tpose},{geo,pose,tpose}) → tpose
 nearestApproachInstant({geo,posechain,tposechain},{geo,posechain,tposechain}) → tposechain
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(nearestApproachInstant(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
   Pose(Point(2 2), 0.7)@2001-01-02]', geometry 'Linestring(50 50,55 55)'));
 -- Pose(POINT(2 2),0.3)@2001-01-01
@@ -1685,12 +1687,12 @@ SELECT asText(nearestApproachInstant(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
 			<listitem xml:id="tpose_shortestLine">
 				<indexterm significance="normal"><primary><varname>shortestLine</varname></primary></indexterm>
 				<para>Devuelve la línea que conecta el punto de aproximación más cercano</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 shortestLine({geo,pose,tpose},{geo,pose,tpose}) → geometry
 shortestLine({geo,posechain,tposechain},{geo,posechain,tposechain}) → geometry
 </programlisting>
 				<para>La función devuelve la primera línea que encuentre si hay más de una.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(shortestLine(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
   Pose(Point(2 2), 0.7)@2001-01-02]', geometry 'Linestring(50 50,55 55)'));
 -- LINESTRING(2 2,50 50)
@@ -1703,13 +1705,13 @@ SELECT ST_AsText(shortestLine(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
 			<listitem xml:id="tpose_tdistance">
 				<indexterm significance="normal"><primary><varname>&lt;-&gt;</varname></primary></indexterm>
 				<para>Devuelve la distancia temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tDistance({geompoint,geogpoint,pose,tpose},{geompoint,geogpoint,pose,tpose}) → tfloat
 tDistance({geompoint,geogpoint,posechain,tposechain},{geompoint,geogpoint,posechain,tposechain}) → tfloat
 {geompoint,geogpoint,pose,tpose} &lt;-&gt; {geompoint,geogpoint,pose,tpose} → tfloat
 {geompoint,geogpoint,posechain,tposechain} &lt;-&gt; {geompoint,geogpoint,posechain,tposechain} → tfloat
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT round(tpose '[Pose(Point(1 1), 0.3)@2001-01-01,
   Pose(Point(1 1), 0.5)@2001-01-03]' &lt;-&gt; pose 'Pose(Point(2 2), 0.2)', 6);
 -- [1.414214@2001-01-01, 1.414214@2001-01-03]
@@ -1746,7 +1748,7 @@ SELECT asText(round(tposechain '[PoseChain(Pose(Point(0 0),0), Pose(Point(1 0),0
 				<indexterm significance="normal"><primary><varname>eTouches</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>aTouches</varname></primary></indexterm>
 				<para>Relaciones alguna vez y siempre</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 eContains(geometry,ttype) &#8594; boolean
 eCovers(geometry,ttype) &#8594; boolean
 eDisjoint({geo,ttype},{geo,ttype}) &#8594; boolean
@@ -1763,7 +1765,7 @@ aTouches(geometry,ttype) &#8594; boolean
 aTouches(ttype,geometry) &#8594; boolean
 </programlisting>
 				<para>Las relaciones <emphasis>alguna vez</emphasis> y <emphasis>siempre</emphasis> determinan si la relación topológica o de distancia se satisface alguna vez o siempre y dan como resultado un <varname>boolean</varname>. Una pose temporal las responde en la posición que ocupa, de modo que un valor con interpolación lineal se responde a lo largo de su trayectoria y no solo en sus instantes. La pose temporal declara las relaciones que responde un punto en movimiento: <varname>eContains</varname>, <varname>aContains</varname>, <varname>eCovers</varname> y <varname>aCovers</varname> toman la geometría en primer lugar únicamente, y <varname>eTouches</varname> y <varname>aTouches</varname> no tienen dirección entre dos poses temporales, ya que un punto en movimiento no contiene ni cubre una geometría y dos puntos en movimiento no se tocan. Una cadena de poses temporal las responde en la posición de la pose temporal que da su composición, <varname>tpose(tposechain)</varname>.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT eContains(geometry 'Polygon((0 0,0 50,50 50,50 0,0 0))',
   tpose '[Pose(Point(1 1),0.1)@2001-01-01, Pose(Point(3 3),0.3)@2001-01-03]');
 -- true
@@ -1802,7 +1804,7 @@ SELECT eIntersects(tposechain 'PoseChain(Pose(Point(1 1),0), Pose(Point(9 -1),0)
 				<indexterm significance="normal"><primary><varname>tIntersects</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>tTouches</varname></primary></indexterm>
 				<para>Relaciones espaciotemporales</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tContains(geometry,ttype) &#8594; tbool
 tCovers(geometry,ttype) &#8594; tbool
 tDisjoint({geometry,ttype},{geometry,ttype}) &#8594; tbool
@@ -1812,7 +1814,7 @@ tTouches(geometry,ttype) &#8594; tbool
 tTouches(ttype,geometry) &#8594; tbool
 </programlisting>
 				<para>Las relaciones <emphasis>temporales</emphasis> calculan la relación topológica o de distancia en cada instante y dan como resultado un <varname>tbool</varname>. Una pose temporal las responde en la posición que ocupa, de modo que un valor con interpolación lineal se responde a lo largo de su trayectoria y no solo en sus instantes. La pose temporal declara las relaciones que responde un punto en movimiento: <varname>tContains</varname> y <varname>tCovers</varname> toman la geometría en primer lugar únicamente, y <varname>tTouches</varname> no tiene dirección entre dos poses temporales, ya que un punto en movimiento no contiene ni cubre una geometría y dos puntos en movimiento no se tocan.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tIntersects(tpose '[Pose(Point(1 1), 0.1)@2001-01-01,
   Pose(Point(3 3), 0.1)@2001-01-03]', geometry 'Polygon((0 0,0 2,2 2,2 0,0 0))');
 -- {[t@2001-01-01, t@2001-01-02], (f@2001-01-02, f@2001-01-03]}
@@ -1844,10 +1846,10 @@ SELECT tDwithin(tpose '[Pose(Point(1 1),0.3)@2001-01-01,
 			<listitem xml:id="tpose_comp">
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Comparaciones tradicionales</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tpose {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tpose → boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tpose '{[Pose(Point(1 1), 0.1)@2001-01-01, Pose(Point(1 1), 0.3)@2001-01-02),
   [Pose(Point(1 1), 0.3)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03]}' =
   tpose '[Pose(Point(1 1), 0.1)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-03]';
@@ -1867,10 +1869,10 @@ SELECT tpose '[Pose(Point(1 1), 0.1)@2001-01-01, Pose(Point(1 1), 0.5)@2001-01-0
 				<indexterm significance="normal"><primary><varname>?&lt;&gt;</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>%&lt;&gt;</varname></primary></indexterm>
 				<para>Comparaciones alguna vez y siempre</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tpose {?=, ?&lt;&gt;, %=, %&lt;&gt;} tpose → boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
   Pose(Point(1 1), 0.4)@2001-01-04)' ?= Pose(Point(1 1), 0.3);
 -- true
@@ -1884,13 +1886,13 @@ SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>?&amp;&amp;</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>%&amp;&amp;</varname></primary></indexterm>
 				<para>Superposición alguna vez y siempre</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 {stbox,tpose} {?&amp;&amp;, %&amp;&amp;} {stbox,tpose} → boolean
 tposechain {?&amp;&amp;, %&amp;&amp;} stbox → boolean
 stbox {?&amp;&amp;, %&amp;&amp;} tposechain → boolean
 </programlisting>
 				<para>Si el valor está en un cuadro espaciotemporal en algún instante, o en todo instante en que está definido, tal como lo establecen <link linkend="ttype_ever_always_overlaps"><varname>?&amp;&amp;</varname> y <varname>%&amp;&amp;</varname></link> para las geometrías temporales; el cuadro delimitador de una pose es su posición, de modo que dos poses temporales se superponen en un instante en que sus posiciones son iguales, cualesquiera sean sus orientaciones. Una cadena de poses temporal está en un cuadro cuando alguna de sus articulaciones lo está, tal como la restringe <link linkend="tposechain_atStbox"><varname>atStbox</varname></link>.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tpose '[Pose(Point(0 0), 0)@2001-01-01 00:00,
   Pose(Point(10 10), 0)@2001-01-01 10:00]' ?&amp;&amp;
   stbox 'STBOX XT(((8,0),(10,2)),[2001-01-01 00:00, 2001-01-01 10:00])';
@@ -1920,10 +1922,10 @@ SELECT tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(10 0), 0))@2001-01-
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<para>Comparaciones temporales</para>
 				<para>Dos poses temporales son iguales en un instante en que sus posiciones son iguales y sus orientaciones son iguales: los ángulos de las poses 2D, cada ángulo girando por su arco más corto, también a través del corte de los ángulos, y las rotaciones de las poses 3D, cada cuaternión girando por su arco más corto. Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante. Dos cadenas de poses temporales son iguales en un instante en que tienen el mismo número de eslabones y cada par de eslabones es igual en él, de modo que dos de sus segmentos se encuentran donde cada par de eslabones se encuentra en un mismo instante. Dos segmentos 3D que permanecen en una misma posición y giran sobre dos ejes se encuentran donde ambos giros alcanzan la única rotación que comparten en una misma fracción del periodo; donde las dos fracciones no pueden distinguirse y no son una misma fracción con un denominador de hasta 2<superscript>20</superscript>, se produce un error.</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 ttype {#=, #&lt;&gt;} ttype → tbool
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
   Pose(Point(1 1), 0.4)@2001-01-03)' #= pose 'Pose(Point(1 1), 0.3)';
 -- {[f@2001-01-01, t@2001-01-02], (f@2001-01-02, f@2001-01-03)}
@@ -1939,10 +1941,10 @@ SELECT tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.8)@2001-01-0
 			<listitem xml:id="tposechain_eq">
 				<indexterm significance="normal"><primary><varname>eEqual</varname></primary></indexterm>
 				<para>Compara dos cadenas de poses temporales, o una cadena de poses temporal y una cadena de poses</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 eEqual({base,ttype},{base,ttype}) &#8594; boolean
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT tposechain 'PoseChain(Pose(Point(1 1), 0.5))@2001-01-01' =
   tposechain 'PoseChain(Pose(Point(1 1), 0.5))@2001-01-01';
 -- t
@@ -1963,10 +1965,10 @@ SELECT eEqual(tposechain '{PoseChain(Pose(Point(1 1), 0.5))@2001-01-01,
 			<listitem xml:id="tpose_tCount">
 				<indexterm significance="normal"><primary><varname>tCount</varname></primary></indexterm>
 				<para>Conteo temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 tCount(ttype) &#8594; {tintSeq,tintSeqSet}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 WITH Temp(temp) AS (
   SELECT tpose '[Pose(Point(1 1), 0.1)@2001-01-01,
     Pose(Point(1 1), 0.3)@2001-01-03)' UNION
@@ -1981,10 +1983,10 @@ SELECT tCount(Temp) FROM Temp;
 			<listitem xml:id="tpose_wCount">
 				<indexterm significance="normal"><primary><varname>wCount</varname></primary></indexterm>
 				<para>Conteo de ventana</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 wCount(ttype,interval) &#8594; {tintSeq,tintSeqSet}
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 WITH Temp(temp) AS (
   SELECT tpose '[Pose(Point(1 1), 0.1)@2001-01-01,
     Pose(Point(1 1), 0.3)@2001-01-03)' UNION
@@ -1999,10 +2001,10 @@ SELECT wCount(Temp, '1 day') FROM Temp;
 			<listitem xml:id="tposechain_extent">
 				<indexterm significance="normal"><primary><varname>extent</varname></primary></indexterm>
 				<para>Extensión del cuadro delimitador</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 extent(ttype) &#8594; stbox
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT extent(temp) FROM (VALUES (NULL::tposechain),
   (tposechain 'PoseChain(Pose(Point(1 1), 0.1))@2001-01-01'),
   (tposechain '{PoseChain(Pose(Point(2 2), 0.2))@2001-01-01,
@@ -2014,14 +2016,14 @@ SELECT extent(temp) FROM (VALUES (NULL::tposechain),
 			<listitem xml:id="tposechain_appendInstantAgg">
 				<indexterm significance="normal"><primary><varname>appendInstant</varname></primary></indexterm>
 				<para>Agrega los instantes agregados en una secuencia</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 appendInstant(ttype) &#8594; ttype
 appendInstant(ttype,interp text) &#8594; ttype
 appendInstant(ttype,interp text,maxdist float,maxt interval) &#8594; ttype
 appendInstant(tposechain,interp text,maxt interval) &#8594; tposechain
 </programlisting>
 				<para>Las brechas se establecen por una distancia máxima entre instantes consecutivos, siendo la distancia de una cadena de poses la de la pose que da su composición, y por un tiempo máximo.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(appendInstant(inst)) FROM (VALUES
   (tposechain 'PoseChain(Pose(Point(1 1), 0.1))@2001-01-01'),
   (tposechain 'PoseChain(Pose(Point(2 2), 0.2))@2001-01-02')) t(inst);
@@ -2033,10 +2035,10 @@ SELECT asText(appendInstant(inst)) FROM (VALUES
 			<listitem xml:id="tposechain_appendSequenceAgg">
 				<indexterm significance="normal"><primary><varname>appendSequence</varname></primary></indexterm>
 				<para>Agrega las secuencias agregadas en un conjunto de secuencias</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 appendSequence(ttype) &#8594; ttype
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(appendSequence(seq)) FROM (VALUES
   (tposechain '[PoseChain(Pose(Point(1 1), 0.1))@2001-01-01]'),
   (tposechain '[PoseChain(Pose(Point(2 2), 0.2))@2001-01-02]')) t(seq);
@@ -2053,10 +2055,10 @@ SELECT asText(appendSequence(seq)) FROM (VALUES
 			<listitem xml:id="tpose_centroid">
 				<indexterm significance="normal"><primary><varname>centroid</varname></primary></indexterm>
 				<para>Devuelve el punto de geometría temporal dado por los puntos de una pose temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 centroid(tpose) &#8594; tgeompoint
 </programlisting>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(centroid(tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
   Pose(Point(3 3), 0.5)@2001-01-03]'));
 -- [POINT(1 1)@2001-01-01, POINT(3 3)@2001-01-03]
@@ -2066,11 +2068,11 @@ SELECT asText(centroid(tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
 			<listitem xml:id="tpose_convexHull">
 				<indexterm significance="normal"><primary><varname>convexHull</varname></primary></indexterm>
 				<para>Devuelve la envolvente convexa de los puntos de una pose temporal</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 convexHull(tpose) &#8594; geometry
 </programlisting>
 				<para>La envolvente se toma sobre las posiciones que ocupa la pose; la orientación no tiene extensión y no participa en ella.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(convexHull(tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
   Pose(Point(3 1), 0.3)@2001-01-02, Pose(Point(2 3), 0.5)@2001-01-03]'));
 -- POLYGON((1 1,2 3,3 1,1 1))
@@ -2086,12 +2088,12 @@ SELECT ST_AsText(convexHull(tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
 				<indexterm significance="normal"><primary><varname>minDistSimplify</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>minTimeDeltaSimplify</varname></primary></indexterm>
 				<para>Devuelve una pose temporal simplificada asegurando que los puntos consecutivos estén separados al menos una cierta distancia o intervalo de tiempo</para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<programlisting role="syntax" xml:space="preserve">
 minDistSimplify(tpose,mindist float) &#8594; tpose
 minTimeDeltaSimplify(tpose,mint interval) &#8594; tpose
 </programlisting>
 				<para>La simplificación opera sobre la trayectoria de los puntos de la pose temporal y preserva la orientación en cada instante que sobrevive. La trayectoria se simplifica en el plano, por lo que una pose geodésica con interpolación lineal genera un error. La simplificación se aplica únicamente a secuencias temporales o conjuntos de secuencias con interpolación lineal. En todos los demás casos, se devuelve una copia del valor dado.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(minDistSimplify(tpose '[Pose(Point(1 1), 0)@2001-01-01,
   Pose(Point(2 2), 0)@2001-01-02, Pose(Point(3 3), 0)@2001-01-03]', 2));
 -- [Pose(POINT(1 1),0)@2001-01-01, Pose(POINT(3 3),0)@2001-01-03]
@@ -2104,13 +2106,13 @@ SELECT asText(minTimeDeltaSimplify(tpose '[Pose(Point(1 1), 0)@2001-01-01,
 			<listitem xml:id="tpose_maxDistSimplify">
 				<indexterm significance="normal"><primary><varname>maxDistSimplify</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>douglasPeuckerSimplify</varname></primary></indexterm>
-				<para>Devuelve una pose temporal simplificada mediante el <ulink url="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">algoritmo de Douglas-Peucker</ulink></para>
-				<programlisting role="syntax" xml:space="preserve" format="linespecific">
+				<para>Devuelve una pose temporal simplificada mediante el <link xl:href="https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm">algoritmo de Douglas-Peucker</link></para>
+				<programlisting role="syntax" xml:space="preserve">
 maxDistSimplify(tpose,maxdist float,syncdist boolean=true) &#8594; tpose
 douglasPeuckerSimplify(tpose,maxdist float,syncdist boolean=true) &#8594; tpose
 </programlisting>
 				<para>El argumento <varname>syncdist</varname> indica si la distancia se mide entre instantes sincronizados; cuando es falso la distancia es la espacial, ignorando el tiempo.</para>
-				<programlisting language="sql" xml:space="preserve" format="linespecific">
+				<programlisting language="sql" xml:space="preserve">
 SELECT asText(maxDistSimplify(tpose '[Pose(Point(1 1), 0)@2001-01-01,
   Pose(Point(2 1), 0)@2001-01-02, Pose(Point(3 3), 0)@2001-01-03]', 1));
 -- [Pose(POINT(1 1),0)@2001-01-01, Pose(POINT(3 3),0)@2001-01-03]
@@ -2126,7 +2128,7 @@ SELECT asText(douglasPeuckerSimplify(tpose '[Pose(Point(1 1), 0)@2001-01-01,
 		<title>Indexación</title>
 
 		<para>Se pueden crear índices GiST y SP-GiST para columnas de tablas de poses temporales y de cadenas de poses temporales, y de conjuntos de poses y de cadenas de poses. Un ejemplo de creación de índice es el siguiente:</para>
-		<programlisting language="sql" xml:space="preserve" format="linespecific">
+		<programlisting language="sql" xml:space="preserve">
 CREATE INDEX Trips_Trip_SPGist_Idx ON Trips USING SPGist(Trip);
 </programlisting>
 		<para>Los índices GiST y SP-GiST almacenan el cuadro delimitador de los valores, que es un <varname>stbox</varname>, como para todos los tipos espaciotemporales; el cuadro de una cadena de poses cubre la posición compuesta de cada una de sus articulaciones. Un conjunto se indexa por el cuadro que almacena, como se describe en <xref linkend="setspan_indexing"/>.</para>
@@ -2148,7 +2150,7 @@ CREATE INDEX Trips_Trip_SPGist_Idx ON Trips USING SPGist(Trip);
 
 	<sect1 xml:id="pose_ogc_geopose">
 		<title>Soporte de OGC GeoPose v1.0</title>
-		<para>El tipo <varname>pose</varname> implementa el modelo de datos que subyace al <ulink url="https://www.ogc.org/standards/geopose/">estándar OGC GeoPose v1.0</ulink>: una <varname>position</varname> más una <varname>orientation</varname> en un marco de referencia conocido, donde la orientación es un cuaternión unitario en la convención de Hamilton o, de forma equivalente, una terna yaw / pitch / roll bajo la convención Tait-Bryan intrínseca ZYX. Esta sección agrupa la superficie SQL que expone esa interoperabilidad: E/S JSON para las clases de conformidad Basic y Advanced del estándar, una función auxiliar de renormalización explícita para quienes ejecutan composiciones largas, y los accesores de ángulos de Euler que esperan los consumidores Basic-YPR.</para>
+		<para>El tipo <varname>pose</varname> implementa el modelo de datos que subyace al <link xl:href="https://www.ogc.org/standards/geopose/">estándar OGC GeoPose v1.0</link>: una <varname>position</varname> más una <varname>orientation</varname> en un marco de referencia conocido, donde la orientación es un cuaternión unitario en la convención de Hamilton o, de forma equivalente, una terna yaw / pitch / roll bajo la convención Tait-Bryan intrínseca ZYX. Esta sección agrupa la superficie SQL que expone esa interoperabilidad: E/S JSON para las clases de conformidad Basic y Advanced del estándar, una función auxiliar de renormalización explícita para quienes ejecutan composiciones largas, y los accesores de ángulos de Euler que esperan los consumidores Basic-YPR.</para>
 
 		<sect2 xml:id="pose_geopose_io">
 			<title>Entrada y salida JSON</title>
@@ -2157,12 +2159,12 @@ CREATE INDEX Trips_Trip_SPGist_Idx ON Trips USING SPGist(Trip);
 					<indexterm significance="normal"><primary><varname>asGeoPose</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>poseFromGeoPose</varname></primary></indexterm>
 					<para>Convierte hacia o desde la codificación JSON de OGC GeoPose v1.0 (clase de conformidad Basic-Quaternion, Basic-YPR o Advanced)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asGeoPose(pose,conformance integer=0,maxdecimaldigits integer=15) → text
 poseFromGeoPose(text) → pose
 </programlisting>
 					<para>El argumento <varname>conformance</varname> selecciona la clase de salida: <varname>0</varname> = Basic-Quaternion (predeterminado, sin pérdida), <varname>1</varname> = Basic-YPR (yaw, pitch, roll en grados, Tait-Bryan intrínseco ZYX), <varname>2</varname> = Advanced. El argumento <varname>maxdecimaldigits</varname> se puede utilizar para definir el número máximo de decimales para la salida de los valores de coma flotante (por defecto 15). La función de entrada detecta automáticamente la clase de conformidad a partir de las claves JSON, donde el miembro <varname>frameSpecification</varname> implica Advanced, el miembro <varname>quaternion</varname> implica Basic-Quaternion y el miembro <varname>angles</varname> implica Basic-YPR. Las clases Basic llevan la posición en un miembro <varname>position</varname> y dejan el marco implícito. La clase Advanced no tiene miembro de posición: nombra su marco exterior de forma explícita y la pose se sitúa en el origen de ese marco, de modo que las dos codificaciones de una misma pose se releen iguales. Todas las clases exigen un marco exterior geográfico, por lo que la pose debe ser geodésica; una pose planar se rechaza en el límite de la conversión, al igual que un SRID proyectado.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asGeoPose(pose 'Geodpose(Point(8 47 1500), 0.707107, 0, 0, 0.707107)', 0, 6);
 /* {"position":{"lat":47,"lon":8,"h":1500},"quaternion":{"x":0,"y":0,"z":0.707107,
    "w":0.707107}} */
@@ -2186,11 +2188,11 @@ SELECT asEWKT(poseFromGeoPose( '{"position":{"lat":47,"lon":8,"h":1500},
 				<listitem xml:id="pose_normalize">
 					<indexterm significance="normal"><primary><varname>poseNormalize</varname></primary></indexterm>
 					<para>Devuelve una pose cuyo cuaternión de orientación se ha llevado a una norma unitaria</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 poseNormalize(pose) → pose
 </programlisting>
 					<para>Una pose 2D se devuelve sin cambios, ya que su orientación es un único ángulo. Una pose 3D almacena un cuaternión unitario, por lo que también se devuelve sin cambios.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asText(poseNormalize(pose 'Pose(Point(1 1 1), 0.5, 0.5, 0.5, 0.5)'));
 -- Pose(POINT Z (1 1 1),0.5,0.5,0.5,0.5)
 </programlisting>
@@ -2199,11 +2201,11 @@ SELECT asText(poseNormalize(pose 'Pose(Point(1 1 1), 0.5, 0.5, 0.5, 0.5)'));
 				<listitem xml:id="pose_inverse">
 					<indexterm significance="normal"><primary><varname>poseInverse</varname></primary></indexterm>
 					<para>Devuelve la inversa de una pose</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 poseInverse(pose) → pose
 </programlisting>
 					<para>La inversa invierte la relación entre marcos: donde una pose lleva un valor del marco que nombra al marco en el que ella misma está expresada, la inversa lo lleva de vuelta. Es <varname>R_BA = R_AB^T</varname> y <varname>t_BA = −R_AB^T t_AB</varname>, de modo que componer una pose con su inversa da la identidad. Esto es lo que expresa una posición del mundo en el marco de un vehículo. Una pose sobre un marco geográfico no tiene inversa: el marco que nombraría no es un marco del elipsoide.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asEWKT(round(poseInverse(pose(ST_Point(10,5), pi()/2)), 6));
 -- Pose(POINT(-5 10),-1.570796)
 SELECT asEWKT(round(applyPose(poseInverse(pose(ST_Point(10,5), pi()/2)),
@@ -2224,13 +2226,13 @@ SELECT asEWKT(round(poseInverse(pose 'Pose(Point(1 0 0), 0, 0, 0, 1)'), 6));
 					<indexterm significance="normal"><primary><varname>pitch</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>roll</varname></primary></indexterm>
 					<para>Devuelve el ángulo yaw, pitch o roll de una pose, en radianes, bajo la convención Tait-Bryan intrínseca ZYX que exige la clase de conformidad Basic-YPR de OGC GeoPose</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 yaw({pose,tpose}) → {float,tfloat}
 pitch({pose,tpose}) → {float,tfloat}
 roll({pose,tpose}) → {float,tfloat}
 </programlisting>
 					<para>Para una pose 2D <varname>yaw</varname> devuelve la rotación almacenada <varname>theta</varname>, por convención el yaw del marco del cuerpo, y <varname>pitch</varname> y <varname>roll</varname> devuelven <varname>0</varname>. Para una pose 3D los tres valores provienen de la descomposición Tait-Bryan intrínseca ZYX del cuaternión de orientación. El término <varname>asin</varname> del pitch se acota a <varname>[-1, 1]</varname> para absorber la pequeña deriva numérica que pueden introducir las composiciones largas de cuaterniones. Sobre una pose temporal la interpolación del resultado sigue a la dimensión. Una pose 2D interpola su ángulo almacenado linealmente y ese ángulo es su yaw, de modo que un <varname>tpose</varname> 2D lineal se proyecta a un <varname>tfloat</varname> lineal. Una pose 3D interpola mediante SLERP, cuya descomposición Tait-Bryan no es lineal en el tiempo, de modo que un <varname>tpose</varname> 3D se proyecta a un <varname>tfloat</varname> de pasos: leerlo entre dos instantes responde el ángulo del instante de la izquierda en lugar de un ángulo que ninguna pose tiene.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT yaw(pose 'Pose(Point(1 1), 0.5)');
 -- 0.5
 SELECT pitch(pose 'Pose(Point(1 1), 0.5)');
@@ -2240,7 +2242,7 @@ SELECT roll(pose 'Pose(Point(0 0 0), 0.7071067811865476, 0, 0, 0.707106781186547
 SELECT yaw(pose 'Pose(Point(0 0 0), 0.7071067811865476, 0, 0, 0.7071067811865475)');
 -- 1.5707963267948966
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asText(yaw(tpose '[Pose(Point(0 0), 0.0)@2001-01-01,
   Pose(Point(1 1), 0.5)@2001-01-02]'));
 -- [0@2001-01-01, 0.5@2001-01-02]
@@ -2250,11 +2252,11 @@ SELECT asText(yaw(tpose '[Pose(Point(0 0), 0.0)@2001-01-01,
 				<listitem xml:id="pose_ypr">
 					<indexterm significance="normal"><primary><varname>ypr</varname></primary></indexterm>
 					<para>Devuelve la orientación de una pose como una terna yaw / pitch / roll, en radianes</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 ypr(pose) → ypr
 </programlisting>
 					<para>Esta es la codificación Basic-YPR de la orientación en OGC GeoPose, la contraparte de <link linkend="pose_quaternion"><varname>quaternion</varname></link>, y devuelve los tres ángulos que <link linkend="pose_yaw_pitch_roll"><varname>yaw</varname></link>, <varname>pitch</varname> y <varname>roll</varname> responden de uno en uno. Al igual que <varname>quaternion</varname>, está definida para ambas dimensiones: una pose 2D gira por su ángulo almacenado y no cabecea ni alabea. Los ángulos están en radianes, mientras que la codificación JSON de GeoPose los escribe en grados.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT ypr(pose 'Pose(Point(1 1), 0.5)');
 -- (0.5,0,0)
 SELECT ypr(pose 'Pose(Point Z(1 1 1), 1, 0, 0, 0)');
@@ -2269,13 +2271,13 @@ SELECT ypr(pose 'Pose(Point Z(1 1 1), 0.5, 0.5, 0.5, 0.5)');
 					<indexterm significance="normal"><primary><varname>pitch</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>roll</varname></primary></indexterm>
 					<para>Eleva los accesores de ángulos de Euler sobre una pose temporal, devolviendo un flotante temporal en radianes</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 yaw(tpose) → tfloat
 pitch(tpose) → tfloat
 roll(tpose) → tfloat
 </programlisting>
 					<para>El resultado lleva interpolación de pasos, ya que un ángulo leído de una rotación no varía linealmente entre dos poses.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT round(yaw(tpose '[Pose(Point(0 0),0.5)@2001-01-01,
   Pose(Point(1 1),1.5)@2001-01-02]'), 6);
 -- Interp=Step;[0.5@2001-01-01, 1.5@2001-01-02]
@@ -2290,7 +2292,7 @@ SELECT round(pitch(tpose 'Pose(Point(0 0 0),1,0,0,0)@2001-01-01'), 6);
 			<title>Registro de metadatos de marcos</title>
 			<para>El estándar OGC GeoPose v1.0 distingue el <emphasis>marco exterior</emphasis> (la referencia global, por ejemplo, WGS-84 geográfico o ECEF) del <emphasis>marco interior</emphasis> (el marco del cuerpo cuya orientación es el cuaternión de la pose). Las clases de conformidad Basic exigen WGS-84 geográfico como marco exterior y un marco interior implícito de ejes de cuerpo dextrógiros; la clase Advanced nombra su marco exterior de forma explícita y sitúa la pose en el origen de ese marco.</para>
 			<para>En MobilityDB, el tipo <varname>pose</varname> codifica el marco exterior de forma implícita mediante su SRID y utiliza el marco interior convencional de ejes de cuerpo dextrógiros. La tabla <varname>geopose_frames</varname> registra esta correspondencia y declara todos los identificadores de marco que un documento puede nombrar: una serie de secuencia compuesta nombra <varname>LTP-ENU</varname> y <varname>RotateTranslate</varname>, y una cadena nombra esos mismos dos marcos como <varname>/Extrinsic/LTP-ENU</varname> e <varname>/Intrinsic/Translate-Rotate</varname>, todos bajo la autoridad <varname>/geopose/1.0</varname>. Las pilas de marcos de la clase Advanced no están admitidas.</para>
-			<programlisting language="sql" xml:space="preserve" format="linespecific">
+			<programlisting language="sql" xml:space="preserve">
 SELECT frame_id, authority, code, name FROM geopose_frames ORDER BY frame_id;
 -- 1 | EPSG | 4326 | WGS-84 geographic (lat/lon/h)
 -- 2 | EPSG | 4978 | WGS-84 ECEF (Earth-Centred Earth-Fixed)
@@ -2306,10 +2308,10 @@ SELECT frame_id, authority, code, name FROM geopose_frames ORDER BY frame_id;
 				<listitem xml:id="pose_geopose_frames_fn">
 					<indexterm significance="normal"><primary><varname>geoPoseFrames</varname></primary></indexterm>
 					<para>Devuelve todos los marcos que nombran el estándar y los codificadores</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 geoPoseFrames() &#x2192; setof record
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT count(*) FROM geoPoseFrames();
 -- 8
 </programlisting>
@@ -2320,10 +2322,10 @@ SELECT count(*) FROM geoPoseFrames();
 				<listitem xml:id="pose_geopose_frame_srid">
 					<indexterm significance="normal"><primary><varname>geoPoseFrameSRID</varname></primary></indexterm>
 					<para>Devuelve el SRID de un marco que MEOS registra, o 0 si el marco es paramétrico (LTP, BODY)</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 geoPoseFrameSRID(integer) → integer
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT geoPoseFrameSRID(1), geoPoseFrameSRID(2);
 -- 4326 | 4978
 SELECT geoPoseFrameSRID(3);
@@ -2333,10 +2335,10 @@ SELECT geoPoseFrameSRID(3);
 				<listitem xml:id="pose_geopose_frame_name">
 					<indexterm significance="normal"><primary><varname>geoPoseFrameName</varname></primary></indexterm>
 					<para>Devuelve el nombre legible de un marco que MEOS registra</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 geoPoseFrameName(integer) → text
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT geoPoseFrameName(1);
 -- WGS-84 geographic (lat/lon/h)
 SELECT geoPoseFrameName(2), geoPoseFrameName(3);
@@ -2346,10 +2348,10 @@ SELECT geoPoseFrameName(2), geoPoseFrameName(3);
 				<listitem xml:id="pose_geopose_frame_is_geographic">
 					<indexterm significance="normal"><primary><varname>geoPoseFrameIsGeographic</varname></primary></indexterm>
 					<para>Devuelve <varname>true</varname> para un marco lat/lon/h que MEOS registra, <varname>false</varname> para uno cartesiano o proyectado</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 geoPoseFrameIsGeographic(integer) → boolean
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT geoPoseFrameIsGeographic(1), geoPoseFrameIsGeographic(2);
 -- true | false
 </programlisting>
@@ -2364,37 +2366,37 @@ SELECT geoPoseFrameIsGeographic(1), geoPoseFrameIsGeographic(2);
 				<listitem xml:id="pose_applyPose">
 					<indexterm significance="normal"><primary><varname>applyPose</varname></primary></indexterm>
 					<para>Aplica la transformación de cuerpo rígido codificada por una pose (la correspondencia <emphasis>cuerpo al mundo</emphasis> de OGC GeoPose) a una geometría en el marco del cuerpo, produciendo la geometría correspondiente en el marco del mundo</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 applyPose(geometry,pose) → geometry
 applyPose(geometry,tpose) → tgeompoint
 applyPose(pose,pose) → pose
 </programlisting>
 					<para>La transformación es</para>
-					<programlisting xml:space="preserve" format="linespecific">
+					<programlisting xml:space="preserve">
 world = R(q) · body + p
 </programlisting>
 					<para>donde <varname>(p, q)</varname> son la posición y la orientación de la pose. La forma estática toma una única pose y una geometría estática; la forma temporal eleva la transformación rígida por instante de una <varname>tpose</varname> a lo largo de sus instantes, produciendo una trayectoria <varname>tgeompoint</varname> en el marco del mundo de la geometría del cuerpo. La forma estática admite una geometría de cuerpo de cualquier tipo y lleva su forma al marco de la pose; la forma temporal devuelve una <varname>tgeompoint</varname>, por lo que su geometría de cuerpo debe ser un punto. La pose y la geometría del cuerpo deben tener la misma dimensionalidad y deben coincidir en su SRID, adoptando el desconocido el del otro. La interpolación lineal de la trayectoria resultante es la cuerda de cada segmento, que aproxima la verdadera trayectoria de cuerpo rígido (un arco circular bajo SLERP), la misma concesión que MobilityDB ya adopta para las trayectorias espaciales.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 -- A body sensor offset 1 unit along the body X axis, traced through a tpose that ends 90
 -- degrees yawed and translated to (10, 20).
 SELECT asText(applyPose(ST_Point(1,0), tpose '[Pose(Point(0 0), 0)@2026-01-01,
   Pose(Point(10 20), 1.5707963267948966)@2026-01-02]'));
 -- [POINT(1 0)@2026-01-01, POINT(10 21)@2026-01-02]
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 -- The shape of the body geometry is carried into the pose's frame: a hull 4 by 2 about
 -- the body origin, placed at (10, 20)
 SELECT ST_AsText(applyPose(ST_MakeEnvelope(-2,-1,2,1), pose 'Pose(Point(10 20), 0)'));
 -- POLYGON((8 19,8 21,12 21,12 19,8 19))
 </programlisting>
 					<para>Cualquiera de los dos marcos puede moverse. Aplicar una pose a una <varname>tpose</varname> lleva un cuerpo fijo a través de todo el movimiento de su padre, que es lo que pide un sensor montado sobre un vehículo en movimiento; aplicar una <varname>tpose</varname> a una pose lleva un cuerpo en movimiento a un marco que permanece quieto; y aplicar una <varname>tpose</varname> a una <varname>tpose</varname> compone dos marcos que ambos se mueven, sobre el tiempo que comparten. <varname>poseInverse</varname> se eleva de la misma manera, cambiando el punto de vista sobre un objeto en movimiento durante todo su movimiento.</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 applyPose(pose,tpose) &#8594; tpose
 applyPose(tpose,pose) &#8594; tpose
 applyPose(tpose,tpose) &#8594; tpose
 poseInverse(tpose) &#8594; tpose
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 -- A sensor one unit ahead of a body that ends yawed a quarter turn at (10, 20) ends one
 -- unit north of it
 SELECT asEWKT(round(applyPose(pose 'Pose(Point(1 0), 0)',
@@ -2403,7 +2405,7 @@ SELECT asEWKT(round(applyPose(pose 'Pose(Point(1 0), 0)',
 -- [Pose(POINT(1 0),0)@2026-01-01, Pose(POINT(10 21),1.570796)@2026-01-02]
 </programlisting>
 					<para>Una pose nombra un marco, por lo que ella misma es un valor en el marco del cuerpo: aplicar una pose a otra compone las dos relaciones entre marcos. Escribiendo <varname>P_WV</varname> para la pose de un vehículo en el mundo y <varname>P_VS</varname> para la pose de un sensor en el vehículo, la pose del sensor en el mundo es <varname>P_WS = P_WV ∘ P_VS</varname>. Esta es la operación que una cadena de poses pliega sobre sus eslabones, de modo que una cadena de dos eslabones se compone en lo que esto devuelve.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 -- A sensor one unit ahead of a vehicle turned a quarter turn is one unit North of it, and
 -- carries the vehicle's orientation
 SELECT asEWKT(round(applyPose(pose 'Pose(Point(1 0), 0)', pose(ST_Point(0,0), pi()/2)),
@@ -2427,12 +2429,12 @@ SELECT asEWKT(round(applyPose(pose 'Pose(Point(1 0 0), 1, 0, 0, 0)',
 					<indexterm significance="normal"><primary><varname>asGeoPose</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>tposeFromGeoPose</varname></primary></indexterm>
 					<para>Convierte una pose temporal hacia o desde su codificación OGC GeoPose v1.0</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asGeoPose(tpose,conformance integer=0,maxdecimaldigits integer=15) → text
 tposeFromGeoPose(text) → tpose
 </programlisting>
 					<para>La clase de conformidad se deduce del valor. Un instante único es un documento Basic que lleva su <varname>validTime</varname>; una secuencia o un conjunto de secuencias es una serie de secuencia compuesta, de la clase Regular cuando los instantes están igualmente espaciados por un número entero de milisegundos y de la clase Irregular en caso contrario. El argumento <varname>conformance</varname> elige la codificación de la orientación de un documento Basic, como lo hace para una <varname>pose</varname>, y no tiene efecto sobre una serie, cuyos marcos interiores llevan un cuaternión y no ofrecen tal elección. Una serie declara su marco exterior una sola vez, como el marco Este-Norte-Arriba del plano tangente local en la posición de la primera pose, y da cada pose como un marco interior que contiene su traslación desde ese punto de tangencia, en metros, y su rotación relativa a la base de ese marco. Los tiempos son valores <varname>GeoPose_Instant</varname>, es decir, tiempo Unix en milisegundos enteros, que es lo que el estándar exige de toda posición temporal que define. Por lo tanto, el muestreo por debajo del milisegundo no se lleva; la codificación MF-JSON, que el estándar que la sustenta tipa como una cadena de fecha y hora, sí lo lleva. El modelo de transición informa de la interpolación. La interpolación lineal es el modelo <varname>interpolate</varname> del estándar y las interpolaciones de pasos y discreta son su modelo <varname>none</varname>; puesto que esos dos identificadores no distinguen la de pasos de la discreta, los <varname>parameters</varname> del modelo nombran la interpolación con las mismas palabras que usa la codificación MF-JSON.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asGeoPose(tpose '[Pose(Point(0 0 0), 0.5, 0.5, 0.5, 0.5)@2026-01-01,
   Pose(Point(0 0 100), 0.5, 0.5, 0.5, 0.5)@2026-01-02,
   Pose(Point(0 0 300), 0.5, 0.5, 0.5, 0.5)@2026-01-05]', 0, 6);
@@ -2485,7 +2487,7 @@ SELECT asGeoPose(tpose '[Pose(Point(0 0 0), 0.5, 0.5, 0.5, 0.5)@2026-01-01,
 </programlisting>
 					<para>Una serie no tiene ni huecos ni límites abiertos, de modo que un conjunto de secuencias se aplana en una única secuencia cerrada y la inclusión de los límites de una secuencia no se conserva. La lectura acepta además la envoltura <varname>TemporalGeoPose</varname> que escribían versiones anteriores, un arreglo de objetos de la clase Basic cada uno con un <varname>validTime</varname> añadido, de modo que los datos ya almacenados en esa forma siguen cargándose.</para>
 					<para>La forma de esa envoltura es</para>
-					<programlisting xml:space="preserve" format="linespecific">
+					<programlisting xml:space="preserve">
 {
   "type":          "TemporalGeoPose",
   "version":       "1.0",
@@ -2497,7 +2499,7 @@ SELECT asGeoPose(tpose '[Pose(Point(0 0 0), 0.5, 0.5, 0.5, 0.5)@2026-01-01,
   "sequences":     [{...}, ...]           // for TSequenceSet only
 }
 </programlisting>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asGeoPose(tpose '[Pose(Point(8 47), 0)@2026-01-01,
   Pose(Point(9 48), 0.5)@2026-01-02]', 1, 4);
 /* {"type":"TemporalGeoPose","version":"1.0","conformance":"Basic-YPR",
@@ -2515,11 +2517,11 @@ SELECT asGeoPose(tpose '[Pose(Point(8 47), 0)@2026-01-01,
 				<listitem xml:id="tpose_geopose_stream">
 					<indexterm significance="normal"><primary><varname>asGeoPoseStream</varname></primary></indexterm>
 					<para>Escribe una pose temporal como un Stream de OGC GeoPose</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asGeoPoseStream(tpose,maxdecimaldigits integer=15) → text
 </programlisting>
 					<para>Un stream lleva los marcos de una Serie Irregular sin declarar cuántas poses hay ni cuándo terminan, ya que pueden llegar más. El estándar lo escribe como un <varname>header</varname>, que contiene el modelo de transición y el marco exterior, y un arreglo <varname>streamElements</varname> con un elemento por pose. El marco exterior es el plano tangente local Este-Norte-Arriba en la posición de la primera pose, de modo que la cabecera y cada elemento hablan de un mismo punto de tangencia. Esta función escribe un valor que ya se posee entero; <link linkend="tpose_geopose_stream_parts"><varname>asGeoPoseStreamHeader</varname></link> y <varname>asGeoPoseStreamElement</varname> escriben los mismos dos documentos por partes.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asGeoPoseStream(tpose 'Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01-01', 6);
 /* {"header":{"transitionModel":{"authority":"/geopose/1.0","id":"none",
    "parameters":"interpolation=None"},"outerFrame":{"authority":"/geopose/1.0",
@@ -2534,12 +2536,12 @@ SELECT asGeoPoseStream(tpose 'Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01-01', 6)
 					<indexterm significance="normal"><primary><varname>asGeoPoseStreamHeader</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>asGeoPoseStreamElement</varname></primary></indexterm>
 					<para>Escribe la cabecera de Stream de OGC GeoPose de una pose temporal, o el elemento de Stream de uno de sus instantes</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asGeoPoseStreamHeader(tpose,maxdecimaldigits integer=15) → text
 asGeoPoseStreamElement(tpose,tpose,maxdecimaldigits integer=15) → text
 </programlisting>
 					<para>Son los dos documentos que un motor de flujos escribe uno a la vez: la cabecera una vez y luego un elemento por cada instante a medida que llega. El segundo argumento de <varname>asGeoPoseStreamElement</varname> es un instante del primero, y el elemento expresa su marco respecto del marco exterior que la cabecera ancla en la primera pose, de modo que los documentos son los miembros del stream que <varname>asGeoPoseStream</varname> escribe entero.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asGeoPoseStreamHeader(tpose '[Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01-01,
   Geodpose(Point(0 0 0), 0.707107, 0, 0, 0.707107)@2026-01-02]', 6);
 /* {"transitionModel":{"authority":"/geopose/1.0","id":"interpolate",
@@ -2566,12 +2568,12 @@ SELECT asGeoPoseStreamElement(tpose '[Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01
 					<indexterm significance="normal"><primary><varname>asGeoPose</varname></primary></indexterm>
 					<indexterm significance="normal"><primary><varname>tposechainFromGeoPose</varname></primary></indexterm>
 					<para>Escribe o lee un documento de cadena compuesta OGC GeoPose</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asGeoPose(tposechain,maxdecimaldigits integer=15) &#8594; text
 tposechainFromGeoPose(text) &#8594; tposechain
 </programlisting>
 					<para>Un documento de cadena es un marco exterior y una secuencia de transformaciones que alcanza un marco interior final, que es lo que contiene una cadena de poses. El documento nombra el marco LTP-ENU tangente en la posición del eslabón exterior y una transformación por eslabón: la primera lleva ese marco tangente al marco propio del eslabón exterior, y cada una posterior es el eslabón tal como se almacena, leído en los ejes de su padre. El documento lleva un único tiempo de validez, por lo que se escribe a partir de un solo instante; <link linkend="tposechain_atTime"><varname>atTime</varname></link> obtiene uno de un valor más largo. Su cadena de marcos contiene al menos dos marcos, por lo que una cadena de un solo eslabón no tiene documento de cadena. La clase de cadena nombra sus dos marcos <varname>/Extrinsic/LTP-ENU</varname> e <varname>/Intrinsic/Translate-Rotate</varname>, mientras que las clases Advanced, Series y Stream nombran esos mismos dos marcos <varname>LTP-ENU</varname> y <varname>RotateTranslate</varname>. Un documento se escribe con el par que usa su propia clase, y cualquiera de los dos pares se acepta al leer.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asGeoPose(tposechain 'SRID=4326;
   PoseChain( GeodPose(Point Z(-122.3 47.7 11), 1, 0, 0, 0),
   Pose(Point Z(2 0 0), 1, 0, 0, 0))@2021-04-28 05:36:10.083+00', 6);
@@ -2587,11 +2589,11 @@ SELECT asGeoPose(tposechain 'SRID=4326;
 				<listitem xml:id="tposechainarr_asGeoPose">
 					<indexterm significance="normal"><primary><varname>asGeoPose</varname></primary></indexterm>
 					<para>Escribe un documento de grafo compuesto OGC GeoPose</para>
-					<programlisting role="syntax" xml:space="preserve" format="linespecific">
+					<programlisting role="syntax" xml:space="preserve">
 asGeoPose(tposechain[],maxdecimaldigits integer=15) &#8594; text
 </programlisting>
 					<para>Un documento de grafo es un conjunto de marcos y las transformaciones entre ellos, que es lo que contienen varias cadenas de poses que comparten su marco más exterior. La lista de marcos nombra el marco LTP-ENU tangente en ese eslabón más exterior seguido de los eslabones de cada cadena, y la lista de transformaciones nombra el padre y el hijo de cada arista por su posición en esa lista. Las aristas no llevan transformación propia; esta reside en los marcos que nombran. El documento lleva un único tiempo de validez, por lo que se escribe a partir de cadenas leídas en uno y el mismo instante; <link linkend="tposechain_atTime"><varname>atTime</varname></link> las obtiene de valores más largos. Su lista de marcos contiene al menos dos marcos, que un solo eslabón de una sola cadena ya proporciona junto al marco tangente.</para>
-					<programlisting language="sql" xml:space="preserve" format="linespecific">
+					<programlisting language="sql" xml:space="preserve">
 SELECT asGeoPose(ARRAY[tposechain 'SRID=4326;
   PoseChain( GeodPose(Point Z(-122.3 47.7 11), 1, 0, 0, 0),
   Pose(Point Z(2 0 0), 1, 0, 0, 0))@2021-04-28 05:36:10.083+00',

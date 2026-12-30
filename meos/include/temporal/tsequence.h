@@ -40,6 +40,7 @@
 /* MEOS */
 #include <meos.h>
 #include "temporal/meos_catalog.h"
+#include "temporal/span.h"
 #include "temporal/temporal.h"
 
 /*****************************************************************************/
@@ -193,6 +194,8 @@ extern bool tsequence_norm_test(Datum value1, Datum value2, Datum value3,
   TimestampTz t3);
 extern TSequence *tsequence_drop_junctions(const TSequence *seq,
   const TimestampTz *junctions, int njunctions);
+extern bool tinstant_same_sequence(const TInstant *inst1,
+  const TInstant *inst2);
 extern bool tsequence_join_test(const TSequence *seq1, const TSequence *seq2,
   bool *removelast, bool *removefirst);
 extern TSequence *tsequence_join(const TSequence *seq1, const TSequence *seq2,
@@ -269,8 +272,9 @@ extern bool tsequence_make_valid(TInstant **instants, int count,
 
 /* Transformation functions */
 
-extern bool tnumberseq_shift_scale_value_iter(TSequence *seq, Datum origin,
-  Datum last, Datum delta, bool hasdelta, double scale);
+extern TSequence *tsequence_normalize(const TSequence *seq);
+extern bool tnumberseq_shift_scale_value_iter(TSequence *seq,
+  ShiftScale *state);
 extern void tsequence_shift_scale_time_iter(TSequence *seq, TimestampTz delta,
   double scale);
 extern int tstepseq_to_linear_iter(const TSequence *seq, TSequence **result);

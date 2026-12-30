@@ -188,15 +188,18 @@ an error, which no valid date answers.
 A date is discrete, as an integer is, and the width of a date span runs from
 its first date to its last, as the width of an integer span runs from its
 first value to its last: one day less than the duration of the span. A width
-of 4 days holds 5 days, as `intspan '[1, 2)'` scaled to a width of 4 holds the
-values 1 to 5. A timestamp is continuous, and the width of a `tstzspan` is its
-duration. A binding passes the days of its host's width unchanged.
+of 4 days holds 5 days, as `intspan '[1, 3)'` scaled to a width of 4 holds the
+values 1 to 5. A span of a single value has a width of zero, and scaling it
+gives the span itself. A timestamp is continuous, and the width of a `tstzspan`
+is its duration. A binding passes the days of its host's width unchanged.
 `mobilitydb/test/temporal/sql/003_span.sql` records:
 
 | Statement | Result |
 |---|---|
-| `scale(intspan '[1,2)', 4)` | `[1, 6)` |
-| `scale(datespan '[2001-01-01,2001-01-02)', 4)` | `[2001-01-01, 2001-01-06)` |
+| `scale(intspan '[1,2)', 4)` | `[1, 2)` |
+| `scale(intspan '[1,3)', 4)` | `[1, 6)` |
+| `scale(datespan '[2001-01-01,2001-01-02)', 4)` | `[2001-01-01, 2001-01-02)` |
+| `scale(datespan '[2001-01-01,2001-01-03)', 4)` | `[2001-01-01, 2001-01-06)` |
 | `scale(tstzspan '[2001-01-01,2001-01-02]', '1 hour')` | `[2001-01-01 00:00:00, 2001-01-01 01:00:00]` |
 
 ### 5.4 `interval`

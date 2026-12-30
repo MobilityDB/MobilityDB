@@ -75,6 +75,27 @@ typedef struct
 #define PG_GETARG_SPANSET_P(X)     ((SpanSet *) PG_GETARG_VARLENA_P(X))
 #define PG_RETURN_SPANSET_P(X)     PG_RETURN_POINTER(X)
 
+/**
+ * @brief Structure to shift and/or scale the values of an extent, which is the
+ * one of a set, a span, a span set or a temporal number
+ */
+typedef struct
+{
+  MeosType basetype;   /**< Type of the values */
+  bool hasshift;       /**< True when the values are shifted */
+  bool hasscale;       /**< True when the width of the extent changes */
+  bool canmeet;        /**< True when distinct values can give the same one */
+  bool meet;           /**< True when two consecutive values of the sequences
+                            shifted and/or scaled so far are the same */
+  Datum delta;         /**< Shift of the values */
+  Datum first, last;   /**< First and last values of the input */
+  Datum first1, last1; /**< First and last values of the result */
+  uint64 width, width1;    /**< Widths of the input and the result, for the
+                                integers, the big integers and the dates */
+  double dwidth, dwidth1;  /**< Widths of the input and the result, for the
+                                floats */
+} ShiftScale;
+
 /*****************************************************************************/
 
 /* General functions */
@@ -130,23 +151,20 @@ extern Datum span_incr_bound(Datum upper, MeosType basetype);
 extern int spanarr_clip(Span *spans, int from, int count, const Span *s);
 extern Span *spanarr_normalize(Span *spans, int count, bool sort,
   int *newcount);
-pg_nodiscard extern bool span_bounds_shift_scale_value(Datum shift,
-  Datum width,
-  MeosType type, bool hasshift, bool haswidth, Datum *lower, Datum *upper);
 pg_nodiscard extern bool span_bounds_shift_scale_time(const Interval *shift,
   const Interval *duration, TimestampTz *lower, TimestampTz *upper);
 extern void floatspan_floor_ceil_iter(Span *s, datum_func1 func);
-extern Datum datum_shift_scale(Datum value, Datum origin, Datum last,
-  Datum delta, bool hasdelta, bool hasscale, double scale, MeosType type);
-extern void numspan_delta_scale_iter(Span *s, Datum origin, Datum last,
-  Datum delta, bool hasdelta, double scale);
+pg_nodiscard extern bool shift_scale_init(Datum first, Datum last,
+  Datum shift, Datum width, MeosType basetype, bool hasshift, bool haswidth,
+  ShiftScale *state);
+extern Datum datum_shift_scale(Datum value, const ShiftScale *state);
+extern void numspan_delta_scale_iter(Span *s, const ShiftScale *state);
 extern bool tstz_bounds_whole_us(TimestampTz lower, TimestampTz upper,
   bool lower_inc, bool upper_inc, TimestampTz *first, TimestampTz *last);
 extern void tstzspan_delta_scale_iter(Span *s, TimestampTz origin,
   TimestampTz delta, double scale);
 pg_nodiscard extern bool numspan_shift_scale_iter(Span *s, Datum shift,
-  Datum width,
-  bool hasshift, bool haswidth, Datum *delta, double *scale);
+  Datum width, bool hasshift, bool haswidth, ShiftScale *state);
 pg_nodiscard extern bool tstzspan_shift_scale1(Span *s, const Interval *shift,
   const Interval *duration, TimestampTz *delta, double *scale);
 
