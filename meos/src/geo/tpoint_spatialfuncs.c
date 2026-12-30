@@ -1050,17 +1050,30 @@ bd_high(BoundedDouble a)
   return a.v + a.e;
 }
 
+/**
+ * @brief Return the sign of a number known as a bounded double, 0 where the
+ * bound does not tell it
+ * @details The smallest normal double covers what a product that underflows
+ * loses
+ */
+static int
+bd_sign(BoundedDouble a)
+{
+  double err = a.e + DBL_MIN;
+  return (a.v > err) - (a.v < - err);
+}
+
 /* True where a bounded double is certainly positive, negative */
 static inline bool
 bd_pos(BoundedDouble a)
 {
-  return bd_valid(a) && bd_low(a) > 0.0;
+  return bd_valid(a) && bd_sign(a) > 0;
 }
 
 static inline bool
 bd_neg_certain(BoundedDouble a)
 {
-  return bd_valid(a) && bd_high(a) < 0.0;
+  return bd_valid(a) && bd_sign(a) < 0;
 }
 
 /* The upper bound |a.v| + a.e of the magnitude of a bounded double, as
@@ -1197,7 +1210,7 @@ static BoundedDouble
 bd_sqrt(BoundedDouble a)
 {
   BoundedDouble r;
-  double lo = a.v - a.e;
+  double lo = bd_low(a);
   r.v = sqrt(a.v);
   r.e = (lo > 0.0) ?
     (a.e / sqrt(lo) + BD_U * r.v) * BD_INFLATE : INFINITY;
@@ -1219,19 +1232,6 @@ bd_of_int64(int64 v)
   r.e = (v > -(INT64CONST(1) << 53) && v < (INT64CONST(1) << 53)) ? 0.0 :
     BD_U * fabs(r.v) * BD_INFLATE;
   return r;
-}
-
-/**
- * @brief Return the sign of a number known as a bounded double, 0 where the
- * bound does not tell it
- * @details The smallest normal double covers what a product that underflows
- * loses
- */
-static int
-bd_sign(BoundedDouble a)
-{
-  double err = a.e + DBL_MIN;
-  return (a.v > err) - (a.v < - err);
 }
 
 /**
@@ -1273,7 +1273,8 @@ pointsegms_gap_sign(DyadicWideArena *ar, const double *const v[4],
   BoundedDouble pos[2];
   for (int i = 0; i < 2; i++)
   {
-    BoundedDouble start = { v[2 * i][k], 0.0 }, end = { v[2 * i + 1][k], 0.0 };
+    BoundedDouble start = bd_const(v[2 * i][k]),
+      end = bd_const(v[2 * i + 1][k]);
     if (at == t[2 * i] || at == t[2 * i + 1])
     {
       pos[i] = (at == t[2 * i]) ? start : end;
@@ -1375,8 +1376,7 @@ pointsegms_meet(const double *const v[4], const TimestampTz t[4], int n,
       gfirst[0] = g[0]; gfirst[1] = g[1];
     }
     /* Two coordinates are 0 at one instant where their cross product is 0 */
-    else if (meet && bd_sign(bd_sub(bd_mul(gfirst[0], g[1]),
-        bd_mul(gfirst[1], g[0]))) != 0)
+    else if (meet && bd_sign(bd_cross2(gfirst, g)) != 0)
       meet = false;
     /* Neither a meeting nor a common position is left to find */
     if (! meet && *slower != 0 && *supper != 0)
@@ -2452,17 +2452,6 @@ geog_dwithin_grid_vertex(const GeogDWithinGrid *g, int64 *lo, int64 *hi)
  * the microseconds the nodes before them read */
 #define SPHEROID_CHORDS 8
 
-/**
- * @brief The two segments of a within distance on the spheroid, the ellipsoid
- * and the distance, read with bounds
- * @details The great circles are those of #GeogDWithinGrid. The ellipsoid of
- * semi-axes a and b has the flattening f = (a - b) / a, a - b being exact,
- * and e^2 = 1 - (1 - f)^2, e'^2 = e^2 / (1 - f)^2. Its radii of curvature M
- * and N lie in [b^2 / a, a^2 / b], so the geodesic distance s of two
- * positions an angle t apart on the unit sphere lies in
- * [t b^2 / a, t a^2 / b]: the image of a path of the sphere on the ellipsoid
- * is at most a^2 / b and at least b^2 / a times as long as it
- */
 /* What the walk of a grid on the spheroid sets as it reads it, held apart
  * from the grid, which the walk reads as constant (#DWithinNodeFn) */
 typedef struct
@@ -2487,6 +2476,17 @@ typedef struct
   int nchords;                            /**< Chords read so far */
 } SpheroidState;
 
+/**
+ * @brief The two segments of a within distance on the spheroid, the ellipsoid
+ * and the distance, read with bounds
+ * @details The great circles are those of #GeogDWithinGrid. The ellipsoid of
+ * semi-axes a and b has the flattening f = (a - b) / a, a - b being exact,
+ * and e^2 = 1 - (1 - f)^2, e'^2 = e^2 / (1 - f)^2. Its radii of curvature M
+ * and N lie in [b^2 / a, a^2 / b], so the geodesic distance s of two
+ * positions an angle t apart on the unit sphere lies in
+ * [t b^2 / a, t a^2 / b]: the image of a path of the sphere on the ellipsoid
+ * is at most a^2 / b and at least b^2 / a times as long as it
+ */
 typedef struct
 {
   GeogDWithinGrid g;         /**< Great circles of the two segments */
@@ -2894,9 +2894,8 @@ spheroid_inverse_sign(const SpheroidGrid *sg, const SpheroidInverse *iv,
   double alpha)
 {
   SpheroidAzimuth az;
-  if (! spheroid_inverse_eval(sg, iv, bd_const(alpha), false, &az))
-    return 0;
-  return bd_neg_certain(az.F) ? -1 : (bd_pos(az.F) ? 1 : 0);
+  return spheroid_inverse_eval(sg, iv, bd_const(alpha), false, &az) ?
+    bd_sign(az.F) : 0;
 }
 
 /**
@@ -2983,8 +2982,7 @@ spheroid_inverse_solve(const SpheroidGrid *sg, const SpheroidInverse *iv,
   for (int it = 0; it < 30 && x1 != x0; it++)
   {
     double nx;
-    if (x1 == x0 || e1.F.v == 0.0 ||
-        ! secant_next(x0, e0.F.v, x1, e1.F.v, &nx))
+    if (e1.F.v == 0.0 || ! secant_next(x0, e0.F.v, x1, e1.F.v, &nx))
       break;
     nx = fmin(fmax(nx, 0.0), M_PI);
     if (nx == x1)
@@ -3184,12 +3182,13 @@ geog_dwithin_surface_set(GeogDWithinSurface *sf, const POINT2D *a0,
  * @details The geodetic twin of #dwithin_grid_sign of geo_funcs.c. The chord
  * of the two positions first (#spheroid_chord_side), against the one chord
  * of the distance on the sphere and the two chords of the radii of curvature
- * on the spheroid. Where it does not decide, the sphere reads the precise
- * tier (#geog_motion_dwithin_at_wide), and the spheroid the geodesic
+ * on the spheroid. Where it does not decide, the sphere reads bounded pairs
+ * of doubles (#geog_sphere_dwithin_at_dd) and the precise tier past them
+ * (#geog_motion_dwithin_at_wide), and the spheroid the geodesic
  * distance on the bounded doubles, on bounded pairs of doubles where they do
  * not decide (#geog_spheroid_dwithin_at_dd), and the precise tier where none
  * does (#geog_spheroid_dwithin_at_wide). On the sphere the chord only
- * filters the precise tier, so that it takes the cheaper sines; on the
+ * filters the tiers past it, so that it takes the cheaper sines; on the
  * spheroid a microsecond is decided at the distance itself, where the width
  * of the bounds sends it to the pairs of doubles, so that its sines are the
  * correctly rounded ones
@@ -3290,8 +3289,8 @@ spheroid_grid_estimate(const SpheroidGrid *sg, const BoundedDouble *P0,
  * reads, so that the estimate sets only how many it reads: about twice the
  * logarithm of its error. An extrapolation from the middle of a long stretch
  * is off by thousands of microseconds, which a few steps bring under one.
- * The steps read the distance of PROJ where the walk has set its ellipsoid
- * (#spheroid_grid_estimate), and the bounded one elsewhere
+ * The steps read the distance of PROJ on the ellipsoid the walk has set
+ * (#spheroid_grid_estimate)
  */
 static double
 spheroid_grid_refine(const SpheroidGrid *sg, int64 a, int64 b, double est)
@@ -3300,14 +3299,8 @@ spheroid_grid_refine(const SpheroidGrid *sg, int64 a, int64 b, double est)
   for (int k = 0; k < 6; k++)
   {
     int64 n = (int64) llround(fmin(fmax(est, (double) a), (double) b));
-    BoundedDouble f = geog_dwithin_grid_frac(&sg->g, n), P[2][3], V[2][3],
-      s;
+    BoundedDouble f = geog_dwithin_grid_frac(&sg->g, n), P[2][3], V[2][3];
     geog_dwithin_grid_pos2(&sg->g, f, sg->g.taylor, P, V);
-    if (sg->st->gdset)
-      s.v = spheroid_grid_estimate(sg, P[0], P[1]);
-    else if (! spheroid_distance_bounded(sg, P[0], V[0], P[1], V[1],
-        sg->g.taylor, &s, NULL, NULL))
-      break;
     int i = Min(k, 1);
     if (k > 1)
     {
@@ -3315,7 +3308,7 @@ spheroid_grid_refine(const SpheroidGrid *sg, int64 a, int64 b, double est)
       g[0] = g[1];
     }
     x[i] = (double) n;
-    g[i] = s.v - sg->g.dist;
+    g[i] = spheroid_grid_estimate(sg, P[0], P[1]) - sg->g.dist;
     if (k == 0)
     {
       /* A first step of one microsecond starts the secant */
