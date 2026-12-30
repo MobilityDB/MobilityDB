@@ -709,7 +709,7 @@ DROP INDEX tbl_tgeogpoint3d_idx_rtree_seg;
 -------------------------------------------------------------------------------
 
 CREATE INDEX tbl_tgeogpoint3d_idx_rtree_tile ON tbl_tgeogpoint3d_idx
-  USING mgist(temp tgeogpoint_mrtree_tilesplit_ops(zsize = 100));
+  USING mgist(temp tgeogpoint_mrtree_tilesplit_ops(xsize = 10, zsize = 100));
 SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
@@ -2125,7 +2125,7 @@ DROP INDEX tbl_tgeogpoint3d_idx_quadtree_seg;
 -------------------------------------------------------------------------------
 
 CREATE INDEX tbl_tgeogpoint3d_idx_quadtree_tile ON tbl_tgeogpoint3d_idx
-  USING mspgist(temp tgeogpoint_mquadtree_tilesplit_ops(zsize = 100));
+  USING mspgist(temp tgeogpoint_mquadtree_tilesplit_ops(xsize = 10, zsize = 100));
 SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
@@ -3541,7 +3541,7 @@ DROP INDEX tbl_tgeogpoint3d_idx_kdtree_seg;
 -------------------------------------------------------------------------------
 
 CREATE INDEX tbl_tgeogpoint3d_idx_kdtree_tile ON tbl_tgeogpoint3d_idx
-  USING mspgist(temp tgeogpoint_mkdtree_tilesplit_ops(zsize = 100));
+  USING mspgist(temp tgeogpoint_mkdtree_tilesplit_ops(xsize = 10, zsize = 100));
 SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;

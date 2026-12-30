@@ -69,10 +69,12 @@ asEWKB({geometry,geography},endian text='') → bytea
 asHexWKB({geometry,geography},endian text='') → text
 asHexEWKB({geometry,geography},endian text='') → text
 </programlisting>
-				<para>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used. A geometry or a geography carries its SRID: <varname>asEWKB</varname> and <varname>asHexEWKB</varname> embed it, while the plain <varname>asBinary</varname> and <varname>asHexWKB</varname> forms omit it.</para>
+				<para>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used. A geometry or a geography carries its SRID: <varname>asEWKB</varname> and <varname>asHexEWKB</varname> embed it, while the plain <varname>asBinary</varname> and <varname>asHexWKB</varname> forms omit it. Every form carries the Z and M coordinates.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(geometry 'SRID=3812;Point(1 2)');
 -- \x0101000000000000000000f03f0000000000000040
+SELECT asBinary(geometry 'Point Z(1 2 3)');
+-- \x01e9030000000000000000f03f00000000000000400000000000000840
 SELECT asEWKB(geometry 'SRID=3812;Point(1 2)');
 -- \x0101000020e40e0000000000000000f03f0000000000000040
 SELECT asEWKB(geometry 'Point(1 1)', 'XDR');
