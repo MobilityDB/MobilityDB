@@ -72,6 +72,46 @@ static const char *FORMS[NFORMS][2] = {
  * or REFUSED */
 #define REFUSED -1
 
+/* The SVG path data of a geometry of each type, with 3 decimal digits and
+ * absolute coordinates, then relative ones */
+static const char *SVG[][3] = {
+  {"POINT Z (1.23456 2 3)", "cx=\"1.235\" cy=\"-2\"", "x=\"1.235\" y=\"-2\""},
+  {"MULTIPOINT(1 2,3 4)", "cx=\"1\" cy=\"-2\",cx=\"3\" cy=\"-4\"",
+    "x=\"1\" y=\"-2\",x=\"3\" y=\"-4\""},
+  {"LINESTRING(0 0,1.5 1,2 0)", "M 0 0 L 1.5 -1 2 0", "M 0 0 l 1.5 -1 0.5 1"},
+  {"LINESTRING EMPTY", "", ""},
+  {"MULTILINESTRING((0 0,1 1),EMPTY,(2 2,3 3))", "M 0 0 L 1 -1 M 2 -2 L 3 -3",
+    "M 0 0 l 1 -1 M 2 -2 l 1 -1"},
+  {"POLYGON((0 0,4 0,4 4,0 0),(2 1,3 1,3 2,2 1))",
+    "M 0 0 L 4 0 4 -4 Z M 2 -1 L 3 -1 3 -2 Z",
+    "M 0 0 l 4 0 0 -4 z M 2 -1 l 1 0 0 -1 z"},
+  {"MULTIPOLYGON(((0 0,1 0,1 1,0 0)),((2 2,3 2,3 3,2 2)))",
+    "M 0 0 L 1 0 1 -1 Z M 2 -2 L 3 -2 3 -3 Z",
+    "M 0 0 l 1 0 0 -1 z M 2 -2 l 1 0 0 -1 z"},
+  {"TRIANGLE((0 0,1 0,0 1,0 0))", "M 0 0 L 1 0 0 -1 Z", "M 0 0 l 1 0 -1 -1 z"},
+  {"TIN(((0 0,1 0,0 1,0 0)),((1 0,1 1,0 1,1 0)))",
+    "M 0 0 L 1 0 0 -1 Z M 1 0 L 1 -1 0 -1 Z",
+    "M 0 0 l 1 0 -1 -1 z M 1 0 l 0 -1 -1 0 z"},
+  {"CIRCULARSTRING(1 0,2 1,3 0,4 -1,5 0)",
+    "M 1 0 A 1 1 0 0 1 3 0 A 1 1 0 0 0 5 0",
+    "M 1 0 a 1 1 0 0 1 2 0 a 1 1 0 0 0 2 0"},
+  /* An arc whose three points are on a line is that line */
+  {"CIRCULARSTRING(1 0,2 0,3 0)", "M 1 0 L 2 0 3 0", "M 1 0 l 1 0 1 0"},
+  /* A circle alone is drawn from its center */
+  {"CURVEPOLYGON(CIRCULARSTRING(0 0,2 0,0 0))",
+    "M 1 0 m 1 0 a 1 1 0 1 0 -2 0 a 1 1 0 1 0 2 0 Z",
+    "M 1 0 m 1 0 a 1 1 0 1 0 -2 0 a 1 1 0 1 0 2 0 z"},
+  /* A circle that a line follows returns to its first point */
+  {"COMPOUNDCURVE(CIRCULARSTRING(0 0,2 0,0 0),(0 0,5 5))",
+    "M 0 0 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 L 5 -5",
+    "M 0 0 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 l 5 -5"},
+  {"COMPOUNDCURVE((0 0,2 0),CIRCULARSTRING(2 0,3 1,4 0),(4 0,5 5))",
+    "M 0 0 L 2 0 A 1 1 0 0 1 4 0 L 5 -5",
+    "M 0 0 l 2 0 a 1 1 0 0 1 2 0 l 1 -5"},
+  {"GEOMETRYCOLLECTION(POINT(1 2),LINESTRING(0 0,1 1))",
+    "cx=\"1\" cy=\"-2\";M 0 0 L 1 -1", "x=\"1\" y=\"-2\";M 0 0 l 1 -1"},
+};
+
 static int failures = 0;
 
 /**
@@ -219,8 +259,25 @@ main(void)
     written("  geo_as_hexewkb", s, FORMS[HEXEWKB4326][1]); meos_free(s);
     s = geo_as_geojson(values[i], 0, 9, NULL, &size);
     written("  geo_as_geojson", s, FORMS[GEOJSON][1]); meos_free(s);
+    s = geo_as_svg(values[i], false, 15, &size);
+    written("  geo_as_svg", s, "cx=\"1\" cy=\"-2\""); meos_free(s);
+    s = geo_as_svg(values[i], true, 15, &size);
+    written("  geo_as_svg relative", s, "x=\"1\" y=\"-2\""); meos_free(s);
   }
   meos_free(geom); meos_free(geog);
+
+  printf("SVG path data\n");
+  for (size_t i = 0; i < sizeof(SVG) / sizeof(SVG[0]); i++)
+  {
+    GSERIALIZED *gs = geom_from_ewkt(SVG[i][0]);
+    for (int j = 0; j < 2; j++)
+    {
+      size_t size;
+      char *s = geo_as_svg(gs, j == 1, 3, &size);
+      written(SVG[i][0], s, SVG[i][j + 1]); meos_free(s);
+    }
+    meos_free(gs);
+  }
 
   printf("%d row(s) differ\n", failures);
   meos_finalize();
