@@ -75,6 +75,8 @@ if (PROJECT_VERBOSE)
   message(STATUS "PROJECT_SQL_FILES=${PROJECT_SQL_FILES}")
 endif()
 
+# The script starts empty, since a build directory may be configured again
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/${MOBILITYDB_EXTENSION_FILE}.in "")
 foreach (f ${PROJECT_SQL_FILES})
   file(READ ${f} CURR_CONTENTS)
   file(APPEND ${CMAKE_CURRENT_BINARY_DIR}/${MOBILITYDB_EXTENSION_FILE}.in "${CURR_CONTENTS}")
