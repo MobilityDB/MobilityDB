@@ -352,6 +352,17 @@ nd_box_expand(ND_BOX *nd_box, float expansion_factor)
 }
 
 /**
+ * @brief Return the average widths of the boxes in the ND_DIMS dimensions of a
+ * histogram, which follow its cells, -1 when they are not known
+ * @note The fractions of the boxes without width in each dimension follow them
+ */
+float4 *
+nd_stats_widths(const ND_STATS *stats)
+{
+  return (float4 *) &stats->value[(int) roundf(stats->histogram_cells)];
+}
+
+/**
  * @brief Given a position in the n-d histogram (i,j,k), return the position in
  * the 1-d values array
  */
@@ -489,6 +500,8 @@ nd_stats_build(const STBox *boxes, int count, int maxdims, int nbins,
   size_t nd_stats_size;           /* Size to allocate */
 
   double total_cell_count = 0;    /* # of cells in histogram affected by sample */
+  double total_width[ND_DIMS] = {0.0}; /* Sum of the widths of the boxes */
+  int no_width[ND_DIMS] = {0};    /* # of boxes without width */
 
   ND_BOX sum;                     /* Sum of extents of sample boxes */
   ND_BOX avg;                     /* Avg of extents of sample boxes */
@@ -751,7 +764,7 @@ nd_stats_build(const STBox *boxes, int count, int maxdims, int nbins,
   /*
    * Create the histogram (ND_STATS)
    */
-  nd_stats_size = sizeof(ND_STATS) + ((histo_cells - 1) * sizeof(float4));
+  nd_stats_size = ND_STATS_SIZE(histo_cells);
   nd_stats = palloc(nd_stats_size);
   memset(nd_stats, 0, nd_stats_size); /* Initialize all values to 0 */
 
@@ -805,6 +818,8 @@ nd_stats_build(const STBox *boxes, int count, int maxdims, int nbins,
       min[d] = nd_stats->extent.min[d];
       max[d] = nd_stats->extent.max[d];
       cellsize[d] = (max[d] - min[d])/(nd_stats->size[d]);
+      total_width[d] += (double) nd_box->max[d] - nd_box->min[d];
+      no_width[d] += nd_box->max[d] <= nd_box->min[d];
     }
 
     /*
@@ -855,6 +870,12 @@ nd_stats_build(const STBox *boxes, int count, int maxdims, int nbins,
   nd_stats->histogram_features = (float4) histogram_features;
   nd_stats->histogram_cells = (float4) histo_cells;
   nd_stats->cells_covered = (float4) total_cell_count;
+  float4 *widths = nd_stats_widths(nd_stats);
+  for (d = 0; d < ndims; d++)
+  {
+    widths[d] = (float4) Min(total_width[d] / histogram_features, FLT_MAX);
+    widths[ND_DIMS + d] = (float4) no_width[d] / histogram_features;
+  }
 
   *size = nd_stats_size;
   return nd_stats;
