@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: tcontseq_delete_tstzspan</title>
+<title>MobilityDB: tcontseqarr_delete_tstzspanset_iter</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -84,12 +84,10 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__temporal__modif_gaea26b74eb7f2a162fa8809c67f5f37f3.html#gaea26b74eb7f2a162fa8809c67f5f37f3">geoarr_merge</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="temporal__modif_8c_a3edeba21d78ee3037e51d9adb92670f2.html#a3edeba21d78ee3037e51d9adb92670f2">lwmline_sew</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="temporal__modif_8c_a63f7b22de41652936944b30fe607572b.html#a63f7b22de41652936944b30fe607572b">sew_same_point</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="temporal__modif_8c_a89a4fe39552ca0ec0fdad698ed7e1823.html#a89a4fe39552ca0ec0fdad698ed7e1823">tcontseq_delete_timestamptz</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="temporal__modif_8c_aea0072c4e2d2d361c08e71b2989910a8.html#aea0072c4e2d2d361c08e71b2989910a8">tcontseq_delete_tstzset</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="temporal__modif_8c_a5581e2013cc008ff0f4b39940b9eab85.html#a5581e2013cc008ff0f4b39940b9eab85">tcontseq_delete_tstzspan</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="temporal__modif_8c_ab2086f892a8355cbb0736b68eb08e74e.html#ab2086f892a8355cbb0736b68eb08e74e">tcontseq_delete_tstzspanset</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="temporal__modif_8c_aeaf91b292531ea7682788c2d9f0d1223.html#aeaf91b292531ea7682788c2d9f0d1223">tcontseq_insert</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="temporal__modif_8c_a9d841059cc5959cf551354f17cae9c43.html#a9d841059cc5959cf551354f17cae9c43">tcontseq_merge_array_iter</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="temporal__modif_8c_a8a7097b2755174182ae9dc703fc1b7af.html#a8a7097b2755174182ae9dc703fc1b7af">tcontseqarr_delete_tstzspanset_iter</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="temporal__modif_8c_a38a9c6045c5010dede3ab00fbd41edea.html#a38a9c6045c5010dede3ab00fbd41edea">tdiscseq_merge_array</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="temporal__modif_8c_a5b8ccc03fd17aa08cd33b89c18e9667f.html#a5b8ccc03fd17aa08cd33b89c18e9667f">temporal_append_free</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__temporal__modif_ga8c88be47cfcb1a4c6b0668d6ed5b3672.html#ga8c88be47cfcb1a4c6b0668d6ed5b3672">temporal_append_tinstant</a></td></tr>
@@ -131,23 +129,44 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a5581e2013cc008ff0f4b39940b9eab85" name="a5581e2013cc008ff0f4b39940b9eab85"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a5581e2013cc008ff0f4b39940b9eab85">&#9670;&#160;</a></span>tcontseq_delete_tstzspan()</h2>
+<a id="a8a7097b2755174182ae9dc703fc1b7af" name="a8a7097b2755174182ae9dc703fc1b7af"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8a7097b2755174182ae9dc703fc1b7af">&#9670;&#160;</a></span>tcontseqarr_delete_tstzspanset_iter()</h2>
 
 <div class="memitem">
 <div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="structTSequence.html">TSequence</a> * tcontseq_delete_tstzspan </td>
+          <td class="memname">static int tcontseqarr_delete_tstzspanset_iter </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="structTSequence.html">TSequence</a> *&#160;</td>
-          <td class="paramname"><em>seq</em>, </td>
+          <td class="paramtype">const <a class="el" href="structTSequence.html">TSequence</a> **&#160;</td>
+          <td class="paramname"><em>sequences</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const <a class="el" href="structSpan.html">Span</a> *&#160;</td>
-          <td class="paramname"><em>s</em>&#160;</td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>count</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structSpanSet.html">SpanSet</a> *&#160;</td>
+          <td class="paramname"><em>ss</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int *&#160;</td>
+          <td class="paramname"><em>loc</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structTSequence.html">TSequence</a> **&#160;</td>
+          <td class="paramname"><em>result</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -155,16 +174,25 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
 </div><div class="memdoc">
 
-<p>Delete a timestamptz span from a continuous temporal sequence. </p>
-<dl class="params"><dt>Parameters</dt><dd>
+<p>Delete a timestamptz span set from consecutive continuous sequences when the span set covers whole every time gap between them (iterator function) </p>
+<p >The instants that the span set contains are removed and the last instant before and the first one after them are connected, also when they belong to different sequences. When the instants are removed at the beginning or at the end, the time span is reduced and its new bound is inclusive. A bound that the sequences exclude there is removed only by a span that also intersects their time, and it is not an instant when it alone remains. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">seq</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> sequence </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">s</td><td><a class="el" href="structSpan.html" title="Structure to represent spans (a.k.a.">Span</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">sequences</td><td>Sequences </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">count</td><td>Number of elements in the array </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">ss</td><td><a class="el" href="structSpan.html" title="Structure to represent spans (a.k.a.">Span</a> set </td></tr>
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">loc</td><td>Number of the first span that is not before the sequences </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">result</td><td>Array of at most <code>count</code> sequences, more than one when no sequence can hold the values to connect. It holds the input sequence itself when a single one loses no instant. </td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>Number of resulting sequences </dd></dl>
 
 </div>
 </div>
