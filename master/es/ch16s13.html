@@ -7,8 +7,8 @@
 		</div>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_stbox"></a>
-				<a class="indexterm" name="id15105"></a>
-				<a class="indexterm" name="id15108"></a>
+				<a class="indexterm" name="id15107"></a>
+				<a class="indexterm" name="id15110"></a>
 				<p>Devolver el cuadro delimitador espaciotemporal de una celda temporal, o ese cuadro expandido en la dimensión espacial por un valor flotante</p>
 				<pre class="programlisting">
 stbox(tcell) → stbox
@@ -36,11 +36,11 @@ SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1), 6);
    [2001-01-01, 2001-01-01]) */
 </pre>
 			</li><li class="listitem"><a name="tcell_overlaps"></a>
-				<a class="indexterm" name="id15116"></a>
-				<a class="indexterm" name="id15119"></a>
-				<a class="indexterm" name="id15122"></a>
-				<a class="indexterm" name="id15125"></a>
-				<a class="indexterm" name="id15128"></a>
+				<a class="indexterm" name="id15118"></a>
+				<a class="indexterm" name="id15121"></a>
+				<a class="indexterm" name="id15124"></a>
+				<a class="indexterm" name="id15127"></a>
+				<a class="indexterm" name="id15130"></a>
 				<p>Operadores topológicos</p>
 				<pre class="programlisting">
 {tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
@@ -61,8 +61,8 @@ SELECT ts2cell '47c3c@2001-01-01' ~= ts2cell '47c3c@2001-01-01';
 -- t
 </pre>
 			</li><li class="listitem"><a name="tcell_ever_always_overlaps"></a>
-				<a class="indexterm" name="id15136"></a>
-				<a class="indexterm" name="id15139"></a>
+				<a class="indexterm" name="id15138"></a>
+				<a class="indexterm" name="id15141"></a>
 				<p>Superposición alguna vez y siempre de una celda QUADBIN, H3 o S2 temporal y una caja espaciotemporal</p>
 				<pre class="programlisting">
 tquadbin {?&amp;&amp;, %&amp;&amp;} stbox → boolean
@@ -82,18 +82,18 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 -- f
 </pre>
 			</li><li class="listitem"><a name="tcell_position"></a>
-				<a class="indexterm" name="id15152"></a>
-				<a class="indexterm" name="id15155"></a>
-				<a class="indexterm" name="id15158"></a>
-				<a class="indexterm" name="id15161"></a>
-				<a class="indexterm" name="id15164"></a>
-				<a class="indexterm" name="id15167"></a>
-				<a class="indexterm" name="id15170"></a>
-				<a class="indexterm" name="id15173"></a>
-				<a class="indexterm" name="id15176"></a>
-				<a class="indexterm" name="id15179"></a>
-				<a class="indexterm" name="id15182"></a>
-				<a class="indexterm" name="id15185"></a>
+				<a class="indexterm" name="id15154"></a>
+				<a class="indexterm" name="id15157"></a>
+				<a class="indexterm" name="id15160"></a>
+				<a class="indexterm" name="id15163"></a>
+				<a class="indexterm" name="id15166"></a>
+				<a class="indexterm" name="id15169"></a>
+				<a class="indexterm" name="id15172"></a>
+				<a class="indexterm" name="id15175"></a>
+				<a class="indexterm" name="id15178"></a>
+				<a class="indexterm" name="id15181"></a>
+				<a class="indexterm" name="id15184"></a>
+				<a class="indexterm" name="id15187"></a>
 				<p>Operadores de posición</p>
 				<pre class="programlisting">
 {stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean

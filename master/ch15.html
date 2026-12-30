@@ -30,8 +30,8 @@ SELECT tjsonb '[{"unit": "km", "speed": 10}@2001-01-01,
 		<p>PostgreSQL provides the following operations of JSONB values under its own names and operators. MobilityDB names them as their JSONB set and temporal JSONB counterparts, so that a query calling these names runs unchanged in every engine of the ecosystem (<a class="xref" href="ch18s08.html" title="Base Values Provided by the Host">the section called “Base Values Provided by the Host”</a>). The operators of PostgreSQL keep their symbols.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="jsonb_object_field"></a>
-				<a class="indexterm" name="id13464"></a>
-				<a class="indexterm" name="id13467"></a>
+				<a class="indexterm" name="id13466"></a>
+				<a class="indexterm" name="id13469"></a>
 				<p>Extract a JSON object field specified by a key</p>
 				<pre class="programlisting">
 jsonbObjectField(jsonb,text) → jsonb
@@ -44,8 +44,8 @@ SELECT jsonbObjectFieldText(jsonb '{"a": "x"}', 'a');
 -- x
 </pre>
 			</li><li class="listitem"><a name="jsonb_extract_path"></a>
-				<a class="indexterm" name="id13474"></a>
-				<a class="indexterm" name="id13477"></a>
+				<a class="indexterm" name="id13476"></a>
+				<a class="indexterm" name="id13479"></a>
 				<p>Extract a JSON value specified by a path</p>
 				<pre class="programlisting">
 jsonbExtractPath(jsonb,path text[]) → jsonb
@@ -58,8 +58,8 @@ SELECT jsonbExtractPathText(jsonb '{"a": {"b": "z"}}', ARRAY['a', 'b']);
 -- z
 </pre>
 			</li><li class="listitem"><a name="jsonb_array_element"></a>
-				<a class="indexterm" name="id13484"></a>
-				<a class="indexterm" name="id13487"></a>
+				<a class="indexterm" name="id13486"></a>
+				<a class="indexterm" name="id13489"></a>
 				<p>Extract an element from a JSON array</p>
 				<pre class="programlisting">
 jsonbArrayElement(jsonb,integer) → jsonb
@@ -75,7 +75,7 @@ SELECT jsonbArrayElementText(jsonb '["x", "y"]', 0);
 -- x
 </pre>
 			</li><li class="listitem"><a name="jsonb_array_length"></a>
-				<a class="indexterm" name="id13495"></a>
+				<a class="indexterm" name="id13497"></a>
 				<p>Return the number of elements of a JSON array</p>
 				<pre class="programlisting">
 jsonbArrayLength(jsonb) → integer
@@ -85,8 +85,8 @@ SELECT jsonbArrayLength(jsonb '[1, 2, 3]');
 -- 3
 </pre>
 			</li><li class="listitem"><a name="jsonb_array_elements"></a>
-				<a class="indexterm" name="id13502"></a>
-				<a class="indexterm" name="id13505"></a>
+				<a class="indexterm" name="id13504"></a>
+				<a class="indexterm" name="id13507"></a>
 				<p>Return the elements of a JSON array as rows</p>
 				<pre class="programlisting">
 jsonbArrayElements(jsonb) → setof jsonb
@@ -102,8 +102,8 @@ SELECT * FROM jsonbArrayElementsText(jsonb '[1, "two"]');
 -- two
 </pre>
 			</li><li class="listitem"><a name="jsonb_each"></a>
-				<a class="indexterm" name="id13512"></a>
-				<a class="indexterm" name="id13515"></a>
+				<a class="indexterm" name="id13514"></a>
+				<a class="indexterm" name="id13517"></a>
 				<p>Return the fields of a JSON object as rows of a key and a value</p>
 				<pre class="programlisting">
 jsonbEach(jsonb) → setof (key text,value jsonb)
@@ -118,7 +118,7 @@ SELECT * FROM jsonbEachText(jsonb '{"a": 1, "b": "x"}') ORDER BY key;
 -- b | x
 </pre>
 			</li><li class="listitem"><a name="jsonb_object_keys"></a>
-				<a class="indexterm" name="id13522"></a>
+				<a class="indexterm" name="id13524"></a>
 				<p>Return the keys of a JSON object as rows</p>
 				<pre class="programlisting">
 jsonbObjectKeys(jsonb) → setof text
@@ -129,7 +129,7 @@ SELECT * FROM jsonbObjectKeys(jsonb '{"b": 1, "a": 2}') ORDER BY 1;
 -- b
 </pre>
 			</li><li class="listitem"><a name="jsonb_pretty"></a>
-				<a class="indexterm" name="id13529"></a>
+				<a class="indexterm" name="id13531"></a>
 				<p>Return the indented text of a JSON value</p>
 				<pre class="programlisting">
 jsonbPretty(jsonb) → text
@@ -141,7 +141,7 @@ SELECT jsonbPretty(jsonb '{"a": 1}');
 -- }
 </pre>
 			</li><li class="listitem"><a name="jsonb_concat"></a>
-				<a class="indexterm" name="id13536"></a>
+				<a class="indexterm" name="id13538"></a>
 				<p>Concatenate two JSON values</p>
 				<pre class="programlisting">
 jsonbConcat(jsonb,jsonb) → jsonb
@@ -151,10 +151,10 @@ SELECT jsonbConcat(jsonb '{"a": 1}', jsonb '{"b": 2}');
 -- {"a": 1, "b": 2}
 </pre>
 			</li><li class="listitem"><a name="jsonb_delete"></a>
-				<a class="indexterm" name="id13543"></a>
-				<a class="indexterm" name="id13546"></a>
-				<a class="indexterm" name="id13549"></a>
-				<a class="indexterm" name="id13552"></a>
+				<a class="indexterm" name="id13545"></a>
+				<a class="indexterm" name="id13548"></a>
+				<a class="indexterm" name="id13551"></a>
+				<a class="indexterm" name="id13554"></a>
 				<p>Delete a key, the keys of an array, an array element or the item at a path from a JSON value</p>
 				<pre class="programlisting">
 jsonbDelete(jsonb,text) → jsonb
@@ -173,9 +173,9 @@ SELECT jsonbDeletePath(jsonb '{"a": {"b": 1, "c": 2}}', ARRAY['a', 'b']);
 -- {"a": {"c": 2}}
 </pre>
 			</li><li class="listitem"><a name="jsonb_exists"></a>
-				<a class="indexterm" name="id13559"></a>
-				<a class="indexterm" name="id13562"></a>
-				<a class="indexterm" name="id13565"></a>
+				<a class="indexterm" name="id13561"></a>
+				<a class="indexterm" name="id13564"></a>
+				<a class="indexterm" name="id13567"></a>
 				<p>Does a text, or any or all the texts of an array, exist as a top-level key or array element of a JSON value?</p>
 				<pre class="programlisting">
 jsonbExists(jsonb,text) → boolean
@@ -191,8 +191,8 @@ SELECT jsonbExistsAll(jsonb '{"a": 1}', ARRAY['b', 'a']);
 -- false
 </pre>
 			</li><li class="listitem"><a name="jsonb_contains"></a>
-				<a class="indexterm" name="id13572"></a>
-				<a class="indexterm" name="id13575"></a>
+				<a class="indexterm" name="id13574"></a>
+				<a class="indexterm" name="id13577"></a>
 				<p>Does the first JSON value contain, or is it contained in, the second one?</p>
 				<pre class="programlisting">
 jsonbContains(jsonb,jsonb) → boolean
@@ -205,8 +205,8 @@ SELECT jsonbContained(jsonb '{"a": 1}', jsonb '{"a": 1, "b": 2}');
 -- true
 </pre>
 			</li><li class="listitem"><a name="jsonb_set"></a>
-				<a class="indexterm" name="id13582"></a>
-				<a class="indexterm" name="id13585"></a>
+				<a class="indexterm" name="id13584"></a>
+				<a class="indexterm" name="id13587"></a>
 				<p>Return a JSON value with the item at a path set to a value</p>
 				<pre class="programlisting">
 jsonbSet(jsonb,path text[],val jsonb,create_missing boolean=true) → jsonb
@@ -225,7 +225,7 @@ SELECT jsonbSetLax(jsonb '{"a": 1}', ARRAY['a'], NULL, true, 'delete_key');
 -- {}
 </pre>
 			</li><li class="listitem"><a name="jsonb_insert"></a>
-				<a class="indexterm" name="id13600"></a>
+				<a class="indexterm" name="id13602"></a>
 				<p>Return a JSON value with a value inserted at a path</p>
 				<pre class="programlisting">
 jsonbInsert(jsonb,path text[],val jsonb,after boolean=false) → jsonb
@@ -237,7 +237,7 @@ SELECT jsonbInsert(jsonb '[1, 3]', ARRAY['1'], jsonb '2', true);
 -- [1, 3, 2]
 </pre>
 			</li><li class="listitem"><a name="jsonb_strip_nulls"></a>
-				<a class="indexterm" name="id13607"></a>
+				<a class="indexterm" name="id13609"></a>
 				<p>Return a JSON value without its object fields whose value is null</p>
 				<pre class="programlisting">
 jsonbStripNulls(jsonb,strip_in_arrays boolean=false) → jsonb
@@ -250,8 +250,8 @@ SELECT jsonbStripNulls(jsonb '{"a": null, "b": [1, null]}', true);
 -- {"b": [1]}
 </pre>
 			</li><li class="listitem"><a name="jsonb_path_exists"></a>
-				<a class="indexterm" name="id13615"></a>
-				<a class="indexterm" name="id13618"></a>
+				<a class="indexterm" name="id13617"></a>
+				<a class="indexterm" name="id13620"></a>
 				<p>Does the JSON path return any item for a JSON value?</p>
 				<pre class="programlisting">
 jsonbPathExists(jsonb,jsonpath,vars jsonb='{}',silent boolean=false) → boolean
@@ -265,8 +265,8 @@ SELECT jsonbPathExists(jsonb '{"a": [1, 2, 3]}', '$.a[*] ? (@ &gt; $x)', '{"x": 
 -- false
 </pre>
 			</li><li class="listitem"><a name="jsonb_path_match"></a>
-				<a class="indexterm" name="id13627"></a>
-				<a class="indexterm" name="id13630"></a>
+				<a class="indexterm" name="id13629"></a>
+				<a class="indexterm" name="id13632"></a>
 				<p>Return the result of a JSON path predicate check for a JSON value</p>
 				<pre class="programlisting">
 jsonbPathMatch(jsonb,jsonpath,vars jsonb='{}',silent boolean=false) → boolean
@@ -278,12 +278,12 @@ SELECT jsonbPathMatch(jsonb '{"a": [1, 2, 3]}', 'exists($.a[*] ? (@ &gt; 2))');
 -- true
 </pre>
 			</li><li class="listitem"><a name="jsonb_path_query"></a>
-				<a class="indexterm" name="id13639"></a>
-				<a class="indexterm" name="id13642"></a>
-				<a class="indexterm" name="id13645"></a>
-				<a class="indexterm" name="id13648"></a>
-				<a class="indexterm" name="id13651"></a>
-				<a class="indexterm" name="id13654"></a>
+				<a class="indexterm" name="id13641"></a>
+				<a class="indexterm" name="id13644"></a>
+				<a class="indexterm" name="id13647"></a>
+				<a class="indexterm" name="id13650"></a>
+				<a class="indexterm" name="id13653"></a>
+				<a class="indexterm" name="id13656"></a>
 				<p>Return the items a JSON path returns for a JSON value, as rows, as a JSON array, or the first one</p>
 				<pre class="programlisting">
 jsonbPathQuery(jsonb,jsonpath,vars jsonb='{}',silent boolean=false) → setof jsonb
@@ -303,10 +303,10 @@ SELECT jsonbPathQueryFirst(jsonb '{"a": [1, 2, 3]}', '$.a[*] ? (@ &gt;= 2)');
 -- 2
 </pre>
 			</li><li class="listitem"><a name="jsonb_comp"></a>
-				<a class="indexterm" name="id13661"></a>
-				<a class="indexterm" name="id13664"></a>
-				<a class="indexterm" name="id13667"></a>
-				<a class="indexterm" name="id13670"></a>
+				<a class="indexterm" name="id13663"></a>
+				<a class="indexterm" name="id13666"></a>
+				<a class="indexterm" name="id13669"></a>
+				<a class="indexterm" name="id13672"></a>
 				<p>Compare two JSON values, or return the hash value of a JSON value</p>
 				<pre class="programlisting">
 jsonb {=, &lt;&gt;, &lt;, &lt;=, &gt;=, &gt;} jsonb → boolean

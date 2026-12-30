@@ -4,9 +4,9 @@
 		<p>Se aplican los accesores estándar de los tipos temporales: cada uno devuelve la geometría materializada en la marca de tiempo solicitada (la forma de referencia rotada y trasladada de acuerdo con la pose interpolada), o un valor de metadatos derivado de la trayectoria de pose.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_startValue"></a>
-				<a class="indexterm" name="id12028"></a>
-				<a class="indexterm" name="id12031"></a>
-				<a class="indexterm" name="id12034"></a>
+				<a class="indexterm" name="id12030"></a>
+				<a class="indexterm" name="id12033"></a>
+				<a class="indexterm" name="id12036"></a>
 				<p>Devuelve la geometría materializada al inicio, al final o en una marca de tiempo elegida</p>
 				<pre class="programlisting">
 startValue(trgeometry) → geometry
@@ -24,9 +24,9 @@ SELECT asText(valueAtTimestamp( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 </pre>
 				<p>Tenga en cuenta que la rotación interpola linealmente a lo largo del camino angular más corto; una rotación de 90° entre dos instantes separados por un día devuelve un polígono rotado 45° en el punto medio.</p>
 			</li><li class="listitem"><a name="trgeometry_numInstants"></a>
-				<a class="indexterm" name="id12042"></a>
-				<a class="indexterm" name="id12045"></a>
-				<a class="indexterm" name="id12048"></a>
+				<a class="indexterm" name="id12044"></a>
+				<a class="indexterm" name="id12047"></a>
+				<a class="indexterm" name="id12050"></a>
 				<p>Devuelve el número de instantes, secuencias o marcas de tiempo distintos</p>
 				<pre class="programlisting">
 numInstants(trgeometry) → integer
@@ -45,9 +45,9 @@ SELECT numTimestamps(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- 2
 </pre>
 			</li><li class="listitem"><a name="trgeometry_instants"></a>
-				<a class="indexterm" name="id12055"></a>
-				<a class="indexterm" name="id12058"></a>
-				<a class="indexterm" name="id12061"></a>
+				<a class="indexterm" name="id12057"></a>
+				<a class="indexterm" name="id12060"></a>
+				<a class="indexterm" name="id12063"></a>
 				<p>Devuelve el arreglo de instantes, secuencias o segmentos entre instantes constituyentes</p>
 				<pre class="programlisting">
 instants(trgeometry) → trgeometry[]
@@ -61,7 +61,7 @@ SELECT array_length( instants(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- 3
 </pre>
 			</li><li class="listitem"><a name="trgeometry_points"></a>
-				<a class="indexterm" name="id12068"></a>
+				<a class="indexterm" name="id12070"></a>
 				<p>Devuelve el conjunto de posiciones distintas de la pose a lo largo de la geometría rígida temporal</p>
 				<pre class="programlisting">
 points(trgeometry) → geomset
@@ -73,9 +73,9 @@ SELECT asText(points(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- {"POINT(0 0)", "POINT(5 5)"}
 </pre>
 			</li><li class="listitem"><a name="trgeometry_yaw_pitch_roll"></a>
-				<a class="indexterm" name="id12075"></a>
-				<a class="indexterm" name="id12078"></a>
-				<a class="indexterm" name="id12081"></a>
+				<a class="indexterm" name="id12077"></a>
+				<a class="indexterm" name="id12080"></a>
+				<a class="indexterm" name="id12083"></a>
 				<p>Devuelve el ángulo yaw, pitch o roll como un flotante temporal, en radianes, bajo la convención Tait-Bryan intrínseca ZYX que exige la clase de conformidad Basic-YPR de OGC GeoPose</p>
 				<pre class="programlisting">
 yaw(trgeometry) → tfloat
@@ -92,7 +92,7 @@ SELECT asText(pitch(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- [0@2001-01-01, 0@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_geom"></a>
-				<a class="indexterm" name="id12091"></a>
+				<a class="indexterm" name="id12093"></a>
 				<p>Devuelve la geometría de referencia estática</p>
 				<pre class="programlisting">
 geometry(trgeometry) → geometry

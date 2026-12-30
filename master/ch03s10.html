@@ -4,13 +4,13 @@
 		<p>The traditional comparison operators (<code class="varname">=</code>, <code class="varname">&lt;</code>, and so on) can be applied to box types. Excepted equality  and inequality, the other comparison operators are not useful in the real world but allow B-tree indexes to be constructed on box types. These operators define a total order. They compare first the SRID of spatiotemporal boxes, then the dimensions the boxes have, whether spatiotemporal boxes are geodetic, and the value type of temporal boxes. Boxes agreeing on all of these are compared on their time dimension and, if those are equal, on their value or space dimension.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_eq"></a>
-				<a class="indexterm" name="id3932"></a>
-				<a class="indexterm" name="id3935"></a>
-				<a class="indexterm" name="id3938"></a>
-				<a class="indexterm" name="id3941"></a>
-				<a class="indexterm" name="id3944"></a>
-				<a class="indexterm" name="id3947"></a>
-				<a class="indexterm" name="id3950"></a>
+				<a class="indexterm" name="id3933"></a>
+				<a class="indexterm" name="id3936"></a>
+				<a class="indexterm" name="id3939"></a>
+				<a class="indexterm" name="id3942"></a>
+				<a class="indexterm" name="id3945"></a>
+				<a class="indexterm" name="id3948"></a>
+				<a class="indexterm" name="id3951"></a>
 				<p>Traditional comparisons</p>
 				<pre class="programlisting">
 box {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} box → boolean
@@ -41,8 +41,8 @@ SELECT cmp(tbox 'TBOXFLOAT XT([1,1],[2001-01-01,2001-01-04])',
 -- -1
 </pre>
 			</li><li class="listitem"><a name="box_hash"></a>
-				<a class="indexterm" name="id3959"></a>
-				<a class="indexterm" name="id3962"></a>
+				<a class="indexterm" name="id3960"></a>
+				<a class="indexterm" name="id3963"></a>
 				<p>Hash values</p>
 				<pre class="programlisting">
 hash(box) → integer

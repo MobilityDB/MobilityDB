@@ -57,6 +57,7 @@ scale(dates,integer) → dates
 scale(times,interval) → times
 </pre>
 				<p>If the width or time span of the input value is zero (for example, for a singleton timestamp set), the result is the input value. The given value or interval must be strictly greater than zero.</p>
+				<p>The integers and the dates of the result are rounded down, and its timestamps to the nearest microsecond. The values of a set and the spans of a span set that meet after the rounding are stated once.</p>
 				<pre class="programlisting">
 SELECT scale(tstzset '{2001-01-01}', '1 day');
 -- {2001-01-01}
@@ -77,7 +78,7 @@ SELECT scale(tstzset '{2001-01-01}', '-1 day');
 -- ERROR:  The duration must be a positive interval: -1 days
 </pre>
 			</li><li class="listitem"><a name="setspan_shiftScale"></a>
-				<a class="indexterm" name="id2788"></a>
+				<a class="indexterm" name="id2789"></a>
 				<p>Shift and scale by the values or intervals</p>
 				<pre class="programlisting">
 shiftScale(numbers,base,base) → numbers
@@ -104,8 +105,8 @@ SELECT shiftScale(tstzspanset '{[2001-01-01, 2001-01-03], [2001-01-04, 2001-01-0
    [2001-01-02 18:00:00, 2001-01-03 00:00:00]} */
 </pre>
 			</li><li class="listitem"><a name="floatsetspan_floor"></a>
-				<a class="indexterm" name="id2800"></a>
-				<a class="indexterm" name="id2803"></a>
+				<a class="indexterm" name="id2801"></a>
+				<a class="indexterm" name="id2804"></a>
 				<p>Round down or up to the nearest integer</p>
 				<pre class="programlisting">
 floor({floatset,floatspans}) → {floatset,floatspans}
@@ -122,7 +123,7 @@ SELECT ceil(floatspanset '{[1.5, 2.5],[3.5,4.5]}');
 -- {[2, 3], [4, 5]}
 </pre>
 			</li><li class="listitem"><a name="floatsetspan_round"></a>
-				<a class="indexterm" name="id2810"></a>
+				<a class="indexterm" name="id2811"></a>
 				<p>Round to a number of decimal places</p>
 				<p>Each value is the float nearest its exact value rounded to the number of decimal places, half away from zero, so <code class="literal">round(float '2.675', 2)</code> is <code class="literal">2.67</code>: the float written <code class="literal">2.675</code> is slightly below it.</p>
 				<pre class="programlisting">
@@ -139,8 +140,8 @@ SELECT round(floatspanset '{[1.123456789, 2.123456789],[3.123456789,4.123456789]
 -- {[1.123, 2.123], [3.123, 4.123]}
 </pre>
 			</li><li class="listitem"><a name="floatsetspan_degrees"></a>
-				<a class="indexterm" name="id2821"></a>
-				<a class="indexterm" name="id2824"></a>
+				<a class="indexterm" name="id2822"></a>
+				<a class="indexterm" name="id2825"></a>
 				<p>Convert to degrees or radians</p>
 				<pre class="programlisting">
 degrees({floatset,floatspans},normalize boolean=false) → {floatset,floatspans}
@@ -154,9 +155,9 @@ SELECT round(radians(floatspanset '{[0, 45], [90, 135]}'), 3);
 -- {[0, 0.785], [1.571, 2.356]}
 </pre>
 			</li><li class="listitem"><a name="textset_lower"></a>
-				<a class="indexterm" name="id2833"></a>
-				<a class="indexterm" name="id2836"></a>
-				<a class="indexterm" name="id2839"></a>
+				<a class="indexterm" name="id2834"></a>
+				<a class="indexterm" name="id2837"></a>
+				<a class="indexterm" name="id2840"></a>
 				<p>Transform to lowercase, uppercase, or initcap</p>
 				<pre class="programlisting">
 lower(textset) → textset
@@ -172,7 +173,7 @@ SELECT initcap(textset '{"aaa", "bbb", "ccc"}');
 -- {"Aaa", "Bbb", "Ccc"}
 </pre>
 			</li><li class="listitem"><a name="textset_concat"></a>
-				<a class="indexterm" name="id2846"></a>
+				<a class="indexterm" name="id2847"></a>
 				<p>Text concatenation</p>
 				<pre class="programlisting">
 {text,textset} || {text,textset} → textset
@@ -184,7 +185,7 @@ SELECT text 'XX' || textset '{aaa, bbb}';
 -- {"XXaaa", "XXbbb"}
 </pre>
 			</li><li class="listitem"><a name="time_tprecision"></a>
-				<a class="indexterm" name="id2853"></a>
+				<a class="indexterm" name="id2854"></a>
 				<p>Set the temporal precision of the time value to the interval with respect to the origin</p>
 				<pre class="programlisting">
 tprecision(times,duration interval,torigin timestamptz='-infinity',

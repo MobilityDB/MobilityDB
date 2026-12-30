@@ -5,9 +5,9 @@
 		<p>A <code class="varname">raquet</code> value is self-describing: the accessors below read back the georeferencing and layout it carries, so a tile packaged with the <a class="link" href="ch16s03.html#raquet"><code class="varname">raquet</code></a> constructor or decoded with <a class="link" href="ch16s03.html#raquetRead"><code class="varname">raquetRead</code></a> can be inspected without keeping the loose columns it was built from.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_startValue"></a>
-				<a class="indexterm" name="id15156"></a>
-				<a class="indexterm" name="id15159"></a>
-				<a class="indexterm" name="id15162"></a>
+				<a class="indexterm" name="id15158"></a>
+				<a class="indexterm" name="id15161"></a>
+				<a class="indexterm" name="id15164"></a>
 				<p>Return the first, the last, or the nth distinct cell identifier of a temporal value</p>
 				<pre class="programlisting">
 startValue(tcell) → cell
@@ -36,7 +36,7 @@ SELECT valueN(ts2cell '{47c3c@2001-01-01, 47c4@2001-01-02}', 1);
 -- 47c3c
 </pre>
 			</li><li class="listitem"><a name="tcell_getValues"></a>
-				<a class="indexterm" name="id15173"></a>
+				<a class="indexterm" name="id15175"></a>
 				<p>Return the set of distinct cell identifiers the trajectory takes</p>
 				<pre class="programlisting">
 getValues(tcell) → cellset
@@ -56,7 +56,7 @@ SELECT getValues(ts2cell '{47c3c@2001-01-01, 47c4@2001-01-02}');
 -- {"47c3c", "47c4"}
 </pre>
 			</li><li class="listitem"><a name="tcell_valueAtTimestamp"></a>
-				<a class="indexterm" name="id15180"></a>
+				<a class="indexterm" name="id15182"></a>
 				<p>Return the cell identifier at a given timestamp, using step interpolation</p>
 				<pre class="programlisting">
 valueAtTimestamp(tcell,timestamptz) → cell
@@ -73,7 +73,7 @@ SELECT valueAtTimestamp(ts2cell
 -- 47c3c
 </pre>
 			</li><li class="listitem"><a name="raster_numBands"></a>
-				<a class="indexterm" name="id15187"></a>
+				<a class="indexterm" name="id15189"></a>
 				<p>Return the number of bands of a raster</p>
 				<pre class="programlisting">
 numBands(raster) → integer
@@ -89,7 +89,7 @@ SELECT numBands((SELECT r FROM rast1)) AS num_bands_one,
 -- 1 | 2
 </pre>
 			</li><li class="listitem"><a name="raster_SRID"></a>
-				<a class="indexterm" name="id15197"></a>
+				<a class="indexterm" name="id15199"></a>
 				<p>Return the spatial reference system identifier of a raster</p>
 				<pre class="programlisting">
 SRID(raster) → integer
@@ -99,8 +99,8 @@ SELECT SRID(ST_MakeEmptyRaster(3, 2, 0.0, 2.0, 1.0, -1.0, 0.0, 0.0, 3857));
 -- 3857
 </pre>
 			</li><li class="listitem"><a name="raster_upperLeftX"></a>
-				<a class="indexterm" name="id15204"></a>
-				<a class="indexterm" name="id15207"></a>
+				<a class="indexterm" name="id15206"></a>
+				<a class="indexterm" name="id15209"></a>
 				<p>Return the X or the Y coordinate of the upper left corner of a raster</p>
 				<pre class="programlisting">
 upperLeftX(raster) → float
@@ -113,8 +113,8 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 -- 10 | 20
 </pre>
 			</li><li class="listitem"><a name="raster_scaleX"></a>
-				<a class="indexterm" name="id15215"></a>
-				<a class="indexterm" name="id15218"></a>
+				<a class="indexterm" name="id15217"></a>
+				<a class="indexterm" name="id15220"></a>
 				<p>Return the pixel width or the pixel height of a raster, that is, the X or the Y component of its scale</p>
 				<pre class="programlisting">
 scaleX(raster) → float
@@ -127,8 +127,8 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 -- 1.5 | -2
 </pre>
 			</li><li class="listitem"><a name="raster_skewX"></a>
-				<a class="indexterm" name="id15226"></a>
-				<a class="indexterm" name="id15229"></a>
+				<a class="indexterm" name="id15228"></a>
+				<a class="indexterm" name="id15231"></a>
 				<p>Return the X or the Y component of the skew of a raster</p>
 				<pre class="programlisting">
 skewX(raster) → float
@@ -141,7 +141,7 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 -- 0.5 | 0.25
 </pre>
 			</li><li class="listitem"><a name="raquet_quadbin_accessor"></a>
-				<a class="indexterm" name="id15237"></a>
+				<a class="indexterm" name="id15239"></a>
 				<p>Return the QUADBIN cell of a Raquet tile</p>
 				<pre class="programlisting">
 quadbin(raquet) → quadbin
@@ -151,7 +151,7 @@ SELECT quadbin(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'ui
 -- 4817ffffffffffff
 </pre>
 			</li><li class="listitem"><a name="raquet_width"></a>
-				<a class="indexterm" name="id15244"></a>
+				<a class="indexterm" name="id15246"></a>
 				<p>Return the width in pixels of a raster or a Raquet tile</p>
 				<pre class="programlisting">
 width({raster,raquet}) → integer
@@ -163,7 +163,7 @@ SELECT width(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uint
 -- 2
 </pre>
 			</li><li class="listitem"><a name="raquet_height"></a>
-				<a class="indexterm" name="id15251"></a>
+				<a class="indexterm" name="id15253"></a>
 				<p>Return the height in pixels of a raster or a Raquet tile</p>
 				<pre class="programlisting">
 height({raster,raquet}) → integer
@@ -175,7 +175,7 @@ SELECT height(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uin
 -- 2
 </pre>
 			</li><li class="listitem"><a name="raster_bandPixelType"></a>
-				<a class="indexterm" name="id15258"></a>
+				<a class="indexterm" name="id15260"></a>
 				<p>Return the name of the pixel data type of a raster band or of a Raquet tile</p>
 				<pre class="programlisting">
 bandPixelType(raster,band integer=1) → text
@@ -192,7 +192,7 @@ FROM (SELECT raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uint
 -- 4817ffffffffffff | 2 | 2 | uint8
 </pre>
 			</li><li class="listitem"><a name="raster_bandHasNoDataValue"></a>
-				<a class="indexterm" name="id15282"></a>
+				<a class="indexterm" name="id15284"></a>
 				<p>Return whether a raster band or a Raquet tile states a nodata value</p>
 				<pre class="programlisting">
 bandHasNoDataValue(raster,band integer=1) → boolean
@@ -208,7 +208,7 @@ SELECT bandHasNoDataValue(raquet('\x01020304'::bytea, 2, 2, quadbin '4817fffffff
 -- false
 </pre>
 			</li><li class="listitem"><a name="raster_bandNoDataValue"></a>
-				<a class="indexterm" name="id15290"></a>
+				<a class="indexterm" name="id15292"></a>
 				<p>Return the nodata value of a raster band or of a Raquet tile</p>
 				<pre class="programlisting">
 bandNoDataValue(raster,band integer=1) → float
@@ -228,7 +228,7 @@ SELECT bandNoDataValue(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffff
 -- NULL
 </pre>
 			</li><li class="listitem"><a name="raquet_pixels"></a>
-				<a class="indexterm" name="id15299"></a>
+				<a class="indexterm" name="id15301"></a>
 				<p>Return the pixel bytes of a raster band or of a Raquet tile</p>
 				<pre class="programlisting">
 pixels(rast raster,nband integer=1) → bytea

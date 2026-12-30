@@ -2,9 +2,9 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_shiftValue"></a>
-				<a class="indexterm" name="id3602"></a>
-				<a class="indexterm" name="id3605"></a>
-				<a class="indexterm" name="id3608"></a>
+				<a class="indexterm" name="id3603"></a>
+				<a class="indexterm" name="id3606"></a>
+				<a class="indexterm" name="id3609"></a>
 				<p>Shift and/or scale the span of a bounding box by one or two values</p>
 				<pre class="programlisting">
 shiftValue(tbox,number) → tbox
@@ -20,9 +20,9 @@ SELECT shiftScaleValue(tbox 'TBOXFLOAT XT([1.5, 2.5],[2001-01-01,2001-01-02])', 
 -- TBOXFLOAT XT([3.5, 6.5],[2001-01-01, 2001-01-02])
 </pre>
 			</li><li class="listitem"><a name="box_shiftTime"></a>
-				<a class="indexterm" name="id3615"></a>
-				<a class="indexterm" name="id3618"></a>
-				<a class="indexterm" name="id3621"></a>
+				<a class="indexterm" name="id3616"></a>
+				<a class="indexterm" name="id3619"></a>
+				<a class="indexterm" name="id3622"></a>
 				<p>Shift and/or scale the span or the period of the bounding box to a value or interval</p>
 				<pre class="programlisting">
 shiftTime(box,interval) → box
@@ -56,7 +56,7 @@ SELECT shiftScaleTime(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-02])
 -- STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01 01:00:00, 2001-01-01 04:00:00])
 </pre>
 			</li><li class="listitem"><a name="box_getSpace"></a>
-				<a class="indexterm" name="id3629"></a>
+				<a class="indexterm" name="id3630"></a>
 				<p>Return the spatial dimension of the bounding box, removing the temporal dimension if any</p>
 				<pre class="programlisting">
 getSpace(stbox) → stbox
@@ -71,9 +71,9 @@ SELECT getSpace(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-03])');
 			The functions given next expand the bounding boxes on the value and the time dimension or set the precision of the value dimension. These functions raise an error if the corresponding dimension is not present.
 		</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_expand"></a>
-				<a class="indexterm" name="id3638"></a>
-				<a class="indexterm" name="id3641"></a>
-				<a class="indexterm" name="id3644"></a>
+				<a class="indexterm" name="id3639"></a>
+				<a class="indexterm" name="id3642"></a>
+				<a class="indexterm" name="id3645"></a>
 				<p>Expand the numeric, spatial, or temporal dimension of a bounding box by a value or an interval</p>
 				<pre class="programlisting">
 expandValue(tbox,number) → tbox
@@ -105,7 +105,7 @@ SELECT expandTime(tbox 'TBOX XT((1,2),[2001-01-01,2001-01-03])', interval '-2 da
 -- NULL
 </pre>
 			</li><li class="listitem"><a name="box_round"></a>
-				<a class="indexterm" name="id3654"></a>
+				<a class="indexterm" name="id3655"></a>
 				<p>Round the value or the coordinates of the bounding box to a number of decimal places</p>
 				<pre class="programlisting">
 round(box,integer=0) → box

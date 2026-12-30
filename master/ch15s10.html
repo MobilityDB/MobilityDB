@@ -23,11 +23,11 @@ SELECT tjsonb '{[{"unit": "km", "speed": 10}@2001-01-01,
 		<p>When manipulating JSON collections of varying structure, it may be the case that an item is defined in some of the documents but not all. PostgreSQL provides the lax mode for this purpose, where the argument <code class="varname">null_value_treatment</code> determines the behavior in the case a function returns a NULL value. The argument can take one of the following values: <code class="varname">'raise_exception'</code>, <code class="varname">'use_json_null'</code>, <code class="varname">'delete_key'</code>, <code class="varname">'return_target'</code>, where <code class="varname">'use_json_null'</code> is the default value. In PostgreSQL the lax mode is supported only for <span class="emphasis"><em>update</em></span> (not <span class="emphasis"><em>query</em></span>) operations with the function <code class="varname">jsonb_set_lax</code>. In MobilityDB, we kept the same semantics for the corresponding function <code class="varname">tjsonbSetLax</code>, but we enabled similar behavior for <span class="emphasis"><em>all</em></span> temporal JSON operations that may return a null value, except that we replaced the value <code class="varname">'return_target'</code> with <code class="varname">'return_null'</code>, since the former is not meaningful for temporal operations. For operators such as <code class="varname">-&gt;</code>, the default value <code class="varname">'use_json_null'</code> is used and cannot be changed, whereas for the corresponding functions <code class="varname">tjsonObjectField</code> and <code class="varname">tjsonbObjectField</code>, the last argument specifies the behavior in the case the function returns NULL. We illustrate this behavior for function <code class="varname">tjsonObjectField</code> below.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tjson_object_field"></a>
-				<a class="indexterm" name="id14123"></a>
-				<a class="indexterm" name="id14126"></a>
-				<a class="indexterm" name="id14129"></a>
-				<a class="indexterm" name="id14132"></a>
-				<a class="indexterm" name="id14135"></a>
+				<a class="indexterm" name="id14125"></a>
+				<a class="indexterm" name="id14128"></a>
+				<a class="indexterm" name="id14131"></a>
+				<a class="indexterm" name="id14134"></a>
+				<a class="indexterm" name="id14137"></a>
 				<p>Extract a temporal JSON object field specified by a key</p>
 				<pre class="programlisting">
 {ttext,ttype} -&gt; text → {ttext,ttype}
@@ -67,11 +67,11 @@ SELECT tjsonObjectField(ttext '{[{"unit": "km", "speed": 10}@2001-01-01,
 -- NULL
 </pre>
 			</li><li class="listitem"><a name="tjson_extract_path"></a>
-				<a class="indexterm" name="id14146"></a>
-				<a class="indexterm" name="id14149"></a>
-				<a class="indexterm" name="id14152"></a>
-				<a class="indexterm" name="id14155"></a>
-				<a class="indexterm" name="id14158"></a>
+				<a class="indexterm" name="id14148"></a>
+				<a class="indexterm" name="id14151"></a>
+				<a class="indexterm" name="id14154"></a>
+				<a class="indexterm" name="id14157"></a>
+				<a class="indexterm" name="id14160"></a>
 				<p>Extract a temporal JSON object field specified by a path</p>
 				<pre class="programlisting">
 {ttext,ttype} #&gt; text[] → {ttext,ttype}
@@ -89,9 +89,9 @@ SELECT tjsonb '[{"position":"Point(1 1)", "PoIs":["Grand Place", "La Bourse"]}@2
 -- {["La Bourse"@2001-01-01, "Manneken Pis"@2001-01-03]}
 </pre>
 			</li><li class="listitem"><a name="tjson_array_element"></a>
-				<a class="indexterm" name="id14165"></a>
-				<a class="indexterm" name="id14168"></a>
-				<a class="indexterm" name="id14171"></a>
+				<a class="indexterm" name="id14167"></a>
+				<a class="indexterm" name="id14170"></a>
+				<a class="indexterm" name="id14173"></a>
 				<p>Extract an element from a temporal JSON array</p>
 				<pre class="programlisting">
 tjsonArrayElement(ttext,integer,null_handle text='use_json_null') → ttext
@@ -107,11 +107,11 @@ SELECT tjsonbArrayElement(tjsonb '[["Grand Place", "La Bourse"]@2001-01-01,
 -- {["\"La Bourse\""@2001-01-01, "\"Manneken Pis\""@2001-01-02]}
 </pre>
 			</li><li class="listitem"><a name="tjsonb_talphanum"></a>
-				<a class="indexterm" name="id14178"></a>
-				<a class="indexterm" name="id14181"></a>
-				<a class="indexterm" name="id14184"></a>
-				<a class="indexterm" name="id14187"></a>
-				<a class="indexterm" name="id14190"></a>
+				<a class="indexterm" name="id14180"></a>
+				<a class="indexterm" name="id14183"></a>
+				<a class="indexterm" name="id14186"></a>
+				<a class="indexterm" name="id14189"></a>
+				<a class="indexterm" name="id14192"></a>
 				<p>Extract a temporal alphanumeric value from a temporal JSONB value given by a key</p>
 				<pre class="programlisting">
 tbool(tjsonb,text,null_handle text='raise_exception') → tbool
@@ -142,10 +142,10 @@ SELECT ttext(tjsonb '[{"road": "Bvd Gén. Jacques", "category": "primary"}@2001-
 -- {["primary"@2001-01-01, "residential"@2001-01-03]}
 </pre>
 			</li><li class="listitem"><a name="tjsonb_tgeo"></a>
-				<a class="indexterm" name="id14205"></a>
-				<a class="indexterm" name="id14208"></a>
-				<a class="indexterm" name="id14211"></a>
-				<a class="indexterm" name="id14214"></a>
+				<a class="indexterm" name="id14207"></a>
+				<a class="indexterm" name="id14210"></a>
+				<a class="indexterm" name="id14213"></a>
+				<a class="indexterm" name="id14216"></a>
 				<p>Extract a temporal geo value from a temporal JSONB value given by a key</p>
 				<pre class="programlisting">
 tgeompoint(tjsonb,text,interp text='linear',null_handle text='raise_exception') → tgeompoint
@@ -166,7 +166,7 @@ SELECT asText(tgeometry(tjsonb '[{"area": "Polygon((0 0,1 0,1 1,0 0))"}@2001-01-
 -- {[POLYGON((0 0,1 0,1 1,0 0))@2001-01-01, POINT(2 2)@2001-01-02]}
 </pre>
 			</li><li class="listitem"><a name="tjsonb_concat"></a>
-				<a class="indexterm" name="id14223"></a>
+				<a class="indexterm" name="id14225"></a>
 				<p>Temporal JSONB concatenation</p>
 				<pre class="programlisting">
 tjsonb || {base,ttype} → tjsonb
@@ -182,7 +182,7 @@ SELECT tjsonb '{[{"speed":10}@2001-01-01, {"speed":20}@2001-01-03]}' ||
    \"Position\": \"Point(1 1)\"}"@2001-01-03]} */
 </pre>
 			</li><li class="listitem"><a name="tjsonb_delete"></a>
-				<a class="indexterm" name="id14230"></a>
+				<a class="indexterm" name="id14232"></a>
 				<p>Temporal JSONB deletion</p>
 				<pre class="programlisting">
 tjsonb - {integer,text,text[]} → tjsonb
@@ -221,7 +221,7 @@ SELECT minusValues(tjsonb '[["Grand Place", "La Bourse"]@2001-01-01,
 -- {["[\"La Bourse\"]"@2001-01-01, "[\"La Bourse\"]"@2001-01-02)}
 </pre>
 			</li><li class="listitem"><a name="tjsonb_exists"></a>
-				<a class="indexterm" name="id14241"></a>
+				<a class="indexterm" name="id14243"></a>
 				<p>Temporal JSONB exists</p>
 				<pre class="programlisting">
 tjsonb ? jsonb → tbool
@@ -239,8 +239,8 @@ SELECT tjsonb '[{"speed": 10, "units": "km/h"}@2001-01-01,
 -- [t@2001-01-01, t@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tjsonb_contains"></a>
-				<a class="indexterm" name="id14253"></a>
-				<a class="indexterm" name="id14256"></a>
+				<a class="indexterm" name="id14255"></a>
+				<a class="indexterm" name="id14258"></a>
 				<p>Temporal JSONB contains/contained</p>
 				<pre class="programlisting">
 {ttype,base} {@&gt;, &lt;@} {ttype,base} → tbool
@@ -257,8 +257,8 @@ SELECT jsonb '{"geom": "Point(1 1)"}' &lt;@ tjsonb '{[{"geom": "Point(1 1)"}@200
 -- {[t@2001-01-01, t@2001-01-03], [f@2001-01-04, f@2001-01-05]}
 </pre>
 			</li><li class="listitem"><a name="tjsonb_set"></a>
-				<a class="indexterm" name="id14263"></a>
-				<a class="indexterm" name="id14266"></a>
+				<a class="indexterm" name="id14265"></a>
+				<a class="indexterm" name="id14268"></a>
 				<p>Temporal JSONB set</p>
 				<pre class="programlisting">
 tjsonbSet(tjsonb,path text[],val jsonb,create_missing boolean=true) → tjsonb
@@ -283,7 +283,7 @@ SELECT tjsonbSetLax(tjsonb '[{"speed": 10, "units": "km/h"}@2001-01-01,
 -- {["{\"speed\": 10}"@2001-01-01, "{\"speed\": 20}"@2001-01-02]}
 </pre>
 			</li><li class="listitem"><a name="tjsonb_insert"></a>
-				<a class="indexterm" name="id14287"></a>
+				<a class="indexterm" name="id14289"></a>
 				<p>Temporal JSONB insert</p>
 				<pre class="programlisting">
 tjsonbInsert(tjsonb,path text[],val jsonb,after boolean=false) → tjsonb
@@ -302,8 +302,8 @@ SELECT tjsonbInsert(tjsonb '[{"speed": 10, "units": "km/h"}@2001-01-01,
    \"mi/h\"}"@2001-01-02]} */
 </pre>
 			</li><li class="listitem"><a name="tjson_strip_nulls"></a>
-				<a class="indexterm" name="id14298"></a>
-				<a class="indexterm" name="id14301"></a>
+				<a class="indexterm" name="id14300"></a>
+				<a class="indexterm" name="id14303"></a>
 				<p>Return a temporal JSON value without nulls</p>
 				<pre class="programlisting">
 tjsonStripNulls(ttext,strip_in_arrays boolean=false) → ttext
@@ -341,9 +341,9 @@ SELECT minusValues(ttext '[{"speed": 10}@2001-01-01, null@2001-01-02,
 </pre>
 
 			</li><li class="listitem"><a name="tjsonb_path_exists"></a>
-				<a class="indexterm" name="id14312"></a>
-				<a class="indexterm" name="id14315"></a>
-				<a class="indexterm" name="id14318"></a>
+				<a class="indexterm" name="id14314"></a>
+				<a class="indexterm" name="id14317"></a>
+				<a class="indexterm" name="id14320"></a>
 				<p>Does the JSON path return any item for the specified temporal JSONB value?</p>
 				<pre class="programlisting">
 tjsonb @? jsonpath → tbool
@@ -368,9 +368,9 @@ SELECT tjsonbPathExistsTz(tjsonb '[{"speed":10, "cameraId": "25",
 -- [t@2001-01-01, f@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tjsonb_path_match"></a>
-				<a class="indexterm" name="id14327"></a>
-				<a class="indexterm" name="id14330"></a>
-				<a class="indexterm" name="id14333"></a>
+				<a class="indexterm" name="id14329"></a>
+				<a class="indexterm" name="id14332"></a>
+				<a class="indexterm" name="id14335"></a>
 				<p>Return the result of a JSON path predicate check for a temporal JSONB value</p>
 				<pre class="programlisting">
 tjsonb @@ jsonpath → tbool
@@ -395,8 +395,8 @@ SELECT tjsonbPathMatchTz(tjsonb '[{"speed":10, "cameraId": "25",
 -- [t@2001-01-01, f@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="tjsonb_path_query_array"></a>
-				<a class="indexterm" name="id14342"></a>
-				<a class="indexterm" name="id14345"></a>
+				<a class="indexterm" name="id14344"></a>
+				<a class="indexterm" name="id14347"></a>
 				<p>Return all items returned by a JSON path from a temporal JSONB value, as a JSON array</p>
 				<pre class="programlisting">
 tjsonbPathQueryArray(tjsonb,vars jsonb='{}',silent boolean=false) → tjsonb
@@ -416,8 +416,8 @@ SELECT tjsonbPathQueryArrayTz(tjsonb '[{"cameraId":25,
 -- {["[\"2001-01-06\", \"2001-01-09\"]"@2001-01-01, "[\"2001-01-07\"]"@2001-01-02]}
 </pre>
 			</li><li class="listitem"><a name="tjsonb_path_query_first"></a>
-				<a class="indexterm" name="id14353"></a>
-				<a class="indexterm" name="id14356"></a>
+				<a class="indexterm" name="id14355"></a>
+				<a class="indexterm" name="id14358"></a>
 				<p>Return the first item returned by a JSON path from a temporal JSONB value</p>
 				<pre class="programlisting">
 tjsonbPathQueryFirst(tjsonb,vars jsonb='{}',silent boolean=false) → tjsonb

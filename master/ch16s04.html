@@ -6,7 +6,7 @@
 		<p>A tile converts to the spatiotemporal box of its footprint, which is what gives a table of tiles a spatial index.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tbigint"></a>
-				<a class="indexterm" name="id15085"></a>
+				<a class="indexterm" name="id15087"></a>
 				<p>Convert between a <code class="varname">tcell</code> and a <code class="varname">tbigint</code></p>
 				<pre class="programlisting">
 {bigint,quadbin}::{quadbin,bigint}
@@ -27,7 +27,7 @@ SELECT (tbigint '42@2001-01-01')::tquadbin;
 -- ERROR:  The value 42 does not encode a valid quadbin index
 </pre>
 			</li><li class="listitem"><a name="tcell_tgeogpoint"></a>
-				<a class="indexterm" name="id15098"></a>
+				<a class="indexterm" name="id15100"></a>
 				<p>Cast a temporal cell to a temporal geodetic or planar point of cell centroids</p>
 				<pre class="programlisting">
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
@@ -45,7 +45,7 @@ SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 -- POINT(4.222019 50.936164)@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="raquet_to_stbox"></a>
-				<a class="indexterm" name="id15109"></a>
+				<a class="indexterm" name="id15111"></a>
 				<p>Convert a Raquet tile into a spatiotemporal box</p>
 				<pre class="programlisting">
 stbox(raquet) → stbox
@@ -72,7 +72,7 @@ SELECT t.tripid, r.tile FROM trips t,
   elevation_tiles r WHERE stbox(r.tile) &amp;&amp; stbox(t.trip);
 </pre>
 			</li><li class="listitem"><a name="raster_to_stbox"></a>
-				<a class="indexterm" name="id15120"></a>
+				<a class="indexterm" name="id15122"></a>
 				<p>Convert a raster into a spatiotemporal box</p>
 				<pre class="programlisting">
 stbox(raster) → stbox

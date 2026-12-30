@@ -6,7 +6,7 @@
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><p>Function <code class="varname">extent</code> returns a bounding span that encloses a set of set or span values.</p></li><li class="listitem"><p>Union is a very useful operation for set and span types. As we have seen in <a class="xref" href="ch02s07.html" title="Set Operations">the section called “Set Operations”</a>, we can compute the union of two set or span values using the <code class="varname">+</code> operator. However, it is also very useful to have an aggregate version of the union operator for combining an arbitrary number of values. Functions <code class="varname">setUnion</code>, <code class="varname">spanUnion</code>, and <code class="varname">spansetUnion</code> can be used for this purpose.</p></li><li class="listitem"><p>Function <code class="varname">tCount</code> generalizes the traditional aggregate function <code class="varname">count</code>. The temporal count can be used to compute at each point in time the number of available objects (for example, number of spans). Function <code class="varname">tCount</code> returns a temporal integer (see <a class="xref" href="ch04.html" title="Chapter 4. Temporal Types (Part 1)">Chapter 4, <i>Temporal Types (Part 1)</i></a>). The function has two optional parameters that specify the granularity (an <code class="varname">interval</code>) and the origin of time (a <code class="varname">timestamptz</code>). When these parameters are given, the temporal count is computed at time bins of the given granularity (see <a class="xref" href="ch09s07.html" title="Multidimensional Tiling">the section called “Multidimensional Tiling”</a>).</p></li></ul></div>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_extent"></a>
-				<a class="indexterm" name="id3149"></a>
+				<a class="indexterm" name="id3150"></a>
 				<p>Bounding span</p>
 				<pre class="programlisting">
 extent({set,spans}) → span
@@ -31,9 +31,9 @@ SELECT extent(ps) FROM periods;
 -- [2001-01-01, 2001-01-06]
 </pre>
 			</li><li class="listitem"><a name="setspan_union_agg"></a>
-				<a class="indexterm" name="id3156"></a>
-				<a class="indexterm" name="id3159"></a>
-				<a class="indexterm" name="id3162"></a>
+				<a class="indexterm" name="id3157"></a>
+				<a class="indexterm" name="id3160"></a>
+				<a class="indexterm" name="id3163"></a>
 				<p>Aggregate union</p>
 				<pre class="programlisting">
 setUnion({base,set}) → set
@@ -55,7 +55,7 @@ SELECT spansetUnion(ps) FROM periods;
 -- {[2001-01-01, 2001-01-04], [2001-01-05, 2001-01-06], [2001-01-07, 2001-01-08]}
 </pre>
 			</li><li class="listitem"><a name="setspan_tCount"></a>
-				<a class="indexterm" name="id3169"></a>
+				<a class="indexterm" name="id3170"></a>
 				<p>Temporal count</p>
 				<pre class="programlisting">
 tCount(times) → {tintSeq,tintSeqSet}

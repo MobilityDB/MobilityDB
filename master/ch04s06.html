@@ -150,7 +150,7 @@ SELECT tgeogpoint 'Interp=Step;
 		</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_asText"></a>
-				<a class="indexterm" name="id4327"></a>
+				<a class="indexterm" name="id4328"></a>
 				<p>Return the Well-Known Text (WKT) representation</p>
 				<pre class="programlisting">
 asText(ttype,maxdecimaldigits integer=15) → text
@@ -164,7 +164,7 @@ SELECT asText(tgeometry '[Point(1.55 1.55)@2001-01-01,
 -- [POINT(1 1)@2001-01-01, LINESTRING(1 1,3 3)@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="ttype_asMFJSON"></a>
-				<a class="indexterm" name="id4336"></a>
+				<a class="indexterm" name="id4337"></a>
 				<p>Return the Moving Features JSON (MF-JSON) representation</p>
 				<pre class="programlisting">
 asMFJSON(ttype,options integer=0,flags integer=0,maxdecimaldigits integer=15) → bytea
@@ -199,8 +199,8 @@ SELECT asMFJSON(tgeometry '{[Point(1 1)@2001-01-01 18:00:00+02,
    "lower_inc":true,"upper_inc":true}],"interpolation":"Step"} */
 </pre>
 			</li><li class="listitem"><a name="ttype_asBinary"></a>
-				<a class="indexterm" name="id4362"></a>
-				<a class="indexterm" name="id4365"></a>
+				<a class="indexterm" name="id4363"></a>
+				<a class="indexterm" name="id4366"></a>
 				<p>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation</p>
 				<pre class="programlisting">
 asBinary(ttype,endian text='') → bytea
@@ -218,7 +218,7 @@ SELECT asHexWKB(ttext 'AAA@2001-01-01');
 -- 01290001040000000000000041414100009C57D3C11C0000
 </pre>
 			</li><li class="listitem"><a name="ttypeFromText"></a>
-				<a class="indexterm" name="id4373"></a>
+				<a class="indexterm" name="id4374"></a>
 				<p>Input from the Well-Known Text (WKT) representation</p>
 				<pre class="programlisting">
 ttypeFromText(text) → ttype
@@ -237,7 +237,7 @@ SELECT tintFromText(t) FROM (VALUES (text '[1@2001-01-01, 2@2001-01-02]')) v(t);
 -- [1@2001-01-01, 2@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="ttypeFromMFJSON"></a>
-				<a class="indexterm" name="id4394"></a>
+				<a class="indexterm" name="id4395"></a>
 				<p>Input from the Moving Features JSON (MF-JSON) representation</p>
 				<pre class="programlisting">
 ttypeFromMFJSON(bytea) → ttype
@@ -271,8 +271,8 @@ SELECT asText(tgeometryFromMFJSON(text '{"type":"MovingGeometry",
 -- {[POINT(1 1)@2001-01-01 17:00:00, LINESTRING(1 1,2 2)@2001-01-01 17:10:00]}
 </pre>
 			</li><li class="listitem"><a name="ttypeFromBinary"></a>
-				<a class="indexterm" name="id4404"></a>
-				<a class="indexterm" name="id4407"></a>
+				<a class="indexterm" name="id4405"></a>
+				<a class="indexterm" name="id4408"></a>
 				<p>Input from the Well-Known Binary (WKB) or from the Hexadecimal Well-Known Binary (HexWKB) representation</p>
 				<pre class="programlisting">
 ttypeFromBinary(bytea) → ttype
