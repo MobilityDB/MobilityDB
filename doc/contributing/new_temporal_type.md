@@ -379,6 +379,7 @@ mobilitydb_add_tests(SETUP load_foo)
 - `reference.xml` (the cross-link quick-reference) is much larger; defer or just append a section.
 - **Doxygen cross-links** — every C function gets `@brief`, `@param`, `@return`. **Critical for navigation**:
   - MEOS function: `@csqlfn #PG_C_function_name()` — links to the PG wrapper.
+  - MEOS function whose SQL function returns rows: `@csqlrows #meos_function_name()` when a MEOS function finds these rows without building them, so that an engine counts them while it plans (`doc/specs/meos-naming.md`, Section 5.2).
   - PG wrapper: `@ingroup mobilitydb_foo_xxx` + `@sqlfn sql_function_name()` (+ `@sqlop @p &&` if it backs an operator).
   - This produces hyperlinks in the rendered Doxygen between MEOS C, PG C, and SQL surfaces.
 

@@ -202,13 +202,13 @@ SELECT COUNT(*) FROM tbl_tgeography t1, tbl_tgeography t2 WHERE aDisjoint(t1.tem
 SELECT COUNT(*) FROM tbl_geography3d t1, tbl_tgeography3d t2 WHERE t1.k % 3 = 0 AND aDisjoint(g, temp);
  count 
 -------
-  3299
+  3300
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeography3d t1, tbl_geography3d t2 WHERE t1.k % 3 = 0 AND aDisjoint(temp, g);
  count 
 -------
-  3298
+  3300
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeography3d t1, tbl_tgeography3d t2 WHERE aDisjoint(t1.temp, t2.temp);
@@ -273,13 +273,13 @@ SELECT COUNT(*) FROM tbl_tgeography t1, tbl_tgeography t2 WHERE eIntersects(t1.t
 SELECT COUNT(*) FROM tbl_geography3d, tbl_tgeography3d WHERE eIntersects(g, temp);
  count 
 -------
-    10
+     0
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeography3d, tbl_geography3d WHERE eIntersects(temp, g);
  count 
 -------
-    10
+     0
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeography3d t1, tbl_tgeography3d t2 WHERE eIntersects(t1.temp, t2.temp);
@@ -462,13 +462,13 @@ SELECT COUNT(*) FROM tbl_tgeography t1, tbl_tgeography t2 WHERE eDwithin(t1.temp
 SELECT COUNT(*) FROM tbl_geography3d, tbl_tgeography3d WHERE eDwithin(g, temp, 10);
  count 
 -------
-    10
+     2
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeography3d, tbl_geography3d WHERE eDwithin(temp, g, 10);
  count 
 -------
-    10
+     2
 (1 row)
 
 SELECT COUNT(*) FROM tbl_tgeography3d t1, tbl_tgeography3d t2 WHERE eDwithin(t1.temp, t2.temp, 10);

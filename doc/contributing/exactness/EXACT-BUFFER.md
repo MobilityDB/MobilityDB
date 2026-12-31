@@ -172,13 +172,50 @@ items).
   buffer cell at parity; `distance_geo` 0.157 under the 320 limbs, `distance_curves` arcs on every row
   and so information only.
 - **The certificate of polygon buffers** is TAKEN by the Bins session on P-ULB-PF59GXL3, branch
-  `geo/buffer-polygon-certificate`, not yet proven nor measured. The design under study: a shell keeps its sense
-  without reading its area, since it stays farther than r - H from the input and its winding number about
-  an input point never changes; an arc long enough against r has a bound H that depends on the scale alone;
-  and with one bound for every such piece the pieces that share no end are read on the pairs of the noding. The buffers of polygons are on master and
-  write their rings with no certificate. Applied to them as it stands, the certificate reads 1.313
-  and 1.120 on natural areas at distances 1 and 50, 1.004 on the joints and 1.017 on the jittered
-  holes. Its restructure into the arrangement's own passes, stated above, comes first.
+  `geo/buffer-polygon-certificate`, a draft not on GitHub, kept in claude-kits
+  `buffer-cert-kit/landing`. The speed it needs is merged as MobilityDB #4480 (`936f0dc53f`): the
+  arrangement of a round buffer read with fewer instructions, every answer the same, at 0.918,
+  0.866 and 0.551 of the instructions of GEOS on natural areas at distances 1, 50 and 500 and
+  0.717 on the joints. With the certificate these read 0.997, 0.942, 0.580 and 0.840. A shell
+  keeps its sense without reading its area, since it stays farther than r - H from the input; the
+  bound of an arc under half a turn holds at 60 digits on 347 arcs, the largest displacement 0.168
+  of the bound. The answers of the 1 199 natural areas are the same, and the 72 polygons narrower
+  than an ulp decline. The draft declines each polygon it does not certify, which on random polygons
+  of a small grid takes in 1 676 of 5 000 self-crossing ones with round joins, 9 of 5 764 valid
+  ones, and 4 699 of 5 000 flat ones at each join. DECIDED (the owner, 2026-12-31: "as you
+  recommend"): a polygon is declined only where its distance is hidden by the rounding of its
+  coordinates, and every other one keeps its answer, uncertified. The certificate then changes no
+  answer of a polygon, so it stays a draft and rewrites nothing of `fa099fb800`; it lands with a
+  way to answer what it cannot prove, a boundary that touches itself first.
+- **The buffer of a surface by a distance its rounding hides**, branch
+  `fix/buffer-polygon-under-rounding`, not on GitHub, holds that decision for every geometry holding
+  a surface: declined unless the distance exceeds 40 eps of the largest coordinate plus the
+  distance, 32 eps being the most an arc bulges that is written as its chord and the rest the
+  rounding of the points the bulge is read on. At 32 eps alone, a triangle with a thin tip had its
+  tip cut off at 32.0056 eps. CGAL agrees with 2 898 of 2 898 answers at 41 to 100000 eps and with
+  1 779 of 1 779 on thin tips at 40.02 to 45 eps, where 7 of 322 at 4 eps cross the input; the 72
+  polygons narrower than an ulp decline and the 1 199 natural areas read the same, at the same cost.
+  The rule is stated in section 8.1 of `doc/specs/meos-exact-geometry.md` and in the manual entry of
+  `buffer`. The bound is that of a round join: the chord of a bevel join may pass a narrow tip by
+  less than the rounding at any distance, and is answered. The branch is stacked on the next one,
+  without which it declines distances `tDwithin` answers.
+- **`tDwithin` where one argument alone has Z**, branch `fix/tdwithin-one-with-z`, not on GitHub:
+  the distance is the one in 2D, and is solved per edge as for two arguments without Z, where it
+  was read off a buffer. Of up to 6 000 random pairs all read the 2D answer, where 1 060 did not,
+  156 of them with no answer.
+- **The arcs whose circle the doubles do not hold**, branch `fix/arc-middle-far-centre`, not on
+  GitHub: an arc nearly straight, one whose ends nearly meet and one whose products underflow read
+  their circle exactly, and the middle of a written offset is read off its chord and sagitta where
+  the centre lies far. On 1 020 arcs whose middle point stands from one rounding to a tenth of the
+  chord off it, the area and the perimeter of the written ring, read at 60 digits, are right on
+  1 020, and on 215 without it, none of which has a middle point within 1e-7 of the chord.
+- **The box of a tiny arc**: MobilityDB #4486. The box stored with a round buffer leaves out an arc
+  smaller than about 1e-54, the squares its radius is read from being under the smallest normal
+  double.
+- **Left by these**, not started: an open arc whose ends nearly meet is answered by an empty
+  surface (`CIRCULARSTRING(0 0,1 2,2e-16 -1e-16)` by 0.25); the mitre cut of a tip narrower than
+  about 1e-8 falls short of its limit; a polygon running back along itself may write a ring 1e-15
+  wide that is not simple.
 - **The union a relationship reads for a collection** of areal members not shown apart
   (`relate_union_edges`) cuts an edge of one member only where an edge of another meets it,
   MobilityDB #3829 (merged as `9601c1c7da`): master cut a curve polygon's edge where an adjacent arc of the same

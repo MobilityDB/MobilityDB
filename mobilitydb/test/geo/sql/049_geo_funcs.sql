@@ -2143,3 +2143,32 @@ SELECT clusterDBSCAN(ARRAY[geometry 'Point(0 0)'], -1, 2);
 SELECT clusterWithin(ARRAY[geometry 'SRID=4326;Point(0 0)', geometry 'SRID=3812;Point(1 1)'], 1);
 
 -------------------------------------------------------------------------------
+-- The height enters the distance of two geographies
+-- Two positions at one place, 1000 meters apart
+SELECT distance(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)');
+SELECT distance(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)', false);
+SELECT dwithin(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)', 1000);
+SELECT dwithin(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)', 999.999999);
+SELECT intersects(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)');
+SELECT disjoint(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)');
+-- One operand without a height
+SELECT distance(geography 'Point(0 0)', geography 'Point Z(0 0 1000)');
+SELECT intersects(geography 'Point(0 0)', geography 'Point Z(0 0 1000)');
+-- Crossing routes: one above the other, and at one height
+SELECT distance(geography 'Linestring Z(-1 0 100,1 0 100)', geography 'Linestring Z(0 -1 300,0 1 300)');
+SELECT intersects(geography 'Linestring Z(-1 0 100,1 0 100)', geography 'Linestring Z(0 -1 300,0 1 300)');
+SELECT intersects(geography 'Linestring Z(-1 0 0,1 0 100)', geography 'Linestring Z(0 -1 100,0 1 0)');
+-- Level operands keep the distance on the surface, to the rounding
+SELECT abs((distance(geography 'Linestring Z(0 0 70,2 1 70)', geography 'Point Z(1 2 70)')) - (distance(geography 'Linestring(0 0,2 1)', geography 'Point(1 2)'))) < 1e-6;
+-- The least distance of several parts, two of them almost as close
+SELECT abs((distance(geography 'Multipoint Z((-79.381 53.187 70),(-75.979 56.555 70))', geography 'Linestring Z(-71.278 52.412 70,-64.904 47.713 70)')) - (distance(geography 'Multipoint((-79.381 53.187),(-75.979 56.555))', geography 'Linestring(-71.278 52.412,-64.904 47.713)'))) < 1e-6;
+-- Two lines on opposite sides of the earth
+SELECT round(distance(geography 'Linestring Z(0 0 100,1 0 100)', geography 'Linestring Z(180 0 100,179 0 100)'), 3);
+-- A line that passes 1e-6 / sqrt(2) degrees of a meridian from the pole
+SELECT round(distance(geography 'Linestring Z(-45 89.999999 0,45 89.999999 0)', geography 'Point Z(0 90 0)'), 6);
+-- A line that starts next to the pole, below a point
+SELECT round(distance(geography 'Linestring Z(0 89.99999999999999 0,90 0 0)', geography 'Point Z(90 45 500)'), 6);
+-- A polygon has no height inside
+SELECT distance(geography 'Polygon Z((0 0 0,2 0 0,2 2 0,0 2 0,0 0 0))', geography 'Point Z(1 1 500)');
+
+-------------------------------------------------------------------------------

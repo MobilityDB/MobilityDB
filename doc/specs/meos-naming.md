@@ -223,6 +223,7 @@ reads.
 | `@altsqlfn <name>()` | a wrapper | the name an engine takes where it cannot carry the SQL name (section 10) |
 | `@csqlaggfn #<agg>Transition()` | the MEOS transition function of an aggregate | its role in the aggregate |
 | `@sqlaggfn <agg>()` | the wrapper of an aggregate's transition | the aggregate's SQL name |
+| `@csqlrows #<function>()` | a MEOS function whose SQL function returns rows | the MEOS function that finds these rows without building them |
 | `@sqlname <name>` | a field of a public struct | the field's SQL name |
 | `@errval <value>` | a MEOS function | the value it answers on an error |
 
@@ -256,6 +257,13 @@ SQL name of its siblings: `tfloat_at_value` carries
 `@csqlfn #Temporal_at_value()`. An operation the generic function answers
 for every type has no typed twin: `teq_temporal_temporal` is the temporal
 equality of two temporal values of any type.
+
+`@csqlrows` names a MEOS function that takes the input arguments of the tagged
+function, in their order, and answers a set with one value per row, or `NULL`
+when there is no row. An engine that plans with constant arguments counts the
+rows with it: `temporal_occurrences` carries
+`@csqlrows #temporal_occurrence_origins()`, the function the PostgreSQL
+support function of `occurrences` calls.
 
 ### 5.3 Agreement
 

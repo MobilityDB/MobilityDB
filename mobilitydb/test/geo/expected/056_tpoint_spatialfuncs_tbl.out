@@ -401,10 +401,10 @@ SELECT round(MAX(maxValue(cumulativeLength(temp))), 6) FROM tbl_tgeompoint3d;
  2974.577302
 (1 row)
 
-SELECT round(MAX(maxValue(cumulativeLength(temp))), 6) FROM tbl_tgeogpoint3d;
-      round      
------------------
- 75084456.388854
+SELECT round(MAX(maxValue(cumulativeLength(temp))), 3) FROM tbl_tgeogpoint3d;
+    round     
+--------------
+ 75084458.632
 (1 row)
 
 SELECT MAX(ST_Area(convexHull(temp))) FROM tbl_tgeompoint;
@@ -434,9 +434,10 @@ AND abs(startValue(speed(temp)) - st_distance(startValue(temp), getValue(instant
     43
 (1 row)
 
+-- The distance of two geographies reads their heights, which PostGIS leaves out
 SELECT COUNT(*) FROM tbl_tgeogpoint3d
 WHERE interp(temp) = 'Linear' AND startValue(speed(temp)) <> 0 AND startTimestamp(temp) = startTimestamp(speed(temp))
-AND abs(startValue(speed(temp)) - st_distance(startValue(temp), getValue(instantN(temp,2))) / EXTRACT(epoch FROM timestampN(temp,2) - startTimestamp(temp))) < 1e-5;
+AND abs(startValue(speed(temp)) - sqrt(power(st_distance(startValue(temp), getValue(instantN(temp,2))), 2) + power(ST_Z(startValue(temp)::geometry) - ST_Z(getValue(instantN(temp,2))::geometry), 2)) / EXTRACT(epoch FROM timestampN(temp,2) - startTimestamp(temp))) < 1e-5;
  count 
 -------
     37

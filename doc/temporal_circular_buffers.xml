@@ -676,6 +676,17 @@ SELECT asText((tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.3)@2001-01-02)')::tgeompoint);
 -- [POINT(1 1)@2001-01-01, POINT(1 1)@2001-01-02)
 </programlisting>
+				<para>The circles of a moving object are drawn on a map in the color of their time. <xref linkend="figcirclestime"/> shows the area reached by the underwater noise of a ship every three minutes. The query below samples the temporal circular buffer of the noise every three minutes, and the map uses the QGIS expression of <xref linkend="figshipdate"/> with the times of this value.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT tsample(Noise, interval '3 minutes')::geometry
+FROM Ships;
+</programlisting>
+				<figure xml:id="figcirclestime" floatstyle="[htbp]">
+					<title>The area reached by the underwater noise of a fishing vessel every three minutes as it leaves a harbor, colored by the time in the M coordinate using a color ramp in QGIS, with its trajectory in red. The radius of the circles follows the speed of the vessel. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/circlestime.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="tcbuffer_tfloat">
