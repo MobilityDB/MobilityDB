@@ -1,7 +1,72 @@
-<html><head><meta charset="UTF-8"><title>Animating the Movement</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch19.html" title="Chapter 19. Visualizing Temporal Values"><link rel="prev" href="ch19.html" title="Chapter 19. Visualizing Temporal Values"><link rel="next" href="ch19s03.html" title="Stops and Gaps"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Animating the Movement</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch19.html">Prev</a> </td><th width="60%" align="center">Chapter 19. Visualizing Temporal Values</th><td width="20%" align="right"> <a accesskey="n" href="ch19s03.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="viz_animation"></a>Animating the Movement</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Temporal Points</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch19.html" title="Chapter 19. Visualizing Temporal Values"><link rel="prev" href="ch19.html" title="Chapter 19. Visualizing Temporal Values"><link rel="next" href="ch19s03.html" title="Temporal Network Points"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Temporal Points</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch19.html">Prev</a> </td><th width="60%" align="center">Chapter 19. Visualizing Temporal Values</th><td width="20%" align="right"> <a accesskey="n" href="ch19s03.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="viz_points"></a>Temporal Points</h2></div></div></div>
 		
-		<p>An animation shows at each frame the position of every object at the time of a clock. The function <a class="link" href="ch04s09.html#ttype_valueAtTimestamp"><code class="varname">valueAtTimestamp</code></a> returns that position, and NULL when the object has none at that time, before its trip, after it, or in a gap of it. <a class="xref" href="ch19s02.html#figvizframes" title="Figure 19.4. The five frames of the query. The object is not drawn in the last one, after the end of its trip.">Figure 19.4, “The five frames of the query. The object is not drawn in the last one, after the end of its trip.”</a> draws the frames of the following query.</p>
-		<pre class="programlisting">
+		<p>A temporal point is drawn as the path of the object over all its time, or as its position at each frame of an animation.</p>
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="viz_path"></a>Drawing the Path</h3></div></div></div>
+			
+			<p>The function <a class="link" href="ch07s06.html#tgeo_trajectory"><code class="varname">trajectory</code></a> returns the path of a temporal point as a geometry, which every tool that draws a geometry reads, as in <a class="xref" href="ch19s02.html#figvizpath" title="Figure 19.3. The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b).">Figure 19.3, “The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b).”</a>(a). The functions of PostGIS write it for a web page.</p>
+			<pre class="programlisting">
+SELECT ST_AsSVG(trajectory(tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
+  Point(6 0)@2001-01-01 08:01:00, Point(6 4)@2001-01-01 08:05:00,
+  Point(10 4)@2001-01-01 08:07:00]'));
+-- M 0 0 L 6 0 6 -4 10 -4
+SELECT ST_AsGeoJSON(trajectory(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-01 08:00:00,
+  Point(4.36 50.85)@2001-01-01 08:01:00]'));
+-- {"type":"LineString","coordinates":[[4.35,50.84],[4.36,50.85]]}
+</pre>
+			<div class="figure-float"><div class="figure"><a name="figvizpath"></a><p class="title"><b>Figure 19.3. The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b).</b></p><div class="figure-contents">
+				
+				<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizpath.png" width="100%" alt="The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b)."></td></tr></table></div>
+			</div></div><br class="figure-break"></div>
+			<p>A drawing needs fewer points than a computation. The function <a class="link" href="ch09.html#ttype_douglasPeuckerSimplify"><code class="varname">douglasPeuckerSimplify</code></a> keeps the shape of the path within a distance, here 20 meters, when its last argument is false, and the position at each time when it is true. The first is the choice for a path, the second for an animation. <a class="xref" href="ch19s02.html#figvizsimplify" title="Figure 19.4. A trip of 422 instants (a) and its simplifications within 20 meters: 16 instants keep the shape of the path (b), and 38 instants keep the position at each time (c). The gray line is the path of the trip. Basemap © OpenStreetMap contributors.">Figure 19.4, “A trip of 422 instants (a) and its simplifications within 20 meters: 16 instants keep the shape of the path (b), and 38 instants keep the position at each time (c). The gray line is the path of the trip. Basemap © OpenStreetMap contributors.”</a> shows both on one trip.</p>
+			<pre class="programlisting">
+SELECT sum(numInstants(Trip)) AS instants,
+  sum(numInstants(douglasPeuckerSimplify(Trip, 20, false))) AS path,
+  sum(numInstants(douglasPeuckerSimplify(Trip, 20, true))) AS animation
+FROM Trips;
+-- 216075 | 5192 | 23043
+</pre>
+			<div class="figure-float"><div class="figure"><a name="figvizsimplify"></a><p class="title"><b>Figure 19.4. A trip of 422 instants (a) and its simplifications within 20 meters: 16 instants keep the shape of the path (b), and 38 instants keep the position at each time (c). The gray line is the path of the trip. Basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
+				
+				<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizsimplify.png" width="100%" alt="A trip of 422 instants (a) and its simplifications within 20 meters: 16 instants keep the shape of the path (b), and 38 instants keep the position at each time (c). The gray line is the path of the trip. Basemap © OpenStreetMap contributors."></td></tr></table></div>
+			</div></div><br class="figure-break"></div>
+			<p>The following query writes one image of all the trips, whose paths are those of <a class="xref" href="ch19s02.html#figviztrips" title="Figure 19.5. The paths of the 154 trips over Brussels. Basemap © OpenStreetMap contributors.">Figure 19.5, “The paths of the 154 trips over Brussels. Basemap © OpenStreetMap contributors.”</a>. The function <a class="link" href="ch10.html#ttype_extent"><code class="varname">extent</code></a> gives the box the image shows. The <span class="emphasis"><em>y</em></span> axis of an image points down, so the box starts at the opposite of its greatest <span class="emphasis"><em>y</em></span>.</p>
+			<pre class="programlisting">
+WITH Box(box) AS (SELECT extent(Trip) FROM Trips),
+Paths(path) AS (
+  SELECT ST_AsSVG(trajectory(douglasPeuckerSimplify(Trip, 20, false)), 0, 0)
+  FROM Trips )
+SELECT format('&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s"&gt;',
+    floor(xMin(box)), floor(-yMax(box)), ceil(xMax(box) - xMin(box)),
+    ceil(yMax(box) - yMin(box))) ||
+  string_agg(format('&lt;path d="%s" fill="none" stroke="steelblue"
+    vector-effect="non-scaling-stroke"/&gt;', path), '') || '&lt;/svg&gt;'
+FROM Box, Paths
+GROUP BY box;
+</pre>
+			<div class="figure-float"><div class="figure"><a name="figviztrips"></a><p class="title"><b>Figure 19.5. The paths of the 154 trips over Brussels. Basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
+				
+				<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="48%"><tr><td><img src="images/viztrips.png" width="100%" alt="The paths of the 154 trips over Brussels. Basemap © OpenStreetMap contributors."></td></tr></table></div>
+			</div></div><br class="figure-break"></div>
+			<p>A path shows more when its color is a value of the trip. The function <a class="link" href="ch04s09.html#ttype_segments"><code class="varname">segments</code></a> returns one temporal value for each segment, and the speed is constant along each of them, as in <a class="xref" href="ch19s02.html#figvizpath" title="Figure 19.3. The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b).">Figure 19.3, “The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b).”</a>(b).</p>
+			<pre class="programlisting">
+WITH Trip(trip) AS (
+  SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00, Point(6 0)@2001-01-01 08:01:00,
+    Point(6 4)@2001-01-01 08:05:00, Point(10 4)@2001-01-01 08:07:00]' )
+SELECT ST_AsText(trajectory(segment)) AS line,
+  round(startValue(speed(segment))::numeric, 3) AS speed
+FROM Trip, unnest(segments(trip)) AS segment;
+-- LINESTRING(0 0,6 0)  | 0.100
+-- LINESTRING(6 0,6 4)  | 0.017
+-- LINESTRING(6 4,10 4) | 0.033
+</pre>
+			<p>A tool that reads the M dimension takes the same information as one geometry, from the function <a class="link" href="ch07s08.html#tgeo_geoMeasure"><code class="varname">geoMeasure</code></a>. <a class="xref" href="ch07s08.html#figspeed" title="Figure 7.5. Visualizing the speed of a moving object using a color ramp in QGIS.">Figure 7.5, “Visualizing the speed of a moving object using a color ramp in QGIS.”</a> is drawn from it in QGIS.</p>
+		</div>
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="viz_animation"></a>Animating the Movement</h3></div></div></div>
+			
+			<p>An animation shows at each frame the position of every object at the time of a clock. The function <a class="link" href="ch04s09.html#ttype_valueAtTimestamp"><code class="varname">valueAtTimestamp</code></a> returns that position, and NULL when the object has none at that time, before its trip, after it, or in a gap of it. <a class="xref" href="ch19s02.html#figvizframes" title="Figure 19.6. The five frames of the query. The object is not drawn in the last one, after the end of its trip.">Figure 19.6, “The five frames of the query. The object is not drawn in the last one, after the end of its trip.”</a> draws the frames of the following query.</p>
+			<pre class="programlisting">
 SELECT t::time AS clock, ST_AsText(valueAtTimestamp(trip, t)) AS position
 FROM (SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
     Point(6 0)@2001-01-01 08:01:00]') AS v(trip),
@@ -13,19 +78,19 @@ FROM (SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
 -- 08:01:00 | POINT(6 0)
 -- 08:01:20 | NULL
 </pre>
-		<div class="figure-float"><div class="figure"><a name="figvizframes"></a><p class="title"><b>Figure 19.4. The five frames of the query. The object is not drawn in the last one, after the end of its trip.</b></p><div class="figure-contents">
-			
-			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizframes.png" width="100%" alt="The five frames of the query. The object is not drawn in the last one, after the end of its trip."></td></tr></table></div>
-		</div></div><br class="figure-break"></div>
-		<p>A viewer does not send a query for each frame. It reads each trip once, with its times, and computes the frames itself. There are three forms in which it reads the trips.</p>
-		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
-				<p>The binary representation, which the functions <a class="link" href="ch07s04.html#tspatial_asBinary"><code class="varname">asEWKB</code> and <code class="varname">asHexEWKB</code></a> write with the coordinate system of the value. A viewer that holds MEOS, in the browser or in Python, reads it and calls the functions of this manual on it. The following command of <code class="varname">psql</code> writes a file with one trip per line in longitude and latitude, the file that the viewers of <a class="xref" href="ch19s07.html" title="Choosing a Viewer">the section called “Choosing a Viewer”</a> play.</p>
-				<pre class="programlisting">
+			<div class="figure-float"><div class="figure"><a name="figvizframes"></a><p class="title"><b>Figure 19.6. The five frames of the query. The object is not drawn in the last one, after the end of its trip.</b></p><div class="figure-contents">
+				
+				<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizframes.png" width="100%" alt="The five frames of the query. The object is not drawn in the last one, after the end of its trip."></td></tr></table></div>
+			</div></div><br class="figure-break"></div>
+			<p>A viewer does not send a query for each frame. It reads each trip once, with its times, and computes the frames itself. There are three forms in which it reads the trips.</p>
+			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
+					<p>The binary representation, which the functions <a class="link" href="ch07s04.html#tspatial_asBinary"><code class="varname">asEWKB</code> and <code class="varname">asHexEWKB</code></a> write with the coordinate system of the value. A viewer that holds MEOS, in the browser or in Python, reads it and calls the functions of this manual on it. The following command of <code class="varname">psql</code> writes a file with one trip per line in longitude and latitude, the file that the viewers of <a class="xref" href="ch19s11.html" title="Choosing a Viewer">the section called “Choosing a Viewer”</a> play.</p>
+					<pre class="programlisting">
 \copy (SELECT asHexEWKB(transform(Trip, 4326)) FROM Trips) TO 'trips.hexwkb'
 </pre>
-			</li><li class="listitem">
-				<p>The text of the OGC Moving Features JSON encoding, which the function <a class="link" href="ch07s04.html#tspatial_asMFJSON"><code class="varname">asMFJSON</code></a> writes and which a program without MEOS reads.</p>
-				<pre class="programlisting">
+				</li><li class="listitem">
+					<p>The text of the OGC Moving Features JSON encoding, which the function <a class="link" href="ch07s04.html#tspatial_asMFJSON"><code class="varname">asMFJSON</code></a> writes and which a program without MEOS reads.</p>
+					<pre class="programlisting">
 SELECT asMFJSON(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-01 08:00:00,
   Point(4.36 50.85)@2001-01-01 08:01:00]');
 -- {"type":"MovingPoint","crs":{"type":"Name","properties":{"name":"EPSG:4326"}},
@@ -33,31 +98,94 @@ SELECT asMFJSON(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-01 08:00:00,
 --  "datetimes":["2001-01-01T08:00:00+00:00","2001-01-01T08:01:00+00:00"],
 --  "lower_inc":true,"upper_inc":true,"interpolation":"Linear"}
 </pre>
-			</li><li class="listitem">
-				<p>Vector tiles, for a map that shows a part of many trips at a time. The function <a class="link" href="ch07s08.html#tpoint_asMVTGeom"><code class="varname">asMVTGeom</code></a> returns the geometry of a trip in a tile and the time of each of its vertices, as in <a class="xref" href="ch19s02.html#figviztile" title="Figure 19.5. A trip colored by its time and the tile 12/2098/1373 of a web map, given as zoom, column and row (a). The geometry that asMVTGeom returns for the tile, in the 4096 units of its side, each vertex colored by its time (b). The geometry goes on for a margin of 256 units around the tile, so that no line ends at its border. Basemap © OpenStreetMap contributors.">Figure 19.5, “A trip colored by its time and the tile 12/2098/1373 of a web map, given as zoom, column and row (a). The geometry that <code class="varname">asMVTGeom</code> returns for the tile, in the 4096 units of its side, each vertex colored by its time (b). The geometry goes on for a margin of 256 units around the tile, so that no line ends at its border. Basemap © OpenStreetMap contributors.”</a>.</p>
-				<div class="figure-float"><div class="figure"><a name="figviztile"></a><p class="title"><b>Figure 19.5. A trip colored by its time and the tile 12/2098/1373 of a web map, given as zoom, column and row (a). The geometry that <code class="varname">asMVTGeom</code> returns for the tile, in the 4096 units of its side, each vertex colored by its time (b). The geometry goes on for a margin of 256 units around the tile, so that no line ends at its border. Basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
-					
-					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="80%"><tr><td><img src="images/viztile.png" width="100%" alt="A trip colored by its time and the tile 12/2098/1373 of a web map, given as zoom, column and row (a). The geometry that asMVTGeom returns for the tile, in the 4096 units of its side, each vertex colored by its time (b). The geometry goes on for a margin of 256 units around the tile, so that no line ends at its border. Basemap © OpenStreetMap contributors."></td></tr></table></div>
-				</div></div><br class="figure-break"></div>
-			</li></ul></div>
-		<p>To load less, a query keeps the period or the place that the map shows, with the functions <a class="link" href="ch05s02.html#ttype_atTime"><code class="varname">atTime</code></a> and <a class="link" href="ch08.html#tgeo_atGeometry"><code class="varname">atGeometry</code></a>, as in <a class="xref" href="ch19s02.html#figvizload" title="Figure 19.6. In blue, the part of a trip after 08:30 (a), and its part in the green polygon with the times at which the object enters and leaves it (b).">Figure 19.6, “In blue, the part of a trip after 08:30 (a), and its part in the green polygon with the times at which the object enters and leaves it (b).”</a>.</p>
-		<pre class="programlisting">
+				</li><li class="listitem">
+					<p>Vector tiles, for a map that shows a part of many trips at a time. The function <a class="link" href="ch07s08.html#tpoint_asMVTGeom"><code class="varname">asMVTGeom</code></a> returns the geometry of a trip in a tile and the time of each of its vertices, as in <a class="xref" href="ch19s02.html#figviztile" title="Figure 19.7. A trip colored by its time and the tile 12/2098/1373 of a web map, given as zoom, column and row (a). The geometry that asMVTGeom returns for the tile, in the 4096 units of its side, each vertex colored by its time (b). The geometry goes on for a margin of 256 units around the tile, so that no line ends at its border. Basemap © OpenStreetMap contributors.">Figure 19.7, “A trip colored by its time and the tile 12/2098/1373 of a web map, given as zoom, column and row (a). The geometry that <code class="varname">asMVTGeom</code> returns for the tile, in the 4096 units of its side, each vertex colored by its time (b). The geometry goes on for a margin of 256 units around the tile, so that no line ends at its border. Basemap © OpenStreetMap contributors.”</a>.</p>
+					<div class="figure-float"><div class="figure"><a name="figviztile"></a><p class="title"><b>Figure 19.7. A trip colored by its time and the tile 12/2098/1373 of a web map, given as zoom, column and row (a). The geometry that <code class="varname">asMVTGeom</code> returns for the tile, in the 4096 units of its side, each vertex colored by its time (b). The geometry goes on for a margin of 256 units around the tile, so that no line ends at its border. Basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
+						
+						<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="80%"><tr><td><img src="images/viztile.png" width="100%" alt="A trip colored by its time and the tile 12/2098/1373 of a web map, given as zoom, column and row (a). The geometry that asMVTGeom returns for the tile, in the 4096 units of its side, each vertex colored by its time (b). The geometry goes on for a margin of 256 units around the tile, so that no line ends at its border. Basemap © OpenStreetMap contributors."></td></tr></table></div>
+					</div></div><br class="figure-break"></div>
+				</li></ul></div>
+			<p>To load less, a query keeps the period or the place that the map shows, with the functions <a class="link" href="ch05s02.html#ttype_atTime"><code class="varname">atTime</code></a> and <a class="link" href="ch08.html#tgeo_atGeometry"><code class="varname">atGeometry</code></a>, as in <a class="xref" href="ch19s02.html#figvizload" title="Figure 19.8. In blue, the part of a trip after 08:30 (a), and its part in the green polygon with the times at which the object enters and leaves it (b).">Figure 19.8, “In blue, the part of a trip after 08:30 (a), and its part in the green polygon with the times at which the object enters and leaves it (b).”</a>.</p>
+			<pre class="programlisting">
 SELECT asText(atGeometry(tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
   Point(10 10)@2001-01-01 09:00:00]', geometry 'Polygon((2 2,2 8,8 8,8 2,2 2))'));
 -- {[POINT(2 2)@2001-01-01 08:12:00, POINT(8 8)@2001-01-01 08:48:00]}
 </pre>
-		<div class="figure-float"><div class="figure"><a name="figvizload"></a><p class="title"><b>Figure 19.6. In blue, the part of a trip after 08:30 (a), and its part in the green polygon with the times at which the object enters and leaves it (b).</b></p><div class="figure-contents">
-			
-			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="72%"><tr><td><img src="images/vizload.png" width="100%" alt="In blue, the part of a trip after 08:30 (a), and its part in the green polygon with the times at which the object enters and leaves it (b)."></td></tr></table></div>
-		</div></div><br class="figure-break"></div>
-		<p>Two trips made at different times are compared by moving them to one time with the functions <a class="link" href="ch04s10.html#ttype_shiftTime"><code class="varname">shiftTime</code> and <code class="varname">shiftScaleTime</code></a>. The first keeps the duration of the trip, so the faster one arrives first. The second gives the trips the same duration, so what differs is where each one loses its time. <a class="xref" href="ch19s02.html#figvizshift" title="Figure 19.7. The distance covered in time by two trips of one vehicle over one route, on 9 June in blue and on 10 June in orange: at the time of day of each trip (a), both moved to 15:00 (b), and both moved to 15:00 with a duration of 20 minutes (c).">Figure 19.7, “The distance covered in time by two trips of one vehicle over one route, on 9 June in blue and on 10 June in orange: at the time of day of each trip (a), both moved to 15:00 (b), and both moved to 15:00 with a duration of 20 minutes (c).”</a> shows the three cases.</p>
-		<pre class="programlisting">
+			<div class="figure-float"><div class="figure"><a name="figvizload"></a><p class="title"><b>Figure 19.8. In blue, the part of a trip after 08:30 (a), and its part in the green polygon with the times at which the object enters and leaves it (b).</b></p><div class="figure-contents">
+				
+				<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="72%"><tr><td><img src="images/vizload.png" width="100%" alt="In blue, the part of a trip after 08:30 (a), and its part in the green polygon with the times at which the object enters and leaves it (b)."></td></tr></table></div>
+			</div></div><br class="figure-break"></div>
+			<p>Two trips made at different times are compared by moving them to one time with the functions <a class="link" href="ch04s10.html#ttype_shiftTime"><code class="varname">shiftTime</code> and <code class="varname">shiftScaleTime</code></a>. The first keeps the duration of the trip, so the faster one arrives first. The second gives the trips the same duration, so what differs is where each one loses its time. <a class="xref" href="ch19s02.html#figvizshift" title="Figure 19.9. The distance covered in time by two trips of one vehicle over one route, on 9 June in blue and on 10 June in orange: at the time of day of each trip (a), both moved to 15:00 (b), and both moved to 15:00 with a duration of 20 minutes (c).">Figure 19.9, “The distance covered in time by two trips of one vehicle over one route, on 9 June in blue and on 10 June in orange: at the time of day of each trip (a), both moved to 15:00 (b), and both moved to 15:00 with a duration of 20 minutes (c).”</a> shows the three cases.</p>
+			<pre class="programlisting">
 SELECT asText(shiftScaleTime(tgeompoint '[Point(0 0)@2001-01-01 17:00:00,
   Point(6 0)@2001-01-01 17:10:00]', interval '-9 hours', interval '20 minutes'));
 -- [POINT(0 0)@2001-01-01 08:00:00, POINT(6 0)@2001-01-01 08:20:00]
 </pre>
-		<div class="figure-float"><div class="figure"><a name="figvizshift"></a><p class="title"><b>Figure 19.7. The distance covered in time by two trips of one vehicle over one route, on 9 June in blue and on 10 June in orange: at the time of day of each trip (a), both moved to 15:00 (b), and both moved to 15:00 with a duration of 20 minutes (c).</b></p><div class="figure-contents">
+			<div class="figure-float"><div class="figure"><a name="figvizshift"></a><p class="title"><b>Figure 19.9. The distance covered in time by two trips of one vehicle over one route, on 9 June in blue and on 10 June in orange: at the time of day of each trip (a), both moved to 15:00 (b), and both moved to 15:00 with a duration of 20 minutes (c).</b></p><div class="figure-contents">
+				
+				<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizshift.png" width="100%" alt="The distance covered in time by two trips of one vehicle over one route, on 9 June in blue and on 10 June in orange: at the time of day of each trip (a), both moved to 15:00 (b), and both moved to 15:00 with a duration of 20 minutes (c)."></td></tr></table></div>
+			</div></div><br class="figure-break"></div>
+		</div>
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="viz_gaps"></a>Stops and Gaps</h3></div></div></div>
 			
-			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizshift.png" width="100%" alt="The distance covered in time by two trips of one vehicle over one route, on 9 June in blue and on 10 June in orange: at the time of day of each trip (a), both moved to 15:00 (b), and both moved to 15:00 with a duration of 20 minutes (c)."></td></tr></table></div>
-		</div></div><br class="figure-break"></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch19.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch19.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch19s03.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Chapter 19. Visualizing Temporal Values </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Stops and Gaps</td></tr></table></div></body></html>
+			<p>An object that stops and an object that is not observed look the same in a path, and they are not the same in an animation: the first stands still and the second is not shown. The difference is in the value. A stop is two instants at one position in one sequence. A gap is the time between two sequences, and no function returns a position in it. <a class="xref" href="ch19s02.html#figvizgaps" title="Figure 19.10. The path of an object, above, and its position in time, below. The object stops from 08:01 to 08:55 (a). It is not observed from 08:01 to 09:00, and the trip is built without a gap (b) or with a gap (c). The path is the same for the first two.">Figure 19.10, “The path of an object, above, and its position in time, below. The object stops from 08:01 to 08:55 (a). It is not observed from 08:01 to 09:00, and the trip is built without a gap (b) or with a gap (c). The path is the same for the first two.”</a> shows them side by side.</p>
+			<p>A gap is stated when the trip is built. The aggregate function <a class="link" href="ch05.html#ttype_appendInstant"><code class="varname">appendInstant</code></a> starts a sequence when two instants are farther apart than the distance or the interval it is given, here five minutes.</p>
+			<pre class="programlisting">
+SELECT asText(appendInstant(inst, 'linear', NULL::float, interval '5 minutes'
+  ORDER BY getTimestamp(inst)))
+FROM (VALUES (tgeompoint 'Point(0 0)@2001-01-01 08:00:00'),
+  (tgeompoint 'Point(1 0)@2001-01-01 08:01:00'),
+  (tgeompoint 'Point(5 0)@2001-01-01 09:00:00'),
+  (tgeompoint 'Point(6 0)@2001-01-01 09:01:00')) AS v(inst);
+-- {[POINT(0 0)@2001-01-01 08:00:00, POINT(1 0)@2001-01-01 08:01:00],
+--  [POINT(5 0)@2001-01-01 09:00:00, POINT(6 0)@2001-01-01 09:01:00]}
+SELECT ST_AsText(trajectory(tgeompoint '{[Point(0 0)@2001-01-01 08:00:00,
+  Point(1 0)@2001-01-01 08:01:00], [Point(5 0)@2001-01-01 09:00:00,
+  Point(6 0)@2001-01-01 09:01:00]}'));
+-- MULTILINESTRING((0 0,1 0),(5 0,6 0))
+</pre>
+			<p>The path has then one line for each sequence. A trip built without a gap draws a straight line across a harbor or a tunnel, and its length counts it.</p>
+			<div class="figure-float"><div class="figure"><a name="figvizgaps"></a><p class="title"><b>Figure 19.10. The path of an object, above, and its position in time, below. The object stops from 08:01 to 08:55 (a). It is not observed from 08:01 to 09:00, and the trip is built without a gap (b) or with a gap (c). The path is the same for the first two.</b></p><div class="figure-contents">
+				
+				<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizgaps.png" width="100%" alt="The path of an object, above, and its position in time, below. The object stops from 08:01 to 08:55 (a). It is not observed from 08:01 to 09:00, and the trip is built without a gap (b) or with a gap (c). The path is the same for the first two."></td></tr></table></div>
+			</div></div><br class="figure-break"></div>
+		</div>
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="viz_many"></a>Summarizing Many Objects</h3></div></div></div>
+			
+			<p>The paths of many trips cover the map. A number for each place says more, and any tool that colors polygons draws it. The places are polygons of the application, such as the communes of a city, as in <a class="xref" href="ch19s02.html#figvizmany" title="Figure 19.11. The kilometers of all the trips in each commune (a) and in each tile of five kilometers (b). The dark lines are the paths of the trips. Basemap © OpenStreetMap contributors.">Figure 19.11, “The kilometers of all the trips in each commune (a) and in each tile of five kilometers (b). The dark lines are the paths of the trips. Basemap © OpenStreetMap contributors.”</a>(a).</p>
+			<pre class="programlisting">
+SELECT c.Name, count(*) AS trips,
+  round(sum(length(atGeometry(t.Trip, c.Geom)) / 1000)::numeric, 1) AS km
+FROM Trips t, Communes c
+WHERE eIntersects(t.Trip, c.Geom)
+GROUP BY c.Name
+ORDER BY km DESC
+LIMIT 3;
+-- Ville de Bruxelles - Stad Brussel | 98 | 450.4
+-- Uccle - Ukkel | 22 | 192.2
+-- Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe | 34 | 147.2
+</pre>
+			<p>They can also be the tiles of a grid, here of five kilometers, which the function <a class="link" href="ch09s07.html#stbox_spaceTimeTiles"><code class="varname">spaceTiles</code></a> returns for the extent of the trips, as in <a class="xref" href="ch19s02.html#figvizmany" title="Figure 19.11. The kilometers of all the trips in each commune (a) and in each tile of five kilometers (b). The dark lines are the paths of the trips. Basemap © OpenStreetMap contributors.">Figure 19.11, “The kilometers of all the trips in each commune (a) and in each tile of five kilometers (b). The dark lines are the paths of the trips. Basemap © OpenStreetMap contributors.”</a>(b).</p>
+			<pre class="programlisting">
+WITH Tiles(tile) AS (
+  SELECT (spaceTiles(extent(Trip), 5000.0)).tile FROM Trips )
+SELECT ST_AsText(tile::geometry) AS square, count(*) AS trips,
+  round(sum(length(atStbox(Trip, tile, false)) / 1000)::numeric, 1) AS km
+FROM Tiles, Trips
+WHERE atStbox(Trip, tile, false) IS NOT NULL
+GROUP BY tile
+ORDER BY km DESC
+LIMIT 3;
+-- POLYGON((480000 6595000,480000 6600000,485000 6600000,...)) | 44 | 214.0
+-- POLYGON((490000 6600000,490000 6605000,495000 6605000,...)) | 45 | 181.0
+-- POLYGON((495000 6595000,495000 6600000,500000 6600000,...)) | 54 | 165.8
+</pre>
+			<div class="figure-float"><div class="figure"><a name="figvizmany"></a><p class="title"><b>Figure 19.11. The kilometers of all the trips in each commune (a) and in each tile of five kilometers (b). The dark lines are the paths of the trips. Basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
+				
+				<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizmany.png" width="100%" alt="The kilometers of all the trips in each commune (a) and in each tile of five kilometers (b). The dark lines are the paths of the trips. Basemap © OpenStreetMap contributors."></td></tr></table></div>
+			</div></div><br class="figure-break"></div>
+			<p>The number of objects under way at each time is a temporal value itself, which the aggregate function <code class="varname">tCount</code> returns (see <a class="xref" href="ch10.html" title="Chapter 10. Temporal Types: Aggregation and Indexing">Chapter 10, <i>Temporal Types: Aggregation and Indexing</i></a>) and which is drawn as the curve of <a class="xref" href="ch19.html#figvizcurve" title="Figure 19.1. The temporal number of the query with linear interpolation (a) and with step interpolation (b), and the number of trips under way on 1 June 2020 (c).">Figure 19.1, “The temporal number of the query with linear interpolation (a) and with step interpolation (b), and the number of trips under way on 1 June 2020 (c).”</a>(c).</p>
+		</div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch19.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch19.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch19s03.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Chapter 19. Visualizing Temporal Values </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Temporal Network Points</td></tr></table></div></body></html>
