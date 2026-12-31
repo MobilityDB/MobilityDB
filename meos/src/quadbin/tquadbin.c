@@ -545,6 +545,28 @@ tquadbin_to_tgeogpoint(const Temporal *temp)
   return result;
 }
 
+/**
+ * @ingroup meos_quadbin_conversion
+ * @brief Convert a temporal quadbin cell into the temporal geography of its polygon
+ * @details The value converts through #tcellindex_cell_to_boundary and
+ * #tgeometry_to_tgeography, as its centre converts to a temporal point
+ * @param[in] temp Temporal value
+ * @errval NULL
+ * @csqlfn #Tquadbin_to_tgeography()
+ */
+Temporal *
+tquadbin_to_tgeography(const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TQUADBIN(temp, NULL);
+  Temporal *value = tcellindex_cell_to_boundary(temp);
+  if (! value)
+    return NULL;
+  Temporal *result = tgeometry_to_tgeography(value);
+  pfree(value);
+  return result;
+}
+
 /*****************************************************************************
  * Restriction functions
  *****************************************************************************/

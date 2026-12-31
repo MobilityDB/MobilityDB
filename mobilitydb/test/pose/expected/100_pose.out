@@ -1152,3 +1152,37 @@ SELECT asText(asGeoPose(pose 'Geodpose(Point(8 47 1500), 0.707107, 0, 0, 0.70710
 
 SELECT poseFromText(asGeoPose(pose 'Geodpose(Point(8 47 1500), 0.707107, 0, 0, 0.707107)', 0, 6));
 ERROR:  Could not parse pose value: Missing prefix 'Pose'
+-------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+SELECT ST_AsText(poseset '{"Pose(Point(1 1),0.5)", "Pose(Point(2 2),0.5)"}'::geometry);
+        st_astext        
+-------------------------
+ MULTIPOINT((1 1),(2 2))
+(1 row)
+
+SELECT ST_AsText(poseset '{"Pose(Point(1 1),0.5)"}'::geometry);
+     st_astext     
+-------------------
+ MULTIPOINT((1 1))
+(1 row)
+
+SELECT ST_AsEWKT(geometry(poseset 'SRID=3812;{"Pose(Point(1 1 1),1,0,0,0)", "Pose(Point(2 2 2),1,0,0,0)"}'));
+             st_asewkt             
+-----------------------------------
+ SRID=3812;MULTIPOINT(1 1 1,2 2 2)
+(1 row)
+
+SELECT ST_AsEWKT(geography(poseset '{"Pose(Point(1 1),0.5)", "Pose(Point(2 2),0.5)"}'));
+           st_asewkt           
+-------------------------------
+ SRID=4326;MULTIPOINT(1 1,2 2)
+(1 row)
+
+SELECT ST_AsSVG(poseset '{"Pose(Point(1 1),0.5)", "Pose(Point(2 2),0.5)"}'::geometry);
+           st_assvg            
+-------------------------------
+ cx="1" cy="-1",cx="2" cy="-2"
+(1 row)
+
+-------------------------------------------------------------------------------

@@ -1366,6 +1366,70 @@ SELECT round(degrees(bearing(tgeompoint '[Point(2 1)@2001-01-01, Point(0 1)@2001
 		</itemizedlist>
 	</sect1>
 
+	<sect1 xml:id="tgeo_drawing">
+		<title>Drawing Values</title>
+		<para>A value of a spatial or spatiotemporal type is drawn, or exported to a format, by converting it to a geometry and writing the geometry. The conversion depends on the type alone and the format on the function that writes it, so any function of PostGIS that writes a geometry applies to every type. <xref linkend="tgeo_drawing_table"/> gives the conversion of each type.</para>
+		<para>The name of the conversion tells whether the geometry carries the time. The cast of a temporal point to a geometry or a geography writes the time of each instant in the M coordinate. The functions <varname>trajectory</varname> and <varname>traversedArea</varname> never write it. A single value, or a set of values, has no time, and its conversion computes no M coordinate.</para>
+		<table xml:id="tgeo_drawing_table" frame="all">
+			<title>Conversion of a value to the geometry that draws it</title>
+			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Value</entry>
+						<entry>Geometry</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry>A circular buffer, network point, network segment, pose, pose chain, patch, or spatiotemporal box</entry>
+						<entry><varname>value::geometry</varname></entry>
+					</row>
+					<row>
+						<entry>A cell</entry>
+						<entry><varname>cellToBoundary(value)</varname></entry>
+					</row>
+					<row>
+						<entry>A set of spatial values</entry>
+						<entry><varname>value::geometry</varname></entry>
+					</row>
+					<row>
+						<entry>A temporal point</entry>
+						<entry><varname>trajectory(value)</varname>, or <varname>value::geometry</varname> to keep the time in M</entry>
+					</row>
+					<row>
+						<entry>A temporal network point, pose, or pose chain, or a temporal point of a point cloud</entry>
+						<entry><varname>trajectory(value::tgeompoint)</varname>, the positions, which for a pose chain are those of its last pose</entry>
+					</row>
+					<row>
+						<entry>A temporal geometry, or a temporal circular buffer</entry>
+						<entry><varname>traversedArea(value)</varname></entry>
+					</row>
+					<row>
+						<entry>A temporal rigid geometry</entry>
+						<entry><varname>traversedArea(value)</varname> for the body at each instant, <varname>traversedArea(value, true)</varname> for the region it covers</entry>
+					</row>
+					<row>
+						<entry>A temporal cell, or a temporal patch</entry>
+						<entry><varname>traversedArea(value::tgeometry)</varname>; for a cell, also <varname>trajectory(value::tgeompoint)</varname>, the centers</entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</table>
+		<para>The following queries write a drawing in SVG with the PostGIS function <varname>ST_AsSVG</varname>.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT ST_AsSVG(trajectory(tgeompoint '[Point(0 0)@2001-01-01, Point(4 1)@2001-01-02]'));
+-- M 0 0 L 4 -1
+SELECT ST_AsSVG(trajectory((tpose '[Pose(Point(0 0),0)@2001-01-01,
+  Pose(Point(4 1),1)@2001-01-02]')::tgeompoint));
+-- M 0 0 L 4 -1
+SELECT ST_AsSVG(traversedArea((tquadbin '[48a6227affffffff@2001-01-01,
+  48a6227bffffffff@2001-01-02]')::tgeometry), 0, 3);
+/* M 4.219 -50.736 L 4.57 -50.736 4.57 -50.958 4.219 -50.958 Z
+   M 4.57 -50.736 L 4.922 -50.736 4.922 -50.958 4.57 -50.958 Z */
+</programlisting>
+		<para>An image in PNG is written from the same geometries with the functions of PostGIS raster <varname>ST_AsRaster</varname> and <varname>ST_AsPNG</varname>, provided that the parameter <varname>postgis.gdal_enabled_drivers</varname> enables the driver <varname>PNG</varname>, and GeoJSON with <varname>ST_AsGeoJSON</varname>.</para>
+	</sect1>
+
 	<sect1 xml:id="tgeo_transformations">
 		<title>Transformations</title>
 		<itemizedlist>
@@ -1683,7 +1747,7 @@ asMVTGeom(tpoint,bounds stbox,extent integer=4096,buffer integer=256,
 					<listitem><para><varname>extent</varname> is the tile extent in tile coordinate space</para></listitem>
 					<listitem><para><varname>buffer</varname> is the buffer distance in tile coordinate space</para></listitem>
 					<listitem><para><varname>clip</varname> is a Boolean that determines if the resulting geometries and timestamps should be clipped or not</para></listitem>
-					<listitem><para><varname>syncdist</varname> is a Boolean that determines if the temporal point is simplified to the resolution of the tile with the synchronized or with the spatial distance, as in <xref linkend="ttype_douglasPeuckerSimplify" />. The synchronized distance keeps the position of the point at every time, which an animated map needs. The spatial distance keeps the path alone with fewer points, which suits a static map</para></listitem>
+					<listitem><para><varname>syncdist</varname> is a Boolean that determines if the temporal point is simplified to the resolution of the tile with the synchronized or with the spatial distance, as in <link linkend="ttype_douglasPeuckerSimplify"><varname>douglasPeuckerSimplify</varname></link>. The synchronized distance keeps the position of the point at every time, which an animated map needs. The spatial distance keeps the path alone with fewer points, which suits a static map</para></listitem>
 				</itemizedlist>
 				<para>As in PostGIS <varname>ST_AsMVTGeom</varname>, the coordinates of the result are snapped to integers, consecutive points snapped to the same position are kept once, and a point on the border of the clipping box is kept.</para>
 				<para>With discrete or step interpolation, the point kept has the timestamp at which the temporal point reaches the position. With linear interpolation and the synchronized distance, a stop separates two lines, since a vector tile cannot repeat a point in a line: the first line ends at the timestamp at which the point stops and the second one starts at the timestamp at which it moves on. The spatial distance does not keep the stops.</para>

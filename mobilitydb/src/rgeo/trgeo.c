@@ -382,22 +382,6 @@ Trgeometry_to_tgeography(PG_FUNCTION_ARGS)
   PG_RETURN_TEMPORAL_P(result);
 }
 
-PGDLLEXPORT Datum Trgeometry_to_geom(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Trgeometry_to_geom);
-/**
- * @ingroup mobilitydb_rgeo_conversion
- * @brief Return the reference geometry of a temporal rigid geometry
- * @sqlfn geometry()
- */
-Datum
-Trgeometry_to_geom(PG_FUNCTION_ARGS)
-{
-  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
-  GSERIALIZED *result = trgeometry_geom(temp);
-  PG_FREE_IF_COPY(temp, 0);
-  PG_RETURN_POINTER(result);
-}
-
 /*****************************************************************************
  * Accessor functions
  *****************************************************************************/
@@ -487,6 +471,22 @@ Trgeometry_value_n(PG_FUNCTION_ARGS)
   PG_FREE_IF_COPY(temp, 0);
   if (! found)
     PG_RETURN_NULL();
+  PG_RETURN_POINTER(result);
+}
+
+PGDLLEXPORT Datum Trgeometry_geom(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Trgeometry_geom);
+/**
+ * @ingroup mobilitydb_rgeo_accessor
+ * @brief Return the reference geometry of a temporal rigid geometry
+ * @sqlfn referenceGeometry()
+ */
+Datum
+Trgeometry_geom(PG_FUNCTION_ARGS)
+{
+  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  GSERIALIZED *result = trgeometry_geom(temp);
+  PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_POINTER(result);
 }
 

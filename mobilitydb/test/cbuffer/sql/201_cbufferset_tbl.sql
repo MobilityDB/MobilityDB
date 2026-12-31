@@ -102,3 +102,11 @@ SELECT asText(setIntersection(cbuffer 'Cbuffer(Point(1 1),0.5)', cbufferset '{"C
 SELECT asText(setIntersection(cbufferset '{"Cbuffer(Point(1 1),0.5)", "Cbuffer(Point(2 2),0.5)"}', cbuffer 'Cbuffer(Point(1 1),0.5)'));
 
 -------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+
+SELECT COUNT(*) > 0 FROM tbl_cbufferset WHERE s IS NOT NULL;
+SELECT COUNT(*) FROM tbl_cbufferset WHERE s IS NOT NULL AND NOT ST_OrderingEquals(s::geometry,
+  (SELECT ST_Collect(v::geometry ORDER BY i) FROM unnest(getValues(s)) WITH ORDINALITY u(v, i)));
+
+-------------------------------------------------------------------------------

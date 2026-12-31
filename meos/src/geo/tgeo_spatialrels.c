@@ -2749,10 +2749,17 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       gserialized_get_type(gs) == POINTTYPE &&
       MEOS_FLAGS_GET_Z(temp->flags) == (bool) FLAGS_GET_Z(gs->gflags))
   {
-    Temporal *point = temporal_from_base_temp(PointerGetDatum(gs),
+    /* A temporal point has no M, so that of the point is not read */
+    GSERIALIZED *read = FLAGS_GET_M(gs->gflags) ?
+      geo_drop_measure_intl(gs) : (GSERIALIZED *) gs;
+    if (! read)
+      return -1;
+    Temporal *point = temporal_from_base_temp(PointerGetDatum(read),
       temp->temptype, temp);
     int result = ea_dwithin_tgeo_tgeo_intl(temp, point, dist, spheroid, ever);
     pfree(point);
+    if (read != gs)
+      pfree(read);
     return result;
   }
 

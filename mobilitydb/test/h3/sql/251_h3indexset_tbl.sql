@@ -30,3 +30,18 @@ SELECT MAX(hash(s)) FROM tbl_h3indexset;
 SELECT MAX(hashExtended(s, 1)) FROM tbl_h3indexset;
 
 -------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+
+SELECT COUNT(*) > 0 FROM tbl_h3indexset WHERE s IS NOT NULL;
+SELECT COUNT(*) FROM tbl_h3indexset WHERE s IS NOT NULL AND NOT ST_OrderingEquals(s::geometry,
+  (SELECT ST_Collect(cellToBoundary(v)::geometry ORDER BY i) FROM unnest(getValues(s)) WITH ORDINALITY u(v, i)));
+SELECT COUNT(*) FROM tbl_h3indexset WHERE s IS NOT NULL AND NOT ST_OrderingEquals(s::geography::geometry,
+  (SELECT ST_Collect(cellToBoundary(v)::geography::geometry ORDER BY i) FROM unnest(getValues(s)) WITH ORDINALITY u(v, i)));
+
+/* Errors */
+-- An edge of the grid is no cell and has no polygon
+SELECT h3indexset '{115283473fffffff}'::geometry;
+SELECT h3indexset '{115283473fffffff}'::geography;
+
+-------------------------------------------------------------------------------

@@ -511,7 +511,10 @@ pg_json_object_keys(const text *js, int *count)
   /* Construct the result */
   text **result = (text **) palloc(sizeof(text *) * state->result_count);
   for (int i = 0; i < state->result_count; i++)
+  {
     result[i] = pg_cstring_to_text(state->result[i]);
+    pfree(state->result[i]);
+  }
   *count = state->result_count;
 
   /* Clean up and return */
@@ -535,9 +538,7 @@ okeys_object_field_start(void *state, char *fname, bool isnull UNUSED)
       repalloc(_state->result, sizeof(char *) * _state->result_size);
   }
   /* save a copy of the field name */
-  char *fname1 = pstrdup(fname);
-  /* Add fname1 to the values that need to be freed */
-  json_add_tofree((void *) fname1);
+  _state->result[_state->result_count++] = pstrdup(fname);
   return JSON_SUCCESS;
 }
 

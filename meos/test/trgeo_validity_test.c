@@ -47,8 +47,11 @@
  * temporal distance of a value in three dimensions, a case the type does not
  * yet answer, returns NULL with #meos_errno set to
  * MEOS_ERR_FEATURE_NOT_SUPPORTED, while a value in two dimensions answers.
- * Finally it verifies that #trgeometryinst_make and #trgeometry_in refuse an
- * empty body and a body with M by returning NULL with #meos_errno set.
+ * It verifies that #trgeometryinst_make and #trgeometry_in refuse an
+ * empty body and a body with M by returning NULL with #meos_errno set, and
+ * that #geometry_tpose_to_trgeometry refuses in the same way a body that is
+ * empty, that has an M or an infinite coordinate, that is no polygon, or whose dimension is not the one
+ * of the pose, for a temporal pose of each subtype.
  *
  * The program can be build as follows
  * @code
@@ -256,7 +259,60 @@ int main(void)
     meos_errno_reset();
     meos_free(body);
   }
+  /* So does the constructor of an instant with a body whose coordinate a
+   * scaling takes beyond the largest double, which no text writes */
+  GSERIALIZED *finite = geom_in("Polygon((0 0,1e300 0,0 1,0 0))", -1);
+  assert(finite);
+  GSERIALIZED *infinite = geo_scale(finite, 1e300, 1.0, 1.0);
+  assert(infinite);
+  meos_errno_reset();
+  TInstant *infinst = trgeometryinst_make(infinite, pose, t);
+  printf("trgeometryinst_make(infinite body, ...): %s, errno %d\n",
+    infinst ? "a value" : "NULL", meos_errno());
+  assert(infinst == NULL);
+  assert(meos_errno() != 0);
+  meos_errno_reset();
+  meos_free(finite);
   meos_free(pose);
+
+  /* The constructor from a temporal pose refuses a body before it builds an
+   * instant, whatever the subtype of the pose, and answers a polygon */
+  const char *poses[] = {"Pose(Point(0 0), 0)@2001-01-01",
+    "{Pose(Point(0 0), 0)@2001-01-01, Pose(Point(5 0), 1)@2001-01-02}",
+    "[Pose(Point(0 0), 0)@2001-01-01, Pose(Point(5 0), 1)@2001-01-02]",
+    "{[Pose(Point(0 0), 0)@2001-01-01, Pose(Point(5 0), 1)@2001-01-02], "
+    "[Pose(Point(5 0), 1)@2001-01-03]}"};
+  const char *refs[] = {"Polygon((0 0,1 0,0 1,0 0))", "Point(5 0)",
+    "Linestring(2 0,6 0)", "Multipoint(5 0,6 6)",
+    "Multipolygon(((0 0,1 0,0 1,0 0)))",
+    "Polygon Z((0 0 0,1 0 0,0 1 0,0 0 0))",
+    "Polygon M((0 0 0,1 0 0,0 1 0,0 0 0))", "Polygon EMPTY"};
+  for (size_t i = 0; i < sizeof(poses) / sizeof(poses[0]); i++)
+  {
+    Temporal *tpose = tpose_in(poses[i]);
+    assert(tpose);
+    for (size_t j = 0; j < sizeof(refs) / sizeof(refs[0]); j++)
+    {
+      GSERIALIZED *ref = geom_in(refs[j], -1);
+      assert(ref);
+      meos_errno_reset();
+      Temporal *val = geometry_tpose_to_trgeometry(ref, tpose);
+      printf("geometry_tpose_to_trgeometry(%s, %s): %s, errno %d\n", refs[j],
+        poses[i], val ? "a value" : "NULL", meos_errno());
+      assert((val != NULL) == (j == 0));
+      assert((meos_errno() == 0) == (j == 0));
+      meos_errno_reset();
+      if (val)
+        meos_free(val);
+      meos_free(ref);
+    }
+    Temporal *infval = geometry_tpose_to_trgeometry(infinite, tpose);
+    assert(infval == NULL);
+    assert(meos_errno() != 0);
+    meos_errno_reset();
+    meos_free(tpose);
+  }
+  meos_free(infinite);
 
   meos_free(trgeo);
   meos_free(tint);

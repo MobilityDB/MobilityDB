@@ -88,6 +88,17 @@ CREATE FUNCTION tgeompoint(ts2cell)
 
 CREATE CAST (ts2cell AS tgeompoint) WITH FUNCTION tgeompoint(ts2cell);
 
+-- The polygon of the cell is its shape, so it is the cast to a temporal geometry
+-- or geography, as the centre is the cast to a temporal point
+CREATE CAST (ts2cell AS tgeography) WITH FUNCTION cellToBoundary(ts2cell);
+
+CREATE FUNCTION tgeometry(ts2cell)
+  RETURNS tgeometry
+  AS 'MODULE_PATHNAME', 'Ts2cell_to_tgeometry'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (ts2cell AS tgeometry) WITH FUNCTION tgeometry(ts2cell);
+
 CREATE FUNCTION ts2CellToToken(ts2cell)
   RETURNS ttext
   AS 'MODULE_PATHNAME', 'Ts2cell_cell_to_token'
