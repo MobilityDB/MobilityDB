@@ -2,7 +2,7 @@
 		
 		<p>Operands of different dimensions read the dimensions both of them have, see <a class="xref" href="ch08s03.html" title="Operands of Different Dimensions">the section called “Operands of Different Dimensions”</a>.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_nearestApproachDistance"></a>
-				<a class="indexterm" name="id10652"></a>
+				<a class="indexterm" name="id10657"></a>
 				<p>Return the smallest distance ever</p>
 				<pre class="programlisting">
 {geo,base,ttype,stbox} |=| {geo,base,ttype,stbox} → float
@@ -17,7 +17,7 @@ SELECT tcbuffer '[Cbuffer(Point(2 2), 0.3)@2001-01-01,
 -- 0.2142135623730952
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_nearestApproachInstant"></a>
-				<a class="indexterm" name="id10662"></a>
+				<a class="indexterm" name="id10667"></a>
 				<p>Return the instant of the first temporal circular buffer at which the two arguments are at the nearest distance</p>
 				<pre class="programlisting">
 nearestApproachInstant({geo,base,ttype},{geo,base,ttype}) → tcbuffer
@@ -31,7 +31,7 @@ SELECT asText(nearestApproachInstant(tcbuffer '[Cbuffer(Point(2 2), 0.3)@2001-01
 -- Cbuffer(POINT(2 2),0.7)@2001-01-02
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_shortestLine"></a>
-				<a class="indexterm" name="id10669"></a>
+				<a class="indexterm" name="id10674"></a>
 				<p>Return the line connecting the nearest approach point between the two arguments</p>
 				<pre class="programlisting">
 shortestLine({geo,base,ttype},{geo,base,ttype}) → geometry
@@ -46,7 +46,7 @@ SELECT ST_AsText(shortestLine(tcbuffer '[Cbuffer(Point(2 2), 0.3)@2001-01-01,
 -- LINESTRING(1.505025253169417 1.505025253169417,1.353553390593274 1.353553390593274)
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_tdistance"></a>
-				<a class="indexterm" name="id10677"></a>
+				<a class="indexterm" name="id10682"></a>
 				<p>Return the temporal distance</p>
 				<pre class="programlisting">
 {geo,base} &lt;-&gt; tcbuffer → tfloat
@@ -65,7 +65,7 @@ SELECT tcbuffer '[Cbuffer(Point(1 1), 0.3)@2001-01-01,
 -- [0@2001-01-02, 0@2001-01-03]
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_minDistance"></a>
-				<a class="indexterm" name="id10684"></a>
+				<a class="indexterm" name="id10689"></a>
 				<p>Return the minimum spatial distance between two sets of temporal circular buffers, ignoring time</p>
 				<pre class="programlisting">
 minDistance(tcbuffer[],tcbuffer[]) → float

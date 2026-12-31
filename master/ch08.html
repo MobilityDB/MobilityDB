@@ -4,8 +4,8 @@
 	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tgeo_restrictions"></a>Restrictions</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_atGeometry"></a>
-				<a class="indexterm" name="id7254"></a>
-				<a class="indexterm" name="id7257"></a>
+				<a class="indexterm" name="id7255"></a>
+				<a class="indexterm" name="id7258"></a>
 				<p>Restrict to (the complement of) a geometry <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -52,8 +52,8 @@ SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-170 65)@2001-01-01,
    POINT(-120 68.423603)@2001-01-02 09:20:37.449835]} */
 </pre>
 			</li><li class="listitem"><a name="tgeo_atStbox"></a>
-				<a class="indexterm" name="id7277"></a>
-				<a class="indexterm" name="id7280"></a>
+				<a class="indexterm" name="id7278"></a>
+				<a class="indexterm" name="id7281"></a>
 				<p>Restrict to (the complement of) an <code class="varname">stbox</code> <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -97,8 +97,8 @@ SELECT asText(minusStbox(tgeometry '[Point(1 1)@2001-01-01,
    LINESTRING(1 1,2 2)@2001-01-04),[MULTILINESTRING((1 1,2 2),(3 3,4 4))@2001-01-09]} */
 </pre>
 			</li><li class="listitem"><a name="tgeo_atElevation"></a>
-				<a class="indexterm" name="id7305"></a>
-				<a class="indexterm" name="id7308"></a>
+				<a class="indexterm" name="id7306"></a>
+				<a class="indexterm" name="id7309"></a>
 				<p>Restrict to (the complement of) an elevation span <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">

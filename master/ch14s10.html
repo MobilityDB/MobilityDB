@@ -7,10 +7,10 @@
 		<p>A value in linear interpolation whose body is a convex polygon without holes, against a point, a line or a convex polygon without holes, or a box, is in the region exactly when its distance to it is zero, as <code class="varname">tIntersects</code> answers it, so a contact at a single instant and a box flat in one dimension are read; the upper borders a tile leaves out, and the other bodies and regions, are read by the clip of the edges of the body, those of its holes included, against the vertices and segments of the region, so that a contact at a single instant is read there too.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_atValue"></a>
-				<a class="indexterm" name="id13069"></a>
-				<a class="indexterm" name="id13072"></a>
-				<a class="indexterm" name="id13075"></a>
-				<a class="indexterm" name="id13078"></a>
+				<a class="indexterm" name="id13074"></a>
+				<a class="indexterm" name="id13077"></a>
+				<a class="indexterm" name="id13080"></a>
+				<a class="indexterm" name="id13083"></a>
 				<p>Restrict to (the complement of) a pose or a set of poses</p>
 				<pre class="programlisting">
 atValue(trgeometry,pose) → trgeometry
@@ -30,8 +30,8 @@ SELECT asText(minusValue(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
 </pre>
 				<p>The restricting value is a pose, the base value a temporal rigid geometry interpolates. The reference geometry is carried through unchanged, so the result describes the same body.</p>
 			</li><li class="listitem"><a name="trgeometry_atGeometry"></a>
-				<a class="indexterm" name="id13086"></a>
-				<a class="indexterm" name="id13089"></a>
+				<a class="indexterm" name="id13091"></a>
+				<a class="indexterm" name="id13094"></a>
 				<p>Restrict a trgeometry to (the complement of) a geometry</p>
 				<pre class="programlisting">
 atGeometry(trgeometry,geometry) → trgeometry
@@ -49,8 +49,8 @@ SELECT getTime(minusGeometry( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 </pre>
 				<p>Restriction against an empty geometry returns NULL for <code class="varname">atGeometry</code> and the original input for <code class="varname">minusGeometry</code>.</p>
 			</li><li class="listitem"><a name="trgeometry_atStbox"></a>
-				<a class="indexterm" name="id13099"></a>
-				<a class="indexterm" name="id13102"></a>
+				<a class="indexterm" name="id13104"></a>
+				<a class="indexterm" name="id13107"></a>
 				<p>Restrict a trgeometry to (the complement of) a spatiotemporal box</p>
 				<pre class="programlisting">
 atStbox(trgeometry,stbox[,border_inc boolean=true]) → trgeometry

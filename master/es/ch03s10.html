@@ -4,13 +4,13 @@
 		<p>Los operadores de comparación tradicionales (<code class="varname">=</code>, <code class="varname">&lt;</code>, etc.) se pueden aplicar a tipos de cuadro delimitador. Exceptuando la igualdad y la no igualdad, los otros operadores de comparación no son útiles en el mundo real pero permiten construir índices de árbol B en tipos de cuadro delimitador. Estos operadores definen un orden total. Comparan primero el SRID de los cuadros espaciotemporales, luego las dimensiones que tienen los cuadros, si los cuadros espaciotemporales son geodésicos y el tipo de valor de los cuadros temporales. Los cuadros que coinciden en todo esto se comparan en su dimensión temporal y, si son iguales, en su dimensión de valor o espacial.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_eq"></a>
-				<a class="indexterm" name="id3379"></a>
-				<a class="indexterm" name="id3382"></a>
-				<a class="indexterm" name="id3385"></a>
-				<a class="indexterm" name="id3388"></a>
-				<a class="indexterm" name="id3391"></a>
-				<a class="indexterm" name="id3394"></a>
-				<a class="indexterm" name="id3397"></a>
+				<a class="indexterm" name="id3380"></a>
+				<a class="indexterm" name="id3383"></a>
+				<a class="indexterm" name="id3386"></a>
+				<a class="indexterm" name="id3389"></a>
+				<a class="indexterm" name="id3392"></a>
+				<a class="indexterm" name="id3395"></a>
+				<a class="indexterm" name="id3398"></a>
 				<p>Comparaciones tradicionales</p>
 				<pre class="programlisting">
 box {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} box → boolean
@@ -41,8 +41,8 @@ SELECT cmp(tbox 'TBOXFLOAT XT([1,1],[2001-01-01,2001-01-04])',
 -- -1
 </pre>
 			</li><li class="listitem"><a name="box_hash"></a>
-				<a class="indexterm" name="id3406"></a>
-				<a class="indexterm" name="id3409"></a>
+				<a class="indexterm" name="id3407"></a>
+				<a class="indexterm" name="id3410"></a>
 				<p>Valores hash</p>
 				<pre class="programlisting">
 hash(box) → integer

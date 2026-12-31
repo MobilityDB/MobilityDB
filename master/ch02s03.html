@@ -1,14 +1,14 @@
-<html><head><meta charset="UTF-8"><title>Conversions</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch02.html" title="Chapter 2. Set and Span Types"><link rel="prev" href="ch02s02.html" title="Constructors"><link rel="next" href="ch02s04.html" title="Accessors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Conversions</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s02.html">Prev</a> </td><th width="60%" align="center">Chapter 2. Set and Span Types</th><td width="20%" align="right"> <a accesskey="n" href="ch02s04.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2494"></a>Conversions</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Conversions</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch02.html" title="Chapter 2. Set and Span Types"><link rel="prev" href="ch02s02.html" title="Constructors"><link rel="next" href="ch02s04.html" title="Accessors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Conversions</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s02.html">Prev</a> </td><th width="60%" align="center">Chapter 2. Set and Span Types</th><td width="20%" align="right"> <a accesskey="n" href="ch02s04.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2495"></a>Conversions</h2></div></div></div>
 		
 		<p>
 			Values of set and span types can be converted to one another or converted to and from PostgreSQL range types using the function <code class="varname">CAST</code> or using the <code class="varname">::</code> notation.
 		</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="base_convert"></a>
-				<a class="indexterm" name="id2501"></a>
-				<a class="indexterm" name="id2504"></a>
-				<a class="indexterm" name="id2507"></a>
-				<a class="indexterm" name="id2510"></a>
+				<a class="indexterm" name="id2502"></a>
+				<a class="indexterm" name="id2505"></a>
+				<a class="indexterm" name="id2508"></a>
+				<a class="indexterm" name="id2511"></a>
 				<p>Convert a base value to a set, span, or span set value</p>
 				<pre class="programlisting">
 base::{set,span,spanset}
@@ -25,8 +25,8 @@ SELECT spanset(timestamptz '2001-01-01 08:00:00');
 -- {[2001-01-01 08:00:00, 2001-01-01 08:00:00]}
 </pre>
 			</li><li class="listitem"><a name="set_convert"></a>
-				<a class="indexterm" name="id2517"></a>
-				<a class="indexterm" name="id2520"></a>
+				<a class="indexterm" name="id2518"></a>
+				<a class="indexterm" name="id2521"></a>
 				<p>Convert a set value to a span set value</p>
 				<pre class="programlisting">
 set::spanset
@@ -39,9 +39,9 @@ SELECT spanset(tstzset '{2001-01-01 08:00:00, 2001-01-01 08:15:00, 2001-01-01 08
    [2001-01-01 08:25:00, 2001-01-01 08:25:00]} */
 </pre>
 			</li><li class="listitem"><a name="geoset_convert"></a>
-				<a class="indexterm" name="id2527"></a>
-				<a class="indexterm" name="id2530"></a>
-				<a class="indexterm" name="id2533"></a>
+				<a class="indexterm" name="id2528"></a>
+				<a class="indexterm" name="id2531"></a>
+				<a class="indexterm" name="id2534"></a>
 				<p>Convert a spatial set into the collection of its values</p>
 				<pre class="programlisting">
 geomset::geometry
@@ -71,9 +71,9 @@ SELECT ST_NumGeometries(quadbinset '{48a6227affffffff, 48a6227bffffffff}'::geome
 -- 2
 </pre>
 			</li><li class="listitem"><a name="geo_geog_convert"></a>
-				<a class="indexterm" name="id2546"></a>
-				<a class="indexterm" name="id2549"></a>
-				<a class="indexterm" name="id2552"></a>
+				<a class="indexterm" name="id2547"></a>
+				<a class="indexterm" name="id2550"></a>
+				<a class="indexterm" name="id2553"></a>
 				<p>Convert between a geometry and a geography</p>
 				<pre class="programlisting">
 geomset::geogset
@@ -93,8 +93,8 @@ SELECT geomset 'SRID=3857;{"Point(1 2)"}'::geogset;
 -- ERROR:  Only lon/lat coordinate systems are supported
 </pre>
 			</li><li class="listitem"><a name="span_convert"></a>
-				<a class="indexterm" name="id2561"></a>
-				<a class="indexterm" name="id2564"></a>
+				<a class="indexterm" name="id2562"></a>
+				<a class="indexterm" name="id2565"></a>
 				<p>Convert a span value to a span set value</p>
 				<pre class="programlisting">
 span::spanset
@@ -107,7 +107,7 @@ SELECT tstzspan '[2001-01-01 08:00:00, 2001-01-01 08:30:00)'::tstzspanset;
 -- {[2001-01-01 08:00:00, 2001-01-01 08:30:00)}
 </pre>
 			</li><li class="listitem"><a name="setspan_span"></a>
-				<a class="indexterm" name="id2571"></a>
+				<a class="indexterm" name="id2572"></a>
 				<p>Convert a set or a span set into a span, ignoring the potential time gaps</p>
 				<pre class="programlisting">
 {set,spanset}::span
@@ -120,9 +120,9 @@ SELECT span(tstzspanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
 -- [2001-01-01, 2001-01-04)
 </pre>
 			</li><li class="listitem"><a name="range_convert"></a>
-				<a class="indexterm" name="id2578"></a>
-				<a class="indexterm" name="id2581"></a>
-				<a class="indexterm" name="id2584"></a>
+				<a class="indexterm" name="id2579"></a>
+				<a class="indexterm" name="id2582"></a>
+				<a class="indexterm" name="id2585"></a>
 				<p>Convert a span value to and from a PostgreSQL range value</p>
 				<pre class="programlisting">
 {span,range}::{range,span}
@@ -145,9 +145,9 @@ SELECT tstzrange '[2001-01-01 08:00:00, 2001-01-01 08:30:00)'::tstzspan;
 -- [2001-01-01 08:00:00, 2001-01-01 08:30:00)
 </pre>
 			</li><li class="listitem"><a name="multirange_convert"></a>
-				<a class="indexterm" name="id2592"></a>
-				<a class="indexterm" name="id2595"></a>
-				<a class="indexterm" name="id2598"></a>
+				<a class="indexterm" name="id2593"></a>
+				<a class="indexterm" name="id2596"></a>
+				<a class="indexterm" name="id2599"></a>
 				<p>Convert a span set value to and from a PostgreSQL multirange value</p>
 				<pre class="programlisting">
 {spanset,multirange}::{multirange,spanset}

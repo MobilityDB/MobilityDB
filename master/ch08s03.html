@@ -32,4 +32,12 @@ SELECT tgeompoint 'SRID=3857;Point(0 0)@2001-01-01' |=|
 				<p>Values in two spatial reference systems always raise an error, since their units are not comparable.</p>
 			</li></ul></div>
 		<p>Since the rule raises no error, a value that lacks its Z by mistake answers in 2D with no warning. The functions <a class="link" href="ch07s08.html#tgeo_force"><code class="varname">force2D</code> and <code class="varname">force3D</code></a> state the dimensions to read. A column declared with a Z dimension, such as <code class="varname">tgeompoint(Sequence, PointZ)</code>, accepts no value with no Z, so that a table cannot hold one.</p>
+		<p>A temporal geometry, a temporal geography, and a temporal point accept no value with an M dimension, whether it is read from text or from binary or given to a constructor. The time belongs to the temporal value, and it is the M dimension of the geometry a temporal point is converted to, as shown in <a class="xref" href="ch07s05.html" title="Conversions">the section called “Conversions”</a>. A measure of the user is kept beside the value as a <code class="varname">tfloat</code>. A set of geometries or geographies, which has no time, accepts values with an M dimension. The distances, the relationships, and the restriction to a geometry do not read the M dimension of the geometry they are given.</p>
+				<pre class="programlisting">
+SELECT tgeometry(geometry 'Linestring M(0 0 5,1 1 6)', timestamptz '2001-01-01');
+-- ERROR:  The geometry cannot have M dimension
+SELECT asText(tgeometry(ST_Force2D(geometry 'Linestring M(0 0 5,1 1 6)'),
+  timestamptz '2001-01-01'));
+-- LINESTRING(0 0,1 1)@2001-01-01
+</pre>
 	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch08s02.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch08.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch08s04.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Spatial Reference System </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Empty Geometries</td></tr></table></div></body></html>

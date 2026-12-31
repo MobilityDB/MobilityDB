@@ -1,7 +1,7 @@
-<html><head><meta charset="UTF-8"><title>Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch02.html" title="Capítulo 2. Tipos de conjunto y de rango"><link rel="prev" href="ch02s04.html" title="Accesores"><link rel="next" href="ch02s06.html" title="Sistema de referencia espacial"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 2. Tipos de conjunto y de rango</th><td width="20%" align="right"> <a accesskey="n" href="ch02s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2207"></a>Transformaciones</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch02.html" title="Capítulo 2. Tipos de conjunto y de rango"><link rel="prev" href="ch02s04.html" title="Accesores"><link rel="next" href="ch02s06.html" title="Sistema de referencia espacial"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 2. Tipos de conjunto y de rango</th><td width="20%" align="right"> <a accesskey="n" href="ch02s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2208"></a>Transformaciones</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_expand"></a>
-				<a class="indexterm" name="id2211"></a>
+				<a class="indexterm" name="id2212"></a>
 				<p>Expande o reducir los límites de un rango con un valor o un intervalo de tiempo</p>
 				<pre class="programlisting">
 expand(numspan,base) → numspan
@@ -23,7 +23,7 @@ SELECT expand(tstzspan '[2001-01-01, 2001-01-03]', interval '-2 day');
 -- NULL
 </pre>
 			</li><li class="listitem"><a name="setspan_shift"></a>
-				<a class="indexterm" name="id2219"></a>
+				<a class="indexterm" name="id2220"></a>
 				<p>Desplaza con un valor o rango de tiempo</p>
 				<pre class="programlisting">
 shift(numbers,base) → numbers
@@ -49,7 +49,7 @@ SELECT shift(tstzspan '[2001-01-01, 2001-01-31]', interval '1 month');
 -- [2001-02-01, 2001-02-28]
 </pre>
 			</li><li class="listitem"><a name="setspan_scale"></a>
-				<a class="indexterm" name="id2227"></a>
+				<a class="indexterm" name="id2228"></a>
 				<p>Escala con un valor o un rango de tiempo</p>
 				<pre class="programlisting">
 scale(numbers,base) → numbers
@@ -78,7 +78,7 @@ SELECT scale(tstzset '{2001-01-01}', '-1 day');
 -- ERROR:  The duration must be a positive interval: -1 days
 </pre>
 			</li><li class="listitem"><a name="setspan_shiftScale"></a>
-				<a class="indexterm" name="id2236"></a>
+				<a class="indexterm" name="id2237"></a>
 				<p>Desplaza y escalear con los valores o rangos de tiempo</p>
 				<pre class="programlisting">
 shiftScale(numbers,base,base) → numbers
@@ -105,8 +105,8 @@ SELECT shiftScale(tstzspanset '{[2001-01-01, 2001-01-03], [2001-01-04, 2001-01-0
    [2001-01-02 18:00:00, 2001-01-03 00:00:00]} */
 </pre>
 			</li><li class="listitem"><a name="floatsetspan_floor"></a>
-				<a class="indexterm" name="id2248"></a>
-				<a class="indexterm" name="id2251"></a>
+				<a class="indexterm" name="id2249"></a>
+				<a class="indexterm" name="id2252"></a>
 				<p>Redondea al entero inferior o superior</p>
 				<pre class="programlisting">
 floor({floatset,floatspans}) → {floatset,floatspans}
@@ -123,7 +123,7 @@ SELECT ceil(floatspanset '{[1.5, 2.5],[3.5,4.5]}');
 -- {[2, 3], [4, 5]}
 </pre>
 			</li><li class="listitem"><a name="floatsetspan_round"></a>
-				<a class="indexterm" name="id2258"></a>
+				<a class="indexterm" name="id2259"></a>
 				<p>Redondea a un número de decimales</p>
 				<p>Cada valor es el float más cercano a su valor exacto redondeado al número de decimales, alejándose de cero en caso de empate, por lo que <code class="literal">round(float '2.675', 2)</code> es <code class="literal">2.67</code>: el float escrito <code class="literal">2.675</code> está ligeramente por debajo.</p>
 				<pre class="programlisting">
@@ -140,8 +140,8 @@ SELECT round(floatspanset '{[1.123456789, 2.123456789],[3.123456789,4.123456789]
 -- {[1.123, 2.123], [3.123, 4.123]}
 </pre>
 			</li><li class="listitem"><a name="floatsetspan_degrees"></a>
-				<a class="indexterm" name="id2269"></a>
-				<a class="indexterm" name="id2272"></a>
+				<a class="indexterm" name="id2270"></a>
+				<a class="indexterm" name="id2273"></a>
 				<p>Convierte a grados o radianes</p>
 				<pre class="programlisting">
 degrees({floatset,floatspans},normalize boolean=false) → {floatset,floatspans}
@@ -155,9 +155,9 @@ SELECT round(radians(floatspanset '{[0, 45], [90, 135]}'), 3);
 -- {[0, 0.785], [1.571, 2.356]}
 </pre>
 			</li><li class="listitem"><a name="textset_lower"></a>
-				<a class="indexterm" name="id2281"></a>
-				<a class="indexterm" name="id2284"></a>
-				<a class="indexterm" name="id2287"></a>
+				<a class="indexterm" name="id2282"></a>
+				<a class="indexterm" name="id2285"></a>
+				<a class="indexterm" name="id2288"></a>
 				<p>Transforma en minúsculas, majúsculas o initcap</p>
 				<pre class="programlisting">
 lower(textset) → textset
@@ -173,7 +173,7 @@ SELECT initcap(textset '{"aaa", "bbb", "ccc"}');
 -- {"Aaa", "Bbb", "Ccc"}
 </pre>
 			</li><li class="listitem"><a name="textset_concat"></a>
-				<a class="indexterm" name="id2294"></a>
+				<a class="indexterm" name="id2295"></a>
 				<p>Concatenación de texto</p>
 				<pre class="programlisting">
 {text,textset} || {text,textset} → textset
@@ -185,7 +185,7 @@ SELECT text 'XX' || textset '{aaa, bbb}';
 -- {"XXaaa", "XXbbb"}
 </pre>
 			</li><li class="listitem"><a name="time_tprecision"></a>
-				<a class="indexterm" name="id2301"></a>
+				<a class="indexterm" name="id2302"></a>
 				<p>Establece la precisión temporal del valor de tiempo al rango con respecto al origen</p>
 				<pre class="programlisting">
 tprecision(times,duration interval,torigin timestamptz='-infinity',
