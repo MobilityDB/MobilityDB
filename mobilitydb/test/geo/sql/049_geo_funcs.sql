@@ -226,6 +226,14 @@ SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', -1,
 SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1, 'join=bevel'))::numeric, 6);
 SELECT round(area(buffer(geometry
   'Polygon((0 0,10 0,10 10,0 10,0 0),(3 3,3 7,7 7,7 3,3 3))', 1, 'join=bevel'))::numeric, 6);
+-- Mitre joins: the buffer of a square is the square grown by the distance on
+-- every side, of area 144; the limit 1.2 cuts each corner by a right isosceles
+-- triangle of height sqrt(2) - 1.2, and the limit 0.5, whose cut falls behind
+-- the chord, joins by the chord, of area 142
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1,
+  'join=mitre mitre_limit=1.2'))::numeric, 6);
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1,
+  'join=mitre mitre_limit=0.5'))::numeric, 6);
 
 -- A hole narrower than twice the distance closes, one exactly that wide
 -- shrinks to a point and closes too, a wider one survives
@@ -358,6 +366,19 @@ SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1.5,
   'endcap=flat'), ST_Point(0, -0.6)) AS past_far_lobe;
 SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1.5,
   'endcap=square'), ST_Point(2, -1)) AS in_square_past_centre;
+-- Where the distance is the radius of the arc, the segment normal to it ends
+-- at its centre: the strip of the half circle of radius 1 is the half disc of
+-- radius 2, holding no point below its diameter, and a square cap adds the
+-- square past the end, whose corner is that centre. One unit in the last
+-- place past the radius the strip runs through the centre
+SELECT ST_AsText(round(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=flat'), 6));
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=flat'), ST_Point(0, -0.001)) AS below_centre;
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=square'), ST_Point(0.001, -0.5)) AS in_square_at_centre;
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)',
+  1.0000000000000002, 'endcap=flat'), ST_Point(0, 1.999)) AS in_strip_at_ulp;
 
 -- The buffer of a geometry of several components is their union
 SELECT ST_GeometryType(buffer(geometry 'Multipoint(0 0,10 0)', 1));
