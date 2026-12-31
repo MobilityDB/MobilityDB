@@ -26848,6 +26848,35 @@ geo_drop_measure_intl(const GSERIALIZED *gs)
     geo_force2d_intl(gs);
 }
 
+/**
+ * @brief Return a geometry/geography whose vertices all have the M given
+ * @details As #geo_force2d_intl, keeping the geodetic flag and the Z. An M the
+ * value has is replaced.
+ * @param[in] gs Geometry/geography
+ * @param[in] mvalue M of every vertex
+ * @errval NULL
+ */
+GSERIALIZED *
+geo_force_measure_intl(const GSERIALIZED *gs, double mvalue)
+{
+  assert(gs);
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
+  /* The functions setting an M keep the one a vertex has, so it leaves first */
+  bool hasz = (bool) FLAGS_GET_Z(geom->flags);
+  LWGEOM *base = hasz ? lwgeom_force_3dz(geom, 0.0) : lwgeom_force_2d(geom);
+  LWGEOM *measured = hasz ? lwgeom_force_4d(base, 0.0, mvalue) :
+    lwgeom_force_3dm(base, mvalue);
+  /* The geodetic flag is set again as #geo_force3d_intl does */
+  if (FLAGS_GET_GEODETIC(geom->flags))
+    lwgeom_set_geodetic(measured, true);
+  lwgeom_free(geom); lwgeom_free(base);
+  GSERIALIZED *result = geo_serialize(measured);
+  lwgeom_free(measured);
+  return result;
+}
+
 /*****************************************************************************
  * Preconditions a geometry is read under
  *****************************************************************************/

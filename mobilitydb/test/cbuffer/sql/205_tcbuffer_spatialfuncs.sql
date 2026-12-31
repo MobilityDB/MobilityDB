@@ -92,3 +92,23 @@ SELECT transformPipeline(tcbuffer 'SRID=32631;Cbuffer(Point(595032 5634013),10)@
   'urn:ogc:def:coordinateOperation:EPSG::16031', 4326, false);
 
 -------------------------------------------------------------------------------
+-- Conversion into the shape at each instant, with the time in M
+-------------------------------------------------------------------------------
+
+SELECT ST_AsText(tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01'::geometry);
+SELECT ST_AsText(tcbuffer '{Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),1)@2001-01-02}'::geometry);
+SELECT ST_AsEWKT(geometry(tcbuffer 'SRID=3812;[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),1)@2001-01-02]'));
+SELECT ST_AsText(tcbuffer 'Interp=Step;{[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),1)@2001-01-02], [Cbuffer(Point(3 3),1)@2001-01-03]}'::geometry);
+-- A radius of zero is a point
+SELECT ST_AsText(tcbuffer '[Cbuffer(Point(1 1),0)@2001-01-01, Cbuffer(Point(2 2),1)@2001-01-02]'::geometry);
+-- Every part is the circle of its instant, and each of its vertices has the time in M
+SELECT COUNT(*) > 0 FROM tbl_tcbuffer WHERE numInstants(temp) > 1;
+WITH v AS (SELECT temp AS temp, temp::geometry AS g FROM tbl_tcbuffer WHERE temp IS NOT NULL)
+SELECT COUNT(*) FROM v WHERE numInstants(temp) > 1 AND ST_NumGeometries(g) <> numInstants(temp);
+WITH v AS (SELECT temp AS temp, temp::geometry AS g FROM tbl_tcbuffer WHERE temp IS NOT NULL),
+p AS (SELECT instantN(temp, n) AS inst, CASE WHEN numInstants(temp) = 1 THEN g ELSE ST_GeometryN(g, n) END AS part
+  FROM v, LATERAL generate_series(1, numInstants(temp)) n)
+SELECT COUNT(*) FROM p WHERE NOT ST_OrderingEquals(ST_Force2D(part), getValue(inst)::geometry) OR NOT
+  (SELECT bool_and(ST_M(d.geom) = extract(epoch FROM getTimestamp(inst))::float) FROM ST_DumpPoints(part) d);
+
+-------------------------------------------------------------------------------

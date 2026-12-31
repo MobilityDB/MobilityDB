@@ -625,6 +625,18 @@ SELECT ST_NumGeometries(traversedArea((th3index '[831c02fffffffff@2001-01-01,
   8a2a1072b59ffff@2001-01-02]')::tgeometry));
 -- 2
 </programlisting>
+				<para>The cells a trip crosses are drawn on a map in the color of the time it enters them. The cast of a temporal cell to a temporal geometry, followed by the <link linkend="tgeo_geometry">cast to a geometry</link>, answers the polygon of each cell with that time in the M coordinate, in every grid. <xref linkend="figcellstime"/> shows the result of the query below, using the QGIS expression of <xref linkend="figshipdate"/> with the times of this trip. A cell the trip enters twice has two polygons, of which the map shows the last.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT th3index(Trip, 7)::tgeometry::geometry, tquadbin(Trip, 13)::tgeometry::geometry,
+  ts2cell(Trip, 12)::tgeometry::geometry
+FROM Ships;
+</programlisting>
+				<figure xml:id="figcellstime" floatstyle="[htbp]">
+					<title>The cells a tanker crosses on its way around the island of Rügen in the three grids, colored by the time it enters each of them, in the M coordinate, using a color ramp in QGIS, with its trajectory in red. The area is that of a cell of the grid at this latitude. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/cellstime.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="raquet_to_stbox">
