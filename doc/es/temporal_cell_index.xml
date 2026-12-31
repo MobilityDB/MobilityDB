@@ -2110,6 +2110,24 @@ SELECT merge(temp) FROM (VALUES (ts2cell '47c3c@2001-01-01')) AS t(temp);
 </programlisting>
 			</listitem>
 		</itemizedlist>
+
+		<para>Agregar las celdas en lugar del tiempo da la densidad del tráfico. La función <link linkend="tcell_getValues"><varname>getValues</varname></link> devuelve una sola vez cada celda por la que pasa una trayectoria, por lo que agrupar las celdas de todas las trayectorias cuenta los objetos móviles por celda, sin importar cuántas veces vuelva cada uno a ella. La siguiente consulta cuenta los aviones por celda H3, donde la tabla <varname>Flights</varname> tiene una fila por avión y la columna <varname>Trip</varname> es su punto temporal.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT cell, count(*) AS aircraft
+FROM Flights, unnest(getValues(th3index(Trip, 5))) AS cell
+GROUP BY cell ORDER BY aircraft DESC LIMIT 3;
+-- 851fb55bfffffff | 778
+-- 851fb42ffffffff | 749
+-- 85194adbfffffff | 713
+</programlisting>
+		<para>La función <link linkend="tcell_cell_to_boundary"><varname>cellToBoundary</varname></link> da el polígono que dibuja cada celda, como en <xref linkend="figaircraftpercell"/>.</para>
+
+		<figure xml:id="figaircraftpercell" floatstyle="[htbp]">
+			<title>El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/aircraftpercell.png"/></imageobject>
+			</mediaobject>
+		</figure>
 	</sect1>
 	<sect1 xml:id="tcell_indexing">
 		<title>Indexación</title>
