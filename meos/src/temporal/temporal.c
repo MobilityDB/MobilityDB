@@ -2476,6 +2476,7 @@ temporal_occurrence_origins(const Temporal *temp, TimestampTz reference,
  * @errval NULL
  * @note The out parameters are set as #temporal_time_split sets them
  * @csqlfn #Temporal_occurrences()
+ * @csqlrows #temporal_occurrence_origins()
  */
 Temporal **
 temporal_occurrences(const Temporal *temp, TimestampTz reference,
