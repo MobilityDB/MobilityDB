@@ -366,6 +366,19 @@ SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1.5,
   'endcap=flat'), ST_Point(0, -0.6)) AS past_far_lobe;
 SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1.5,
   'endcap=square'), ST_Point(2, -1)) AS in_square_past_centre;
+-- Where the distance is the radius of the arc, the segment normal to it ends
+-- at its centre: the strip of the half circle of radius 1 is the half disc of
+-- radius 2, holding no point below its diameter, and a square cap adds the
+-- square past the end, whose corner is that centre. One unit in the last
+-- place past the radius the strip runs through the centre
+SELECT ST_AsText(round(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=flat'), 6));
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=flat'), ST_Point(0, -0.001)) AS below_centre;
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=square'), ST_Point(0.001, -0.5)) AS in_square_at_centre;
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)',
+  1.0000000000000002, 'endcap=flat'), ST_Point(0, 1.999)) AS in_strip_at_ulp;
 
 -- The buffer of a geometry of several components is their union
 SELECT ST_GeometryType(buffer(geometry 'Multipoint(0 0,10 0)', 1));

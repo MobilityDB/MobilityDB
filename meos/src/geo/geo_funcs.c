@@ -9273,7 +9273,7 @@ point_segment_distance_offset_exact(const double *p, const double *a,
  * @brief Set an edge to the circle of a disk as a centred arc, as
  * #edges_add_circle builds it
  */
-static void
+void
 edge_disk_circle(const double *p, double r, Edge *c, EdgeExt *ext)
 {
   memset(c, 0, sizeof(Edge));

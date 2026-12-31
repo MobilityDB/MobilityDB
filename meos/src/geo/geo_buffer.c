@@ -11393,6 +11393,9 @@ buffer_curve_walk_back(BufferWalkElem *w, uint32_t n)
  * @param[in] ea The input arc, its circle read (#exact_arc_bound)
  * @param[in] ccw Whether the arc runs counterclockwise
  * @param[in] radius Distance, positive
+ * @param[in] at Whether the distance is the radius R of the arc: the offset
+ * toward C is then C itself, so the strip is the sector of the sweep alone
+ * and C the corner of a square cap there
  * @param[in] sa,sb Whether the strip is stretched past the start, past the
  * end
  * @param[in,out] tps The tangent points, at most thirteen appended at @p ntp
@@ -11401,7 +11404,8 @@ buffer_curve_walk_back(BufferWalkElem *w, uint32_t n)
  */
 static void
 buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
-  bool sa, bool sb, TangentPoint *tps, uint32_t *ntp, MeosArray *edges)
+  bool at, bool sa, bool sb, TangentPoint *tps, uint32_t *ntp,
+  MeosArray *edges)
 {
   const double *a = ea->s, *mid = ea->m;
   TangentPoint *t = &tps[*ntp];
@@ -11431,9 +11435,9 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
    * the outer offset, the line to the inner one, which runs on the far side
    * of C, and the line back */
   const double *e = ea->e;
-  bool diameter = ea->half ||
+  bool diameter = ! at && (ea->half ||
     certa_sum2_sign(a[0], mid[0], e[0], mid[0], a[1], mid[1], e[1],
-      mid[1]) == 0;
+      mid[1]) == 0);
   if (diameter)
   {
     edges_add_offset_arc(edges, true, po, qo);
@@ -11447,9 +11451,12 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
     edges_add_tangent_segment(edges, c, po, NULL);
     edges_add_offset_arc(edges, true, po, qo);
     edges_add_tangent_segment(edges, qo, c, NULL);
-    edges_add_tangent_segment(edges, c, pi, NULL);
-    edges_add_offset_arc(edges, true, pi, qi);
-    edges_add_tangent_segment(edges, qi, c, NULL);
+    if (! at)
+    {
+      edges_add_tangent_segment(edges, c, pi, NULL);
+      edges_add_offset_arc(edges, true, pi, qi);
+      edges_add_tangent_segment(edges, qi, c, NULL);
+    }
   }
   for (int8_t k = 0; k < 2; k++)
   {
@@ -11469,7 +11476,7 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
       ea, NULL};
     /* From the end away from C past the cap and back: counterclockwise where
      * the cap lies counterclockwise of the line through the end and C */
-    TangentPoint *r[4] = {u, up, vp, v};
+    TangentPoint *r[4] = {u, up, vp, at ? c : v};
     for (int i = 0; i < 4; i++)
     {
       if (along > 0)
@@ -11481,6 +11488,8 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
   *ntp += n;
   return;
 }
+
+static int buffer_arc_radius_cmp(const BufferWalkElem *w, double radius);
 
 /**
  * @brief Add to an edge array the boundary of the strip of an arc, the
@@ -11498,8 +11507,10 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
  * along). Where the distance exceeds the radius R of the arc, the normal
  * segment sweeps through C into the points beyond it, which no one curve
  * winds around once with the rest of the strip: the strip is then two
- * sectors about C (#buffer_arc_strip_past_centre). R and the distance must
- * differ by more than the bound on the circle in doubles
+ * sectors about C (#buffer_arc_strip_past_centre), and where it equals R the
+ * one sector of the sweep. R and the distance are compared exactly
+ * (#buffer_arc_radius_cmp) where the bound on the circle in doubles does not
+ * tell them apart
  * @param[in] w The arc
  * @param[in] radius Distance, positive
  * @param[in] sa,sb Whether the strip is stretched past the start, past the
@@ -11509,8 +11520,8 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
  * @param[in,out] arcs The input arcs, one stored where @p ntp halved points
  * @param[in,out] ntp Number of tangent points
  * @param[in,out] edges Edges, appended to
- * @return False where R and the distance are not told apart, nothing then
- * appended
+ * @return False where R and the distance do not compare, or where no double
+ * holds the centre the strip runs through, nothing then appended
  */
 static bool
 buffer_arc_strip_offsets(const BufferWalkElem *w, double radius, bool sa,
@@ -11520,20 +11531,26 @@ buffer_arc_strip_offsets(const BufferWalkElem *w, double radius, bool sa,
   const double *a = w->p[0], *mid = w->p[1];
   ExactArc *ea = &arcs[*ntp / 2];
   buffer_walk_arc(w, ea);
-  if (ea->err < 0.0)
-    return false;
   /* The right of an arc running counterclockwise lies outside it, and
    * running on past its end is running counterclockwise */
   bool ccw = buffer_walk_arc_sense(w) > 0;
-  /* R and the distance told apart by more than the bound on the circle */
+  /* R and the distance told apart by more than the bound on the circle, and
+   * exactly where it does not tell them or no circle is read in doubles, as
+   * for an arc nearly straight */
   double margin = ea->err + 0x1p-50 * (ea->r + radius);
-  if (radius - ea->r > margin)
+  int cmp;
+  if (ea->err >= 0.0 && fabs(ea->r - radius) > margin)
+    cmp = (ea->r > radius) ? 1 : -1;
+  else
+    cmp = buffer_arc_radius_cmp(w, radius);
+  if (cmp == 2 || (cmp <= 0 && ea->err < 0.0))
+    return false;
+  if (cmp <= 0)
   {
-    buffer_arc_strip_past_centre(ea, ccw, radius, sa, sb, tps, ntp, edges);
+    buffer_arc_strip_past_centre(ea, ccw, radius, cmp == 0, sa, sb, tps, ntp,
+      edges);
     return true;
   }
-  if (! (ea->r - radius > margin))
-    return false;
   int8_t sr = ccw ? 1 : -1;
   TangentPoint *t = &tps[*ntp];
   uint32_t n = 0;
@@ -11669,6 +11686,21 @@ buffer_arc_circle_edge(const BufferWalkElem *w, Edge *e, EdgeExt *ext)
   buffer_walk_elem_edge(w, e, ext);
   arc_edge_input_circle(e);
   return;
+}
+
+/* How the radius of the circle of an input arc compares with a distance,
+ * decided exactly as the radii of two circles are (#tower_circles_cmp), the
+ * other the circle of the distance about its start (#edge_disk_circle): -1, 0
+ * or 1, 2 where it is not told */
+static int
+buffer_arc_radius_cmp(const BufferWalkElem *w, double radius)
+{
+  Edge arc, disc;
+  EdgeExt arcext, discext;
+  buffer_arc_circle_edge(w, &arc, &arcext);
+  edge_disk_circle(w->p[0], radius, &disc, &discext);
+  int c = tower_circles_cmp(&disc, &arc, true);
+  return (c == 2) ? 2 : - c;
 }
 
 /* Whether the point E of its circle furthest along x lies within an arc from
