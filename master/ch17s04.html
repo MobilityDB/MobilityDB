@@ -1,17 +1,17 @@
-<html><head><meta charset="UTF-8"><title>17.4. Point Cloud Bounding Boxes</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch17.html" title="Chapter 17. Temporal Point Clouds"><link rel="prev" href="ch17s03.html" title="17.3. Point Cloud Sets"><link rel="next" href="ch17s05.html" title="17.5. Temporal Point Cloud Points"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">17.4. Point Cloud Bounding Boxes</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17s03.html">Prev</a> </td><th width="60%" align="center">Chapter 17. Temporal Point Clouds</th><td width="20%" align="right"> <a accesskey="n" href="ch17s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpcbox"></a>17.4. Point Cloud Bounding Boxes</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Point Cloud Bounding Boxes</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch17.html" title="Chapter 17. Temporal Point Clouds"><link rel="prev" href="ch17s03.html" title="Point Cloud Sets"><link rel="next" href="ch17s05.html" title="Temporal Point Cloud Points"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Point Cloud Bounding Boxes</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17s03.html">Prev</a> </td><th width="60%" align="center">Chapter 17. Temporal Point Clouds</th><td width="20%" align="right"> <a accesskey="n" href="ch17s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpcbox"></a>Point Cloud Bounding Boxes</h2></div></div></div>
 		
 
-		<p>The <code class="varname">tpcbox</code> type is the spatiotemporal bounding box for the temporal point-cloud types. It mirrors the structure of <code class="varname">stbox</code> (see <a class="xref" href="ch03.html" title="Chapter 3. Bounding Box Types">Chapter 3</a>), same X/Y/Z/T axes, same flag bits for which dimensions are present, and adds a single field: the <code class="varname">pcid</code>. Two <code class="varname">tpcbox</code> values with different <code class="varname">pcid</code> values describe different schemas, and an operation between them raises an error instead of comparing their geometric or temporal extent.</p>
+		<p>The <code class="varname">tpcbox</code> type is the spatiotemporal bounding box for the temporal point-cloud types. It mirrors the structure of <code class="varname">stbox</code> (see <a class="xref" href="ch03.html" title="Chapter 3. Bounding Box Types">Chapter 3, <i>Bounding Box Types</i></a>), same X/Y/Z/T axes, same flag bits for which dimensions are present, and adds a single field: the <code class="varname">pcid</code>. Two <code class="varname">tpcbox</code> values with different <code class="varname">pcid</code> values describe different schemas, and an operation between them raises an error instead of comparing their geometric or temporal extent.</p>
 
 		<p>Carrying the <code class="varname">pcid</code> through bounding-box arithmetic guarantees that bounding-box pruning never drops a row whose schema differs from the query's schema, and never returns a hit across mismatched schemas.</p>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_inout"></a>17.4.1. Input and Output</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_inout"></a>Input and Output</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_asBinary"></a>
 					<a class="indexterm" name="id17878"></a>
 					<a class="indexterm" name="id17881"></a>
 					<p>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation of a point cloud box</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 asBinary(tpcbox,endian text='') → bytea
 asHexWKB(tpcbox,endian text='') → text
 </pre>
@@ -26,7 +26,7 @@ SELECT asHexWKB(tpcboxX(0, 0, 10, 10, 5), 'XDR');
 					<a class="indexterm" name="id17893"></a>
 					<a class="indexterm" name="id17896"></a>
 					<p>Return the Extended Well-Known Binary (EWKB) or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation of a point cloud box</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 asEWKB(tpcbox,endian text='') → bytea
 asHexEWKB(tpcbox,endian text='') → text
 </pre>
@@ -41,7 +41,7 @@ SELECT asHexEWKB(tpcboxX(0, 0, 10, 10, 5), 'XDR');
 					<a class="indexterm" name="id17907"></a>
 					<a class="indexterm" name="id17910"></a>
 					<p>Input of a point cloud box from the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tpcboxFromBinary(bytea) → tpcbox
 tpcboxFromHexWKB(text) → tpcbox
 </pre>
@@ -54,7 +54,7 @@ SELECT asText(tpcboxFromBinary(asBinary(tpcboxX(0, 0, 10, 10, 5))));
 					<a class="indexterm" name="id17919"></a>
 					<a class="indexterm" name="id17922"></a>
 					<p>Input of a point cloud box from the Extended Well-Known Binary (EWKB) or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tpcboxFromEWKB(bytea) → tpcbox
 tpcboxFromHexEWKB(text) → tpcbox
 </pre>
@@ -68,7 +68,7 @@ SELECT tpcboxFromHexEWKB(replace(asHexEWKB(tpcboxX(0, 0, 10, 10, 5)), 'E6100000'
 				</li><li class="listitem"><a name="tpcbox_asText"></a>
 					<a class="indexterm" name="id17931"></a>
 					<p>Return the Well-Known Text (WKT) representation</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 asText(tpcbox,maxdecimaldigits integer=15) → text
 </pre>
 					<p>The <code class="varname">maxdecimaldigits</code> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15). As for every spatial type, the text of a <code class="varname">tpcbox</code> does not write its SRID, which <code class="varname">asEWKT</code> writes.</p>
@@ -83,7 +83,7 @@ SELECT asText(tpcbox 'SRID=4326;TPCBOX(X((0,0),(10,10)), 5)');
 				</li><li class="listitem"><a name="tpcbox_asEWKT"></a>
 					<a class="indexterm" name="id17942"></a>
 					<p>Return the Extended Well-Known Text (EWKT) representation of a point cloud box</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 asEWKT(tpcbox,maxdecimaldigits integer=15) → text
 </pre>
 					<p>The result is the text <code class="varname">asText</code> writes prefixed with the SRID of the box, as every spatial type writes its SRID in its extended representation.</p>
@@ -94,7 +94,7 @@ SELECT asEWKT(tpcbox 'SRID=4326;TPCBOX(X((0,0),(10,10)), 5)');
 				</li><li class="listitem"><a name="tpcboxFromText"></a>
 					<a class="indexterm" name="id17951"></a>
 					<p>Input from the Well-Known Text (WKT) representation</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tpcboxFromText(text) → tpcbox
 </pre>
 					<p>The function is the inverse of <code class="varname">asText</code>: it reads the text a literal of the type is written in, from a constant or from a <code class="varname">text</code> column alike.</p>
@@ -105,7 +105,7 @@ SELECT tpcboxFromText('TPCBOX(ZT(((0,0,0),(10,10,10)),[2024-01-01, 2024-01-02]),
 				</li><li class="listitem"><a name="tpcboxFromEWKT"></a>
 					<a class="indexterm" name="id17961"></a>
 					<p>Input of a point cloud box from the Extended Well-Known Text (EWKT) representation</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tpcboxFromEWKT(text) → tpcbox
 </pre>
 					<p>The function is the inverse of <code class="varname">asEWKT</code>, reading the SRID the text states.</p>
@@ -116,7 +116,7 @@ SELECT tpcboxFromEWKT('SRID=4326;TPCBOX(X((0,0),(10,10)), 5)');
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_constructors"></a>17.4.2. Constructors</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_constructors"></a>Constructors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_tpcbox"></a>
 					<a class="indexterm" name="id17973"></a>
@@ -125,7 +125,7 @@ SELECT tpcboxFromEWKT('SRID=4326;TPCBOX(X((0,0),(10,10)), 5)');
 					<a class="indexterm" name="id17982"></a>
 					<a class="indexterm" name="id17985"></a>
 					<p>Construct a tpcbox from explicit X/Y/Z/T bounds and a pcid, whose schema states the SRID</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tpcboxX(xmin float,ymin float,xmax float,ymax float,pcid integer=0) → tpcbox
 tpcboxZ(xmin float,ymin float,zmin float,xmax float,ymax float,zmax float,
   pcid integer=0) → tpcbox
@@ -145,12 +145,12 @@ SELECT tpcboxZT(0, 0, 0, 10, 10, 10, tstzspan '[2024-01-01, 2024-01-02]', 1);
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_conversions"></a>17.4.3. Conversions</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_conversions"></a>Conversions</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_tpcbox_pcpoint"></a>
 					<a class="indexterm" name="id17996"></a>
 					<p>Convert a pcpoint to a degenerate (zero-extent) tpcbox; SRID and pcid come from the schema</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tpcbox(pcpoint) → tpcbox
 </pre>
 					<pre class="programlisting">
@@ -160,7 +160,7 @@ SELECT tpcbox(pcpoint(1, 10.0, 20.0, 30.0));
 				</li><li class="listitem"><a name="tpcbox_tpcbox_pcpatch"></a>
 					<a class="indexterm" name="id18003"></a>
 					<p>Convert a pcpatch to a tpcbox</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tpcbox(pcpatch) → tpcbox
 </pre>
 					<p>The X and Y extent of the result is the PCBOUNDS the patch embeds, and its Z extent, where the schema the pcid names holds a Z dimension, is the one the points of the patch state. The SRID is the one the schema the pcid names states.</p>
@@ -171,14 +171,14 @@ SELECT tpcbox(pcpatch(pcpoint(1, 10.0, 20.0, 30.0)));
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_accessors"></a>17.4.4. Accessors</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_accessors"></a>Accessors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_hasX"></a>
 					<a class="indexterm" name="id18014"></a>
 					<a class="indexterm" name="id18017"></a>
 					<a class="indexterm" name="id18020"></a>
 					<p>Return whether a tpcbox has the X/Y, Z, or T dimensions set</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 hasX(tpcbox) → boolean
 hasZ(tpcbox) → boolean
 hasT(tpcbox) → boolean
@@ -196,7 +196,7 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
 					<a class="indexterm" name="id18039"></a>
 					<a class="indexterm" name="id18042"></a>
 					<p>Return a coordinate bound, NULL if the corresponding dimension is absent</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 xMin(tpcbox) → float
 xMax(tpcbox) → float
 yMin(tpcbox) → float
@@ -213,7 +213,7 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
 					<a class="indexterm" name="id18049"></a>
 					<a class="indexterm" name="id18052"></a>
 					<p>Return a temporal bound, NULL if the box has no T dimension</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tMin(tpcbox) → timestamptz
 tMax(tpcbox) → timestamptz
 </pre>
@@ -225,7 +225,7 @@ SELECT tMin(tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1));
 					<a class="indexterm" name="id18059"></a>
 					<a class="indexterm" name="id18062"></a>
 					<p>Return the schema id and the SRID its schema states</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 pcid(tpcbox) → integer
 SRID(tpcbox) → integer
 </pre>
@@ -237,12 +237,12 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_transformations"></a>17.4.5. Transformations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_transformations"></a>Transformations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_round"></a>
 					<a class="indexterm" name="id18072"></a>
 					<p>Return a tpcbox with coordinates rounded to a given number of decimal digits</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 round(tpcbox,integer=0) → tpcbox
 </pre>
 					<pre class="programlisting">
@@ -252,7 +252,7 @@ SELECT round(tpcboxX(0.123456, 1.234567, 2.345678, 3.456789, 1), 2);
 				</li><li class="listitem"><a name="tpcbox_transform"></a>
 					<a class="indexterm" name="id18079"></a>
 					<p>Transform to the schema of another pcid</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 transform(tpcbox,pcid integer) → tpcbox
 </pre>
 					<p>The spatial extent of the box is transformed from the SRID of the schema of its pcid to the SRID of the schema of the target pcid, as the <code class="varname">transform</code> function of <code class="varname">stbox</code> transforms it, and the box takes the target pcid. A box without spatial extent only takes the target pcid. An error is raised when the target pcid names no schema or when either schema states no SRID.</p>
@@ -265,13 +265,13 @@ SELECT round(xMin(b)::numeric, 3), pcid(b), SRID(b) FROM b;
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_setops"></a>17.4.6. Set Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_setops"></a>Set Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcboxUnion"></a>
 					<a class="indexterm" name="id18092"></a>
 					<a class="indexterm" name="id18095"></a>
 					<p>Union and intersection of two tpcboxes</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tpcbox {+, *} tpcbox → tpcbox
 </pre>
 					<p>Both operands must share the same <code class="varname">pcid</code> and the same dimensions. As for the other box types, the union raises an error when the two boxes are disjoint, since their union is not a box, and the intersection is NULL.</p>
@@ -285,7 +285,7 @@ SELECT tpcboxX(0, 0, 5, 5, 1) * tpcboxX(3, 3, 10, 10, 1);
 			<p>Note: a generic box-vs-box <code class="varname">minus</code> is not provided, mirroring the convention for <code class="varname">stbox</code> and <code class="varname">tbox</code>: the difference of two boxes is not generally a box.</p>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_topo"></a>17.4.7. Topological Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_topo"></a>Topological Operations</h3></div></div></div>
 			
 			<p>All topological operators take two <code class="varname">tpcbox</code> values that state the same schema, the same reference system, and the same kind of coordinate, planar or spherical. A mismatch in either raises an error rather than answering false: the <code class="varname">pcid</code> is what gives a stored number its meaning as a coordinate, so two boxes naming different schemas have no common extent to compare.</p>
 			<p>They also take two boxes sharing an axis. A box holding coordinates and a box holding a period meet on no axis at all, so a topological predicate between them has nothing to compare and raises in its turn.</p>
@@ -296,7 +296,7 @@ SELECT tpcboxX(0, 0, 5, 5, 1) * tpcboxX(3, 3, 10, 10, 1);
 					<a class="indexterm" name="id18124"></a>
 					<a class="indexterm" name="id18127"></a>
 					<p>Topological operators</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tpcbox {&amp;&amp;, @&gt;, &lt;@, ~=, -|-} tpcbox → boolean
 </pre>
 					<pre class="programlisting">
@@ -321,7 +321,7 @@ SELECT tpcbox 'SRID=4326;TPCBOX(X((1,1),(2,2)), 1)' &amp;&amp;
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_pos"></a>17.4.8. Position Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_pos"></a>Position Operations</h3></div></div></div>
 			
 			<p>Sixteen axis-aligned position predicates, parallel to those on <code class="varname">stbox</code>. Each tests a strict-or-overlap relationship along one axis. The twelve that read coordinates require the same schema, the same reference system and the same kind of coordinate, and a mismatch in any of the three raises an error; the four that read the time axis require neither, a timestamp meaning the same thing whichever schema the coordinates are read in. Every predicate requires both boxes to carry the axis it reads, so the Z-axis ones need a Z dimension in both and the T-axis ones a time span in both.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_pos_ops"></a>
@@ -342,7 +342,7 @@ SELECT tpcbox 'SRID=4326;TPCBOX(X((1,1),(2,2)), 1)' &amp;&amp;
 					<a class="indexterm" name="id18181"></a>
 					<a class="indexterm" name="id18184"></a>
 					<p>Position operators</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tpcbox {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} tpcbox → boolean
 tpcbox {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} tpcbox → boolean
 tpcbox {&lt;&lt;/, &amp;&lt;/, /&gt;&gt;, /&amp;&gt;} tpcbox → boolean
@@ -368,7 +368,7 @@ SELECT tpcboxXT(0, 0, 5, 5, tstzspan '[2024-01-01, 2024-01-15]', 1) &lt;&lt;#
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_comparisons"></a>17.4.9. Comparisons</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_comparisons"></a>Comparisons</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_btree"></a>
 					<a class="indexterm" name="id18195"></a>
@@ -378,7 +378,7 @@ SELECT tpcboxXT(0, 0, 5, 5, tstzspan '[2024-01-01, 2024-01-15]', 1) &lt;&lt;#
 					<a class="indexterm" name="id18207"></a>
 					<a class="indexterm" name="id18210"></a>
 					<p>Compare two tpcboxes; total order over the canonical encoding (pcid, srid, flags, period, then spatial bounds in XYZ-min/max order)</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 tpcbox {=, &lt;&gt;, &lt;, &lt;=, &gt;, &gt;=} tpcbox → boolean
 </pre>
 					<pre class="programlisting">
@@ -391,4 +391,4 @@ SELECT tpcboxX(0, 0, 2, 2) &lt; tpcboxX(5, 5, 7, 7);
 </pre>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch17s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch17.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">17.3. Point Cloud Sets </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 17.5. Temporal Point Cloud Points</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch17s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch17.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Point Cloud Sets </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Temporal Point Cloud Points</td></tr></table></div></body></html>

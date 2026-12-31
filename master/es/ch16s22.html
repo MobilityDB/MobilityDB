@@ -1,10 +1,10 @@
-<html><head><meta charset="UTF-8"><title>16.22. Operaciones específicas de QUADBIN</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s21.html" title="16.21. Operaciones específicas de H3"><link rel="next" href="ch16s23.html" title="16.23. Operaciones específicas de S2"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.22. Operaciones específicas de QUADBIN</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s21.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s23.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_quadbin_specific"></a>16.22. Operaciones específicas de QUADBIN</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Operaciones específicas de QUADBIN</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s21.html" title="Operaciones específicas de H3"><link rel="next" href="ch16s23.html" title="Operaciones específicas de S2"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Operaciones específicas de QUADBIN</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s21.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s23.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_quadbin_specific"></a>Operaciones específicas de QUADBIN</h2></div></div></div>
 		
 		<p>QUADBIN se construye sobre el esquema de teselas de mapa deslizante (Web-Mercator), de modo que una celda se corresponde directamente con una terna de coordenadas de tesela <code class="varname">(x,y,z)</code> y con la cadena quadkey en base 4 que usan los servidores de teselas. Estas conversiones son el puente específico de QUADBIN hacia el ecosistema de teselado, y no tienen contrapartida en una cuadrícula hexagonal ni de cuadriláteros esféricos.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_quadbin_is_valid_index"></a>
 				<a class="indexterm" name="id16116"></a>
 				<p>Devolver si un valor es un identificador QUADBIN estructuralmente válido</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 isValidIndex(quadbin) → boolean
 </pre>
 				<p>Etiqueta de cabecera y campo de resolución correctos. La entrada del tipo <code class="varname">quadbin</code> provoca un error ante cualquier otro valor, por lo que todo valor del tipo es un índice válido, mientras que <a class="link" href="ch16s10.html#tcell_is_valid_cell"><code class="varname">isValidCell</code></a> responde si el índice es una celda de datos: el índice 504b5fffffffffff lleva el modo 2.</p>
@@ -17,7 +17,7 @@ SELECT isValidIndex(quadbin '504b5fffffffffff');
 			</li><li class="listitem"><a name="tcell_quadbin_cell_sibling"></a>
 				<a class="indexterm" name="id16127"></a>
 				<p>Devolver la celda vecina en la misma resolución en la dirección dada</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 quadbinCellSibling(quadbin,text) → quadbin
 </pre>
 				<p><code class="varname">up</code> / <code class="varname">down</code> / <code class="varname">left</code> / <code class="varname">right</code>, en mayúsculas o minúsculas, como <code class="varname">cell_sibling</code> de la referencia de CARTO lee la dirección; otra dirección produce un error. La respuesta es NULL para una celda vecina más allá de un borde de la cuadrícula, que no tiene celdas allí: una columna no da la vuelta en el antimeridiano y una fila no cruza un polo.</p>
@@ -31,7 +31,7 @@ SELECT quadbinCellSibling(
 				<a class="indexterm" name="id16140"></a>
 				<a class="indexterm" name="id16143"></a>
 				<p>Emitir la cadena quadkey en base 4 de tesela deslizante de una celda</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 quadbinCellToQuadkey(quadbin) → text
 tquadbinCellToQuadkey(tquadbin) → ttext
 </pre>
@@ -48,7 +48,7 @@ SELECT quadbinCellToQuadkey(quadbin '48a6227affffffff');
 				<a class="indexterm" name="id16153"></a>
 				<a class="indexterm" name="id16156"></a>
 				<p>Devolver la distancia temporal en la cuadrícula entre dos celdas QUADBIN temporales</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 tGridDistance(tquadbin,tquadbin) → tbigint
 tquadbin &lt;-&gt; tquadbin → tbigint
 </pre>
@@ -65,7 +65,7 @@ SELECT tquadbin(quadbinTileToCell(0, 3, 3), timestamptz '2001-01-01') &lt;-&gt;
 			</li><li class="listitem"><a name="tcell_quadbin_cell_to_tile"></a>
 				<a class="indexterm" name="id16166"></a>
 				<p>Descomponer una celda de vuelta en su terna de coordenadas de tesela, devuelta como un arreglo de enteros que contiene x, después y, después z</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 quadbinCellToTile(quadbin) → integer[]
 </pre>
 				<p>Es la inversa del constructor de teselas</p>
@@ -78,7 +78,7 @@ SELECT quadbinCellToTile(quadbin '48a6227affffffff');
 			</li><li class="listitem"><a name="tcell_quadbin_tile_to_cell"></a>
 				<a class="indexterm" name="id16174"></a>
 				<p>Construir una celda a partir de coordenadas de tesela de mapa deslizante: la columna <code class="varname">x</code>, la fila <code class="varname">y</code> y el zoom <code class="varname">z</code></p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 quadbinTileToCell(integer,integer,integer) → quadbin
 </pre>
 				<pre class="programlisting">
@@ -90,4 +90,4 @@ SELECT quadbinTileToCell(524, 343, 10) = quadbin '48a6227affffffff';
 -- t
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s21.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s23.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">16.21. Operaciones específicas de H3 </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 16.23. Operaciones específicas de S2</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s21.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s23.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Operaciones específicas de H3 </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Operaciones específicas de S2</td></tr></table></div></body></html>

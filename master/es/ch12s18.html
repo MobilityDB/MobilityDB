@@ -1,10 +1,10 @@
-<html><head><meta charset="UTF-8"><title>12.18. Simplificación</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch12.html" title="Capítulo 12. Búferes circulares temporales"><link rel="prev" href="ch12s17.html" title="12.17. Agregaciones"><link rel="next" href="ch12s19.html" title="12.19. Indexación"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">12.18. Simplificación</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s17.html">Anterior</a> </td><th width="60%" align="center">Capítulo 12. Búferes circulares temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch12s19.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_simplification"></a>12.18. Simplificación</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Simplificación</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch12.html" title="Capítulo 12. Búferes circulares temporales"><link rel="prev" href="ch12s17.html" title="Agregaciones"><link rel="next" href="ch12s19.html" title="Indexación"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Simplificación</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s17.html">Anterior</a> </td><th width="60%" align="center">Capítulo 12. Búferes circulares temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch12s19.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_simplification"></a>Simplificación</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_minDistSimplify"></a>
 				<a class="indexterm" name="id10428"></a>
 				<a class="indexterm" name="id10431"></a>
 				<p>Devuelve un búfer circular temporal simplificado asegurándose de que los centros consecutivos estén al menos separados por una cierta distancia o intervalo de tiempo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 minDistSimplify(tcbuffer,mindist float) → tcbuffer
 minTimeDeltaSimplify(tcbuffer,mint interval) → tcbuffer
 </pre>
@@ -26,7 +26,7 @@ SELECT asText(minTimeDeltaSimplify(tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01,
 				<a class="indexterm" name="id10439"></a>
 				<a class="indexterm" name="id10442"></a>
 				<p>Devuelve un búfer circular temporal simplificado usando el <a class="ulink" href="https://es.wikipedia.org/wiki/Algoritmo_de_Ramer%E2%80%93Douglas%E2%80%93Peucker" target="_top">algoritmo de Douglas-Peucker</a></p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 maxDistSimplify(tcbuffer,maxdist float,syncdist boolean=true) → tcbuffer
 douglasPeuckerSimplify(tcbuffer,maxdist float,syncdist boolean=true) → tcbuffer
 </pre>
@@ -38,4 +38,4 @@ SELECT asText(douglasPeuckerSimplify(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-
 -- [Cbuffer(POINT(1 1),0.5)@2001-01-01, Cbuffer(POINT(4 4),0.5)@2001-01-04]
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch12s17.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch12.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch12s19.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">12.17. Agregaciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 12.19. Indexación</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch12s17.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch12.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch12s19.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Agregaciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Indexación</td></tr></table></div></body></html>

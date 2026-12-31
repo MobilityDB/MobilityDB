@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>10.2. Indexing</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch10.html" title="Chapter 10. Temporal Types: Aggregation and Indexing"><link rel="prev" href="ch10.html" title="Chapter 10. Temporal Types: Aggregation and Indexing"><link rel="next" href="ch10s03.html" title="10.3. Statistics and Selectivity"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">10.2. Indexing</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch10.html">Prev</a> </td><th width="60%" align="center">Chapter 10. Temporal Types: Aggregation and Indexing</th><td width="20%" align="right"> <a accesskey="n" href="ch10s03.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_indexing"></a>10.2. Indexing</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Indexing</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch10.html" title="Chapter 10. Temporal Types: Aggregation and Indexing"><link rel="prev" href="ch10.html" title="Chapter 10. Temporal Types: Aggregation and Indexing"><link rel="next" href="ch10s03.html" title="Statistics and Selectivity"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Indexing</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch10.html">Prev</a> </td><th width="60%" align="center">Chapter 10. Temporal Types: Aggregation and Indexing</th><td width="20%" align="right"> <a accesskey="n" href="ch10s03.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_indexing"></a>Indexing</h2></div></div></div>
 		
 		<p>GiST and SP-GiST indexes can be created for table columns of temporal types. The GiST index implements an R-tree and the SP-GiST index implements an n-dimensional quad-tree. Examples of index creation are as follows:
 			</p><pre class="programlisting">
@@ -7,7 +7,7 @@ CREATE INDEX Trips_Trip_SPGist_Idx ON Trips USING SPGist(Trip);
 </pre><p>
 		</p>
 
-		<p>The GiST and SP-GiST indexes store the bounding box for the temporal types. As explained in <a class="xref" href="ch04.html" title="Chapter 4. Temporal Types (Part 1)">Chapter 4</a>, these are
+		<p>The GiST and SP-GiST indexes store the bounding box for the temporal types. As explained in <a class="xref" href="ch04.html" title="Chapter 4. Temporal Types (Part 1)">Chapter 4, <i>Temporal Types (Part 1)</i></a>, these are
 			</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p>the <code class="varname">tstzspan</code> type for the <code class="varname">tbool</code>, <code class="varname">ttext</code>, and <code class="varname">tjsonb</code> types,</p>
 				</li><li class="listitem">
@@ -17,7 +17,7 @@ CREATE INDEX Trips_Trip_SPGist_Idx ON Trips USING SPGist(Trip);
 				</li></ul></div><p>
 		</p>
 
-		<p>A GiST or SP-GiST index can accelerate queries involving the following operators (see <a class="xref" href="ch05s03.html" title="5.3. Bounding Box Operators">Section 5.3</a> for more information):
+		<p>A GiST or SP-GiST index can accelerate queries involving the following operators (see <a class="xref" href="ch05s03.html" title="Bounding Box Operators">the section called “Bounding Box Operators”</a> for more information):
 			</p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><code class="varname">&lt;&lt;</code>, <code class="varname">&amp;&lt;</code>, <code class="varname">&amp;&gt;</code>, <code class="varname">&gt;&gt;</code>, which only consider the value dimension in temporal alphanumeric types,</p>
 				</li><li class="listitem">
@@ -64,11 +64,11 @@ WHERE T.Trip &amp;&amp; tstzspan '[2001-01-01, 2001-01-02)';
 </pre><p>
 		</p>
 
-		<p>In the case of temporal points, all spatial relationships with the ever and always semantics (see <a class="xref" href="ch08s09.html" title="8.9. Spatiotemporal Relationships">Section 8.9</a>) automatically include a bounding box comparison that will make use of any indexes that are available on the temporal points. For this reason, the first version of the relationships is typically used for filtering the tuples with the help of an index when computing the temporal relationships as shown in the following query.
+		<p>In the case of temporal points, all spatial relationships with the ever and always semantics (see <a class="xref" href="ch08s09.html" title="Spatiotemporal Relationships">the section called “Spatiotemporal Relationships”</a>) automatically include a bounding box comparison that will make use of any indexes that are available on the temporal points. For this reason, the first version of the relationships is typically used for filtering the tuples with the help of an index when computing the temporal relationships as shown in the following query.
 			</p><pre class="programlisting">
 SELECT tIntersects(T.Trip, R.Geom) FROM Trips T, Regions R
 -- Bounding box index filtering
 WHERE eIntersects(T.Trip, R.Geom);
 </pre><p>
 		</p>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch10.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch10.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch10s03.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Chapter 10. Temporal Types: Aggregation and Indexing </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 10.3. Statistics and Selectivity</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch10.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch10.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch10s03.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Chapter 10. Temporal Types: Aggregation and Indexing </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Statistics and Selectivity</td></tr></table></div></body></html>

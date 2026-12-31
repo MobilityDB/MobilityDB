@@ -1,9 +1,9 @@
-<html><head><meta charset="UTF-8"><title>16.12. Conversiones de latitud y longitud</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s11.html" title="16.11. Jerarquía"><link rel="next" href="ch16s13.html" title="16.13. Operaciones de cuadro delimitador"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.12. Conversiones de latitud y longitud</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s11.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s13.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_latlng"></a>16.12. Conversiones de latitud y longitud</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Conversiones de latitud y longitud</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s11.html" title="Jerarquía"><link rel="next" href="ch16s13.html" title="Operaciones de cuadro delimitador"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Conversiones de latitud y longitud</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s11.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s13.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_latlng"></a>Conversiones de latitud y longitud</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tgeompoint_to_th3"></a>
 				<a class="indexterm" name="id15243"></a>
 				<p>Devolver la celda temporal en la resolución dada que contiene cada punto de un punto temporal geodésico o plano</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 th3index(tpoint,integer,borderInc boolean=true) → th3index
 tquadbin(tpoint,integer,borderInc boolean=true) → tquadbin
 ts2cell(tpoint,integer,borderInc boolean=true) → ts2cell
@@ -41,16 +41,16 @@ SELECT numInstants(ts2cell(tgeompoint
   'SRID=4326;[POINT(-15 44.5)@2001-01-01, POINT(15 44.5)@2001-01-02]', 0));
 -- 4
 </pre>
-				<p>Las celdas que una trayectoria cruza entre dos de sus instantes no contienen ninguno de sus instantes, como las celdas naranjas de la <a class="xref" href="ch16s12.html#figcellcover" title="Figura 16.3. Las celdas H3 de un buque de prácticos que vuelve a su atraque, en la resolución 8 (a) y, para el extracto delineado en negro, en la resolución 9 (b). Las celdas azules contienen una posición comunicada, un punto oscuro, y las naranjas se cruzan entre dos posiciones comunicadas. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.">Figura 16.3</a>. Las halla el recorrido y no los instantes solos.</p>
-				<div class="figure-float"><div class="figure"><a name="figcellcover"></a><div class="figure-contents">
+				<p>Las celdas que una trayectoria cruza entre dos de sus instantes no contienen ninguno de sus instantes, como las celdas naranjas de la <a class="xref" href="ch16s12.html#figcellcover" title="Figura 16.3. Las celdas H3 de un buque de prácticos que vuelve a su atraque, en la resolución 8 (a) y, para el extracto delineado en negro, en la resolución 9 (b). Las celdas azules contienen una posición comunicada, un punto oscuro, y las naranjas se cruzan entre dos posiciones comunicadas. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.">Figura 16.3, “Las celdas H3 de un buque de prácticos que vuelve a su atraque, en la resolución 8 (a) y, para el extracto delineado en negro, en la resolución 9 (b). Las celdas azules contienen una posición comunicada, un punto oscuro, y las naranjas se cruzan entre dos posiciones comunicadas. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.”</a>. Las halla el recorrido y no los instantes solos.</p>
+				<div class="figure-float"><div class="figure"><a name="figcellcover"></a><p class="title"><b>Figura 16.3. Las celdas H3 de un buque de prácticos que vuelve a su atraque, en la resolución 8 (a) y, para el extracto delineado en negro, en la resolución 9 (b). Las celdas azules contienen una posición comunicada, un punto oscuro, y las naranjas se cruzan entre dos posiciones comunicadas. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.</b></p><div class="figure-contents">
 					
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/cellcover.png" width="100%" alt="Las celdas H3 de un buque de prácticos que vuelve a su atraque, en la resolución 8 (a) y, para el extracto delineado en negro, en la resolución 9 (b). Las celdas azules contienen una posición comunicada, un punto oscuro, y las naranjas se cruzan entre dos posiciones comunicadas. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap."></td></tr></table></div>
-				</div><p class="title"><b>Figura 16.3. Las celdas H3 de un buque de prácticos que vuelve a su atraque, en la resolución 8 (a) y, para el extracto delineado en negro, en la resolución 9 (b). Las celdas azules contienen una posición comunicada, un punto oscuro, y las naranjas se cruzan entre dos posiciones comunicadas. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.</b></p></div><br class="figure-break"></div>
+				</div></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tcell_quadbinSplit"></a>
 				<a class="indexterm" name="id15275"></a>
 				<p>Dividir un punto temporal en las celdas QUADBIN que atraviesa <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 quadbinSplit(tpoint,integer,borderInc boolean=true) → {(cell,tpoint)}
 </pre>
 				<p>La cobertura indica qué celda ocupa una trayectoria y cuándo. La división indica las mismas celdas y, junto a cada una, la trayectoria sobre los períodos que la cobertura indica para esa celda, de modo que un valor indexado por celda se lee en una sola pasada donde la cobertura por sí sola exige una restricción por celda. Las celdas de una división son las celdas de la cobertura, el fragmento de una celda es la trayectoria restringida a los períodos que la cobertura indica para ella, y los fragmentos se fusionan en la trayectoria. Una trayectoria que alcanza una celda en su último instante, o que pasa por la esquina que contiene una celda, la ocupa allí durante un instante, y la división indica ese fragmento sobre ese instante. El argumento opcional <code class="varname">borderInc</code> es el de <a class="link" href="ch16s12.html#tcell_tgeompoint_to_th3"><code class="varname">tquadbin</code></a>.</p>
@@ -73,7 +73,7 @@ SELECT count(*) FROM quadbinSplit(tgeompoint
 				<a class="indexterm" name="id15295"></a>
 				<p>Dividir un punto temporal en las celdas H3 que atraviesa <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 h3Split(tpoint,integer,borderInc boolean=true) → {(cell,tpoint)}
 </pre>
 				<p>La cobertura indica qué celda ocupa una trayectoria y cuándo. La división indica las mismas celdas y, junto a cada una, la trayectoria sobre los períodos que la cobertura indica para esa celda, de modo que un valor indexado por celda se lee en una sola pasada donde la cobertura por sí sola exige una restricción por celda. Las celdas de una división son las celdas de la cobertura, el fragmento de una celda es la trayectoria restringida a los períodos que la cobertura indica para ella, y los fragmentos se fusionan en la trayectoria. El período de un fragmento es el que responde <code class="varname">getTime</code> para él, de modo que la división no lleva un período propio. El argumento opcional <code class="varname">borderInc</code> es el de la cobertura, de modo que sin él la celda en la que la trayectoria entra en su último instante no tiene fragmento.</p>
@@ -95,7 +95,7 @@ SELECT count(*) FROM h3Split(tgeompoint
 				<a class="indexterm" name="id15313"></a>
 				<p>Dividir un punto temporal en las celdas S2 que atraviesa <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 s2Split(tpoint,integer,borderInc boolean=true) → {(cell,tpoint)}
 </pre>
 				<p>La cobertura indica qué celda ocupa una trayectoria y cuándo. La división indica las mismas celdas y, junto a cada una, la trayectoria sobre los períodos que la cobertura indica para esa celda, de modo que un valor indexado por celda se lee en una sola pasada donde la cobertura por sí sola exige una restricción por celda. Las celdas de una división son las celdas de la cobertura, el fragmento de una celda es la trayectoria restringida a los períodos que la cobertura indica para ella, y los fragmentos se fusionan en la trayectoria. El período de un fragmento es el que responde <code class="varname">getTime</code> para él, de modo que la división no lleva un período propio. El argumento opcional <code class="varname">borderInc</code> es el de la cobertura, de modo que sin él la celda en la que la trayectoria entra en su último instante no tiene fragmento.</p>
@@ -117,7 +117,7 @@ SELECT getValues(ts2cell(tgeogpoint
 				<a class="indexterm" name="id15331"></a>
 				<a class="indexterm" name="id15334"></a>
 				<p>Devolver el centroide de una celda, o de cada celda de una trayectoria</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 cellToPoint({h3index,quadbin}) → geometry
 cellToPoint(s2cell) → geography
 cellToPoint({th3index,ts2cell}) → tgeogpoint
@@ -144,7 +144,7 @@ SELECT asText(cellToPoint(ts2cell '47c3c@2001-01-01'), 6);
 			</li><li class="listitem"><a name="tcell_cell_to_boundary"></a>
 				<a class="indexterm" name="id15345"></a>
 				<p>Devolver la frontera poligonal de una celda, o de cada celda de una trayectoria</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 cellToBoundary({h3index,quadbin}) → geometry
 cellToBoundary(s2cell) → geography
 cellToBoundary({th3index,ts2cell}) → tgeography
@@ -172,4 +172,4 @@ SELECT ST_NPoints(getValue(cellToBoundary(ts2cell '47c3c@2001-01-01'))::geometry
 -- 5
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s11.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s13.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">16.11. Jerarquía </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 16.13. Operaciones de cuadro delimitador</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s11.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s13.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Jerarquía </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Operaciones de cuadro delimitador</td></tr></table></div></body></html>

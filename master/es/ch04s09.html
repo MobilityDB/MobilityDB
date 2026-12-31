@@ -1,9 +1,9 @@
-<html><head><meta charset="UTF-8"><title>4.9. Accesores</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch04.html" title="Capítulo 4. Tipos temporales (Parte 1)"><link rel="prev" href="ch04s08.html" title="4.8. Conversión de tipos"><link rel="next" href="ch04s10.html" title="4.10. Transformaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">4.9. Accesores</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch04s08.html">Anterior</a> </td><th width="60%" align="center">Capítulo 4. Tipos temporales (Parte 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch04s10.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_accessors"></a>4.9. Accesores</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Accesores</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch04.html" title="Capítulo 4. Tipos temporales (Parte 1)"><link rel="prev" href="ch04s08.html" title="Conversión de tipos"><link rel="next" href="ch04s10.html" title="Transformaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accesores</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch04s08.html">Anterior</a> </td><th width="60%" align="center">Capítulo 4. Tipos temporales (Parte 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch04s10.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_accessors"></a>Accesores</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_memSize"></a>
 				<a class="indexterm" name="id3921"></a>
 				<p>Devuelve el tamaño de la memoria en bytes</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 memSize(ttype) → integer
 </pre>
 				<pre class="programlisting">
@@ -13,7 +13,7 @@ SELECT memSize(tint '{1@2001-01-01, 2@2001-01-02, 3@2001-01-03}');
 			</li><li class="listitem"><a name="ttype_tempSubtype"></a>
 				<a class="indexterm" name="id3928"></a>
 				<p>Devuelve el subtipo temporal</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 tempSubtype(ttype) → {'Instant','Sequence','SequenceSet'}
 </pre>
 				<pre class="programlisting">
@@ -23,7 +23,7 @@ SELECT tempSubtype(tint '[1@2001-01-01, 2@2001-01-02, 3@2001-01-03]');
 			</li><li class="listitem"><a name="ttype_tempBasetype"></a>
 				<a class="indexterm" name="id3935"></a>
 				<p>Devuelve el tipo base</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 tempBasetype(ttype) → text
 </pre>
 				<pre class="programlisting">
@@ -35,7 +35,7 @@ SELECT tempBasetype(tgeompoint 'Point(1 1)@2001-01-01');
 			</li><li class="listitem"><a name="ttype_interp"></a>
 				<a class="indexterm" name="id3942"></a>
 				<p>Devuelve la interpolación</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 interp(ttype) → {'None','Discrete','Step','Linear'}
 </pre>
 				<pre class="programlisting">
@@ -60,7 +60,7 @@ SELECT interp(tgeometry '[Point(1 1)@2001-01-01, Linestring(1 1,2 2)@2001-01-02,
 				<a class="indexterm" name="id3949"></a>
 				<a class="indexterm" name="id3952"></a>
 				<p>Devuelve el valor o la marca de tiempo de un instantes</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 getValue(ttypeInst) → base
 getTimestamp(ttypeInst) → timestamptz
 </pre>
@@ -74,7 +74,7 @@ SELECT getTimestamp(tfloat '1@2001-01-01');
 				<a class="indexterm" name="id3959"></a>
 				<a class="indexterm" name="id3962"></a>
 				<p>Devuelve los valores o el tiempo en el que se define el valor temporal</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 getValues(ttype) → {boolean[],numspanset,set}
 getTime(ttype) → tstzspanset
 </pre>
@@ -110,7 +110,7 @@ SELECT getTime(tfloat '{[1@2001-01-01, 1@2001-01-10), [12@2001-01-12, 12@2001-01
 			</li><li class="listitem"><a name="ttype_timeSpan"></a>
 				<a class="indexterm" name="id3970"></a>
 				<p>Devuelve el período delimitador en el que se define el valor temporal</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 timeSpan(ttype) → tstzspan
 </pre>
 				<pre class="programlisting">
@@ -124,7 +124,7 @@ SELECT timeSpan(tint '[1@2001-01-01, 1@2001-01-15)');
 				<a class="indexterm" name="id3980"></a>
 				<a class="indexterm" name="id3983"></a>
 				<p>Devuelve el valor inicial, final, o enésimo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 startValue(ttype) → base
 endValue(ttype) → base
 valueN(ttype,integer) → base
@@ -141,7 +141,7 @@ SELECT valueN(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01-05
 			</li><li class="listitem"><a name="ttype_valueAtTimestamp"></a>
 				<a class="indexterm" name="id3991"></a>
 				<p>Devuelve el valor en una marca de tiempo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 valueAtTimestamp(ttype,timestamptz) → base
 </pre>
 				<pre class="programlisting">
@@ -151,7 +151,7 @@ SELECT valueAtTimestamp(tfloat '[1@2001-01-01, 4@2001-01-04)', '2001-01-02');
 			</li><li class="listitem"><a name="ttype_duration"></a>
 				<a class="indexterm" name="id3998"></a>
 				<p>Devuelve el intervalo de tiempo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 duration(ttype,boundspan boolean=false) → interval
 </pre>
 				<p>Se puede poner en verdadero un parámetro adicional para calcular la duración del período limitador, ignorando así los posibles intervalos de tiempo</p>
@@ -172,7 +172,7 @@ SELECT duration(tfloat '{[1@2001-01-01, 2@2001-01-03), [2@2001-01-04, 2@2001-01-
 				<a class="indexterm" name="id4006"></a>
 				<a class="indexterm" name="id4009"></a>
 				<p>¿Es el instante inicial/final inclusivo?</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 lowerInc(ttype) → boolean
 upperInc(ttype) → boolean
 </pre>
@@ -186,7 +186,7 @@ SELECT upperInc(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-
 				<a class="indexterm" name="id4016"></a>
 				<a class="indexterm" name="id4019"></a>
 				<p>Devuelve el número o los instantes diferentes</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 numInstants(ttype) → integer
 instants(ttype) → ttypeInst[]
 </pre>
@@ -201,7 +201,7 @@ SELECT instants(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-
 				<a class="indexterm" name="id4029"></a>
 				<a class="indexterm" name="id4032"></a>
 				<p>Devuelve el instante inicial, final o enésimo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 startInstant(ttype) → ttypeInst
 endInstant(ttype) → ttypeInst
 instantN(ttype,integer) → ttypeInst
@@ -220,7 +220,7 @@ SELECT instantN(tfloat '{[1@2001-01-01, 2@2001-01-02), (2@2001-01-02, 3@2001-01-
 				<a class="indexterm" name="id4040"></a>
 				<a class="indexterm" name="id4043"></a>
 				<p>Devuelve el número o las marcas de tiempo diferentes</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 numTimestamps(ttype) → integer
 timestamps(ttype) → timestamptz[]
 </pre>
@@ -236,7 +236,7 @@ SELECT timestamps(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-0
 				<a class="indexterm" name="id4053"></a>
 				<a class="indexterm" name="id4056"></a>
 				<p>Devuelve la marca de tiempo inicial, final o enésima</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 startTimestamp(ttype) → timestamptz
 endTimestamp(ttype) → timestamptz
 timestampN(ttype,integer) → timestamptz
@@ -256,7 +256,7 @@ SELECT timestampN(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-0
 				<a class="indexterm" name="id4064"></a>
 				<a class="indexterm" name="id4067"></a>
 				<p>Devuelve el número o las secuencias</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 numSequences({ttypeContSeq,ttypeSeqSet}) → integer
 sequences({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq[]
 </pre>
@@ -272,7 +272,7 @@ SELECT sequences(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01
 				<a class="indexterm" name="id4077"></a>
 				<a class="indexterm" name="id4080"></a>
 				<p>Devuelve la secuencia inicial, final, o enésima</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 startSequence({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq
 endSequence({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq
 sequenceN({ttypeContSeq,ttypeSeqSet},integer) → ttypeContSeq
@@ -290,7 +290,7 @@ SELECT sequenceN(tfloat '{[1@2001-01-01, 2@2001-01-03), [3@2001-01-03, 5@2001-01
 			</li><li class="listitem"><a name="ttype_segments"></a>
 				<a class="indexterm" name="id4087"></a>
 				<p>Devuelve los segmentos</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 segments({ttypeContSeq,ttypeSeqSet}) → ttypeContSeq[]
 </pre>
 				<pre class="programlisting">
@@ -304,4 +304,4 @@ SELECT segments(tfloat '{[1@2001-01-01, 3@2001-01-02, 2@2001-01-03],
    "(3@2001-01-03, 5@2001-01-05]"} */
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch04s08.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch04.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch04s10.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">4.8. Conversión de tipos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 4.10. Transformaciones</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch04s08.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch04.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch04s10.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Conversión de tipos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Transformaciones</td></tr></table></div></body></html>

@@ -1,6 +1,6 @@
-<html><head><meta charset="UTF-8"><title>A.7. Operations for Temporal Types: Analytics Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas06.html" title="A.6. Temporal Geometry Types"><link rel="next" href="apas08.html" title="A.8. Temporal Poses and Pose Chains"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.7. Operations for Temporal Types: Analytics Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas06.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas08.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id21554"></a>A.7. Operations for Temporal Types: Analytics Operations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Operations for Temporal Types: Analytics Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas06.html" title="Temporal Geometry Types"><link rel="next" href="apas08.html" title="Temporal Poses and Pose Chains"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Operations for Temporal Types: Analytics Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas06.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas08.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id21554"></a>Operations for Temporal Types: Analytics Operations</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id854"></a>A.7.1. Simplificación</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id854"></a>Simplificación</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch09.html#ttype_minDistSimplify"><code class="varname">minDistSimplify</code>, <code class="varname">minTimeDeltaSimplify</code></a>: Simplifica un flotante o una geometría/geografía temporal asegurándose de que los valores consecutivos estén al menos separados por una cierta distancia o intervalo de tiempo <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
@@ -11,7 +11,7 @@
 </p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id855"></a>A.7.2. Reducción</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id855"></a>Reducción</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch09s02.html#ttype_tsample"><code class="varname">tsample</code></a>: Muestrea un valor temporal con respecto a un intervalo</p>
@@ -19,7 +19,7 @@
 					<p><a class="link" href="ch09s02.html#ttype_tprecision"><code class="varname">tprecision</code></a>: Reduce la precisión temporal de un valor temporal con respecto a un intervalo calculando el promedio/centroide ponderado por el tiempo en cada intervalo de tiempo</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id856"></a>A.7.3. Similaridad</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id856"></a>Similaridad</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch09s03.html#ttype_similarityDistance"><code class="varname">hausdorffDistance</code>, <code class="varname">frechetDistance</code>, <code class="varname">dynTimeWarpDistance</code>, <code class="varname">averageHausdorffDistance</code>, <code class="varname">lcssDistance</code></a>: Devuelve la <a class="ulink" href="https://en.wikipedia.org/wiki/Hausdorff_distance" target="_top">distancia de Hausdorff</a> discreta, la <a class="ulink" href="https://en.wikipedia.org/wiki/Fr%C3%A9chet_distance" target="_top">distancia de Fréchet</a> discreta, la distancia de distorsión de tiempo dinámica (<a class="ulink" href="https://en.wikipedia.org/wiki/Dynamic_time_warping" target="_top">Dynamic Time Warp</a> o DTW), la distancia de Hausdorff promedio, o la distancia de <a class="ulink" href="https://en.wikipedia.org/wiki/Longest_common_subsequence" target="_top">subsecuencia común más larga</a> (Longest Common SubSequence o LCSS) entre dos valores temporales <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
@@ -32,14 +32,14 @@
 </p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id857"></a>A.7.4. Filtro de Kalman extendido</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id857"></a>Filtro de Kalman extendido</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch09s04.html#ttype_extendedKalmanFilter"><code class="varname">extendedKalmanFilter</code></a>: Devuelve un flotante temporal o un punto temporal suavizado, obtenido al filtrar una trayectoria ruidosa con un <a class="ulink" href="https://es.wikipedia.org/wiki/Filtro_de_Kalman" target="_top">filtro de Kalman extendido</a> <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id858"></a>A.7.5. Filtro de alcanzabilidad</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id858"></a>Filtro de alcanzabilidad</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch09s05.html#ttype_reachabilityFilter"><code class="varname">reachabilityFilter</code></a>: Devuelve un flotante temporal o un punto temporal con los instantes que conserva el filtro de alcanzabilidad <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
@@ -51,7 +51,7 @@
 </p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id859"></a>A.7.6. Operaciones de división</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id859"></a>Operaciones de división</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch09s06.html#ttype_splitNSpans"><code class="varname">splitNSpans</code></a>: Devuelve una matriz de N rangos de tiempo a partir de los instantes o segmentos de un valor temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
@@ -93,9 +93,9 @@
 					<p><a class="link" href="ch09s06.html#ttype_mergeQueryStboxes"><code class="varname">mergeQueryStboxes</code></a>: Devuelve un arreglo de cajas espaciales obtenido fusionando las cajas de los segmentos de una (multi)línea, o de cajas espaciotemporales obtenido fusionando las cajas de los instantes o segmentos de un punto temporal en aquellos que una consulta de las extensiones de una caja de consulta debe leer en menor número esperado: los anchos de la caja de consulta son las extensiones de una consulta, su posición no se lee y una dimensión que le falta no restringe ninguna consulta</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id864"></a>A.7.7. Mosaicos multidimensionales</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id864"></a>Mosaicos multidimensionales</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id860"></a>A.7.7.1. Operaciones de intervalos</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id860"></a>Operaciones de intervalos</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch09s07.html#setspan_bins"><code class="varname">bins</code></a>: Devuelve una matriz de intervalos que cubre el rango de valores o de tiempo con intervalos de la misma amplitud o duración</p>
@@ -103,7 +103,7 @@
 						<p><a class="link" href="ch09s07.html#setspan_getBin"><code class="varname">getBin</code></a>: Devuelve el rango que contiene un número o una marca de tiempo</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id861"></a>A.7.7.2. Operaciones de mosaicos</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id861"></a>Operaciones de mosaicos</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch09s07.html#tbox_valueTimeTiles"><code class="varname">valueTiles</code>, <code class="varname">timeTiles</code>, <code class="varname">valueTimeTiles</code></a>: Devuelve el conjunto de mosaicos que cubre un cuadro delimitador temporal con mosaicos del mismo tamaño y/o duración <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
@@ -119,7 +119,7 @@
 </p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id862"></a>A.7.7.3. Operaciones de cuadro delimitador</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id862"></a>Operaciones de cuadro delimitador</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch09s07.html#tnumber_valueTimeBins"><code class="varname">valueBins</code>, <code class="varname">timeBins</code></a>: Devuelve una matriz de rangos de valores o de tiempo obtenidos a partir de los instantes o segmentos de un número temporal con respecto a un mosaico de valores o de tiempo</p>
@@ -130,7 +130,7 @@
 </p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id863"></a>A.7.7.4. Operaciones de división</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id863"></a>Operaciones de división</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch09s07.html#tnumber_valueSplit"><code class="varname">valueSplit</code>, <code class="varname">timeSplit</code>, <code class="varname">valueTimeSplit</code></a>: Fragmenta un número temporal con respecto a intervalos de valores y/o de tiempo <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
@@ -142,7 +142,7 @@
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id865"></a>A.7.8. Agregación</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id865"></a>Agregación</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch10.html#ttype_tCount"><code class="varname">tCount</code></a>: Conteo temporal</p>
@@ -160,4 +160,4 @@
 					<p><a class="link" href="ch10.html#tpoint_tCentroid"><code class="varname">tCentroid</code></a>: Centroide temporal</p>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas06.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="apas08.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">A.6. Temporal Geometry Types </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> A.8. Temporal Poses and Pose Chains</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas06.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="apas08.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Temporal Geometry Types </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Temporal Poses and Pose Chains</td></tr></table></div></body></html>

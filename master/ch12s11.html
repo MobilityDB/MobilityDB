@@ -1,10 +1,10 @@
-<html><head><meta charset="UTF-8"><title>12.11. Spatial Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch12.html" title="Chapter 12. Temporal Circular Buffers"><link rel="prev" href="ch12s10.html" title="12.10. Restrictions"><link rel="next" href="ch12s12.html" title="12.12. Bounding Box Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">12.11. Spatial Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s10.html">Prev</a> </td><th width="60%" align="center">Chapter 12. Temporal Circular Buffers</th><td width="20%" align="right"> <a accesskey="n" href="ch12s12.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_spatial"></a>12.11. Spatial Operations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Spatial Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch12.html" title="Chapter 12. Temporal Circular Buffers"><link rel="prev" href="ch12s10.html" title="Restrictions"><link rel="next" href="ch12s12.html" title="Bounding Box Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Spatial Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s10.html">Prev</a> </td><th width="60%" align="center">Chapter 12. Temporal Circular Buffers</th><td width="20%" align="right"> <a accesskey="n" href="ch12s12.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_spatial"></a>Spatial Operations</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_SRID"></a>
 				<a class="indexterm" name="id10669"></a>
 				<a class="indexterm" name="id10672"></a>
 				<p>Return or set the spatial reference identifier</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 SRID(tcbuffer) → integer
 setSRID(tcbuffer,integer) → tcbuffer
 </pre>
@@ -21,7 +21,7 @@ SELECT asEWKT(setSRID(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01,
 				<a class="indexterm" name="id10682"></a>
 				<a class="indexterm" name="id10685"></a>
 				<p>Transform to a spatial reference identifier</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 transform(tcbuffer,integer) → tcbuffer
 transformPipeline(tcbuffer,pipeline text,srid integer,
   is_forward boolean=true) → tcbuffer
@@ -44,7 +44,7 @@ SELECT transform(tcbuffer 'SRID=25832;Cbuffer(Point(651337 6058377),10)@2001-01-
 			</li><li class="listitem"><a name="tcbuffer_traversedArea"></a>
 				<a class="indexterm" name="id10698"></a>
 				<p>Return the area traversed by the temporal circular buffer</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 traversedArea(tcbuffer,unary_union boolean=false) → geometry
 </pre>
 				<pre class="programlisting">
@@ -66,7 +66,7 @@ SELECT ST_AsText(traversedArea(tcbuffer '[Cbuffer(Point(1 1), 0)@2001-01-01,
 			</li><li class="listitem"><a name="tcbuffer_spaceTimeVolume"></a>
 				<a class="indexterm" name="id10710"></a>
 				<p>Return the space-time volume of the temporal circular buffer, the integral of the area of its disc over the time</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 spaceTimeVolume(tcbuffer) → float
 </pre>
 				<p>The radius of a segment in linear interpolation varies linearly between its instants, and the volume of the segment is computed exactly in closed form; the motion of the center changes no area. The time is read in microseconds, as <a class="link" href="ch06s07.html#tnumber_integral"><code class="varname">integral</code></a> reads it, so the result is in the square units of the buffer times microseconds. A buffer of instants has a volume of zero.</p>
@@ -81,7 +81,7 @@ SELECT round((spaceTimeVolume(tcbuffer 'Interp=Step;[Cbuffer(Point(1 1),1)@2001-
 			</li><li class="listitem"><a name="tcbuffer_centroid"></a>
 				<a class="indexterm" name="id10720"></a>
 				<p>Return the temporal geometric point given by the centers of a temporal circular buffer</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 centroid(tcbuffer) → tgeompoint
 </pre>
 				<pre class="programlisting">
@@ -92,7 +92,7 @@ SELECT asText(centroid(tcbuffer '[Cbuffer(Point(1 1), 0.5)@2001-01-01,
 			</li><li class="listitem"><a name="tcbuffer_convexHull"></a>
 				<a class="indexterm" name="id10727"></a>
 				<p>Return the convex hull of the area traversed by the temporal circular buffer</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 convexHull(tcbuffer) → geometry
 </pre>
 				<p>The convex hull is computed on the exact traversed area, arcs included: an arc reaches past the points that define it, so it contributes to the hull the piece of its circle that no other feature of the area reaches past. The result is therefore a curved <code class="varname">CURVEPOLYGON</code> bounded by a <code class="varname">COMPOUNDCURVE</code> of circular arcs and straight segments, as exact as the region returned by <code class="varname">traversedArea</code>. The hull is linear only when the buffer keeps a zero radius, since the traversed area then carries no arc.</p>
@@ -106,4 +106,4 @@ SELECT ST_AsText(convexHull(tcbuffer '[Cbuffer(Point(1 1), 0)@2001-01-01,
 -- POLYGON((1 1,1 3,3 3,1 1))
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch12s10.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch12.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch12s12.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">12.10. Restrictions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 12.12. Bounding Box Operations</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch12s10.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch12.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch12s12.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Restrictions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Bounding Box Operations</td></tr></table></div></body></html>

@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>3.3. Conversión de tipos</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch03.html" title="Capítulo 3. Tipos de cuadro delimitador"><link rel="prev" href="ch03s02.html" title="3.2. Constructores"><link rel="next" href="ch03s04.html" title="3.4. Accesores"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">3.3. Conversión de tipos</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch03s02.html">Anterior</a> </td><th width="60%" align="center">Capítulo 3. Tipos de cuadro delimitador</th><td width="20%" align="right"> <a accesskey="n" href="ch03s04.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="box_conversions"></a>3.3. Conversión de tipos</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Conversión de tipos</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch03.html" title="Capítulo 3. Tipos de cuadro delimitador"><link rel="prev" href="ch03s02.html" title="Constructores"><link rel="next" href="ch03s04.html" title="Accesores"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Conversión de tipos</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch03s02.html">Anterior</a> </td><th width="60%" align="center">Capítulo 3. Tipos de cuadro delimitador</th><td width="20%" align="right"> <a accesskey="n" href="ch03s04.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="box_conversions"></a>Conversión de tipos</h2></div></div></div>
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tbox_convert_to"></a>
@@ -7,7 +7,7 @@
 				<a class="indexterm" name="id2878"></a>
 				<a class="indexterm" name="id2881"></a>
 				<p>Convierte un <code class="varname">tbox</code> a otro tipo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 tbox::{intspan,floatspan,tstzspan}
 intspan(tbox) → tbox
 floatspan(tbox) → tbox
@@ -25,7 +25,7 @@ SELECT tbox 'TBOXFLOAT XT((1,2),[2001-01-01,2001-01-02))'::tstzspan;
 				<a class="indexterm" name="id2889"></a>
 				<a class="indexterm" name="id2892"></a>
 				<p>Convierte otro tipo a un <code class="varname">tbox</code></p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {numbers,times,tnumber}::tbox
 tbox({numbers,times,tnumber}) → tbox
 </pre>
@@ -47,7 +47,7 @@ SELECT tstzspanset '{(2001-01-01,2001-01-02),(2001-01-03,2001-01-04)}'::tbox;
 				<a class="indexterm" name="id2912"></a>
 				<a class="indexterm" name="id2915"></a>
 				<p>Convierte un <code class="varname">stbox</code> a otro tipo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 stbox::{box2d,box3d,geo,tstzspan}
 box2d(stbox) → box2d
 box3d(stbox) → box3d
@@ -78,7 +78,7 @@ SELECT stbox 'STBOX XT(((1.0,2.0),(3.0,4.0)),[2001-01-01,2001-01-03])'::tstzspan
 				<a class="indexterm" name="id2926"></a>
 				<a class="indexterm" name="id2929"></a>
 				<p>Convierte otro tipo a un <code class="varname">stbox</code></p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {box2d,box3d,geo,times,tgeo}::stbox
 stbox({box2d,box3d,geo,times,tgeo}) → stbox
 </pre>
@@ -103,4 +103,4 @@ SELECT stbox(geography 'Polygon((0 60,90 60,180 60,-90 60,0 60))');
 -- SRID=4326;GEODSTBOX X((-180,60),(180,90))
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch03s02.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch03.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch03s04.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">3.2. Constructores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 3.4. Accesores</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch03s02.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch03.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch03s04.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Constructores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Accesores</td></tr></table></div></body></html>

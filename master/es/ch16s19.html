@@ -1,11 +1,11 @@
-<html><head><meta charset="UTF-8"><title>16.19. Agregaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s18.html" title="16.18. Comparaciones"><link rel="next" href="ch16s20.html" title="16.20. Indexación"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.19. Agregaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s18.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s20.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_aggregations"></a>16.19. Agregaciones</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Agregaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s18.html" title="Comparaciones"><link rel="next" href="ch16s20.html" title="Indexación"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Agregaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s18.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s20.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_aggregations"></a>Agregaciones</h2></div></div></div>
 		
 		<p>A continuación se ilustran las funciones de agregación para celdas temporales.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tCount"></a>
 				<a class="indexterm" name="id15781"></a>
 				<p>Conteo temporal</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 tCount(tcell) → {tintSeq,tintSeqSet}
 </pre>
 				<pre class="programlisting">
@@ -19,7 +19,7 @@ SELECT tCount(temp) FROM (VALUES (ts2cell '47c3c@2001-01-01')) AS t(temp);
 			</li><li class="listitem"><a name="tcell_wCount"></a>
 				<a class="indexterm" name="id15788"></a>
 				<p>Conteo de ventana</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 wCount(tcell) → {tintSeq,tintSeqSet}
 </pre>
 				<pre class="programlisting">
@@ -38,12 +38,12 @@ SELECT wCount(temp, interval '1 day') FROM (VALUES
 				<a class="indexterm" name="id15798"></a>
 				<a class="indexterm" name="id15801"></a>
 				<p>Agregar un conjunto de celdas temporales fusionándolas, o ensamblándolas en una secuencia o en un conjunto de secuencias</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 merge(tcell) → tcell
 appendInstant(tcell[,interp text[,maxt interval]]) → tcell
 appendSequence(tcell) → tcell
 </pre>
-				<p>DuckDB, Apache Spark y Apache Flink las llaman <code class="varname">mergeAgg</code>, <code class="varname">appendInstantAgg</code> y <code class="varname">appendSequenceAgg</code> (<a class="xref" href="ch18s15.html#portable_sql_porting_names" title="18.15.1. Los nombres que poseen los motores">Sección 18.15.1</a>).</p>
+				<p>DuckDB, Apache Spark y Apache Flink las llaman <code class="varname">mergeAgg</code>, <code class="varname">appendInstantAgg</code> y <code class="varname">appendSequenceAgg</code> (<a class="xref" href="ch18s15.html#portable_sql_porting_names" title="Los nombres que poseen los motores">“Los nombres que poseen los motores”</a>).</p>
 				<pre class="programlisting">
 SELECT merge(temp) FROM (VALUES (th3index '831c02fffffffff@2001-01-01')) AS t(temp);
 -- {831c02fffffffff@2001-01-01}
@@ -63,10 +63,10 @@ GROUP BY cell ORDER BY aircraft DESC LIMIT 3;
 -- 851fb42ffffffff | 749
 -- 85194adbfffffff | 713
 </pre>
-		<p>La función <a class="link" href="ch16s12.html#tcell_cell_to_boundary"><code class="varname">cellToBoundary</code></a> da el polígono que dibuja cada celda, como en <a class="xref" href="ch16s19.html#figaircraftpercell" title="Figura 16.6. El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.">Figura 16.6</a>.</p>
+		<p>La función <a class="link" href="ch16s12.html#tcell_cell_to_boundary"><code class="varname">cellToBoundary</code></a> da el polígono que dibuja cada celda, como en <a class="xref" href="ch16s19.html#figaircraftpercell" title="Figura 16.6. El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.">Figura 16.6, “El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.”</a>.</p>
 
-		<div class="figure-float"><div class="figure"><a name="figaircraftpercell"></a><div class="figure-contents">
+		<div class="figure-float"><div class="figure"><a name="figaircraftpercell"></a><p class="title"><b>Figura 16.6. El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.</b></p><div class="figure-contents">
 			
 			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/aircraftpercell.png" width="100%" alt="El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap."></td></tr></table></div>
-		</div><p class="title"><b>Figura 16.6. El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.</b></p></div><br class="figure-break"></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s18.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s20.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">16.18. Comparaciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 16.20. Indexación</td></tr></table></div></body></html>
+		</div></div><br class="figure-break"></div>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s18.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s20.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Comparaciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Indexación</td></tr></table></div></body></html>

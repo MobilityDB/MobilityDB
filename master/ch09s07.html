@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>9.7. Multidimensional Tiling</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch09.html" title="Chapter 9. Temporal Types: Analytics Operations"><link rel="prev" href="ch09s06.html" title="9.6. Splitting Operations"><link rel="next" href="ch10.html" title="Chapter 10. Temporal Types: Aggregation and Indexing"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">9.7. Multidimensional Tiling</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch09s06.html">Prev</a> </td><th width="60%" align="center">Chapter 9. Temporal Types: Analytics Operations</th><td width="20%" align="right"> <a accesskey="n" href="ch10.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_tiling"></a>9.7. Multidimensional Tiling</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Multidimensional Tiling</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch09.html" title="Chapter 9. Temporal Types: Analytics Operations"><link rel="prev" href="ch09s06.html" title="Splitting Operations"><link rel="next" href="ch10.html" title="Chapter 10. Temporal Types: Aggregation and Indexing"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Multidimensional Tiling</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch09s06.html">Prev</a> </td><th width="60%" align="center">Chapter 9. Temporal Types: Analytics Operations</th><td width="20%" align="right"> <a accesskey="n" href="ch10.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_tiling"></a>Multidimensional Tiling</h2></div></div></div>
 		
 		<p>
 			Multidimensional tiling is the mechanism used to partition the domain of temporal values in bins or tiles of varying number of dimensions. In the case of a single dimension, the domain can be partitioned by value or by time using bins of the same size or duration, respectively. For temporal numbers, the domain can be partitioned in two-dimensional tiles of the same size for the value dimension and the same duration for the time dimension. For temporal points, the domain can be partitioned in space in two- or three-dimensional tiles, depending on the number of dimensions of the spatial coordinates. Finally, for temporal points, the domain can be partitioned in space and time using three- or four-dimensional tiles.
@@ -8,13 +8,13 @@
 			Multidimensional tiling can be used for various purposes. It can be used for computing multidimensional histograms, where the temporal values are aggregated according to the underlying partition of the domain. On the other hand, multidimensional tiling can also be used for indexing purposes, where the bounding box of a temporal value can be fragmented into multiple boxes in order to improve the efficiency of the index. Finally, multidimensional tiling can be used for fragmenting temporal values according to a multidimensional grid defined over the underlying domain. This enables the distribution of a dataset across a cluster of servers, where each server contains a partition of the dataset. The advantage of this partition mechanism is that it preserves proximitity in value/space and time, unlike the traditional hash-based partition mechanisms.
 		</p>
 
-		<div class="figure-float"><div class="figure"><a name="tiling"></a><div class="figure-contents">
+		<div class="figure-float"><div class="figure"><a name="tiling"></a><p class="title"><b>Figure 9.4. Multidimensional tiling for temporal floats.</b></p><div class="figure-contents">
 			
 			<div class="mediaobject"><object type="image/svg+xml" data="images/tiling.svg" width="405"></object></div>
-		</div><p class="title"><b>Figure 9.4. Multidimensional tiling for temporal floats.</b></p></div><br class="figure-break"></div>
+		</div></div><br class="figure-break"></div>
 
 		<p>
-			<a class="xref" href="ch09s07.html#tiling" title="Figure 9.4. Multidimensional tiling for temporal floats.">Figure 9.4</a> illustrates multidimensional tiling for temporal floats. The two-dimensional domain is split into tiles having the same size for the value dimension and the same duration for the time dimension. Suppose that this tiling scheme is used for distribute a dataset across a cluster of six servers, as suggested by the gray pattern in the figure. In this case, the values are fragmented so each server will receive the data of contiguous tiles. This implies in particular that four nodes will receive one fragment of the temporal float depicted in the figure. One advantage of this distribution of data based on multidimensional tiling is that it reduces the data that needs to be exchanged between nodes when processing queries, a process typically referred to as <span class="emphasis"><em>reshuffling</em></span>.
+			<a class="xref" href="ch09s07.html#tiling" title="Figure 9.4. Multidimensional tiling for temporal floats.">Figure 9.4, “Multidimensional tiling for temporal floats.”</a> illustrates multidimensional tiling for temporal floats. The two-dimensional domain is split into tiles having the same size for the value dimension and the same duration for the time dimension. Suppose that this tiling scheme is used for distribute a dataset across a cluster of six servers, as suggested by the gray pattern in the figure. In this case, the values are fragmented so each server will receive the data of contiguous tiles. This implies in particular that four nodes will receive one fragment of the temporal float depicted in the figure. One advantage of this distribution of data based on multidimensional tiling is that it reduces the data that needs to be exchanged between nodes when processing queries, a process typically referred to as <span class="emphasis"><em>reshuffling</em></span>.
 		</p>
 
 		<p>Many of the functions in this section are <span class="emphasis"><em>set-returning functions</em></span> (also known as a <span class="emphasis"><em>table functions</em></span>) since they typically return more than one value. In this case, the functions are marked with the <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
@@ -23,7 +23,7 @@
 
 		<p>Every bin, tile and box contains its lower bound and excludes its upper one, so a position on the boundary of two of them belongs to the one starting there. A tile holds exactly the instants at which the position of a trajectory lies in it, so each instant belongs to one fragment of a split, and the restriction of the trajectory to one tile answers the instants its fragment holds. A crossing between two microseconds is dated by truncating its exact instant to the microsecond; that microsecond bounds the two fragments and belongs to the one whose tile holds the position there, which is the tile left. The extent of a value or of a box contains its upper bound, so when that bound lies on a boundary of the grid, the bin or tile starting there holds nothing of the extent but its upper border. The optional argument <code class="varname">borderInc</code>, true by default, states whether that bin or tile is part of the grid. When it is true, the border has its own bin, tile, box or fragment, so the fragments of a split cover the whole value; when it is false, the border is left out, as for an extent read without its upper bound. A value whose extent excludes its upper bound has no border to leave out and answers alike. An H3 cell is the region its vertices bound, joined by straight lines in longitude and latitude for a geometry and by great-circle arcs for a geography, and it holds its north and west sides: a position on an edge belongs to the cell south of it, or east of it where the edge runs north–south, and a vertex to the cell whose corner there opens south, or east where an edge runs due south. The grid of S2 cells assigns a position on a cell boundary to one of the cells meeting there. These grids have no axis to align with the extent, and the cell a trajectory enters at its last instant is the one cell holding only the upper border of its extent: <code class="varname">borderInc</code> states whether that cell is part of the result.</p>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="time_bins"></a>9.7.1. Bins of Time</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="time_bins"></a>Bins of Time</h3></div></div></div>
 			
 			<p>The bins of time are given by a duration, an origin and a time zone. The duration states what is counted.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><p>Months and years, such as <code class="literal">'1 month'</code>, <code class="literal">'3 months'</code> or <code class="literal">'1 year'</code>, are counted on the calendar: the bins of <code class="literal">'1 month'</code> are the months, of 28 to 31 days. Each bin starts as many months after the origin, on the last day of the month when the month is too short, so that by <code class="literal">'1 month'</code> from January 31 the bins start on January 31, February 28 and March 31.</p></li><li class="listitem"><p>Days and weeks, such as <code class="literal">'1 day'</code> or <code class="literal">'2 weeks'</code>, are counted on the calendar of the time zone: the day on which the clock changes has 23 or 25 hours.</p></li><li class="listitem"><p>A duration holding hours, minutes or seconds, such as <code class="literal">'1 hour'</code>, <code class="literal">'24 hours'</code> or <code class="literal">'1 day 12 hours'</code>, is an elapsed time, where a day is 24 hours.</p></li></ul></div>
@@ -43,21 +43,21 @@ SELECT getBin(date '2026-02-28', '1 month', '2026-01-31');
 			<p>In the second query the instant is on July 1 at 00:30 in Brussels, and thus in the bin of July; the bin of the third query has 23 hours.</p>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="bin_functions"></a>9.7.2. Bin Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="bin_functions"></a>Bin Operations</h3></div></div></div>
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_bins"></a>
 					<a class="indexterm" name="id8631"></a>
 					<p>Return an array of bins that cover a value or time span with bins of the same size or duration
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 bins(numspans,vsize number,vorigin number=0,borderInc boolean=true) → span[]
 bins(datespans,duration interval,torigin date='-infinity',
   borderInc boolean=true) → span[]
 bins(tstzspans,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → span[]
 </pre>
-					<p>If the origin is not specified, it is set by default to 0 for value spans and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Bins of Time">Section 9.7.1</a>) for date and timestamp spans. The optional argument <code class="varname">borderInc</code> states whether the upper border of the span is included and thus, the bin starting at that border and holding only it is generated.</p>
+					<p>If the origin is not specified, it is set by default to 0 for value spans and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>) for date and timestamp spans. The optional argument <code class="varname">borderInc</code> states whether the upper border of the span is included and thus, the bin starting at that border and holding only it is generated.</p>
 					<pre class="programlisting">
 SELECT bins(floatspan '[-10, -1]', 2.5, -7);
 -- {"[-12, -9.5)","[-9.5, -7)","[-7, -4.5)","[-4.5, -2)","[-2, 0.5)"}
@@ -80,13 +80,13 @@ FROM unnest(bins(tstzspanset '{[2001-01-15, 2001-01-17],[2001-01-22, 2001-01-25]
 				</li><li class="listitem"><a name="setspan_getBin"></a>
 					<a class="indexterm" name="id8641"></a>
 					<p>Return the bin that contains a number or a timestamp</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 getBin(number,vsize number,vorigin number=0) → span
 getBin(date,duration interval,torigin date='-infinity') → datespan
 getBin(timestamptz,duration interval,torigin timestamptz='-infinity',
   zone text='UTC') → tstzspan
 </pre>
-					<p>If the origin is not specified, it is set by default to 0 for value bins and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Bins of Time">Section 9.7.1</a>) for time bins.</p>
+					<p>If the origin is not specified, it is set by default to 0 for value bins and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>) for time bins.</p>
 					<pre class="programlisting">
 SELECT getBin(2, 2);
 -- [2, 4)
@@ -100,7 +100,7 @@ SELECT getBin('2001-01-04', interval '1 week', '2001-01-07');
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tile_functions"></a>9.7.3. Tile Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tile_functions"></a>Tile Operations</h3></div></div></div>
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tbox_valueTimeTiles"></a>
@@ -110,7 +110,7 @@ SELECT getBin('2001-01-04', interval '1 week', '2001-01-07');
 					<p>Return the set of tiles that covers a temporal box with tiles of the same size and/or duration <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 valueTiles(tbox,vsize number,vorigin number=0,borderInc boolean=true) → {(index,tile)}
 timeTiles(tbox,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → {(index,tile)}
@@ -118,7 +118,7 @@ valueTimeTiles(tbox,vsize number,duration interval,vorigin number=0,
   torigin timestamptz='-infinity',borderInc boolean=true,
   zone text='UTC') → {(index,tile)}
 </pre>
-					<p>The result is a set of pairs <code class="varname">(index,tile)</code>. If the origin of the value and/or time dimension is not specified, it is set by default to 0 and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Bins of Time">Section 9.7.1</a>), respectively. The value size and the duration of a value and time grid are strictly positive, otherwise an error is raised. The value size and origin have the base type of the values of the box, and a box of floats also takes integer ones. The time tiles of a box with a value dimension keep the value span of the box, with its bounds. The optional argument <code class="varname">borderInc</code> states whether the upper border of the box is included and thus, extra tiles containing the border are generated.</p>
+					<p>The result is a set of pairs <code class="varname">(index,tile)</code>. If the origin of the value and/or time dimension is not specified, it is set by default to 0 and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>), respectively. The value size and the duration of a value and time grid are strictly positive, otherwise an error is raised. The value size and origin have the base type of the values of the box, and a box of floats also takes integer ones. The time tiles of a box with a value dimension keep the value span of the box, with its bounds. The optional argument <code class="varname">borderInc</code> states whether the upper border of the box is included and thus, extra tiles containing the border are generated.</p>
 					<pre class="programlisting">
 SELECT (gr).index, (gr).tile
 FROM (SELECT valueTiles(tfloat '[15@2001-01-15, 25@2001-01-25]'::tbox, 2.0) AS gr) t;
@@ -159,7 +159,7 @@ SELECT valueTimeTiles(tfloat '[15@2001-01-15,25@2001-01-25]'::tbox, 2.0, '2 days
  <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 spaceTiles({stbox,tgeompoint},xsize float,[ysize float,zsize float,]
   sorigin geompoint='Point(0 0 0)',borderInc boolean=true) → {(index,tile)}
 timeTiles({stbox,tgeompoint},duration interval,torigin timestamptz='-infinity',
@@ -168,7 +168,7 @@ spaceTimeTiles({stbox,tgeompoint},xsize float,[ysize float,zsize float,]duration
   sorigin geompoint='Point(0 0 0)',torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → {(index,tile)}
 </pre>
-					<p>The result is a set of pairs <code class="varname">(index,tile)</code>. If the origin of the space and/or time dimension is not specified, it is set by default to <code class="varname">'Point(0 0 0)'</code> and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Bins of Time">Section 9.7.1</a>), respectively. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus, extra tiles containing the border are generated. When the first argument is a <code class="varname">tgeompoint</code>, the bounding spatiotemporal box is derived implicitly via <code class="varname">stbox(temp)</code>. In the case of a spatiotemporal grid, <code class="varname">ysize</code> and <code class="varname">zsize</code> are optional. A size left out, or given as 0, takes the value of <code class="varname">xsize</code>, and <code class="varname">zsize</code> is read only for a value with Z dimension. Every size is a finite number that is not negative, otherwise an error is raised. The size <code class="varname">xsize</code> and the duration of a spatiotemporal grid are strictly positive, otherwise an error is raised. The SRID of the tile coordinates is determined by the input box and the sizes are given in the units of the SRID. If the origin for the spatial coordinates is given, which must be a point, its dimensionality and SRID should be equal to the one of box, otherwise an error is raised.</p>
+					<p>The result is a set of pairs <code class="varname">(index,tile)</code>. If the origin of the space and/or time dimension is not specified, it is set by default to <code class="varname">'Point(0 0 0)'</code> and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>), respectively. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus, extra tiles containing the border are generated. When the first argument is a <code class="varname">tgeompoint</code>, the bounding spatiotemporal box is derived implicitly via <code class="varname">stbox(temp)</code>. In the case of a spatiotemporal grid, <code class="varname">ysize</code> and <code class="varname">zsize</code> are optional. A size left out, or given as 0, takes the value of <code class="varname">xsize</code>, and <code class="varname">zsize</code> is read only for a value with Z dimension. Every size is a finite number that is not negative, otherwise an error is raised. The size <code class="varname">xsize</code> and the duration of a spatiotemporal grid are strictly positive, otherwise an error is raised. The SRID of the tile coordinates is determined by the input box and the sizes are given in the units of the SRID. If the origin for the spatial coordinates is given, which must be a point, its dimensionality and SRID should be equal to the one of box, otherwise an error is raised.</p>
 					<pre class="programlisting">
 SELECT spaceTiles(tgeompoint '[Point(3 3)@2001-01-15, Point(15 15)@2001-01-25]', 2.0);
 -- (1,"STBOX X((2,2),(4,4))")
@@ -211,14 +211,14 @@ SELECT spaceTimeTiles(tgeompoint '[Point(3 3 3)@2001-01-15,
 					<a class="indexterm" name="id8719"></a>
 					<a class="indexterm" name="id8722"></a>
 					<p>Return the temporal tile that covers a value and/or a timestamp</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 getValueTile(v float,vsize float,vorigin float=0.0) → tbox
 getTboxTimeTile(time timestamptz,duration interval,
   torigin timestamptz='-infinity',zone text='UTC') → tbox
 getValueTimeTile(v float,t timestamptz,vsize float,duration interval,
   vorigin float=0.0,torigin timestamptz='-infinity',zone text='UTC') → tbox
 </pre>
-					<p>If the origin of the value and/or time dimension is not specified, it is set by default to 0 and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Bins of Time">Section 9.7.1</a>), respectively.</p>
+					<p>If the origin of the value and/or time dimension is not specified, it is set by default to 0 and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>), respectively.</p>
 					<pre class="programlisting">
 SELECT getValueTile(15, 2);
 -- TBOXFLOAT X([14, 16))
@@ -236,7 +236,7 @@ SELECT getValueTimeTile(15, '2001-01-15', 2, interval '2 days', 1, '2001-01-02')
 					<p>Return the spatiotemporal tile that covers a point and/or a timestamp <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 getSpaceTile(point geometry,xsize float,[ysize float,zsize float],
   sorigin geompoint='Point(0 0 0)') → stbox
 getStboxTimeTile(time timestamptz,duration interval,
@@ -245,7 +245,7 @@ getSpaceTimeTile(point geometry,time timestamptz,xsize float,
   [ysize float,zsize float,]duration interval,sorigin geompoint='Point(0 0 0)',
   torigin timestamptz='-infinity',zone text='UTC') → stbox
 </pre>
-					<p>If the origin of the space and/or time dimension is not specified, it is set by default to <code class="varname">Point(0 0 0)</code> and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Bins of Time">Section 9.7.1</a>), respectively. In the case of a spatiotemporal grid, <code class="varname">ysize</code> and <code class="varname">zsize</code> are optional. A size left out, or given as 0, takes the value of <code class="varname">xsize</code>, and <code class="varname">zsize</code> is read only for a value with Z dimension. Every size is a finite number that is not negative, otherwise an error is raised. The size <code class="varname">xsize</code> and the duration of a spatiotemporal grid are strictly positive, otherwise an error is raised. The SRID of the tile coordinates is determined by the input point and the sizes are given in the units of the SRID. If the origin for the spatial coordinates is given, which must be a point, its dimensionality and SRID should be equal to the one of box, otherwise an error is raised.</p>
+					<p>If the origin of the space and/or time dimension is not specified, it is set by default to <code class="varname">Point(0 0 0)</code> and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>), respectively. In the case of a spatiotemporal grid, <code class="varname">ysize</code> and <code class="varname">zsize</code> are optional. A size left out, or given as 0, takes the value of <code class="varname">xsize</code>, and <code class="varname">zsize</code> is read only for a value with Z dimension. Every size is a finite number that is not negative, otherwise an error is raised. The size <code class="varname">xsize</code> and the duration of a spatiotemporal grid are strictly positive, otherwise an error is raised. The SRID of the tile coordinates is determined by the input point and the sizes are given in the units of the SRID. If the origin for the spatial coordinates is given, which must be a point, its dimensionality and SRID should be equal to the one of box, otherwise an error is raised.</p>
 					<pre class="programlisting">
 SELECT getSpaceTile(geometry 'Point(1 1 1)', 2.0);
 -- STBOX Z((0,0,0),(2,2,2))
@@ -260,19 +260,19 @@ SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2001-01-01', 2.0, interval '2 da
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="boxes_functions"></a>9.7.4. Bounding Box Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="boxes_functions"></a>Bounding Box Operations</h3></div></div></div>
 			
-			<p>These functions fragment the bounding box of a temporal value with respect to a multidimensional grid. They provide an alternative to the functions in <a class="xref" href="ch09s06.html" title="9.6. Splitting Operations">Section 9.6</a> to split the bounding boxes by specifying the maximum size of the boxes in the various dimensions.</p>
+			<p>These functions fragment the bounding box of a temporal value with respect to a multidimensional grid. They provide an alternative to the functions in <a class="xref" href="ch09s06.html" title="Splitting Operations">the section called “Splitting Operations”</a> to split the bounding boxes by specifying the maximum size of the boxes in the various dimensions.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_valueTimeBins"></a>
 					<a class="indexterm" name="id8764"></a>
 					<a class="indexterm" name="id8767"></a>
 					<p>Return an array of value or time spans obtained from the instants or segments of a temporal number with respect to a value or time grid</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 valueBins(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → numspan[]
 timeBins(ttype,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → tstzspan[]
 </pre>
-					<p>The choice between instants or segments depends on whether the interpolation is discrete or continuous. If the origin of values or time is not specified, it is set by default to 0 for value spans or to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Bins of Time">Section 9.7.1</a>) for time spans. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus, the span starting at that border and holding only it is generated.</p>
+					<p>The choice between instants or segments depends on whether the interpolation is discrete or continuous. If the origin of values or time is not specified, it is set by default to 0 for value spans or to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>) for time spans. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus, the span starting at that border and holding only it is generated.</p>
 					<pre class="programlisting">
 SELECT valueBins(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 3);
@@ -294,14 +294,14 @@ SELECT timeBins(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
 					<a class="indexterm" name="id8781"></a>
 					<a class="indexterm" name="id8784"></a>
 					<p>Return an array of temporal boxes obtained from the instants or segments of a temporal number with respect to a value and/or time grid</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 valueBoxes(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → tbox[]
 timeBoxes(tnumber,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → tbox[]
 valueTimeBoxes(tnumber,vsize number,duration interval,vorigin number=0,
   torigin timestamptz='-infinity',borderInc boolean=true,zone text='UTC') → tbox[]
 </pre>
-					<p>The choice between instants or segments depends on whether the interpolation is discrete or continuous. If the origin of value and/or time dimension is not specified, it is set by default to 0 and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Bins of Time">Section 9.7.1</a>), respectively. The value size and the duration of a value and time grid are strictly positive, otherwise an error is raised. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus, the boxes starting at that border and holding only it are generated.</p>
+					<p>The choice between instants or segments depends on whether the interpolation is discrete or continuous. If the origin of value and/or time dimension is not specified, it is set by default to 0 and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>), respectively. The value size and the duration of a value and time grid are strictly positive, otherwise an error is raised. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus, the boxes starting at that border and holding only it are generated.</p>
 					<pre class="programlisting">
 SELECT valueBoxes(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 3);
@@ -327,7 +327,7 @@ SELECT valueTimeBoxes(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-
 					<p>Return an array of spatiotemporal boxes obtained from the instants or segments of a temporal point with respect to a space and/or time grid <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 spaceBoxes({tgeompoint,tgeometry,tpose,tpcpoint,trgeometry},xsize float,
   [ysize float,zsize float,] 
   sorigin geompoint='Point(0 0 0)',borderInc boolean=true) → stbox[]
@@ -339,7 +339,7 @@ spaceTimeBoxes({tgeompoint,tgeometry,tpose,tpcpoint,trgeometry},xsize float,
   sorigin geompoint='Point(0 0 0)',torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → stbox[]
 </pre>
-					<p>The choice between instants or segments depends on whether the interpolation is discrete or continuous. The arguments <code class="varname">ysize</code> and <code class="varname">zsize</code> are optional. A size left out, or given as 0, takes the value of <code class="varname">xsize</code>, and <code class="varname">zsize</code> is read only for a value with Z dimension. Every size is a finite number that is not negative, otherwise an error is raised. The size <code class="varname">xsize</code> and the duration of a spatiotemporal grid are strictly positive, otherwise an error is raised. The SRID of the tile coordinates is determined by the temporal point and the sizes are given in the units of the SRID. If the origin for the spatial coordinates is given, which must be a point, its dimensionality and SRID should be equal to the one of temporal point, otherwise an error is raised. If the origin of space and/or time dimension is not specified, it is set by default to <code class="varname">'Point(0 0 0)'</code> and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Bins of Time">Section 9.7.1</a>), respectively. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus, extra tiles containing the border are generated. A temporal pose and a temporal point cloud point answer these at the temporal geometry point their position resolves to, so a value carrying linear interpolation is tiled along its trajectory rather than at its instants alone.</p>
+					<p>The choice between instants or segments depends on whether the interpolation is discrete or continuous. The arguments <code class="varname">ysize</code> and <code class="varname">zsize</code> are optional. A size left out, or given as 0, takes the value of <code class="varname">xsize</code>, and <code class="varname">zsize</code> is read only for a value with Z dimension. Every size is a finite number that is not negative, otherwise an error is raised. The size <code class="varname">xsize</code> and the duration of a spatiotemporal grid are strictly positive, otherwise an error is raised. The SRID of the tile coordinates is determined by the temporal point and the sizes are given in the units of the SRID. If the origin for the spatial coordinates is given, which must be a point, its dimensionality and SRID should be equal to the one of temporal point, otherwise an error is raised. If the origin of space and/or time dimension is not specified, it is set by default to <code class="varname">'Point(0 0 0)'</code> and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>), respectively. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus, extra tiles containing the border are generated. A temporal pose and a temporal point cloud point answer these at the temporal geometry point their position resolves to, so a value carrying linear interpolation is tiled along its trajectory rather than at its instants alone.</p>
 					<pre class="programlisting">
 SELECT spaceBoxes(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(1 1)@2001-01-03, Point(4 4)@2001-01-04, Point(1 1)@2001-01-05}', 3);
@@ -370,16 +370,16 @@ SELECT spaceBoxes(tpose '[Pose(Point(1 1),0.1)@2001-01-01,
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="split_functions"></a>9.7.5. Splitting Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="split_functions"></a>Splitting Operations</h3></div></div></div>
 			
-			<p>These functions split a temporal value with respect to a sequence of bins (see <a class="xref" href="ch09s07.html#bin_functions" title="9.7.2. Bin Operations">Section 9.7.2</a>) or tiles (see <a class="xref" href="ch09s07.html#tile_functions" title="9.7.3. Tile Operations">Section 9.7.3</a>).</p>
+			<p>These functions split a temporal value with respect to a sequence of bins (see <a class="xref" href="ch09s07.html#bin_functions" title="Bin Operations">the section called “Bin Operations”</a>) or tiles (see <a class="xref" href="ch09s07.html#tile_functions" title="Tile Operations">the section called “Tile Operations”</a>).</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_valueSplit"></a>
 					<a class="indexterm" name="id8829"></a>
 					<a class="indexterm" name="id8832"></a>
 					<a class="indexterm" name="id8835"></a>
 					<p>Split a temporal number with respect to value and/or time bins <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 valueSplit(tnumber,vsize number,vorigin number=0,
   borderInc boolean=true) → {(number,tnumber)}
 timeSplit(ttype,duration interval,torigin timestamptz='-infinity',
@@ -388,7 +388,7 @@ valueTimeSplit(tnumber,vsize number,duration interval,vorigin number=0,
   torigin timestamptz='-infinity',borderInc boolean=true,
   zone text='UTC') → {(number,time,tnumber)}
 </pre>
-					<p>The result is a set of pairs or a set of triples. If the origin of the value and/or the time dimension is not specified, they are set by default to 0 and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Bins of Time">Section 9.7.1</a>), respectively. The value size and the duration of a value and time grid are strictly positive, otherwise an error is raised. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus, the fragments starting at that border and holding only it are generated.</p>
+					<p>The result is a set of pairs or a set of triples. If the origin of the value and/or the time dimension is not specified, they are set by default to 0 and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>), respectively. The value size and the duration of a value and time grid are strictly positive, otherwise an error is raised. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus, the fragments starting at that border and holding only it are generated.</p>
 					<pre class="programlisting">
 SELECT (sp).number,
   (sp).tnumber FROM (SELECT valueSplit(tint '[1@2001-01-01, 2@2001-01-02, 5@2001-01-05,
@@ -470,7 +470,7 @@ SELECT (sp).number, (sp).time,
  <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 spaceSplit({tgeompoint,tgeogpoint,tgeometry,tpose,tpcpoint},xsize float,
   [ysize float,zsize float,]
   origin point='Point(0 0 0)',bitmatrix boolean=true,
@@ -483,7 +483,7 @@ spaceTimeSplit({tgeompoint,tgeogpoint,tgeometry,tpose,tpcpoint},xsize float,
   torigin timestamptz='-infinity',bitmatrix boolean=true,
   borderInc boolean=true,zone text='UTC') → {(point,time,tpoint)}
 </pre>
-					<p>A temporal pose and a temporal point cloud point answer these at the temporal geometry point their position resolves to, so a value carrying linear interpolation is tiled along its trajectory rather than at its instants alone. The second column of a split carries the type of the first argument, so splitting a temporal pose returns temporal poses. The result is a set of pairs or a set of triples. If the origin of the space and/or time dimension is not specified, it is set by default to <code class="varname">'Point(0 0 0)'</code> and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Bins of Time">Section 9.7.1</a>), respectively. The arguments <code class="varname">ysize</code> and <code class="varname">zsize</code> are optional. A size left out, or given as 0, takes the value of <code class="varname">xsize</code>, and <code class="varname">zsize</code> is read only for a value with Z dimension. Every size is a finite number that is not negative, otherwise an error is raised. The size <code class="varname">xsize</code> and the duration of a spatiotemporal grid are strictly positive, otherwise an error is raised. If the argument <code class="varname">bitmatrix</code> is not specified, then the computation will use a bit matrix to speed up the process. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus extra tiles containing the border are generated.</p>
+					<p>A temporal pose and a temporal point cloud point answer these at the temporal geometry point their position resolves to, so a value carrying linear interpolation is tiled along its trajectory rather than at its instants alone. The second column of a split carries the type of the first argument, so splitting a temporal pose returns temporal poses. The result is a set of pairs or a set of triples. If the origin of the space and/or time dimension is not specified, it is set by default to <code class="varname">'Point(0 0 0)'</code> and to the default origin of the duration (see <a class="xref" href="ch09s07.html#time_bins" title="Bins of Time">the section called “Bins of Time”</a>), respectively. The arguments <code class="varname">ysize</code> and <code class="varname">zsize</code> are optional. A size left out, or given as 0, takes the value of <code class="varname">xsize</code>, and <code class="varname">zsize</code> is read only for a value with Z dimension. Every size is a finite number that is not negative, otherwise an error is raised. The size <code class="varname">xsize</code> and the duration of a spatiotemporal grid are strictly positive, otherwise an error is raised. If the argument <code class="varname">bitmatrix</code> is not specified, then the computation will use a bit matrix to speed up the process. The optional argument <code class="varname">borderInc</code> states whether the upper border of the extent is included and thus extra tiles containing the border are generated.</p>
 					<p>A geodetic temporal point travels the great circle between two positions, so it is split at the tiles that circle crosses rather than at those of the straight line in longitude and latitude: a trip whose positions both lie at latitude 61 reaches latitude 62.485889 and enters the row of tiles north of the one that line stays in. The grid laid on a geodetic value takes a geography origin and its tiles are geodetic, so a tile and the value restricted to it state coordinates of one kind. The bit matrix is filled from the straight line between two positions, which a great circle leaves, so a geodetic value is split without it and every tile of its bounding box is read instead.</p>
 					<pre class="programlisting">
 SELECT ST_AsText((sp).point) AS point, astext((sp).tpoint) AS tpoint
@@ -543,4 +543,4 @@ FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1 1)@2001-02-01,
 </pre>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch09s06.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch09.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch10.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">9.6. Splitting Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Chapter 10. Temporal Types: Aggregation and Indexing</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch09s06.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch09.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch10.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Splitting Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Chapter 10. Temporal Types: Aggregation and Indexing</td></tr></table></div></body></html>

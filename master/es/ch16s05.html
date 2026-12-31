@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>16.5. Accesores</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s04.html" title="16.4. Conversión de tipos"><link rel="next" href="ch16s06.html" title="16.6. Transformaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.5. Accesores</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_accessors"></a>16.5. Accesores</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Accesores</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s04.html" title="Conversión de tipos"><link rel="next" href="ch16s06.html" title="Transformaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accesores</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_accessors"></a>Accesores</h2></div></div></div>
 		
 		<p><a class="link" href="ch16s05.html#raster_numBands"><code class="varname">numBands</code></a>, <a class="link" href="ch16s05.html#raster_SRID"><code class="varname">SRID</code></a> y los accesores de la esquina, la escala y la inclinación leen la malla de un <code class="varname">raster</code> de PostGIS; <a class="link" href="ch16s05.html#raquet_width"><code class="varname">width</code></a>, <a class="link" href="ch16s05.html#raquet_height"><code class="varname">height</code></a> y los accesores de banda leen por igual un ráster y una tesela <code class="varname">raquet</code>, y los demás accesores leen una tesela <code class="varname">raquet</code>.</p>
 
@@ -9,7 +9,7 @@
 				<a class="indexterm" name="id14842"></a>
 				<a class="indexterm" name="id14845"></a>
 				<p>Devolver el primer, el último o el enésimo identificador de celda distinto de un valor temporal</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 startValue(tcell) → cell
 endValue(tcell) → cell
 valueN(tcell,integer) → cell
@@ -38,7 +38,7 @@ SELECT valueN(ts2cell '{47c3c@2001-01-01, 47c4@2001-01-02}', 1);
 			</li><li class="listitem"><a name="tcell_getValues"></a>
 				<a class="indexterm" name="id14856"></a>
 				<p>Devolver el conjunto de identificadores de celda distintos que toma la trayectoria</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 getValues(tcell) → cellset
 </pre>
 				<pre class="programlisting">
@@ -58,7 +58,7 @@ SELECT getValues(ts2cell '{47c3c@2001-01-01, 47c4@2001-01-02}');
 			</li><li class="listitem"><a name="tcell_valueAtTimestamp"></a>
 				<a class="indexterm" name="id14863"></a>
 				<p>Devolver el identificador de celda en una marca de tiempo dada, usando interpolación de pasos</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 valueAtTimestamp(tcell,timestamptz) → cell
 </pre>
 				<pre class="programlisting">
@@ -75,7 +75,7 @@ SELECT valueAtTimestamp(ts2cell
 			</li><li class="listitem"><a name="raster_numBands"></a>
 				<a class="indexterm" name="id14870"></a>
 				<p>Devuelve el número de bandas de un ráster</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 numBands(raster) → integer
 </pre>
 				<p>El número de banda que aceptan <a class="link" href="ch16s24.html#raster_rasterValue"><code class="varname">rasterValue</code></a> y los operadores construidos sobre él va de 1 hasta este valor.</p>
@@ -91,7 +91,7 @@ SELECT numBands((SELECT r FROM rast1)) AS num_bands_one,
 			</li><li class="listitem"><a name="raster_SRID"></a>
 				<a class="indexterm" name="id14880"></a>
 				<p>Devuelve el identificador del sistema de referencia espacial de un ráster</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 SRID(raster) → integer
 </pre>
 				<pre class="programlisting">
@@ -102,7 +102,7 @@ SELECT SRID(ST_MakeEmptyRaster(3, 2, 0.0, 2.0, 1.0, -1.0, 0.0, 0.0, 3857));
 				<a class="indexterm" name="id14887"></a>
 				<a class="indexterm" name="id14890"></a>
 				<p>Devuelve la coordenada X o Y de la esquina superior izquierda de un ráster</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 upperLeftX(raster) → float
 upperLeftY(raster) → float
 </pre>
@@ -116,7 +116,7 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 				<a class="indexterm" name="id14898"></a>
 				<a class="indexterm" name="id14901"></a>
 				<p>Devuelve el ancho o el alto de píxel de un ráster, es decir, la componente X o Y de su escala</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 scaleX(raster) → float
 scaleY(raster) → float
 </pre>
@@ -130,7 +130,7 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 				<a class="indexterm" name="id14909"></a>
 				<a class="indexterm" name="id14912"></a>
 				<p>Devuelve la componente X o Y de la inclinación de un ráster</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 skewX(raster) → float
 skewY(raster) → float
 </pre>
@@ -143,7 +143,7 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 			</li><li class="listitem"><a name="raquet_quadbin_accessor"></a>
 				<a class="indexterm" name="id14920"></a>
 				<p>Devuelve la celda QUADBIN de una tesela Raquet</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 quadbin(raquet) → quadbin
 </pre>
 							<pre class="programlisting">
@@ -153,7 +153,7 @@ SELECT quadbin(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'ui
 			</li><li class="listitem"><a name="raquet_width"></a>
 				<a class="indexterm" name="id14927"></a>
 				<p>Devuelve el ancho en píxeles de un ráster o de una tesela Raquet</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 width({raster,raquet}) → integer
 </pre>
 							<pre class="programlisting">
@@ -165,7 +165,7 @@ SELECT width(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uint
 			</li><li class="listitem"><a name="raquet_height"></a>
 				<a class="indexterm" name="id14934"></a>
 				<p>Devuelve el alto en píxeles de un ráster o de una tesela Raquet</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 height({raster,raquet}) → integer
 </pre>
 							<pre class="programlisting">
@@ -177,7 +177,7 @@ SELECT height(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uin
 			</li><li class="listitem"><a name="raster_bandPixelType"></a>
 				<a class="indexterm" name="id14941"></a>
 				<p>Devuelve el nombre del tipo de dato de píxel de una banda de un ráster o de una tesela Raquet</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 bandPixelType(raster,band integer=1) → text
 bandPixelType(raquet) → text
 </pre>
@@ -194,7 +194,7 @@ FROM (SELECT raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uint
 			</li><li class="listitem"><a name="raster_bandHasNoDataValue"></a>
 				<a class="indexterm" name="id14965"></a>
 				<p>Devuelve si una banda de un ráster o una tesela Raquet establece un valor nodata</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 bandHasNoDataValue(raster,band integer=1) → boolean
 bandHasNoDataValue(raquet) → boolean
 </pre>
@@ -210,7 +210,7 @@ SELECT bandHasNoDataValue(raquet('\x01020304'::bytea, 2, 2, quadbin '4817fffffff
 			</li><li class="listitem"><a name="raster_bandNoDataValue"></a>
 				<a class="indexterm" name="id14973"></a>
 				<p>Devuelve el valor nodata de una banda de un ráster o de una tesela Raquet</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 bandNoDataValue(raster,band integer=1) → float
 bandNoDataValue(raquet) → float
 </pre>
@@ -230,7 +230,7 @@ SELECT bandNoDataValue(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffff
 			</li><li class="listitem"><a name="raquet_pixels"></a>
 				<a class="indexterm" name="id14982"></a>
 				<p>Devuelve los bytes de píxeles de una banda de un ráster o de una tesela Raquet</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 pixels(rast raster,nband integer=1) → bytea
 pixels(raquet) → bytea
 </pre>
@@ -242,4 +242,4 @@ SELECT pixels(raster('\x0100feff2c010080'::bytea, 2, 2, 0, 2, 1, -1, 0, 0,
   3857, '16BSI'));
 -- \x0100feff2c010080
 </pre>
-			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s04.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s06.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">16.4. Conversión de tipos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 16.6. Transformaciones</td></tr></table></div></body></html>
+			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s04.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s06.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Conversión de tipos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Transformaciones</td></tr></table></div></body></html>

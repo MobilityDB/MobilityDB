@@ -1,6 +1,6 @@
-<html><head><meta charset="UTF-8"><title>14.11. Operaciones de distancia</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch14.html" title="Capítulo 14. Geometrías rígidas temporales"><link rel="prev" href="ch14s10.html" title="14.10. Restricciones"><link rel="next" href="ch14s12.html" title="14.12. Similitud"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">14.11. Operaciones de distancia</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s10.html">Anterior</a> </td><th width="60%" align="center">Capítulo 14. Geometrías rígidas temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch14s12.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_distance"></a>14.11. Operaciones de distancia</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Operaciones de distancia</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch14.html" title="Capítulo 14. Geometrías rígidas temporales"><link rel="prev" href="ch14s10.html" title="Restricciones"><link rel="next" href="ch14s12.html" title="Similitud"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Operaciones de distancia</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s10.html">Anterior</a> </td><th width="60%" align="center">Capítulo 14. Geometrías rígidas temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch14s12.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_distance"></a>Operaciones de distancia</h2></div></div></div>
 		
-		<p>Los operandos de dimensiones distintas se leen en las dimensiones que ambos tienen, véase <a class="xref" href="ch08s03.html" title="8.3. Operandos de dimensiones distintas">Sección 8.3</a>: una geometría rígida temporal en dos dimensiones lee en dos dimensiones una geometría o un punto temporal con Z, y una geometría rígida temporal en tres dimensiones frente a un operando en dos dimensiones se lee por su sombra sobre el suelo, la proyección exacta del cuerpo en cada instante. La sombra de un cuerpo plano cuyas poses giran todas solo alrededor de la vertical es ese cuerpo visto desde arriba, con cualquier interpolación. Cualquier otro cuerpo con interpolación escalonada o discreta proyecta en cada instante el cuerpo ubicado en su pose. La sombra de un cuerpo que se inclina mientras se mueve con interpolación lineal cambia de forma entre sus instantes, por lo que no es un cuerpo rígido, y un cuerpo con altura que se mueve con interpolación lineal no tiene un polígono de referencia sobre el suelo: ambos producen un error.</p>
+		<p>Los operandos de dimensiones distintas se leen en las dimensiones que ambos tienen, véase <a class="xref" href="ch08s03.html" title="Operandos de dimensiones distintas">“Operandos de dimensiones distintas”</a>: una geometría rígida temporal en dos dimensiones lee en dos dimensiones una geometría o un punto temporal con Z, y una geometría rígida temporal en tres dimensiones frente a un operando en dos dimensiones se lee por su sombra sobre el suelo, la proyección exacta del cuerpo en cada instante. La sombra de un cuerpo plano cuyas poses giran todas solo alrededor de la vertical es ese cuerpo visto desde arriba, con cualquier interpolación. Cualquier otro cuerpo con interpolación escalonada o discreta proyecta en cada instante el cuerpo ubicado en su pose. La sombra de un cuerpo que se inclina mientras se mueve con interpolación lineal cambia de forma entre sus instantes, por lo que no es un cuerpo rígido, y un cuerpo con altura que se mueve con interpolación lineal no tiene un polígono de referencia sobre el suelo: ambos producen un error.</p>
 
 		<p>Las funciones de distancia calculan la distancia entre el cuerpo de una geometría rígida temporal y una geometría, un punto temporal o el cuerpo de otra geometría rígida temporal. El cuerpo en un instante es la geometría de referencia desplazada y girada por la pose en ese instante.</p>
 
@@ -16,7 +16,7 @@ SELECT tDistance(trgeometry 'Polygon((0 0,4 0,4 4,2 1,0 4,0 0));
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_tdistance"></a>
 				<a class="indexterm" name="id12688"></a>
 				<p>Devuelve la distancia temporal</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {geometry,tgeompoint,trgeometry} &lt;-&gt; {geometry,tgeompoint,trgeometry} → tfloat
 tDistance({geometry,tgeompoint,trgeometry},{geometry,tgeompoint,trgeometry}) → tfloat
 </pre>
@@ -50,7 +50,7 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			</li><li class="listitem"><a name="trgeometry_nad"></a>
 				<a class="indexterm" name="id12696"></a>
 				<p>Devuelve la distancia de aproximación más cercana</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {geometry,stbox,tgeompoint,trgeometry} |=| {geometry,stbox,tgeompoint,trgeometry} → float
 nearestApproachDistance({geometry,stbox,tgeompoint,trgeometry},
   {geometry,stbox,tgeompoint,trgeometry}) → float
@@ -66,11 +66,11 @@ SELECT round(nearestApproachDistance(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1
   geometry 'Point(3 0)')::numeric, 6);
 -- 1.585786
 </pre>
-				<p>El operador <code class="varname">|=|</code> se puede utilizar para búsquedas de vecino más cercano con índices GiST o SP-GiST (véase <a class="xref" href="ch14s20.html" title="14.20. Indexación">Sección 14.20</a>).</p>
+				<p>El operador <code class="varname">|=|</code> se puede utilizar para búsquedas de vecino más cercano con índices GiST o SP-GiST (véase <a class="xref" href="ch14s20.html" title="Indexación">“Indexación”</a>).</p>
 			</li><li class="listitem"><a name="trgeometry_nai"></a>
 				<a class="indexterm" name="id12706"></a>
 				<p>Devuelve el instante del primer argumento en el que los dos argumentos están más cerca</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 nearestApproachInstant({geometry,tgeompoint,trgeometry},
   {geometry,tgeompoint,trgeometry}) → trgeometry
 </pre>
@@ -88,7 +88,7 @@ SELECT asText(nearestApproachInstant(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			</li><li class="listitem"><a name="trgeometry_shortestLine"></a>
 				<a class="indexterm" name="id12714"></a>
 				<p>Devuelve la línea entre los puntos más cercanos de los dos argumentos en su instante de aproximación más cercana</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 shortestLine({geometry,tgeompoint,trgeometry},{geometry,tgeompoint,trgeometry})
   → geometry
 </pre>
@@ -98,4 +98,4 @@ SELECT ST_AsText(shortestLine(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- LINESTRING(1 0,10 0)
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s10.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch14.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch14s12.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">14.10. Restricciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 14.12. Similitud</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s10.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch14.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch14s12.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Restricciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Similitud</td></tr></table></div></body></html>

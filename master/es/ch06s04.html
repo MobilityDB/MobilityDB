@@ -1,11 +1,11 @@
-<html><head><meta charset="UTF-8"><title>6.4. Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch06.html" title="Capítulo 6. Tipos alfanuméricos temporales"><link rel="prev" href="ch06s03.html" title="6.3. Accessores"><link rel="next" href="ch06s05.html" title="6.5. Restrictions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">6.4. Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch06s03.html">Anterior</a> </td><th width="60%" align="center">Capítulo 6. Tipos alfanuméricos temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch06s05.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="talpha_transformations"></a>6.4. Transformaciones</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch06.html" title="Capítulo 6. Tipos alfanuméricos temporales"><link rel="prev" href="ch06s03.html" title="Accessores"><link rel="next" href="ch06s05.html" title="Restrictions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch06s03.html">Anterior</a> </td><th width="60%" align="center">Capítulo 6. Tipos alfanuméricos temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch06s05.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="talpha_transformations"></a>Transformaciones</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_shiftValue"></a>
 				<a class="indexterm" name="id4831"></a>
 				<a class="indexterm" name="id4834"></a>
 				<a class="indexterm" name="id4837"></a>
 				<p>Desplaza y/o escalear el rango de valores de un número temporal con uno o dos números</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 shiftValue(tnumber,base) → tnumber
 scaleValue(tnumber,base) → tnumber
 shiftScaleValue(tnumber,base,base) → tnumber
@@ -31,7 +31,7 @@ SELECT shiftScaleValue(tfloat '{[1@2001-01-01,2@2001-01-02],[3@2001-01-03,4@2001
 			</li><li class="listitem"><a name="tnumber_stops"></a>
 				<a class="indexterm" name="id4845"></a>
 				<p>Extrae de un flotante temporal con interpolación lineal las subsecuencias donde los valores permanecen en un rango de un ancho dado durante al menos una duración dada</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 stops(tfloat,maxdist float=0.0,minduration interval='0 minutes') → tfloat
 </pre>
 				<p>Si <code class="varname">maxDist</code> no se especifica, el valor 0.0 se asume por defecto y por lo tanto, la functión extrae los segmentos constantes del flotante temporal. Una parada que comienza en el primer instante de una secuencia incluye ese instante solo si la secuencia lo incluye, y lo mismo vale para una parada que termina en su último instante. Las paradas se buscan en orden temporal: cada una comienza en el primer instante a partir del cual el valor permanece dentro de la distancia máxima durante la duración mínima, y termina en el último instante antes de salir de ella.</p>
@@ -42,4 +42,4 @@ SELECT stops(tfloat '[1@2001-01-01, 1@2001-01-02, 2@2001-01-03]', 0.0, '2 days')
 -- NULL
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch06s03.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch06.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch06s05.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">6.3. Accessores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 6.5. Restrictions</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch06s03.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch06.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch06s05.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Accessores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Restrictions</td></tr></table></div></body></html>

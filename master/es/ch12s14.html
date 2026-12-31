@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>12.14. Relaciones siempre y alguna vez</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch12.html" title="Capítulo 12. Búferes circulares temporales"><link rel="prev" href="ch12s13.html" title="12.13. Operaciones de distancia"><link rel="next" href="ch12s15.html" title="12.15. Relaciones espaciotemporales"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">12.14. Relaciones siempre y alguna vez</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s13.html">Anterior</a> </td><th width="60%" align="center">Capítulo 12. Búferes circulares temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch12s15.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_everalways_rels"></a>12.14. Relaciones siempre y alguna vez</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Relaciones siempre y alguna vez</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch12.html" title="Capítulo 12. Búferes circulares temporales"><link rel="prev" href="ch12s13.html" title="Operaciones de distancia"><link rel="next" href="ch12s15.html" title="Relaciones espaciotemporales"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Relaciones siempre y alguna vez</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s13.html">Anterior</a> </td><th width="60%" align="center">Capítulo 12. Búferes circulares temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch12s15.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_everalways_rels"></a>Relaciones siempre y alguna vez</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_eContains"></a>
 				<a class="indexterm" name="id10251"></a>
@@ -14,7 +14,7 @@
 				<a class="indexterm" name="id10281"></a>
 				<a class="indexterm" name="id10284"></a>
 				<p>Relaciones alguna vez y siempre</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 eContains({geometry,base,ttype},{geometry,base,ttype}) → boolean
 aContains({geometry,base,ttype},{geometry,base,ttype}) → boolean
 eCovers({geometry,base,ttype},{geometry,base,ttype}) → boolean
@@ -28,7 +28,7 @@ aIntersects({geometry,base,ttype},{geometry,base,ttype}) → boolean
 eTouches({geometry,base,ttype},{geometry,base,ttype}) → boolean
 aTouches({geometry,base,ttype},{geometry,base,ttype}) → boolean
 </pre>
-				<p>Las relaciones <span class="emphasis"><em>alguna vez</em></span> y <span class="emphasis"><em>siempre</em></span> determinan si la relación topológica o de distancia se satisface alguna vez o siempre (ver <a class="xref" href="ch05s04.html#ever_always_comparison" title="5.4.2. Comparaciones alguna vez y siempre">Sección 5.4.2</a>) y devuelven un <code class="varname">boolean</code></p>
+				<p>Las relaciones <span class="emphasis"><em>alguna vez</em></span> y <span class="emphasis"><em>siempre</em></span> determinan si la relación topológica o de distancia se satisface alguna vez o siempre (ver <a class="xref" href="ch05s04.html#ever_always_comparison" title="Comparaciones alguna vez y siempre">“Comparaciones alguna vez y siempre”</a>) y devuelven un <code class="varname">boolean</code></p>
 				<pre class="programlisting">
 SELECT eContains(geometry 'Polygon((0 0,0 50,50 50,50 0,0 0))',
   tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01, Cbuffer(Point(1 1), 0.3)@2001-01-03)');
@@ -42,4 +42,4 @@ SELECT eIntersects(tcbuffer '[Cbuffer(Point(1 1), 0.1)@2001-01-01,
 -- false
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch12s13.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch12.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch12s15.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">12.13. Operaciones de distancia </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 12.15. Relaciones espaciotemporales</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch12s13.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch12.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch12s15.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Operaciones de distancia </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Relaciones espaciotemporales</td></tr></table></div></body></html>

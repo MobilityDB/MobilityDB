@@ -1,13 +1,13 @@
-<html><head><meta charset="UTF-8"><title>13.15. Distance Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s14.html" title="13.14. Bounding Box Operations"><link rel="next" href="ch13s16.html" title="13.16. Ever and Always Relationships"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">13.15. Distance Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s14.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s16.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_distance"></a>13.15. Distance Operations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Distance Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s14.html" title="Bounding Box Operations"><link rel="next" href="ch13s16.html" title="Ever and Always Relationships"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Distance Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s14.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s16.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_distance"></a>Distance Operations</h2></div></div></div>
 		
-		<p>Operands of different dimensions read the dimensions both of them have, see <a class="xref" href="ch08s03.html" title="8.3. Operands of Different Dimensions">Section 8.3</a>.</p>
+		<p>Operands of different dimensions read the dimensions both of them have, see <a class="xref" href="ch08s03.html" title="Operands of Different Dimensions">the section called “Operands of Different Dimensions”</a>.</p>
 		<p>
 			We present next the functions that compute distance operations for temporal poses and temporal pose chains. Notice that for these operations only the point component is considered, not the orientation. A temporal pose chain is measured by the temporal pose its composition gives, <code class="varname">tpose(tposechain)</code>, which is a step function for a chain of more than one link.
 		</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_nearestApproachDistance"></a>
 				<a class="indexterm" name="id12106"></a>
 				<p>Return the smallest distance ever</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {geo,pose,tpose,stbox} |=| {geo,pose,tpose,stbox} → float
 {geo,posechain,tposechain,stbox} |=| {geo,posechain,tposechain,stbox} → float
 </pre>
@@ -25,11 +25,11 @@ SELECT tpose '[Pose(Point(1 1), 0.3)@2001-01-01,
   Pose(Point(1 1), 0.5)@2001-01-03]' |=| geometry 'Linestring(2 2,2 1,3 1)';
 -- 1
 </pre>
-				<p>The operator <code class="varname">|=|</code>  can be used for doing nearest neightbor searches using GiST or SP-GiST indexes (see <a class="xref" href="ch10s02.html" title="10.2. Indexing">Section 10.2</a>).</p>
+				<p>The operator <code class="varname">|=|</code>  can be used for doing nearest neightbor searches using GiST or SP-GiST indexes (see <a class="xref" href="ch10s02.html" title="Indexing">the section called “Indexing”</a>).</p>
 			</li><li class="listitem"><a name="tpose_nearestApproachInstant"></a>
 				<a class="indexterm" name="id12116"></a>
 				<p>Return the instant of the first temporal pose at which the two arguments are at the nearest distance</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 nearestApproachInstant({geo,pose,tpose},{geo,pose,tpose}) → tpose
 nearestApproachInstant({geo,posechain,tposechain},{geo,posechain,tposechain}) → tposechain
 </pre>
@@ -44,7 +44,7 @@ SELECT asText(nearestApproachInstant(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
 			</li><li class="listitem"><a name="tpose_shortestLine"></a>
 				<a class="indexterm" name="id12123"></a>
 				<p>Return the line connecting the nearest approach point</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 shortestLine({geo,pose,tpose},{geo,pose,tpose}) → geometry
 shortestLine({geo,posechain,tposechain},{geo,posechain,tposechain}) → geometry
 </pre>
@@ -60,7 +60,7 @@ SELECT ST_AsText(shortestLine(tpose '[Pose(Point(2 2), 0.3)@2001-01-01,
 			</li><li class="listitem"><a name="tpose_tdistance"></a>
 				<a class="indexterm" name="id12131"></a>
 				<p>Return the temporal distance</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 tDistance({geompoint,geogpoint,pose,tpose},{geompoint,geogpoint,pose,tpose}) → tfloat
 tDistance({geompoint,geogpoint,posechain,tposechain},{geompoint,geogpoint,posechain,tposechain}) → tfloat
 {geompoint,geogpoint,pose,tpose} &lt;-&gt; {geompoint,geogpoint,pose,tpose} → tfloat
@@ -83,4 +83,4 @@ SELECT asText(round(tposechain '[PoseChain(Pose(Point(0 0),0), Pose(Point(1 0),0
 -- Interp=Step;[0@2001-01-01, 4@2001-01-05]
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s14.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s16.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">13.14. Bounding Box Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 13.16. Ever and Always Relationships</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s14.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s16.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Bounding Box Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Ever and Always Relationships</td></tr></table></div></body></html>

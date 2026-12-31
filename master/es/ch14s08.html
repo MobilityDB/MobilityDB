@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>14.8. Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch14.html" title="Capítulo 14. Geometrías rígidas temporales"><link rel="prev" href="ch14s07.html" title="14.7. Métricas de movimiento"><link rel="next" href="ch14s09.html" title="14.9. Modificaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">14.8. Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s07.html">Anterior</a> </td><th width="60%" align="center">Capítulo 14. Geometrías rígidas temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch14s09.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_transformations"></a>14.8. Transformaciones</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch14.html" title="Capítulo 14. Geometrías rígidas temporales"><link rel="prev" href="ch14s07.html" title="Métricas de movimiento"><link rel="next" href="ch14s09.html" title="Modificaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s07.html">Anterior</a> </td><th width="60%" align="center">Capítulo 14. Geometrías rígidas temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch14s09.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_transformations"></a>Transformaciones</h2></div></div></div>
 		
 
 		<p>Se aplican las funciones estándar de modificación de secuencias: <code class="varname">round</code>, <code class="varname">setInterp</code>, <code class="varname">shiftTime</code>, <code class="varname">scaleTime</code>, <code class="varname">shiftScaleTime</code>, <code class="varname">deleteTimestamp</code>, etc.</p>
@@ -6,7 +6,7 @@
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_round"></a>
 				<a class="indexterm" name="id12427"></a>
 				<p>Redondea todos los componentes numéricos a un número dado de posiciones decimales</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 round(trgeometry,integer) → trgeometry
 </pre>
 				<p>Las coordenadas de la geometría de referencia, un polígono o una superficie poliédrica, se redondean como las de las poses.</p>
@@ -18,7 +18,7 @@ SELECT asText(round( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			</li><li class="listitem"><a name="trgeometry_stops"></a>
 				<a class="indexterm" name="id12435"></a>
 				<p>Extrae las subsecuencias en las que la geometría rígida temporal permanece dentro de un área de un tamaño máximo dado durante al menos la duración dada</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 stops(trgeometry,maxdist float=0.0,minduration interval='0 minutes') → trgeometry
 </pre>
 				<p>El tamaño del área es la mayor distancia entre dos posiciones de la pose de la subsecuencia, de modo que un cuerpo que gira en el sitio permanece dentro de ella, y la distancia y los límites de una parada son los que se indican para un punto temporal en <a class="link" href="ch07s08.html#tgeo_stops"><code class="varname">stops</code></a>.</p>
@@ -32,7 +32,7 @@ SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2
 				<a class="indexterm" name="id12445"></a>
 				<a class="indexterm" name="id12448"></a>
 				<p>Transforma a un identificador de referencia espacial</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 transform(trgeometry,integer) → trgeometry
 transformPipeline(trgeometry,pipeline text,srid integer,
   is_forward boolean=true) → trgeometry
@@ -46,7 +46,7 @@ SELECT asEWKT(round(transform(trgeometry 'SRID=4326;Polygon((-10 -5,50 -5,50 5,-
 			</li><li class="listitem"><a name="trgeometry_setInterp"></a>
 				<a class="indexterm" name="id12458"></a>
 				<p>Convierte entre interpolaciones lineal y escalonada</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 setInterp(trgeometry,text) → trgeometry
 </pre>
 							<pre class="programlisting">
@@ -61,7 +61,7 @@ SELECT asText(setInterp(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
 				<a class="indexterm" name="id12468"></a>
 				<a class="indexterm" name="id12471"></a>
 				<p>Desplaza, escalar, o desplazar y escalar el dominio temporal de una trgeometry</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 shiftTime(trgeometry,interval) → trgeometry
 scaleTime(trgeometry,interval) → trgeometry
 shiftScaleTime(trgeometry,interval,interval) → trgeometry
@@ -87,7 +87,7 @@ SELECT asText(shiftScaleTime(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<a class="indexterm" name="id12478"></a>
 				<p>Transforma una trgeometry no lineal en un conjunto de filas, una por pose distinta, cada una es una pareja compuesta de la geometría de referencia con la pose aplicada y el conjunto de períodos durante el cual la trgeometry toma esa pose <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 unnest(trgeometry) → {(value,time)}
 </pre>
 				<pre class="programlisting">
@@ -111,7 +111,7 @@ FROM (SELECT unnest(merge(
 				<a class="indexterm" name="id12495"></a>
 				<p>Devuelve un valor temporal trasladado por los desplazamientos dados <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 translate(trgeometry,deltax float,deltay float,deltaz float=0) → trgeometry
 </pre>
 				<p>Un desplazamiento vertical saca un valor bidimensional de su plano, por lo que el resultado es tridimensional.</p>
@@ -127,7 +127,7 @@ SELECT asText(translate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
 				<a class="indexterm" name="id12512"></a>
 				<p>Devuelve un valor temporal rotado en sentido antihorario alrededor del origen o de un punto <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 rotate(trgeometry,angle float) → trgeometry
 rotate(trgeometry,angle float,x0 float,y0 float) → trgeometry
 </pre>
@@ -143,7 +143,7 @@ SELECT asText(rotate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
 				<a class="indexterm" name="id12528"></a>
 				<p>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje x <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 rotateX(trgeometry,angle float) → trgeometry
 </pre>
 				<p>La rotación saca un valor bidimensional de su plano, por lo que el resultado es tridimensional: cada posición gana la altura que le da la rotación y cada orientación es la rotación compuesta con el ángulo alrededor de la vertical que indica el valor.</p>
@@ -160,7 +160,7 @@ SELECT asText(rotateX(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
 				<a class="indexterm" name="id12545"></a>
 				<p>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje y <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 rotateY(trgeometry,angle float) → trgeometry
 </pre>
 				<p>La rotación saca un valor bidimensional de su plano, por lo que el resultado es tridimensional: cada posición gana la altura que le da la rotación y cada orientación es la rotación compuesta con el ángulo alrededor de la vertical que indica el valor.</p>
@@ -170,7 +170,7 @@ rotateY(trgeometry,angle float) → trgeometry
 				<a class="indexterm" name="id12561"></a>
 				<p>Devuelve un valor temporal rotado en sentido antihorario alrededor del eje z <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 rotateZ(trgeometry,angle float) → trgeometry
 </pre>
 				<p>El movimiento desplaza la pose de cada instante y conserva la geometría de referencia. Un movimiento que saca un valor bidimensional de su plano lleva consigo la geometría de referencia, en el plano z = 0.</p>
@@ -179,7 +179,7 @@ rotateZ(trgeometry,angle float) → trgeometry
 				<a class="indexterm" name="id12576"></a>
 				<p>Devuelve una geometría rígida temporal proyectada sobre el suelo <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 force2D(trgeometry) → trgeometry
 </pre>
 				<p>La geometría de referencia pierde su Z y cada pose se proyecta como <a class="link" href="ch13s10.html#tpose_force2D"><code class="varname">force2D</code></a> proyecta una pose temporal, de modo que las funciones en dos dimensiones responden sobre el suelo: en el segundo ejemplo, dos cuerpos planos a distintas alturas se tocan. Una geometría de referencia que no sea un polígono en un plano da un error, y un valor en dos dimensiones queda como está.</p>
@@ -197,4 +197,4 @@ SELECT round(nearestApproachDistance(
 -- 0.000000
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s07.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch14.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch14s09.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">14.7. Métricas de movimiento </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 14.9. Modificaciones</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s07.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch14.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch14s09.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Métricas de movimiento </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Modificaciones</td></tr></table></div></body></html>

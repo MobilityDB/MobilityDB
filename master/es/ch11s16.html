@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>11.16. Comparaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch11.html" title="Capítulo 11. Puntos de red temporales"><link rel="prev" href="ch11s15.html" title="11.15. Relaciones espaciotemporales"><link rel="next" href="ch11s17.html" title="11.17. Agregacions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">11.16. Comparaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch11s15.html">Anterior</a> </td><th width="60%" align="center">Capítulo 11. Puntos de red temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch11s17.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tnpoint_comparisons"></a>11.16. Comparaciones</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Comparaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch11.html" title="Capítulo 11. Puntos de red temporales"><link rel="prev" href="ch11s15.html" title="Relaciones espaciotemporales"><link rel="next" href="ch11s17.html" title="Agregacions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Comparaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch11s15.html">Anterior</a> </td><th width="60%" align="center">Capítulo 11. Puntos de red temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch11s17.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tnpoint_comparisons"></a>Comparaciones</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnpoint_comp"></a>
 				<a class="indexterm" name="id9373"></a>
@@ -8,7 +8,7 @@
 				<a class="indexterm" name="id9385"></a>
 				<a class="indexterm" name="id9388"></a>
 				<p>Comparaciones tradicionales</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 tnpoint {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tnpoint → boolean
 </pre>
 				<pre class="programlisting">
@@ -29,7 +29,7 @@ SELECT tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.5)@2001-01-03]' &lt;
 				<a class="indexterm" name="id9401"></a>
 				<a class="indexterm" name="id9404"></a>
 				<p>Comparaciones alguna vez y siempre</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {base,ttype} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {base,ttype} → boolean
 </pre>
 				<pre class="programlisting">
@@ -42,7 +42,7 @@ SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.2)@2001-01-04)' &amp;= N
 				<a class="indexterm" name="id9411"></a>
 				<a class="indexterm" name="id9414"></a>
 				<p>Superposición alguna vez y siempre</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 tnpoint {?&amp;&amp;, %&amp;&amp;} stbox → boolean
 stbox {?&amp;&amp;, %&amp;&amp;} tnpoint → boolean
 tnpoint {?&amp;&amp;, %&amp;&amp;} tnpoint → boolean
@@ -67,7 +67,7 @@ SELECT tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.6)@2001-01-03]' ?&amp;&a
 				<a class="indexterm" name="id9430"></a>
 				<p>Comparaciones temporales</p>
 				<p>Dos puntos de red temporales son iguales en un instante en que sus rutas y sus posiciones son iguales. Donde dos segmentos de una misma ruta se encuentran entre sus instantes, el encuentro se decide exactamente sobre sus posiciones y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante. Dos segmentos de dos rutas nunca se encuentran.</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </pre>
 				<pre class="programlisting">
@@ -79,4 +79,4 @@ SELECT tnpoint '[NPoint(1, 0.2)@2001-01-01, NPoint(1, 0.8)@2001-01-03)' #&lt;&gt
 -- {[t@2001-01-01, f@2001-01-02], (t@2001-01-02, t@2001-01-03)}
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch11s15.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch11.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch11s17.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">11.15. Relaciones espaciotemporales </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 11.17. Agregacions</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch11s15.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch11.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch11s17.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Relaciones espaciotemporales </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Agregacions</td></tr></table></div></body></html>

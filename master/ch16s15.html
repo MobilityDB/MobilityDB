@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>16.15. Set-Returning Functions</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s14.html" title="16.14. Metric Functions"><link rel="next" href="ch16s16.html" title="16.16. Ever and Always Relationships"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.15. Set-Returning Functions</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s14.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s16.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_set_returning"></a>16.15. Set-Returning Functions</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Set-Returning Functions</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s14.html" title="Metric Functions"><link rel="next" href="ch16s16.html" title="Ever and Always Relationships"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Set-Returning Functions</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s14.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s16.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_set_returning"></a>Set-Returning Functions</h2></div></div></div>
 		
 		<p>The following static helpers return a <code class="varname">cellset</code>, the finite-collection companion type of <code class="varname">cell</code>. They operate on a static <code class="varname">cell</code> or on a <code class="varname">cellset</code> and are not lifted to <code class="varname">tcell</code>, the temporal lift being deferred pending a <code class="varname">tset&lt;T&gt;</code> primitive.</p>
 
@@ -7,7 +7,7 @@
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_grid_disk"></a>
 				<a class="indexterm" name="id16067"></a>
 				<p>All cells within <code class="varname">k</code> grid steps of the origin</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 gridDisk(h3index,integer) → h3indexset
 gridDisk(quadbin,integer) → quadbinset
 gridDisk(h3indexset,integer) → h3indexset
@@ -33,7 +33,7 @@ SELECT s2EdgeNeighbors(s2cell '47c3c');
 			</li><li class="listitem"><a name="tcell_cell_to_children"></a>
 				<a class="indexterm" name="id16082"></a>
 				<p>All children of a cell at the given target resolution</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 cellToChildren(h3index,integer) → h3indexset
 cellToChildren(quadbin,integer) → quadbinset
 cellToChildren(s2cell,integer) → s2cellset
@@ -48,15 +48,15 @@ SELECT cellToChildren(quadbin '48a6227affffffff', 11);
 SELECT cellToChildren(s2cell '47c3c', 8);
 -- {"47c39", "47c3b", "47c3d", "47c3f"}
 </pre>
-				<p><a class="xref" href="ch16s15.html#figcellneighbors" title="Figure 16.4. Above, a cell in orange with its neighbors: for H3 (a) and QUADBIN (b) those at one step in blue and those at two steps in light blue, and for S2 (c) those that share an edge. Below, the same cell outlined in brown with its children at the next resolution, in dark lines, and at the one after it, in light lines.">Figure 16.4</a> shows the neighbors that <a class="link" href="ch16s15.html#tcell_grid_disk"><code class="varname">gridDisk</code></a> and <code class="varname">s2EdgeNeighbors</code> return, and the children of the same cell at the two next resolutions. Those of a QUADBIN or S2 cell fill it, and those of an H3 cell cover it only approximately.</p>
-				<div class="figure-float"><div class="figure"><a name="figcellneighbors"></a><div class="figure-contents">
+				<p><a class="xref" href="ch16s15.html#figcellneighbors" title="Figure 16.4. Above, a cell in orange with its neighbors: for H3 (a) and QUADBIN (b) those at one step in blue and those at two steps in light blue, and for S2 (c) those that share an edge. Below, the same cell outlined in brown with its children at the next resolution, in dark lines, and at the one after it, in light lines.">Figure 16.4, “Above, a cell in orange with its neighbors: for H3 (a) and QUADBIN (b) those at one step in blue and those at two steps in light blue, and for S2 (c) those that share an edge. Below, the same cell outlined in brown with its children at the next resolution, in dark lines, and at the one after it, in light lines.”</a> shows the neighbors that <a class="link" href="ch16s15.html#tcell_grid_disk"><code class="varname">gridDisk</code></a> and <code class="varname">s2EdgeNeighbors</code> return, and the children of the same cell at the two next resolutions. Those of a QUADBIN or S2 cell fill it, and those of an H3 cell cover it only approximately.</p>
+				<div class="figure-float"><div class="figure"><a name="figcellneighbors"></a><p class="title"><b>Figure 16.4. Above, a cell in orange with its neighbors: for H3 (a) and QUADBIN (b) those at one step in blue and those at two steps in light blue, and for S2 (c) those that share an edge. Below, the same cell outlined in brown with its children at the next resolution, in dark lines, and at the one after it, in light lines.</b></p><div class="figure-contents">
 					
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/cellneighbors.png" width="100%" alt="Above, a cell in orange with its neighbors: for H3 (a) and QUADBIN (b) those at one step in blue and those at two steps in light blue, and for S2 (c) those that share an edge. Below, the same cell outlined in brown with its children at the next resolution, in dark lines, and at the one after it, in light lines."></td></tr></table></div>
-				</div><p class="title"><b>Figure 16.4. Above, a cell in orange with its neighbors: for H3 (a) and QUADBIN (b) those at one step in blue and those at two steps in light blue, and for S2 (c) those that share an edge. Below, the same cell outlined in brown with its children at the next resolution, in dark lines, and at the one after it, in light lines.</b></p></div><br class="figure-break"></div>
+				</div></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tcell_compact_cells"></a>
 				<a class="indexterm" name="id16101"></a>
 				<p>Compacted representation of a cell set, finer cells being merged into their parent whenever the parent's full set of children is present</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 compactCells(cellset) → cellset
 </pre>
 				<p>A QUADBIN tile and an S2 cell are each exactly the union of their four children, so the cells of a QUADBIN or S2 set may be of any resolutions: a cell covered by a coarser cell of the set is dropped, and every four children of one parent are replaced by that parent, from the finest resolution up, as the S2 library normalizes a cell union. An H3 cell covers its seven children only approximately, so an H3 set is compacted as the H3 library compacts it, from cells of a single resolution, and cells of two resolutions raise an error. A compacted set mixes resolutions, while <code class="varname">?=</code> compares cells, so a compacted cover is uncompacted to the resolution of a trajectory before the trajectory is read against it.</p>
@@ -68,15 +68,15 @@ SELECT compactCells(cellToChildren(quadbin '48a6227affffffff', 12));
 SELECT compactCells(cellToChildren(s2cell '47c3c', 9));
 -- {"47c3c"}
 </pre>
-				<p><a class="xref" href="ch16s15.html#figcellcompact" title="Figure 16.5. The cells of a commune of Brussels, outlined in red, in the three grids (a, b, c), and the same cells compacted, darker the coarser they are (d, e, f): 1,876 cells of H3 become 262, 690 of QUADBIN become 123, and 1,568 of S2 become 227. The gaps between the compacted H3 cells are places that their children cover and they do not. Basemap © OpenStreetMap contributors.">Figure 16.5</a> shows the cells of a commune, which the functions of <a class="link" href="ch16s09.html#tcell_geoToH3Set"><code class="varname">geoToH3Set</code></a> return, before and after they are compacted.</p>
-				<div class="figure-float"><div class="figure"><a name="figcellcompact"></a><div class="figure-contents">
+				<p><a class="xref" href="ch16s15.html#figcellcompact" title="Figure 16.5. The cells of a commune of Brussels, outlined in red, in the three grids (a, b, c), and the same cells compacted, darker the coarser they are (d, e, f): 1,876 cells of H3 become 262, 690 of QUADBIN become 123, and 1,568 of S2 become 227. The gaps between the compacted H3 cells are places that their children cover and they do not. Basemap © OpenStreetMap contributors.">Figure 16.5, “The cells of a commune of Brussels, outlined in red, in the three grids (a, b, c), and the same cells compacted, darker the coarser they are (d, e, f): 1,876 cells of H3 become 262, 690 of QUADBIN become 123, and 1,568 of S2 become 227. The gaps between the compacted H3 cells are places that their children cover and they do not. Basemap © OpenStreetMap contributors.”</a> shows the cells of a commune, which the functions of <a class="link" href="ch16s09.html#tcell_geoToH3Set"><code class="varname">geoToH3Set</code></a> return, before and after they are compacted.</p>
+				<div class="figure-float"><div class="figure"><a name="figcellcompact"></a><p class="title"><b>Figure 16.5. The cells of a commune of Brussels, outlined in red, in the three grids (a, b, c), and the same cells compacted, darker the coarser they are (d, e, f): 1,876 cells of H3 become 262, 690 of QUADBIN become 123, and 1,568 of S2 become 227. The gaps between the compacted H3 cells are places that their children cover and they do not. Basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
 					
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/cellcompact.png" width="100%" alt="The cells of a commune of Brussels, outlined in red, in the three grids (a, b, c), and the same cells compacted, darker the coarser they are (d, e, f): 1,876 cells of H3 become 262, 690 of QUADBIN become 123, and 1,568 of S2 become 227. The gaps between the compacted H3 cells are places that their children cover and they do not. Basemap © OpenStreetMap contributors."></td></tr></table></div>
-				</div><p class="title"><b>Figure 16.5. The cells of a commune of Brussels, outlined in red, in the three grids (a, b, c), and the same cells compacted, darker the coarser they are (d, e, f): 1,876 cells of H3 become 262, 690 of QUADBIN become 123, and 1,568 of S2 become 227. The gaps between the compacted H3 cells are places that their children cover and they do not. Basemap © OpenStreetMap contributors.</b></p></div><br class="figure-break"></div>
+				</div></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tcell_uncompact_cells"></a>
 				<a class="indexterm" name="id16119"></a>
 				<p>Uncompacted representation at the given resolution, the inverse of <code class="varname">compactCells</code></p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 uncompactCells(cellset,integer) → cellset
 </pre>
 				<p>A cell coarser than the resolution is replaced by its descendants at the resolution. A cell finer than the resolution cannot be stated at it and raises an error, as does a QUADBIN or S2 result of more than 4194304 cells.</p>
@@ -89,4 +89,4 @@ SELECT numValues(uncompactCells(quadbinset '{48a6227affffffff}', 12));
 SELECT numValues(uncompactCells(compactCells(cellToChildren(s2cell '47c3c', 8)), 9));
 -- 16
 </pre>
-			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s14.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s16.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">16.14. Metric Functions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 16.16. Ever and Always Relationships</td></tr></table></div></body></html>
+			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s14.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s16.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Metric Functions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Ever and Always Relationships</td></tr></table></div></body></html>

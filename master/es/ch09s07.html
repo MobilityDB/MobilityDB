@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>9.7. Mosaicos multidimensionales</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch09.html" title="Capítulo 9. Tipos temporales: Operaciones de análisis"><link rel="prev" href="ch09s06.html" title="9.6. Operaciones de división"><link rel="next" href="ch10.html" title="Capítulo 10. Tipos temporales: Agregación e indexación"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">9.7. Mosaicos multidimensionales</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch09s06.html">Anterior</a> </td><th width="60%" align="center">Capítulo 9. Tipos temporales: Operaciones de análisis</th><td width="20%" align="right"> <a accesskey="n" href="ch10.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_tiling"></a>9.7. Mosaicos multidimensionales</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Mosaicos multidimensionales</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch09.html" title="Capítulo 9. Tipos temporales: Operaciones de análisis"><link rel="prev" href="ch09s06.html" title="Operaciones de división"><link rel="next" href="ch10.html" title="Capítulo 10. Tipos temporales: Agregación e indexación"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Mosaicos multidimensionales</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch09s06.html">Anterior</a> </td><th width="60%" align="center">Capítulo 9. Tipos temporales: Operaciones de análisis</th><td width="20%" align="right"> <a accesskey="n" href="ch10.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_tiling"></a>Mosaicos multidimensionales</h2></div></div></div>
 		
 		<p>
 			Los mosaicos multidimensionales son un mecanismo que se utiliza para dividir el dominio de valores temporales en intervalos o mosaicos de un número variable de dimensiones. En el caso de una sola dimensión, el dominio se puede dividir por valor o por tiempo utilizando intervalos del mismo ancho o la misma duración, respectivamente. Para los números temporales, el dominio se puede dividir en mosaicos bidimensionales del mismo ancho para la dimensión de valor y la misma duración para la dimensión de tiempo. Para los puntos temporales, el dominio se puede dividir en el espacio en mosaicos bidimensionales o tridimensionales, dependiendo del número de dimensiones de las coordenadas espaciales. Finalmente, para los puntos temporales, el dominio se puede dividir por espacio y por tiempo usando mosaicos tridimensionales o tetradimensionales. Además, los valores temporales también se pueden fragmentar de acuerdo con una malla multidimensional definida sobre el dominio subyacente.
@@ -7,13 +7,13 @@
 		<p>
 			Los mosaicos multidimensionales se pueden utilizar para diversos fines. Se pueden utilizar para calcular histogramas multidimensionales, donde los valores temporales se agregan de acuerdo con la partición subyacente del dominio. Por otro lado, los mosaicos multidimensionales también se pueden utilizar para fines de indexación, donde el cuadro delimitador de un valor temporal se puede fragmentar en múltiples cuadros para mejorar la eficiencia del índice. Finalmente, los mosaicos multidimensionales se pueden utilizar para fragmentar valores temporales de acuerdo con una malla multidimensional definida sobre el dominio subyacente. Esto permite la distribución de un conjunto de datos en un clúster de servidores, donde cada servidor contiene una partición del conjunto de datos. La ventaja de este mecanismo de partición es que preserva la proximidad en valor/espacio y tiempo, a diferencia de los mecanismos de partición tradicionales basados ​​en hash.</p>
 
-		<div class="figure-float"><div class="figure"><a name="tiling"></a><div class="figure-contents">
+		<div class="figure-float"><div class="figure"><a name="tiling"></a><p class="title"><b>Figura 9.4. Mosaicos multidimensionales para números flotantes temporales.</b></p><div class="figure-contents">
 			
 			<div class="mediaobject"><object type="image/svg+xml" data="../images/tiling.svg" width="405"></object></div>
-		</div><p class="title"><b>Figura 9.4. Mosaicos multidimensionales para números flotantes temporales.</b></p></div><br class="figure-break"></div>
+		</div></div><br class="figure-break"></div>
 
 		<p>
-			La <a class="xref" href="ch09s07.html#tiling" title="Figura 9.4. Mosaicos multidimensionales para números flotantes temporales.">Figura 9.4</a> ilustra un mosaico multidimensional para números flotantes temporales. El dominio bidimensional se divide en mosaicos que tienen el mismo tamaño para la dimensión de valor y la misma duración para la dimensión de tiempo. Suponga que este esquema de mosaicos se usa para distribuir un conjunto de datos en un clúster de seis servidores, como sugiere el patrón gris en la figura. En este caso, los valores se fragmentan para que cada servidor reciba los datos de mosaicos contiguos. Esto implica en particular que cuatro nodos recibirán un fragmento del número flotante temporal que se muestra en la figura. Una ventaja de esta distribución de datos basada en mosaicos multidimensionales es que reduce los datos que deben intercambiarse entre nodos cuando se procesan consultas, un proceso que generalmente se denomina <span class="emphasis"><em>reshuffling</em></span>.
+			La <a class="xref" href="ch09s07.html#tiling" title="Figura 9.4. Mosaicos multidimensionales para números flotantes temporales.">Figura 9.4, “Mosaicos multidimensionales para números flotantes temporales.”</a> ilustra un mosaico multidimensional para números flotantes temporales. El dominio bidimensional se divide en mosaicos que tienen el mismo tamaño para la dimensión de valor y la misma duración para la dimensión de tiempo. Suponga que este esquema de mosaicos se usa para distribuir un conjunto de datos en un clúster de seis servidores, como sugiere el patrón gris en la figura. En este caso, los valores se fragmentan para que cada servidor reciba los datos de mosaicos contiguos. Esto implica en particular que cuatro nodos recibirán un fragmento del número flotante temporal que se muestra en la figura. Una ventaja de esta distribución de datos basada en mosaicos multidimensionales es que reduce los datos que deben intercambiarse entre nodos cuando se procesan consultas, un proceso que generalmente se denomina <span class="emphasis"><em>reshuffling</em></span>.
 		</p>
 
 		<p>Muchas de las funciones de esta sección son <span class="emphasis"><em>funciones de retorno de conjuntos</em></span> (también conocidas como <span class="emphasis"><em>funciones de tabla</em></span>) ya que normalmente devuelven más de un valor. En este caso, las funciones están marcadas con el símbolo <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
@@ -21,7 +21,7 @@
 
 		<p>Cada intervalo, mosaico y caja contiene su límite inferior y excluye el superior, de modo que una posición en el borde entre dos de ellos pertenece al que comienza allí. Un mosaico contiene exactamente los instantes en los que la posición de una trayectoria se encuentra en él, de modo que cada instante pertenece a un fragmento de una división, y la restricción de la trayectoria a un mosaico responde los instantes que contiene su fragmento. Un cruce entre dos microsegundos se fecha truncando su instante exacto al microsegundo; ese microsegundo delimita los dos fragmentos y pertenece a aquel cuyo mosaico contiene la posición allí, que es el mosaico que se abandona. La extensión de un valor o de una caja contiene su límite superior, de modo que cuando ese límite cae en un borde de la malla, el intervalo o mosaico que comienza allí no contiene de la extensión más que su borde superior. El argumento opcional <code class="varname">borderInc</code>, verdadero por defecto, indica si ese intervalo o mosaico forma parte de la malla. Cuando es verdadero, el borde tiene su propio intervalo, mosaico, caja o fragmento, de modo que los fragmentos de una división cubren todo el valor; cuando es falso, el borde se omite, como para una extensión leída sin su límite superior. Un valor cuya extensión excluye su límite superior no tiene borde que omitir y responde igual. Una celda H3 es la región que delimitan sus vértices, unidos por líneas rectas en longitud y latitud para una geometría y por arcos de círculo máximo para una geografía, y contiene sus lados norte y oeste: una posición sobre una arista pertenece a la celda al sur de ella, o al este de ella cuando la arista corre de norte a sur, y un vértice a la celda cuya esquina allí se abre hacia el sur, o hacia el este cuando una arista corre exactamente hacia el sur. La malla de celdas S2 asigna una posición en el borde de una celda a una de las celdas que se encuentran allí. Estas mallas no tienen un eje alineado con la extensión, y la celda en la que una trayectoria entra en su último instante es la única celda que contiene solo el borde superior de su extensión: <code class="varname">borderInc</code> indica si esa celda forma parte del resultado.</p>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="time_bins"></a>9.7.1. Intervalos de tiempo</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="time_bins"></a>Intervalos de tiempo</h3></div></div></div>
 			
 			<p>Los intervalos de tiempo están dados por una duración, un origen y una zona horaria. La duración indica lo que se cuenta.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><p>Los meses y los años, como <code class="literal">'1 month'</code>, <code class="literal">'3 months'</code> o <code class="literal">'1 year'</code>, se cuentan en el calendario: los intervalos de <code class="literal">'1 month'</code> son los meses, de 28 a 31 días. Cada intervalo comienza ese número de meses después del origen, el último día del mes cuando el mes es demasiado corto, de modo que por <code class="literal">'1 month'</code> desde el 31 de enero los intervalos comienzan el 31 de enero, el 28 de febrero y el 31 de marzo.</p></li><li class="listitem"><p>Los días y las semanas, como <code class="literal">'1 day'</code> o <code class="literal">'2 weeks'</code>, se cuentan en el calendario de la zona horaria: el día en que cambia la hora tiene 23 o 25 horas.</p></li><li class="listitem"><p>Una duración que contiene horas, minutos o segundos, como <code class="literal">'1 hour'</code>, <code class="literal">'24 hours'</code> o <code class="literal">'1 day 12 hours'</code>, es un tiempo transcurrido, donde un día son 24 horas.</p></li></ul></div>
@@ -41,20 +41,20 @@ SELECT getBin(date '2026-02-28', '1 month', '2026-01-31');
 			<p>En la segunda consulta el instante cae el 1 de julio a las 00:30 en Bruselas y, por lo tanto, en el intervalo de julio; el intervalo de la tercera consulta tiene 23 horas.</p>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="bin_functions"></a>9.7.2. Operaciones de intervalos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="bin_functions"></a>Operaciones de intervalos</h3></div></div></div>
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_bins"></a>
 					<a class="indexterm" name="id8060"></a>
 					<p>Devuelve una matriz de intervalos que cubre el rango de valores o de tiempo con intervalos de la misma amplitud o duración</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 bins(numspans,vsize number,vorigin number=0,borderInc boolean=true) → span[]
 bins(datespans,duration interval,torigin date='-infinity',
   borderInc boolean=true) → span[]
 bins(tstzspans,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → span[]
 </pre>
-					<p>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>) para rangos de fechas y de marcas de tiempo. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior del rango y, por lo tanto, se genera el intervalo que comienza en ese borde y solo lo contiene.</p>
+					<p>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>) para rangos de fechas y de marcas de tiempo. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior del rango y, por lo tanto, se genera el intervalo que comienza en ese borde y solo lo contiene.</p>
 					<pre class="programlisting">
 SELECT bins(floatspan '[-10, -1]', 2.5, -7);
 -- {"[-12, -9.5)","[-9.5, -7)","[-7, -4.5)","[-4.5, -2)","[-2, 0.5)"}
@@ -77,13 +77,13 @@ FROM unnest(bins(tstzspanset '{[2001-01-15, 2001-01-17],[2001-01-22, 2001-01-25]
 				</li><li class="listitem"><a name="setspan_getBin"></a>
 					<a class="indexterm" name="id8070"></a>
 					<p>Devuelve el rango que contiene un número o una marca de tiempo</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 getBin(number,vsize number,vorigin number=0) → span
 getBin(date,duration interval,torigin date='-infinity') → datespan
 getBin(timestamptz,duration interval,torigin timestamptz='-infinity',
   zone text='UTC') → tstzspan
 </pre>
-					<p>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>) para rangos de tiempo.</p>
+					<p>Si el origen no se especifica, su valor se establece por defecto en 0 para rangos de valores y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>) para rangos de tiempo.</p>
 					<pre class="programlisting">
 SELECT getBin(2, 2);
 -- [2, 4)
@@ -97,7 +97,7 @@ SELECT getBin('2001-01-04', interval '1 week', '2001-01-07');
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tile_functions"></a>9.7.3. Operaciones de mosaicos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tile_functions"></a>Operaciones de mosaicos</h3></div></div></div>
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tbox_valueTimeTiles"></a>
@@ -106,7 +106,7 @@ SELECT getBin('2001-01-04', interval '1 week', '2001-01-07');
 					<a class="indexterm" name="id8088"></a>
 					<p>Devuelve el conjunto de mosaicos que cubre un cuadro delimitador temporal con mosaicos del mismo tamaño y/o duración <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 valueTiles(tbox,vsize number,vorigin number=0,borderInc boolean=true) → {(index,tile)}
 timeTiles(tbox,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → {(index,tile)}
@@ -114,7 +114,7 @@ valueTimeTiles(tbox,vsize number,duration interval,vorigin number=0,
   torigin timestamptz='-infinity',borderInc boolean=true,
   zone text='UTC') → {(index,tile)}
 </pre>
-					<p>El resultado es un conjunto de pares <code class="varname">(index,tile)</code>. Si el origen de la dimensión de valores y/o de tiempo no se especifica, su valor se establece por defecto en 0 y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El tamaño y el origen de los valores tienen el tipo base de los valores de la caja, y una caja de flotantes también acepta valores enteros. Los mosaicos de tiempo de una caja con dimensión de valores conservan el intervalo de valores de la caja, con sus límites. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la caja y, por lo tanto, se generan mosaicos adicionales que contienen el borde.</p>
+					<p>El resultado es un conjunto de pares <code class="varname">(index,tile)</code>. Si el origen de la dimensión de valores y/o de tiempo no se especifica, su valor se establece por defecto en 0 y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El tamaño y el origen de los valores tienen el tipo base de los valores de la caja, y una caja de flotantes también acepta valores enteros. Los mosaicos de tiempo de una caja con dimensión de valores conservan el intervalo de valores de la caja, con sus límites. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la caja y, por lo tanto, se generan mosaicos adicionales que contienen el borde.</p>
 					<pre class="programlisting">
 SELECT (gr).index, (gr).tile
 FROM (SELECT valueTiles(tfloat '[15@2001-01-15, 25@2001-01-25]'::tbox, 2.0) AS gr) t;
@@ -153,7 +153,7 @@ SELECT valueTimeTiles(tfloat '[15@2001-01-15,25@2001-01-25]'::tbox, 2.0, '2 days
 					<p>Devuelve el conjunto de mosaicos que cubre un cuadro delimitador espaciotemporal con mosaicos del mismo tamaño y/o duración <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 spaceTiles({stbox,tgeompoint},xsize float,[ysize float,zsize float,]
   sorigin geompoint='Point(0 0 0)',borderInc boolean=true) → {(index,tile)}
 timeTiles({stbox,tgeompoint},duration interval,torigin timestamptz='-infinity',
@@ -162,7 +162,7 @@ spaceTimeTiles({stbox,tgeompoint},xsize float,[ysize float,zsize float,]duration
   sorigin geompoint='Point(0 0 0)',torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → {(index,tile)}
 </pre>
-					<p>Si el origen de las dimensiones espacial y/o de tiempo no se especifican, su valor se establece por defecto en <code class="varname">'Point (0 0 0)'</code> y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>), respectivamente. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde. En el caso de una malla espacio-temporal, <code class="varname">ysize</code> y <code class="varname">zsize</code> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <code class="varname">xsize</code>, y <code class="varname">zsize</code> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <code class="varname">xsize</code> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas de los mosaicos está determinado por el del cuadro de entrada y el tamaño se da en las unidades del SRID. Si se especifica el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales al del cuadro delimitador, de lo contrario se genera un error.</p>
+					<p>Si el origen de las dimensiones espacial y/o de tiempo no se especifican, su valor se establece por defecto en <code class="varname">'Point (0 0 0)'</code> y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>), respectivamente. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde. En el caso de una malla espacio-temporal, <code class="varname">ysize</code> y <code class="varname">zsize</code> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <code class="varname">xsize</code>, y <code class="varname">zsize</code> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <code class="varname">xsize</code> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas de los mosaicos está determinado por el del cuadro de entrada y el tamaño se da en las unidades del SRID. Si se especifica el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales al del cuadro delimitador, de lo contrario se genera un error.</p>
 					<pre class="programlisting">
 SELECT spaceTiles(tgeompoint '[Point(3 3)@2001-01-15, Point(15 15)@2001-01-25]', 2.0);
 -- (1,"STBOX X((2,2),(4,4))")
@@ -205,14 +205,14 @@ SELECT spaceTimeTiles(tgeompoint '[Point(3 3 3)@2001-01-15,
 					<a class="indexterm" name="id8145"></a>
 					<a class="indexterm" name="id8148"></a>
 					<p>Devuelve el mosaico temporal que cubre un valor y/o una marca de tiempo</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 getValueTile(v float,vsize float,vorigin float=0.0) → tbox
 getTboxTimeTile(time timestamptz,duration interval,
   torigin timestamptz='-infinity',zone text='UTC') → tbox
 getValueTimeTile(v float,t timestamptz,vsize float,duration interval,
   vorigin float=0.0,torigin timestamptz='-infinity',zone text='UTC') → tbox
 </pre>
-					<p>Si el origen de las dimensiones de valores y/o de tiempo no se especifica, su valor se establece por defecto en 0 y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>), respectivamente.</p>
+					<p>Si el origen de las dimensiones de valores y/o de tiempo no se especifica, su valor se establece por defecto en 0 y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>), respectivamente.</p>
 					<pre class="programlisting">
 SELECT getValueTile(15, 2);
 -- TBOXFLOAT X([14, 16))
@@ -229,7 +229,7 @@ SELECT getValueTimeTile(15, '2001-01-15', 2, interval '2 days', 1, '2001-01-02')
 					<a class="indexterm" name="id8163"></a>
 					<p>Devuelve el mosaico espaciotemporal que cubre un punto y/o una marca de tiempo <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 getSpaceTile(point geometry,xsize float,[ysize float,zsize float],
   sorigin geompoint='Point(0 0 0)') → stbox
 getStboxTimeTile(time timestamptz,duration interval,
@@ -238,7 +238,7 @@ getSpaceTimeTile(point geometry,time timestamptz,xsize float,
   [ysize float,zsize float,]duration interval,sorigin geompoint='Point(0 0 0)',
   torigin timestamptz='-infinity',zone text='UTC') → stbox
 </pre>
-					<p>Si el origen de la dimensión espacial y/o de tiempo no se especifica, su valor se establece por defecto en <code class="varname">'Point(0 0 0)'</code> y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>), respectivamente. En el caso de una malla espacio-temporal, <code class="varname">ysize</code> y <code class="varname">zsize</code> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <code class="varname">xsize</code>, y <code class="varname">zsize</code> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <code class="varname">xsize</code> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas de los mosaicos está determinado por el del cuadro de entrada y el tamaño se da en las unidades del SRID. Si se especifica el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales al del cuadro delimitador, de lo contrario se genera un error.</p>
+					<p>Si el origen de la dimensión espacial y/o de tiempo no se especifica, su valor se establece por defecto en <code class="varname">'Point(0 0 0)'</code> y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>), respectivamente. En el caso de una malla espacio-temporal, <code class="varname">ysize</code> y <code class="varname">zsize</code> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <code class="varname">xsize</code>, y <code class="varname">zsize</code> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <code class="varname">xsize</code> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas de los mosaicos está determinado por el del cuadro de entrada y el tamaño se da en las unidades del SRID. Si se especifica el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales al del cuadro delimitador, de lo contrario se genera un error.</p>
 					<pre class="programlisting">
 SELECT getSpaceTile(geometry 'Point(1 1 1)', 2.0);
 -- STBOX Z((0,0,0),(2,2,2))
@@ -253,19 +253,19 @@ SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2001-01-01', 2.0, interval '2 da
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="boxes_functions"></a>9.7.4. Operaciones de cuadro delimitador</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="boxes_functions"></a>Operaciones de cuadro delimitador</h3></div></div></div>
 			
-			<p>Estas operaciones fragmentan el cuadro delimitador de un valor temporal con respecto a un mosaico multidimensional. Ofrecen una alternativa a las operaciones de la <a class="xref" href="ch09s06.html" title="9.6. Operaciones de división">Sección 9.6</a> para dividir los cuadros delimitadores especificando el tamaño máximo de los cuadros en las distintas dimensiones.</p>
+			<p>Estas operaciones fragmentan el cuadro delimitador de un valor temporal con respecto a un mosaico multidimensional. Ofrecen una alternativa a las operaciones de la <a class="xref" href="ch09s06.html" title="Operaciones de división">“Operaciones de división”</a> para dividir los cuadros delimitadores especificando el tamaño máximo de los cuadros en las distintas dimensiones.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_valueTimeBins"></a>
 					<a class="indexterm" name="id8190"></a>
 					<a class="indexterm" name="id8193"></a>
 					<p>Devuelve una matriz de rangos de valores o de tiempo obtenidos a partir de los instantes o segmentos de un número temporal con respecto a un mosaico de valores o de tiempo</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 valueBins(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → numspan[]
 timeBins(ttype,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → tstzspan[]
 </pre>
-					<p>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Si no se especifica el origen de los valores, se establece por defecto en 0 para los rangos de valores y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>) para los rangos de tiempo. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se genera el rango que comienza en ese borde y solo lo contiene.</p>
+					<p>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Si no se especifica el origen de los valores, se establece por defecto en 0 para los rangos de valores y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>) para los rangos de tiempo. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se genera el rango que comienza en ese borde y solo lo contiene.</p>
 					<pre class="programlisting">
 SELECT valueBins(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 3);
@@ -287,14 +287,14 @@ SELECT timeBins(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
 					<a class="indexterm" name="id8207"></a>
 					<a class="indexterm" name="id8210"></a>
 					<p>Devuelve una matriz de cuadros temporales obtenidos a partir de los instantes o segmentos de un número temporal con respecto a un mosaico de valores y/o tiempo</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 valueBoxes(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → tbox[]
 timeBoxes(tnumber,duration interval,torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → tbox[]
 valueTimeBoxes(tnumber,vsize number,duration interval,vorigin number=0,
   torigin timestamptz='-infinity',borderInc boolean=true,zone text='UTC') → tbox[]
 </pre>
-					<p>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Si el origen de la dimensión de valores y/o de tiempo no se especifica, se establece por defecto en 0 y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan las cajas que comienzan en ese borde y solo lo contienen.</p>
+					<p>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Si el origen de la dimensión de valores y/o de tiempo no se especifica, se establece por defecto en 0 y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan las cajas que comienzan en ese borde y solo lo contienen.</p>
 					<pre class="programlisting">
 SELECT valueBoxes(tint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
   1@2001-01-05}', 3);
@@ -319,7 +319,7 @@ SELECT valueTimeBoxes(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-
 					<a class="indexterm" name="id8226"></a>
 					<p>Devuelve una matriz de cuadros espaciotemporales obtenidos a partir de los instantes o segmentos de un punto temporal con respecto a un mosaico espacial y/o temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 spaceBoxes({tgeompoint,tgeometry,tpose,tpcpoint,trgeometry},xsize float,
   [ysize float,zsize float,] 
   sorigin geompoint='Point(0 0 0)',borderInc boolean=true) → stbox[]
@@ -331,7 +331,7 @@ spaceTimeBoxes({tgeompoint,tgeometry,tpose,tpcpoint,trgeometry},xsize float,
   sorigin geompoint='Point(0 0 0)',torigin timestamptz='-infinity',
   borderInc boolean=true,zone text='UTC') → stbox[]
 </pre>
-					<p>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Los argumentos <code class="varname">ysize</code> y <code class="varname">zsize</code> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <code class="varname">xsize</code>, y <code class="varname">zsize</code> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <code class="varname">xsize</code> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas del mosaico se determina por el punto temporal y los tamaños se dan en las unidades del SRID. Si se proporciona el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales a los del punto temporal, de lo contrario se genera un error. Si el origen de la dimensión espacial y/o el tiempo no se especifica, su valor se establece por defecto en <code class="varname">'Point(0 0 0)'</code> y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>), respectivamente. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde. Una pose temporal y un punto de nube de puntos temporal responden a estas funciones en el punto geométrico temporal al que se resuelve su posición, de modo que un valor con interpolación lineal se divide en mosaicos a lo largo de su trayectoria y no solo en sus instantes.</p>
+					<p>La elección entre instantes o segmentos depende de si la interpolación es discreta o continua. Los argumentos <code class="varname">ysize</code> y <code class="varname">zsize</code> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <code class="varname">xsize</code>, y <code class="varname">zsize</code> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <code class="varname">xsize</code> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. El SRID de las coordenadas del mosaico se determina por el punto temporal y los tamaños se dan en las unidades del SRID. Si se proporciona el origen de las coordenadas espaciales, que debe ser un punto, su dimensionalidad y SRID deben ser iguales a los del punto temporal, de lo contrario se genera un error. Si el origen de la dimensión espacial y/o el tiempo no se especifica, su valor se establece por defecto en <code class="varname">'Point(0 0 0)'</code> y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>), respectivamente. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde. Una pose temporal y un punto de nube de puntos temporal responden a estas funciones en el punto geométrico temporal al que se resuelve su posición, de modo que un valor con interpolación lineal se divide en mosaicos a lo largo de su trayectoria y no solo en sus instantes.</p>
 					<pre class="programlisting">
 SELECT spaceBoxes(tgeompoint '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02,
   Point(1 1)@2001-01-03, Point(4 4)@2001-01-04, Point(1 1)@2001-01-05}', 3);
@@ -362,16 +362,16 @@ SELECT spaceBoxes(tpose '[Pose(Point(1 1),0.1)@2001-01-01,
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="split_functions"></a>9.7.5. Operaciones de división</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="split_functions"></a>Operaciones de división</h3></div></div></div>
 			
-			<p>Estas funciones fragmentan un valor temporal con respecto a una secuencia de intervalos (ver la <a class="xref" href="ch09s07.html#bin_functions" title="9.7.2. Operaciones de intervalos">Sección 9.7.2</a>) o un mosaico multidimensional (ver la <a class="xref" href="ch09s07.html#tile_functions" title="9.7.3. Operaciones de mosaicos">Sección 9.7.3</a>).</p>
+			<p>Estas funciones fragmentan un valor temporal con respecto a una secuencia de intervalos (ver la <a class="xref" href="ch09s07.html#bin_functions" title="Operaciones de intervalos">“Operaciones de intervalos”</a>) o un mosaico multidimensional (ver la <a class="xref" href="ch09s07.html#tile_functions" title="Operaciones de mosaicos">“Operaciones de mosaicos”</a>).</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_valueSplit"></a>
 					<a class="indexterm" name="id8255"></a>
 					<a class="indexterm" name="id8258"></a>
 					<a class="indexterm" name="id8261"></a>
 					<p>Fragmenta un número temporal con respecto a intervalos de valores y/o de tiempo <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 valueSplit(tnumber,vsize number,vorigin number=0,
   borderInc boolean=true) → {(number,tnumber)}
 timeSplit(ttype,duration interval,torigin timestamptz='-infinity',
@@ -380,7 +380,7 @@ valueTimeSplit(tnumber,vsize number,duration interval,vorigin number=0,
   torigin timestamptz='-infinity',borderInc boolean=true,
   zone text='UTC') → {(number,time,tnumber)}
 </pre>
-					<p>El resultado es un conjunto de pares o un conjunto de triples. Si no se especifica el origen de la dimensión de valores o temporal, se establecen por defecto en 0 y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan los fragmentos que comienzan en ese borde y solo lo contienen.</p>
+					<p>El resultado es un conjunto de pares o un conjunto de triples. Si no se especifica el origen de la dimensión de valores o temporal, se establecen por defecto en 0 y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>), respectivamente. El tamaño de los valores y la duración de una malla de valores y tiempo son estrictamente positivos; de lo contrario se produce un error. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan los fragmentos que comienzan en ese borde y solo lo contienen.</p>
 					<pre class="programlisting">
 SELECT (sp).number,
   (sp).tnumber FROM (SELECT valueSplit(tint '[1@2001-01-01, 2@2001-01-02, 5@2001-01-05,
@@ -461,7 +461,7 @@ SELECT (sp).number, (sp).time,
 
  <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
 </p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 spaceSplit({tgeompoint,tgeogpoint,tgeometry,tpose,tpcpoint},xsize float,
   [ysize float,zsize float,]
   origin point='Point(0 0 0)',bitmatrix boolean=true,
@@ -474,7 +474,7 @@ spaceTimeSplit({tgeompoint,tgeogpoint,tgeometry,tpose,tpcpoint},xsize float,
   torigin timestamptz='-infinity',bitmatrix boolean=true,
   borderInc boolean=true,zone text='UTC') → {(point,time,tpoint)}
 </pre>
-					<p>Una pose temporal y un punto de nube de puntos temporal responden a estas funciones en el punto geométrico temporal al que se resuelve su posición, de modo que un valor con interpolación lineal se divide en mosaicos a lo largo de su trayectoria y no solo en sus instantes. La segunda columna de una división lleva el tipo del primer argumento, de modo que dividir una pose temporal devuelve poses temporales. El resultado es un conjunto de pares o un conjunto de triples. Si el origen de la dimensión espacial y/o el tiempo no se especifica, su valor se establece por defecto en <code class="varname">'Point(0 0 0)'</code> y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>), respectivamente. Los argumentos <code class="varname">ysize</code> y <code class="varname">zsize</code> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <code class="varname">xsize</code>, y <code class="varname">zsize</code> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <code class="varname">xsize</code> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. Si no se especifica el argumento <code class="varname">bitmatrix</code>, el cálculo utilizará una matriz de bits para acelerar el proceso. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde.</p>
+					<p>Una pose temporal y un punto de nube de puntos temporal responden a estas funciones en el punto geométrico temporal al que se resuelve su posición, de modo que un valor con interpolación lineal se divide en mosaicos a lo largo de su trayectoria y no solo en sus instantes. La segunda columna de una división lleva el tipo del primer argumento, de modo que dividir una pose temporal devuelve poses temporales. El resultado es un conjunto de pares o un conjunto de triples. Si el origen de la dimensión espacial y/o el tiempo no se especifica, su valor se establece por defecto en <code class="varname">'Point(0 0 0)'</code> y en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>), respectivamente. Los argumentos <code class="varname">ysize</code> y <code class="varname">zsize</code> son opcionales. Un tamaño omitido, o dado como 0, toma el valor de <code class="varname">xsize</code>, y <code class="varname">zsize</code> solo se lee para un valor con dimensión Z. Todo tamaño es un número finito que no es negativo; de lo contrario se produce un error. El tamaño <code class="varname">xsize</code> y la duración de una malla espacio-temporal son estrictamente positivos; de lo contrario se produce un error. Si no se especifica el argumento <code class="varname">bitmatrix</code>, el cálculo utilizará una matriz de bits para acelerar el proceso. El argumento opcional <code class="varname">borderInc</code> indica si se incluye el borde superior de la extensión y, por lo tanto, se generan mosaicos adicionales que contienen el borde.</p>
 					<p>Un punto temporal geodésico recorre el círculo máximo entre dos posiciones, de modo que se divide en los mosaicos que ese círculo cruza y no en los de la línea recta en longitud y latitud: un viaje cuyas dos posiciones están en la latitud 61 alcanza la latitud 62.485889 y entra en la fila de mosaicos al norte de aquella en la que esa línea permanece. La cuadrícula que se aplica a un valor geodésico toma un origen de tipo geografía y sus mosaicos son geodésicos, de modo que un mosaico y el valor restringido a él expresan coordenadas de una misma clase. La matriz de bits se rellena a partir de la línea recta entre dos posiciones, que un círculo máximo abandona, de modo que un valor geodésico se divide sin ella y en su lugar se lee cada mosaico de su caja delimitadora.</p>
 					<pre class="programlisting">
 SELECT ST_AsText((sp).point) AS point, astext((sp).tpoint) AS tpoint
@@ -534,4 +534,4 @@ FROM (SELECT spaceTimeSplit(tgeompoint '[Point(1 1 1)@2001-02-01,
 </pre>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch09s06.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch09.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch10.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">9.6. Operaciones de división </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Capítulo 10. Tipos temporales: Agregación e indexación</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch09s06.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch09.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch10.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Operaciones de división </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Capítulo 10. Tipos temporales: Agregación e indexación</td></tr></table></div></body></html>

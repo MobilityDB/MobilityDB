@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>15.2. JSONB Set Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch15.html" title="Chapter 15. JSON Types in MobilityDB"><link rel="prev" href="ch15.html" title="Chapter 15. JSON Types in MobilityDB"><link rel="next" href="ch15s03.html" title="15.3. Temporal JSONB values"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">15.2. JSONB Set Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch15.html">Prev</a> </td><th width="60%" align="center">Chapter 15. JSON Types in MobilityDB</th><td width="20%" align="right"> <a accesskey="n" href="ch15s03.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="jsonbset_jsonb"></a>15.2. JSONB Set Operations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>JSONB Set Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch15.html" title="Chapter 15. JSON Types in MobilityDB"><link rel="prev" href="ch15.html" title="Chapter 15. JSON Types in MobilityDB"><link rel="next" href="ch15s03.html" title="Temporal JSONB values"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">JSONB Set Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch15.html">Prev</a> </td><th width="60%" align="center">Chapter 15. JSON Types in MobilityDB</th><td width="20%" align="right"> <a accesskey="n" href="ch15s03.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="jsonbset_jsonb"></a>JSONB Set Operations</h2></div></div></div>
 		
 
 		<p>When manipulating JSON collections of varying structure, it may be the case that an item is defined in some of the documents but not all. PostgreSQL provides the <span class="emphasis"><em>lax mode</em></span> for this purpose, where the argument <code class="varname">null_value_treatment</code> determines the behavior in the case a function returns a NULL value. The argument can take one of the following values: <code class="varname">'raise_exception'</code>, <code class="varname">'use_json_null'</code>, <code class="varname">'delete_key'</code>, <code class="varname">'return_target'</code>, where <code class="varname">'use_json_null'</code> is the default value. In PostgreSQL the lax mode is supported only for <span class="emphasis"><em>update</em></span> (not <span class="emphasis"><em>query</em></span>) operations with the function <code class="varname">jsonb_set_lax</code>. In MobilityDB, we kept the same semantics for the corresponding function <code class="varname">jsonbsetSetLax</code>, but we enabled similar behavior for <span class="emphasis"><em>all</em></span> JSON operations that may return a null value, except that we replaced the value <code class="varname">'return_target'</code> with <code class="varname">'return_null'</code>, since the former is not meaningful for set operations. For operators such as <code class="varname">-&gt;</code>, the default value <code class="varname">'use_json_null'</code> is used and cannot be changed, whereas for the corresponding functions <code class="varname">jsonbsetObjectField</code>, the last argument specifies the behavior in the case the function returns NULL. We illustrate this behavior for function <code class="varname">jsonbsetObjectField</code> below.</p>
@@ -9,7 +9,7 @@
 				<a class="indexterm" name="id13943"></a>
 				<a class="indexterm" name="id13946"></a>
 				<p>Extract a JSON object field specified by a key</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {textset,jsonbset} -&gt; text → {textset,jsonbset}
 jsonbset -&gt;&gt; text → textset
 jsonbsetObjectField(jsonbset,text,null_handle text='use_json_null') → jsonbset
@@ -47,7 +47,7 @@ SELECT jsonbsetObjectField(set(ARRAY[jsonb '{"unit": "km", "speed": 10}',
 				<a class="indexterm" name="id13963"></a>
 				<a class="indexterm" name="id13966"></a>
 				<p>Extract a JSON object field specified by a path</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {textset,jsonbset} #&gt; text[] → {textset,jsonbset}
 jsonbsetExtractPath(jsonbset,path text[],null_handle text='use_json_null') → jsonbset
 jsonbsetExtractPathText(jsonbset,path text[],null_handle text='use_json_null') → textset
@@ -65,7 +65,7 @@ SELECT set(ARRAY[jsonb '{"position":"Point(1 1)", "PoIs":["Grand Place", "La Bou
 				<a class="indexterm" name="id13973"></a>
 				<a class="indexterm" name="id13976"></a>
 				<p>Extract an element from a JSON array</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 jsonbsetArrayElement(jsonbset,integer,null_handle text='use_json_null') → jsonbset
 jsonbsetArrayElementText(jsonbset,integer,null_handle text='use_json_null') → textset
 </pre>
@@ -82,7 +82,7 @@ SELECT jsonbsetArrayElement(set(ARRAY[jsonb '["Grand Place", "La Bourse"]',
 				<a class="indexterm" name="id13986"></a>
 				<a class="indexterm" name="id13989"></a>
 				<p>Extract a alphanumeric value from a JSONB set given by a key</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 intset(jsonbset,text,null_handle text='raise_exception') → tint
 floatset(jsonbset,text,null_handle text='raise_exception') → tfloat
 textset(jsonbset,text,null_handle text='raise_exception') → textset
@@ -102,7 +102,7 @@ SELECT textset(jsonbset '{"{\"road\": \"Bvd Gén. Jacques\", \"category\": \"pri
 			</li><li class="listitem"><a name="jsonbset_concat"></a>
 				<a class="indexterm" name="id13999"></a>
 				<p>JSONB set concatenation</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {jsonb,jsonbset} || {jsonbset,jsonb} → jsonbset
 </pre>
 				<p>The value is concatenated with every element of the set, and the operand order is free.</p>
@@ -115,7 +115,7 @@ SELECT jsonb '{"unit":"km"}' || set(ARRAY[jsonb '{"speed":10}', '{"speed":20}'])
 			</li><li class="listitem"><a name="jsonbset_delete"></a>
 				<a class="indexterm" name="id14007"></a>
 				<p>JSONB set deletion</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 jsonbset - {integer,text,text[]} → jsonbset
 jsonbset #- text[] → jsonbset
 </pre>
@@ -152,7 +152,7 @@ SELECT setMinus(set(ARRAY[jsonb '["Grand Place", "La Bourse"]', '["Palais Royal"
 			</li><li class="listitem"><a name="jsonbset_exists"></a>
 				<a class="indexterm" name="id14018"></a>
 				<p>JSONB set exists</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 jsonbset ? text → boolean[]
 jsonbset {?|, ?&amp;} text[] → boolean[]
 </pre>
@@ -174,7 +174,7 @@ SELECT jsonbset '{"{\"speed\": 10}",
 				<a class="indexterm" name="id14030"></a>
 				<a class="indexterm" name="id14033"></a>
 				<p>JSONB set assignment</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 jsonbsetSet(jsonbset,path text[],val jsonb,create_missing boolean=true) → jsonbset
 jsonbsetSetLax(jsonbset,path text[],val jsonb,create_missing boolean=true,
   handle_null text='use_json_null') → jsonbset
@@ -197,7 +197,7 @@ SELECT jsonbsetSetLax(set(ARRAY[jsonb '{"speed": 10, "units": "km/h"}', '{"speed
 			</li><li class="listitem"><a name="jsonbset_insert"></a>
 				<a class="indexterm" name="id14054"></a>
 				<p>Return the <code class="varname">jsonbset</code> value with <code class="varname">jsonb</code> inserted</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 jsonbsetInsert(jsonbset,path text[],val jsonb,after boolean=false) → jsonbset
 </pre>
 				<p>If the item specified by the path is an array element, the new value will be inserted before that item if <code class="varname">after</code> is false, or after it otherwise. If the item specified by the path is an object field, the new value will be inserted only if the object does not already contain that key. All earlier steps in the path must exist, or the target is returned unchanged. As with the path oriented operators, negative integers that appear in the path count from the end of JSON arrays. If the last path step is an array index that is out of range, the new value is added at the beginning of the array if the index is negative, or at the end of the array if it is positive.</p>
@@ -215,7 +215,7 @@ SELECT jsonbsetInsert(set(ARRAY[jsonb '{"speed": 10, "units": "km/h"}',
 			</li><li class="listitem"><a name="jsonbset_strip_nulls"></a>
 				<a class="indexterm" name="id14065"></a>
 				<p>Return a JSONB set without nulls</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 jsonbsetStripNulls(jsonbset,strip_in_arrays boolean=false) → jsonbset
 </pre>
 				<p>The last argument states whether null array elements are also stripped. Bare null values are never stripped.</p>
@@ -250,7 +250,7 @@ SELECT setMinus(set(ARRAY[jsonb '{"speed": 10}', 'null',
 				<a class="indexterm" name="id14079"></a>
 				<a class="indexterm" name="id14082"></a>
 				<p>Does the JSON path return any item for the specified JSONB set?</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 jsonbset @? jsonpath → boolean[]
 jsonbsetPathExists(jsonbset,vars jsonb='{}',silent boolean=false) → boolean[]
 jsonbsetPathExistsTz(jsonbset,vars jsonb='{}',silent boolean=false) → boolean[]
@@ -271,7 +271,7 @@ SELECT jsonbsetPathExists(jsonbset '{"{\"speed\": 10}",
 				<a class="indexterm" name="id14094"></a>
 				<a class="indexterm" name="id14097"></a>
 				<p>Return the result of a JSON path predicate check for a JSONB set</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 jsonbset @@ jsonpath → boolean[]
 jsonbsetPathMatch(jsonbset,vars jsonb='{}',silent boolean=false) → boolean[]
 jsonbsetPathMatchTz(jsonbset,vars jsonb='{}',silent boolean=false) → boolean[]
@@ -291,7 +291,7 @@ SELECT jsonbsetPathMatch(jsonbset '{"{\"speed\": 10}",
 				<a class="indexterm" name="id14106"></a>
 				<a class="indexterm" name="id14109"></a>
 				<p>Return all items returned by a JSON path from a JSONB set, as a JSON array</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 jsonbsetPathQueryArray(jsonbset,vars jsonb='{}',silent boolean=false) → jsonbset
 jsonbsetPathQueryArrayTz(jsonbset,vars jsonb='{}',silent boolean=false) → jsonbset
 </pre>
@@ -312,7 +312,7 @@ SELECT jsonbsetPathQueryArrayTz(set(ARRAY[jsonb
 				<a class="indexterm" name="id14117"></a>
 				<a class="indexterm" name="id14120"></a>
 				<p>Return the first item returned by a JSON path from a JSONB set</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 jsonbsetPathQueryFirst(jsonbset,vars jsonb='{}',silent boolean=false) → jsonbset
 jsonbsetPathQueryFirstTz(jsonbset,vars jsonb='{}',silent boolean=false) → jsonbset
 </pre>
@@ -330,4 +330,4 @@ SELECT jsonbsetPathQueryArrayTz(set(ARRAY[jsonb
 -- {"[\"2001-01-07\"]", "[\"2001-01-06\", \"2001-01-09\"]"}
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch15.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch15.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch15s03.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Chapter 15. JSON Types in MobilityDB </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 15.3. Temporal JSONB values</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch15.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch15.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch15s03.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Chapter 15. JSON Types in MobilityDB </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Temporal JSONB values</td></tr></table></div></body></html>

@@ -1,9 +1,9 @@
-<html><head><meta charset="UTF-8"><title>2.5. Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch02.html" title="Capítulo 2. Tipos de conjunto y de rango"><link rel="prev" href="ch02s04.html" title="2.4. Accesores"><link rel="next" href="ch02s06.html" title="2.6. Sistema de referencia espacial"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">2.5. Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 2. Tipos de conjunto y de rango</th><td width="20%" align="right"> <a accesskey="n" href="ch02s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2211"></a>2.5. Transformaciones</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch02.html" title="Capítulo 2. Tipos de conjunto y de rango"><link rel="prev" href="ch02s04.html" title="Accesores"><link rel="next" href="ch02s06.html" title="Sistema de referencia espacial"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 2. Tipos de conjunto y de rango</th><td width="20%" align="right"> <a accesskey="n" href="ch02s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2211"></a>Transformaciones</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_expand"></a>
 				<a class="indexterm" name="id2215"></a>
 				<p>Expande o reducir los límites de un rango con un valor o un intervalo de tiempo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 expand(numspan,base) → numspan
 expand(tstzspan,interval) → tstzspan
 </pre>
@@ -25,7 +25,7 @@ SELECT expand(tstzspan '[2001-01-01, 2001-01-03]', interval '-2 day');
 			</li><li class="listitem"><a name="setspan_shift"></a>
 				<a class="indexterm" name="id2223"></a>
 				<p>Desplaza con un valor o rango de tiempo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 shift(numbers,base) → numbers
 shift(dates,integer) → dates
 shift(times,interval) → times
@@ -51,7 +51,7 @@ SELECT shift(tstzspan '[2001-01-01, 2001-01-31]', interval '1 month');
 			</li><li class="listitem"><a name="setspan_scale"></a>
 				<a class="indexterm" name="id2231"></a>
 				<p>Escala con un valor o un rango de tiempo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 scale(numbers,base) → numbers
 scale(dates,integer) → dates
 scale(times,interval) → times
@@ -80,7 +80,7 @@ SELECT scale(tstzset '{2001-01-01}', '-1 day');
 			</li><li class="listitem"><a name="setspan_shiftScale"></a>
 				<a class="indexterm" name="id2240"></a>
 				<p>Desplaza y escalear con los valores o rangos de tiempo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 shiftScale(numbers,base,base) → numbers
 shiftScale(dates,integer,integer) → dates
 shiftScale(times,interval,interval) → times
@@ -108,7 +108,7 @@ SELECT shiftScale(tstzspanset '{[2001-01-01, 2001-01-03], [2001-01-04, 2001-01-0
 				<a class="indexterm" name="id2252"></a>
 				<a class="indexterm" name="id2255"></a>
 				<p>Redondea al entero inferior o superior</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 floor({floatset,floatspans}) → {floatset,floatspans}
 ceil({floatset,floatspans}) → {floatset,floatspans}
 </pre>
@@ -126,7 +126,7 @@ SELECT ceil(floatspanset '{[1.5, 2.5],[3.5,4.5]}');
 				<a class="indexterm" name="id2262"></a>
 				<p>Redondea a un número de decimales</p>
 				<p>Cada valor es el float más cercano a su valor exacto redondeado al número de decimales, alejándose de cero en caso de empate, por lo que <code class="literal">round(float '2.675', 2)</code> es <code class="literal">2.67</code>: el float escrito <code class="literal">2.675</code> está ligeramente por debajo.</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 round({floatset,floatspans},integer=0) → {floatset,floatspans}
 </pre>
 				<pre class="programlisting">
@@ -143,7 +143,7 @@ SELECT round(floatspanset '{[1.123456789, 2.123456789],[3.123456789,4.123456789]
 				<a class="indexterm" name="id2273"></a>
 				<a class="indexterm" name="id2276"></a>
 				<p>Convierte a grados o radianes</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 degrees({floatset,floatspans},normalize boolean=false) → {floatset,floatspans}
 radians({floatset,floatspans}) → {floatset,floatspans}
 </pre>
@@ -159,7 +159,7 @@ SELECT round(radians(floatspanset '{[0, 45], [90, 135]}'), 3);
 				<a class="indexterm" name="id2288"></a>
 				<a class="indexterm" name="id2291"></a>
 				<p>Transforma en minúsculas, majúsculas o initcap</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 lower(textset) → textset
 upper(textset) → textset
 initcap(textset) → textset
@@ -175,7 +175,7 @@ SELECT initcap(textset '{"aaa", "bbb", "ccc"}');
 			</li><li class="listitem"><a name="textset_concat"></a>
 				<a class="indexterm" name="id2298"></a>
 				<p>Concatenación de texto</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {text,textset} || {text,textset} → textset
 </pre>
 				<pre class="programlisting">
@@ -187,11 +187,11 @@ SELECT text 'XX' || textset '{aaa, bbb}';
 			</li><li class="listitem"><a name="time_tprecision"></a>
 				<a class="indexterm" name="id2305"></a>
 				<p>Establece la precisión temporal del valor de tiempo al rango con respecto al origen</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 tprecision(times,duration interval,torigin timestamptz='-infinity',
   zone text='UTC') → times
 </pre>
-				<p>Si el origen no se especifica, su valor se establece por defecto en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="9.7.1. Intervalos de tiempo">Sección 9.7.1</a>).</p>
+				<p>Si el origen no se especifica, su valor se establece por defecto en el origen por defecto de la duración (véase la <a class="xref" href="ch09s07.html#time_bins" title="Intervalos de tiempo">“Intervalos de tiempo”</a>).</p>
 				<pre class="programlisting">
 SELECT tprecision(timestamptz '2001-12-03', '30 days');
 -- 2001-11-23
@@ -212,4 +212,4 @@ SELECT tprecision(tstzspanset '{[2001-12-01 08:00, 2001-12-01 09:00],
 -- {[2001-12-01, 2001-12-02)}
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s04.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch02.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch02s06.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">2.4. Accesores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 2.6. Sistema de referencia espacial</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s04.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch02.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch02s06.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Accesores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Sistema de referencia espacial</td></tr></table></div></body></html>

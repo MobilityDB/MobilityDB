@@ -1,6 +1,6 @@
-<html><head><meta charset="UTF-8"><title>A.5. Temporal Alphanumeric Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas04.html" title="A.4. Temporal Types"><link rel="next" href="apas06.html" title="A.6. Temporal Geometry Types"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.5. Temporal Alphanumeric Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas04.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas06.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id20769"></a>A.5. Temporal Alphanumeric Types</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Temporal Alphanumeric Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas04.html" title="Temporal Types"><link rel="next" href="apas06.html" title="Temporal Geometry Types"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Temporal Alphanumeric Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas04.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas06.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id20769"></a>Temporal Alphanumeric Types</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1388"></a>A.5.1. Conversions</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1388"></a>Conversions</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch06s02.html#tnumber_bbox"><code class="varname">::</code>, <code class="varname">valueSpan(tnumber)</code>, <code class="varname">timeSpan(tnumber)</code>, <code class="varname">tbox(tnumber)</code>, <code class="varname">valueSpan</code>, <code class="varname">timeSpan</code>, <code class="varname">tbox</code></a>: Convert a temporal number to a span or to a temporal bounding box</p>
@@ -10,7 +10,7 @@
 					<p><a class="link" href="ch06s02.html#tint_tfloat"><code class="varname">tnumber</code>, <code class="varname">::</code>, <code class="varname">tnumber(tnumber)</code></a>: Convert between temporal integers, temporal big integers, and temporal floats</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1389"></a>A.5.2. Accessors</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1389"></a>Accessors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch06s03.html#talpha_valueSpan"><code class="varname">valueSpan</code></a>: Return the span of values, ignoring any gaps</p>
@@ -22,7 +22,7 @@
 					<p><a class="link" href="ch06s03.html#talpha_minInstant"><code class="varname">minInstant</code>, <code class="varname">maxInstant</code></a>: Return the instant with the minimum or maximum value</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1390"></a>A.5.3. Transformations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1390"></a>Transformations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch06s04.html#tnumber_shiftValue"><code class="varname">shiftValue</code>, <code class="varname">scaleValue</code>, <code class="varname">shiftScaleValue</code></a>: Shift and/or the value span of a temporal number by one or two numbers</p>
@@ -30,7 +30,7 @@
 					<p><a class="link" href="ch06s04.html#tnumber_stops"><code class="varname">stops</code></a>: Extract from a temporal float with linear interpolation the subsequences where the values stay within a span of a given width for at least a given duration</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1391"></a>A.5.4. Restrictions</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1391"></a>Restrictions</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch06s05.html#talpha_atMin"><code class="varname">atMin</code>, <code class="varname">atMax</code>, <code class="varname">minusMin</code>, <code class="varname">minusMax</code></a>: Restrict to (the complement of) the minimum or maximum value</p>
@@ -38,7 +38,7 @@
 					<p><a class="link" href="ch06s05.html#tnumber_atTbox"><code class="varname">atTbox</code>, <code class="varname">minusTbox</code></a>: Restrict to (the complement of) a <code class="varname">tbox</code></p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1392"></a>A.5.5. Boolean Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1392"></a>Boolean Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch06s06.html#tbool_and"><code class="varname">&amp;</code>, <code class="varname">|</code></a>: Temporal and, temporal or</p>
@@ -48,7 +48,7 @@
 					<p><a class="link" href="ch06s06.html#tbool_whenTrue"><code class="varname">whenTrue</code></a>: Return the time when a temporal Boolean takes the value true</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1393"></a>A.5.6. Mathematical Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1393"></a>Mathematical Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch06s07.html#tnumber_tAdd"><code class="varname">+</code>, <code class="varname">-</code>, <code class="varname">*</code>, <code class="varname">/</code></a>: Temporal addition, subtraction, multiplication, and division</p>
@@ -78,7 +78,7 @@
 					<p><a class="link" href="ch06s07.html#tnumber_sin"><code class="varname">sin</code>, <code class="varname">cos</code>, <code class="varname">tan</code></a>: Return the sine, cosine, or tangent of a temporal float (argument in radians)</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1394"></a>A.5.7. Distance Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1394"></a>Distance Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch06s08.html#tnumber_tDistance"><code class="varname">&lt;-&gt;</code>, <code class="varname">tDistance</code></a>: Return the temporal distance</p>
@@ -86,7 +86,7 @@
 					<p><a class="link" href="ch06s08.html#tnumber_nearestApproachDistance"><code class="varname">|=|</code>, <code class="varname">nearestApproachDistance</code></a>: Return the smallest distance ever</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1395"></a>A.5.8. Text Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1395"></a>Text Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch06s09.html#ttext_concat"><code class="varname">||</code></a>: Text concatenation</p>
@@ -94,4 +94,4 @@
 					<p><a class="link" href="ch06s09.html#ttext_lower"><code class="varname">lower</code>, <code class="varname">upper</code>, <code class="varname">initcap</code></a>: Transform in lowercase, uppercase, or initcap</p>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas04.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="apas06.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">A.4. Temporal Types </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> A.6. Temporal Geometry Types</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas04.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="apas06.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Temporal Types </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Temporal Geometry Types</td></tr></table></div></body></html>

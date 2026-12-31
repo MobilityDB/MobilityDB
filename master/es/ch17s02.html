@@ -1,9 +1,9 @@
-<html><head><meta charset="UTF-8"><title>17.2. Nubes de puntos estáticas</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch17.html" title="Capítulo 17. Nubes de puntos temporales"><link rel="prev" href="ch17.html" title="Capítulo 17. Nubes de puntos temporales"><link rel="next" href="ch17s03.html" title="17.3. Conjuntos de nubes de puntos"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">17.2. Nubes de puntos estáticas</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17.html">Anterior</a> </td><th width="60%" align="center">Capítulo 17. Nubes de puntos temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch17s03.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="pcpoint_pcpatch_static"></a>17.2. Nubes de puntos estáticas</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Nubes de puntos estáticas</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch17.html" title="Capítulo 17. Nubes de puntos temporales"><link rel="prev" href="ch17.html" title="Capítulo 17. Nubes de puntos temporales"><link rel="next" href="ch17s03.html" title="Conjuntos de nubes de puntos"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Nubes de puntos estáticas</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17.html">Anterior</a> </td><th width="60%" align="center">Capítulo 17. Nubes de puntos temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch17s03.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="pcpoint_pcpatch_static"></a>Nubes de puntos estáticas</h2></div></div></div>
 		
 
 		<p>Los tipos estáticos provienen de pgPointCloud. MobilityDB expone las funciones de acceso de coordenadas con conocimiento del esquema necesarias para proyectar los valores de pgPointCloud en el resto del ecosistema de tipos temporales.</p>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_pcpatch_inout"></a>17.2.1. Entrada y salida</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_pcpatch_inout"></a>Entrada y salida</h3></div></div></div>
 			
 
 			<p>El texto de un <code class="varname">pcpoint</code> y de un <code class="varname">pcpatch</code> es el hexadecimal de su representación binaria conocida (WKB) de pgPointCloud, el texto que leen y escriben las funciones de entrada y salida del tipo de pgPointCloud, y cada motor lo lee y lo escribe con las funciones siguientes.</p>
@@ -12,7 +12,7 @@
 					<a class="indexterm" name="id17106"></a>
 					<a class="indexterm" name="id17109"></a>
 					<p>Devuelve la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB) de un pcpoint o de un pcpatch</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 asBinary({pcpoint,pcpatch},endian text='') → bytea
 asHexWKB({pcpoint,pcpatch},endian text='') → text
 </pre>
@@ -35,7 +35,7 @@ SELECT asHexWKB(pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0)), '
 					<a class="indexterm" name="id17125"></a>
 					<a class="indexterm" name="id17128"></a>
 					<p>Entrada de un pcpoint o de un pcpatch a partir de su representación binaria conocida (WKB) o de su representación hexadecimal binaria conocida (HexWKB)</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 pcpointFromBinary(bytea) → pcpoint
 pcpatchFromBinary(bytea) → pcpatch
 pcpointFromHexWKB(text) → pcpoint
@@ -56,7 +56,7 @@ SELECT numPoints(pcpatchFromHexWKB('01010000000000000002000000640000006400000064
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_pcpatch_constructors"></a>17.2.2. Constructores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_pcpatch_constructors"></a>Constructores</h3></div></div></div>
 			
 
 			<p>La función <code class="varname">pcpoint_in</code> de pgPointCloud solo acepta hex-WKB, por lo que el constructor canónico es <code class="varname">PC_MakePoint(pcid, ARRAY[…]::float[])</code>. MobilityDB incluye dos sobrecargas SQL ligeras sobre él para literales de prueba más cortos y consultas ad hoc; la validación subyacente de dimensiones del esquema sigue ocurriendo dentro de <code class="varname">PC_MakePoint</code>.</p>
@@ -64,7 +64,7 @@ SELECT numPoints(pcpatchFromHexWKB('01010000000000000002000000640000006400000064
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pcpoint_pcpoint"></a>
 					<a class="indexterm" name="id17144"></a>
 					<p>Construye un pcpoint 2D o 3D directamente a partir de coordenadas x/y(/z)</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 pcpoint(pcid integer,x float,y float) → pcpoint
 pcpoint(pcid integer,x float,y float,z float) → pcpoint
 </pre>
@@ -75,7 +75,7 @@ SELECT pcpoint(1, 10.0, 20.0, 30.0);
 				</li><li class="listitem"><a name="pcpoint_pcpoint_integer"></a>
 					<a class="indexterm" name="id17151"></a>
 					<p>Construye un pcpoint a partir de las coordenadas de cada dimensión del esquema</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 pcpoint(pcid integer,coordinates float[]) → pcpoint
 </pre>
 					<p>La disposición del esquema indica cada dimensión, incluidas las inactivas, que es como se dan sus valores a un esquema con más dimensiones de las que alcanzan las sobrecargas anteriores. Ese número es el que toma <code class="varname">PC_MakePoint</code> y NO es el número de dimensiones activas que informa <code class="varname">pointCloudSchemaNDims</code></p>
@@ -85,7 +85,7 @@ SELECT pcpoint(1, ARRAY[10.0, 20.0, 30.0]::float[]);
 				</li><li class="listitem"><a name="pcpatch_pcpatch"></a>
 					<a class="indexterm" name="id17161"></a>
 					<p>Construye un pcpatch a partir de las coordenadas de sus puntos, un punto tras otro</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 pcpatch(pcid integer,coordinates float[]) → pcpatch
 </pre>
 					<p>Para cada punto se da cada dimensión de la disposición del esquema, incluidas las inactivas. Ese número es el que toma <code class="varname">PC_MakePatch</code> y NO es el número de dimensiones activas que informa <code class="varname">pointCloudSchemaNDims</code>; un número que sea múltiplo del que no corresponde construye un parche de puntos erróneos en lugar de informar un error. Un parche construido así declara él mismo el esquema, al no haber ningún punto del que leerlo</p>
@@ -95,7 +95,7 @@ SELECT pcpatch(1, ARRAY[1.0, 1.0, 1.0, 2.0, 2.0, 2.0]::float[]);
 				</li><li class="listitem"><a name="pcpatch_pcpatch_pcpoint"></a>
 					<a class="indexterm" name="id17171"></a>
 					<p>Construye un pcpatch a partir de una lista variádica de pcpoints que comparten el mismo pcid</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 pcpatch(VARIADIC points pcpoint[]) → pcpatch
 </pre>
 					<pre class="programlisting">
@@ -105,13 +105,13 @@ SELECT pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0));
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_accessors"></a>17.2.3. Accesores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_accessors"></a>Accesores</h3></div></div></div>
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pcpoint_pcid"></a>
 					<a class="indexterm" name="id17181"></a>
 					<p>Devuelve el identificador de esquema de un pcpoint o pcpatch</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 pcid({pcpoint,pcpatch}) → integer
 </pre>
 					<pre class="programlisting">
@@ -123,7 +123,7 @@ SELECT pcid(pcpoint(1, 10.0, 20.0, 30.0));
 					<a class="indexterm" name="id17191"></a>
 					<a class="indexterm" name="id17194"></a>
 					<p>Devuelve una coordenada de un pcpoint, NULL si la dimensión está ausente del esquema</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 getX(pcpoint) → float
 getY(pcpoint) → float
 getZ(pcpoint) → float
@@ -136,7 +136,7 @@ WITH pt AS (SELECT pcpoint(1, 10.0, 20.0, 30.0) p)
 				</li><li class="listitem"><a name="pcpoint_getDim"></a>
 					<a class="indexterm" name="id17201"></a>
 					<p>Devuelve cualquier dimensión con nombre de un pcpoint</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 getDim(pcpoint,text) → float
 </pre>
 					<p>El nombre se lee sin distinguir mayúsculas de minúsculas, y un nombre que el esquema del punto no declara produce un error, como lo produce <code class="varname">PC_Get</code> de pgPointCloud.</p>
@@ -147,7 +147,7 @@ SELECT getDim(pcpoint(1, 10.0, 20.0, 30.0), 'X');
 				</li><li class="listitem"><a name="pcpoint_SRID"></a>
 					<a class="indexterm" name="id17210"></a>
 					<p>Devuelve el identificador de referencia espacial (heredado del esquema)</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 SRID({pcpoint,pcpatch}) → integer
 </pre>
 					<pre class="programlisting">
@@ -159,7 +159,7 @@ SELECT SRID(pcpatch(pcpoint(1, 10.0, 20.0, 30.0), pcpoint(1, 11.0, 21.0, 31.0)))
 				</li><li class="listitem"><a name="pcpoint_transform"></a>
 					<a class="indexterm" name="id17217"></a>
 					<p>Transforma al esquema de otro pcid</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 transform({pcpoint,pcpatch,pcpointset,pcpatchset},pcid integer) →
   {pcpoint,pcpatch,pcpointset,pcpatchset}
 </pre>
@@ -179,7 +179,7 @@ SELECT ST_AsText(geometry(transform(pcpatch(pcpoint(101, 4.35, 50.85, 10),
 				</li><li class="listitem"><a name="pcpatch_numPoints"></a>
 					<a class="indexterm" name="id17227"></a>
 					<p>Devuelve el número de puntos de un pcpatch</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 numPoints(pcpatch) → integer
 </pre>
 					<pre class="programlisting">
@@ -189,7 +189,7 @@ SELECT numPoints(pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0)));
 				</li><li class="listitem"><a name="pcpatch_pointN"></a>
 					<a class="indexterm" name="id17234"></a>
 					<p>Devuelve el n-ésimo punto de un pcpatch</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 pointN(pcpatch,integer) → pcpoint
 </pre>
 					<p>Los puntos se numeran desde uno, un entero negativo cuenta desde el final del parche, y un entero que no designa ningún punto devuelve NULL.</p>
@@ -204,7 +204,7 @@ SELECT pointN(pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0)), 3)
 				</li><li class="listitem"><a name="pcpatch_geometry"></a>
 					<a class="indexterm" name="id17242"></a>
 					<p>Devuelve el multipunto de las posiciones que ocupan los puntos de un parche</p>
-					<pre class="programlisting syntax">
+					<pre class="programlisting">
 geometry(pcpatch) → geometry
 geography(pcpatch) → geography
 </pre>
@@ -215,4 +215,4 @@ SELECT ST_AsText(geometry(pcpatch(pcpoint(1, 1, 1, 1), pcpoint(1, 2, 2, 2))));
 </pre>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch17.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch17.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17s03.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Capítulo 17. Nubes de puntos temporales </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 17.3. Conjuntos de nubes de puntos</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch17.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch17.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17s03.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Capítulo 17. Nubes de puntos temporales </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Conjuntos de nubes de puntos</td></tr></table></div></body></html>

@@ -1,9 +1,9 @@
-<html><head><meta charset="UTF-8"><title>13.20. Operaciones espaciales</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch13.html" title="Capítulo 13. Poses temporales y cadenas de poses"><link rel="prev" href="ch13s19.html" title="13.19. Agregaciones"><link rel="next" href="ch13s21.html" title="13.21. Simplificación"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">13.20. Operaciones espaciales</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s19.html">Anterior</a> </td><th width="60%" align="center">Capítulo 13. Poses temporales y cadenas de poses</th><td width="20%" align="right"> <a accesskey="n" href="ch13s21.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_spatial"></a>13.20. Operaciones espaciales</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Operaciones espaciales</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch13.html" title="Capítulo 13. Poses temporales y cadenas de poses"><link rel="prev" href="ch13s19.html" title="Agregaciones"><link rel="next" href="ch13s21.html" title="Simplificación"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Operaciones espaciales</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s19.html">Anterior</a> </td><th width="60%" align="center">Capítulo 13. Poses temporales y cadenas de poses</th><td width="20%" align="right"> <a accesskey="n" href="ch13s21.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_spatial"></a>Operaciones espaciales</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_centroid"></a>
 				<a class="indexterm" name="id11750"></a>
 				<p>Devuelve el punto de geometría temporal dado por los puntos de una pose temporal</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 centroid(tpose) → tgeompoint
 </pre>
 				<pre class="programlisting">
@@ -14,7 +14,7 @@ SELECT asText(centroid(tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
 			</li><li class="listitem"><a name="tpose_convexHull"></a>
 				<a class="indexterm" name="id11757"></a>
 				<p>Devuelve la envolvente convexa de los puntos de una pose temporal</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 convexHull(tpose) → geometry
 </pre>
 				<p>La envolvente se toma sobre las posiciones que ocupa la pose; la orientación no tiene extensión y no participa en ella.</p>
@@ -24,4 +24,4 @@ SELECT ST_AsText(convexHull(tpose '[Pose(Point(1 1), 0.2)@2001-01-01,
 -- POLYGON((1 1,2 3,3 1,1 1))
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s19.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s21.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">13.19. Agregaciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 13.21. Simplificación</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s19.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s21.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Agregaciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Simplificación</td></tr></table></div></body></html>

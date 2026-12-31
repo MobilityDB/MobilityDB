@@ -1,8 +1,8 @@
-<html><head><meta charset="UTF-8"><title>A.10. Temporal Circular Buffers</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas09.html" title="A.9. Temporal Network Points"><link rel="next" href="apas11.html" title="A.11. Temporal Rigid Geometries"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.10. Temporal Circular Buffers</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas09.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas11.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id23476"></a>A.10. Temporal Circular Buffers</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Temporal Circular Buffers</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas09.html" title="Temporal Network Points"><link rel="next" href="apas11.html" title="Temporal Rigid Geometries"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Temporal Circular Buffers</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas09.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas11.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id23476"></a>Temporal Circular Buffers</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1486"></a>A.10.1. Static Circular Buffers</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1486"></a>Static Circular Buffers</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1478"></a>A.10.1.1. Input and Output</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1478"></a>Input and Output</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12.html#cbuffer_asText"><code class="varname">asText</code>, <code class="varname">asEWKT</code></a>: Return the Well-Known Text (WKT) or the Extended Well-Known Text (EWKT) representation</p>
@@ -14,13 +14,13 @@
 						<p><a class="link" href="ch12.html#cbuffer_cbufferFromBinary"><code class="varname">cbufferFromBinary</code>, <code class="varname">cbufferFromEWKB</code>, <code class="varname">cbufferFromHexWKB</code>, <code class="varname">cbufferFromHexEWKB</code></a>: Input from the Well-Known Binary (WKB), from the Extended Well-Known Binary (EWKB), from the Hexadecimal Well-Known Binary (HexWKB), or from the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1479"></a>A.10.1.2. Constructors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1479"></a>Constructors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12.html#cbuffer_cbuffer"><code class="varname">cbuffer</code></a>: Constructor for circular buffers</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1480"></a>A.10.1.3. Conversions</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1480"></a>Conversions</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12.html#cbuffer_geometry"><code class="varname">::</code></a>: Convert between a circular buffer and a geometry</p>
@@ -28,7 +28,7 @@
 						<p><a class="link" href="ch12.html#cbuffer_stbox"><code class="varname">stbox</code></a>: Convert a circular buffer and, optionally, a timestamp or a period, to a spatiotemporal box</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1481"></a>A.10.1.4. Accessors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1481"></a>Accessors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12.html#cbuffer_point"><code class="varname">point</code></a>: Return the point</p>
@@ -36,13 +36,13 @@
 						<p><a class="link" href="ch12.html#cbuffer_radius"><code class="varname">radius</code></a>: Return the radius</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1482"></a>A.10.1.5. Transformations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1482"></a>Transformations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12.html#cbuffer_round"><code class="varname">round</code></a>: Round the point and the radius of the circular buffer to the number of decimal places</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1483"></a>A.10.1.6. Spatial Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1483"></a>Spatial Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12.html#cbuffer_SRID"><code class="varname">SRID</code>, <code class="varname">setSRID</code></a>: Return or set the spatial reference identifier</p>
@@ -50,7 +50,7 @@
 						<p><a class="link" href="ch12.html#cbuffer_transform"><code class="varname">transform</code>, <code class="varname">transformPipeline</code></a>: Transform to a spatial reference identifier</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1484"></a>A.10.1.7. Distance Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1484"></a>Distance Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12.html#cbuffer_distance_op"><code class="varname">&lt;-&gt;</code></a>: Return the distance</p>
@@ -58,16 +58,16 @@
 						<p><a class="link" href="ch12.html#cbuffer_nearestApproachDistance"><code class="varname">|=|</code></a>: Return the nearest approach distance</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1485"></a>A.10.1.8. Comparisons</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1485"></a>Comparisons</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12.html#cbuffer_comp"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&gt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code></a>: Traditional comparisons</p>
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1502"></a>A.10.2. Temporal Circular Buffers</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1502"></a>Temporal Circular Buffers</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1487"></a>A.10.2.1. Input and Output</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1487"></a>Input and Output</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s04.html#tcbuffer_asText"><code class="varname">asText</code>, <code class="varname">asEWKT</code></a>: Return the Well-Known Text (WKT) or the Extended Well-Known Text (EWKT) representation</p>
@@ -83,7 +83,7 @@
 						<p><a class="link" href="ch12s04.html#tcbuffer_tcbufferFromBinary"><code class="varname">tcbufferFromBinary</code>, <code class="varname">tcbufferFromEWKB</code>, <code class="varname">tcbufferFromHexWKB</code>, <code class="varname">tcbufferFromHexEWKB</code></a>: Input from the Well-Known Binary (WKB), from the Extended Well-Known Binary (EWKB), from the Hexadecimal Well-Known Binary (HexWKB), or from the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1488"></a>A.10.2.2. Constructors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1488"></a>Constructors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s05.html#tcbuffer_tcbuffer"><code class="varname">tcbuffer</code></a>: Constructor for temporal circular buffers having a constant value</p>
@@ -95,7 +95,7 @@
 						<p><a class="link" href="ch12s05.html#tcbuffer_tcbuffer_tgeompoint"><code class="varname">tcbuffer</code></a>: Construct a temporal circular buffer from a temporal geometry point and a temporal float</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1489"></a>A.10.2.3. Conversions</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1489"></a>Conversions</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s06.html#tcbuffer_tgeompoint"><code class="varname">::</code></a>: Convert a temporal circular buffer to a temporal geometry point</p>
@@ -103,7 +103,7 @@
 						<p><a class="link" href="ch12s06.html#tcbuffer_tfloat"><code class="varname">::</code></a>: Convert a temporal circular buffer to a temporal float</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1490"></a>A.10.2.4. Accessors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1490"></a>Accessors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s07.html#tcbuffer_getValues"><code class="varname">getValues</code></a>: Return the values</p>
@@ -113,7 +113,7 @@
 						<p><a class="link" href="ch12s07.html#tcbuffer_valueAtTimestamp"><code class="varname">valueAtTimestamp</code></a>: Return the value at a timestamp</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1491"></a>A.10.2.5. Transformations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1491"></a>Transformations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s08.html#tcbuffer_tcbufferInst"><code class="varname">tcbufferInst</code>, <code class="varname">tcbufferSeq</code>, <code class="varname">tcbufferSeqSet</code></a>: Transform a temporal circular buffer to another subtype</p>
@@ -131,7 +131,7 @@
 						<p><a class="link" href="ch12s08.html#tcbuffer_rotateZ"><code class="varname">rotateZ</code></a>: Return a temporal value rotated counter-clockwise about the z axis</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1492"></a>A.10.2.6. Modifications</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1492"></a>Modifications</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s09.html#tcbuffer_appendInstant"><code class="varname">appendInstant</code>, <code class="varname">appendSequence</code></a>: Append a temporal instant or a temporal sequence</p>
@@ -139,7 +139,7 @@
 						<p><a class="link" href="ch12s09.html#tcbuffer_merge"><code class="varname">merge</code></a>: Merge the temporal circular buffers</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1493"></a>A.10.2.7. Restrictions</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1493"></a>Restrictions</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s10.html#tcbuffer_atValue"><code class="varname">atValue</code>, <code class="varname">minusValue</code>, <code class="varname">atValues</code>, <code class="varname">minusValues</code></a>: Restrict to (the complement of) a value or a set of values</p>
@@ -149,7 +149,7 @@
 						<p><a class="link" href="ch12s10.html#tcbuffer_atStbox"><code class="varname">atStbox</code>, <code class="varname">minusStbox</code></a>: Restrict a temporal circular buffer to (the complement of) a spatiotemporal box</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1494"></a>A.10.2.8. Spatial Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1494"></a>Spatial Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s11.html#tcbuffer_SRID"><code class="varname">SRID</code>, <code class="varname">setSRID</code></a>: Return or set the spatial reference identifier</p>
@@ -165,7 +165,7 @@
 						<p><a class="link" href="ch12s11.html#tcbuffer_convexHull"><code class="varname">convexHull</code></a>: Return the convex hull of the area traversed by the temporal circular buffer</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1495"></a>A.10.2.9. Bounding Box Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1495"></a>Bounding Box Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s12.html#tcbuffer_topo"><code class="varname">&amp;&amp;</code>, <code class="varname">&lt;@</code>, <code class="varname">@&gt;</code>, <code class="varname">~=</code>, <code class="varname">-|-</code></a>: Topological operators</p>
@@ -175,7 +175,7 @@
 						<p><a class="link" href="ch12s12.html#tcbuffer_expandSpace"><code class="varname">expandSpace</code></a>: Return the spatiotemporal bounding box expanded in the spatial dimension by a float value</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1496"></a>A.10.2.10. Distance Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1496"></a>Distance Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s13.html#tcbuffer_nearestApproachDistance"><code class="varname">|=|</code></a>: Return the smallest distance ever</p>
@@ -189,19 +189,19 @@
 						<p><a class="link" href="ch12s13.html#tcbuffer_minDistance"><code class="varname">minDistance</code></a>: Return the minimum spatial distance between two sets of temporal circular buffers, ignoring time</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1497"></a>A.10.2.11. Ever and Always Relationships</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1497"></a>Ever and Always Relationships</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s14.html#tcbuffer_eContains"><code class="varname">eContains</code>, <code class="varname">aContains</code>, <code class="varname">eCovers</code>, <code class="varname">aCovers</code>, <code class="varname">eDisjoint</code>, <code class="varname">aDisjoint</code>, <code class="varname">eDwithin</code>, <code class="varname">aDwithin</code>, <code class="varname">eIntersects</code>, <code class="varname">aIntersects</code>, <code class="varname">eTouches</code>, <code class="varname">aTouches</code></a>: Ever and always relationships</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1498"></a>A.10.2.12. Spatiotemporal Relationships</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1498"></a>Spatiotemporal Relationships</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s15.html#tcbuffer_tContains"><code class="varname">tContains</code>, <code class="varname">tCovers</code>, <code class="varname">tDisjoint</code>, <code class="varname">tDwithin</code>, <code class="varname">tIntersects</code>, <code class="varname">tTouches</code></a>: Spatiotemporal relationships</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1499"></a>A.10.2.13. Comparisons</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1499"></a>Comparisons</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s16.html#tcbuffer_comp"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&gt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code></a>: Traditional comparisons</p>
@@ -213,7 +213,7 @@
 						<p><a class="link" href="ch12s16.html#tcbuffer_tcomp"><code class="varname">#=</code>, <code class="varname">#&lt;&gt;</code></a>: Temporal comparisons</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1500"></a>A.10.2.14. Aggregations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1500"></a>Aggregations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s17.html#tcbuffer_extent"><code class="varname">extent</code></a>: Bounding box extent</p>
@@ -225,7 +225,7 @@
 						<p><a class="link" href="ch12s17.html#tcbuffer_tCentroid"><code class="varname">tCentroid</code></a>: Aggregate the centres of a set of temporal circular buffers into their temporal centroid, by casting to <code class="varname">tgeompoint</code></p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1501"></a>A.10.2.15. Simplification</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1501"></a>Simplification</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch12s18.html#tcbuffer_minDistSimplify"><code class="varname">minDistSimplify</code>, <code class="varname">minTimeDeltaSimplify</code></a>: Return a temporal circular buffer simplified ensuring that consecutive centers are at least a certain distance or time interval apart</p>
@@ -234,4 +234,4 @@
 					</li></ul></div>
 			</div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas09.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="apas11.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">A.9. Temporal Network Points </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> A.11. Temporal Rigid Geometries</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas09.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="apas11.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Temporal Network Points </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Temporal Rigid Geometries</td></tr></table></div></body></html>

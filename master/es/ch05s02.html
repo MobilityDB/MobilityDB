@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>5.2. Restricciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch05.html" title="Capítulo 5. Tipos temporales (Parte 2)"><link rel="prev" href="ch05.html" title="Capítulo 5. Tipos temporales (Parte 2)"><link rel="next" href="ch05s03.html" title="5.3. Operadores de cuadro delimitador"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">5.2. Restricciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch05.html">Anterior</a> </td><th width="60%" align="center">Capítulo 5. Tipos temporales (Parte 2)</th><td width="20%" align="right"> <a accesskey="n" href="ch05s03.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_restrictions"></a>5.2. Restricciones</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Restricciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch05.html" title="Capítulo 5. Tipos temporales (Parte 2)"><link rel="prev" href="ch05.html" title="Capítulo 5. Tipos temporales (Parte 2)"><link rel="next" href="ch05s03.html" title="Operadores de cuadro delimitador"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Restricciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch05.html">Anterior</a> </td><th width="60%" align="center">Capítulo 5. Tipos temporales (Parte 2)</th><td width="20%" align="right"> <a accesskey="n" href="ch05s03.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_restrictions"></a>Restricciones</h2></div></div></div>
 		
 		<p>Hay dos conjuntos complementarios de funciones de restricción. El primer conjunto de funciones restringe el valor temporal con respecto a un valor o una extensión de tiempo. Dos ejemplos son <code class="varname">atValues</code> o <code class="varname">atTime</code>. El segundo conjunto de funciones restringe el valor temporal con respecto al <span class="emphasis"><em>complement</em></span> de un valor o una extensión de tiempo. Dos ejemplos son <code class="varname">minusValues</code> o <code class="varname">minusTime</code></p>
 
@@ -12,7 +12,7 @@
 				<a class="indexterm" name="id4374"></a>
 				<a class="indexterm" name="id4377"></a>
 				<p>Restringe a (al complemento de) un valor o un conjunto de valores o, para un número temporal, un span o un conjunto de spans de valores</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 atValue(ttype,base) → ttype
 minusValue(ttype,base) → ttype
 atValues(ttype,values) → ttype
@@ -69,7 +69,7 @@ SELECT asText(minusValue(tgeometry '[Point(0 0)@2001-01-01,
 				<a class="indexterm" name="id4385"></a>
 				<a class="indexterm" name="id4388"></a>
 				<p>Restringe a (al complemento de) un valor de tiempo</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 atTime(ttype,times) → ttype
 minusTime(ttype,times) → ttype
 </pre>
@@ -103,7 +103,7 @@ SELECT minusTime(tint '[1@2001-01-01, 1@2001-01-15)',
 				<a class="indexterm" name="id4396"></a>
 				<a class="indexterm" name="id4399"></a>
 				<p>Mantiene los instantes de un valor temporal que son anteriores o posteriores a una marca de tiempo, o iguales a ella</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 beforeTimestamp(ttype,timestamptz,strict boolean=true) → ttype
 afterTimestamp(ttype,timestamptz,strict boolean=true) → ttype
 </pre>
@@ -124,4 +124,4 @@ SELECT asText(afterTimestamp(tgeompoint '{[Point(1 1 1)@2001-01-01,
 -- {[POINT Z (3 3 3)@2001-01-04, POINT Z (3 3 3)@2001-01-05]}
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch05.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch05.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch05s03.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Capítulo 5. Tipos temporales (Parte 2) </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 5.3. Operadores de cuadro delimitador</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch05.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch05.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch05s03.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Capítulo 5. Tipos temporales (Parte 2) </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Operadores de cuadro delimitador</td></tr></table></div></body></html>

@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>16.9. Static Geometry Coverage</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s08.html" title="16.8. Restrictions"><link rel="next" href="ch16s10.html" title="16.10. Inspection"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.9. Static Geometry Coverage</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s08.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s10.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_geo_coverage"></a>16.9. Static Geometry Coverage</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Static Geometry Coverage</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s08.html" title="Restrictions"><link rel="next" href="ch16s10.html" title="Inspection"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Static Geometry Coverage</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s08.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s10.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_geo_coverage"></a>Static Geometry Coverage</h2></div></div></div>
 		
 
 		<p>These functions convert an ordinary (non-temporal) geometry into the cell or cell set that covers it at a given resolution, and test whether a temporal cell trajectory ever enters that cell set. The cell-set output together with the ever-intersects predicate form the cross-platform spatial prefilter used by the portable BerlinMOD queries.</p>
@@ -8,7 +8,7 @@
 				<a class="indexterm" name="id15707"></a>
 				<a class="indexterm" name="id15710"></a>
 				<p>Return the cell of a grid that contains a point geometry at the given resolution</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 geoToH3Cell(geometry,resolution integer) → h3index
 geoToQuadbinCell(geometry,integer) → quadbin
 geoToS2Cell(geography,integer) → s2cell
@@ -28,7 +28,7 @@ SELECT geoToS2Cell(geography 'SRID=4326;Point(4.35 50.85)', 10);
 				<a class="indexterm" name="id15728"></a>
 				<a class="indexterm" name="id15731"></a>
 				<p>Return the set of cells of a grid covering a geometry at the given resolution</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 geoToH3Set(geometry,integer) → h3indexset
 geoToQuadbinSet(geometry,integer) → quadbinset
 geoToS2Set(geography,integer) → s2cellset
@@ -46,7 +46,7 @@ SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10);
 				<a class="indexterm" name="id15750"></a>
 				<a class="indexterm" name="id15753"></a>
 				<p>Return whether a temporal cell trajectory ever (always) takes one of the cells in a cell set</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 h3indexset ?= th3index → boolean
 quadbinset ?= tquadbin → boolean
 s2cellset ?= ts2cell → boolean
@@ -73,4 +73,4 @@ SELECT geoToH3Set(geometry 'SRID=4326;Point(4.35 50.85)', 7) %=
 -- f
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s08.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s10.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">16.8. Restrictions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 16.10. Inspection</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s08.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s10.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Restrictions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Inspection</td></tr></table></div></body></html>

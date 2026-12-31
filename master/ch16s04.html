@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>16.4. Conversions</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s03.html" title="16.3. Constructors"><link rel="next" href="ch16s05.html" title="16.5. Accessors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.4. Conversions</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s03.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_conversions"></a>16.4. Conversions</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Conversions</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s03.html" title="Constructors"><link rel="next" href="ch16s05.html" title="Accessors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Conversions</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s03.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_conversions"></a>Conversions</h2></div></div></div>
 		
 
 		<p>A <code class="varname">tcell</code> value shares the same on-disk representation as <code class="varname">tbigint</code>, and a cell the same representation as <code class="varname">bigint</code>. A cast between them is an assignment cast: it applies in an assignment, such as inserting a <code class="varname">tbigint</code> into a <code class="varname">tcell</code> column, and elsewhere a query states <code class="varname">::</code>, so cell-specific functions cannot be silently called on arbitrary integers.</p>
@@ -8,7 +8,7 @@
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tbigint"></a>
 				<a class="indexterm" name="id15311"></a>
 				<p>Convert between a <code class="varname">tcell</code> and a <code class="varname">tbigint</code></p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {bigint,quadbin}::{quadbin,bigint}
 {bigint,s2cell}::{s2cell,bigint}
 {tbigint,ttype}::{ttype,tbigint}
@@ -29,7 +29,7 @@ SELECT (tbigint '42@2001-01-01')::tquadbin;
 			</li><li class="listitem"><a name="tcell_tgeogpoint"></a>
 				<a class="indexterm" name="id15324"></a>
 				<p>Cast a temporal cell to a temporal geodetic or planar point of cell centroids</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
 </pre>
 				<p>The conversions follow the rule of <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
@@ -49,7 +49,7 @@ SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 				<a class="indexterm" name="id15338"></a>
 				<a class="indexterm" name="id15341"></a>
 				<p>Cast a temporal cell to the temporal geography or geometry of the cell polygons</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 {th3index,tquadbin,ts2cell}::{tgeography,tgeometry}
 {tgeography,tgeometry}({th3index,tquadbin,ts2cell}) → {tgeography,tgeometry}
 </pre>
@@ -63,20 +63,20 @@ SELECT ST_NumGeometries(traversedArea((th3index '[831c02fffffffff@2001-01-01,
   8a2a1072b59ffff@2001-01-02]')::tgeometry));
 -- 2
 </pre>
-				<p>The cells a trip crosses are drawn on a map in the color of the time it enters them. The cast of a temporal cell to a temporal geometry, followed by the <a class="link" href="ch07s05.html#tgeo_geometry">cast to a geometry</a>, answers the polygon of each cell with that time in the M coordinate, in every grid. <a class="xref" href="ch16s04.html#figcellstime" title="Figure 16.2. The cells a tanker crosses on its way around the island of Rügen in the three grids, colored by the time it enters each of them, in the M coordinate, using a color ramp in QGIS, with its trajectory in red. The area is that of a cell of the grid at this latitude. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.">Figure 16.2</a> shows the result of the query below, using the QGIS expression of <a class="xref" href="ch07s05.html#figshipdate" title="Figure 7.4. The outline of a tanker of 295 m by 46 m every three minutes, colored by the time in the M coordinate using a color ramp in QGIS, over its trajectory. The ship turns and then drifts with its bow across its path. Times in UTC. Positions, headings and dimensions from the Danish AIS data.">Figure 7.4</a> with the times of this trip. A cell the trip enters twice has two polygons, of which the map shows the last.</p>
+				<p>The cells a trip crosses are drawn on a map in the color of the time it enters them. The cast of a temporal cell to a temporal geometry, followed by the <a class="link" href="ch07s05.html#tgeo_geometry">cast to a geometry</a>, answers the polygon of each cell with that time in the M coordinate, in every grid. <a class="xref" href="ch16s04.html#figcellstime" title="Figure 16.2. The cells a tanker crosses on its way around the island of Rügen in the three grids, colored by the time it enters each of them, in the M coordinate, using a color ramp in QGIS, with its trajectory in red. The area is that of a cell of the grid at this latitude. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.">Figure 16.2, “The cells a tanker crosses on its way around the island of Rügen in the three grids, colored by the time it enters each of them, in the M coordinate, using a color ramp in QGIS, with its trajectory in red. The area is that of a cell of the grid at this latitude. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.”</a> shows the result of the query below, using the QGIS expression of <a class="xref" href="ch07s05.html#figshipdate" title="Figure 7.4. The outline of a tanker of 295 m by 46 m every three minutes, colored by the time in the M coordinate using a color ramp in QGIS, over its trajectory. The ship turns and then drifts with its bow across its path. Times in UTC. Positions, headings and dimensions from the Danish AIS data.">Figure 7.4, “The outline of a tanker of 295 m by 46 m every three minutes, colored by the time in the M coordinate using a color ramp in QGIS, over its trajectory. The ship turns and then drifts with its bow across its path. Times in UTC. Positions, headings and dimensions from the Danish AIS data.”</a> with the times of this trip. A cell the trip enters twice has two polygons, of which the map shows the last.</p>
 				<pre class="programlisting">
 SELECT th3index(Trip, 7)::tgeometry::geometry, tquadbin(Trip, 13)::tgeometry::geometry,
   ts2cell(Trip, 12)::tgeometry::geometry
 FROM Ships;
 </pre>
-				<div class="figure-float"><div class="figure"><a name="figcellstime"></a><div class="figure-contents">
+				<div class="figure-float"><div class="figure"><a name="figcellstime"></a><p class="title"><b>Figure 16.2. The cells a tanker crosses on its way around the island of Rügen in the three grids, colored by the time it enters each of them, in the M coordinate, using a color ramp in QGIS, with its trajectory in red. The area is that of a cell of the grid at this latitude. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
 					
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/cellstime.png" width="100%" alt="The cells a tanker crosses on its way around the island of Rügen in the three grids, colored by the time it enters each of them, in the M coordinate, using a color ramp in QGIS, with its trajectory in red. The area is that of a cell of the grid at this latitude. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors."></td></tr></table></div>
-				</div><p class="title"><b>Figure 16.2. The cells a tanker crosses on its way around the island of Rügen in the three grids, colored by the time it enters each of them, in the M coordinate, using a color ramp in QGIS, with its trajectory in red. The area is that of a cell of the grid at this latitude. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.</b></p></div><br class="figure-break"></div>
+				</div></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="raquet_to_stbox"></a>
 				<a class="indexterm" name="id15365"></a>
 				<p>Convert a Raquet tile into a spatiotemporal box</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 stbox(raquet) → stbox
 </pre>
 				<p>Returns the tile footprint: the longitude and latitude envelope of its QUADBIN cell, in SRID 4326 and without a time dimension. The footprint follows from the cell alone, so tiles differing in pixels, dimensions or pixel type share it. The conversion is also available as a cast.</p>
@@ -103,7 +103,7 @@ SELECT t.tripid, r.tile FROM trips t,
 			</li><li class="listitem"><a name="raster_to_stbox"></a>
 				<a class="indexterm" name="id15376"></a>
 				<p>Convert a raster into a spatiotemporal box</p>
-				<pre class="programlisting syntax">
+				<pre class="programlisting">
 stbox(raster) → stbox
 </pre>
 				<p>Returns the extent of the raster in the reference system the raster itself states, without a time dimension. This is the one shape of a PostGIS <code class="varname">raster</code> the extension states, because PostGIS has no <code class="varname">stbox</code>: the width, height, georeferencing and band properties are read with PostGIS's own accessors, which are not restated here. The conversion is also available as a cast.</p>
@@ -134,4 +134,4 @@ SELECT stbox(ST_MakeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)) &amp
   stbox 'SRID=4326;STBOX X((1,1),(2,2))';
 -- t
 </pre>
-			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">16.3. Constructors </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 16.5. Accessors</td></tr></table></div></body></html>
+			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Constructors </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Accessors</td></tr></table></div></body></html>
