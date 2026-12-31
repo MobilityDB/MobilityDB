@@ -9,8 +9,8 @@
 			<p>El texto de un <code class="varname">pcpoint</code> y de un <code class="varname">pcpatch</code> es el hexadecimal de su representación binaria conocida (WKB) de pgPointCloud, el texto que leen y escriben las funciones de entrada y salida del tipo de pgPointCloud, y cada motor lo lee y lo escribe con las funciones siguientes.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pcpoint_asHexWKB"></a>
-					<a class="indexterm" name="id16818"></a>
-					<a class="indexterm" name="id16821"></a>
+					<a class="indexterm" name="id16833"></a>
+					<a class="indexterm" name="id16836"></a>
 					<p>Devuelve la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB) de un pcpoint o de un pcpatch</p>
 					<pre class="programlisting">
 asBinary({pcpoint,pcpatch},endian text='') → bytea
@@ -30,10 +30,10 @@ SELECT asHexWKB(pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0)), '
 -- 00000000010000000000000002000000640000006400000064000000C8000000C8000000C8
 </pre>
 				</li><li class="listitem"><a name="pcpointFromHexWKB"></a>
-					<a class="indexterm" name="id16831"></a>
-					<a class="indexterm" name="id16834"></a>
-					<a class="indexterm" name="id16837"></a>
-					<a class="indexterm" name="id16840"></a>
+					<a class="indexterm" name="id16846"></a>
+					<a class="indexterm" name="id16849"></a>
+					<a class="indexterm" name="id16852"></a>
+					<a class="indexterm" name="id16855"></a>
 					<p>Entrada de un pcpoint o de un pcpatch a partir de su representación binaria conocida (WKB) o de su representación hexadecimal binaria conocida (HexWKB)</p>
 					<pre class="programlisting">
 pcpointFromBinary(bytea) → pcpoint
@@ -62,7 +62,7 @@ SELECT numPoints(pcpatchFromHexWKB('01010000000000000002000000640000006400000064
 			<p>La función <code class="varname">pcpoint_in</code> de pgPointCloud solo acepta hex-WKB, por lo que el constructor canónico es <code class="varname">PC_MakePoint(pcid, ARRAY[…]::float[])</code>. MobilityDB incluye dos sobrecargas SQL ligeras sobre él para literales de prueba más cortos y consultas ad hoc; la validación subyacente de dimensiones del esquema sigue ocurriendo dentro de <code class="varname">PC_MakePoint</code>.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pcpoint_pcpoint"></a>
-					<a class="indexterm" name="id16856"></a>
+					<a class="indexterm" name="id16871"></a>
 					<p>Construye un pcpoint 2D o 3D directamente a partir de coordenadas x/y(/z)</p>
 					<pre class="programlisting">
 pcpoint(pcid integer,x float,y float) → pcpoint
@@ -73,7 +73,7 @@ SELECT pcpoint(1, 10.0, 20.0, 30.0);
 -- Equivalent to pcpoint(1, 10.0, 20.0, 30.0)
 </pre>
 				</li><li class="listitem"><a name="pcpoint_pcpoint_integer"></a>
-					<a class="indexterm" name="id16863"></a>
+					<a class="indexterm" name="id16878"></a>
 					<p>Construye un pcpoint a partir de las coordenadas de cada dimensión del esquema</p>
 					<pre class="programlisting">
 pcpoint(pcid integer,coordinates float[]) → pcpoint
@@ -83,7 +83,7 @@ pcpoint(pcid integer,coordinates float[]) → pcpoint
 SELECT pcpoint(1, ARRAY[10.0, 20.0, 30.0]::float[]);
 </pre>
 				</li><li class="listitem"><a name="pcpatch_pcpatch"></a>
-					<a class="indexterm" name="id16873"></a>
+					<a class="indexterm" name="id16888"></a>
 					<p>Construye un pcpatch a partir de las coordenadas de sus puntos, un punto tras otro</p>
 					<pre class="programlisting">
 pcpatch(pcid integer,coordinates float[]) → pcpatch
@@ -93,7 +93,7 @@ pcpatch(pcid integer,coordinates float[]) → pcpatch
 SELECT pcpatch(1, ARRAY[1.0, 1.0, 1.0, 2.0, 2.0, 2.0]::float[]);
 </pre>
 				</li><li class="listitem"><a name="pcpatch_pcpatch_pcpoint"></a>
-					<a class="indexterm" name="id16883"></a>
+					<a class="indexterm" name="id16898"></a>
 					<p>Construye un pcpatch a partir de una lista variádica de pcpoints que comparten el mismo pcid</p>
 					<pre class="programlisting">
 pcpatch(VARIADIC points pcpoint[]) → pcpatch
@@ -109,7 +109,7 @@ SELECT pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0));
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pcpoint_pcid"></a>
-					<a class="indexterm" name="id16893"></a>
+					<a class="indexterm" name="id16908"></a>
 					<p>Devuelve el identificador de esquema de un pcpoint o pcpatch</p>
 					<pre class="programlisting">
 pcid({pcpoint,pcpatch}) → integer
@@ -119,9 +119,9 @@ SELECT pcid(pcpoint(1, 10.0, 20.0, 30.0));
 -- 1
 </pre>
 				</li><li class="listitem"><a name="pcpoint_getX"></a>
-					<a class="indexterm" name="id16900"></a>
-					<a class="indexterm" name="id16903"></a>
-					<a class="indexterm" name="id16906"></a>
+					<a class="indexterm" name="id16915"></a>
+					<a class="indexterm" name="id16918"></a>
+					<a class="indexterm" name="id16921"></a>
 					<p>Devuelve una coordenada de un pcpoint, NULL si la dimensión está ausente del esquema</p>
 					<pre class="programlisting">
 getX(pcpoint) → float
@@ -134,7 +134,7 @@ WITH pt AS (SELECT pcpoint(1, 10.0, 20.0, 30.0) p)
 -- 10 | 20 | 30
 </pre>
 				</li><li class="listitem"><a name="pcpoint_getDim"></a>
-					<a class="indexterm" name="id16913"></a>
+					<a class="indexterm" name="id16928"></a>
 					<p>Devuelve cualquier dimensión con nombre de un pcpoint</p>
 					<pre class="programlisting">
 getDim(pcpoint,text) → float
@@ -145,7 +145,7 @@ SELECT getDim(pcpoint(1, 10.0, 20.0, 30.0), 'X');
 -- 10
 </pre>
 				</li><li class="listitem"><a name="pcpoint_SRID"></a>
-					<a class="indexterm" name="id16922"></a>
+					<a class="indexterm" name="id16937"></a>
 					<p>Devuelve el identificador de referencia espacial (heredado del esquema)</p>
 					<pre class="programlisting">
 SRID({pcpoint,pcpatch}) → integer
@@ -157,7 +157,7 @@ SELECT SRID(pcpatch(pcpoint(1, 10.0, 20.0, 30.0), pcpoint(1, 11.0, 21.0, 31.0)))
 -- 0
 </pre>
 				</li><li class="listitem"><a name="pcpoint_transform"></a>
-					<a class="indexterm" name="id16929"></a>
+					<a class="indexterm" name="id16944"></a>
 					<p>Transforma al esquema de otro pcid</p>
 					<pre class="programlisting">
 transform({pcpoint,pcpatch,pcpointset,pcpatchset},pcid integer) →
@@ -177,7 +177,7 @@ SELECT ST_AsText(geometry(transform(pcpatch(pcpoint(101, 4.35, 50.85, 10),
 -- MULTIPOINT Z ((484239.785 6594803.227 10),(414108.506 6630142.914 5))
 </pre>
 				</li><li class="listitem"><a name="pcpatch_numPoints"></a>
-					<a class="indexterm" name="id16939"></a>
+					<a class="indexterm" name="id16954"></a>
 					<p>Devuelve el número de puntos de un pcpatch</p>
 					<pre class="programlisting">
 numPoints(pcpatch) → integer
@@ -187,7 +187,7 @@ SELECT numPoints(pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0)));
 -- 2
 </pre>
 				</li><li class="listitem"><a name="pcpatch_pointN"></a>
-					<a class="indexterm" name="id16946"></a>
+					<a class="indexterm" name="id16961"></a>
 					<p>Devuelve el n-ésimo punto de un pcpatch</p>
 					<pre class="programlisting">
 pointN(pcpatch,integer) → pcpoint
@@ -202,7 +202,7 @@ SELECT pointN(pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0)), 3)
 -- true
 </pre>
 				</li><li class="listitem"><a name="pcpatch_geometry"></a>
-					<a class="indexterm" name="id16954"></a>
+					<a class="indexterm" name="id16969"></a>
 					<p>Devuelve el multipunto de las posiciones que ocupan los puntos de un parche</p>
 					<pre class="programlisting">
 geometry(pcpatch) → geometry
