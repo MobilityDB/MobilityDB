@@ -1,9 +1,9 @@
 <html><head><meta charset="UTF-8"><title>Conversión de tipos</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch07.html" title="Capítulo 7. Tipos temporales geométricos (Parte 1)"><link rel="prev" href="ch07s04.html" title="Entrada y salida"><link rel="next" href="ch07s06.html" title="Accessores"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Conversión de tipos</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch07s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 7. Tipos temporales geométricos (Parte 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch07s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tgeo_conversions"></a>Conversión de tipos</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tspatial_bbox"></a>
-				<a class="indexterm" name="id6019"></a>
 				<a class="indexterm" name="id6022"></a>
 				<a class="indexterm" name="id6025"></a>
+				<a class="indexterm" name="id6028"></a>
 				<p>Convierte un valor espaciotemporal a un rango temporal o a un cuadro delimitador espaciotemporal</p>
 				<pre class="programlisting">
 tspatial::stbox
@@ -16,7 +16,7 @@ SELECT tgeography '[Point(1 1 1)@2001-01-01, Point(3 3 3)@2001-01-03]'::stbox;
 -- SRID=4326;GEODSTBOX ZT(((1,1,1),(3,3,3)),[2001-01-01, 2001-01-03])
 </pre>
 			</li><li class="listitem"><a name="tgeometry_tgeography"></a>
-				<a class="indexterm" name="id6032"></a>
+				<a class="indexterm" name="id6035"></a>
 				<p>Convierte entre una geometría temporal y una geografía temporal</p>
 				<pre class="programlisting">
 {tgeometry,tgeography}::{tgeography,tgeometry}
@@ -36,7 +36,7 @@ SELECT asText((tgeography 'Linestring(0 0,1 1)@2001-01-01')::tgeometry);
 		</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeompoint_geometry"></a>
-				<a class="indexterm" name="id6050"></a>
+				<a class="indexterm" name="id6053"></a>
 				<p>Convierte entre un punto temporal y una trayectoria PostGIS</p>
 				<pre class="programlisting">
 {tpoint,geo}::{geo,tpoint}
@@ -87,9 +87,9 @@ ramp_color('Viridis', scale_linear(
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/flightaltitude.png" width="100%" alt="El descenso de un avión de línea hacia Londres Heathrow el 1 de marzo de 2026, coloreado según la altitud en la coordenada Z usando una rampa de colores en QGIS. A la izquierda, la trayectoria, con los círculos que el avión vuela a 3.700 m y a 2.700 m sobre el punto de espera de Bovingdon mientras espera para aterrizar. A la derecha, la coordenada Z en función de la coordenada M de la misma geometría, en UTC. Altitudes barométricas y posiciones de The OpenSky Network, https://opensky-network.org; mapa base © colaboradores de OpenStreetMap."></td></tr></table></div>
 				</div></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tgeo_geometry"></a>
-				<a class="indexterm" name="id6079"></a>
 				<a class="indexterm" name="id6082"></a>
 				<a class="indexterm" name="id6085"></a>
+				<a class="indexterm" name="id6088"></a>
 				<p>Convierte una forma temporal en sus formas en cada instante, con el tiempo en la coordenada M <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">

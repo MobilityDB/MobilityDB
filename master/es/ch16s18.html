@@ -3,19 +3,19 @@
 		<p>Las teselas también admiten el conjunto completo de operadores de comparación. El orden es total y se define primero por la celda QUADBIN, luego por el tipo de píxel, el ancho, el alto y finalmente los bytes de píxeles; está pensado para indexación y deduplicación, no para una interpretación espacial. Una clase de operadores btree por defecto hace que <code class="varname">ORDER BY</code>, <code class="varname">DISTINCT</code> y las uniones por mezcla funcionen sobre columnas <code class="varname">raquet</code>, y una clase de operadores hash por defecto habilita las uniones y agregaciones hash.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_comp"></a>
-			<a class="indexterm" name="id15628"></a>
 			<a class="indexterm" name="id15631"></a>
 			<a class="indexterm" name="id15634"></a>
 			<a class="indexterm" name="id15637"></a>
 			<a class="indexterm" name="id15640"></a>
 			<a class="indexterm" name="id15643"></a>
 			<a class="indexterm" name="id15646"></a>
+			<a class="indexterm" name="id15649"></a>
 			<p>Comparaciones tradicionales</p>
 			<pre class="programlisting">
 cell {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} cell → boolean
 tcell {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tcell → boolean
 </pre>
-			<p>Las funciones que respaldan estos operadores son <code class="varname">eq</code>, <code class="varname">ne</code>, <code class="varname">lt</code>, <code class="varname">le</code>, <code class="varname">ge</code> y <code class="varname">gt</code>, junto con <code class="varname">cmp({cell,tcell},{cell,tcell}) → integer</code>, que devuelve -1, 0 o 1. Los operadores sobre <code class="varname">h3index</code> son los de la extensión <code class="varname">h3</code>, y las funciones responden como ellos.</p>
+			<p>Las funciones que respaldan estos operadores son <code class="varname">eq</code>, <code class="varname">ne</code>, <code class="varname">lt</code>, <code class="varname">le</code>, <code class="varname">ge</code> y <code class="varname">gt</code>, junto con <code class="varname">cmp</code>, que devuelve el entero -1, 0 o 1. Los operadores sobre <code class="varname">h3index</code> son los de la extensión <code class="varname">h3</code>, y las funciones responden como ellos.</p>
 			<pre class="programlisting">
 SELECT cmp(h3index '831c02fffffffff', h3index '8a2a1072b59ffff');
 -- -1
@@ -27,10 +27,10 @@ SELECT ts2cell '47c3c@2001-01-01' = ts2cell '47c3c@2001-01-01';
 -- t
 </pre>
 		</li><li class="listitem"><a name="tcell_ever_always"></a>
-			<a class="indexterm" name="id15663"></a>
 			<a class="indexterm" name="id15666"></a>
 			<a class="indexterm" name="id15669"></a>
 			<a class="indexterm" name="id15672"></a>
+			<a class="indexterm" name="id15675"></a>
 			<p>Comparaciones siempre y alguna vez</p>
 			<pre class="programlisting">
 {base,ttype} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {base,ttype} → boolean
@@ -48,8 +48,8 @@ SELECT ts2cell '[47c3c@2001-01-01,
 -- t
 </pre>
 		</li><li class="listitem"><a name="tcell_tcomp"></a>
-			<a class="indexterm" name="id15684"></a>
 			<a class="indexterm" name="id15687"></a>
+			<a class="indexterm" name="id15690"></a>
 			<p>Comparaciones temporales</p>
 			<pre class="programlisting">
 {base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
@@ -64,13 +64,13 @@ SELECT ts2cell '47c3c@2001-01-01' #= s2cell '47c3c';
 -- t@2001-01-01
 </pre>
 		</li><li class="listitem"><a name="raquet_comparison"></a>
-				<a class="indexterm" name="id15695"></a>
 				<a class="indexterm" name="id15698"></a>
 				<a class="indexterm" name="id15701"></a>
 				<a class="indexterm" name="id15704"></a>
 				<a class="indexterm" name="id15707"></a>
 				<a class="indexterm" name="id15710"></a>
 				<a class="indexterm" name="id15713"></a>
+				<a class="indexterm" name="id15716"></a>
 				<p>Compara dos teselas Raquet</p>
 				<pre class="programlisting">
 raquet {=, &lt;&gt;, &lt;, &lt;=, &gt;=, &gt;} raquet → boolean
@@ -85,8 +85,8 @@ SELECT raquet('\x0102'::bytea, 2, 1, quadbin '4817ffffffffffff',
 SELECT DISTINCT tile FROM elevation_tiles;
 </pre>
 			</li><li class="listitem"><a name="tcell_hash"></a>
-				<a class="indexterm" name="id15728"></a>
 				<a class="indexterm" name="id15731"></a>
+				<a class="indexterm" name="id15734"></a>
 				<p>Valores hash</p>
 				<pre class="programlisting">
 hash({base,cellset,ttype,raquet}) → integer

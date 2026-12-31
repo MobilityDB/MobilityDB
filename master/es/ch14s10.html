@@ -7,10 +7,10 @@
 		<p>Un valor en interpolación lineal cuyo cuerpo es un polígono convexo sin agujeros, frente a un punto, una línea o un polígono convexo sin agujeros, o una caja, está en la región exactamente cuando su distancia a ella es cero, como la responde <code class="varname">tIntersects</code>, de modo que se leen un contacto en un único instante y una caja plana en una dimensión; los bordes superiores que una tesela excluye, y los demás cuerpos y regiones, se leen mediante el recorte de las aristas del cuerpo, incluidas las de sus agujeros, frente a los vértices y segmentos de la región, de modo que también allí se lee un contacto en un único instante.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_atValue"></a>
-				<a class="indexterm" name="id12631"></a>
 				<a class="indexterm" name="id12634"></a>
 				<a class="indexterm" name="id12637"></a>
 				<a class="indexterm" name="id12640"></a>
+				<a class="indexterm" name="id12643"></a>
 				<p>Restringe al (complemento de) una pose o un conjunto de poses</p>
 				<pre class="programlisting">
 atValue(trgeometry,pose) → trgeometry
@@ -30,8 +30,8 @@ SELECT asText(minusValue(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
 </pre>
 				<p>El valor de restricción es una pose, el valor base que interpola una geometría rígida temporal. La geometría de referencia se conserva sin cambios, de modo que el resultado describe el mismo cuerpo.</p>
 			</li><li class="listitem"><a name="trgeometry_atGeometry"></a>
-				<a class="indexterm" name="id12648"></a>
 				<a class="indexterm" name="id12651"></a>
+				<a class="indexterm" name="id12654"></a>
 				<p>Restringe una trgeometry a (el complemento de) una geometría</p>
 				<pre class="programlisting">
 atGeometry(trgeometry,geometry) → trgeometry
@@ -49,8 +49,8 @@ SELECT getTime(minusGeometry( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 </pre>
 				<p>La restricción contra una geometría vacía devuelve NULL para <code class="varname">atGeometry</code> y la entrada original para <code class="varname">minusGeometry</code>.</p>
 			</li><li class="listitem"><a name="trgeometry_atStbox"></a>
-				<a class="indexterm" name="id12661"></a>
 				<a class="indexterm" name="id12664"></a>
+				<a class="indexterm" name="id12667"></a>
 				<p>Restringe una trgeometry a (el complemento de) una caja espaciotemporal</p>
 				<pre class="programlisting">
 atStbox(trgeometry,stbox[,border_inc boolean=true]) → trgeometry

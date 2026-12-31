@@ -7,8 +7,8 @@
 		</div>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_stbox"></a>
-				<a class="indexterm" name="id15356"></a>
 				<a class="indexterm" name="id15359"></a>
+				<a class="indexterm" name="id15362"></a>
 				<p>Devolver el cuadro delimitador espaciotemporal de una celda temporal, o ese cuadro expandido en la dimensión espacial por un valor flotante</p>
 				<pre class="programlisting">
 stbox(tcell) → stbox
@@ -36,11 +36,11 @@ SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1000), 6);
    [2001-01-01, 2001-01-01]) */
 </pre>
 			</li><li class="listitem"><a name="tcell_overlaps"></a>
-				<a class="indexterm" name="id15367"></a>
 				<a class="indexterm" name="id15370"></a>
 				<a class="indexterm" name="id15373"></a>
 				<a class="indexterm" name="id15376"></a>
 				<a class="indexterm" name="id15379"></a>
+				<a class="indexterm" name="id15382"></a>
 				<p>Operadores topológicos</p>
 				<pre class="programlisting">
 {tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
@@ -61,8 +61,8 @@ SELECT ts2cell '47c3c@2001-01-01' ~= ts2cell '47c3c@2001-01-01';
 -- t
 </pre>
 			</li><li class="listitem"><a name="tcell_ever_always_overlaps"></a>
-				<a class="indexterm" name="id15387"></a>
 				<a class="indexterm" name="id15390"></a>
+				<a class="indexterm" name="id15393"></a>
 				<p>Superposición alguna vez y siempre de una celda QUADBIN, H3 o S2 temporal y una caja espaciotemporal</p>
 				<pre class="programlisting">
 tquadbin {?&amp;&amp;, %&amp;&amp;} stbox → boolean
@@ -82,7 +82,6 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 -- f
 </pre>
 			</li><li class="listitem"><a name="tcell_position"></a>
-				<a class="indexterm" name="id15403"></a>
 				<a class="indexterm" name="id15406"></a>
 				<a class="indexterm" name="id15409"></a>
 				<a class="indexterm" name="id15412"></a>
@@ -94,6 +93,7 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 				<a class="indexterm" name="id15430"></a>
 				<a class="indexterm" name="id15433"></a>
 				<a class="indexterm" name="id15436"></a>
+				<a class="indexterm" name="id15439"></a>
 				<p>Operadores de posición</p>
 				<pre class="programlisting">
 {stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean

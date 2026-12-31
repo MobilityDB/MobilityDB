@@ -6,7 +6,7 @@
 		<p>Una tesela se convierte en la caja espaciotemporal de su huella, que es lo que da un índice espacial a una tabla de teselas.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tbigint"></a>
-				<a class="indexterm" name="id14732"></a>
+				<a class="indexterm" name="id14735"></a>
 				<p>Convertir entre un <code class="varname">tcell</code> y un <code class="varname">tbigint</code></p>
 				<pre class="programlisting">
 {bigint,quadbin}::{quadbin,bigint}
@@ -27,7 +27,7 @@ SELECT (tbigint '42@2001-01-01')::tquadbin;
 -- ERROR:  The value 42 does not encode a valid quadbin index
 </pre>
 			</li><li class="listitem"><a name="tcell_tgeogpoint"></a>
-				<a class="indexterm" name="id14745"></a>
+				<a class="indexterm" name="id14748"></a>
 				<p>Convertir una celda temporal en un punto temporal geodésico o plano de centroides de celda</p>
 				<pre class="programlisting">
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
@@ -45,9 +45,9 @@ SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 -- POINT(4.222019 50.936164)@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_tgeometry"></a>
-				<a class="indexterm" name="id14756"></a>
 				<a class="indexterm" name="id14759"></a>
 				<a class="indexterm" name="id14762"></a>
+				<a class="indexterm" name="id14765"></a>
 				<p>Convertir una celda temporal en la geografía o la geometría temporal de los polígonos de las celdas</p>
 				<pre class="programlisting">
 {th3index,tquadbin,ts2cell}::{tgeography,tgeometry}
@@ -74,7 +74,7 @@ FROM Ships;
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/cellstime.png" width="100%" alt="Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap."></td></tr></table></div>
 				</div></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="raquet_to_stbox"></a>
-				<a class="indexterm" name="id14786"></a>
+				<a class="indexterm" name="id14789"></a>
 				<p>Convierte una tesela Raquet en una caja espaciotemporal</p>
 				<pre class="programlisting">
 stbox(raquet) → stbox
@@ -101,7 +101,7 @@ SELECT t.tripid, r.tile FROM trips t,
   elevation_tiles r WHERE stbox(r.tile) &amp;&amp; stbox(t.trip);
 </pre>
 			</li><li class="listitem"><a name="raster_to_stbox"></a>
-				<a class="indexterm" name="id14797"></a>
+				<a class="indexterm" name="id14800"></a>
 				<p>Convierte un ráster en una caja espaciotemporal</p>
 				<pre class="programlisting">
 stbox(raster) → stbox

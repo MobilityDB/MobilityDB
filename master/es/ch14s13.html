@@ -4,11 +4,11 @@
 		<p>Los operadores topológicos y de posición comparan las cajas delimitadoras espaciotemporales de los operandos; ambos pueden ser una <code class="varname">trgeometry</code>, un <code class="varname">stbox</code>, una <code class="varname">geometry</code> o un <code class="varname">tstzspan</code>.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_topops"></a>
-				<a class="indexterm" name="id12731"></a>
 				<a class="indexterm" name="id12734"></a>
 				<a class="indexterm" name="id12737"></a>
 				<a class="indexterm" name="id12740"></a>
 				<a class="indexterm" name="id12743"></a>
+				<a class="indexterm" name="id12746"></a>
 				<p>Operadores topológicos estándar sobre cajas delimitadoras</p>
 				<pre class="programlisting">
 SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
@@ -17,7 +17,6 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- t
 </pre>
 			</li><li class="listitem"><a name="trgeometry_posops"></a>
-				<a class="indexterm" name="id12749"></a>
 				<a class="indexterm" name="id12752"></a>
 				<a class="indexterm" name="id12755"></a>
 				<a class="indexterm" name="id12758"></a>
@@ -25,6 +24,7 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<a class="indexterm" name="id12764"></a>
 				<a class="indexterm" name="id12767"></a>
 				<a class="indexterm" name="id12770"></a>
+				<a class="indexterm" name="id12773"></a>
 				<p>Operadores de posición espacial y temporal</p>
 				<p>El conjunto completo <code class="varname">&lt;&lt;</code>, <code class="varname">&gt;&gt;</code>, <code class="varname">&amp;&lt;</code>, <code class="varname">&amp;&gt;</code>, <code class="varname">&lt;&lt;|</code>, <code class="varname">&amp;&lt;|</code>, <code class="varname">|&gt;&gt;</code>, <code class="varname">|&amp;&gt;</code>, <code class="varname">&lt;&lt;/</code>, <code class="varname">&amp;&lt;/</code>, <code class="varname">/&gt;&gt;</code>, <code class="varname">/&amp;&gt;</code>, <code class="varname">&lt;&lt;#</code>, <code class="varname">&amp;&lt;#</code>, <code class="varname">#&gt;&gt;</code>, <code class="varname">#&amp;&gt;</code> acepta <code class="varname">trgeometry</code> en cualquiera de los lados. Los operadores <code class="varname">&lt;&lt;/</code>, <code class="varname">&amp;&lt;/</code>, <code class="varname">/&gt;&gt;</code> y <code class="varname">/&amp;&gt;</code> comparan el eje Z y requieren que ambos argumentos tengan dimensión Z.</p>
 							<pre class="programlisting">

@@ -3,7 +3,6 @@
 		<p>There are three complementary sets of restriction functions. The first set functions restricts the temporal value with respect to a value or a time extent. Examples are <code class="varname">atValues</code> or <code class="varname">atTime</code>. The second set functions restricts the temporal value with respect to the <span class="emphasis"><em>complement</em></span> of a value or a time extent. Examples are <code class="varname">minusValues</code> or <code class="varname">minusTime</code>.  Finally, the third set functions restricts the temporal value before or after a timestamptz. Examples are <code class="varname">beforeTimestamp</code> or <code class="varname">afterTimestamp</code>.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_atValues"></a>
-				<a class="indexterm" name="id4922"></a>
 				<a class="indexterm" name="id4925"></a>
 				<a class="indexterm" name="id4928"></a>
 				<a class="indexterm" name="id4931"></a>
@@ -11,6 +10,7 @@
 				<a class="indexterm" name="id4937"></a>
 				<a class="indexterm" name="id4940"></a>
 				<a class="indexterm" name="id4943"></a>
+				<a class="indexterm" name="id4946"></a>
 				<p>Restrict to (the complement of) a value or a set of values, or, for a temporal number, a span or a span set of values</p>
 				<pre class="programlisting">
 atValue(ttype,base) → ttype
@@ -66,8 +66,8 @@ SELECT asText(minusValue(tgeometry '[Point(0 0)@2001-01-01,
 --  {[POINT(0 0)@2001-01-01, POINT(0 0)@2001-01-02)}
 </pre>
 			</li><li class="listitem"><a name="ttype_atTime"></a>
-				<a class="indexterm" name="id4951"></a>
 				<a class="indexterm" name="id4954"></a>
+				<a class="indexterm" name="id4957"></a>
 				<p>Restrict to (the complement of) a time value</p>
 				<pre class="programlisting">
 atTime(ttype,times) → ttype
@@ -100,8 +100,8 @@ SELECT minusTime(tint '[1@2001-01-01, 1@2001-01-15)',
    [1@2001-01-05, 1@2001-01-15)} */
 </pre>
 			</li><li class="listitem"><a name="ttype_beforeTimestamp"></a>
-				<a class="indexterm" name="id4962"></a>
 				<a class="indexterm" name="id4965"></a>
+				<a class="indexterm" name="id4968"></a>
 				<p>Keep the instants of a temporal value that are before/after or equal a timestamp</p>
 				<pre class="programlisting">
 beforeTimestamp(ttype,timestamptz,strict boolean=true) → ttype

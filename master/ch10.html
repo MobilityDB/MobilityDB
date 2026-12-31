@@ -15,7 +15,7 @@
 
 		<p>In the examples that follow, we suppose the tables <code class="varname">Department</code> and <code class="varname">Trip</code> contain the two tuples introduced in <a class="xref" href="ch04s02.html" title="Examples of Temporal Types">the section called “Examples of Temporal Types”</a>.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_tCount"></a>
-				<a class="indexterm" name="id8965"></a>
+				<a class="indexterm" name="id8968"></a>
 				<p>Temporal count</p>
 				<pre class="programlisting">
 tCount(ttype) → {tintSeq,tintSeqSet}
@@ -25,7 +25,7 @@ SELECT tCount(NoEmps) FROM Department;
 -- {[1@2001-01-01, 2@2001-02-01, 1@2001-08-01, 1@2001-10-01)}
 </pre>
 			</li><li class="listitem"><a name="ttype_extent"></a>
-				<a class="indexterm" name="id8972"></a>
+				<a class="indexterm" name="id8975"></a>
 				<p>Bounding box extent</p>
 				<pre class="programlisting">
 extent(ttype) → {tstzspan,tbox,stbox}
@@ -37,8 +37,8 @@ SELECT extent(Trip) FROM Trips;
 -- STBOX XT(((0,0),(3,3)),[2001-01-01 08:00:00, 2001-01-01 08:20:00))
 </pre>
 			</li><li class="listitem"><a name="tbool_tAnd"></a>
-				<a class="indexterm" name="id8979"></a>
 				<a class="indexterm" name="id8982"></a>
+				<a class="indexterm" name="id8985"></a>
 				<p>Temporal and, temporal or</p>
 				<pre class="programlisting">
 tOr(tbool) → tbool
@@ -51,10 +51,10 @@ SELECT tOr(NoEmps #&gt; 6) FROM Department;
 -- {[t@2001-01-01, f@2001-08-01, f@2001-10-01)}
 </pre>
 			</li><li class="listitem"><a name="ttype_tMin"></a>
-				<a class="indexterm" name="id8989"></a>
 				<a class="indexterm" name="id8992"></a>
 				<a class="indexterm" name="id8995"></a>
 				<a class="indexterm" name="id8998"></a>
+				<a class="indexterm" name="id9001"></a>
 				<p>Temporal minimum, maximum, sum, and average</p>
 				<pre class="programlisting">
 tMin(ttype) → ttype
@@ -76,7 +76,7 @@ SELECT tAvg(NoEmps) FROM Department;
    [6@2001-08-01, 6@2001-10-01) */
 </pre>
 			</li><li class="listitem"><a name="ttype_wCount"></a>
-				<a class="indexterm" name="id9005"></a>
+				<a class="indexterm" name="id9008"></a>
 				<p>Window count</p>
 				<pre class="programlisting">
 wCount(tnumber,interval) → {tintSeq,tintSeqSet}
@@ -87,10 +87,10 @@ SELECT wCount(NoEmps, interval '2 days') FROM Department;
    1@2001-08-03, 1@2001-10-03)} */
 </pre>
 			</li><li class="listitem"><a name="tnumber_wMin"></a>
-				<a class="indexterm" name="id9012"></a>
 				<a class="indexterm" name="id9015"></a>
 				<a class="indexterm" name="id9018"></a>
 				<a class="indexterm" name="id9021"></a>
+				<a class="indexterm" name="id9024"></a>
 				<p>Window minimum, maximum, sum, and average</p>
 				<pre class="programlisting">
 wMin(tnumber,interval) → {tnumberSeq,tnumberSeqSet}
@@ -111,7 +111,7 @@ SELECT round(wAvg(NoEmps, interval '2 days'), 3) FROM Department;
    7.333@2001-06-01, 9@2001-06-03, 6@2001-08-03, 6@2001-10-03)} */
 </pre>
 			</li><li class="listitem"><a name="tpoint_tCentroid"></a>
-				<a class="indexterm" name="id9028"></a>
+				<a class="indexterm" name="id9031"></a>
 				<p>Temporal centroid</p>
 				<pre class="programlisting">
 tCentroid(tgeompoint) → tgeompoint

@@ -2,9 +2,9 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_shiftValue"></a>
-				<a class="indexterm" name="id3047"></a>
 				<a class="indexterm" name="id3050"></a>
 				<a class="indexterm" name="id3053"></a>
+				<a class="indexterm" name="id3056"></a>
 				<p>Desplaza y/o escalear el rango de valores de un cuadro delimitador con uno o dos valores</p>
 				<pre class="programlisting">
 shiftValue(tbox,number) → tbox
@@ -21,9 +21,9 @@ SELECT shiftScaleValue(tbox 'TBOXFLOAT XT([1.5, 2.5],[2001-01-01,2001-01-02])', 
 </pre>
 
 			</li><li class="listitem"><a name="box_shiftTime"></a>
-				<a class="indexterm" name="id3060"></a>
 				<a class="indexterm" name="id3063"></a>
 				<a class="indexterm" name="id3066"></a>
+				<a class="indexterm" name="id3069"></a>
 				<p>Desplaza y/o escalar el período de un cuadro delimitador con uno o dos intervalos</p>
 				<pre class="programlisting">
 shiftTime(box,interval) → box
@@ -57,7 +57,7 @@ SELECT shiftScaleTime(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-02])
 </pre>
 				<p>Si el ancho o el lapso de tiempo del valor de tiempo es cero (es decir, los límites inferior y superior son iguales), el resultado es el cuadro delimitador. El valor o intervalo dado debe ser estrictamente mayor que cero.</p>
 			</li><li class="listitem"><a name="box_getSpace"></a>
-				<a class="indexterm" name="id3074"></a>
+				<a class="indexterm" name="id3077"></a>
 				<p>Devuelve la dimensión espacial del cuadro delimitador, eliminando la dimensión temporal, si existe</p>
 				<pre class="programlisting">
 getSpace(stbox) → stbox
@@ -72,9 +72,9 @@ SELECT getSpace(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-03])');
 				Las funciones dadas a continuación expanden los cuadros delimitadores en la dimensión de valor y de tiempo o establecen la precisión de la dimensión de valor. Estas funciones generan un error si la dimensión correspondiente no está presente.
 			</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_expand"></a>
-					<a class="indexterm" name="id3083"></a>
 					<a class="indexterm" name="id3086"></a>
 					<a class="indexterm" name="id3089"></a>
+					<a class="indexterm" name="id3092"></a>
 					<p>Extiende la dimensión numérica, espacial o temporal del cuadro delimitador con un valor o un intervalo</p>
 					<pre class="programlisting">
 expandValue(tbox,number) → tbox
@@ -109,7 +109,7 @@ SELECT expandTime(tbox 'TBOX XT((1,2),[2001-01-01,2001-01-03])', interval '-2 da
 -- NULL
 </pre>
 				</li><li class="listitem"><a name="box_round"></a>
-					<a class="indexterm" name="id3101"></a>
+					<a class="indexterm" name="id3104"></a>
 					<p>Redondea el valor o las coordenadas del cuadro delimitador a un número de decimales</p>
 					<pre class="programlisting">
 round(box,integer=0) → box

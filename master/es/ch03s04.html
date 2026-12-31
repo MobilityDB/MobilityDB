@@ -2,9 +2,9 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_hasX"></a>
-				<a class="indexterm" name="id2943"></a>
 				<a class="indexterm" name="id2946"></a>
 				<a class="indexterm" name="id2949"></a>
+				<a class="indexterm" name="id2952"></a>
 				<p>¿Tiene dimensión X/Z/T?</p>
 				<pre class="programlisting">
 hasX(box) → boolean
@@ -24,7 +24,7 @@ SELECT hasT(stbox 'STBOX X((1.0,2.0),(3.0,4.0))');
 -- false
 </pre>
 			</li><li class="listitem"><a name="stbox_isGeodetic"></a>
-				<a class="indexterm" name="id2956"></a>
+				<a class="indexterm" name="id2959"></a>
 				<p>¿Es geodética?</p>
 				<pre class="programlisting">
 isGeodetic(stbox) → boolean
@@ -36,10 +36,10 @@ SELECT isGeodetic(stbox 'STBOX XT(((1.0,2.0),(3.0,4.0)),[2001-01-01,2001-01-02])
 -- false
 </pre>
 			</li><li class="listitem"><a name="box_xMin"></a>
-				<a class="indexterm" name="id2963"></a>
 				<a class="indexterm" name="id2966"></a>
 				<a class="indexterm" name="id2969"></a>
 				<a class="indexterm" name="id2972"></a>
+				<a class="indexterm" name="id2975"></a>
 				<p>Devuelve el valor mínimo de X/Y/Z/T</p>
 				<pre class="programlisting">
 xMin(box) → float
@@ -59,10 +59,10 @@ SELECT tMin(stbox 'GEODSTBOX T([2001-01-01,2001-01-03))');
 </pre>
 				<p>Observe que para <code class="varname">tbox</code> el valor resultante de <code class="varname">xMin</code> y <code class="varname">xMax</code> se convierte a <code class="varname">float</code> para las cajas temporales con un span de enteros. Un límite de entero grande que ningún <code class="varname">float</code> representa exactamente se rechaza en lugar de redondearse; lea ese límite de <code class="varname">bigintspan(box)</code>.</p>
 			</li><li class="listitem"><a name="box_xMax"></a>
-				<a class="indexterm" name="id2986"></a>
 				<a class="indexterm" name="id2989"></a>
 				<a class="indexterm" name="id2992"></a>
 				<a class="indexterm" name="id2995"></a>
+				<a class="indexterm" name="id2998"></a>
 				<p>Devuelve el valor máximo de X/Y/Z/T</p>
 				<pre class="programlisting">
 xMax(box) → float
@@ -82,8 +82,8 @@ SELECT tMax(stbox 'GEODSTBOX T([2001-01-01,2001-01-03))');
 </pre>
 				<p>Observe que para <code class="varname">tbox</code> el valor resultante de <code class="varname">xMin</code> y <code class="varname">xMax</code> se convierte a <code class="varname">float</code> para las cajas temporales con un span de enteros. Un límite de entero grande que ningún <code class="varname">float</code> representa exactamente se rechaza en lugar de redondearse; lea ese límite de <code class="varname">bigintspan(box)</code>.</p>
 			</li><li class="listitem"><a name="tbox_xMinInc"></a>
-				<a class="indexterm" name="id3009"></a>
 				<a class="indexterm" name="id3012"></a>
+				<a class="indexterm" name="id3015"></a>
 				<p>Es el mínimo valor X/T inclusivo?</p>
 				<pre class="programlisting">
 xMinInc(tbox) → boolean
@@ -96,8 +96,8 @@ SELECT tMinInc(stbox 'GEODSTBOX T([2001-01-01,2001-01-03))');
 -- true
 </pre>
 			</li><li class="listitem"><a name="tbox_xMaxInc"></a>
-				<a class="indexterm" name="id3019"></a>
 				<a class="indexterm" name="id3022"></a>
+				<a class="indexterm" name="id3025"></a>
 				<p>Es el máximo valor X/T inclusivo?</p>
 				<pre class="programlisting">
 xMaxInc(tbox) → boolean
@@ -110,9 +110,9 @@ SELECT tMaxInc(stbox 'GEODSTBOX T([2001-01-01,2001-01-03))');
 -- true
 </pre>
 			</li><li class="listitem"><a name="stbox_area"></a>
-				<a class="indexterm" name="id3029"></a>
 				<a class="indexterm" name="id3032"></a>
 				<a class="indexterm" name="id3035"></a>
+				<a class="indexterm" name="id3038"></a>
 				<p>Área, volumen, perímetro</p>
 				<pre class="programlisting">
 area(stbox,spheroid boolean=true) → float

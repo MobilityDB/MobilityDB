@@ -14,7 +14,7 @@ SELECT tDistance(trgeometry 'Polygon((0 0,4 0,4 4,2 1,0 4,0 0));
 </pre>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_tdistance"></a>
-				<a class="indexterm" name="id12682"></a>
+				<a class="indexterm" name="id12685"></a>
 				<p>Devuelve la distancia temporal</p>
 				<pre class="programlisting">
 {geometry,tgeompoint,trgeometry} &lt;-&gt; {geometry,tgeompoint,trgeometry} → tfloat
@@ -48,7 +48,7 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- [1@2001-01-01, 9@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_nad"></a>
-				<a class="indexterm" name="id12690"></a>
+				<a class="indexterm" name="id12693"></a>
 				<p>Devuelve la distancia de aproximación más cercana</p>
 				<pre class="programlisting">
 {geometry,stbox,tgeompoint,trgeometry} |=| {geometry,stbox,tgeompoint,trgeometry} → float
@@ -68,7 +68,7 @@ SELECT round(nearestApproachDistance(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1
 </pre>
 				<p>El operador <code class="varname">|=|</code> se puede utilizar para búsquedas de vecino más cercano con índices GiST o SP-GiST (véase <a class="xref" href="ch14s20.html" title="Indexación">“Indexación”</a>).</p>
 			</li><li class="listitem"><a name="trgeometry_nai"></a>
-				<a class="indexterm" name="id12700"></a>
+				<a class="indexterm" name="id12703"></a>
 				<p>Devuelve el instante del primer argumento en el que los dos argumentos están más cerca</p>
 				<pre class="programlisting">
 nearestApproachInstant({geometry,tgeompoint,trgeometry},
@@ -86,7 +86,7 @@ SELECT asText(nearestApproachInstant(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- POLYGON((0 0,1 0,1 1,0 1,0 0));Pose(POINT(4 0),0)@2001-01-01 09:36:00
 </pre>
 			</li><li class="listitem"><a name="trgeometry_shortestLine"></a>
-				<a class="indexterm" name="id12708"></a>
+				<a class="indexterm" name="id12711"></a>
 				<p>Devuelve la línea entre los puntos más cercanos de los dos argumentos en su instante de aproximación más cercana</p>
 				<pre class="programlisting">
 shortestLine({geometry,tgeompoint,trgeometry},{geometry,tgeompoint,trgeometry})
