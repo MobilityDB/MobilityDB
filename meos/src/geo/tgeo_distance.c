@@ -3235,14 +3235,20 @@ geogz_points(Datum point1, Datum point2)
 }
 
 /**
- * @brief Set the edge between two geography points with a height
+ * @brief Set the edge between two geography points
+ * @param[in] start,end Points
+ * @param[in] hasz True when the heights of the points are read, false when the
+ * edge is at height 0
+ * @param[out] e Edge
  */
 static void
-geogz_datum_edge(Datum start, Datum end, GeogZEdge *e)
+geogz_datum_edge(Datum start, Datum end, bool hasz, GeogZEdge *e)
 {
   POINT4D a, b;
   datum_point4d(start, &a);
   datum_point4d(end, &b);
+  if (! hasz)
+    a.z = b.z = 0.0;
   geogz_edge_set(&a, &b, e);
   return;
 }
@@ -3275,8 +3281,8 @@ tgeogpoint_geo_distance_turnpt(Datum start, Datum end, Datum point,
   {
     GeogZEdge e1, e2;
     GeogZNear nearest;
-    geogz_datum_edge(start, end, &e1);
-    geogz_datum_edge(point, point, &e2);
+    geogz_datum_edge(start, end, true, &e1);
+    geogz_datum_edge(point, point, true, &e2);
     memset(&nearest, 0, sizeof(GeogZNear));
     nearest.dist = DBL_MAX;
     geogz_edge_edge(&e1, &e2, WGS84_RADIUS, &nearest);
@@ -3501,44 +3507,14 @@ tgeogpointsegm_distance_turnpt(Datum start1, Datum end1, Datum start2,
 {
   assert(! values);
   assert(lower < upper); assert(tps); assert(cap >= 2);
-  if (geogz_points(start1, start2))
-  {
-    GeogZEdge e, f;
-    geogz_datum_edge(start1, end1, &e);
-    geogz_datum_edge(start2, end2, &f);
-    double t = geogz_sync_closest(&e, &f, WGS84_RADIUS);
-    /* An instant dated on a bound belongs to the bound */
-    tps[0] = lower + (TimestampTz) ((double) (upper - lower) * t);
-    return (tps[0] > lower && tps[0] < upper) ? 1 : 0;
-  }
-  const POINT2D *p1 = DATUM_POINT2D_P(start1);
-  const POINT2D *p2 = DATUM_POINT2D_P(end1);
-  const POINT2D *q1 = DATUM_POINT2D_P(start2);
-  const POINT2D *q2 = DATUM_POINT2D_P(end2);
-  GEOGRAPHIC_EDGE e1, e2;
-  POINT3D A1, A2, B1, B2;
-  geographic_point_init(p1->x, p1->y, &(e1.start));
-  geographic_point_init(p2->x, p2->y, &(e1.end));
-  geographic_point_init(q1->x, q1->y, &(e2.start));
-  geographic_point_init(q2->x, q2->y, &(e2.end));
-  geog2cart(&(e1.start), &A1);
-  geog2cart(&(e1.end), &A2);
-  geog2cart(&(e2.start), &B1);
-  geog2cart(&(e2.end), &B2);
-  // TODO: The next computation should be done on geodetic coordinates
-  // The value found by the linear approximation below could be the starting
-  // point for an iterative method such as gradient descent or Newton's method
-  double fraction;
-  if (! point3d_min_dist((const POINT3DZ *) &A1, (const POINT3DZ *) &A2,
-      (const POINT3DZ *) &B1, (const POINT3DZ *) &B2, &fraction))
-    return 0;
-
-  /* Compute the timestamp of intersection */
-  if (fraction <= MEOS_EPSILON || fraction >= (1.0 - MEOS_EPSILON))
-    return 0;
-  double duration = (double) (upper - lower);
-  tps[0] = lower + (TimestampTz) (duration * fraction);
-  return 1;
+  bool hasz = geogz_points(start1, start2);
+  GeogZEdge e, f;
+  geogz_datum_edge(start1, end1, hasz, &e);
+  geogz_datum_edge(start2, end2, hasz, &f);
+  double t = geogz_sync_closest(&e, &f, WGS84_RADIUS);
+  /* An instant dated on a bound belongs to the bound */
+  tps[0] = lower + (TimestampTz) ((double) (upper - lower) * t);
+  return (tps[0] > lower && tps[0] < upper) ? 1 : 0;
 }
 
 /**
