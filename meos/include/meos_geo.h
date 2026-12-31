@@ -488,6 +488,8 @@ extern Set *geoset_make(GSERIALIZED **values, int count);
 
 extern Set *geo_to_set(const GSERIALIZED *gs);
 extern GSERIALIZED *geoset_to_geo(const Set *s);
+extern GSERIALIZED *spatialset_to_geom(const Set *s);
+extern GSERIALIZED *spatialset_to_geog(const Set *s);
 extern Set *geomset_to_geogset(const Set *s);
 extern Set *geogset_to_geomset(const Set *s);
 

@@ -149,6 +149,33 @@ tpcpointseqset_to_tgeompointseqset(const TSequenceSet *ss, PCSCHEMA *schema)
 }
 
 /**
+ * @brief Return the position of a point cloud point as a geometry point, or
+ * NULL when its schema is not registered or a coordinate leaves the doubles
+ * @details The point is the value of the temporal point an instant of the
+ * point cloud point is equivalent to, which reads the coordinates
+ * (#tpcpointinst_to_tgeompointinst)
+ * @param[in] pt Point cloud point
+ */
+GSERIALIZED *
+pcpoint_to_geompoint(const Pcpoint *pt)
+{
+  assert(pt);
+  PCSCHEMA *schema = pcpoint_schema(pt);
+  if (! schema)
+    return NULL;
+  TInstant *inst = tinstant_make(PointerGetDatum(pt), T_TPCPOINT, 0);
+  if (! inst)
+    return NULL;
+  TInstant *point = tpcpointinst_to_tgeompointinst(inst, schema);
+  pfree(inst);
+  if (! point)
+    return NULL;
+  GSERIALIZED *result = geo_copy(DatumGetGserializedP(tinstant_value_p(point)));
+  pfree(point);
+  return result;
+}
+
+/**
  * @ingroup meos_pointcloud_conversion
  * @brief Return a temporal pointcloud value projected onto a temporal
  * geometry point
