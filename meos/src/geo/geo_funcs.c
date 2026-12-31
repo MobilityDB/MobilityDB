@@ -566,6 +566,7 @@ geom_every_part_bounds_area(const LWGEOM *geom)
 }
 
 static bool relate_arc_ends_defined(const Edge *e);
+static void exact_arc_edge_circle(const Edge *e, ExactArc *arc);
 static void arc_circle_nearest(const Edge *e, double *cx, double *cy,
   double *radius);
 static inline bool filter_div(ArcsegFilter a, ArcsegFilter b,
@@ -15533,6 +15534,10 @@ point_arc_within_pred(DyadicCtx *ctx, const void *varg)
   return point_arc_within_ask(ctx, varg, &s);
 }
 
+/* The bound on the error of the circle of an arc in doubles, in roundings of
+ * the largest coordinate of its points, up to which it is read as it is */
+#define ARC_CIRCLE_TOLD 128.0
+
 /**
  * @brief Set the circle of an arc in doubles, with a bound on its error, and a
  * box holding the arc
@@ -15590,12 +15595,24 @@ exact_arc_bound(ExactArc *arc, double box[4])
     ed.ext->ex = arc->s[0]; ed.ext->ey = arc->s[1];
   }
   double c[3], ce[3];
+  bool told = false;
   if (turns && big <= ARC_FILTER_MAX && arc_circle_doubles(&ed, c, ce))
   {
     arc->cx = c[0]; arc->cy = c[1]; arc->r = c[2];
     /* The centre moves the circle by at most the sum of the bounds of its
      * coordinates, and the radius by its own bound */
     err = (ce[0] + ce[1] + ce[2]) * (1.0 + 0x1p-50);
+    told = err <= ARC_CIRCLE_TOLD * DBL_EPSILON * big;
+  }
+  if (! told && turns && big <= ARC_FILTER_MAX)
+  {
+    /* The doubles are not known to hold the circle to the rounding of the
+     * points of the arc, as of an arc nearly straight, one whose ends nearly
+     * meet, or one whose products underflow: it is read exactly
+     * (#arc_circle_nearest) */
+    arc_circle_nearest(&ed, &ed.ext->cx, &ed.ext->cy, &ed.ext->radius);
+    exact_arc_edge_circle(&ed, arc);
+    err = arc->err;
   }
   if (! (big <= ARC_FILTER_MAX && arc->r >= ARC_FILTER_MIN &&
          arc->r <= ARC_FILTER_MAX && err >= 0.0))
@@ -21737,6 +21754,14 @@ edges_add_offset_arc(MeosArray *edges, bool ccw, const TangentPoint *from,
   e->ext->diameter = arc->half;
   e->ext->cx = arc->cx;
   e->ext->cy = arc->cy;
+  /* The arc carries no circle where no bound holds the one in doubles, as of
+   * an arc nearly straight: the middle of a piece is still read off it, its
+   * ends and its box never (#tangent_point_round) */
+  if (arc->err < 0.0)
+  {
+    double radius;
+    arc_circle_nearest(e, &e->ext->cx, &e->ext->cy, &radius);
+  }
   double rho = fabs(arc->r + from->side * from->r1);
   tangent_point_round(from, &e->x1, &e->y1);
   tangent_point_round(to, &e->x2, &e->y2);

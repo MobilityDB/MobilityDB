@@ -318,6 +318,64 @@ main(void)
   /* A square of side 10 by 1: its area, its perimeter by 1 and the disc */
   const double pi = 3.14159265358979323846;
   buffer_area_is("an axis-aligned square", square, 140.0 + pi);
+
+  /* The larger part of the disc of centre (8192, 16384) cut by the chord from
+   * (0, 0) to (16384, 0): its area, its perimeter by 1 and the disc. The arc
+   * leaves (0, 0) along (-2, 1), where its middle point stands: the products
+   * of the chord between the two underflow from about 1e-159 */
+  const double r2 = 8192.0 * 8192.0 + 16384.0 * 16384.0;
+  const double sweep = 2.0 * pi - 2.0 * atan(0.5);
+  const double part = 0.5 * r2 * sweep + 8192.0 * 16384.0 +
+    sqrt(r2) * sweep + 16384.0 + pi;
+  const int exps[] = {150, 159, 200, 300};
+  for (size_t i = 0; i < sizeof(exps) / sizeof(exps[0]); i++)
+  {
+    char label[64], wkt[256];
+    snprintf(label, sizeof(label), "a disc cut by a chord, 1e-%d", exps[i]);
+    snprintf(wkt, sizeof(wkt), "CurvePolygon(CompoundCurve(CircularString("
+      "0 0,-2e-%d 1e-%d,16384 0),(16384 0,0 0)))", exps[i], exps[i]);
+    buffer_area_is(label, wkt, part);
+  }
+  /* A disc cut by a chord whose sides are as small as the doubles state keeps
+   * its arcs: four are written, that of the disc in two and one at each
+   * corner */
+  GSERIALIZED *least = geom_in("CurvePolygon(CompoundCurve(CircularString("
+    "0 0,1e-250 4.23606797749979e-250,2e-250 0),(2e-250 0,0 0)))", -1);
+  GSERIALIZED *grown = geom_buffer(least, 1e-250, "");
+  assert(grown != NULL);
+  size_t least_size;
+  char *written = geo_as_text(grown, 15, &least_size);
+  int narcs = 0;
+  for (const char *at = written; (at = strstr(at, "CIRCULARSTRING")); at++)
+    narcs++;
+  printf("a disc cut by a chord, 1e-250: %d arcs written\n", narcs);
+  assert(narcs == 4);
+  meos_free(least); meos_free(grown); meos_free(written);
+  /* The strip of an arc of next to no bulge under a flat cap has the area of
+   * the arc's length by twice the distance, that of its chord here: one
+   * rounding off it, 1e-12 of it, with a middle point next to an end, and
+   * bulging to the left, through the point of its circle furthest that way */
+  const char *flats[] = {
+    "CircularString(0.8004478385429662 0.19343561801924003,"
+      "1.6376211819064004 0.594158814103196,"
+      "2.1102977958425018 0.8204112204323701)",
+    "CircularString(0 0,1 1e-12,2 0)", "CircularString(0 0,1e-160 1e-167,1 0)",
+    "CircularString(1 1,0.9999999999999999 2,1 3)",
+    "CircularString(1 1,0.999999999999 2,1 3)"};
+  const double chords[] = {hypot(2.1102977958425018 - 0.8004478385429662,
+    0.8204112204323701 - 0.19343561801924003), 2.0, 1.0, 2.0, 2.0};
+  for (int i = 0; i < 5; i++)
+  {
+    GSERIALIZED *flat = geom_in(flats[i], -1);
+    GSERIALIZED *strip = geom_buffer(flat, 0.5, "endcap=flat");
+    assert(strip != NULL);
+    assert(fabs(geom_area(strip) - chords[i]) < 1e-9);
+    meos_free(flat); meos_free(strip);
+  }
+  /* An arc of all but a rounding of its circle, whose ends nearly meet */
+  buffer_area_is("a disc whose arc ends one rounding off its start",
+    "CurvePolygon(CompoundCurve(CircularString(1 1,1000 1,1 1.0000000000000002),"
+    "(1 1.0000000000000002,1 1)))", M_PI * 500.5 * 500.5);
   buffer_area_is("a square off the binary grid",
     "Polygon((0.1 0.1,10.1 0.1,10.1 10.1,0.1 10.1,0.1 0.1))", 140.0 + pi);
   buffer_area_is("a square whose hole shrinks to a point", holed,
