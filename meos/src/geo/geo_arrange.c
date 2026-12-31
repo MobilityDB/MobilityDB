@@ -596,8 +596,10 @@ arr_meet_point(const ArrMeet *m)
   return r;
 }
 
-static uint32_t
-arr_node_new(Arr *a, double x, double y, bool vertex, int32_t cross)
+/* The node of #arr_node_new, the intervals holding it and its meeting left to
+ * the caller */
+static pg_attribute_always_inline ArrNode *
+arr_node_add(Arr *a, double x, double y, bool vertex, int32_t cross)
 {
   if (a->nnodes == a->capnodes)
   {
@@ -611,10 +613,18 @@ arr_node_new(Arr *a, double x, double y, bool vertex, int32_t cross)
   nd->xp = nd->xq = NULL;
   nd->xsign = 0;
   nd->origin = NULL;
+  a->nnodes++;
+  return nd;
+}
+
+static uint32_t
+arr_node_new(Arr *a, double x, double y, bool vertex, int32_t cross)
+{
+  ArrNode *nd = arr_node_add(a, x, y, vertex, cross);
   nd->bx = ival(x); nd->by = ival(y);
   /* Set where the meeting that places the node is recorded */
   nd->meet = (ArrMeet) {MEET_VERTEX, NULL, NULL, 0, x, y, NULL};
-  return a->nnodes++;
+  return a->nnodes - 1;
 }
 
 static uint32_t
@@ -819,8 +829,8 @@ arr_cut_vertex(Arr *a, uint32_t i, double x, double y)
 /* A node placed in a tower of square roots: rounded once, its intervals
  * the box holding it exactly (#meet_point_bounds); UINT32_MAX where it
  * cannot be placed */
-static uint32_t arr_tower_node_at(Arr *a, const ArrMeet *m, double x,
-  double y, const double box[4]);
+static pg_attribute_always_inline uint32_t arr_tower_node_at(Arr *a,
+  const ArrMeet *m, double x, double y, const double box[4]);
 
 static uint32_t
 arr_tower_node(Arr *a, const ArrMeet *m)
@@ -835,18 +845,17 @@ arr_tower_node(Arr *a, const ArrMeet *m)
 
 /* The node of #arr_tower_node, its point already placed by
  * #meet_point_bounds */
-static uint32_t
+static pg_attribute_always_inline uint32_t
 arr_tower_node_at(Arr *a, const ArrMeet *m, double x, double y,
   const double box[4])
 {
-  uint32_t node = arr_node_new(a, x, y, false, -1);
-  ArrNode *nd = &a->nodes[node];
+  ArrNode *nd = arr_node_add(a, x, y, false, -1);
   nd->bx = ival_out(box[0], box[1]);
   nd->by = ival_out(box[2], box[3]);
   nd->tower = true;
   nd->meet = *m;
   nd->meet.x = x; nd->meet.y = y;
-  return node;
+  return a->nnodes - 1;
 }
 
 /* The node of a meeting no double holds, placed by the intervals @p box
@@ -938,7 +947,7 @@ arr_tangent_node_at(Arr *a, const TangentPoint *tp, const ArrMeet *end,
 /* The node of a tangent point at the coordinates a segment between tangent
  * points carries it at, where #tangent_point_box bounds it there, UINT32_MAX
  * where it does not, which leaves it to #arr_tangent_node */
-static uint32_t
+static inline uint32_t
 arr_tangent_node_xy(Arr *a, const TangentPoint *tp, double x, double y)
 {
   const TangentPoint *key = arr_tangent_key(tp);
@@ -3433,9 +3442,11 @@ arr_piece_nmembers(const Arr *a, const ArrPiece *p)
 static inline void
 arr_piece_member(const Arr *a, const ArrPiece *p, uint32_t k, ArrPiece *q)
 {
-  *q = *p;
   if (p->chain == UINT32_MAX)
+  {
+    *q = *p;
     return;
+  }
   uint32_t m = a->choff[p->chain] + k, i = a->chmem[m];
   bool agree = a->chagree[m];
   q->edge = i;
@@ -3443,13 +3454,14 @@ arr_piece_member(const Arr *a, const ArrPiece *p, uint32_t k, ArrPiece *q)
   q->to = a->chnode[m][1];
   q->pfrom = a->tfrom[i];
   q->pto = a->tto[i];
-  if (! agree)
-  {
-    q->left = p->right;
-    q->right = p->left;
-    q->flip = ! p->flip;
-  }
+  q->left = agree ? p->left : p->right;
+  q->right = agree ? p->right : p->left;
+  q->flip = agree ? p->flip : ! p->flip;
+  q->result = p->result;
+  q->used = p->used;
   q->chain = UINT32_MAX;
+  q->over = p->over;
+  q->line = p->line;
   return;
 }
 
@@ -8941,11 +8953,13 @@ arr_stretch_edge(const ArrStretch *st, Edge *e)
   return;
 }
 
+static void arr_stretch_box_turns(Arr *a, uint32_t i);
+
 /* The box of a stretch: that of its ends, the intervals holding a crossing,
  * and for a stretch of a circle the points of the circle furthest along each
  * axis it passes, a quarter turn apart from its start at the positions 1, 2
  * and 3 (#arr_arc_position) */
-static void
+static inline void
 arr_stretch_box(Arr *a, uint32_t i)
 {
   const ArrNode *f = &a->nodes[a->start[i]], *t = &a->nodes[a->end[i]];
@@ -8953,9 +8967,19 @@ arr_stretch_box(Arr *a, uint32_t i)
   a->box[i][1] = ival_fmax(f->bx.hi, t->bx.hi);
   a->box[i][2] = ival_fmin(f->by.lo, t->by.lo);
   a->box[i][3] = ival_fmax(f->by.hi, t->by.hi);
-  const Edge *e = &a->e[i];
-  if (! e->ext->centred)
+  if (! a->e[i].ext->centred)
     return;
+  double lo = a->tfrom[i].lo, hi = a->tto[i].hi;
+  if (! (lo > 1 || hi < 1) || ! (lo > 2 || hi < 2) || ! (lo > 3 || hi < 3))
+    arr_stretch_box_turns(a, i);
+}
+
+/* Grow the box of #arr_stretch_box by the points of the circle a quarter turn
+ * apart that the stretch passes */
+static void
+arr_stretch_box_turns(Arr *a, uint32_t i)
+{
+  const Edge *e = &a->e[i];
   /* The circle of an offset is held by its intervals (#arr_circle) */
   Ival r = e->ext->offset ? ival_sqrt(a->cr2[i]) : ival(e->ext->radius);
   /* Counterclockwise from (-r, 0): the bottom, the right, the top */
@@ -9013,19 +9037,29 @@ arr_node_is_end(const Arr *a, uint32_t v, const ArrMeet *end, const Edge *p,
     nd->meet.q == q && nd->meet.sigma == end->sigma;
 }
 
+static uint32_t arr_end_node_meet(Arr *a, const ArrMeet *end,
+  const Ival *box);
+
 /* The node of an end of a stretch: the one node of a vertex's coordinates
  * (#arr_vertex), of a tangent point (#arr_tangent_node), of the start of a
  * circle, or of the crossing of two input edges, whatever the order of two
  * segments, a point no double holds placed by the intervals @p box where
  * the arrangement that wrote the stretch gave them; UINT32_MAX where the
  * point cannot be placed */
-static uint32_t
+static inline uint32_t
 arr_end_node(Arr *a, const ArrMeet *end, const Ival *box)
 {
   if (end->kind == MEET_VERTEX)
     return arr_vertex(a, end->x, end->y);
   if (end->kind == MEET_TANGENT)
     return arr_tangent_node_at(a, end->tp, end, box);
+  return arr_end_node_meet(a, end, box);
+}
+
+/* The node of #arr_end_node where a circle starts or two edges cross */
+static uint32_t
+arr_end_node_meet(Arr *a, const ArrMeet *end, const Ival *box)
+{
   const Edge *p = end->p, *q = end->q;
   if (end->kind == MEET_SEGSEG && (uintptr_t) p > (uintptr_t) q)
   {
@@ -10388,11 +10422,14 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
   const Edge **xfrom = palloc0(sizeof(const Edge *) * Max(n, 1u));
   const Edge **xto = palloc0(sizeof(const Edge *) * Max(n, 1u));
   bool *drop = palloc0(sizeof(bool) * Max(n, 1u));
+  /* The edges a curve starts at, after the first */
+  bool *opens = palloc(sizeof(bool) * Max(n, 1u));
   uint32_t cstart = 0;
   for (uint32_t i = 0; i < n; i++)
   {
     const EdgeExt *s = e[i].ext;
-    if (i > 0 && ! arr_tangent_same(s->from, e[i - 1].ext->to))
+    opens[i] = i > 0 && ! arr_tangent_same(s->from, e[i - 1].ext->to);
+    if (opens[i])
       cstart = i;
     /* A bevel join through the vertex where the boundary turns right: the
      * segment to the point of the circle of radius zero about the vertex and
@@ -10554,8 +10591,7 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
   uint32_t first = UINT32_MAX, last = UINT32_MAX;
   for (uint32_t i = 0; i <= n; i++)
   {
-    if ((i == n || (i > 0 && ! arr_tangent_same(e[i].ext->from,
-          e[i - 1].ext->to))) && first != UINT32_MAX)
+    if ((i == n || opens[i]) && first != UINT32_MAX)
     {
       next[last] = first;
       first = UINT32_MAX;
@@ -10571,7 +10607,7 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
       next[last] = i;
     last = i;
   }
-  pfree(has);
+  pfree(has); pfree(opens);
   if (status == ARR_ANSWERED)
   {
     ArrCurves cv = {src, next};

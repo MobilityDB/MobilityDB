@@ -9493,27 +9493,35 @@ buffer_ring_box(const MeosArray *pieces, GBOX *box)
 {
   uint32_t n = pieces->count;
   const ArrangePiece *e = (const ArrangePiece *) pieces->elems;
+  double xmin = box->xmin, xmax = box->xmax;
+  double ymin = box->ymin, ymax = box->ymax;
   for (uint32_t i = 0; i < n; i++)
   {
-    box->xmin = Min(box->xmin, Min(e[i].x1, e[i].x2));
-    box->xmax = Max(box->xmax, Max(e[i].x1, e[i].x2));
-    box->ymin = Min(box->ymin, Min(e[i].y1, e[i].y2));
-    box->ymax = Max(box->ymax, Max(e[i].y1, e[i].y2));
+    xmin = Min(xmin, Min(e[i].x1, e[i].x2));
+    xmax = Max(xmax, Max(e[i].x1, e[i].x2));
+    ymin = Min(ymin, Min(e[i].y1, e[i].y2));
+    ymax = Max(ymax, Max(e[i].y1, e[i].y2));
   }
+  box->xmin = xmin; box->xmax = xmax;
+  box->ymin = ymin; box->ymax = ymax;
   for (uint32_t i = 0; i < n; i++)
   {
     /* An arc whose three points are collinear is straight, but for one
      * whose ends are one point: it is its whole circle, on the diameter to
      * its middle, whose box #lw_arc_calculate_gbox_cartesian_2d reads */
-    bool whole = e[i].x1 == e[i].x2 && e[i].y1 == e[i].y2;
-    if (! e[i].arc || (! whole && cross_product_sign(e[i].x1, e[i].y1,
-          e[i].x2, e[i].y2, e[i].x1, e[i].y1, e[i].mx, e[i].my) == 0))
+    if (! e[i].arc)
       continue;
+    bool whole = e[i].x1 == e[i].x2 && e[i].y1 == e[i].y2;
     double ax = e[i].x1 - e[i].mx, ay = e[i].y1 - e[i].my;
     double bx = e[i].x2 - e[i].mx, by = e[i].y2 - e[i].my;
-    double l = ax * by, r = ay * bx;
-    double cross = fabs(l - r);
-    if (cross > 1e-6 * (fabs(l) + fabs(r)))
+    /* Far past the bound of its rounding, the cross product tells that the
+     * three points are not collinear */
+    double mag, cross = fabs(dbl_cross2(ax, ay, bx, by, &mag));
+    bool told = cross > 1e-6 * mag;
+    if (! told && ! whole && cross_product_sign(e[i].x1, e[i].y1,
+          e[i].x2, e[i].y2, e[i].x1, e[i].y1, e[i].mx, e[i].my) == 0)
+      continue;
+    if (told)
     {
       double cx2 = bx - ax, cy2 = by - ay;
       double radius = sqrt((ax * ax + ay * ay) * (bx * bx + by * by) *

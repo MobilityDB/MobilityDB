@@ -1777,22 +1777,6 @@ pair_mid_sign(DDBound q, DDBound l, double mh, double ml)
  *****************************************************************************/
 
 /**
- * @brief Return 2^k, for k from -1022 to 1023, the normal doubles that are
- * powers of two
- * @details Multiplying by it is exact wherever the product neither overflows
- * nor underflows, as #ldexp is, and costs a multiplication
- */
-static inline double
-pow2_double(int k)
-{
-  assert(k >= -1022 && k <= 1023);
-  uint64_t bits = (uint64_t) (k + 1023) << 52;
-  double result;
-  memcpy(&result, &bits, sizeof(result));
-  return result;
-}
-
-/**
  * @brief Set the products whose sum is the squared distance between two
  * points less the square of a sum of up to four doubles, each as two factors
  * and an exact multiplier of 1, -1, 2 or -2, and return their number
@@ -3530,10 +3514,7 @@ crossing_gap(double x)
     e--;
   if (e <= 52)
     return ldexp(1.0, e - 1075);
-  uint64_t r = (uint64_t) (e - 52) << 52;
-  double d;
-  memcpy(&d, &r, sizeof(d));
-  return d;
+  return pow2_double(e - 1075);
 }
 
 /* The parameter t = N / D in double-double, th + tl within terr, from N and
