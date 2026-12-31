@@ -98,6 +98,14 @@ arr_filter_ival(ArcsegFilter f)
   return ival_out(f.v - f.e, f.v + f.e);
 }
 
+/* The interval holding what two intervals both hold, a value they share */
+static inline Ival
+arr_ival_both(Ival a, Ival b)
+{
+  Ival r = {ival_fmax(a.lo, b.lo), ival_fmin(a.hi, b.hi)};
+  return r;
+}
+
 /**
  * @brief Set the centre and the square of the radius of the circle of an
  * arc, as intervals holding them
@@ -107,7 +115,11 @@ arr_filter_ival(ArcsegFilter f)
  * its end, in the doubles carrying a bound on their error that
  * #arc_circle_filter forms, its centre taken from the origin it gives, so
  * that every square is the size of the arc; an offset has that circle's
- * centre and the radius |R + side r| (#edges_add_offset_arc)
+ * centre and the radius |R + side r| (#edges_add_offset_arc). An offset also
+ * carries that centre in doubles with a bound (#EdgeExt, member err), far
+ * tighter than the filter's where the ends of the input arc nearly meet: the
+ * centre lies in both intervals, and R, its distance to the start of the
+ * input arc, in both as well
  */
 void
 arr_circle(const Edge *arc, Ival *cx, Ival *cy, Ival *r2)
@@ -126,6 +138,14 @@ arr_circle(const Edge *arc, Ival *cx, Ival *cy, Ival *r2)
   *cx = ival_add(ival(ox), ival_div(arr_filter_ival(fx), w));
   *cy = ival_add(ival(oy), ival_div(arr_filter_ival(fy), w));
   *r2 = ival_div(arr_filter_ival(fr2), ival_mul(w, w));
+  if (arc->ext->offset && isfinite(arc->ext->err))
+  {
+    const EdgeExt *x = arc->ext;
+    *cx = arr_ival_both(*cx, ival_out(x->cx - x->err, x->cx + x->err));
+    *cy = arr_ival_both(*cy, ival_out(x->cy - x->err, x->cy + x->err));
+    Ival ux = ival_sub(ival(x->sx), *cx), uy = ival_sub(ival(x->sy), *cy);
+    *r2 = arr_ival_both(*r2, ival_dot(ux, uy, ux, uy));
+  }
   if (arc->ext->offset)
   {
     /* The offset of the input arc by the distance, of radius
@@ -4733,8 +4753,8 @@ arr_node_x_cmp(const Arr *a, uint32_t v, uint32_t w)
       const double t[4] = {xv[0], xv[1], - xw[0], - xw[1]};
       ExactSum s;
       exact_sum_set(&s, t, 4);
-      const PolyTerm term = {1.0, 1, {0}};
-      return polynomial_sign_exact(&s, &term, 1);
+      const PolyTerm terms[1] = {{1.0, 1, {0}}};
+      return polynomial_sign_exact(&s, terms, 1);
     }
     ArrMeet mv = arr_node_meet(a, v), mw = arr_node_meet(a, w);
     MeetPoint pv = arr_meet_point(&mv), pw = arr_meet_point(&mw);
@@ -6024,6 +6044,7 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
   out->x2 = n2->x; out->y2 = n2->y;
   out->arc = arr_is_arc(e);
   out->mx = out->my = 0.0;
+  out->past = false;
   if (! out->arc)
     return;
   /* The whole circle of a centred arc no node cuts: from the point furthest
@@ -6071,6 +6092,7 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
         ival(e->ext->ex), ival(e->ext->ey));
     Ival sweep = ival_sub(pto, p->pfrom);
     int whole = (sweep.lo > 2.0) ? 1 : ((sweep.hi < 2.0) ? -1 : 0);
+    out->past = whole > 0;
     if (whole == 0)
     {
       double z = ax * by - ay * bx;
@@ -6139,7 +6161,8 @@ arr_walk_to(const ArrPiece *p)
  * @brief Return a ring written from the pieces of a closed walk, or NULL
  * where it bounds nothing the coordinates can state
  * @details A piece whose ends are written at one point is left out, but the
- * whole circle of a centred arc, and two
+ * whole circle of a centred arc and the piece of one that is next to a whole
+ * turn between two nodes (#ArrangePiece, member past), and two
  * segments that retrace each other are taken back together
  * (#arr_pieces_retrace), across the closing piece as well
  */
@@ -6163,6 +6186,13 @@ arr_ring_write(const Arr *a, const uint32_t *pieces, uint32_t m)
       ArrPiece q;
       const ArrPiece *p = arr_piece_at(a, pt, pt->flip ? n - 1 - l : l, &q);
       arr_piece_write(a, p, pe);
+      /* The piece of a centred arc next to a whole turn may be written between
+       * two nodes at one point, and no arc retraces (#arr_pieces_retrace) */
+      if (pe->arc && pe->past && a->e[p->edge].ext->centred)
+      {
+        ring->count++;
+        continue;
+      }
       /* A whole circle starts and ends at its one node */
       if (pe->x1 == pe->x2 && pe->y1 == pe->y2 && ! (pe->arc &&
           p->from == p->to))
@@ -7525,7 +7555,8 @@ arr_lines_points(Arr *a, int sgn)
       if (arr_weight(a, p->edge) != 0 || sgn * p->left >= 1)
         continue;
       const ArrNode *n1 = &a->nodes[p->from], *n2 = &a->nodes[p->to];
-      ArrangePiece piece = {n1->x, n1->y, n2->x, n2->y, 0.0, 0.0, false};
+      ArrangePiece piece = {n1->x, n1->y, n2->x, n2->y, 0.0, 0.0, false,
+        false};
       meos_array_add_intl(*a->lout, &piece);
     }
   }

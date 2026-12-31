@@ -400,6 +400,29 @@ main(void)
   buffer_area_is("one whose middle stands beside its ends",
     "CircularString(8 -30,85 -45,8 -30.000000000000004)",
     4.0 * pi * hypot(77.0, 15.0) * hypot(77.0, 15.0) / (2.0 * 77.0));
+  /* The ring of such an arc, 4 pi R r: with a hole whose circle is written
+   * from one point back to it, and with a cap no wider than a hundredth of
+   * the circle */
+  const char *rings[] = {
+    "CircularString(-43.00667272586439 -6.932261377051196,"
+      "44.83014556222285 7.01144431531909,"
+      "-43.00667272586439 -6.932261377051189)",
+    "CircularString(78.91275338908284 85.89386318778058,"
+      "119.35875043003367 113.70035222720064,"
+      "78.91275338908203 85.89386318778175)"};
+  const double radii[] = {45.025159890625524, 24.54151401828944};
+  const double sizes_ring[] = {40.02150733069038, 0.24541187366017922};
+  for (int i = 0; i < 2; i++)
+  {
+    GSERIALIZED *arc = geom_in(rings[i], -1);
+    GSERIALIZED *ring = geom_buffer(arc, sizes_ring[i], "");
+    assert(ring != NULL);
+    double want = 4.0 * pi * radii[i] * sizes_ring[i];
+    printf("area of the ring of a nearly closed arc: %.15g, closed form "
+      "%.15g\n", geom_area(ring), want);
+    assert(fabs(geom_area(ring) - want) < 1e-9 * want);
+    meos_free(arc); meos_free(ring);
+  }
 
   printf("buffer_round_join_test: every buffer a surface covering its "
     "polygon, of the area of its closed form\n");
