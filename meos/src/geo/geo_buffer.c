@@ -12074,12 +12074,16 @@ buffer_polygon_offsets(const LWPOLY *poly, double radius, JoinStyle join,
  * #buffer_polygon_offsets offsets a polygon
  * @details Every ring of segments and arcs is offset with round joins
  * (#buffer_round_curve_ring_offsets), the shell turning counterclockwise and
- * the holes clockwise
+ * the holes clockwise. Inward, both turn the other way, as those of the
+ * complement of the polygon, whose hole the shell is: a shell the distance
+ * covers holds no point of the erosion and the polygon adds no curve
+ * (#buffer_round_curve_erosion); it is the cover of the shell, and of no hole,
+ * that has then to be told
  * @return False where a ring's sense or a turn is not told or a hole of arcs
  * lies within a circle of the distance
  */
 static bool
-buffer_curvepoly_offsets(const LWCURVEPOLY *cp, double radius,
+buffer_curvepoly_offsets(const LWCURVEPOLY *cp, double radius, bool inward,
   BufferKeep *keep, MeosArray *edges)
 {
   uint32_t total = 0;
@@ -12091,6 +12095,19 @@ buffer_curvepoly_offsets(const LWCURVEPOLY *cp, double radius,
   ExactArc *arcs = buffer_keep(keep, sizeof(ExactArc) * 2 * Max(total, 1u));
   uint32_t ntp = 0;
   bool ok = true;
+  if (inward)
+  {
+    uint32_t before = edges->count;
+    for (uint32_t r = 0; r < cp->nrings && ok; r++)
+    {
+      ok = buffer_round_curve_ring_offsets(cp->rings[r], r != 0, radius, w,
+        tps, arcs, &ntp, edges);
+      if (r == 0 && edges->count == before)
+        break;
+    }
+    pfree(w);
+    return ok;
+  }
   for (uint32_t r = 0; r < cp->nrings && ok; r++)
     ok = buffer_round_curve_ring_offsets(cp->rings[r], r == 0, radius, w,
       tps, arcs, &ntp, edges);
@@ -12183,8 +12200,8 @@ buffer_member_offsets(const LWGEOM *geom, double radius, JoinStyle join,
         limit, keep, edges);
     case CURVEPOLYTYPE:
       return join == JOIN_ROUND &&
-        buffer_curvepoly_offsets((const LWCURVEPOLY *) geom, radius, keep,
-          edges);
+        buffer_curvepoly_offsets((const LWCURVEPOLY *) geom, radius, false,
+          keep, edges);
     case LINETYPE:
     case CIRCSTRINGTYPE:
     case COMPOUNDTYPE:
@@ -12448,6 +12465,72 @@ buffer_round_erosion(const LWGEOM *geom, double radius, int32_t srid)
   }
   edge_array_destroy(edges);
   pfree(tps); pfree(exts);
+  return result;
+}
+
+/**
+ * @brief Return the erosion of a curve polygon or a multisurface with round
+ * joins, the region the exact offset curves of its rings wind around
+ * clockwise, as #buffer_round_erosion reads that of a polygon
+ * @details Every ring is offset into its surface (#buffer_curvepoly_offsets),
+ * a polygon of a multisurface as the curve polygon of its rings
+ * @param[in] geom Curve polygon or multisurface
+ * @param[in] radius Distance, positive
+ * @param[in] srid Spatial reference identifier
+ * @return NULL where a part is of another type, where the sense of a ring, a
+ * turn or the cover of an exterior by the distance is not told, or where the
+ * curves are not arranged exactly
+ */
+static LWGEOM *
+buffer_round_curve_erosion(const LWGEOM *geom, double radius, int32_t srid)
+{
+  assert(geom); assert(radius > 0.0);
+  const LWGEOM *const *parts = &geom;
+  uint32_t nparts = 1;
+  if (geom->type == MULTISURFACETYPE)
+  {
+    parts = (const LWGEOM *const *) ((const LWCOLLECTION *) geom)->geoms;
+    nparts = ((const LWCOLLECTION *) geom)->ngeoms;
+  }
+  MeosArray *edges = meos_array_create(sizeof(Edge));
+  BufferKeep keep = {0};
+  bool told = true;
+  for (uint32_t i = 0; i < nparts && told; i++)
+  {
+    if (parts[i]->type == CURVEPOLYTYPE)
+      told = buffer_curvepoly_offsets((const LWCURVEPOLY *) parts[i], radius,
+        true, &keep, edges);
+    else if (parts[i]->type == POLYGONTYPE)
+    {
+      LWCURVEPOLY *cp = lwcurvepoly_construct_from_lwpoly(
+        (LWPOLY *) parts[i]);
+      told = buffer_curvepoly_offsets(cp, radius, true, &keep, edges);
+      lwgeom_free(lwcurvepoly_as_lwgeom(cp));
+    }
+    else
+      told = false;
+  }
+  LWGEOM *result = NULL;
+  MeosArray **rings = NULL;
+  uint32_t nrings = 0;
+  int32_t *owner = NULL;
+  if (told && edges->count > 0)
+    told = arrange_wound_tangent_surfaces_signed(edges, -1, &rings, &nrings,
+      &owner) == ARR_ANSWERED;
+  if (told && nrings > 0)
+    result = buffer_surfaces_from_rings(rings, nrings, owner, srid);
+  else if (told)
+  {
+    if (edges->count > 0)
+    {
+      arrange_rings_free(rings, nrings);
+      if (owner)
+        pfree(owner);
+    }
+    result = lwpoly_as_lwgeom(lwpoly_construct_empty(srid, 0, 0));
+  }
+  edge_array_destroy(edges);
+  buffer_keep_free(&keep);
   return result;
 }
 
@@ -12981,6 +13064,24 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
   if (radius <= 0.0)
   {
     bool areal = geom->type == POLYGONTYPE || geom->type == MULTIPOLYGONTYPE;
+    /* Another surface is kept at a zero distance where every ring of it is
+     * told to enclose an area (#areal_add_weighted_edges), a curve polygon
+     * and a multisurface are eroded with round joins, and no other distance or
+     * surface has an answer */
+    if (! areal && relate_is_areal(geom))
+    {
+      if (radius < 0.0)
+        return (join_style == JOIN_ROUND) ?
+          buffer_round_curve_erosion(geom, -radius, srid) : NULL;
+      MeosArray *edges = meos_array_create(sizeof(Edge));
+      MeosArray *weights = meos_array_create(sizeof(int32_t));
+      int32_t members = 0;
+      bool told = areal_add_weighted_edges(geom, 1, false, NULL, edges, weights,
+        &members);
+      edge_array_destroy(edges);
+      meos_array_destroy(weights);
+      return told ? lwgeom_clone_deep(geom) : NULL;
+    }
     if (! areal)
       return lwpoly_as_lwgeom(lwpoly_construct_empty(srid, 0, 0));
     /* A zero distance keeps the geometry itself, unless it encloses no area */
