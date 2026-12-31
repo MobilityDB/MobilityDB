@@ -127,7 +127,9 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="tgeo__restrict_8c_a5f0f7f97f880b23d494df05976fa94ff.html#a5f0f7f97f880b23d494df05976fa94ff">tgeoseq_disc_restrict_geom</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__restrict_8c_a94f04cbae61af6070df851b1468a324a.html#a94f04cbae61af6070df851b1468a324a">tgeoseq_disc_restrict_stbox</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__restrict_ga87496d4396e997d608782c79348b02b6.html#ga87496d4396e997d608782c79348b02b6">tgeoseq_restrict_geom</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="tgeo__restrict_8c_a4a4aa6340748ce076ea0d3ce08b76c96.html#a4a4aa6340748ce076ea0d3ce08b76c96">tgeoseq_restrict_inst_result</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__restrict_gae2f960ab13d2e5066126423cb63ef2f8.html#gae2f960ab13d2e5066126423cb63ef2f8">tgeoseq_restrict_stbox</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="tgeo__restrict_8c_a0269d57890ffeb0a630a605324c133eb.html#a0269d57890ffeb0a630a605324c133eb">tgeoseq_step_restrict_assemble</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="tgeo__restrict_8c_afa625c082059137fc957a735a6c6bbcf.html#afa625c082059137fc957a735a6c6bbcf">tgeoseq_step_restrict_geom</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="tgeo__restrict_8c_acf5e0a594c24cef4e8dcfac35c986e76.html#acf5e0a594c24cef4e8dcfac35c986e76">tgeoseq_step_restrict_stbox</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__internal__geo__restrict_gac7e1cf5969424a35a42e1b0d21ecd7e1.html#gac7e1cf5969424a35a42e1b0d21ecd7e1">tgeoseqset_restrict_geom</a></td></tr>
@@ -191,7 +193,7 @@ $(function() {
       </table>
 </div><div class="memdoc">
 
-<p>Return a temporal geo sequence with step interpolation restricted to a geometry. </p>
+<p>Return a temporal geo sequence with step interpolation restricted to (the complement of) a geometry. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">seq</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> geo </td></tr>
@@ -201,7 +203,7 @@ $(function() {
   </dd>
 </dl>
 <dl class="section pre"><dt>Precondition</dt><dd>Instantaneous sequences have been managed in the calling function </dd></dl>
-<dl class="section note"><dt>Note</dt><dd>The function computes the "at" restriction on all dimensions. Then, for the "minus" restriction, it computes the complement of the "at" restriction with respect to the time dimension. </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Each instant holds its value until the next one, so both restrictions are those of the instants: a point is kept or removed, and a shape keeps its part inside or outside the geometry. </dd></dl>
 
 </div>
 </div>
