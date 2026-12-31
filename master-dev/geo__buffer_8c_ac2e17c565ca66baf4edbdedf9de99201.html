@@ -95,9 +95,10 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a96f39fde6049893d8bb385a99b2c3096.html#a96f39fde6049893d8bb385a99b2c3096">buffer_arc_circle_edge</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_ac59af284995c805d66011a0d7de22e92.html#ac59af284995c805d66011a0d7de22e92">buffer_arc_parameter</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a8744bf96f34de8c5336f15f355369bb7.html#a8744bf96f34de8c5336f15f355369bb7">buffer_arc_passes_right</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a1cc302bd10f0437546790f261a30a2b1.html#a1cc302bd10f0437546790f261a30a2b1">buffer_arc_radius_cmp</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a8f05804f0dbf0b6367c2d0a458b8f1c1.html#a8f05804f0dbf0b6367c2d0a458b8f1c1">buffer_arc_signed_area</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_af9c1e1626adffb34e0b8c16c92dd6c74.html#af9c1e1626adffb34e0b8c16c92dd6c74">buffer_arc_strip_offsets</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__buffer_8c_aa0f25111313776523f1eebee45723983.html#aa0f25111313776523f1eebee45723983">buffer_arc_strip_past_centre</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__buffer_8c_ac2e17c565ca66baf4edbdedf9de99201.html#ac2e17c565ca66baf4edbdedf9de99201">buffer_arc_strip_past_centre</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a5409e859d756025f7e6fc99604aad2d9.html#a5409e859d756025f7e6fc99604aad2d9">buffer_arc_sweep</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a2650aea8243af2d734453091c55da2cf.html#a2650aea8243af2d734453091c55da2cf">buffer_arcless_as_polygons</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a3904beb3ba02fda38e5e049a08b39e70.html#a3904beb3ba02fda38e5e049a08b39e70">buffer_arcs_equal</a></td></tr>
@@ -405,8 +406,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="aa0f25111313776523f1eebee45723983" name="aa0f25111313776523f1eebee45723983"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa0f25111313776523f1eebee45723983">&#9670;&#160;</a></span>buffer_arc_strip_past_centre()</h2>
+<a id="ac2e17c565ca66baf4edbdedf9de99201" name="ac2e17c565ca66baf4edbdedf9de99201"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac2e17c565ca66baf4edbdedf9de99201">&#9670;&#160;</a></span>buffer_arc_strip_past_centre()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -431,6 +432,12 @@ $(function() {
           <td></td>
           <td class="paramtype">double&#160;</td>
           <td class="paramname"><em>radius</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>at</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -481,6 +488,7 @@ $(function() {
     <tr><td class="paramdir">[in]</td><td class="paramname">ea</td><td>The input arc, its circle read (<a class="el" href="geo__funcs_8h_a004d876fc8fd1c3984b4f06caeb083ff.html#a004d876fc8fd1c3984b4f06caeb083ff" title="Set the circle of an arc in doubles, with a bound on its error, and a box holding the arc.">exact_arc_bound</a>) </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">ccw</td><td>Whether the arc runs counterclockwise </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">radius</td><td>Distance, positive </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">at</td><td>Whether the distance is the radius R of the arc: the offset toward C is then C itself, so the strip is the sector of the sweep alone and C the corner of a square cap there </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">sa,sb</td><td>Whether the strip is stretched past the start, past the end </td></tr>
     <tr><td class="paramdir">[in,out]</td><td class="paramname">tps</td><td>The tangent points, at most thirteen appended at <code>ntp</code> </td></tr>
     <tr><td class="paramdir">[in,out]</td><td class="paramname">ntp</td><td>Number of tangent points </td></tr>

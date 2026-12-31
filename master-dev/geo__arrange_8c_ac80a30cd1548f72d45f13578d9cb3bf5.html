@@ -229,7 +229,9 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a362c8567648435367b2455fb27a591a6.html#a362c8567648435367b2455fb27a591a6">arr_relate_line_cells</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a5b2e5b13ac036b27349e6ece769e78d1.html#a5b2e5b13ac036b27349e6ece769e78d1">arr_right_turn_of</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_aab5bd3053f007a88848ccbf9fc14a46d.html#aab5bd3053f007a88848ccbf9fc14a46d">arr_ring_box</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ac400c8c3a51fa2c28355a25af99da66e.html#ac400c8c3a51fa2c28355a25af99da66e">arr_ring_holds</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a17dcb3bd6fdf974ea5abe5a12e32fe22.html#a17dcb3bd6fdf974ea5abe5a12e32fe22">arr_ring_within</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ad540b2f92fd3faa135934f9960ecf078.html#ad540b2f92fd3faa135934f9960ecf078">arr_ring_within_at_node</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a920dcc97d3a7cf4b3646d9fc000af1de.html#a920dcc97d3a7cf4b3646d9fc000af1de">arr_ring_write</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a03ebf812ae7e80ac8f4f89d72dea4c49.html#a03ebf812ae7e80ac8f4f89d72dea4c49">arr_rings</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a158155d101af57fb59705aaecf3966ca.html#a158155d101af57fb59705aaecf3966ca">ARR_ROOM_PAIRS</a></td></tr>
@@ -263,7 +265,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a46f46cac9815c00ee669976bd871b34e.html#a46f46cac9815c00ee669976bd871b34e">arr_support_meets</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_aee3f188e36bc8014cd29ec905869439f.html#aee3f188e36bc8014cd29ec905869439f">arr_support_meets_known</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ad5c8bf8a7123f8cce21693244f3e3c9a.html#ad5c8bf8a7123f8cce21693244f3e3c9a">arr_support_sigma</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_aa2482c6e026a5cbf7921fdfe1b263149.html#aa2482c6e026a5cbf7921fdfe1b263149">arr_surfaces</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a6295636ddb36aef60c4008a2ac6ee595.html#a6295636ddb36aef60c4008a2ac6ee595">arr_surfaces</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ae224bcf4bff0a1958ffe3efbcfdc12ce.html#ae224bcf4bff0a1958ffe3efbcfdc12ce">arr_sweep_cmp</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a8b27d5101d52c475897fff6496262d16.html#a8b27d5101d52c475897fff6496262d16">arr_tangent_along</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ac54dc419c8647670fcf69d0402c6c800.html#ac54dc419c8647670fcf69d0402c6c800">arr_tangent_axis_cmp</a></td></tr>
@@ -412,7 +414,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Split a closed walk at the nodes it passes more than once into the simple loops it is made of, the loop through its first piece first. </p>
-<p >The region's boundary is walked as the boundary of a face, which passes a node twice where the region touches itself there: a hole touching its shell at a point, two parts of the region meeting at one. Each loop the walk closes at a node already on it is cut off where it closes, so that every loop passes each of its nodes once, and the loops are then rings that meet at most at nodes, which their containment classifies (<a class="el" href="geo__arrange_8c_aa2482c6e026a5cbf7921fdfe1b263149.html#aa2482c6e026a5cbf7921fdfe1b263149">arr_surfaces</a>) </p><dl class="params"><dt>Parameters</dt><dd>
+<p >The region's boundary is walked as the boundary of a face, which passes a node twice where the region touches itself there: a hole touching its shell at a point, two parts of the region meeting at one. Each loop the walk closes at a node already on it is cut off where it closes, so that every loop passes each of its nodes once, and the loops are then rings that meet at most at nodes, which their containment classifies (<a class="el" href="geo__arrange_8c_a6295636ddb36aef60c4008a2ac6ee595.html#a6295636ddb36aef60c4008a2ac6ee595">arr_surfaces</a>) </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">a</td><td>Arrangement </td></tr>
     <tr><td class="paramdir">[in,out]</td><td class="paramname">walk</td><td>Pieces of the walk, written back loop by loop </td></tr>
