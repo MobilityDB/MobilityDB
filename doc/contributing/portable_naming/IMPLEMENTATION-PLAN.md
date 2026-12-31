@@ -661,6 +661,7 @@ and Flink surfaces with MobilityDB's, is measured at MobilityDB master `30a9a730
 - `fix/lifted-free-by-own-type` rewrites `b8be143a79` (the owner, 2026-12-29: "agree on the merged lines"): two lines of `lifting.c` that make the instant of a crossing, whose value is freed once, below them; no answer changes.
 - `meos/span-stats` rewrites `b81a1f7432` (the owner, 2026-12-29: "agree"): two declarations of `temporal_analyze.c`, whose histograms are built in MEOS; its state is #4022's.
 - `meos/nd-stats` rewrites `7e950c3cb0` (the owner, 2026-12-29: "agree"): the `#include <math.h>` of `tspatial_analyze.c`, whose histogram is built in MEOS; its state is #4022's.
+- `fix/geography-distance-height`, and `fix/geography-moving-points-approach` that stacks on it, rewrites `b81a1f7432` and rewrites `5777307bcc` (the owner, 2026-12-31: "approve"): eight lines of `064_tpoint_distance_tbl.out`, distances of geographies that leave their heights out, and two conditions of `tgeo_distance.c`, which send the geographies with heights to their own search; its state is #3287's.
 - **Open pull requests** on 2026-10-30: MobilityDB #2861 (these notes), #3287 (the exactness
   plan), #3259 (a step of that plan) and #3200 (the box of a temporal point cloud instant, by its
   author); #785, #777 and #677 touch none of these names or functions; MEOS-API has none.
