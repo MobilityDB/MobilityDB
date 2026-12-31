@@ -64,6 +64,7 @@
 #include "temporal/type_util.h"
 #include "geo/meos_transform.h"
 #include "geo/tgeo.h"
+#include "geo/tgeo_distance.h"
 #include "geo/tgeo_spatialfuncs.h"
 
 /* Modified version of PG_PARSER_ERROR */
@@ -11066,9 +11067,24 @@ geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
    * reads it (#relate_ctx_borrow): liblwgeom attaches boxes to the geometry
    * it measures and to its parts, and they must live as long as the entry */
   MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
+  bool undecided = false;
   double distance = (lwgeom1 && lwgeom2) ?
-    lwgeom_distance_spheroid((LWGEOM *) lwgeom1, (LWGEOM *) lwgeom2, &s,
-      tolerance) : -1.0;
+    geog_distance_model(lwgeom1, lwgeom2, &s, tolerance, &undecided) : -1.0;
+  /* The rounded distance of two points with heights decides past its own
+   * error alone, and the squares of the exact values elsewhere */
+  int within = -1;
+  if (distance >= 0.0 && lwgeom1->type == POINTTYPE &&
+      lwgeom2->type == POINTTYPE && FLAGS_GET_Z(lwgeom1->flags) &&
+      FLAGS_GET_Z(lwgeom2->flags) &&
+      fabs(distance - tolerance) <= 1e-6 + 1e-12 * distance)
+  {
+    POINT4D p1, p2;
+    getPoint4d_p(((const LWPOINT *) lwgeom1)->point, 0, &p1);
+    getPoint4d_p(((const LWPOINT *) lwgeom2)->point, 0, &p2);
+    within = (tolerance < 0.0) ? 0 : geog_height_dwithin_at_exact(&p1,
+      &p1, &p2, &p2, tolerance, 0.0, s.a, s.b, 1, 0, 1, 0);
+    undecided = false;
+  }
   meos_memory_switch(previous);
 
   /* Clean up */
@@ -11082,6 +11098,20 @@ geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
       "lwgeom_distance_spheroid returned negative!");
+    return false;
+  }
+  if (within == 2)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "The distance of two geography points could not be decided");
+    return false;
+  }
+  if (within >= 0)
+    return within == 1;
+  if (undecided && distance > tolerance)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "Whether two geography lines meet at one height is undecided");
     return false;
   }
 
@@ -12845,8 +12875,9 @@ geog_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @param[in] gs1,gs2 Geographies
  * @param[in] use_spheroid True when using a spheroid
  * @note PostGIS function: @p geography_distance_uncached(PG_FUNCTION_ARGS).
- * We set by default the @p tolerance and initialize the spheroid to the one
- * of the SRID, as #geog_dwithin does
+ * We initialize the spheroid to the one of the SRID, as #geog_dwithin does.
+ * The closest positions are searched to the end, without the distance at
+ * which PostGIS leaves the search
  * @note An empty geometry has no point to measure from, so the operands have
  * no distance
  * @note Where the operands have no answer the function answers -1.0 and
@@ -12864,8 +12895,6 @@ geog_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   /* Return NULL on empty arguments. */
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2) )
     return -1.0;
-
-  double tolerance = FP_TOLERANCE;
 
   /* Initialize spheroid */
   SPHEROID s;
@@ -12902,7 +12931,7 @@ geog_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     lwgeom_add_bbox_deep(lwgeom2, NULL);
   }
 
-  double distance = lwgeom_distance_spheroid(lwgeom1, lwgeom2, &s, tolerance);
+  double distance = geog_distance_model(lwgeom1, lwgeom2, &s, 0.0, NULL);
 
   /* Clean up */
   if (! points)

@@ -169,6 +169,8 @@ extern void point4dsegm_interpolate(const POINT4D *p1, const POINT4D *p2,
   bool geodetic, long double ratio, POINT4D *p);
 extern Datum pointsegm_interpolate(Datum start, Datum end,
   long double ratio);
+extern double geog_position_height_dist(const POINT4D *p1,
+  const POINT4D *p2, const SPHEROID *s);
 extern void interpolate_point4d_spheroid(const POINT4D *p1,
   const POINT4D *p2, POINT4D *p, const SPHEROID *s, double f);
 extern long double geogpointsegm_closest(Datum start, Datum end, Datum point);
