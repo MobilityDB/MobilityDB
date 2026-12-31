@@ -3,7 +3,7 @@
 		<p>Una tesela <code class="varname">raquet</code> se construye a partir de bytes de píxel ya disponibles o decodificando un archivo ráster, y lleva su georreferenciación QUADBIN en el propio valor. Un <code class="varname">raster</code> de PostGIS se construye del mismo modo a partir de los bytes de los píxeles de una banda y de su georreferenciación, o como una cuadrícula sin banda a la que se añaden bandas y cuyos píxeles se fijan después.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_const"></a>
-				<a class="indexterm" name="id14417"></a>
+				<a class="indexterm" name="id14432"></a>
 				<p>Construir una celda temporal que contiene una celda sobre un valor de tiempo</p>
 				<pre class="programlisting">
 tcell(cell,timestamptz) → tcellInst
@@ -26,9 +26,9 @@ SELECT ts2cell(s2cell '47c3c', tstzspan '[2001-01-01, 2001-01-03]');
 -- [47c3c@2001-01-01, 47c3c@2001-01-03]
 </pre>
 			</li><li class="listitem"><a name="tcell_seq_const"></a>
-				<a class="indexterm" name="id14424"></a>
-				<a class="indexterm" name="id14427"></a>
-				<a class="indexterm" name="id14430"></a>
+				<a class="indexterm" name="id14439"></a>
+				<a class="indexterm" name="id14442"></a>
+				<a class="indexterm" name="id14445"></a>
 				<p>Construir una celda temporal de un subtipo dado a partir de sus componentes</p>
 				<pre class="programlisting">
 tcellInst(tcell) → tcellInst
@@ -46,7 +46,7 @@ SELECT ts2cellSeq(ARRAY[ts2cell '47c3c@2001-01-01', ts2cell '47c4@2001-01-02'], 
 -- [47c3c@2001-01-01, 47c4@2001-01-02]
 </pre>
 			</li><li class="listitem"><a name="raquet"></a>
-				<a class="indexterm" name="id14437"></a>
+				<a class="indexterm" name="id14452"></a>
 				<p>Construye una tesela ráster Raquet a partir de sus bytes de píxeles, dimensiones, celda QUADBIN y tipo de píxel</p>
 				<pre class="programlisting">
 raquet(bytea,width integer,height integer,quadbin,pixtype text,
@@ -68,7 +68,7 @@ WHERE r.block &lt;&gt; 0;
 SELECT raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uint8');
 </pre>
 			</li><li class="listitem"><a name="raster_raster"></a>
-				<a class="indexterm" name="id14474"></a>
+				<a class="indexterm" name="id14489"></a>
 				<p>Construye un ráster de una banda a partir de los bytes de sus píxeles y de su georreferenciación</p>
 				<pre class="programlisting">
 raster(pixels bytea,width integer,height integer,upperleftx float,upperlefty float,
@@ -82,7 +82,7 @@ SELECT dumpValues(raster('\x0100feff2c010080'::bytea, 2, 2, 0, 2, 1, -1, 0, 0,
 -- {{1,-2},{300,-32768}}
 </pre>
 			</li><li class="listitem"><a name="raster_makeEmptyRaster"></a>
-				<a class="indexterm" name="id14514"></a>
+				<a class="indexterm" name="id14529"></a>
 				<p>Construye un ráster sin banda</p>
 				<pre class="programlisting">
 makeEmptyRaster(width integer,height integer,upperleftx float,upperlefty float,
@@ -95,7 +95,7 @@ FROM (SELECT makeEmptyRaster(3, 2, 10, 20, 2, -1, 0, 0, 3857) AS r) t;
 -- 3 | 2 | 0 | 2
 </pre>
 			</li><li class="listitem"><a name="raster_addBand"></a>
-				<a class="indexterm" name="id14526"></a>
+				<a class="indexterm" name="id14541"></a>
 				<p>Añade una banda a un ráster</p>
 				<pre class="programlisting">
 addBand(rast raster,index integer,pixeltype text,initialvalue float=0,
@@ -115,7 +115,7 @@ FROM (SELECT addBand(makeEmptyRaster(2, 2, 0, 2, 1, -1, 0, 0, 3857),
 -- 2
 </pre>
 			</li><li class="listitem"><a name="raquetFromRow"></a>
-				<a class="indexterm" name="id14547"></a>
+				<a class="indexterm" name="id14562"></a>
 				<p>Devuelve la tesela de una banda de una fila de un archivo Raquet</p>
 				<pre class="programlisting">
 raquetFromRow(block bigint,band bytea,metadata text,bandnum integer=1) → raquet
@@ -129,7 +129,7 @@ SELECT pixels(raquetFromRow(quadbinTileToCell(1, 0, 1)::bigint,
 -- \x0a141e28
 </pre>
 			</li><li class="listitem"><a name="raquetRead"></a>
-				<a class="indexterm" name="id14561"></a>
+				<a class="indexterm" name="id14576"></a>
 				<p>Decodifica un archivo ráster en una tesela ráster Raquet mediante GDAL</p>
 				<pre class="programlisting">
 raquetRead(bytea,quadbin) → raquet
