@@ -395,6 +395,15 @@ SELECT asEWKT(tgeogpoint(ST_Point(1,1), tstzspan '[2012-01-01, 2012-01-03]', 'st
 -- NULL
 SELECT asEWKT(tgeompoint(NULL, tstzspan '[2012-01-01, 2012-01-03]'));
 SELECT asEWKT(tgeogpoint(NULL, tstzspan '[2012-01-01, 2012-01-03]'));
+/* Errors: the M coordinate states the time in the conversion to a geometry */
+SELECT tgeompoint(geometry 'Point M(0 0 5)', timestamptz '2001-01-01');
+SELECT tgeompoint(geometry 'Point M(0 0 5)', tstzset '{2001-01-01, 2001-01-02}');
+SELECT tgeompoint(geometry 'Point M(0 0 5)', tstzspan '[2001-01-01, 2001-01-02]');
+SELECT tgeogpoint(geography 'Point ZM(0 0 1 5)', tstzspanset '{[2001-01-01, 2001-01-02]}');
+-- The M of the geometry an operation is given is not read
+SELECT eDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]', geometry 'Point M(5 1 7)', 1),
+  aDwithin(tgeompoint '[Point(0 0 1)@2001-01-01, Point(10 0 1)@2001-01-02]', geometry 'Point ZM(5 1 1 7)', 1);
+SELECT tIntersects(tgeogpoint 'Point(5 0)@2001-01-01', geography 'Point M(5 0 7)'), eIntersects(tgeogpoint 'Point(5 0)@2001-01-01', geography 'Point M(5 0 7)'), tDistance(tgeompoint 'Point(5 0)@2001-01-01', geometry 'Point M(5 3 7)');
 
 SELECT asEWKT(tgeompoint(ST_Point(1,1), tstzspanset '{[2012-01-01, 2012-01-03]}'));
 SELECT asEWKT(tgeogpoint(ST_Point(1,1), tstzspanset '{[2012-01-01, 2012-01-03]}'));

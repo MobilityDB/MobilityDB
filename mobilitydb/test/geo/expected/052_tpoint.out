@@ -1085,6 +1085,29 @@ SELECT asEWKT(tgeogpoint(NULL, tstzspan '[2012-01-01, 2012-01-03]'));
  
 (1 row)
 
+/* Errors: the M coordinate states the time in the conversion to a geometry */
+SELECT tgeompoint(geometry 'Point M(0 0 5)', timestamptz '2001-01-01');
+ERROR:  The geometry cannot have M dimension
+SELECT tgeompoint(geometry 'Point M(0 0 5)', tstzset '{2001-01-01, 2001-01-02}');
+ERROR:  The geometry cannot have M dimension
+SELECT tgeompoint(geometry 'Point M(0 0 5)', tstzspan '[2001-01-01, 2001-01-02]');
+ERROR:  The geometry cannot have M dimension
+SELECT tgeogpoint(geography 'Point ZM(0 0 1 5)', tstzspanset '{[2001-01-01, 2001-01-02]}');
+ERROR:  The geometry cannot have M dimension
+-- The M of the geometry an operation is given is not read
+SELECT eDwithin(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]', geometry 'Point M(5 1 7)', 1),
+  aDwithin(tgeompoint '[Point(0 0 1)@2001-01-01, Point(10 0 1)@2001-01-02]', geometry 'Point ZM(5 1 1 7)', 1);
+ edwithin | adwithin 
+----------+----------
+ t        | f
+(1 row)
+
+SELECT tIntersects(tgeogpoint 'Point(5 0)@2001-01-01', geography 'Point M(5 0 7)'), eIntersects(tgeogpoint 'Point(5 0)@2001-01-01', geography 'Point M(5 0 7)'), tDistance(tgeompoint 'Point(5 0)@2001-01-01', geometry 'Point M(5 3 7)');
+          tintersects           | eintersects |           tdistance            
+--------------------------------+-------------+--------------------------------
+ t@Mon Jan 01 00:00:00 2001 PST | t           | 3@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
 SELECT asEWKT(tgeompoint(ST_Point(1,1), tstzspanset '{[2012-01-01, 2012-01-03]}'));
                                         asewkt                                        
 --------------------------------------------------------------------------------------

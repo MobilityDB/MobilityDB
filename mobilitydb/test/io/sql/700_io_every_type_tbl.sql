@@ -636,6 +636,8 @@ SELECT asText(tgeometry '  Point(2 2)@2012-01-01 08:00:00  ');
 SELECT asText(tgeography 'Point(1 1)@2012-01-01 08:00:00');
 SELECT asText(tgeography '  Point(2 2) @ 2012-01-01 08:00:00  ');
 SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
+SELECT tgeometry 'Linestring M(0 0 5,1 1 6)@2001-01-01';
+SELECT tgeometry '{Point(0 0)@2001-01-01, Point M(0 0 5)@2001-01-02}';
 SELECT tgeometry 'TRUE@2012-01-01 08:00:00';
 SELECT tgeography 'ABC@2012-01-01 08:00:00';
 SELECT tgeometry 'Point empty@2012-01-01 08:00:00';
@@ -936,6 +938,8 @@ SELECT asEWKT(tgeometry(ST_Point(1,1), tstzspanset '{[2012-01-01, 2012-01-03]}',
 SELECT asEWKT(tgeography(ST_Point(1,1), tstzspanset '{[2012-01-01, 2012-01-03]}', 'step'));
 SELECT asEWKT(tgeometry(NULL, tstzspanset '{[2012-01-01, 2012-01-03]}'));
 SELECT asEWKT(tgeometry(NULL, tstzspanset '{[2012-01-01, 2012-01-03]}'));
+SELECT asEWKT(atGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-02]', geometry 'Linestring M(2 0 5,6 0 9)'));
+SELECT asEWKT(minusGeometry(tgeometry 'Linestring(0 0,10 0)@2001-01-01', geometry 'Polygon M((2 -1 5,20 -1 6,20 1 7,2 1 8,2 -1 5))'));
 SELECT asEWKT(tgeometrySeq(ARRAY[
 tgeometry(ST_Point(1,1), timestamptz '2012-01-01 08:00:00'),
 tgeometry(ST_Point(2,2), timestamptz '2012-01-01 08:10:00'),

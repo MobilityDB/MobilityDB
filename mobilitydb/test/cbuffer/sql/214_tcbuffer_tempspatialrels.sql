@@ -587,6 +587,8 @@ SELECT tDwithin(tcbuffer '(Cbuffer(Point(-5 1),1)@2001-01-01, Cbuffer(Point(-2 1
 -- last one holds at its instant
 SELECT tIntersects(tcbuffer 'Interp=Step;[Cbuffer(Point(1 1),1)@2001-01-01, Cbuffer(Point(9 1),1)@2001-01-02, Cbuffer(Point(1 1),1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
 SELECT tDwithin(tcbuffer 'Interp=Step;(Cbuffer(Point(1 1),1)@2001-01-01, Cbuffer(Point(4 1),1)@2001-01-02, Cbuffer(Point(9 1),1)@2001-01-03, Cbuffer(Point(9 1),1)@2001-01-04)', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))', 1);
+-- The M of the geometry an operation is given is not read
+SELECT tDwithin(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(10 0),2)@2001-01-02]', geometry 'Point M(5 0 7)', 1);
 SELECT tTouches(tcbuffer 'Interp=Step;[Cbuffer(Point(-1 1),1)@2001-01-01, Cbuffer(Point(9 1),1)@2001-01-02, Cbuffer(Point(-1 1),1)@2001-01-03]', geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
 -- The instants at which the disc touches the circle and the edges are ordered by
 -- halving the intervals of their roots past the digits of a double

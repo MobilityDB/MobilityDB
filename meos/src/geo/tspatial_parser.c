@@ -702,7 +702,7 @@ tpoint_parse(const char **str, MeosType temptype)
     return NULL;
   const TInstant *inst = temporal_start_inst(result);
   const GSERIALIZED *gs = DatumGetGserializedP(tinstant_value_p(inst));
-  if (! ensure_point_type(gs) || ! ensure_has_not_M_geo(gs))
+  if (! ensure_point_type(gs))
   {
     pfree(result);
     return NULL;
