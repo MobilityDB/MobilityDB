@@ -851,6 +851,30 @@ SELECT contains(buffer(geometry 'Compoundcurve((8 -8,28 7),
  t
 (1 row)
 
+-- A geometry and a distance scaled by one power of two buffer to the scaled
+-- buffer: the area of the two arcs and, divided by the square of the scale,
+-- the same area far from 1, and with it the line whose bevel joins read an
+-- absolute tolerance
+SELECT e, round((area(buffer(ST_Scale(geometry
+  'Curvepolygon(Compoundcurve(Circularstring(23 14,14 -1,9 14),
+    Circularstring(9 14,18 17,23 14)))', s, s), 0.25 * s)) / s / s)::numeric, 6) AS arcs,
+  round((area(buffer(ST_Scale(geometry 'Linestring(0 0,10 0,10 10)', s, s), s,
+  'join=bevel')) / s / s)::numeric, 6) AS bevel
+FROM (VALUES (0), (-180), (-60), (60), (180)) t(e), power(2::float8, e) s
+ORDER BY e;
+  e   |    arcs    |   bevel   
+------+------------+-----------
+ -180 | 281.713752 | 42.641593
+  -60 | 281.713752 | 42.641593
+    0 | 281.713752 | 42.641593
+   60 | 281.713752 | 42.641593
+  180 | 281.713752 | 42.641593
+(5 rows)
+
+/* Errors */
+-- A buffer that reaches beyond the largest double
+SELECT buffer(geometry 'Point(1.7e308 0)', 1e308);
+ERROR:  The buffer of the geometry is not supported: 0101000000763B7730D142EE7F0000000000000000
 -- The buffer of a geometry of several components is their union
 SELECT ST_GeometryType(buffer(geometry 'Multipoint(0 0,10 0)', 1));
  st_geometrytype 
