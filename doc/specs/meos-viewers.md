@@ -202,7 +202,7 @@ MobilityDeck and of MOVE.
 | Browser, the lightest page | MobilityLeaflet |
 | Browser, over the layers a GeoServer publishes | MobilityGeoServer |
 | Desktop GIS | MOVE, a plugin of QGIS |
-| Notebook | Jupyter with PyMEOS or with MEOS.js |
+| Notebook | Jupyter with PyMEOS, MEOS.js, JMEOS, GoMEOS or meos-rs |
 
 **Decision: a GeoServer publishes the paths and not the times.** GeoServer reads
 plain geometries, so MobilityDB computes the path of each trip with `trajectory`
