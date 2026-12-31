@@ -14,8 +14,17 @@ SELECT asText((tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.3)@2001-01-02)')::tgeompoint);
 -- [POINT(1 1)@2001-01-01, POINT(1 1)@2001-01-02)
 </pre>
+				<p>The circles of a moving object are drawn on a map in the color of their time. <a class="xref" href="ch12s06.html#figcirclestime" title="Figure 12.2. The area reached by the underwater noise of a fishing vessel every three minutes as it leaves a harbor, colored by the time in the M coordinate using a color ramp in QGIS, with its trajectory in red. The radius of the circles follows the speed of the vessel. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.">Figure 12.2, “The area reached by the underwater noise of a fishing vessel every three minutes as it leaves a harbor, colored by the time in the M coordinate using a color ramp in QGIS, with its trajectory in red. The radius of the circles follows the speed of the vessel. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.”</a> shows the area reached by the underwater noise of a ship every three minutes. The query below samples the temporal circular buffer of the noise every three minutes, and the map uses the QGIS expression of <a class="xref" href="ch07s05.html#figshipdate" title="Figure 7.4. The outline of a tanker of 295 m by 46 m every three minutes, colored by the time in the M coordinate using a color ramp in QGIS, over its trajectory. The ship turns and then drifts with its bow across its path. Times in UTC. Positions, headings and dimensions from the Danish AIS data.">Figure 7.4, “The outline of a tanker of 295 m by 46 m every three minutes, colored by the time in the M coordinate using a color ramp in QGIS, over its trajectory. The ship turns and then drifts with its bow across its path. Times in UTC. Positions, headings and dimensions from the Danish AIS data.”</a> with the times of this value.</p>
+				<pre class="programlisting">
+SELECT tsample(Noise, interval '3 minutes')::geometry
+FROM Ships;
+</pre>
+				<div class="figure-float"><div class="figure"><a name="figcirclestime"></a><p class="title"><b>Figure 12.2. The area reached by the underwater noise of a fishing vessel every three minutes as it leaves a harbor, colored by the time in the M coordinate using a color ramp in QGIS, with its trajectory in red. The radius of the circles follows the speed of the vessel. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
+					
+					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/circlestime.png" width="100%" alt="The area reached by the underwater noise of a fishing vessel every three minutes as it leaves a harbor, colored by the time in the M coordinate using a color ramp in QGIS, with its trajectory in red. The radius of the circles follows the speed of the vessel. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors."></td></tr></table></div>
+				</div></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tcbuffer_tfloat"></a>
-				<a class="indexterm" name="id10491"></a>
+				<a class="indexterm" name="id10500"></a>
 				<p>Convert a temporal circular buffer to a temporal float</p>
 				<pre class="programlisting">
 tcbuffer::tfloat
