@@ -359,6 +359,8 @@ WHERE eIntersects(T.Trip, R.Geom);
 			<para>MobilityDB define 23 clases de operadores booleanos (como<varname>=</varname>, <varname>&lt;</varname>, <varname>&amp;&amp;</varname>, <varname>&lt;&lt;</varname>, etc.), cada uno de los cuales puede tener como argumentos izquierdo o derecho un tipo PostgreSQL (como <varname>integer</varname>, <varname>timestamptz</varname>, etc.) o un tipo MobilityDB (como <varname>tstzspan</varname>, <varname>tint</varname>, etc.). Como consecuencia, existe un número muy elevado de operadores con diferentes argumentos a considerar para las funciones de selectividad. El enfoque adoptado fue agrupar estas combinaciones en clases correspondientes a las dimensiones de valor o de tiempo. Las clases corresponden al tipo de estadísticas recopiladas como se explica en la sección anterior.</para>
 
 			<para>MobilityDB estima la selectividad de restricción y de combinación para tipos de tiempo, de rango y temporales.</para>
+
+			<para>MobilityDB también proporciona al planificador el número de filas que devuelve la función <link linkend="ttype_occurrences"><varname>occurrences</varname></link>. El número es exacto cuando todos los argumentos de la función son constantes. Cuando los orígenes se leen de una columna y el período es constante, el número se estima a partir de las estadísticas de las columnas de los orígenes y de los valores temporales. En los demás casos, el planificador utiliza su número de filas por defecto. El número de filas influye en el plan de una consulta, por ejemplo, en el orden de sus combinaciones, pero nunca en su resultado.</para>
 		</sect2>
 	</sect1>
 
