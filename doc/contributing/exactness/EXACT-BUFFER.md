@@ -180,10 +180,23 @@ items).
   keeps its sense without reading its area, since it stays farther than r - H from the input; the
   bound of an arc under half a turn holds at 60 digits on 347 arcs, the largest displacement 0.168
   of the bound. The answers of the 1 199 natural areas are the same, and the 72 polygons narrower
-  than an ulp decline. Open: which polygons decline. The draft declines each one it does not
-  certify, which on random polygons of a small grid takes in 1 676 of 5 000 self-crossing ones with
-  round joins, 9 of 5 764 valid ones, and 4 699 of 5 000 flat ones at each join. The draft also
-  rewrites the test of the turn at a shared vertex that `fa099fb800` wrote.
+  than an ulp decline. The draft declines each polygon it does not certify, which on random polygons
+  of a small grid takes in 1 676 of 5 000 self-crossing ones with round joins, 9 of 5 764 valid
+  ones, and 4 699 of 5 000 flat ones at each join. DECIDED (the owner, 2026-12-31: "as you
+  recommend"): a polygon is declined only where its distance is hidden by the rounding of its
+  coordinates, and every other one keeps its answer, uncertified. The certificate then changes no
+  answer of a polygon, so it stays a draft and rewrites nothing of `fa099fb800`; it lands with a
+  way to answer what it cannot prove, a boundary that touches itself first.
+- **The buffer of a polygon by a distance its rounding hides**, branch
+  `fix/buffer-polygon-under-rounding`, not on GitHub, holds that decision: declined unless the
+  distance exceeds 32 eps of the largest coordinate plus the distance, the most an arc bulges that
+  is written as its chord. CGAL agrees with 2 898 of 2 898 answers past the bound, at 33 to 100000
+  eps, where 7 of 322 at 4 eps cross the input; the 72 polygons narrower than an ulp decline, the
+  1 199 natural areas read the same, at the same cost. The rule is stated in section 8.1 of
+  `doc/specs/meos-exact-geometry.md` and in the manual entry of `buffer`.
+- **The circle of an arc whose products underflow**, branch `fix/arc-circle-past-the-filter`, not on
+  GitHub: an arc whose middle point lies within about 1e-159 of an end was offset about (0, 0), and
+  the buffer lost area; its circle is read exactly.
 - **The box of a tiny arc**, branch `fix/buffer-box-tiny-arc`, not on GitHub: the box stored with a
   round buffer leaves out an arc smaller than about 1e-54, the squares its radius is read from
   being under the smallest normal double.
