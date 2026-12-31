@@ -1481,6 +1481,13 @@ SELECT numInstants(ts2cell(tgeompoint
   'SRID=4326;[POINT(-15 44.5)@2001-01-01, POINT(15 44.5)@2001-01-02]', 0));
 -- 4
 </programlisting>
+				<para>Las celdas que una trayectoria cruza entre dos de sus instantes no contienen ninguno de sus instantes, como las celdas naranjas de la <xref linkend="figcellcover"/>. Las halla el recorrido y no los instantes solos.</para>
+				<figure xml:id="figcellcover" floatstyle="[htbp]">
+					<title>Las celdas H3 de un buque de prácticos que vuelve a su atraque, en la resolución 8 (a) y, para el extracto delineado en negro, en la resolución 9 (b). Las celdas azules contienen una posición comunicada, un punto oscuro, y las naranjas se cruzan entre dos posiciones comunicadas. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/cellcover.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="tcell_quadbinSplit">
@@ -1830,6 +1837,13 @@ SELECT cellToChildren(quadbin '48a6227affffffff', 11);
 SELECT cellToChildren(s2cell '47c3c', 8);
 -- {"47c39", "47c3b", "47c3d", "47c3f"}
 </programlisting>
+				<para>La <xref linkend="figcellneighbors"/> muestra las celdas vecinas que devuelven <link linkend="tcell_grid_disk"><varname>gridDisk</varname></link> y <varname>s2EdgeNeighbors</varname>, y las hijas de la misma celda en las dos resoluciones siguientes. Las de una celda QUADBIN o S2 la llenan, y las de una celda H3 la cubren solo aproximadamente.</para>
+				<figure xml:id="figcellneighbors" floatstyle="[htbp]">
+					<title>Arriba, una celda en naranja con sus vecinas: para H3 (a) y QUADBIN (b) las que están a un paso en azul y las que están a dos pasos en azul claro, y para S2 (c) las que comparten un lado. Abajo, la misma celda delineada en marrón con sus hijas en la resolución siguiente, en líneas oscuras, y en la posterior, en líneas claras.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/cellneighbors.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="tcell_compact_cells">
@@ -1847,6 +1861,13 @@ SELECT compactCells(cellToChildren(quadbin '48a6227affffffff', 12));
 SELECT compactCells(cellToChildren(s2cell '47c3c', 9));
 -- {"47c3c"}
 </programlisting>
+				<para>La <xref linkend="figcellcompact"/> muestra las celdas de un municipio, que devuelven las funciones de <link linkend="tcell_geoToH3Set"><varname>geoToH3Set</varname></link>, antes y después de compactarlas.</para>
+				<figure xml:id="figcellcompact" floatstyle="[htbp]">
+					<title>Las celdas de un municipio de Bruselas, delineado en rojo, en las tres cuadrículas (a, b, c), y las mismas celdas compactadas, más oscuras cuanto más gruesas (d, e, f): 1.876 celdas de H3 pasan a ser 262, 690 de QUADBIN pasan a ser 123 y 1.568 de S2 pasan a ser 227. Los huecos entre las celdas H3 compactadas son lugares que cubren sus hijas y ellas no. Mapa base © colaboradores de OpenStreetMap.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/cellcompact.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="tcell_uncompact_cells">
@@ -2927,6 +2948,13 @@ SELECT merge(rasterValue(trip, tile)) = (SELECT rasterValue(trip, rast) FROM t, 
 FROM t, r, ST_Tile(rast, 2, 2) AS tile;
 -- true
 </programlisting>
+				<para>La <xref linkend="figrastervalue"/> dibuja la trayectoria y el resultado de los dos primeros ejemplos.</para>
+				<figure xml:id="figrastervalue" floatstyle="[htbp]">
+					<title>La trayectoria del primer ejemplo sobre los valores de los píxeles (a) y el número temporal leído a lo largo de ella (b), que cambia donde la trayectoria entra en otro píxel. La trayectoria del segundo ejemplo (c) y el valor bilineal a lo largo de ella (d), que se interpola entre los centros de los píxeles, marcados con una cruz. Los números en rojo marcan los mismos instantes a ambos lados. Un círculo abierto es un valor que comienza después del instante.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/rastervalue.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="raster_valueCount">
