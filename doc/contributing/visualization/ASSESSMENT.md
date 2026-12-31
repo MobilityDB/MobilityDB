@@ -59,7 +59,7 @@ not is a gap of its parity ledger: MobilityNebula has neither `asMVTGeom` nor `s
 | MOVE | QGIS | A plugin building a materialized view per temporal column of a query, one row per piece of a sequence whose M counts the seconds since its start, the QGIS temporal controller animating it (`QgsVectorLayerTemporalProperties`); its Fast preview interpolates each piece on every frame with NumPy | VS5 |
 | MobilityOpenLayers | Browser GIS applications combining many sources and OGC services | An OpenLayers 6.14 page over a file of trips (`trips.json`), stepping each trip one vertex per frame | VS8 |
 | MobilityLeaflet | Lightweight browser maps | A 2023 master's thesis: a Leaflet front end interpolating positions in JavaScript, its own FastAPI server and its own SQL functions | VS8 |
-| MobilityWMS | Organizations publishing through the OGC services of a GeoServer | A page showing with Leaflet and OpenLayers the layers a GeoServer publishes | VS8 |
+| MobilityWMS | Organizations publishing through the OGC services of a GeoServer or a MapServer | A page showing with Leaflet the trips over the layers the map server publishes | VS8 |
 | MEOS.js-Examples | Browser | `trips.html` (BerlinMOD trips with deck.gl over MapLibre), `compare.html`, JupyterLite notebooks; depends on `meos.js` `^1.0.2` | VS2, a consumer of the release |
 | MobilityAPI `tutorial-stream/map` | Browser | The animated stream and fleet maps: Vite, deck.gl 9, MapLibre, MEOS.js computing each position with `valueAtTimestamp`; depends on `meos.js` `^1.0.1` | VS1, a consumer of the release |
 | MobilityFlink-Deck | Browser, the Flink stream | A React 16 front end interpolating positions in JavaScript from its own Flask, MQTT and WebSocket servers | VS1, then archived |
