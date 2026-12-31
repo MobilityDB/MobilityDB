@@ -3655,6 +3655,8 @@ SELECT asText(nearestApproachInstant(tgeompoint '{[Point(20 0)@2001-01-01, Point
 SELECT asText(nearestApproachInstant(tgeompoint 'Interp=Step;{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeompoint 'Interp=Step;{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
 SELECT asText(nearestApproachInstant(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', geography 'Point(6 0)'));
 SELECT asText(nearestApproachInstant(tgeogpoint '{[Point(20 0)@2001-01-01, Point(20 0)@2001-01-03], (Point(5 0)@2001-01-03, Point(0 0)@2001-01-05]}', tgeogpoint '{[Point(50 0)@2001-01-01, Point(50 0)@2001-01-02, Point(50 0)@2001-01-03), [Point(6 0)@2001-01-03, Point(6 0)@2001-01-05]}'));
+SELECT asText(nearestApproachInstant(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]', geography 'Point Z(0 0 500)'));
+SELECT asText(round(nearestApproachInstant(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', tgeogpoint '[Point Z(0 -1 400)@2001-01-01, Point Z(0 1 400)@2001-01-11]'), 6));
 -------------------------------------------------------------------------------
 -- Extracted from geo/sql/068_tgeo_aggfuncs.sql
 -------------------------------------------------------------------------------

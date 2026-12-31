@@ -968,3 +968,18 @@ SELECT aDwithin(tgeompoint '[Point Z(-5 1.25 0)@2001-01-01, Point Z(7 1.25 0)@20
 SELECT eDwithin(tgeompoint '[Point Z(7 0 8)@2001-01-01, Point Z(7 -1 8)@2001-01-01 00:00:00.000004]', geometry 'Polygon Z((-2 0 0,0 8 0,7 8 8,9 0 8,-2 0 0))', 0.5);
 -- The foot on the fitted plane follows two edges that double back on its line
 SELECT aDwithin(tgeompoint '[Point Z(0 8 8)@2001-01-01, Point Z(0 0 8)@2001-01-01 00:00:00.000008]', geometry 'Polygon Z((0 0 0,-2 8 0,0 8 8,1.5 2 8,0 6 8,0.5 0 4,0 0 0))', 0.25);
+
+-------------------------------------------------------------------------------
+-- The height of a geography enters the relationships
+SELECT eIntersects(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', geography 'Linestring Z(0 -1 300,0 1 300)');
+SELECT aDisjoint(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', geography 'Linestring Z(0 -1 300,0 1 300)');
+SELECT eDwithin(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', geography 'Linestring Z(0 -1 300,0 1 300)', 200);
+SELECT eDwithin(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', geography 'Linestring Z(0 -1 300,0 1 300)', 199.999999);
+SELECT eIntersects(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', tgeogpoint '[Point Z(0 -1 400)@2001-01-01, Point Z(0 1 400)@2001-01-11]');
+SELECT eDwithin(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', tgeogpoint '[Point Z(0 -1 400)@2001-01-01, Point Z(0 1 400)@2001-01-11]', 300);
+SELECT eDwithin(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', tgeogpoint '[Point Z(0 -1 400)@2001-01-01, Point Z(0 1 400)@2001-01-11]', 299.999999);
+SELECT eIntersects(tgeogpoint '[Point Z(-1 0 0)@2001-01-01, Point Z(1 0 100)@2001-01-11]', tgeogpoint '[Point Z(0 -1 100)@2001-01-01, Point Z(0 1 0)@2001-01-11]');
+SELECT eIntersects(tgeogpoint '[Point Z(-1 0 0)@2001-01-01, Point Z(1 0 100)@2001-01-11]', geography 'Linestring Z(0 -1 100,0 1 0)');
+SELECT eIntersects(force2D(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]'), geography 'Linestring Z(0 -1 300,0 1 300)');
+
+-------------------------------------------------------------------------------

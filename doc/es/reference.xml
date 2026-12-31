@@ -1152,6 +1152,9 @@
 				<listitem>
 					<para><link linkend="tgeompoint_geometry"><varname>::</varname></link>: Convierte entre un punto temporal y una trayectoria PostGIS</para>
 				</listitem>
+				<listitem>
+					<para><link linkend="tgeo_geometry"><varname>::</varname>, <varname>geometry</varname>, <varname>geography</varname></link>: Convierte una forma temporal en sus formas en cada instante, con el tiempo en la coordenada M &Z_support;</para>
+				</listitem>
 			</itemizedlist>
 		</sect2>
 		<sect2>

@@ -355,4 +355,7 @@ typedef struct
 extern TspatialarrPair *tspatialarr_pairs(const Temporal **arr1, int count1,
   const Temporal **arr2, int count2);
 
+extern double geog_distance_model(const LWGEOM *geo1, const LWGEOM *geo2,
+  const SPHEROID *s, double tolerance, bool *undecided);
+
 #endif /* __TGEO_DISTANCE_H__ */

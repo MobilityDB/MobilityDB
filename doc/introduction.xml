@@ -30,7 +30,7 @@
 				<listitem><para>Krishna Chaitanya Bommakanti: <link xl:href="https://www.libmeos.org/">MEOS (Mobility Engine Open Source)</link>, <link xl:href="https://pypi.org/project/pymeos/">pyMEOS</link></para></listitem>
 				<listitem><para>Anita Graser: integration with <link xl:href="https://github.com/anitagraser/movingpandas">Moving Pandas</link> and the Python ecosystem, integration with <link xl:href="https://qgis.org/">QGIS</link></para></listitem>
 				<listitem><para>Darafei Praliaskouski: integration with <link xl:href="https://postgis.net/">PostGIS</link></para></listitem>
-				<listitem><para>Mahmoud Sakr: co-founder of the MobilityDB project, <link xl:href="https://github.com/MobilityDB/MobilityDB-workshop">MobilityDB workshop</link>, co-chair of the OGC Moving Feature Standard Working Group (<link xl:href="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</link>)</para></listitem>
+				<listitem><para>Mahmoud Sakr: co-founder of the MobilityDB project, <link xl:href="https://github.com/MobilityDB/MobilityWorkshop">MobilityDB workshop</link>, co-chair of the OGC Moving Feature Standard Working Group (<link xl:href="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</link>)</para></listitem>
 				<listitem><para>Vicky Vergara: integration with <link xl:href="https://pgrouting.org/">pgRouting</link>, liason with <link xl:href="https://osgeo.org/">OSGeo</link></para></listitem>
 				<listitem><para>Esteban Zimányi (chair): co-founder of the MobilityDB project, overall project coordination, main contributor of the backend code, <link xl:href="https://github.com/MobilityDB/MobilityDB-BerlinMOD">BerlinMOD generator</link></para></listitem>
 			</itemizedlist>

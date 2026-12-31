@@ -275,6 +275,7 @@ extern SpanSet **tcbuffer_unnest(const Temporal *temp, Cbuffer ***values, int *c
  *****************************************************************************/
 
 extern Temporal *tcbuffer_to_tfloat(const Temporal *temp);
+extern GSERIALIZED *tcbuffer_to_geomeas(const Temporal *temp);
 extern Temporal *tcbuffer_to_tgeompoint(const Temporal *temp);
 extern Temporal *tcbuffer_to_tgeogpoint(const Temporal *temp);
 extern Temporal *tgeometry_to_tcbuffer(const Temporal *temp);

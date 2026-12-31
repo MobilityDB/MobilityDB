@@ -321,7 +321,7 @@ LIMIT 3;
 		<para>Each language has a repository of examples, notebooks in all of them but C#, which draw the ships of a day and the trips of the BerlinMOD benchmark with the recipes of this chapter: the paths colored by speed, the part of the trips in each commune, and the tiles of a grid.</para>
 		<itemizedlist>
 			<listitem><para><link xl:href="https://github.com/MobilityDB/PyMEOS-Examples">PyMEOS-Examples</link>, with Matplotlib, and with MovingPandas and pandas</para></listitem>
-			<listitem><para><link xl:href="https://github.com/MobilityDB/MEOS.js-examples">MEOS.js-examples</link>, with an animated page and a page that compares two trips</para></listitem>
+			<listitem><para><link xl:href="https://github.com/MobilityDB/MEOS.js-Examples">MEOS.js-Examples</link>, with an animated page and a page that compares two trips</para></listitem>
 			<listitem><para><link xl:href="https://github.com/MobilityDB/JMEOS-Examples">JMEOS-Examples</link>, with SVG images as in <xref linkend="viz_path" />, and with animated maps written as videos</para></listitem>
 			<listitem><para><link xl:href="https://github.com/MobilityDB/GoMEOS-Examples">GoMEOS-Examples</link> and <link xl:href="https://github.com/MobilityDB/meos-rs-examples">meos-rs-examples</link>, with SVG images as in <xref linkend="viz_path" /></para></listitem>
 			<listitem><para><link xl:href="https://github.com/MobilityDB/MEOS.NET-Examples">MEOS.NET-Examples</link>, with console programs</para></listitem>
@@ -359,13 +359,13 @@ LIMIT 3;
 						<entry><link xl:href="https://github.com/MobilityDB/MobilityOpenLayers">MobilityOpenLayers</link></entry>
 					</row>
 					<row>
-						<entry>Trips over the layers that a GeoServer publishes</entry>
-						<entry><link xl:href="https://github.com/MobilityDB/MobilityGeoServer">MobilityGeoServer</link></entry>
+						<entry>Trips over the layers that a map server publishes, <link xl:href="https://geoserver.org/">GeoServer</link> or <link xl:href="https://mapserver.org/">MapServer</link></entry>
+						<entry><link xl:href="https://github.com/MobilityDB/MobilityWMS">MobilityWMS</link></entry>
 					</row>
 				</tbody>
 			</tgroup>
 		</informaltable>
-		<para>The viewers read a file with one trip per line, which <xref linkend="viz_animation" /> writes, or a collection of <link xl:href="https://github.com/MobilityDB/MobilityAPI">MobilityAPI</link>, a service that follows the standard OGC API – Moving Features. MobilityAPI serves the trips of MobilityDB and those of the other engines of the ecosystem, so a viewer shows the trips of each of them in the same way. The chapter "Any Viewer over Any Engine" of the <link xl:href="https://github.com/MobilityDB/MobilityDB-workshop">workshop of MobilityDB</link> starts the engines and the viewers on one machine.</para>
+		<para>The viewers read a file with one trip per line, which <xref linkend="viz_animation" /> writes, or a collection of <link xl:href="https://github.com/MobilityDB/MobilityAPI">MobilityAPI</link>, a service that follows the standard OGC API – Moving Features. MobilityAPI serves the trips of MobilityDB and those of the other engines of the ecosystem, so a viewer shows the trips of each of them in the same way. The chapter "Any Viewer over Any Engine" of the <link xl:href="https://github.com/MobilityDB/MobilityWorkshop">workshop of MobilityDB</link> starts the engines and the viewers on one machine.</para>
 		<para>The viewers compute with MEOS themselves. The four viewers of the browser hold <link xl:href="https://github.com/MobilityDB/MEOS.js">MEOS.js</link>, which reads the trips and gives the position of each one at the time of the clock, or all its positions with their times for the graphics card. Its module <varname>meos.js/viewer</varname> is what they share, the reading of a file or of a collection, and serves any other page. The fast preview of MOVE reads the trips in the same way with <link xl:href="https://github.com/MobilityDB/PyMEOS-CFFI">PyMEOS-CFFI</link>, the layer of PyMEOS that calls MEOS from Python.</para>
 		<para>The document <varname>doc/specs/meos-viewers.md</varname> of the sources states what a viewer asks of MEOS and what the viewers have in common, for the developers of another one.</para>
 	</sect1>

@@ -321,7 +321,7 @@ LIMIT 3;
 		<para>Cada lenguaje tiene un repositorio de ejemplos, cuadernos en todos ellos salvo en C#, que dibujan los barcos de un día y los viajes del banco de pruebas BerlinMOD con las recetas de este capítulo: las trayectorias coloreadas por la velocidad, la parte de los viajes en cada municipio y las teselas de una cuadrícula.</para>
 		<itemizedlist>
 			<listitem><para><link xl:href="https://github.com/MobilityDB/PyMEOS-Examples">PyMEOS-Examples</link>, con Matplotlib, y con MovingPandas y pandas</para></listitem>
-			<listitem><para><link xl:href="https://github.com/MobilityDB/MEOS.js-examples">MEOS.js-examples</link>, con una página animada y una página que compara dos viajes</para></listitem>
+			<listitem><para><link xl:href="https://github.com/MobilityDB/MEOS.js-Examples">MEOS.js-Examples</link>, con una página animada y una página que compara dos viajes</para></listitem>
 			<listitem><para><link xl:href="https://github.com/MobilityDB/JMEOS-Examples">JMEOS-Examples</link>, con imágenes SVG como en la <xref linkend="viz_path" />, y con mapas animados escritos como vídeos</para></listitem>
 			<listitem><para><link xl:href="https://github.com/MobilityDB/GoMEOS-Examples">GoMEOS-Examples</link> y <link xl:href="https://github.com/MobilityDB/meos-rs-examples">meos-rs-examples</link>, con imágenes SVG como en la <xref linkend="viz_path" /></para></listitem>
 			<listitem><para><link xl:href="https://github.com/MobilityDB/MEOS.NET-Examples">MEOS.NET-Examples</link>, con programas de consola</para></listitem>
@@ -359,13 +359,13 @@ LIMIT 3;
 						<entry><link xl:href="https://github.com/MobilityDB/MobilityOpenLayers">MobilityOpenLayers</link></entry>
 					</row>
 					<row>
-						<entry>Viajes sobre las capas que publica un GeoServer</entry>
-						<entry><link xl:href="https://github.com/MobilityDB/MobilityGeoServer">MobilityGeoServer</link></entry>
+						<entry>Viajes sobre las capas que publica un servidor de mapas, <link xl:href="https://geoserver.org/">GeoServer</link> o <link xl:href="https://mapserver.org/">MapServer</link></entry>
+						<entry><link xl:href="https://github.com/MobilityDB/MobilityWMS">MobilityWMS</link></entry>
 					</row>
 				</tbody>
 			</tgroup>
 		</informaltable>
-		<para>Los visores leen un archivo con un viaje por línea, que escribe la <xref linkend="viz_animation" />, o una colección de <link xl:href="https://github.com/MobilityDB/MobilityAPI">MobilityAPI</link>, un servicio que sigue el estándar OGC API – Moving Features. MobilityAPI sirve los viajes de MobilityDB y los de los demás motores del ecosistema, por lo que un visor muestra los viajes de cada uno de ellos de la misma manera. El capítulo «Any Viewer over Any Engine» del <link xl:href="https://github.com/MobilityDB/MobilityDB-workshop">taller de MobilityDB</link> inicia los motores y los visores en una sola máquina.</para>
+		<para>Los visores leen un archivo con un viaje por línea, que escribe la <xref linkend="viz_animation" />, o una colección de <link xl:href="https://github.com/MobilityDB/MobilityAPI">MobilityAPI</link>, un servicio que sigue el estándar OGC API – Moving Features. MobilityAPI sirve los viajes de MobilityDB y los de los demás motores del ecosistema, por lo que un visor muestra los viajes de cada uno de ellos de la misma manera. El capítulo «Any Viewer over Any Engine» del <link xl:href="https://github.com/MobilityDB/MobilityWorkshop">taller de MobilityDB</link> inicia los motores y los visores en una sola máquina.</para>
 		<para>Los visores calculan ellos mismos con MEOS. Los cuatro visores del navegador contienen <link xl:href="https://github.com/MobilityDB/MEOS.js">MEOS.js</link>, que lee los viajes y da la posición de cada uno en el instante del reloj, o todas sus posiciones con sus instantes para la tarjeta gráfica. Su módulo <varname>meos.js/viewer</varname> es lo que comparten, la lectura de un archivo o de una colección, y sirve para cualquier otra página. La vista previa rápida de MOVE lee los viajes de la misma manera con <link xl:href="https://github.com/MobilityDB/PyMEOS-CFFI">PyMEOS-CFFI</link>, la capa de PyMEOS que llama a MEOS desde Python.</para>
 		<para>El documento <varname>doc/specs/meos-viewers.md</varname> de las fuentes establece lo que un visor pide a MEOS y lo que los visores tienen en común, para los desarrolladores de otro visor.</para>
 	</sect1>

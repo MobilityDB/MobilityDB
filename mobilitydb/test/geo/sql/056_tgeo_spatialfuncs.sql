@@ -621,3 +621,24 @@ SELECT asEWKT(force3D(tgeometry 'Linestring(0 0,1 1)@2001-01-01'));
 SELECT asEWKT(force3D(tgeometry 'Linestring(0 0,1 1)@2001-01-01', 50));
 SELECT asEWKT(force2D(tgeography 'Linestring Z(0 0 1,1 1 2)@2001-01-01'));
 SELECT asEWKT(force3D(tgeography 'Linestring(0 0,1 1)@2001-01-01', 50));
+
+-------------------------------------------------------------------------------
+-- Conversion into the shape at each instant, with the time in M
+-------------------------------------------------------------------------------
+
+SELECT ST_AsText(tgeometry 'Polygon((0 0,1 0,1 1,0 0))@2001-01-01'::geometry);
+SELECT ST_AsText(tgeometry '{Polygon((0 0,1 0,1 1,0 0))@2001-01-01, Polygon((5 0,6 0,6 1,5 0))@2001-01-02}'::geometry);
+SELECT ST_AsText(tgeometry '[Polygon((0 0,1 0,1 1,0 0))@2001-01-01, Polygon((5 0,6 0,6 1,5 0))@2001-01-02]'::geometry);
+SELECT ST_AsText(tgeometry '{[Polygon((0 0,1 0,1 1,0 0))@2001-01-01, Polygon((5 0,6 0,6 1,5 0))@2001-01-02], [Linestring(0 0,1 1)@2001-01-03]}'::geometry);
+-- A shape that stays has one part per instant
+SELECT ST_AsText(tgeometry '{[Point(1 1)@2001-01-01, Point(1 1)@2001-01-03], [Point(1 1)@2001-01-05]}'::geometry);
+SELECT ST_AsText(tgeometry '{Linestring Z(0 0 1,1 1 2)@2001-01-01, Linestring Z(2 2 3,3 3 4)@2001-01-02}'::geometry);
+SELECT ST_AsText(tgeometry '{Geometrycollection(Point(1 1),Linestring(0 0,1 1))@2001-01-01, Multipoint(1 1,2 2)@2001-01-02}'::geometry);
+SELECT ST_AsText(tgeometry '{Curvepolygon(Circularstring(0 0,2 0,0 0))@2001-01-01, Curvepolygon(Circularstring(3 0,5 0,3 0))@2001-01-02}'::geometry);
+SELECT ST_AsEWKT(geometry(tgeometry 'SRID=3812;{Polygon((0 0,1 0,1 1,0 0))@2001-01-01, Polygon((5 0,6 0,6 1,5 0))@2001-01-02}'));
+SELECT ST_AsEWKT(tgeography '{Polygon((0 0,1 0,1 1,0 0))@2001-01-01, Polygon((5 0,6 0,6 1,5 0))@2001-01-02}'::geography);
+SELECT ST_AsEWKT(geography(tgeography 'Linestring Z(0 0 1,1 1 2)@2001-01-01'));
+-- Microseconds are kept as for a temporal point
+SELECT ST_M(ST_StartPoint(tgeometry 'Linestring(0 0,1 1)@2001-01-01 00:00:00.123456'::geometry)) = ST_M(tgeompoint 'Point(0 0)@2001-01-01 00:00:00.123456'::geometry);
+
+-------------------------------------------------------------------------------

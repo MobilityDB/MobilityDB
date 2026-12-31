@@ -201,6 +201,23 @@ Tcbuffer_to_tgeogpoint(PG_FUNCTION_ARGS)
   PG_RETURN_TEMPORAL_P(result);
 }
 
+PGDLLEXPORT Datum Tcbuffer_to_geomeas(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tcbuffer_to_geomeas);
+/**
+ * @ingroup mobilitydb_cbuffer_conversion
+ * @brief Convert a temporal circular buffer into a geometry with M measure
+ * @sqlfn geometry()
+ * @sqlop @p ::
+ */
+Datum
+Tcbuffer_to_geomeas(PG_FUNCTION_ARGS)
+{
+  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  GSERIALIZED *result = tcbuffer_to_geomeas(temp);
+  PG_FREE_IF_COPY(temp, 0);
+  PG_RETURN_GSERIALIZED_P(result);
+}
+
 PGDLLEXPORT Datum Tcbuffer_to_tfloat(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Tcbuffer_to_tfloat);
 /**
