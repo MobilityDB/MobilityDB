@@ -196,17 +196,26 @@ items).
   1 779 of 1 779 on thin tips at 40.02 to 45 eps, where 7 of 322 at 4 eps cross the input; the 72
   polygons narrower than an ulp decline and the 1 199 natural areas read the same, at the same cost.
   The rule is stated in section 8.1 of `doc/specs/meos-exact-geometry.md` and in the manual entry of
-  `buffer`.
-- **The circle of an arc whose products underflow**, branch `fix/arc-circle-past-the-filter`, not on
-  GitHub: an arc with a chord shorter than 2^-150 was offset about (0, 0), and the buffer lost area;
-  its circle is read exactly, an arc nearly straight keeping its route.
-- **An arc nearly straight**, not started: of 300 arcs whose middle point lies one rounding off the
-  chord, buffered by 0.5 under a flat cap, 186 have an area other than that of their strip. The
-  middle of an arc is written as its centre plus its radius (`arr_piece_write`), which loses it where
-  the radius is near 1e16; that this is the cause is read off the code, not shown by a run.
-- **The box of a tiny arc**, branch `fix/buffer-box-tiny-arc`, not on GitHub: the box stored with a
-  round buffer leaves out an arc smaller than about 1e-54, the squares its radius is read from
-  being under the smallest normal double.
+  `buffer`. The bound is that of a round join: the chord of a bevel join may pass a narrow tip by
+  less than the rounding at any distance, and is answered. The branch is stacked on the next one,
+  without which it declines distances `tDwithin` answers.
+- **`tDwithin` where one argument alone has Z**, branch `fix/tdwithin-one-with-z`, not on GitHub:
+  the distance is the one in 2D, and is solved per edge as for two arguments without Z, where it
+  was read off a buffer. Of up to 6 000 random pairs all read the 2D answer, where 1 060 did not,
+  156 of them with no answer.
+- **The arcs whose circle the doubles do not hold**, branch `fix/arc-middle-far-centre`, not on
+  GitHub: an arc nearly straight, one whose ends nearly meet and one whose products underflow read
+  their circle exactly, and the middle of a written offset is read off its chord and sagitta where
+  the centre lies far. On 1 020 arcs whose middle point stands from one rounding to a tenth of the
+  chord off it, the area and the perimeter of the written ring, read at 60 digits, are right on
+  1 020, and on 215 without it, none of which has a middle point within 1e-7 of the chord.
+- **The box of a tiny arc**: MobilityDB #4486. The box stored with a round buffer leaves out an arc
+  smaller than about 1e-54, the squares its radius is read from being under the smallest normal
+  double.
+- **Left by these**, not started: an open arc whose ends nearly meet is answered by an empty
+  surface (`CIRCULARSTRING(0 0,1 2,2e-16 -1e-16)` by 0.25); the mitre cut of a tip narrower than
+  about 1e-8 falls short of its limit; a polygon running back along itself may write a ring 1e-15
+  wide that is not simple.
 - **The union a relationship reads for a collection** of areal members not shown apart
   (`relate_union_edges`) cuts an edge of one member only where an edge of another meets it,
   MobilityDB #3829 (merged as `9601c1c7da`): master cut a curve polygon's edge where an adjacent arc of the same
