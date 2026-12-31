@@ -3786,6 +3786,8 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
     if (linear)
     {
       GSERIALIZED *buffer = geom_buffer(gs, dist, "");
+      if (! buffer)
+        return NULL;
       Temporal *result = tinterrel_tgeo_geo(temp, buffer, TINTERSECTS);
       pfree(buffer);
       return result;

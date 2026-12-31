@@ -2038,6 +2038,7 @@ pg_nodiscard extern bool ensure_finite_geo(const GSERIALIZED *gs);
  * #GEO_FAR_MAGNITUDE */
 #define GEO_FAR_SCALE 0x1p-5
 extern double geo_magnitude(const GSERIALIZED *gs);
+extern double geo_walk_magnitude(const GSERIALIZED *gs, bool hasz);
 extern GSERIALIZED *geo_scale_pow2(const GSERIALIZED *gs, double scale);
 extern LWGEOM **lwpointarr_remove_duplicates(LWGEOM **points, int count,
   int *newcount);
