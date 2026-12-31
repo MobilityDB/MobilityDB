@@ -64,7 +64,7 @@ Benefits
 
 *   [MOVE plugin](https://github.com/MobilityDB/move) to display the result of MobilityDB queries in [QGIS](https://qgis.org/)
 
-*   An extensive [workshop](https://github.com/MobilityDB/MobilityDB-workshop) illustrating various usage scenarios of MobilityDB
+*   An extensive [workshop](https://github.com/MobilityDB/MobilityWorkshop) illustrating various usage scenarios of MobilityDB
 
 Experimental Projects
 ---------------------
