@@ -667,9 +667,6 @@ geometry_tpose_to_trgeometry(const GSERIALIZED *gs, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPOSE(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_not_empty(gs) || ! ensure_has_not_M_geo(gs) ||
-      ! ensure_finite_geo(gs))
-    return NULL;
 
   /* Reconcile the SRID of the reference geometry and the temporal pose: copy the
    * known SRID onto the one that is unknown, and error if both are known and
@@ -680,6 +677,11 @@ geometry_tpose_to_trgeometry(const GSERIALIZED *gs, const Temporal *temp)
   int32_t srid_temp = tspatial_srid(temp);
   int32_t srid;
   if (! ensure_srid_reconcile(srid_geom, srid_temp, &srid))
+    return NULL;
+  /* The poses of a temporal pose have the same dimensions, so the geometry is
+   * tested once, against the first of them, before any instant is built */
+  if (! trgeoinst_make_valid(gs,
+      DatumGetPoseP(tinstant_value_p(temporal_start_inst(temp)))))
     return NULL;
   GSERIALIZED *gs1 = (GSERIALIZED *) gs;
   Temporal *temp1 = (Temporal *) temp;
