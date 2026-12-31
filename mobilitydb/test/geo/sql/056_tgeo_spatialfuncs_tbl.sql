@@ -70,8 +70,9 @@ WITH r AS (SELECT temp, atGeometry(temp, g) AS a, minusGeometry(temp, g) AS m
   FROM tbl_tgeometry t1, tbl_geometry t2 WHERE t1.k % 2 = 0)
 SELECT COUNT(*) FROM r WHERE getTime(temp) != CASE WHEN a IS NULL THEN getTime(m)
   WHEN m IS NULL THEN getTime(a) ELSE getTime(a) + getTime(m) END;
--- A restriction to a box keeps whole values, so it and its complement
--- partition the time and their merge is the value
+-- A box clips each value as a geometry does. No box of the table splits a value
+-- of the table, so here the restriction and its complement partition the time
+-- and their merge is the value
 SELECT COUNT(*) FROM tbl_tgeometry t1, tbl_stbox t2 WHERE temp != merge(atStbox(temp, setSRID(b, 3812)), minusStbox(temp, setSRID(b, 3812)));
 
 -------------------------------------------------------------------------------

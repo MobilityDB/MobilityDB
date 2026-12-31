@@ -54,6 +54,11 @@ SELECT asText(minusGeometry(tgeompoint '[Point(1 1 1)@2001-01-01, Point(3 1 1)@2
 SELECT asText(minusGeometry(tgeometry 'Linestring(1 1,10 1)@2001-01-01',
   'Polygon((0 0,0 5,5 5,5 0,0 0))'));
 -- LINESTRING(5 1,10 1)@2001-01-01
+SELECT asText(minusGeometry(tgeometry '[Linestring(1 1,10 1)@2001-01-01,
+  Linestring(1 1,4 1)@2001-01-02, Linestring(2 1,8 1)@2001-01-03]',
+  'Polygon((0 0,0 5,5 5,5 0,0 0))'));
+/* {[LINESTRING(5 1,10 1)@2001-01-01, LINESTRING(5 1,10 1)@2001-01-02),
+   [LINESTRING(5 1,8 1)@2001-01-03]} */
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-170 65)@2001-01-01,

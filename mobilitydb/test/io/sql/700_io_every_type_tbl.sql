@@ -2837,6 +2837,15 @@ SELECT asText(minusGeometry(tgeometry '[Point(1 1)@2001-01-01, Point(1 1)@2001-0
 SELECT asText(minusGeometry(tgeometry '{[Point(1 1)@2001-01-01, Point(1 1)@2001-01-02)}', geometry 'Linestring(0 1,2 1)'));
 SELECT asText(minusGeometry(tgeometry '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-02]','Point(2 2)'));
 SELECT asText(minusGeometry(tgeometry '{[Point(1 1)@2001-01-01, Point(3 3)@2001-01-02],[Point(3 3)@2001-01-03]}','Point(2 2)'));
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-02]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02, Linestring(0 0,10 0)@2001-01-03, Linestring(0 5,10 5)@2001-01-04, Linestring(0 5,10 5)@2001-01-05)', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+SELECT asText(minusGeometry(tgeometry '{[Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02],[Linestring(1 0,10 0)@2001-01-03, Linestring(1 0,10 0)@2001-01-04]}', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+SELECT asText(minusGeometry(tgeometry '[Linestring(1 1,10 1)@2001-01-01, Linestring(1 1,4 1)@2001-01-02, Linestring(2 1,8 1)@2001-01-03]', 'Polygon((0 0,0 5,5 5,5 0,0 0))'));
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,8 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+SELECT asText(atGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(1 0,10 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+SELECT asText(atStbox(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(1 0,10 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', stbox 'STBOX X((2,-1),(20,1))'));
+SELECT asText(minusStbox(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,8 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', stbox 'STBOX X((2,-1),(20,1))'));
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 5,10 5)@2001-01-01, Linestring(0 6,8 6)@2001-01-02]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
 SELECT asText(minusGeometry(tgeometry 'CurvePolygon(CompoundCurve((2 4,3.6 0.8,4.4 0.8),CircularString(4.4 0.8,4.8 2.8,2 4)))@2001-01-01', geometry 'Triangle((0 0,4 0,2 4,0 0))'), 6);
 SELECT asText(atStbox(tgeometry 'Point(1 1)@2001-01-01', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
 SELECT asText(atStbox(tgeometry '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
@@ -2857,6 +2866,14 @@ SELECT asText(minusStbox(tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-0
 SELECT asText(minusStbox(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
 SELECT asText(minusStbox(tgeometry 'Point(5 5)@2001-01-01', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
 SELECT asText(minusStbox(tgeometry '{Point(1 1)@2001-01-01, Point(5 5)@2001-01-02}', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-03])'));
+SELECT asText(minusStbox(tgeometry 'Linestring(0 0,10 0)@2001-01-01', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+SELECT asText(minusStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02, Linestring(3 0,10 0)@2001-01-03}', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+SELECT asText(minusStbox(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-03]', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+SELECT asText(minusStbox(tgeometry '{[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-03],[Linestring(0 5,10 5)@2001-01-04, Linestring(0 5,10 5)@2001-01-05]}', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+SELECT asText(minusStbox(tgeometry '[Linestring(3 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02]', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+SELECT asText(minusStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,8 0)@2001-01-02, Linestring(1 0,30 0)@2001-01-03}', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-01])'));
+SELECT asText(atStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', stbox 'STBOX X((2,-1),(20,1))')), asText(minusStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', stbox 'STBOX X((2,-1),(20,1))'));
+SELECT asText(atGeometry(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))')), asText(minusGeometry(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
 SELECT asText(minusStbox(tgeometry '[Point(1 1)@2001-01-01, Point(1 0)@2001-01-02,
   Point(0 0)@2001-01-03, Point(0 1)@2001-01-04, Point(1 1)@2001-01-05]',
   stbox 'STBOX X((0,0),(2,2))', false));
