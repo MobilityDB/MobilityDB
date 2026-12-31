@@ -670,6 +670,7 @@ SELECT asText(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05
 tcbuffer::{tgeompoint,tgeogpoint}
 </programlisting>
 				<para>The conversions follow the rule of <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
+				<para>The conversion to a geometry, <varname>tcbuffer::geometry</varname>, answers the circle at each instant with the time in the M coordinate (<link linkend="tgeo_geometry"><varname>::</varname></link>).</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText((tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.3)@2001-01-02)')::tgeompoint);

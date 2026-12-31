@@ -229,6 +229,10 @@ CREATE FUNCTION tcbuffer(tgeompoint, tfloat)
  * Conversions
  *****************************************************************************/
 
+CREATE FUNCTION geometry(tcbuffer)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Tcbuffer_to_geomeas'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION tgeompoint(tcbuffer)
   RETURNS tgeompoint
   AS 'MODULE_PATHNAME', 'Tcbuffer_to_tgeompoint'
@@ -251,6 +255,7 @@ CREATE FUNCTION tcbuffer(tgeometry)
   AS 'MODULE_PATHNAME', 'Tgeometry_to_tcbuffer'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE CAST (tcbuffer AS geometry) WITH FUNCTION geometry(tcbuffer);
 CREATE CAST (tcbuffer AS tgeompoint) WITH FUNCTION tgeompoint(tcbuffer);
 CREATE CAST (tcbuffer AS tgeogpoint) WITH FUNCTION tgeogpoint(tcbuffer);
 CREATE CAST (tcbuffer AS tfloat) WITH FUNCTION tfloat(tcbuffer);

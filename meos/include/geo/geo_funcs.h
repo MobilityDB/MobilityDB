@@ -2030,6 +2030,8 @@ extern GSERIALIZED *geo_serialize(const LWGEOM *geom);
 extern GSERIALIZED *geo_force2d_intl(const GSERIALIZED *gs);
 extern GSERIALIZED *geo_force3d_intl(const GSERIALIZED *gs, double zvalue);
 extern GSERIALIZED *geo_drop_measure_intl(const GSERIALIZED *gs);
+extern GSERIALIZED *geo_force_measure_intl(const GSERIALIZED *gs,
+  double mvalue);
 extern bool circle_type(const GSERIALIZED *gs);
 extern LWGEOM *lwcircle_make(double x, double y, double radius,
   int32_t srid);

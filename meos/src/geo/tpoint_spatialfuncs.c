@@ -6126,6 +6126,16 @@ point_meas_to_lwpoint(Datum point, Datum meas)
 }
 
 /**
+ * @brief Return the M coordinate that states a timestamp, its Unix time, that
+ * is, the number of seconds since '1970-01-01'
+ */
+double
+timestamptz_to_measure(TimestampTz t)
+{
+  return ((double) t / 1e6) + DELTA_UNIX_POSTGRES_EPOCH;
+}
+
+/**
  * @brief Return a geometry/geography with M measure from the temporal
  * point instant and optionally a temporal float (iterator function)
  * @param[in] inst Temporal point
@@ -6135,14 +6145,8 @@ point_meas_to_lwpoint(Datum point, Datum meas)
 static LWGEOM *
 tpointinst_to_geomeas_iter(const TInstant *inst, const TInstant *meas)
 {
-  Datum m;
-  if (meas)
-    m = tinstant_value_p(meas);
-  else
-  {
-    double epoch = ((double) inst->t / 1e6) + DELTA_UNIX_POSTGRES_EPOCH;
-    m = Float8GetDatum(epoch);
-  }
+  Datum m = meas ? tinstant_value_p(meas) :
+    Float8GetDatum(timestamptz_to_measure(inst->t));
   return point_meas_to_lwpoint(tinstant_value_p(inst), m);
 }
 

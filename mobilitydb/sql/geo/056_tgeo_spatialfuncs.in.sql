@@ -124,6 +124,19 @@ CREATE CAST (tgeompoint AS tgeometry) WITH FUNCTION tgeometry(tgeompoint);
 CREATE CAST (tgeography AS tgeogpoint) WITH FUNCTION tgeogpoint(tgeography);
 CREATE CAST (tgeogpoint AS tgeography) WITH FUNCTION tgeography(tgeogpoint);
 
+-- The shape at each instant, whose M coordinate is the time of the instant
+CREATE FUNCTION geometry(tgeometry)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Tgeo_to_geomeas'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(tgeography)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Tgeo_to_geomeas'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (tgeometry AS geometry) WITH FUNCTION geometry(tgeometry);
+CREATE CAST (tgeography AS geography) WITH FUNCTION geography(tgeography);
+
 /*****************************************************************************/
 
 CREATE FUNCTION round(tgeometry, integer DEFAULT 0)

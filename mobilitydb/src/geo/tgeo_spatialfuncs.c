@@ -275,6 +275,23 @@ Geo_round(PG_FUNCTION_ARGS)
 
 /*****************************************************************************/
 
+PGDLLEXPORT Datum Tgeo_to_geomeas(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tgeo_to_geomeas);
+/**
+ * @ingroup mobilitydb_geo_conversion
+ * @brief Convert a temporal geo into a geometry/geography with M measure
+ * @sqlfn geometry(), geography()
+ * @sqlop @p ::
+ */
+Datum
+Tgeo_to_geomeas(PG_FUNCTION_ARGS)
+{
+  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  GSERIALIZED *result = tgeo_to_geomeas(temp);
+  PG_FREE_IF_COPY(temp, 0);
+  PG_RETURN_GSERIALIZED_P(result);
+}
+
 PGDLLEXPORT Datum Tpoint_to_geomeas(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Tpoint_to_geomeas);
 /**

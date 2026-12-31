@@ -61,6 +61,7 @@
 
 /* Constructor functions */
 
+extern double timestamptz_to_measure(TimestampTz t);
 extern size_t tpointinst_coords_size(bool hasz);
 extern void tpointinst_coords_set(TInstant *inst, const TInstant *model,
   double x, double y, double z, bool hasz, bool geodetic, int32_t srid,
