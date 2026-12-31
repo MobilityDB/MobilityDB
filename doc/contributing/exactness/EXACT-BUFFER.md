@@ -187,16 +187,23 @@ items).
   coordinates, and every other one keeps its answer, uncertified. The certificate then changes no
   answer of a polygon, so it stays a draft and rewrites nothing of `fa099fb800`; it lands with a
   way to answer what it cannot prove, a boundary that touches itself first.
-- **The buffer of a polygon by a distance its rounding hides**, branch
-  `fix/buffer-polygon-under-rounding`, not on GitHub, holds that decision: declined unless the
-  distance exceeds 32 eps of the largest coordinate plus the distance, the most an arc bulges that
-  is written as its chord. CGAL agrees with 2 898 of 2 898 answers past the bound, at 33 to 100000
-  eps, where 7 of 322 at 4 eps cross the input; the 72 polygons narrower than an ulp decline, the
-  1 199 natural areas read the same, at the same cost. The rule is stated in section 8.1 of
-  `doc/specs/meos-exact-geometry.md` and in the manual entry of `buffer`.
+- **The buffer of a surface by a distance its rounding hides**, branch
+  `fix/buffer-polygon-under-rounding`, not on GitHub, holds that decision for every geometry holding
+  a surface: declined unless the distance exceeds 40 eps of the largest coordinate plus the
+  distance, 32 eps being the most an arc bulges that is written as its chord and the rest the
+  rounding of the points the bulge is read on. At 32 eps alone, a triangle with a thin tip had its
+  tip cut off at 32.0056 eps. CGAL agrees with 2 898 of 2 898 answers at 41 to 100000 eps and with
+  1 779 of 1 779 on thin tips at 40.02 to 45 eps, where 7 of 322 at 4 eps cross the input; the 72
+  polygons narrower than an ulp decline and the 1 199 natural areas read the same, at the same cost.
+  The rule is stated in section 8.1 of `doc/specs/meos-exact-geometry.md` and in the manual entry of
+  `buffer`.
 - **The circle of an arc whose products underflow**, branch `fix/arc-circle-past-the-filter`, not on
-  GitHub: an arc whose middle point lies within about 1e-159 of an end was offset about (0, 0), and
-  the buffer lost area; its circle is read exactly.
+  GitHub: an arc with a chord shorter than 2^-150 was offset about (0, 0), and the buffer lost area;
+  its circle is read exactly, an arc nearly straight keeping its route.
+- **An arc nearly straight**, not started: of 300 arcs whose middle point lies one rounding off the
+  chord, buffered by 0.5 under a flat cap, 186 have an area other than that of their strip. The
+  middle of an arc is written as its centre plus its radius (`arr_piece_write`), which loses it where
+  the radius is near 1e16; that this is the cause is read off the code, not shown by a run.
 - **The box of a tiny arc**, branch `fix/buffer-box-tiny-arc`, not on GitHub: the box stored with a
   round buffer leaves out an arc smaller than about 1e-54, the squares its radius is read from
   being under the smallest normal double.
