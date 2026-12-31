@@ -1,11 +1,11 @@
-<html><head><meta charset="UTF-8"><title>Transformations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch07.html" title="Chapter 7. Temporal Geometry Types (Part 1)"><link rel="prev" href="ch07s07.html" title="Drawing Values"><link rel="next" href="ch08.html" title="Chapter 8. Temporal Geometry Types (Part 2)"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch07s07.html">Prev</a> </td><th width="60%" align="center">Chapter 7. Temporal Geometry Types (Part 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch08.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tgeo_transformations"></a>Transformations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>7.8. Transformations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch07.html" title="Chapter 7. Temporal Geometry Types (Part 1)"><link rel="prev" href="ch07s07.html" title="7.7. Drawing Values"><link rel="next" href="ch08.html" title="Chapter 8. Temporal Geometry Types (Part 2)"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">7.8. Transformations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch07s07.html">Prev</a> </td><th width="60%" align="center">Chapter 7. Temporal Geometry Types (Part 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch08.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tgeo_transformations"></a>7.8. Transformations</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tspatial_round"></a>
 				<a class="indexterm" name="id7037"></a>
 				<p>Round the coordinate values to a number of decimal places <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 round(tspatial,integer=0) → tspatial
 </pre>
 				<pre class="programlisting">
@@ -21,7 +21,7 @@ SELECT asText(round(tgeography 'Linestring(1.12345 1.12345,2.12345 2.12345)@2001
 				<a class="indexterm" name="id7058"></a>
 				<p>Return an array of fragments of the temporal point which are simple <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 makeSimple(tpoint) → tgeompoint[]
 </pre>
 				<pre class="programlisting">
@@ -47,7 +47,7 @@ SELECT asText(makeSimple(tgeompoint '{[Point(0 0 0)@2001-01-01, Point(1 1 1)@200
 				<p>Construct a geometry/geography with M measure from a temporal point and a temporal float <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 geoMeasure(tpoint,tfloat,segmentize boolean=false) → geo
 </pre>
 				<p>The last argument <code class="varname">segmentize</code> states whether the resulting value is a either <code class="varname">Linestring M</code> or a <code class="varname">MultiLinestring M</code> where each component is a segment of two points. A temporal float with step interpolation keeps its value while the point moves, so the result starts a new component where the float changes. Without <code class="varname">segmentize</code>, a component where the point stands still is a point</p>
@@ -66,7 +66,7 @@ SELECT ST_AsText(geoMeasure(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-
   tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
 -- MULTILINESTRING M ((0 0 1,2 2 1),(2 2 2,4 4 2))
 </pre>
-				<p>A typical visualization for mobility data is to show on a map the trajectory of the moving object using different colors according to the speed. <a class="xref" href="ch07s08.html#figspeed" title="Figure 7.5. Visualizing the speed of a moving object using a color ramp in QGIS.">Figure 7.5, “Visualizing the speed of a moving object using a color ramp in QGIS.”</a> shows the result of the query below using a color ramp in QGIS.</p>
+				<p>A typical visualization for mobility data is to show on a map the trajectory of the moving object using different colors according to the speed. <a class="xref" href="ch07s08.html#figspeed" title="Figure 7.5. Visualizing the speed of a moving object using a color ramp in QGIS.">Figure 7.5</a> shows the result of the query below using a color ramp in QGIS.</p>
 				<pre class="programlisting">
 WITH Temp(t) AS (
   SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-05, Point(2 0)@2001-01-08,
@@ -80,21 +80,21 @@ SELECT ST_AsText(geoMeasure(t, round(speed(t) * 3600 * 24, 2), true)) FROM Temp;
 ramp_color('RdYlBu', scale_linear(
     m(start_point(geometry_n($geometry,@geometry_part_num))), 0, 2, 0, 1) )
 </pre>
-				<div class="figure-float"><div class="figure"><a name="figspeed"></a><p class="title"><b>Figure 7.5. Visualizing the speed of a moving object using a color ramp in QGIS.</b></p><div class="figure-contents">
+				<div class="figure-float"><div class="figure"><a name="figspeed"></a><div class="figure-contents">
 					
 					<div class="mediaobject"><img src="images/speed.png" width="162" alt="Visualizing the speed of a moving object using a color ramp in QGIS."></div>
-				</div></div><br class="figure-break"></div>
+				</div><p class="title"><b>Figure 7.5. Visualizing the speed of a moving object using a color ramp in QGIS.</b></p></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tgeo_force"></a>
 				<a class="indexterm" name="id7110"></a>
 				<a class="indexterm" name="id7113"></a>
 				<p>Return a temporal geometry with no Z or with a Z, as the PostGIS functions <code class="varname">ST_Force2D</code> and <code class="varname">ST_Force3D</code> do for a geometry <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 force2D(tgeo) → tgeo
 force3D(tgeo,zvalue float=0.0) → tgeo
 </pre>
-				<p>The type and the interpolation of the value stay. <code class="varname">force3D</code> gives the Z of a value with none, and a Z the value has stays. <code class="varname">force2D</code> may leave instants that a linear motion in two dimensions does not need, and the result is normalized, so it can hold fewer instants. These functions choose the dimensions that a relationship between two values reads, see <a class="xref" href="ch08s03.html" title="Operands of Different Dimensions">the section called “Operands of Different Dimensions”</a>. Since a geography is measured on the surface of the earth, its Z does not move its distances.</p>
+				<p>The type and the interpolation of the value stay. <code class="varname">force3D</code> gives the Z of a value with none, and a Z the value has stays. <code class="varname">force2D</code> may leave instants that a linear motion in two dimensions does not need, and the result is normalized, so it can hold fewer instants. These functions choose the dimensions that a relationship between two values reads, see <a class="xref" href="ch08s03.html" title="8.3. Operands of Different Dimensions">Section 8.3</a>. Since a geography is measured on the surface of the earth, its Z does not move its distances.</p>
 				<pre class="programlisting">
 SELECT asEWKT(force2D(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]'));
 -- [POINT(0 0)@2001-01-01, POINT(2 0)@2001-01-03]
@@ -108,7 +108,7 @@ SELECT force3D(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]') |=|
 				<a class="indexterm" name="id7140"></a>
 				<p>Return the 3D affine transform of a temporal geometry to translate, rotate, and/or scale it in a single step <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 affine(tgeo,a float,b float,c float,d float,e float,f float,g float,
   h float,i float,xoff float,yoff float,zoff float) → tgeo
 affine(tgeo,a float,b float,d float,e float,xoff float,yoff float) → tgeo
@@ -138,7 +138,7 @@ SELECT ST_AsEWKT(affine(geometry 'Point(1 2 3)', cos(pi()), -sin(pi()), 0,
 			</li><li class="listitem"><a name="tgeo_rotate"></a>
 				<a class="indexterm" name="id7155"></a>
 				<p>Return the temporal point rotated counter-clockwise about the origin point</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotate(tgeo,radians float) → tgeo
 rotate(tgeo,radians float,x0 float,y0 float) → tgeo
 rotate(tgeo,radians float,origin geometry) → tgeo
@@ -170,7 +170,7 @@ SELECT ST_AsEWKT(rotate(geometry 'Linestring(5 10,5 5)', pi()/6, 5, 10), 2);
 				<a class="indexterm" name="id7164"></a>
 				<p>Return a temporal geometry rotated counter-clockwise about the x axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotateX(tgeo,radians float) → tgeo
 rotateX(geometry,radians float) → geometry
 </pre>
@@ -189,7 +189,7 @@ SELECT asEWKT(round(rotateX(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-
 				<a class="indexterm" name="id7179"></a>
 				<p>Return a temporal geometry rotated counter-clockwise about the y axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotateY(tgeo,radians float) → tgeo
 rotateY(geometry,radians float) → geometry
 </pre>
@@ -205,7 +205,7 @@ SELECT ST_AsEWKT(round(rotateY(geometry 'Linestring(1 1,2 2)', pi()/2), 6));
 				<a class="indexterm" name="id7194"></a>
 				<p>Return a temporal geometry rotated counter-clockwise about the z axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotateZ(tgeo,radians float) → tgeo
 rotateZ(geometry,radians float) → geometry
 </pre>
@@ -221,7 +221,7 @@ SELECT ST_AsEWKT(rotateZ(geometry 'Linestring(1 1,2 2)', pi()/2), 6);
 				<a class="indexterm" name="id7209"></a>
 				<p>Return a temporal point scaled by given factors <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 scale(tgeo,xfactor float,yfactor float,zfactor float) → tgeo
 scale(tgeo,xfactor float,yfactor float) → tgeo
 scale(tgeo,factor geometry) → tgeo
@@ -253,7 +253,7 @@ SELECT ST_AsEWKT(scale(geometry 'Linestring(1 1,2 2)', geometry 'Point(2 2)',
 				<a class="indexterm" name="id7224"></a>
 				<p>Return a temporal geometry translated by given offsets and then scaled by given factors <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 transscale(tgeo,deltax float,deltay float,xfactor float,yfactor float) → tgeo
 transscale(geometry,deltax float,deltay float,xfactor float,yfactor float) → geometry
 </pre>
@@ -269,7 +269,7 @@ SELECT ST_AsEWKT(transscale(geometry 'Point(1 1)', 1, 1, 2, 3));
 				<a class="indexterm" name="id7239"></a>
 				<p>Return a temporal geometry translated by given offsets <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 translate(tgeo,deltax float,deltay float) → tgeo
 translate(tgeo,deltax float,deltay float,deltaz float) → tgeo
 translate(geometry,deltax float,deltay float) → geometry
@@ -292,7 +292,7 @@ SELECT ST_AsEWKT(translate(geometry 'Point(1 1)', 0, 0, 5));
 				<a class="indexterm" name="id7254"></a>
 				<p>Transform a temporal geometric point into the coordinate space of a Mapbox Vector Tile <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asMVTGeom(tpoint,bounds stbox,extent integer=4096,buffer integer=256,
   clip boolean=true,syncdist boolean=true) → (geom,times)
 </pre>
@@ -323,7 +323,7 @@ FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00,
 				<p>Extract from a temporal point with linear interpolation the subsequences where the point stays within an area with a specified maximum size for at least the given duration <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 stops(tpoint,maxdist float=0.0,minduration interval='0 minutes') → tpoint
 </pre>
 				<p>The size of the area is the greatest distance between two points of the subsequence, which is the quantity the temporal float form of the function reads as the difference between the greatest and the least value it takes. If <code class="varname">maxDist</code> is not given it is assumed 0.0 and thus, the function extracts the constant segments of the given temporal point. The distance is computed in the units of the coordinate system for a <code class="varname">tgeompoint</code> and in meters on the WGS84 spheroid for a <code class="varname">tgeogpoint</code>. Note that even though the function accepts 3D geometries, the computation is always performed in 2D. A stop that begins at the first instant of a sequence includes that instant only if the sequence does, and the same holds for a stop that ends at its last instant. Stops are found in time order: each begins at the earliest instant from which the value stays within an area of the maximum size for the minimum duration, and ends at the last instant before it leaves the area.</p>
@@ -338,4 +338,4 @@ SELECT asText(stops(tgeompoint '[Point(1 1 1)@2001-01-01, Point(1 1 1)@2001-01-0
    POINT Z (2 2 2)@2001-01-04]} */
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch07s07.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch07.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch08.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Drawing Values </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Chapter 8. Temporal Geometry Types (Part 2)</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch07s07.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch07.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch08.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">7.7. Drawing Values </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Chapter 8. Temporal Geometry Types (Part 2)</td></tr></table></div></body></html>

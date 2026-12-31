@@ -1,10 +1,10 @@
-<html><head><meta charset="UTF-8"><title>Text Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch06.html" title="Chapter 6. Temporal Alphanumeric Types"><link rel="prev" href="ch06s08.html" title="Distance Operations"><link rel="next" href="ch07.html" title="Chapter 7. Temporal Geometry Types (Part 1)"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Text Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch06s08.html">Prev</a> </td><th width="60%" align="center">Chapter 6. Temporal Alphanumeric Types</th><td width="20%" align="right"> <a accesskey="n" href="ch07.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="temporal_types_text"></a>Text Operations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>6.9. Text Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch06.html" title="Chapter 6. Temporal Alphanumeric Types"><link rel="prev" href="ch06s08.html" title="6.8. Distance Operations"><link rel="next" href="ch07.html" title="Chapter 7. Temporal Geometry Types (Part 1)"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">6.9. Text Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch06s08.html">Prev</a> </td><th width="60%" align="center">Chapter 6. Temporal Alphanumeric Types</th><td width="20%" align="right"> <a accesskey="n" href="ch07.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="temporal_types_text"></a>6.9. Text Operations</h2></div></div></div>
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttext_concat"></a>
 				<a class="indexterm" name="id5657"></a>
 				<p>Text concatenation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {text,ttext} || {text,ttext} → ttext
 </pre>
 				<pre class="programlisting">
@@ -21,7 +21,7 @@ SELECT ttext '[A@2001-01-01, B@2001-01-03,
 				<a class="indexterm" name="id5667"></a>
 				<a class="indexterm" name="id5670"></a>
 				<p>Transform in lowercase, uppercase, or initcap</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 upper(ttext) → ttext
 lower(ttext) → ttext
 initcap(ttext) → ttext
@@ -35,4 +35,4 @@ SELECT initcap(ttext '[AA@2001-01-01, bb@2001-01-02]');
 -- ["Aa"@2001-01-01, "Bb"@2001-01-02]
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch06s08.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch06.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch07.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Distance Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Chapter 7. Temporal Geometry Types (Part 1)</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch06s08.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch06.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch07.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">6.8. Distance Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Chapter 7. Temporal Geometry Types (Part 1)</td></tr></table></div></body></html>

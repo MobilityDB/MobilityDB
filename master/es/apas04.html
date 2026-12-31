@@ -1,6 +1,6 @@
-<html><head><meta charset="UTF-8"><title>Temporal Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas03.html" title="Box Types"><link rel="next" href="apas05.html" title="Temporal Alphanumeric Types"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Temporal Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas03.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas05.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id19889"></a>Temporal Types</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>A.4. Temporal Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas03.html" title="A.3. Box Types"><link rel="next" href="apas05.html" title="A.5. Temporal Alphanumeric Types"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.4. Temporal Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas03.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas05.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id19889"></a>A.4. Temporal Types</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id822"></a>Entrada y salida</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id822"></a>A.4.1. Entrada y salida</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch04s06.html#ttype_asText"><code class="varname">asText</code></a>: Devuelve la representación de texto conocido (WKT)</p>
@@ -16,7 +16,7 @@
 					<p><a class="link" href="ch04s06.html#ttypeFromBinary"><code class="varname">ttypeFromBinary</code>, <code class="varname">ttypeFromHexWKB</code></a>: Entrada desde la representación binaria conocida (WKB) o desde la representación hexadecimal binaria conocida (HexWKB)</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id823"></a>Constructores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id823"></a>A.4.2. Constructores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch04s07.html#ttype_const"><code class="varname">ttype</code></a>: Constructores para tipos temporales que tienen un valor constante</p>
@@ -26,13 +26,13 @@
 					<p><a class="link" href="ch04s07.html#ttypeSeqSet"><code class="varname">ttypeSeqSet</code>, <code class="varname">ttypeSeqSetGaps</code></a>: Constructores para tipos temporales de subtipo conjunto de secuencias</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id824"></a>Conversión de tipos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id824"></a>A.4.3. Conversión de tipos</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch04s08.html#ttype_tstzspan"><code class="varname">::</code></a>: Convierte un valor temporal a un intervalo de marcas de tiempo</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id825"></a>Accesores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id825"></a>A.4.4. Accesores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch04s09.html#ttype_memSize"><code class="varname">memSize</code></a>: Devuelve el tamaño de la memoria en bytes</p>
@@ -72,7 +72,7 @@
 					<p><a class="link" href="ch04s09.html#ttype_segments"><code class="varname">segments</code></a>: Devuelve los segmentos</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id826"></a>Transformaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id826"></a>A.4.5. Transformaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch04s10.html#ttype_subtype"><code class="varname">ttypeInst</code>, <code class="varname">ttypeSeq</code>, <code class="varname">ttypeSeqSet</code></a>: Transforma un tipo temporal a otro subtipo</p>
@@ -90,7 +90,7 @@
 </p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id827"></a>Modificaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id827"></a>A.4.6. Modificaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch05.html#ttype_insert"><code class="varname">insert</code></a>: Inserta un valor temporal en otro</p>
@@ -106,7 +106,7 @@
 					<p><a class="link" href="ch05.html#ttype_merge"><code class="varname">merge</code></a>: Fusiona los valores temporales</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id828"></a>Restricciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id828"></a>A.4.7. Restricciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch05s02.html#ttype_atValues"><code class="varname">atValue</code>, <code class="varname">minusValue</code>, <code class="varname">atValues</code>, <code class="varname">minusValues</code>, <code class="varname">atSpan</code>, <code class="varname">minusSpan</code>, <code class="varname">atSpanset</code>, <code class="varname">minusSpanset</code></a>: Restringe a (al complemento de) un valor o un conjunto de valores o, para un número temporal, un span o un conjunto de spans de valores</p>
@@ -116,15 +116,15 @@
 					<p><a class="link" href="ch05s02.html#ttype_beforeTimestamp"><code class="varname">beforeTimestamp</code>, <code class="varname">afterTimestamp</code></a>: Mantiene los instantes de un valor temporal que son anteriores o posteriores a una marca de tiempo, o iguales a ella</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id829"></a>Operadores de cuadro delimitador</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id829"></a>A.4.8. Operadores de cuadro delimitador</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch05s03.html#ttype_time_distance"><code class="varname">spanDistance</code>, <code class="varname">spansetDistance</code></a>: Devolver la distancia entre un intervalo o un conjunto de intervalos de timestamptz y el intervalo de tiempo de un valor temporal o de una caja</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id833"></a>Comparaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id833"></a>A.4.9. Comparaciones</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id830"></a>Comparaciones tradicionales</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id830"></a>A.4.9.1. Comparaciones tradicionales</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch05s04.html#ttype_eq"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&gt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code>, <code class="varname">cmp</code></a>: Comparaciones tradicionales</p>
@@ -132,7 +132,7 @@
 						<p><a class="link" href="ch05s04.html#ttype_hash"><code class="varname">hash</code>, <code class="varname">hashExtended</code></a>: Valores hash</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id831"></a>Comparaciones alguna vez y siempre</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id831"></a>A.4.9.2. Comparaciones alguna vez y siempre</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch05s04.html#ttype_ever_always"><code class="varname">?=</code>, <code class="varname">?&lt;&gt;</code>, <code class="varname">?&lt;</code>, <code class="varname">?&gt;</code>, <code class="varname">?&lt;=</code>, <code class="varname">?&gt;=</code>, <code class="varname">%=</code>, <code class="varname">%&lt;&gt;</code>, <code class="varname">%&lt;</code>, <code class="varname">%&gt;</code>, <code class="varname">%&lt;=</code>, <code class="varname">%&gt;=</code></a>: Comparaciones alguna vez y siempre</p>
@@ -140,14 +140,14 @@
 						<p><a class="link" href="ch05s04.html#ttype_ever_always_overlaps"><code class="varname">?&amp;&amp;</code>, <code class="varname">%&amp;&amp;</code></a>: Superposición alguna vez y siempre</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id832"></a>Comparaciones temporales</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id832"></a>A.4.9.3. Comparaciones temporales</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch05s04.html#ttype_tcomp"><code class="varname">#=</code>, <code class="varname">#&lt;&gt;</code>, <code class="varname">#&lt;</code>, <code class="varname">#&gt;</code>, <code class="varname">#&lt;=</code>, <code class="varname">#&gt;=</code></a>: Comparaciones temporales</p>
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id834"></a>Funciones de utilidad</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id834"></a>A.4.10. Funciones de utilidad</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch05s05.html#mobilitydb_version"><code class="varname">mobilitydbVersion</code></a>: Versión de la extensión MobilityDB</p>
@@ -159,4 +159,4 @@
 					<p><a class="link" href="ch05s05.html#meos_full_version"><code class="varname">meosFullVersion</code></a>: Versión de la biblioteca MEOS y de sus dependencias</p>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas03.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="apas05.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Box Types </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Temporal Alphanumeric Types</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas03.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="apas05.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">A.3. Box Types </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> A.5. Temporal Alphanumeric Types</td></tr></table></div></body></html>

@@ -1,10 +1,10 @@
-<html><head><meta charset="UTF-8"><title>Modifications</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s10.html" title="Transformations"><link rel="next" href="ch13s12.html" title="Restrictions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Modifications</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s10.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s12.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_modifications"></a>Modifications</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>13.11. Modifications</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s10.html" title="13.10. Transformations"><link rel="next" href="ch13s12.html" title="13.12. Restrictions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">13.11. Modifications</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s10.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s12.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_modifications"></a>13.11. Modifications</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_appendInstant"></a>
 				<a class="indexterm" name="id11930"></a>
 				<a class="indexterm" name="id11933"></a>
 				<p>Append a temporal instant or a temporal sequence</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 appendInstant(ttype,{tposeInst,tposechainInst}) → ttype
 appendSequence(ttype,{tposeSeq,tposechainSeq}) → ttype
 </pre>
@@ -19,7 +19,7 @@ SELECT asText(appendSequence(tpose '[Pose(Point(1 1), 0.5)@2001-01-01]',
 			</li><li class="listitem"><a name="tpose_merge"></a>
 				<a class="indexterm" name="id11940"></a>
 								<p>Merge the temporal poses</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 merge(ttype,ttype) → ttype
 merge(ttype[]) → ttype
 merge(ttype) → ttype
@@ -55,7 +55,7 @@ SELECT asText(merge(temp)) FROM (VALUES
 				<a class="indexterm" name="id11952"></a>
 				<a class="indexterm" name="id11955"></a>
 				<p>Insert or update the second temporal pose chain into the first one, or delete a time value from it</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 insert(ttype,ttype,connect boolean=true) → ttype
 update(ttype,ttype,connect boolean=true) → ttype
 deleteTime(ttype,times,connect boolean=true) → ttype
@@ -68,4 +68,4 @@ SELECT asText(deleteTime(tposechain
 -- {PoseChain(Pose(POINT(1 1),0.5),Pose(POINT(2 0),0))@2001-01-01}
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s10.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s12.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Transformations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Restrictions</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s10.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s12.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">13.10. Transformations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 13.12. Restrictions</td></tr></table></div></body></html>

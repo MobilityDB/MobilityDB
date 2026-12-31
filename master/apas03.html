@@ -1,6 +1,6 @@
-<html><head><meta charset="UTF-8"><title>Box Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas02.html" title="Set and Span Types"><link rel="next" href="apas04.html" title="Temporal Types"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Box Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas02.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas04.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id20187"></a>Box Types</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>A.3. Box Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas02.html" title="A.2. Set and Span Types"><link rel="next" href="apas04.html" title="A.4. Temporal Types"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.3. Box Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas02.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas04.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id20187"></a>A.3. Box Types</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1362"></a>Input and Output</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1362"></a>A.3.1. Input and Output</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch03.html#box_asText"><code class="varname">asText</code></a>: Return the Well-Known Text (WKT) representation</p>
@@ -20,7 +20,7 @@
 					<p><a class="link" href="ch03.html#stboxFromEWKB"><code class="varname">stboxFromEWKB</code>, <code class="varname">stboxFromHexEWKB</code></a>: Input of a spatiotemporal box from the Extended Well-Known Binary (EWKB) or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1363"></a>Constructors</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1363"></a>A.3.2. Constructors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch03s02.html#tbox"><code class="varname">tbox</code></a>: Constructor for <code class="varname">tbox</code></p>
@@ -28,7 +28,7 @@
 					<p><a class="link" href="ch03s02.html#stbox"><code class="varname">stboxX</code>, <code class="varname">stboxZ</code>, <code class="varname">stboxT</code>, <code class="varname">stboxXT</code>, <code class="varname">stboxZT</code>, <code class="varname">geodstboxZ</code>, <code class="varname">geodstboxZT</code>, <code class="varname">stbox</code></a>: Constructor for <code class="varname">stbox</code></p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1364"></a>Conversions</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1364"></a>A.3.3. Conversions</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch03s03.html#tbox_convert_to"><code class="varname">::</code>, <code class="varname">intspan</code>, <code class="varname">floatspan</code>, <code class="varname">tstzspan</code></a>: Convert a <code class="varname">tbox</code> to another type</p>
@@ -40,7 +40,7 @@
 					<p><a class="link" href="ch03s03.html#stbox_convert_from"><code class="varname">::</code>, <code class="varname">stbox</code></a>: Convert another type to an <code class="varname">stbox</code></p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1365"></a>Accessors</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1365"></a>A.3.4. Accessors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch03s04.html#box_hasX"><code class="varname">hasX</code>, <code class="varname">hasZ</code>, <code class="varname">hasT</code></a>: Has X/Z/T dimension?</p>
@@ -58,7 +58,7 @@
 					<p><a class="link" href="ch03s04.html#stbox_area"><code class="varname">area</code>, <code class="varname">perimeter</code>, <code class="varname">volume</code></a>: Area, volume, perimeter</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1366"></a>Transformations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1366"></a>A.3.5. Transformations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch03s05.html#box_shiftValue"><code class="varname">shiftValue</code>, <code class="varname">scaleValue</code>, <code class="varname">shiftScaleValue</code></a>: Shift and/or scale the span of a bounding box by one or two values</p>
@@ -72,7 +72,7 @@
 					<p><a class="link" href="ch03s05.html#box_round"><code class="varname">round</code></a>: Round the value or the coordinates of the bounding box to a number of decimal places</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1367"></a>Spatial Reference System</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1367"></a>A.3.6. Spatial Reference System</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch03s06.html#stbox_SRID"><code class="varname">SRID</code>, <code class="varname">setSRID</code></a>: Return or set the spatial reference identifier</p>
@@ -80,22 +80,22 @@
 					<p><a class="link" href="ch03s06.html#stbox_transform"><code class="varname">transform</code>, <code class="varname">transformPipeline</code></a>: Transform to a spatial reference identifier</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1368"></a>Splitting Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1368"></a>A.3.7. Splitting Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch03s07.html#stbox_quadSplit"><code class="varname">quadSplit</code></a>: Split the bounding box in quadrants or octants <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 </p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1369"></a>Set Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1369"></a>A.3.8. Set Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch03s08.html#box_union"><code class="varname">+</code>, <code class="varname">*</code></a>: Union and intersection of two bounding boxes</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1372"></a>Bounding Box Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1372"></a>A.3.9. Bounding Box Operations</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1370"></a>Topological Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1370"></a>A.3.9.1. Topological Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch03s09.html#box_overlap"><code class="varname">&amp;&amp;</code></a>: Do the bounding boxes overlap?</p>
@@ -109,7 +109,7 @@
 						<p><a class="link" href="ch03s09.html#box_adjacent"><code class="varname">-|-</code></a>: Are the bounding boxes adjacent?</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1371"></a>Position Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1371"></a>A.3.9.2. Position Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch03s09.html#tbox_left"><code class="varname">&lt;&lt;</code>, <code class="varname">&lt;&lt;|</code>, <code class="varname">&lt;&lt;/</code>, <code class="varname">&lt;&lt;#</code></a>: Are the X/Y/Z/T values of the first bounding box strictly less than those of the second one?</p>
@@ -122,7 +122,7 @@
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1373"></a>Comparisons</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1373"></a>A.3.10. Comparisons</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch03s10.html#box_eq"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&gt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code>, <code class="varname">cmp</code></a>: Traditional comparisons</p>
@@ -130,10 +130,10 @@
 					<p><a class="link" href="ch03s10.html#box_hash"><code class="varname">hash</code>, <code class="varname">hashExtended</code></a>: Hash values</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1374"></a>Aggregations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1374"></a>A.3.11. Aggregations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch03s11.html#box_extent"><code class="varname">extent</code></a>: Bounding box extent</p>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas02.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="apas04.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Set and Span Types </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Temporal Types</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas02.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="apas04.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">A.2. Set and Span Types </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> A.4. Temporal Types</td></tr></table></div></body></html>

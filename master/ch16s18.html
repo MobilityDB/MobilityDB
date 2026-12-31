@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Comparisons</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s17.html" title="Spatiotemporal Relationships"><link rel="next" href="ch16s19.html" title="Aggregations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Comparisons</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s17.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s19.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_comparisons"></a>Comparisons</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>16.18. Comparisons</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s17.html" title="16.17. Spatiotemporal Relationships"><link rel="next" href="ch16s19.html" title="16.19. Aggregations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.18. Comparisons</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s17.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s19.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_comparisons"></a>16.18. Comparisons</h2></div></div></div>
 		
 		<p>Tiles also support the full set of comparison operators. The ordering is total and is defined on the QUADBIN cell first, then the pixel type, the width, the height, and finally the pixel bytes; it is meant for indexing and deduplication rather than for a spatial interpretation. A default btree operator class makes <code class="varname">ORDER BY</code>, <code class="varname">DISTINCT</code> and merge joins work on <code class="varname">raquet</code> columns, and a default hash operator class enables hash joins and hash aggregation.</p>
 
@@ -11,7 +11,7 @@
 			<a class="indexterm" name="id16246"></a>
 			<a class="indexterm" name="id16249"></a>
 			<p>Traditional comparisons</p>
-			<pre class="programlisting">
+			<pre class="programlisting syntax">
 cell {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} cell → boolean
 tcell {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tcell → boolean
 </pre>
@@ -32,7 +32,7 @@ SELECT ts2cell '47c3c@2001-01-01' = ts2cell '47c3c@2001-01-01';
 			<a class="indexterm" name="id16272"></a>
 			<a class="indexterm" name="id16275"></a>
 			<p>Ever and always comparisons</p>
-			<pre class="programlisting">
+			<pre class="programlisting syntax">
 {base,ttype} {?=, ?&lt;&gt;, %=, %&lt;&gt;} {base,ttype} → boolean
 </pre>
 				<p>The probe operand may be a bare <code class="varname">cell</code> identifier or another <code class="varname">tcell</code> trajectory, in either operand position. The <code class="varname">e</code>-prefixed forms hold when the relationship holds at at least one instant, the <code class="varname">a</code>-prefixed forms when it holds across the entire time span.</p>
@@ -51,7 +51,7 @@ SELECT ts2cell '[47c3c@2001-01-01,
 			<a class="indexterm" name="id16287"></a>
 			<a class="indexterm" name="id16290"></a>
 			<p>Temporal comparisons</p>
-			<pre class="programlisting">
+			<pre class="programlisting syntax">
 {base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </pre>
 				<p>Return a temporal boolean giving the per-instant equality, or inequality, between a temporal cell and a probe</p>
@@ -72,7 +72,7 @@ SELECT ts2cell '47c3c@2001-01-01' #= s2cell '47c3c';
 				<a class="indexterm" name="id16313"></a>
 				<a class="indexterm" name="id16316"></a>
 				<p>Compare two Raquet tiles</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 raquet {=, &lt;&gt;, &lt;, &lt;=, &gt;=, &gt;} raquet → boolean
 </pre>
 				<p>The functions backing these operators are <code class="varname">eq</code>, <code class="varname">ne</code>, <code class="varname">lt</code>, <code class="varname">le</code>, <code class="varname">ge</code> and <code class="varname">gt</code>, together with <code class="varname">cmp(raquet,raquet) → integer</code>, which returns -1, 0, or 1.</p>
@@ -88,7 +88,7 @@ SELECT DISTINCT tile FROM elevation_tiles;
 				<a class="indexterm" name="id16331"></a>
 				<a class="indexterm" name="id16334"></a>
 				<p>Hash values</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 hash({base,cellset,ttype,raquet}) → integer
 hashExtended({base,cellset,ttype,raquet},seed bigint) → bigint
 </pre>
@@ -103,4 +103,4 @@ SELECT hash(quadbinset '{48a6227affffffff, 485623ffffffffff}') =
 SELECT hashExtended(s2cell '47c3c', 0) &lt;&gt; hashExtended(s2cell '47c3c', 1);
 -- t
 </pre>
-			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s17.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s19.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Spatiotemporal Relationships </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Aggregations</td></tr></table></div></body></html>
+			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s17.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s19.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">16.17. Spatiotemporal Relationships </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 16.19. Aggregations</td></tr></table></div></body></html>

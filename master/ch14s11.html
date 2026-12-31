@@ -1,6 +1,6 @@
-<html><head><meta charset="UTF-8"><title>Distance Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch14.html" title="Chapter 14. Temporal Rigid Geometries"><link rel="prev" href="ch14s10.html" title="Restrictions"><link rel="next" href="ch14s12.html" title="Similarity"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Distance Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s10.html">Prev</a> </td><th width="60%" align="center">Chapter 14. Temporal Rigid Geometries</th><td width="20%" align="right"> <a accesskey="n" href="ch14s12.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_distance"></a>Distance Operations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>14.11. Distance Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch14.html" title="Chapter 14. Temporal Rigid Geometries"><link rel="prev" href="ch14s10.html" title="14.10. Restrictions"><link rel="next" href="ch14s12.html" title="14.12. Similarity"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">14.11. Distance Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s10.html">Prev</a> </td><th width="60%" align="center">Chapter 14. Temporal Rigid Geometries</th><td width="20%" align="right"> <a accesskey="n" href="ch14s12.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_distance"></a>14.11. Distance Operations</h2></div></div></div>
 		
-		<p>Operands of different dimensions are read on the dimensions both have, see <a class="xref" href="ch08s03.html" title="Operands of Different Dimensions">the section called “Operands of Different Dimensions”</a>: a temporal rigid geometry in two dimensions reads a geometry or a temporal point with Z in two dimensions, and a temporal rigid geometry in three dimensions facing an operand in two dimensions is read by its shadow on the ground, the exact projection of the body at every instant. The shadow of a flat body whose every pose turns only about the vertical is that body seen from above, in any interpolation. Any other body in step or discrete interpolation casts at each instant the projection of the body placed at its pose. The shadow of a body that tilts while it moves in linear interpolation changes its shape between its instants, so it is no rigid body, and a body with a height moving in linear interpolation has no reference polygon on the ground: both raise an error.</p>
+		<p>Operands of different dimensions are read on the dimensions both have, see <a class="xref" href="ch08s03.html" title="8.3. Operands of Different Dimensions">Section 8.3</a>: a temporal rigid geometry in two dimensions reads a geometry or a temporal point with Z in two dimensions, and a temporal rigid geometry in three dimensions facing an operand in two dimensions is read by its shadow on the ground, the exact projection of the body at every instant. The shadow of a flat body whose every pose turns only about the vertical is that body seen from above, in any interpolation. Any other body in step or discrete interpolation casts at each instant the projection of the body placed at its pose. The shadow of a body that tilts while it moves in linear interpolation changes its shape between its instants, so it is no rigid body, and a body with a height moving in linear interpolation has no reference polygon on the ground: both raise an error.</p>
 
 		<p>The distance functions compute the distance between the body of a temporal rigid geometry and a geometry, a temporal point, or the body of another temporal rigid geometry. The body at an instant is the reference geometry moved and turned by the pose at that instant.</p>
 
@@ -16,7 +16,7 @@ SELECT tDistance(trgeometry 'Polygon((0 0,4 0,4 4,2 1,0 4,0 0));
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_tdistance"></a>
 				<a class="indexterm" name="id13263"></a>
 				<p>Return the temporal distance</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {geometry,tgeompoint,trgeometry} &lt;-&gt; {geometry,tgeompoint,trgeometry} → tfloat
 tDistance({geometry,tgeompoint,trgeometry},{geometry,tgeompoint,trgeometry}) → tfloat
 </pre>
@@ -50,7 +50,7 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			</li><li class="listitem"><a name="trgeometry_nad"></a>
 				<a class="indexterm" name="id13271"></a>
 				<p>Return the nearest approach distance</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {geometry,stbox,tgeompoint,trgeometry} |=| {geometry,stbox,tgeompoint,trgeometry} → float
 nearestApproachDistance({geometry,stbox,tgeompoint,trgeometry},
   {geometry,stbox,tgeompoint,trgeometry}) → float
@@ -66,11 +66,11 @@ SELECT round(nearestApproachDistance(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1
   geometry 'Point(3 0)')::numeric, 6);
 -- 1.585786
 </pre>
-				<p>The <code class="varname">|=|</code> operator can be used for nearest-neighbour searches with GiST or SP-GiST indexes (see <a class="xref" href="ch14s20.html" title="Indexing">the section called “Indexing”</a>).</p>
+				<p>The <code class="varname">|=|</code> operator can be used for nearest-neighbour searches with GiST or SP-GiST indexes (see <a class="xref" href="ch14s20.html" title="14.20. Indexing">Section 14.20</a>).</p>
 			</li><li class="listitem"><a name="trgeometry_nai"></a>
 				<a class="indexterm" name="id13281"></a>
 				<p>Return the instant of the first argument at which the two arguments are nearest</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 nearestApproachInstant({geometry,tgeompoint,trgeometry},
   {geometry,tgeompoint,trgeometry}) → trgeometry
 </pre>
@@ -88,7 +88,7 @@ SELECT asText(nearestApproachInstant(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			</li><li class="listitem"><a name="trgeometry_shortestLine"></a>
 				<a class="indexterm" name="id13289"></a>
 				<p>Return the line between the nearest points of the two arguments at their nearest approach instant</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 shortestLine({geometry,tgeompoint,trgeometry},{geometry,tgeompoint,trgeometry})
   → geometry
 </pre>
@@ -98,4 +98,4 @@ SELECT ST_AsText(shortestLine(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- LINESTRING(1 0,10 0)
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s10.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch14.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch14s12.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Restrictions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Similarity</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s10.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch14.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch14s12.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">14.10. Restrictions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 14.12. Similarity</td></tr></table></div></body></html>

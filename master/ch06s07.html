@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Mathematical Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch06.html" title="Chapter 6. Temporal Alphanumeric Types"><link rel="prev" href="ch06s06.html" title="Boolean Operations"><link rel="next" href="ch06s08.html" title="Distance Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Mathematical Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch06s06.html">Prev</a> </td><th width="60%" align="center">Chapter 6. Temporal Alphanumeric Types</th><td width="20%" align="right"> <a accesskey="n" href="ch06s08.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="temporal_types_math"></a>Mathematical Operations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>6.7. Mathematical Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch06.html" title="Chapter 6. Temporal Alphanumeric Types"><link rel="prev" href="ch06s06.html" title="6.6. Boolean Operations"><link rel="next" href="ch06s08.html" title="6.8. Distance Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">6.7. Mathematical Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch06s06.html">Prev</a> </td><th width="60%" align="center">Chapter 6. Temporal Alphanumeric Types</th><td width="20%" align="right"> <a accesskey="n" href="ch06s08.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="temporal_types_math"></a>6.7. Mathematical Operations</h2></div></div></div>
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_tAdd"></a>
@@ -7,7 +7,7 @@
 				<a class="indexterm" name="id5497"></a>
 				<a class="indexterm" name="id5500"></a>
 				<p>Temporal addition, subtraction, multiplication, and division</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {number,tnumber} {+, -, *, /} {number,tnumber} → tnumber
 </pre>
 				<p>The temporal division will raise an error if the denominator is ever equal to zero during the common timespan of the arguments.</p>
@@ -56,7 +56,7 @@ SELECT tfloat '[-1@2001-01-04, 1@2001-01-05]' / tfloat '[-1@2001-01-01, 1@2001-0
 			</li><li class="listitem"><a name="tnumber_abs"></a>
 				<a class="indexterm" name="id5512"></a>
 				<p>Return the absolute value of the temporal number</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 abs(tnumber) → tnumber
 </pre>
 				<pre class="programlisting">
@@ -69,7 +69,7 @@ SELECT abs(tint '[1@2001-01-01, -1@2001-01-03, 1@2001-01-05]');
 				<a class="indexterm" name="id5519"></a>
 				<a class="indexterm" name="id5522"></a>
 				<p>Round up or down to the neareast integer</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 floor(tfloat) → tfloat
 ceil(tfloat) → tfloat
 </pre>
@@ -82,7 +82,7 @@ SELECT ceil(tfloat '[0.5@2001-01-01, 0.6@2001-01-02, 0.7@2001-01-03]');
 			</li><li class="listitem"><a name="tnumber_round"></a>
 				<a class="indexterm" name="id5529"></a>
 				<p>Round to a number of decimal places</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 round(tfloat,integer=0) → tfloat
 </pre>
 				<pre class="programlisting">
@@ -93,7 +93,7 @@ SELECT round(tfloat '[0.785398163397448@2001-01-01, 2.356194490192345@2001-01-02
 				<a class="indexterm" name="id5536"></a>
 				<a class="indexterm" name="id5539"></a>
 				<p>Convert to degrees or radians</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 degrees({float,tfloat},normalize boolean=false) → tfloat
 radians(tfloat) → tfloat
 </pre>
@@ -112,7 +112,7 @@ SELECT radians(tfloat '[45@2001-01-01, 135@2001-01-02]');
 			</li><li class="listitem"><a name="tnumber_deltaValue"></a>
 				<a class="indexterm" name="id5548"></a>
 				<p>Return the value difference between consecutive instants of the temporal number</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 deltaValue(tnumber) → tnumber
 </pre>
 				<pre class="programlisting">
@@ -126,7 +126,7 @@ SELECT deltaValue(tfloat '{[1.5@2001-01-01, 2@2001-01-02, 1@2001-01-03],
 			</li><li class="listitem"><a name="tfloat_trend"></a>
 				<a class="indexterm" name="id5555"></a>
 				<p>Return the trend of a temporal float with linear interpolation, which states whether its value is increasing, constant, or decreasing, represented, respectively, by 1, 0, and -1</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 trend(tfloat) → tint
 </pre>
 				<p>Note that the trend is NULL for instantaneous sequences.</p>
@@ -140,7 +140,7 @@ SELECT trend(tfloat '[1@2001-01-01]');
 			</li><li class="listitem"><a name="tnumber_derivative"></a>
 				<a class="indexterm" name="id5563"></a>
 				<p>Return the derivative over time of a temporal float in units per second</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 derivative(tfloat) → tfloat
 </pre>
 				<p>The temporal float must have linear interpolation. Note that this function corresponds to the <a class="link" href="ch07s06.html#tgeo_speed"><code class="varname">speed</code></a> function for temporal points.</p>
@@ -155,7 +155,7 @@ SELECT derivative(tfloat 'Interp=Step;[0@2001-01-01, 10@2001-01-02, 5@2001-01-03
 			</li><li class="listitem"><a name="tnumber_integral"></a>
 				<a class="indexterm" name="id5573"></a>
 				<p>Return the area under the curve</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 integral(tnumber) → float
 </pre>
 				<pre class="programlisting">
@@ -167,7 +167,7 @@ SELECT integral(tfloat '[1@2001-01-01,2@2001-01-02]') / (24 * 3600 * 1e6);
 			</li><li class="listitem"><a name="tnumber_twAvg"></a>
 				<a class="indexterm" name="id5580"></a>
 				<p>Return the time-weighted average</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 twAvg(tnumber) → float
 </pre>
 				<pre class="programlisting">
@@ -178,7 +178,7 @@ SELECT twAvg(tfloat '{[1@2001-01-01, 2@2001-01-03), [2@2001-01-04, 2@2001-01-06)
 				<a class="indexterm" name="id5587"></a>
 				<a class="indexterm" name="id5590"></a>
 				<p>Return the natural logarithm and the base 10 logarithm of a temporal float</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 ln(tfloat) → tfloat
 log10(tfloat) → tfloat
 </pre>
@@ -195,7 +195,7 @@ SELECT log10(tfloat 'Interp=Step;[-10@2001-01-01, 10@2001-01-02]');
 			</li><li class="listitem"><a name="tnumber_exp"></a>
 				<a class="indexterm" name="id5598"></a>
 				<p>Return the exponential (e raised to the given power) of a temporal float</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 exp(tfloat) → tfloat
 </pre>
 				<p>With linear interpolation, the result has, in each segment, the instants of the segment and the instant where the linear interpolation departs most from the exponential, and is interpolated linearly between them</p>
@@ -212,7 +212,7 @@ SELECT exp(tfloat '{-10@2001-01-01, 0@2001-01-02, 10@2001-01-03}');
 				<a class="indexterm" name="id5609"></a>
 				<a class="indexterm" name="id5612"></a>
 				<p>Return the sine, cosine, or tangent of a temporal float (argument in radians)</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 sin(tfloat) → tfloat
 cos(tfloat) → tfloat
 tan(tfloat) → tfloat
@@ -229,4 +229,4 @@ SELECT tan(tfloat '[0@2001-01-01, 3@2001-01-02]');
 -- ERROR:  Cannot take the tangent of pi/2 plus a multiple of pi
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch06s06.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch06.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch06s08.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Boolean Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Distance Operations</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch06s06.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch06.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch06s08.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">6.6. Boolean Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 6.8. Distance Operations</td></tr></table></div></body></html>

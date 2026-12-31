@@ -1,11 +1,11 @@
-<html><head><meta charset="UTF-8"><title>Aggregations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch12.html" title="Chapter 12. Temporal Circular Buffers"><link rel="prev" href="ch12s16.html" title="Comparisons"><link rel="next" href="ch12s18.html" title="Simplification"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Aggregations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s16.html">Prev</a> </td><th width="60%" align="center">Chapter 12. Temporal Circular Buffers</th><td width="20%" align="right"> <a accesskey="n" href="ch12s18.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_aggregations"></a>Aggregations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>12.17. Aggregations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch12.html" title="Chapter 12. Temporal Circular Buffers"><link rel="prev" href="ch12s16.html" title="12.16. Comparisons"><link rel="next" href="ch12s18.html" title="12.18. Simplification"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">12.17. Aggregations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch12s16.html">Prev</a> </td><th width="60%" align="center">Chapter 12. Temporal Circular Buffers</th><td width="20%" align="right"> <a accesskey="n" href="ch12s18.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcbuffer_aggregations"></a>12.17. Aggregations</h2></div></div></div>
 		
 		<p>The four aggregate functions for temporal circular buffers are illustrated next.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_extent"></a>
 				<a class="indexterm" name="id10968"></a>
 				<p>Bounding box extent</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 extent(tcbuffer) → stbox
 </pre>
 				<pre class="programlisting">
@@ -18,7 +18,7 @@ SELECT extent(temp) FROM (VALUES
 			</li><li class="listitem"><a name="tcbuffer_tCount"></a>
 				<a class="indexterm" name="id10975"></a>
 				<p>Temporal count</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 tCount(tcbuffer) → {tintSeq,tintSeqSet}
 </pre>
 				<pre class="programlisting">
@@ -35,7 +35,7 @@ SELECT tCount(Temp) FROM Temp;
 			</li><li class="listitem"><a name="tcbuffer_wCount"></a>
 				<a class="indexterm" name="id10982"></a>
 				<p>Window count</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 wCount(tcbuffer) → {tintSeq,tintSeqSet}
 </pre>
 				<pre class="programlisting">
@@ -53,7 +53,7 @@ SELECT wCount(Temp, '1 day') FROM Temp;
 			</li><li class="listitem"><a name="tcbuffer_tCentroid"></a>
 				<a class="indexterm" name="id10989"></a>
 				<p>Aggregate the centres of a set of temporal circular buffers into their temporal centroid, by casting to <code class="varname">tgeompoint</code></p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 tCentroid(tcbuffer::tgeompoint) → tgeompoint
 </pre>
 				<p>The aggregate belongs to the <code class="varname">tgeompoint</code> type: a circular buffer's centre trajectory is a temporal point, so the cast reaches the aggregate rather than the buffer type carrying its own copy of it.</p>
@@ -67,4 +67,4 @@ SELECT asText(tCentroid(temp::tgeompoint)) FROM Temp;
 -- {[POINT(2 2)@2001-01-01, POINT(2 2)@2001-01-03)}
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch12s16.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch12.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch12s18.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Comparisons </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Simplification</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch12s16.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch12.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch12s18.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">12.16. Comparisons </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 12.18. Simplification</td></tr></table></div></body></html>

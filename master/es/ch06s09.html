@@ -1,10 +1,10 @@
-<html><head><meta charset="UTF-8"><title>Operaciones de texto</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch06.html" title="Capítulo 6. Tipos alfanuméricos temporales"><link rel="prev" href="ch06s08.html" title="Operaciones de distancia"><link rel="next" href="ch07.html" title="Capítulo 7. Tipos temporales geométricos (Parte 1)"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Operaciones de texto</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch06s08.html">Anterior</a> </td><th width="60%" align="center">Capítulo 6. Tipos alfanuméricos temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch07.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="temporal_types_text"></a>Operaciones de texto</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>6.9. Operaciones de texto</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch06.html" title="Capítulo 6. Tipos alfanuméricos temporales"><link rel="prev" href="ch06s08.html" title="6.8. Operaciones de distancia"><link rel="next" href="ch07.html" title="Capítulo 7. Tipos temporales geométricos (Parte 1)"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">6.9. Operaciones de texto</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch06s08.html">Anterior</a> </td><th width="60%" align="center">Capítulo 6. Tipos alfanuméricos temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch07.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="temporal_types_text"></a>6.9. Operaciones de texto</h2></div></div></div>
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttext_concat"></a>
 				<a class="indexterm" name="id5085"></a>
 				<p>Concatenación de texto</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {text,ttext} || {text,ttext} → ttext
 </pre>
 				<pre class="programlisting">
@@ -21,7 +21,7 @@ SELECT ttext '[A@2001-01-01, B@2001-01-03,
 				<a class="indexterm" name="id5095"></a>
 				<a class="indexterm" name="id5098"></a>
 				<p>Transforma en minúsculas, mayúsculas o initcap</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 upper(ttext) → ttext
 lower(ttext) → ttext
 initcap(ttext) → ttext
@@ -35,4 +35,4 @@ SELECT initcap(ttext '[AA@2001-01-01, bb@2001-01-02]');
 -- ["Aa"@2001-01-01, "Bb"@2001-01-02]
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch06s08.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch06.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch07.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Operaciones de distancia </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Capítulo 7. Tipos temporales geométricos (Parte 1)</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch06s08.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch06.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch07.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">6.8. Operaciones de distancia </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Capítulo 7. Tipos temporales geométricos (Parte 1)</td></tr></table></div></body></html>

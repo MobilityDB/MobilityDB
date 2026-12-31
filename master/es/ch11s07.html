@@ -1,9 +1,9 @@
-<html><head><meta charset="UTF-8"><title>Accessores</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch11.html" title="Capítulo 11. Puntos de red temporales"><link rel="prev" href="ch11s06.html" title="Entrada y Salida MF-JSON"><link rel="next" href="ch11s08.html" title="Transformaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accessores</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch11s06.html">Anterior</a> </td><th width="60%" align="center">Capítulo 11. Puntos de red temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch11s08.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tnpoint_accessors"></a>Accessores</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>11.7. Accessores</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch11.html" title="Capítulo 11. Puntos de red temporales"><link rel="prev" href="ch11s06.html" title="11.6. Entrada y Salida MF-JSON"><link rel="next" href="ch11s08.html" title="11.8. Transformaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">11.7. Accessores</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch11s06.html">Anterior</a> </td><th width="60%" align="center">Capítulo 11. Puntos de red temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch11s08.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tnpoint_accessors"></a>11.7. Accessores</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnpoint_getValues"></a>
 				<a class="indexterm" name="id9073"></a>
 				<p>Devuelve los valores</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 getValues(tnpoint) → npointset
 </pre>
 				<pre class="programlisting">
@@ -15,7 +15,7 @@ SELECT getValues(tnpoint '{[NPoint(1, 0.3)@2001-01-01, NPoint(1, 0.3)@2001-01-02
 			</li><li class="listitem"><a name="tnpoint_routes"></a>
 				<a class="indexterm" name="id9080"></a>
 				<p>Devuelve los identificadores de ruta</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 routes(tnpoint) → bigintset
 </pre>
 				<pre class="programlisting">
@@ -25,7 +25,7 @@ SELECT routes(tnpoint '{NPoint(3, 0.3)@2001-01-01, NPoint(1, 0.5)@2001-01-02}');
 			</li><li class="listitem"><a name="tnpoint_valueAtTimestamp"></a>
 				<a class="indexterm" name="id9087"></a>
 				<p>Devuelve el valor en una marca de tiempo</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 valueAtTimestamp(tnpoint,timestamptz) → npoint
 </pre>
 				<pre class="programlisting">
@@ -36,7 +36,7 @@ SELECT valueAtTimestamp(tnpoint '[NPoint(1, 0.3)@2001-01-01, NPoint(1, 0.5)@2001
 			</li><li class="listitem"><a name="tnpoint_length"></a>
 				<a class="indexterm" name="id9094"></a>
 				<p>Devuelve la longitud atravesada por el punto de red temporal</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 length(tnpoint) → float
 </pre>
 				<pre class="programlisting">
@@ -46,7 +46,7 @@ SELECT length(tnpoint '[NPoint(1, 0.3)@2001-01-01, NPoint(1, 0.5)@2001-01-02]');
 			</li><li class="listitem"><a name="tnpoint_cumulativeLength"></a>
 				<a class="indexterm" name="id9101"></a>
 				<p>Devuelve la longitud acumulada atravesada por el punto de red temporal</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 cumulativeLength(tnpoint) → tfloat
 </pre>
 				<pre class="programlisting">
@@ -58,7 +58,7 @@ SELECT cumulativeLength(tnpoint '{[NPoint(1, 0.3)@2001-01-01, NPoint(1, 0.5)@200
 			</li><li class="listitem"><a name="tnpoint_speed"></a>
 				<a class="indexterm" name="id9108"></a>
 				<p>Devuelve la velocidad del punto de red temporal en unidades por segundo</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 speed({tnpointSeq,tnpointSeqSet}) → tfloatSeqSet
 </pre>
 				<pre class="programlisting">
@@ -68,4 +68,4 @@ SELECT speed(tnpoint '[NPoint(1, 0.1)@2001-01-01, NPoint(1, 0.4)@2001-01-02,
    14.2677866848051@2001-01-03] */
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch11s06.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch11.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch11s08.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Entrada y Salida MF-JSON </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Transformaciones</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch11s06.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch11.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch11s08.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">11.6. Entrada y Salida MF-JSON </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 11.8. Transformaciones</td></tr></table></div></body></html>

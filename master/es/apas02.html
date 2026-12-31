@@ -1,6 +1,6 @@
-<html><head><meta charset="UTF-8"><title>Set and Span Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="next" href="apas03.html" title="Box Types"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Set and Span Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apa.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas03.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id19262"></a>Set and Span Types</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>A.2. Set and Span Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="next" href="apas03.html" title="A.3. Box Types"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.2. Set and Span Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apa.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas03.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id19262"></a>A.2. Set and Span Types</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id795"></a>Entrada y salida</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id795"></a>A.2.1. Entrada y salida</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch02.html#setspan_asText"><code class="varname">asText</code></a>: Devuelve la representación de texto conocido (WKT)</p>
@@ -22,7 +22,7 @@
 					<p><a class="link" href="ch02.html#setspan_FromEWKB"><code class="varname">spatialsettypeFromEWKB</code>, <code class="varname">spatialsettypeFromHexEWKB</code></a>: Entrada desde la representación extendida binaria conocida (EWKB) o desde la representación hexadecimal extendida binaria conocida (HexEWKB) de un conjunto espacial</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id796"></a>Constructores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id796"></a>A.2.2. Constructores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch02s02.html#set"><code class="varname">set</code></a>: Constructor para tipos de conjunto</p>
@@ -32,7 +32,7 @@
 					<p><a class="link" href="ch02s02.html#spanset"><code class="varname">spanset</code></a>: Constructor for conjunto de rangos</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id797"></a>Conversión de tipos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id797"></a>A.2.3. Conversión de tipos</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch02s03.html#base_convert"><code class="varname">::</code>, <code class="varname">set</code>, <code class="varname">span</code>, <code class="varname">spanset</code></a>: Convierte un valor de base en un valor de conjunto, rango o conjunto de rangos</p>
@@ -52,7 +52,7 @@
 					<p><a class="link" href="ch02s03.html#multirange_convert"><code class="varname">::</code>, <code class="varname">spanset</code>, <code class="varname">multirange</code></a>: Convierte un valor de conjunto de rangos de MobilityDB hacia y desde un valor de multirango de PostgreSQL</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id798"></a>Accesores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id798"></a>A.2.4. Accesores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch02s04.html#setspan_memSize"><code class="varname">memSize</code></a>: Devuelve el tamaño de la memoria en bytes</p>
@@ -85,7 +85,7 @@
 					<p><a class="link" href="ch02s04.html#setspan_startTimestamp"><code class="varname">startTimestamp</code>, <code class="varname">endTimestamp</code>, <code class="varname">timestampN</code></a>: Devuelve la marca de tiempo inicial, final, o enésima</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id799"></a>Transformaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id799"></a>A.2.5. Transformaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch02s05.html#setspan_expand"><code class="varname">expand</code></a>: Expande o reducir los límites de un rango con un valor o un intervalo de tiempo</p>
@@ -109,7 +109,7 @@
 					<p><a class="link" href="ch02s05.html#time_tprecision"><code class="varname">tprecision</code></a>: Establece la precisión temporal del valor de tiempo al rango con respecto al origen</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id800"></a>Sistema de referencia espacial</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id800"></a>A.2.6. Sistema de referencia espacial</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch02s06.html#spatialset_SRID"><code class="varname">SRID</code>, <code class="varname">setSRID</code></a>: Devuelve o especifica el identificador de referencia espacial</p>
@@ -117,15 +117,15 @@
 					<p><a class="link" href="ch02s06.html#spatialset_transform"><code class="varname">transform</code>, <code class="varname">transformPipeline</code></a>: Transforma a una referencia espacial diferente</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id801"></a>Operaciones de conjuntos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id801"></a>A.2.7. Operaciones de conjuntos</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch02s07.html#setspan_union"><code class="varname">+</code>, <code class="varname">-</code>, <code class="varname">*</code></a>: Unión, diferencia o intersección de conjuntos o de rangos</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id805"></a>Operaciones de cuadro delimitador</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id805"></a>A.2.8. Operaciones de cuadro delimitador</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id802"></a>Operaciones topológicas</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id802"></a>A.2.8.1. Operaciones topológicas</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch02s08.html#setspan_overlaps"><code class="varname">&amp;&amp;</code></a>: ¿Se superponen los valores (tienen valores en común)?</p>
@@ -137,7 +137,7 @@
 						<p><a class="link" href="ch02s08.html#setspan_adjacent"><code class="varname">-|-</code></a>: ¿Es el primer valor adyacente al segundo?</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id803"></a>Operaciones de posición</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id803"></a>A.2.8.2. Operaciones de posición</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch02s08.html#setspan_left"><code class="varname">&lt;&lt;</code>, <code class="varname">&lt;&lt;#</code></a>: ¿Está el primer valor estrictamente a la izquierda del segundo?</p>
@@ -149,7 +149,7 @@
 						<p><a class="link" href="ch02s08.html#setspan_overright"><code class="varname">&amp;&gt;</code>, <code class="varname">#&amp;&gt;</code></a>: ¿No está el primer valor a la izquierda del segundo?</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id804"></a>Operaciones de división</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id804"></a>A.2.8.3. Operaciones de división</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch02s08.html#setspan_splitNSpans"><code class="varname">splitNSpans</code></a>: Devuelve una matriz de N rangos obtenida fusionando los elementos de un conjunto o los rangos de un conjunto de rangos</p>
@@ -164,13 +164,13 @@
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id806"></a>Operaciones de distancia</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id806"></a>A.2.9. Operaciones de distancia</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch02s09.html#smallest_distance_time"><code class="varname">&lt;-&gt;</code></a>: Devuelve la distancia mínima</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id807"></a>Comparaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id807"></a>A.2.10. Comparaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch02s10.html#setspan_eq"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&gt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code>, <code class="varname">cmp</code></a>: Comparaciones tradicionales</p>
@@ -178,7 +178,7 @@
 					<p><a class="link" href="ch02s10.html#setspan_hash"><code class="varname">hash</code>, <code class="varname">hashExtended</code></a>: Valores hash</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id808"></a>Agregaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id808"></a>A.2.11. Agregaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch02s11.html#setspan_extent"><code class="varname">extent</code></a>: Rango o período delimitador</p>
@@ -188,4 +188,4 @@
 					<p><a class="link" href="ch02s11.html#setspan_tCount"><code class="varname">tCount</code></a>: Conteo temporal</p>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apa.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="apas03.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Apéndice A. MobilityDB Reference </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Box Types</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apa.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="apas03.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Apéndice A. MobilityDB Reference </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> A.3. Box Types</td></tr></table></div></body></html>

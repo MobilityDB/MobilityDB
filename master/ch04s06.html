@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Input and Output</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch04.html" title="Chapter 4. Temporal Types (Part 1)"><link rel="prev" href="ch04s05.html" title="Notation"><link rel="next" href="ch04s07.html" title="Constructors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Input and Output</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch04s05.html">Prev</a> </td><th width="60%" align="center">Chapter 4. Temporal Types (Part 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch04s07.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_input_output"></a>Input and Output</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>4.6. Input and Output</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch04.html" title="Chapter 4. Temporal Types (Part 1)"><link rel="prev" href="ch04s05.html" title="4.5. Notation"><link rel="next" href="ch04s07.html" title="4.7. Constructors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">4.6. Input and Output</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch04s05.html">Prev</a> </td><th width="60%" align="center">Chapter 4. Temporal Types (Part 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch04s07.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_input_output"></a>4.6. Input and Output</h2></div></div></div>
 		
 			<p>
 				MobilityDB generalizes Open Geospatial Consortium's Well-Known Text (WKT), Well-Known Binary (WKB), and Moving Features JSON (MF-JSON) input and output format for all temporal types. We start by describing the WKT format.
@@ -146,13 +146,13 @@ SELECT tgeogpoint 'Interp=Step;
   [SRID=4326;Point(0 0)@2001-01-01, SRID=4326;Point(0 1)@2001-01-02]';
 </pre>
 		<p>
-			We give below the input and output functions in Well-Known Text (WKT), Well-Known Binary (WKB), and Moving Features JSON (MF-JSON) format for temporal alphanumeric types. The corresponding functions for temporal geometries are detailed in <a class="xref" href="ch07s04.html" title="Input and Output">the section called “Input and Output”</a>.  The default output format of all temporal alphanumeric types is the Well-Known Text format. The function <code class="varname">asText</code> given next enables to determine the output of temporal float values.
+			We give below the input and output functions in Well-Known Text (WKT), Well-Known Binary (WKB), and Moving Features JSON (MF-JSON) format for temporal alphanumeric types. The corresponding functions for temporal geometries are detailed in <a class="xref" href="ch07s04.html" title="7.4. Input and Output">Section 7.4</a>.  The default output format of all temporal alphanumeric types is the Well-Known Text format. The function <code class="varname">asText</code> given next enables to determine the output of temporal float values.
 		</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_asText"></a>
 				<a class="indexterm" name="id4338"></a>
 				<p>Return the Well-Known Text (WKT) representation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asText(ttype,maxdecimaldigits integer=15) → text
 </pre>
 					<p>The <code class="varname">maxdecimaldigits</code> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15).</p>
@@ -166,7 +166,7 @@ SELECT asText(tgeometry '[Point(1.55 1.55)@2001-01-01,
 			</li><li class="listitem"><a name="ttype_asMFJSON"></a>
 				<a class="indexterm" name="id4347"></a>
 				<p>Return the Moving Features JSON (MF-JSON) representation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asMFJSON(ttype,options integer=0,flags integer=0,maxdecimaldigits integer=15) → bytea
 </pre>
 				<p>The <code class="varname">options</code> argument can be used to add a bounding box in the MFJSON output:</p>
@@ -202,7 +202,7 @@ SELECT asMFJSON(tgeometry '{[Point(1 1)@2001-01-01 18:00:00+02,
 				<a class="indexterm" name="id4373"></a>
 				<a class="indexterm" name="id4376"></a>
 				<p>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asBinary(ttype,endian text='') → bytea
 asHexWKB(ttype,endian text='') → text
 </pre>
@@ -220,7 +220,7 @@ SELECT asHexWKB(ttext 'AAA@2001-01-01');
 			</li><li class="listitem"><a name="ttypeFromText"></a>
 				<a class="indexterm" name="id4384"></a>
 				<p>Input from the Well-Known Text (WKT) representation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 ttypeFromText(text) → ttype
 </pre>
 				<p>There is one function per temporal type, the name of the function has as prefix the name of the type, which is <code class="varname">tbool</code>, <code class="varname">tint</code>, <code class="varname">tfloat</code> or <code class="varname">ttext</code> in the examples below. The function is the inverse of <code class="varname">asText</code>: it reads the text a literal of the type is written in, from a constant or from a <code class="varname">text</code> column alike, so that <code class="literal">tintFromText(col)</code> and <code class="literal">col::tint</code> give the same value. The function of a spatiotemporal type is given in <a class="link" href="ch07s04.html#tspatialFromText"><code class="varname">tspatialFromText</code></a> and that of <code class="varname">tjsonb</code> in <a class="link" href="ch15s05.html#tjsonbFromText"><code class="varname">tjsonbFromText</code></a>.</p>
@@ -239,7 +239,7 @@ SELECT tintFromText(t) FROM (VALUES (text '[1@2001-01-01, 2@2001-01-02]')) v(t);
 			</li><li class="listitem"><a name="ttypeFromMFJSON"></a>
 				<a class="indexterm" name="id4405"></a>
 				<p>Input from the Moving Features JSON (MF-JSON) representation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 ttypeFromMFJSON(bytea) → ttype
 </pre>
 				<p>There is one function per temporal type, the name of the function has as prefix the name of the type, which is <code class="varname">tbool</code> or <code class="varname">tint</code> in the examples below.</p>
@@ -274,7 +274,7 @@ SELECT asText(tgeometryFromMFJSON(text '{"type":"MovingGeometry",
 				<a class="indexterm" name="id4415"></a>
 				<a class="indexterm" name="id4418"></a>
 				<p>Input from the Well-Known Binary (WKB) or from the Hexadecimal Well-Known Binary (HexWKB) representation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 ttypeFromBinary(bytea) → ttype
 ttypeFromHexWKB(text) → ttype
 </pre>
@@ -298,4 +298,4 @@ SELECT ttextFromHexWKB('01290001040000000000000041414100009C57D3C11C0000');
 -- "AAA"@2001-01-01
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch04s05.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch04.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch04s07.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Notation </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Constructors</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch04s05.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch04.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch04s07.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">4.5. Notation </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 4.7. Constructors</td></tr></table></div></body></html>

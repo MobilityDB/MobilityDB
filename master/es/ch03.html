@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Capítulo 3. Tipos de cuadro delimitador</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="prev" href="ch02s12.html" title="Indexación"><link rel="next" href="ch03s02.html" title="Constructores"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Capítulo 3. Tipos de cuadro delimitador</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s12.html">Anterior</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch03s02.html">Siguiente</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="box_types"></a>Capítulo 3. Tipos de cuadro delimitador</h1></div></div></div><div class="toc"><p><b>Tabla de contenidos</b></p><dl class="toc"><dt><span class="sect1"><a href="ch03.html#box_input_output">Entrada y salida</a></span></dt><dt><span class="sect1"><a href="ch03s02.html">Constructores</a></span></dt><dt><span class="sect1"><a href="ch03s03.html">Conversión de tipos</a></span></dt><dt><span class="sect1"><a href="ch03s04.html">Accesores</a></span></dt><dt><span class="sect1"><a href="ch03s05.html">Transformaciones</a></span></dt><dt><span class="sect1"><a href="ch03s06.html">Sistema de referencia espacial</a></span></dt><dt><span class="sect1"><a href="ch03s07.html">Operaciones de división</a></span></dt><dt><span class="sect1"><a href="ch03s08.html">Operaciones de conjuntos</a></span></dt><dt><span class="sect1"><a href="ch03s09.html">Operaciones de cuadro delimitador</a></span></dt><dd><dl><dt><span class="sect2"><a href="ch03s09.html#id788">Operaciones topológicas</a></span></dt><dt><span class="sect2"><a href="ch03s09.html#id789">Operaciones de posición</a></span></dt></dl></dd><dt><span class="sect1"><a href="ch03s10.html">Comparaciones</a></span></dt><dt><span class="sect1"><a href="ch03s11.html">Aggregaciones</a></span></dt><dt><span class="sect1"><a href="ch03s12.html">Indexación</a></span></dt></dl></div>
+<html><head><meta charset="UTF-8"><title>Capítulo 3. Tipos de cuadro delimitador</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="prev" href="ch02s12.html" title="2.12. Indexación"><link rel="next" href="ch03s02.html" title="3.2. Constructores"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Capítulo 3. Tipos de cuadro delimitador</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s12.html">Anterior</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch03s02.html">Siguiente</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="box_types"></a>Capítulo 3. Tipos de cuadro delimitador</h1></div></div></div><div class="toc"><p><b>Tabla de contenidos</b></p><dl class="toc"><dt><span class="sect1"><a href="ch03.html#box_input_output">3.1. Entrada y salida</a></span></dt><dt><span class="sect1"><a href="ch03s02.html">3.2. Constructores</a></span></dt><dt><span class="sect1"><a href="ch03s03.html">3.3. Conversión de tipos</a></span></dt><dt><span class="sect1"><a href="ch03s04.html">3.4. Accesores</a></span></dt><dt><span class="sect1"><a href="ch03s05.html">3.5. Transformaciones</a></span></dt><dt><span class="sect1"><a href="ch03s06.html">3.6. Sistema de referencia espacial</a></span></dt><dt><span class="sect1"><a href="ch03s07.html">3.7. Operaciones de división</a></span></dt><dt><span class="sect1"><a href="ch03s08.html">3.8. Operaciones de conjuntos</a></span></dt><dt><span class="sect1"><a href="ch03s09.html">3.9. Operaciones de cuadro delimitador</a></span></dt><dd><dl><dt><span class="sect2"><a href="ch03s09.html#id788">3.9.1. Operaciones topológicas</a></span></dt><dt><span class="sect2"><a href="ch03s09.html#id789">3.9.2. Operaciones de posición</a></span></dt></dl></dd><dt><span class="sect1"><a href="ch03s10.html">3.10. Comparaciones</a></span></dt><dt><span class="sect1"><a href="ch03s11.html">3.11. Aggregaciones</a></span></dt><dt><span class="sect1"><a href="ch03s12.html">3.12. Indexación</a></span></dt></dl></div>
 	
 	<p>A continuación presentamos las funciones y operadores para tipos cuadro delimitador. Estas funciones y operadores son polimórficos, es decir, sus argumentos pueden ser de varios tipos y el tipo del resultado puede depender del tipo de los argumentos. Para expresar esto, usamos la siguiente notación:</p>
 
@@ -20,7 +20,7 @@
 			<p><code class="varname">tgeo</code> representa un tipo temporal geometría/geografía, es decir, <code class="varname">tgeometry</code>, <code class="varname">tgeography</code>, <code class="varname">tgeompoint</code> o <code class="varname">tgeogpoint</code>.</p>
 		</li></ul></div>
 
-	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="box_input_output"></a>Entrada y salida</h2></div></div></div>
+	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="box_input_output"></a>3.1. Entrada y salida</h2></div></div></div>
 		
 		<p>
 			MobilityDB generaliza los formatos de entrada y salida Well-Known Text (WKT) y Well-Known Binary (WKB) del Open Geospatial Consortium para todos los tipos temporales. Presentamos a continuación las funciones de entrada y salida para los tipos de cuadro delimitador.
@@ -72,7 +72,7 @@ SELECT stbox 'SRID=4326;GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))';
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_asText"></a>
 					<a class="indexterm" name="id2731"></a>
 					<p>Devuelve la representación de texto conocido (WKT)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asText(box,maxdecimaldigits integer=15) → text
 </pre>
 					<p>El argumento <code class="varname">maxdecimaldigits</code> se puede utilizar para definir el número máximo de decimales para la salida de los valores de coma flotante (por defecto 15). Como para todo tipo espacial, el texto de un <code class="varname">stbox</code> no escribe su SRID, que escribe <code class="varname">asEWKT</code>.</p>
@@ -87,7 +87,7 @@ SELECT asText(stbox 'SRID=3812;STBOX X((1,1),(2,2))');
 				</li><li class="listitem"><a name="stbox_asEWKT"></a>
 					<a class="indexterm" name="id2742"></a>
 					<p>Devuelve la representación de texto conocido extendido (EWKT) de un cuadro espaciotemporal</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asEWKT(stbox,maxdecimaldigits integer=15) → text
 </pre>
 					<p>El resultado es el texto que escribe <code class="varname">asText</code> precedido del SRID del cuadro, como todo tipo espacial escribe su SRID en su representación extendida.</p>
@@ -101,7 +101,7 @@ SELECT asEWKT(stbox 'SRID=4326;GEODSTBOX Z((1.55,1.55,1.55),(2.55,2.55,2.55))', 
 					<a class="indexterm" name="id2751"></a>
 					<a class="indexterm" name="id2754"></a>
 					<p>Devuelve la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asBinary(box,endian text='') → bytea
 asHexWKB(box,endian text='') → text
 </pre>
@@ -124,7 +124,7 @@ SELECT asHexWKB(stbox 'STBOX X((1,1),(2,2))');
 					<a class="indexterm" name="id2765"></a>
 					<a class="indexterm" name="id2768"></a>
 					<p>Devuelve la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB) de una caja espaciotemporal</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asEWKB(stbox,endian text='') → bytea
 asHexEWKB(stbox,endian text='') → text
 </pre>
@@ -138,7 +138,7 @@ SELECT asHexEWKB(stbox 'SRID=3812;STBOX X((1,1),(2,2))', 'XDR');
 				</li><li class="listitem"><a name="boxFromText"></a>
 					<a class="indexterm" name="id2778"></a>
 					<p>Entrada desde la representación de texto conocido (WKT)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 boxFromText(text) → box
 </pre>
 					<p>En la función anterior, <code class="varname">box</code> reemplaza cualquier tipo de cuadro delimitador, a saber, <code class="varname">tbox</code> o <code class="varname">stbox</code>. La función es la inversa de <code class="varname">asText</code>: lee el texto en el que se escribe un literal del tipo, tanto de una constante como de una columna <code class="varname">text</code>, incluido el SRID de un cuadro delimitador espaciotemporal.</p>
@@ -151,7 +151,7 @@ SELECT stboxFromText('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'
 				</li><li class="listitem"><a name="stboxFromEWKT"></a>
 					<a class="indexterm" name="id2791"></a>
 					<p>Entrada de un cuadro espaciotemporal desde la representación de texto conocido extendido (EWKT)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 stboxFromEWKT(text) → stbox
 </pre>
 					<p>La función es la inversa de <code class="varname">asEWKT</code> y lee el SRID que indica el texto.</p>
@@ -163,7 +163,7 @@ SELECT stboxFromEWKT('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'
 					<a class="indexterm" name="id2800"></a>
 					<a class="indexterm" name="id2803"></a>
 					<p>Entrada desde la representación binaria conocida (WKB) o desde la representación hexadecimal binaria conocida (HexWKB)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 boxFromBinary(bytea) → box
 boxFromHexWKB(text) → box
 </pre>
@@ -186,7 +186,7 @@ SELECT stboxFromHexWKB(
 					<a class="indexterm" name="id2814"></a>
 					<a class="indexterm" name="id2817"></a>
 					<p>Entrada de una caja espaciotemporal desde la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 stboxFromEWKB(bytea) → stbox
 stboxFromHexEWKB(text) → stbox
 </pre>
@@ -221,4 +221,4 @@ SELECT stboxFromHexEWKB(
 	
 
 	
-</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s12.html">Anterior</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch03s02.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Indexación </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Constructores</td></tr></table></div></body></html>
+</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s12.html">Anterior</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch03s02.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">2.12. Indexación </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 3.2. Constructores</td></tr></table></div></body></html>

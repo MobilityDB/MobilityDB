@@ -1,11 +1,11 @@
-<html><head><meta charset="UTF-8"><title>Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch07.html" title="Capítulo 7. Tipos temporales geométricos (Parte 1)"><link rel="prev" href="ch07s07.html" title="Dibujar valores"><link rel="next" href="ch08.html" title="Capítulo 8. Tipos temporales geométricos (Parte 2)"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch07s07.html">Anterior</a> </td><th width="60%" align="center">Capítulo 7. Tipos temporales geométricos (Parte 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch08.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tgeo_transformations"></a>Transformaciones</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>7.8. Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch07.html" title="Capítulo 7. Tipos temporales geométricos (Parte 1)"><link rel="prev" href="ch07s07.html" title="7.7. Dibujar valores"><link rel="next" href="ch08.html" title="Capítulo 8. Tipos temporales geométricos (Parte 2)"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">7.8. Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch07s07.html">Anterior</a> </td><th width="60%" align="center">Capítulo 7. Tipos temporales geométricos (Parte 1)</th><td width="20%" align="right"> <a accesskey="n" href="ch08.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tgeo_transformations"></a>7.8. Transformaciones</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tspatial_round"></a>
 				<a class="indexterm" name="id6466"></a>
 				<p>Redondea los valores de las coordenadas a un número de decimales <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 round(tspatial,integer=0) → tspatial
 </pre>
 				<pre class="programlisting">
@@ -21,7 +21,7 @@ SELECT asText(round(tgeography 'Linestring(1.12345 1.12345,2.12345 2.12345)@2001
 				<a class="indexterm" name="id6487"></a>
 				<p>Devuelve una matriz de fragmentos del punto temporal que son simples <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 makeSimple(tpoint) → tgeompoint[]
 </pre>
 				<pre class="programlisting">
@@ -47,7 +47,7 @@ SELECT asText(makeSimple(tgeompoint '{[Point(0 0 0)@2001-01-01, Point(1 1 1)@200
 				<p>Construye una geometría/geografía con medida M a partir de un punto temporal y un número flotante temporal <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 geoMeasure(tpoint,tfloat,segmentize boolean=false) → geo
 </pre>
 				<p>El último argumento <code class="varname">segmentize</code> establece si el valor resultado ya sea es un <code class="varname">Linestring M</code> o un <code class="varname">MultiLinestring M</code> donde cada componente es un segmento de dos puntos. Un flotante temporal con interpolación escalonada mantiene su valor mientras el punto se mueve, por lo que el resultado comienza un nuevo componente donde cambia el flotante. Sin <code class="varname">segmentize</code>, un componente donde el punto no se mueve es un punto</p>
@@ -66,7 +66,7 @@ SELECT ST_AsText(geoMeasure(tgeompoint '[Point(0 0)@2001-01-01, Point(4 4)@2001-
   tfloat 'Interp=Step;[1@2001-01-01, 2@2001-01-03, 2@2001-01-05]'));
 -- MULTILINESTRING M ((0 0 1,2 2 1),(2 2 2,4 4 2))
 </pre>
-				<p>Una visualización típica de los datos de movilidad es mostrar en un mapa la trayectoria del objeto móvil utilizando diferentes colores según la velocidad. La <a class="xref" href="ch07s08.html#figspeed" title="Figura 7.5. Visualización de la velocidad de un objeto móvil usando una rampa de color en QGIS.">Figura 7.5, “Visualización de la velocidad de un objeto móvil usando una rampa de color en QGIS.”</a> muestra el resultado de la consulta a continuación usando una rampa de color en QGIS.</p>
+				<p>Una visualización típica de los datos de movilidad es mostrar en un mapa la trayectoria del objeto móvil utilizando diferentes colores según la velocidad. La <a class="xref" href="ch07s08.html#figspeed" title="Figura 7.5. Visualización de la velocidad de un objeto móvil usando una rampa de color en QGIS.">Figura 7.5</a> muestra el resultado de la consulta a continuación usando una rampa de color en QGIS.</p>
 				<pre class="programlisting">
 WITH Temp(t) AS (
   SELECT tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-05, Point(2 0)@2001-01-08,
@@ -80,21 +80,21 @@ SELECT ST_AsText(geoMeasure(t, round(speed(t) * 3600 * 24, 2), true)) FROM Temp;
 ramp_color('RdYlBu', scale_linear(
     m(start_point(geometry_n($geometry,@geometry_part_num))), 0, 2, 0, 1) )
 </pre>
-				<div class="figure-float"><div class="figure"><a name="figspeed"></a><p class="title"><b>Figura 7.5. Visualización de la velocidad de un objeto móvil usando una rampa de color en QGIS.</b></p><div class="figure-contents">
+				<div class="figure-float"><div class="figure"><a name="figspeed"></a><div class="figure-contents">
 					
 					<div class="mediaobject"><img src="../images/speed.png" width="162" alt="Visualización de la velocidad de un objeto móvil usando una rampa de color en QGIS."></div>
-				</div></div><br class="figure-break"></div>
+				</div><p class="title"><b>Figura 7.5. Visualización de la velocidad de un objeto móvil usando una rampa de color en QGIS.</b></p></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tgeo_force"></a>
 				<a class="indexterm" name="id6539"></a>
 				<a class="indexterm" name="id6542"></a>
 				<p>Devuelve una geometría temporal sin Z o con una Z, como lo hacen las funciones de PostGIS <code class="varname">ST_Force2D</code> y <code class="varname">ST_Force3D</code> para una geometría <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 force2D(tgeo) → tgeo
 force3D(tgeo,zvalue float=0.0) → tgeo
 </pre>
-				<p>El tipo y la interpolación del valor se mantienen. <code class="varname">force3D</code> da la Z de un valor que no la tiene, y una Z que el valor tiene se mantiene. <code class="varname">force2D</code> puede dejar instantes que un movimiento lineal en dos dimensiones no necesita, y el resultado se normaliza, por lo que puede tener menos instantes. Estas funciones eligen las dimensiones que lee una relación entre dos valores, véase <a class="xref" href="ch08s03.html" title="Operandos de dimensiones distintas">“Operandos de dimensiones distintas”</a>. Como una geografía se mide sobre la superficie de la Tierra, su Z no cambia sus distancias.</p>
+				<p>El tipo y la interpolación del valor se mantienen. <code class="varname">force3D</code> da la Z de un valor que no la tiene, y una Z que el valor tiene se mantiene. <code class="varname">force2D</code> puede dejar instantes que un movimiento lineal en dos dimensiones no necesita, y el resultado se normaliza, por lo que puede tener menos instantes. Estas funciones eligen las dimensiones que lee una relación entre dos valores, véase <a class="xref" href="ch08s03.html" title="8.3. Operandos de dimensiones distintas">Sección 8.3</a>. Como una geografía se mide sobre la superficie de la Tierra, su Z no cambia sus distancias.</p>
 				<pre class="programlisting">
 SELECT asEWKT(force2D(tgeompoint '[Point(0 0 7)@2001-01-01, Point(2 0 7)@2001-01-03]'));
 -- [POINT(0 0)@2001-01-01, POINT(2 0)@2001-01-03]
@@ -108,7 +108,7 @@ SELECT force3D(tgeompoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-01-02]') |=|
 				<a class="indexterm" name="id6569"></a>
 				<p>Devuelve la transformación afín 3D de una geometría temporal para traducirla, rotarla y/o escalarla en un solo paso <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 affine(tgeo,a float,b float,c float,d float,e float,f float,g float,
   h float,i float,xoff float,yoff float,zoff float) → tgeo
 affine(tgeo,a float,b float,d float,e float,xoff float,yoff float) → tgeo
@@ -138,7 +138,7 @@ SELECT ST_AsEWKT(affine(geometry 'Point(1 2 3)', cos(pi()), -sin(pi()), 0,
 			</li><li class="listitem"><a name="tgeo_rotate"></a>
 				<a class="indexterm" name="id6584"></a>
 				<p>Devuelve el punto temporal rotado en sentido antihorario sobre el punto de origen</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotate(tgeo,radians float) → tgeo
 rotate(tgeo,radians float,x0 float,y0 float) → tgeo
 rotate(tgeo,radians float,origin geometry) → tgeo
@@ -170,7 +170,7 @@ SELECT ST_AsEWKT(rotate(geometry 'Linestring(5 10,5 5)', pi()/6, 5, 10), 2);
 				<a class="indexterm" name="id6593"></a>
 				<p>Devuelve una geometría temporal rotada en sentido antihorario alrededor del eje x <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotateX(tgeo,radians float) → tgeo
 rotateX(geometry,radians float) → geometry
 </pre>
@@ -189,7 +189,7 @@ SELECT asEWKT(round(rotateX(tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-
 				<a class="indexterm" name="id6608"></a>
 				<p>Devuelve una geometría temporal rotada en sentido antihorario alrededor del eje y <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotateY(tgeo,radians float) → tgeo
 rotateY(geometry,radians float) → geometry
 </pre>
@@ -205,7 +205,7 @@ SELECT ST_AsEWKT(round(rotateY(geometry 'Linestring(1 1,2 2)', pi()/2), 6));
 				<a class="indexterm" name="id6623"></a>
 				<p>Devuelve una geometría temporal rotada en sentido antihorario alrededor del eje z <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotateZ(tgeo,radians float) → tgeo
 rotateZ(geometry,radians float) → geometry
 </pre>
@@ -221,7 +221,7 @@ SELECT ST_AsEWKT(rotateZ(geometry 'Linestring(1 1,2 2)', pi()/2), 6);
 				<a class="indexterm" name="id6638"></a>
 				<p>Devuelve un punto temporal escalado por factores dados <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 scale(tgeo,xfactor float,yfactor float,zfactor float) → tgeo
 scale(tgeo,xfactor float,yfactor float) → tgeo
 scale(tgeo,factor geometry) → tgeo
@@ -253,7 +253,7 @@ SELECT ST_AsEWKT(scale(geometry 'Linestring(1 1,2 2)', geometry 'Point(2 2)',
 				<a class="indexterm" name="id6653"></a>
 				<p>Devuelve una geometría temporal trasladada por desplazamientos dados y luego escalada por factores dados <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 transscale(tgeo,deltax float,deltay float,xfactor float,yfactor float) → tgeo
 transscale(geometry,deltax float,deltay float,xfactor float,yfactor float) → geometry
 </pre>
@@ -269,7 +269,7 @@ SELECT ST_AsEWKT(transscale(geometry 'Point(1 1)', 1, 1, 2, 3));
 				<a class="indexterm" name="id6668"></a>
 				<p>Devuelve una geometría temporal trasladada por desplazamientos dados <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 translate(tgeo,deltax float,deltay float) → tgeo
 translate(tgeo,deltax float,deltay float,deltaz float) → tgeo
 translate(geometry,deltax float,deltay float) → geometry
@@ -292,7 +292,7 @@ SELECT ST_AsEWKT(translate(geometry 'Point(1 1)', 0, 0, 5));
 				<a class="indexterm" name="id6683"></a>
 				<p>Transforma un punto geométrico temporal en el espacio de coordenadas de un Mapbox Vector Tile <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asMVTGeom(tpoint,bounds stbox,extent integer=4096,buffer integer=256,
   clip boolean=true,syncdist boolean=true) → (geom,times)
 </pre>
@@ -323,7 +323,7 @@ FROM (SELECT asMVTGeom(tgeompoint '[Point(0 0)@2001-01-01 00:00:00+00,
 				<p>Extrae de un punto temporal con interpolación lineal las subsecuencias donde el punto permanece dentro de un área con un tamaño máximo especificado durante al menos la duración dada <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 stops(tpoint,maxdist float=0.0,minduration interval='0 minutes') → tpoint
 </pre>
 				<p>El tamaño del área es la mayor distancia entre dos puntos de la subsecuencia, que es la cantidad que la forma de flotante temporal de la función lee como la diferencia entre el mayor y el menor valor que toma. Si no se especifica <code class="varname">maxDist</code>, se asume 0.0 y, por lo tanto, la función extrae los segmentos constantes del punto temporal dado. La distancia se calcula en las unidades del sistema de coordenadas para un <code class="varname">tgeompoint</code> y en metros sobre el esferoide WGS84 para un <code class="varname">tgeogpoint</code>. Tenga en cuenta que, aunque la función acepta geometrías 3D, el cálculo siempre se realiza en 2D. Una parada que comienza en el primer instante de una secuencia incluye ese instante solo si la secuencia lo incluye, y lo mismo vale para una parada que termina en su último instante. Las paradas se buscan en orden temporal: cada una comienza en el primer instante a partir del cual el valor permanece dentro de un área del tamaño máximo durante la duración mínima, y termina en el último instante antes de salir del área.</p>
@@ -338,4 +338,4 @@ SELECT asText(stops(tgeompoint '[Point(1 1 1)@2001-01-01, Point(1 1 1)@2001-01-0
    POINT Z (2 2 2)@2001-01-04]} */
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch07s07.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch07.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch08.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Dibujar valores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Capítulo 8. Tipos temporales geométricos (Parte 2)</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch07s07.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch07.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch08.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">7.7. Dibujar valores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Capítulo 8. Tipos temporales geométricos (Parte 2)</td></tr></table></div></body></html>

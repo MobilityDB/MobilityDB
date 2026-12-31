@@ -1,13 +1,13 @@
-<html><head><meta charset="UTF-8"><title>Chapter 14. Temporal Rigid Geometries</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="prev" href="ch13s23.html" title="OGC GeoPose v1.0 Support"><link rel="next" href="ch14s02.html" title="Constructors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Chapter 14. Temporal Rigid Geometries</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s23.html">Prev</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch14s02.html">Next</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="trgeometry"></a>Chapter 14. Temporal Rigid Geometries</h1></div></div></div><div class="toc"><p><b>Table of Contents</b></p><dl class="toc"><dt><span class="sect1"><a href="ch14.html#trgeometry_inout">Input and Output</a></span></dt><dt><span class="sect1"><a href="ch14s02.html">Constructors</a></span></dt><dt><span class="sect1"><a href="ch14s03.html">Conversions</a></span></dt><dt><span class="sect1"><a href="ch14s04.html">Accessors</a></span></dt><dt><span class="sect1"><a href="ch14s05.html">Traversed Area</a></span></dt><dt><span class="sect1"><a href="ch14s06.html">Spatial Functions</a></span></dt><dt><span class="sect1"><a href="ch14s07.html">Motion Metrics</a></span></dt><dt><span class="sect1"><a href="ch14s08.html">Transformations</a></span></dt><dt><span class="sect1"><a href="ch14s09.html">Modifications</a></span></dt><dt><span class="sect1"><a href="ch14s10.html">Restrictions</a></span></dt><dt><span class="sect1"><a href="ch14s11.html">Distance Operations</a></span></dt><dt><span class="sect1"><a href="ch14s12.html">Similarity</a></span></dt><dt><span class="sect1"><a href="ch14s13.html">Bounding Box Operations</a></span></dt><dt><span class="sect1"><a href="ch14s14.html">Ever and Always Relationships</a></span></dt><dt><span class="sect1"><a href="ch14s15.html">Spatiotemporal Relationships</a></span></dt><dt><span class="sect1"><a href="ch14s16.html">Comparisons</a></span></dt><dt><span class="sect1"><a href="ch14s17.html">Tiles</a></span></dt><dt><span class="sect1"><a href="ch14s18.html">Bounding Boxes</a></span></dt><dt><span class="sect1"><a href="ch14s19.html">Aggregations</a></span></dt><dt><span class="sect1"><a href="ch14s20.html">Indexing</a></span></dt></dl></div>
+<html><head><meta charset="UTF-8"><title>Chapter 14. Temporal Rigid Geometries</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="prev" href="ch13s23.html" title="13.23. OGC GeoPose v1.0 Support"><link rel="next" href="ch14s02.html" title="14.2. Constructors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Chapter 14. Temporal Rigid Geometries</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s23.html">Prev</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch14s02.html">Next</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="trgeometry"></a>Chapter 14. Temporal Rigid Geometries</h1></div></div></div><div class="toc"><p><b>Table of Contents</b></p><dl class="toc"><dt><span class="sect1"><a href="ch14.html#trgeometry_inout">14.1. Input and Output</a></span></dt><dt><span class="sect1"><a href="ch14s02.html">14.2. Constructors</a></span></dt><dt><span class="sect1"><a href="ch14s03.html">14.3. Conversions</a></span></dt><dt><span class="sect1"><a href="ch14s04.html">14.4. Accessors</a></span></dt><dt><span class="sect1"><a href="ch14s05.html">14.5. Traversed Area</a></span></dt><dt><span class="sect1"><a href="ch14s06.html">14.6. Spatial Functions</a></span></dt><dt><span class="sect1"><a href="ch14s07.html">14.7. Motion Metrics</a></span></dt><dt><span class="sect1"><a href="ch14s08.html">14.8. Transformations</a></span></dt><dt><span class="sect1"><a href="ch14s09.html">14.9. Modifications</a></span></dt><dt><span class="sect1"><a href="ch14s10.html">14.10. Restrictions</a></span></dt><dt><span class="sect1"><a href="ch14s11.html">14.11. Distance Operations</a></span></dt><dt><span class="sect1"><a href="ch14s12.html">14.12. Similarity</a></span></dt><dt><span class="sect1"><a href="ch14s13.html">14.13. Bounding Box Operations</a></span></dt><dt><span class="sect1"><a href="ch14s14.html">14.14. Ever and Always Relationships</a></span></dt><dt><span class="sect1"><a href="ch14s15.html">14.15. Spatiotemporal Relationships</a></span></dt><dt><span class="sect1"><a href="ch14s16.html">14.16. Comparisons</a></span></dt><dt><span class="sect1"><a href="ch14s17.html">14.17. Tiles</a></span></dt><dt><span class="sect1"><a href="ch14s18.html">14.18. Bounding Boxes</a></span></dt><dt><span class="sect1"><a href="ch14s19.html">14.19. Aggregations</a></span></dt><dt><span class="sect1"><a href="ch14s20.html">14.20. Indexing</a></span></dt></dl></div>
 	
 
 	<p>A temporal rigid geometry (<code class="varname">trgeometry</code>) is a static reference geometry, in two or three dimensions, typically a polygon describing the shape of a moving body, paired with a temporal pose (<code class="varname">tpose</code>) describing how that geometry translates and rotates over time. The materialised geometry at time <code class="varname">t</code> is the reference geometry rotated and translated according to the pose interpolated at <code class="varname">t</code>.</p>
 
 	<p>This is the natural representation for moving objects whose <span class="emphasis"><em>shape</em></span> matters, not just their position. The motivating example is AIS maritime traffic, where each ship's hull (a pentagon derived from the antenna offsets <code class="varname">A</code>, <code class="varname">B</code>, <code class="varname">C</code>, <code class="varname">D</code>) follows a pose path defined by lat/lon and heading reports. The materialised geometry at any instant is the actual ship outline at that moment.</p>
 
-	<p>The <code class="varname">trgeometry</code> type builds on <a class="xref" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains">Chapter 13, <i>Temporal Poses and Pose Chains</i></a>. Most accessor, comparison, topological, position, and indexing operators have the same shape as the corresponding <code class="varname">tpose</code> functions; this chapter covers the trgeometry-specific surface, pose-to-shape materialisation, traversed area, materialised distance, and spatial restrictions on the moving body.</p>
+	<p>The <code class="varname">trgeometry</code> type builds on <a class="xref" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains">Chapter 13</a>. Most accessor, comparison, topological, position, and indexing operators have the same shape as the corresponding <code class="varname">tpose</code> functions; this chapter covers the trgeometry-specific surface, pose-to-shape materialisation, traversed area, materialised distance, and spatial restrictions on the moving body.</p>
 
-	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_inout"></a>Input and Output</h2></div></div></div>
+	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_inout"></a>14.1. Input and Output</h2></div></div></div>
 		
 
 		<p>A <code class="varname">trgeometry</code> literal pairs a reference geometry with a temporal pose. The reference geometry comes first, separated from the pose by a semicolon; the pose follows the standard <code class="varname">tpose</code> syntax (instant, sequence, or sequence set).</p>
@@ -45,7 +45,7 @@ SELECT trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_asText"></a>
 				<a class="indexterm" name="id12713"></a>
 				<p>Return the Well-Known Text (WKT) representation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asText({trgeometry,trgeometry[]} [, maxdecimaldigits integer=15]) → text
 </pre>
 				<pre class="programlisting">
@@ -56,7 +56,7 @@ SELECT asText(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
 			</li><li class="listitem"><a name="trgeometry_asEWKT"></a>
 				<a class="indexterm" name="id12720"></a>
 				<p>Return the Extended Well-Known Text (EWKT) representation, prefixed with the SRID</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asEWKT({trgeometry,trgeometry[]} [, maxdecimaldigits integer=15]) → text
 </pre>
 				<pre class="programlisting">
@@ -67,7 +67,7 @@ SELECT asEWKT(trgeometry 'SRID=25832;Polygon((1 1,2 2,3 1,1 1));
 			</li><li class="listitem"><a name="trgeometry_asMFJSON"></a>
 				<a class="indexterm" name="id12727"></a>
 				<p>Return the Moving Features JSON representation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asMFJSON(trgeometry [, options integer=0 [, flags integer=0
   [, maxdecimaldigits integer=15]]]) → text
 </pre>
@@ -81,7 +81,7 @@ SELECT asMFJSON(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<a class="indexterm" name="id12740"></a>
 				<a class="indexterm" name="id12743"></a>
 				<p>Return the Extended Well-Known Binary (EWKB), the Hexadecimal Well-Known Binary (HexWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asEWKB(trgeometry [, endian text]) → bytea
 asHexWKB(trgeometry [, endian text]) → text
 asHexEWKB(trgeometry [, endian text]) → text
@@ -107,7 +107,7 @@ SELECT asText(trgeometryFromHexEWKB(asHexWKB(trgeometry 'Polygon((0 0,1 0,1 1,0 
 				<a class="indexterm" name="id12765"></a>
 				<a class="indexterm" name="id12768"></a>
 				<p>Input from the Well-Known Text (WKT), the Extended Well-Known Text (EWKT), the Moving Features JSON (MF-JSON), the Extended Well-Known Binary (EWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 trgeometryFromText(text) → trgeometry
 trgeometryFromEWKT(text) → trgeometry
 trgeometryFromMFJSON(text) → trgeometry
@@ -164,4 +164,4 @@ SELECT asText(trgeometryFromHexEWKB(asHexEWKB(trgeometry 'Polygon((0 0,1 0,1 1,0
 
 	
 
-</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s23.html">Prev</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch14s02.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">OGC GeoPose v1.0 Support </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Constructors</td></tr></table></div></body></html>
+</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s23.html">Prev</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch14s02.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">13.23. OGC GeoPose v1.0 Support </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 14.2. Constructors</td></tr></table></div></body></html>

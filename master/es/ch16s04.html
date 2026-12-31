@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Conversión de tipos</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s03.html" title="Constructores"><link rel="next" href="ch16s05.html" title="Accesores"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Conversión de tipos</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s03.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s05.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_conversions"></a>Conversión de tipos</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>16.4. Conversión de tipos</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s03.html" title="16.3. Constructores"><link rel="next" href="ch16s05.html" title="16.5. Accesores"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.4. Conversión de tipos</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s03.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s05.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_conversions"></a>16.4. Conversión de tipos</h2></div></div></div>
 		
 
 		<p>Un valor <code class="varname">tcell</code> comparte la misma representación en disco que <code class="varname">tbigint</code>, y una celda la misma representación que <code class="varname">bigint</code>. Una conversión entre ellos es una conversión de asignación: se aplica en una asignación, como al insertar un <code class="varname">tbigint</code> en una columna <code class="varname">tcell</code>, y en los demás casos una consulta escribe <code class="varname">::</code>, de modo que las funciones específicas de celdas no puedan invocarse silenciosamente sobre enteros arbitrarios.</p>
@@ -8,7 +8,7 @@
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tbigint"></a>
 				<a class="indexterm" name="id14738"></a>
 				<p>Convertir entre un <code class="varname">tcell</code> y un <code class="varname">tbigint</code></p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {bigint,quadbin}::{quadbin,bigint}
 {bigint,s2cell}::{s2cell,bigint}
 {tbigint,ttype}::{ttype,tbigint}
@@ -29,7 +29,7 @@ SELECT (tbigint '42@2001-01-01')::tquadbin;
 			</li><li class="listitem"><a name="tcell_tgeogpoint"></a>
 				<a class="indexterm" name="id14751"></a>
 				<p>Convertir una celda temporal en un punto temporal geodésico o plano de centroides de celda</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
 </pre>
 				<p>Las conversiones siguen la regla de <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
@@ -49,7 +49,7 @@ SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 				<a class="indexterm" name="id14765"></a>
 				<a class="indexterm" name="id14768"></a>
 				<p>Convertir una celda temporal en la geografía o la geometría temporal de los polígonos de las celdas</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {th3index,tquadbin,ts2cell}::{tgeography,tgeometry}
 {tgeography,tgeometry}({th3index,tquadbin,ts2cell}) → {tgeography,tgeometry}
 </pre>
@@ -63,20 +63,20 @@ SELECT ST_NumGeometries(traversedArea((th3index '[831c02fffffffff@2001-01-01,
   8a2a1072b59ffff@2001-01-02]')::tgeometry));
 -- 2
 </pre>
-				<p>Las celdas que cruza un viaje se dibujan en un mapa con el color del tiempo en que entra en ellas. La conversión de una celda temporal en una geometría temporal, seguida de la <a class="link" href="ch07s05.html#tgeo_geometry">conversión en una geometría</a>, devuelve el polígono de cada celda con ese tiempo en la coordenada M, en cada cuadrícula. La <a class="xref" href="ch16s04.html#figcellstime" title="Figura 16.2. Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.">Figura 16.2, “Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.”</a> muestra el resultado de la consulta siguiente, usando la expresión de QGIS de la <a class="xref" href="ch07s05.html#figshipdate" title="Figura 7.4. El contorno de un petrolero de 295 m por 46 m cada tres minutos, coloreado según el tiempo en la coordenada M usando una rampa de colores en QGIS, sobre su trayectoria. El buque gira y después deriva con la proa atravesada a su camino. Tiempos en UTC. Posiciones, rumbos y dimensiones de los datos AIS daneses.">Figura 7.4, “El contorno de un petrolero de 295 m por 46 m cada tres minutos, coloreado según el tiempo en la coordenada M usando una rampa de colores en QGIS, sobre su trayectoria. El buque gira y después deriva con la proa atravesada a su camino. Tiempos en UTC. Posiciones, rumbos y dimensiones de los datos AIS daneses.”</a> con los tiempos de este viaje. Una celda en la que el viaje entra dos veces tiene dos polígonos, de los cuales el mapa muestra el último.</p>
+				<p>Las celdas que cruza un viaje se dibujan en un mapa con el color del tiempo en que entra en ellas. La conversión de una celda temporal en una geometría temporal, seguida de la <a class="link" href="ch07s05.html#tgeo_geometry">conversión en una geometría</a>, devuelve el polígono de cada celda con ese tiempo en la coordenada M, en cada cuadrícula. La <a class="xref" href="ch16s04.html#figcellstime" title="Figura 16.2. Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.">Figura 16.2</a> muestra el resultado de la consulta siguiente, usando la expresión de QGIS de la <a class="xref" href="ch07s05.html#figshipdate" title="Figura 7.4. El contorno de un petrolero de 295 m por 46 m cada tres minutos, coloreado según el tiempo en la coordenada M usando una rampa de colores en QGIS, sobre su trayectoria. El buque gira y después deriva con la proa atravesada a su camino. Tiempos en UTC. Posiciones, rumbos y dimensiones de los datos AIS daneses.">Figura 7.4</a> con los tiempos de este viaje. Una celda en la que el viaje entra dos veces tiene dos polígonos, de los cuales el mapa muestra el último.</p>
 				<pre class="programlisting">
 SELECT th3index(Trip, 7)::tgeometry::geometry, tquadbin(Trip, 13)::tgeometry::geometry,
   ts2cell(Trip, 12)::tgeometry::geometry
 FROM Ships;
 </pre>
-				<div class="figure-float"><div class="figure"><a name="figcellstime"></a><p class="title"><b>Figura 16.2. Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.</b></p><div class="figure-contents">
+				<div class="figure-float"><div class="figure"><a name="figcellstime"></a><div class="figure-contents">
 					
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/cellstime.png" width="100%" alt="Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap."></td></tr></table></div>
-				</div></div><br class="figure-break"></div>
+				</div><p class="title"><b>Figura 16.2. Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.</b></p></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="raquet_to_stbox"></a>
 				<a class="indexterm" name="id14792"></a>
 				<p>Convierte una tesela Raquet en una caja espaciotemporal</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 stbox(raquet) → stbox
 </pre>
 				<p>Devuelve la huella de la tesela: la envolvente de longitud y latitud de su celda QUADBIN, en SRID 4326 y sin dimensión temporal. La huella se deriva únicamente de la celda, por lo que teselas que difieren en píxeles, dimensiones o tipo de píxel la comparten. La conversión también está disponible como conversión de tipo.</p>
@@ -103,7 +103,7 @@ SELECT t.tripid, r.tile FROM trips t,
 			</li><li class="listitem"><a name="raster_to_stbox"></a>
 				<a class="indexterm" name="id14803"></a>
 				<p>Convierte un ráster en una caja espaciotemporal</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 stbox(raster) → stbox
 </pre>
 				<p>Devuelve la extensión del ráster en el sistema de referencia que el propio ráster declara, sin dimensión temporal. Esta es la única forma de un <code class="varname">raster</code> de PostGIS que la extensión declara, porque PostGIS no tiene <code class="varname">stbox</code>: el ancho, el alto, la georreferenciación y las propiedades de las bandas se leen con los accesores propios de PostGIS, que aquí no se repiten. La conversión también está disponible como una conversión de tipo.</p>
@@ -134,4 +134,4 @@ SELECT stbox(ST_MakeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)) &amp
   stbox 'SRID=4326;STBOX X((1,1),(2,2))';
 -- t
 </pre>
-			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s03.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s05.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Constructores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Accesores</td></tr></table></div></body></html>
+			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s03.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s05.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">16.3. Constructores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 16.5. Accesores</td></tr></table></div></body></html>

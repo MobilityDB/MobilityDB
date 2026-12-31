@@ -1,10 +1,10 @@
-<html><head><meta charset="UTF-8"><title>Accessors</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch02.html" title="Chapter 2. Set and Span Types"><link rel="prev" href="ch02s03.html" title="Conversions"><link rel="next" href="ch02s05.html" title="Transformations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accessors</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s03.html">Prev</a> </td><th width="60%" align="center">Chapter 2. Set and Span Types</th><td width="20%" align="right"> <a accesskey="n" href="ch02s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2608"></a>Accessors</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>2.4. Accessors</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch02.html" title="Chapter 2. Set and Span Types"><link rel="prev" href="ch02s03.html" title="2.3. Conversions"><link rel="next" href="ch02s05.html" title="2.5. Transformations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">2.4. Accessors</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s03.html">Prev</a> </td><th width="60%" align="center">Chapter 2. Set and Span Types</th><td width="20%" align="right"> <a accesskey="n" href="ch02s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id2608"></a>2.4. Accessors</h2></div></div></div>
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_memSize"></a>
 				<a class="indexterm" name="id2612"></a>
 				<p>Return the memory size in bytes</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 memSize({set,spanset}) → integer
 </pre>
 				<pre class="programlisting">
@@ -18,7 +18,7 @@ SELECT memSize(tstzspanset '{[2001-01-01, 2001-01-02], [2001-01-03, 2001-01-04],
 				<a class="indexterm" name="id2619"></a>
 				<a class="indexterm" name="id2622"></a>
 				<p>Return the lower or upper bound</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 lower(spans) → base
 upper(spans) → base
 </pre>
@@ -48,7 +48,7 @@ SELECT upper(tstzspan '[2001-01-01, 2001-01-05)');
 				<a class="indexterm" name="id2631"></a>
 				<a class="indexterm" name="id2634"></a>
 				<p>Is the lower or upper bound inclusive?</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 lowerInc(spans) → boolean
 upperInc(spans) → boolean
 </pre>
@@ -67,7 +67,7 @@ SELECT upperInc(tstzspan '[2001-01-01, 2001-01-05)');
 			</li><li class="listitem"><a name="setspan_width"></a>
 				<a class="indexterm" name="id2642"></a>
 				<p>Return the width of the span as a float</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 width(numspan) → float
 width(numspanset,boundspan boolean=false) → float
 </pre>
@@ -83,7 +83,7 @@ SELECT width(intspanset '{[1,3),[5,7)}', true);
 			</li><li class="listitem"><a name="setspan_duration"></a>
 				<a class="indexterm" name="id2650"></a>
 				<p>Return the duration</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 duration({datespan,tstzspan}) → interval
 duration({datespanset,tstzspanset},boundspan boolean=false) → interval
 </pre>
@@ -100,7 +100,7 @@ SELECT duration(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-05)
 				<a class="indexterm" name="id2658"></a>
 				<a class="indexterm" name="id2661"></a>
 				<p>Return the (number of) values</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 numValues(set) → integer
 getValues(set) → base[]
 </pre>
@@ -115,7 +115,7 @@ SELECT getValues(tstzset '{2001-01-01, 2001-01-03, 2001-01-05, 2001-01-07}');
 				<a class="indexterm" name="id2671"></a>
 				<a class="indexterm" name="id2674"></a>
 				<p>Return the start, end, or n-th value</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 startValue(set) → base
 endValue(set) → base
 valueN(set,integer) → base
@@ -132,7 +132,7 @@ SELECT valueN(floatset '{1,3,5,7}',2);
 				<a class="indexterm" name="id2681"></a>
 				<p>Transform a set into a set of rows, one per value of the set, in the order of the set <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 unnest(set) → {base}
 </pre>
 				<pre class="programlisting">
@@ -151,7 +151,7 @@ SELECT ST_AsText(unnest(geomset '{"Point(1 1)", "Point(2 2)"}'));
 				<a class="indexterm" name="id2695"></a>
 				<a class="indexterm" name="id2698"></a>
 				<p>Return the (number of) spans</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 numSpans(spanset) → integer
 spans(spanset) → span[]
 </pre>
@@ -174,7 +174,7 @@ SELECT spans(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-04],
 				<a class="indexterm" name="id2709"></a>
 				<a class="indexterm" name="id2712"></a>
 				<p>Return the start, end, or n-th span</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 startSpan(spanset) → span
 endSpan(spanset) → span
 spanN(spanset,integer) → span
@@ -204,7 +204,7 @@ SELECT spanN(tstzspanset '{[2001-01-01, 2001-01-03), [2001-01-04, 2001-01-04],
 				<a class="indexterm" name="id2721"></a>
 				<a class="indexterm" name="id2724"></a>
 				<p>Return the (number of) different dates</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 numDates(datespanset) → integer
 dates(datespanset) → dateset
 </pre>
@@ -219,7 +219,7 @@ SELECT dates(datespanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}')
 				<a class="indexterm" name="id2734"></a>
 				<a class="indexterm" name="id2737"></a>
 				<p>Return the start, end, or n-th date</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 startDate(datespanset) → date
 endDate(datespanset) → date
 dateN(datespanset,integer) → date
@@ -237,7 +237,7 @@ SELECT dateN(datespanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}',
 				<a class="indexterm" name="id2745"></a>
 				<a class="indexterm" name="id2748"></a>
 				<p>Return the (number of) different timestamps</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 numTimestamps(tstzspanset) → integer
 timestamps(tstzspanset) → tstzset
 </pre>
@@ -252,7 +252,7 @@ SELECT timestamps(tstzspanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-0
 				<a class="indexterm" name="id2758"></a>
 				<a class="indexterm" name="id2761"></a>
 				<p>Return the start, end, or n-th timestamp</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 startTimestamp(tstzspanset) → timestamptz
 endTimestamp(tstzspanset) → timestamptz
 timestampN(tstzspanset,integer) → timestamptz
@@ -267,4 +267,4 @@ SELECT timestampN(tstzspanset '{[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-0
 -- 2001-01-05
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch02.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch02s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Conversions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Transformations</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch02.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch02s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">2.3. Conversions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 2.5. Transformations</td></tr></table></div></body></html>

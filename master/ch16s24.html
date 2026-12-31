@@ -1,9 +1,9 @@
-<html><head><meta charset="UTF-8"><title>Raster-Specific Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s23.html" title="S2-Specific Operations"><link rel="next" href="ch17.html" title="Chapter 17. Temporal Point Clouds"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Raster-Specific Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s23.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch17.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_raster_specific"></a>Raster-Specific Operations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>16.24. Raster-Specific Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s23.html" title="16.23. S2-Specific Operations"><link rel="next" href="ch17.html" title="Chapter 17. Temporal Point Clouds"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.24. Raster-Specific Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s23.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch17.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_raster_specific"></a>16.24. Raster-Specific Operations</h2></div></div></div>
 		
 
 		<p>The sections above state what a raster shares with the other tessellations. The operations below are the raster's own: a raster cell carries a <span class="emphasis"><em>value</em></span> where an H3, QUADBIN or S2 cell carries only identity, so a trajectory read against a raster answers a <code class="varname">tfloat</code> rather than a temporal cell.</p>
 
-		<p>A raster is the same value in every engine, and in DuckDB and in Spark it also converts to and from the raster of the host, the one of DuckDB's raster extension and the one of Apache Sedona: <a class="xref" href="ch18s14.html" title="The Rasters of the Engines">the section called “The Rasters of the Engines”</a> states what each conversion keeps and how a query writes it.</p>
+		<p>A raster is the same value in every engine, and in DuckDB and in Spark it also converts to and from the raster of the host, the one of DuckDB's raster extension and the one of Apache Sedona: <a class="xref" href="ch18s14.html" title="18.14. The Rasters of the Engines">Section 18.14</a> states what each conversion keeps and how a query writes it.</p>
 
 		<p>MobilityDB's raster sampling operator reads a raster band along a moving-point trajectory and returns a <code class="varname">tfloat</code>. A position outside the raster extent or on a nodata pixel carries no value. The sampling operators are double-valued whatever the pixel type of the band, so a pixel type belongs to the sampling surface when every value it can hold is exactly representable in a double precision number. That is what lets a band of any type be sampled into one <code class="varname">tfloat</code>, and a column holding tiles of several pixel types be read by a single query. A pixel type is also accepted under the name PostGIS raster gives it, so the band type an <code class="varname">ST_BandPixelType</code> call reports (<code class="varname">8BUI</code>, <code class="varname">16BSI</code>, <code class="varname">32BF</code>, …) passes into the tile constructors as it stands. PostGIS raster carries no 16-bit float and no 64-bit integer, so <code class="varname">float16</code>, <code class="varname">int64</code> and <code class="varname">uint64</code> take the spelling its grammar gives them, <code class="varname">16BF</code>, <code class="varname">64BSI</code> and <code class="varname">64BUI</code>. Its <code class="varname">1BB</code>, <code class="varname">2BUI</code> and <code class="varname">4BUI</code> types bound a pixel to less than a byte while PostGIS stores each of them a byte a pixel, so such a band is already the bytes of an unsigned 8-bit band and the constructors read it as <code class="varname">uint8</code>; the bound is the only thing the name adds, and a tile does not carry it. The name a tile reports is the one the RaQuet specification gives the type.
 
@@ -23,14 +23,14 @@ WHERE block IN (SELECT unnest(getValues(tquadbin(traj, 8)))::bigint);
 
 		<p>A raster function takes the name of its PostGIS raster counterpart with the <code class="varname">ST_</code> prefix removed, and the names and defaults of its arguments. One signature answers each operation, so a PostGIS form that only fixes an argument of another is written through that other form. A name the SQL standard reserves takes the type as a prefix, so <code class="varname">ST_Value</code> is <code class="varname">rasterValue</code>, and the Well-Known Binary functions take the names every MobilityDB type takes.</p>
 		<div class="informaltable">
-			<table class="informaltable" border="1"><colgroup><col align="left" class="col1"><col align="left" class="col2"></colgroup><thead><tr><th align="left">PostGIS raster</th><th align="left">MobilityDB</th></tr></thead><tbody><tr><td align="left"><code class="varname">ST_Value</code></td><td align="left"><code class="varname">rasterValue</code></td></tr><tr><td align="left"><code class="varname">ST_Clip</code></td><td align="left"><code class="varname">clip</code></td></tr><tr><td align="left"><code class="varname">ST_Transform</code></td><td align="left"><code class="varname">transform</code></td></tr><tr><td align="left"><code class="varname">ST_Rescale</code></td><td align="left"><code class="varname">rescale</code></td></tr><tr><td align="left"><code class="varname">ST_Reclass</code></td><td align="left"><code class="varname">reclass</code></td></tr><tr><td align="left"><code class="varname">ST_SummaryStats</code></td><td align="left"><code class="varname">summaryStats</code></td></tr><tr><td align="left"><code class="varname">ST_DumpAsPolygons</code></td><td align="left"><code class="varname">dumpAsPolygons</code></td></tr><tr><td align="left"><code class="varname">ST_NumBands</code>, <code class="varname">ST_Width</code>, <code class="varname">ST_Height</code>, <code class="varname">ST_SRID</code></td><td align="left"><code class="varname">numBands</code>, <code class="varname">width</code>, <code class="varname">height</code>, <code class="varname">SRID</code></td></tr><tr><td align="left"><code class="varname">ST_UpperLeftX</code>, <code class="varname">ST_UpperLeftY</code>, <code class="varname">ST_ScaleX</code>, <code class="varname">ST_ScaleY</code>, <code class="varname">ST_SkewX</code>, <code class="varname">ST_SkewY</code></td><td align="left"><code class="varname">upperLeftX</code>, <code class="varname">upperLeftY</code>, <code class="varname">scaleX</code>, <code class="varname">scaleY</code>, <code class="varname">skewX</code>, <code class="varname">skewY</code></td></tr><tr><td align="left"><code class="varname">ST_BandPixelType</code>, <code class="varname">ST_BandNoDataValue</code></td><td align="left"><code class="varname">bandPixelType</code>, <code class="varname">bandNoDataValue</code></td></tr><tr><td align="left"><code class="varname">ST_MakeEmptyRaster</code>, <code class="varname">ST_AddBand</code>, <code class="varname">ST_SetValues</code></td><td align="left"><code class="varname">makeEmptyRaster</code>, <code class="varname">addBand</code>, <code class="varname">setValues</code></td></tr><tr><td align="left"><code class="varname">ST_AsBinary</code>, <code class="varname">ST_AsHexWKB</code></td><td align="left"><code class="varname">asBinary</code>, <code class="varname">asHexWKB</code></td></tr><tr><td align="left"><code class="varname">ST_RastFromWKB</code>, <code class="varname">ST_RastFromHexWKB</code></td><td align="left"><code class="varname">rasterFromBinary</code>, <code class="varname">rasterFromHexWKB</code></td></tr></tbody></table>
+			<table class="informaltable" style="border-collapse: collapse;border-top: 1px solid ; border-bottom: 1px solid ; border-left: 1px solid ; border-right: 1px solid ; "><colgroup><col align="left" class="col1"><col align="left" class="col2"></colgroup><thead><tr><th style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left">PostGIS raster</th><th style="border-bottom: 1px solid ; " align="left">MobilityDB</th></tr></thead><tbody><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_Value</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">rasterValue</code></td></tr><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_Clip</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">clip</code></td></tr><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_Transform</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">transform</code></td></tr><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_Rescale</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">rescale</code></td></tr><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_Reclass</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">reclass</code></td></tr><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_SummaryStats</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">summaryStats</code></td></tr><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_DumpAsPolygons</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">dumpAsPolygons</code></td></tr><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_NumBands</code>, <code class="varname">ST_Width</code>, <code class="varname">ST_Height</code>, <code class="varname">ST_SRID</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">numBands</code>, <code class="varname">width</code>, <code class="varname">height</code>, <code class="varname">SRID</code></td></tr><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_UpperLeftX</code>, <code class="varname">ST_UpperLeftY</code>, <code class="varname">ST_ScaleX</code>, <code class="varname">ST_ScaleY</code>, <code class="varname">ST_SkewX</code>, <code class="varname">ST_SkewY</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">upperLeftX</code>, <code class="varname">upperLeftY</code>, <code class="varname">scaleX</code>, <code class="varname">scaleY</code>, <code class="varname">skewX</code>, <code class="varname">skewY</code></td></tr><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_BandPixelType</code>, <code class="varname">ST_BandNoDataValue</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">bandPixelType</code>, <code class="varname">bandNoDataValue</code></td></tr><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_MakeEmptyRaster</code>, <code class="varname">ST_AddBand</code>, <code class="varname">ST_SetValues</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">makeEmptyRaster</code>, <code class="varname">addBand</code>, <code class="varname">setValues</code></td></tr><tr><td style="border-right: 1px solid ; border-bottom: 1px solid ; " align="left"><code class="varname">ST_AsBinary</code>, <code class="varname">ST_AsHexWKB</code></td><td style="border-bottom: 1px solid ; " align="left"><code class="varname">asBinary</code>, <code class="varname">asHexWKB</code></td></tr><tr><td style="border-right: 1px solid ; " align="left"><code class="varname">ST_RastFromWKB</code>, <code class="varname">ST_RastFromHexWKB</code></td><td style="" align="left"><code class="varname">rasterFromBinary</code>, <code class="varname">rasterFromHexWKB</code></td></tr></tbody></table>
 		</div>
 		<p><code class="varname">asBinary</code> and <code class="varname">asHexWKB</code> take a byte order where PostGIS takes <code class="varname">outasin</code>, and without one answer the bytes of <code class="varname">ST_AsBinary</code> and <code class="varname">ST_AsHexWKB</code>.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="raster_rasterValue"></a>
 				<a class="indexterm" name="id17001"></a>
 				<p>Read a raster band along a trajectory</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rasterValue(tgeompoint,rast raster,band integer=1,exclude_nodata_value boolean=true,
   resample text='nearest') → tfloat
 rasterValue(tgeompoint,path text,band integer=1) → tfloat
@@ -87,15 +87,15 @@ SELECT merge(rasterValue(trip, tile)) = (SELECT rasterValue(trip, rast) FROM t, 
 FROM t, r, ST_Tile(rast, 2, 2) AS tile;
 -- true
 </pre>
-				<p><a class="xref" href="ch16s24.html#figrastervalue" title="Figure 16.7. The trajectory of the first example over the values of the pixels (a) and the temporal number read along it (b), which changes where the trajectory enters another pixel. The trajectory of the second example (c) and the bilinear value along it (d), which is interpolated between the centers of the pixels, marked with a cross. The numbers in red mark the same instants on both sides. An open circle is a value that starts after the instant.">Figure 16.7, “The trajectory of the first example over the values of the pixels (a) and the temporal number read along it (b), which changes where the trajectory enters another pixel. The trajectory of the second example (c) and the bilinear value along it (d), which is interpolated between the centers of the pixels, marked with a cross. The numbers in red mark the same instants on both sides. An open circle is a value that starts after the instant.”</a> draws the trajectory and the result of the first two examples.</p>
-				<div class="figure-float"><div class="figure"><a name="figrastervalue"></a><p class="title"><b>Figure 16.7. The trajectory of the first example over the values of the pixels (a) and the temporal number read along it (b), which changes where the trajectory enters another pixel. The trajectory of the second example (c) and the bilinear value along it (d), which is interpolated between the centers of the pixels, marked with a cross. The numbers in red mark the same instants on both sides. An open circle is a value that starts after the instant.</b></p><div class="figure-contents">
+				<p><a class="xref" href="ch16s24.html#figrastervalue" title="Figure 16.7. The trajectory of the first example over the values of the pixels (a) and the temporal number read along it (b), which changes where the trajectory enters another pixel. The trajectory of the second example (c) and the bilinear value along it (d), which is interpolated between the centers of the pixels, marked with a cross. The numbers in red mark the same instants on both sides. An open circle is a value that starts after the instant.">Figure 16.7</a> draws the trajectory and the result of the first two examples.</p>
+				<div class="figure-float"><div class="figure"><a name="figrastervalue"></a><div class="figure-contents">
 					
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/rastervalue.png" width="100%" alt="The trajectory of the first example over the values of the pixels (a) and the temporal number read along it (b), which changes where the trajectory enters another pixel. The trajectory of the second example (c) and the bilinear value along it (d), which is interpolated between the centers of the pixels, marked with a cross. The numbers in red mark the same instants on both sides. An open circle is a value that starts after the instant."></td></tr></table></div>
-				</div></div><br class="figure-break"></div>
+				</div><p class="title"><b>Figure 16.7. The trajectory of the first example over the values of the pixels (a) and the temporal number read along it (b), which changes where the trajectory enters another pixel. The trajectory of the second example (c) and the bilinear value along it (d), which is interpolated between the centers of the pixels, marked with a cross. The numbers in red mark the same instants on both sides. An open circle is a value that starts after the instant.</b></p></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="raster_valueCount"></a>
 				<a class="indexterm" name="id17039"></a>
 				<p>Return the number of pixels of a raster band holding each value</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 valueCount(rast raster,nband integer=1,exclude_nodata_value boolean=true,
   searchvalues float[]=NULL,roundto float=0) → setof (value float,count integer)
 valueCount(rast raster,nband integer,searchvalues float[],roundto float=0)
@@ -123,7 +123,7 @@ FROM rast, valueCount(r, 1, true, NULL::float[], 0.1) ORDER BY 1;
 			</li><li class="listitem"><a name="raster_valuePercent"></a>
 				<a class="indexterm" name="id17051"></a>
 				<p>Return the share of the pixels of a raster band holding each value</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 valuePercent(rast raster,nband integer=1,exclude_nodata_value boolean=true,
   searchvalues float[]=NULL,roundto float=0) → setof (value float,percent float)
 valuePercent(rast raster,nband integer,searchvalues float[],roundto float=0)
@@ -147,7 +147,7 @@ SELECT valuePercent(r, 2::float), valuePercent(r, 3::float) FROM rast;
 			</li><li class="listitem"><a name="raster_sameAlignment"></a>
 				<a class="indexterm" name="id17063"></a>
 								<p>Return true if rasters lie on the same grid</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 sameAlignment(rast1 raster,rast2 raster) → boolean
 sameAlignment(raster) → boolean
 sameAlignment(raster) → boolean
@@ -166,7 +166,7 @@ FROM r;
 			</li><li class="listitem"><a name="raster_notSameAlignmentReason"></a>
 				<a class="indexterm" name="id17077"></a>
 				<p>Return why two rasters do not lie on the same grid</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 notSameAlignmentReason(rast1 raster,rast2 raster) → text
 </pre>
 				<p>The reason of PostGIS's <code class="varname">ST_NotSameAlignmentReason</code>, in its words: the first property in which the grids differ, or that the rasters are aligned.</p>
@@ -183,7 +183,7 @@ FROM r;
 			</li><li class="listitem"><a name="raster_rasterUnion"></a>
 				<a class="indexterm" name="id17086"></a>
 				<p>Return the union of the rasters of a column</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rasterUnion(raster) → raster
 rasterUnion(raster,nband integer) → raster
 rasterUnion(raster,uniontype text) → raster
@@ -203,7 +203,7 @@ SELECT ST_DumpValues(rasterUnion(r, 'MEAN' ORDER BY id), 1) FROM tiles;
 			</li><li class="listitem"><a name="raster_reclass"></a>
 				<a class="indexterm" name="id17113"></a>
 				<p>Return a raster whose band holds the classes an expression maps its values to</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 reclass(raster,nband integer,reclassexpr text,pixeltype text,nodataval float=NULL)
   → raster
 </pre>
@@ -238,7 +238,7 @@ SELECT rasterValue(tgeompoint 'SRID=4326;{POINT(0.5 2.5)@2001-01-01,
 				<a class="indexterm" name="id17137"></a>
 				<a class="indexterm" name="id17140"></a>
 				<p>Addition, subtraction, multiplication, and division of rasters, pixel by pixel</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {float,raster} {+, -, *, /} {float,raster} → raster
 </pre>
 				<p>A raster takes the arithmetic operators of a temporal number, so a derived raster is written as the expression it is, such as <code class="varname">(nir - red) / (nir + red)</code> or <code class="varname">depth - 8.5</code>, where PostGIS writes it as the expression of <code class="varname">ST_MapAlgebra</code>. Every band of the result has the pixel type <code class="varname">64BF</code>, whatever the pixel types of the operands, so a pixel holds the arithmetic as computed: a negative difference of two unsigned bands, a product beyond their range, and a ratio between zero and one are kept rather than clamped or truncated, and <a class="link" href="ch16s24.html#raster_reclass"><code class="varname">reclass</code></a> narrows the result where a smaller pixel type is needed. Two rasters are operated band by band over the pixels they share, as two temporal numbers are over the time they share: they are to have the same reference system, the same grid, and the same number of bands, and two rasters sharing no pixel have no result. A pixel that is nodata in either operand is nodata in the result, which takes the nodata value of the first operand stating one and states none when neither does, so a result of zero is a value. A division by zero raises an error, whether the divisor is a number or a pixel. The functions behind the operators are <code class="varname">rasterAdd</code>, <code class="varname">rasterSub</code>, <code class="varname">rasterMul</code>, and <code class="varname">rasterDiv</code>.</p>
@@ -275,7 +275,7 @@ FROM rast;
 			</li><li class="listitem"><a name="raster_slope"></a>
 				<a class="indexterm" name="id17158"></a>
 				<p>Return the slope of a raster band, pixel by pixel</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 slope(rast raster,nband integer=1,pixeltype text='32BF',units text='DEGREES',
   scale float=1.0,interpolate_nodata boolean=false) → raster
 slope(rast raster,nband integer,customextent raster,pixeltype text='32BF',
@@ -295,7 +295,7 @@ FROM plane;
 			</li><li class="listitem"><a name="raster_tri"></a>
 				<a class="indexterm" name="id17173"></a>
 				<p>Return the terrain ruggedness index of a raster band, pixel by pixel</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 tri(rast raster,nband integer=1,pixeltype text='32BF',interpolate_nodata boolean=false)
   → raster
 tri(rast raster,nband integer,customextent raster,pixeltype text='32BF',
@@ -314,7 +314,7 @@ SELECT ST_DumpValues(tri(r), 1) FROM dem;
 			</li><li class="listitem"><a name="raster_tpi"></a>
 				<a class="indexterm" name="id17184"></a>
 				<p>Return the topographic position index of a raster band, pixel by pixel</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 tpi(rast raster,nband integer=1,pixeltype text='32BF',interpolate_nodata boolean=false)
   → raster
 tpi(rast raster,nband integer,customextent raster,pixeltype text='32BF',
@@ -333,7 +333,7 @@ SELECT ST_DumpValues(tpi(r, interpolate_nodata =&gt; true), 1) FROM dem;
 			</li><li class="listitem"><a name="raster_mapAlgebra"></a>
 				<a class="indexterm" name="id17195"></a>
 				<p>Return a statistic of the neighbourhood of each pixel of a raster band</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 mapAlgebra(rast raster,nband integer,stat text,pixeltype text=NULL,
   extenttype text='FIRST',customextent raster=NULL,distancex integer=0,
   distancey integer=0) → raster
@@ -353,7 +353,7 @@ FROM dem;
 			</li><li class="listitem"><a name="raster_clip"></a>
 				<a class="indexterm" name="id17223"></a>
 				<p>Return a raster keeping the pixels of another that a geometry covers</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 clip(raster,geom geometry,crop boolean=true,touched boolean=false) → raster
 clip(raster,nband integer[],geom geometry,nodataval float[]=NULL,crop boolean=true,
   touched boolean=false) → raster
@@ -378,7 +378,7 @@ FROM rast;
 				<a class="indexterm" name="id17236"></a>
 				<a class="indexterm" name="id17239"></a>
 				<p>Return a raster stated in another spatial reference system</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 transform(raster,srid integer,algorithm text='NearestNeighbour',maxerr float=0.125,
   scalex float=0,scaley float=0) → raster
 transform(raster,alignto raster,algorithm text='NearestNeighbour',
@@ -417,7 +417,7 @@ FROM rast;
 			</li><li class="listitem"><a name="raster_rescale"></a>
 				<a class="indexterm" name="id17267"></a>
 				<p>Return a raster resampled to another pixel size</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rescale(raster,scalex float,scaley float,algorithm text='NearestNeighbour',
   maxerr float=0.125) → raster
 </pre>
@@ -439,7 +439,7 @@ FROM rast;
 			</li><li class="listitem"><a name="raster_summaryStats"></a>
 				<a class="indexterm" name="id17278"></a>
 				<p>Return the statistics of the pixels of a raster band</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 summaryStats(raster,nband integer=1,exclude_nodata_value boolean=true) → summarystats
 </pre>
 				<p>The band is read once and answers the PostGIS <code class="varname">summarystats</code> record that <code class="varname">ST_SummaryStats</code> answers: the number of pixels counted, and the sum, mean, standard deviation, minimum and maximum of their values. Every pixel is read, so the answer is exact rather than sampled; the pixels the band states as nodata are left out unless <code class="varname">exclude_nodata_value</code> is false, and a band with no pixel to count answers a count of zero and no statistic.</p>
@@ -457,7 +457,7 @@ SELECT (summaryStats(r)).* FROM rast;
 			</li><li class="listitem"><a name="raster_summaryStatsAgg"></a>
 				<a class="indexterm" name="id17289"></a>
 				<p>Return the statistics of the pixels of a band over the rasters of a column</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 summaryStatsAgg(raster,nband integer,exclude_nodata_value boolean) → summarystats
 summaryStatsAgg(raster,exclude_nodata_value boolean) → summarystats
 </pre>
@@ -480,7 +480,7 @@ SELECT (summaryStatsAgg(r, 1, true)).* FROM tiles;
 				<a class="indexterm" name="id17317"></a>
 				<a class="indexterm" name="id17320"></a>
 				<p>Return the number of pixels, the sum, the mean, the standard deviation, the minimum or the maximum of the statistics of a raster band</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 summarystatsCount(summarystats) → bigint
 summarystatsSum(summarystats) → float
 summarystatsMean(summarystats) → float
@@ -488,7 +488,7 @@ summarystatsStddev(summarystats) → float
 summarystatsMin(summarystats) → float
 summarystatsMax(summarystats) → float
 </pre>
-				<p>Each function reads one field of the <code class="varname">summarystats</code> record that <a class="link" href="ch16s24.html#raster_summaryStats"><code class="varname">summaryStats</code></a> and <a class="link" href="ch16s24.html#raster_summaryStatsAgg"><code class="varname">summaryStatsAgg</code></a> return, the form in which every engine reads it (<a class="xref" href="ch18.html" title="Chapter 18. Portable Queries and the Functions of Each Engine">Chapter 18, <i>Portable Queries and the Functions of Each Engine</i></a>), beside the reading of a field by its name, <code class="literal">(summaryStats(r)).mean</code>, that PostgreSQL keeps. Over statistics that count no pixel the count is 0 and the other functions return <code class="varname">NULL</code>.</p>
+				<p>Each function reads one field of the <code class="varname">summarystats</code> record that <a class="link" href="ch16s24.html#raster_summaryStats"><code class="varname">summaryStats</code></a> and <a class="link" href="ch16s24.html#raster_summaryStatsAgg"><code class="varname">summaryStatsAgg</code></a> return, the form in which every engine reads it (<a class="xref" href="ch18.html" title="Chapter 18. Portable Queries and the Functions of Each Engine">Chapter 18</a>), beside the reading of a field by its name, <code class="literal">(summaryStats(r)).mean</code>, that PostgreSQL keeps. Over statistics that count no pixel the count is 0 and the other functions return <code class="varname">NULL</code>.</p>
 				<pre class="programlisting">
 -- Build a 3x3 synthetic elevation raster (SRID 4326, 1 degree pixels)
 WITH rast AS (
@@ -506,7 +506,7 @@ SELECT summarystatsCount(summaryStats(r)), summarystatsMean(summaryStats(r)),
 				<p>Return the polygons of a raster band, one for each group of pixels sharing a value <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 dumpAsPolygons(raster,band integer=1,exclude_nodata_value boolean=true) → {geomval}
 </pre>
 				<p>A band states a value per pixel, and this states the same band as the regions those values cover, answering the PostGIS <code class="varname">geomval</code> records that <code class="varname">ST_DumpAsPolygons</code> answers. Each polygon carries the reference system of the raster, where <code class="varname">ST_DumpAsPolygons</code> states none, so it can be compared with the trajectories the coverage is read along. The pixels the band states as nodata are left out unless <code class="varname">exclude_nodata_value</code> is false, a band whose every pixel is nodata covers nothing and answers no row, and a band the raster does not have raises an error.</p>
@@ -529,7 +529,7 @@ ORDER BY val;
 				<p>Return the pixels of a raster band as points <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 pixelAsPoints(rast raster,band integer=1,exclude_nodata_value boolean=true)
   → setof (geom geometry,val float,x integer,y integer)
 </pre>
@@ -546,7 +546,7 @@ SELECT ST_AsText(geom), val, x, y FROM rast, pixelAsPoints(r) LIMIT 2;
 			</li><li class="listitem"><a name="raster_dumpValues"></a>
 				<a class="indexterm" name="id17372"></a>
 				<p>Return the values of the bands of a raster as arrays</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 dumpValues(rast raster,nband integer[]=NULL,exclude_nodata_value boolean=true)
   → setof (nband integer,valarray float[])
 dumpValues(rast raster,nband integer,exclude_nodata_value boolean=true) → float[]
@@ -563,7 +563,7 @@ SELECT dumpValues(r, 1), dumpValues(r, 1, false) FROM rast;
 			</li><li class="listitem"><a name="raster_rasterTileValue"></a>
 				<a class="indexterm" name="id17386"></a>
 				<p>Sample a <code class="varname">raquet</code> raster tile along a trajectory</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rasterTileValue(tgeompoint,rast raquet) → tfloat
 </pre>
 				<p>Reads the tile along <code class="varname">traj</code> (SRID 4326) as <a class="link" href="ch16s24.html#raster_rasterValue"><code class="varname">rasterValue</code></a> reads a raster, returning the pixel values as a <code class="varname">tfloat</code>. This is the typed equivalent of <a class="link" href="ch16s24.html#raster_rasterTileValueQuadbin"><code class="varname">rasterTileValueQuadbin</code></a>: the dimensions, QUADBIN cell, pixel type and nodata handling are taken from the <code class="varname">raquet</code> value instead of from separate arguments. Returns <code class="varname">NULL</code> when the trip never meets a pixel of the tile carrying data.</p>
@@ -576,7 +576,7 @@ FROM trips t JOIN elevation_tiles r
 			</li><li class="listitem"><a name="raster_rasterTileValueArray"></a>
 				<a class="indexterm" name="id17403"></a>
 				<p>Sample an array of <code class="varname">raquet</code> raster tiles along a trajectory</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rasterTileValue(tgeompoint,rast raquet[]) → tfloat
 </pre>
 				<p>Reads every tile of <code class="varname">rast</code> along <code class="varname">traj</code> (SRID 4326) and returns the pixel values as a single <code class="varname">tfloat</code>. A trajectory that leaves one tile is covered by several of them, each answering the part of the trip over it. Tiles of one zoom level partition the plane, so they answer disjoint times. Tiles of different zoom levels overlap, and where two of them answer the same time the value of the tile of higher zoom is kept, that being the one carrying the finer resolution. Returns <code class="varname">NULL</code> when the trip never meets a pixel of a tile carrying data.</p>
@@ -590,7 +590,7 @@ GROUP BY t.tripid, t.trip;
 				<a class="indexterm" name="id17416"></a>
 				<a class="indexterm" name="id17419"></a>
 				<p>Sample a raster series along a trajectory</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rasterValue(tgeompoint,rast raster[],validtime tstzspan[],band integer=1) → tfloat
 rasterTileValue(tgeompoint,rast raquet[],validtime tstzspan[]) → tfloat
 </pre>
@@ -620,7 +620,7 @@ GROUP BY t.tripid, t.trip;
 			</li><li class="listitem"><a name="raster_rasterTileValueQuadbin"></a>
 				<a class="indexterm" name="id17436"></a>
 				<p>Sample a Raquet raster chip along a trajectory using a QUADBIN cell for georeferencing</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rasterTileValueQuadbin(tgeompoint,pixels bytea,width integer,height integer,
   quadbin,pixtype text,nodata float,has_nodata boolean) → tfloat
 </pre>
@@ -640,7 +640,7 @@ JOIN sst_raquet r ON r.block IN (SELECT unnest(getValues(tquadbin(t.trip, 6)))::
 			</li><li class="listitem"><a name="raster_atRasterValue"></a>
 				<a class="indexterm" name="id17463"></a>
 				<p>Return the part of a trajectory where the raster value it reads falls inside a float range</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 atRasterValue(tgeompoint,rast raster,vspan floatspan,band integer=1) → tgeompoint
 atRasterValue(tgeompoint,path text,vspan floatspan,band integer=1) → tgeompoint
 atRasterValue(tgeompoint,rast raquet,vspan floatspan) → tgeompoint
@@ -666,7 +666,7 @@ SELECT asText(atRasterValue(tgeompoint 'SRID=4326;
 			</li><li class="listitem"><a name="raster_minusRasterValue"></a>
 				<a class="indexterm" name="id17483"></a>
 				<p>Return the part of a trajectory where the raster value it reads falls outside a float range</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 minusRasterValue(tgeompoint,rast raster,vspan floatspan,band integer=1) → tgeompoint
 minusRasterValue(tgeompoint,path text,vspan floatspan,band integer=1) → tgeompoint
 minusRasterValue(tgeompoint,rast raquet,vspan floatspan) → tgeompoint
@@ -684,7 +684,7 @@ SELECT asText(minusRasterValue(traj, elev_raster, floatspan '[40, 9999]')) FROM 
 			</li><li class="listitem"><a name="raster_eRasterValue"></a>
 				<a class="indexterm" name="id17503"></a>
 				<p>Return true if the trajectory ever reads a raster pixel value inside a float range</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 eRasterValue(tgeompoint,rast raster,vspan floatspan,band integer=1) → boolean
 eRasterValue(tgeompoint,path text,vspan floatspan,band integer=1) → boolean
 eRasterValue(tgeompoint,rast raquet,vspan floatspan) → boolean
@@ -702,7 +702,7 @@ SELECT tripid FROM trips,
 			</li><li class="listitem"><a name="raster_aRasterValue"></a>
 				<a class="indexterm" name="id17525"></a>
 				<p>Return true if every pixel value the trajectory reads over the raster lies inside a float range</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 aRasterValue(tgeompoint,rast raster,vspan floatspan,band integer=1) → boolean
 aRasterValue(tgeompoint,path text,vspan floatspan,band integer=1) → boolean
 aRasterValue(tgeompoint,rast raquet,vspan floatspan) → boolean
@@ -733,4 +733,4 @@ make -j$(nproc)
 sudo make install
 </pre>
 		<p>The CI builds, <code class="filename">.github/workflows/pgversion.yml</code> among them, pass <code class="varname">-DALL=ON</code>, which includes raster alongside the other optional families.</p>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s23.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">S2-Specific Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Chapter 17. Temporal Point Clouds</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s23.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">16.23. S2-Specific Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Chapter 17. Temporal Point Clouds</td></tr></table></div></body></html>

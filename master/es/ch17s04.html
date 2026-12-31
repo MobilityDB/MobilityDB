@@ -1,17 +1,17 @@
-<html><head><meta charset="UTF-8"><title>Cajas delimitadoras de nubes de puntos</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch17.html" title="Capítulo 17. Nubes de puntos temporales"><link rel="prev" href="ch17s03.html" title="Conjuntos de nubes de puntos"><link rel="next" href="ch17s05.html" title="Puntos de nube de puntos temporales"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Cajas delimitadoras de nubes de puntos</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17s03.html">Anterior</a> </td><th width="60%" align="center">Capítulo 17. Nubes de puntos temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch17s05.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpcbox"></a>Cajas delimitadoras de nubes de puntos</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>17.4. Cajas delimitadoras de nubes de puntos</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch17.html" title="Capítulo 17. Nubes de puntos temporales"><link rel="prev" href="ch17s03.html" title="17.3. Conjuntos de nubes de puntos"><link rel="next" href="ch17s05.html" title="17.5. Puntos de nube de puntos temporales"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">17.4. Cajas delimitadoras de nubes de puntos</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17s03.html">Anterior</a> </td><th width="60%" align="center">Capítulo 17. Nubes de puntos temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch17s05.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpcbox"></a>17.4. Cajas delimitadoras de nubes de puntos</h2></div></div></div>
 		
 
-		<p>El tipo <code class="varname">tpcbox</code> es la caja delimitadora espaciotemporal para los tipos de nube de puntos temporal. Refleja la estructura de <code class="varname">stbox</code> (véase <a class="xref" href="ch03.html" title="Capítulo 3. Tipos de cuadro delimitador">Capítulo 3, <i>Tipos de cuadro delimitador</i></a>), mismos ejes X/Y/Z/T, mismos bits de indicador para las dimensiones presentes, y añade un único campo: el <code class="varname">pcid</code>. Dos valores <code class="varname">tpcbox</code> con distintos valores de <code class="varname">pcid</code> describen esquemas distintos, y una operación entre ellos genera un error en lugar de comparar su extensión geométrica o temporal.</p>
+		<p>El tipo <code class="varname">tpcbox</code> es la caja delimitadora espaciotemporal para los tipos de nube de puntos temporal. Refleja la estructura de <code class="varname">stbox</code> (véase <a class="xref" href="ch03.html" title="Capítulo 3. Tipos de cuadro delimitador">Capítulo 3</a>), mismos ejes X/Y/Z/T, mismos bits de indicador para las dimensiones presentes, y añade un único campo: el <code class="varname">pcid</code>. Dos valores <code class="varname">tpcbox</code> con distintos valores de <code class="varname">pcid</code> describen esquemas distintos, y una operación entre ellos genera un error en lugar de comparar su extensión geométrica o temporal.</p>
 
 		<p>Propagar el <code class="varname">pcid</code> a través de la aritmética de cajas delimitadoras garantiza que la poda por caja delimitadora nunca descarte una fila cuyo esquema difiera del esquema de la consulta, y nunca devuelva un resultado entre esquemas incompatibles.</p>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_inout"></a>Entrada y salida</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_inout"></a>17.4.1. Entrada y salida</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_asBinary"></a>
 					<a class="indexterm" name="id17308"></a>
 					<a class="indexterm" name="id17311"></a>
 					<p>Devuelve la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB) de una caja de nube de puntos</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asBinary(tpcbox,endian text='') → bytea
 asHexWKB(tpcbox,endian text='') → text
 </pre>
@@ -26,7 +26,7 @@ SELECT asHexWKB(tpcboxX(0, 0, 10, 10, 5), 'XDR');
 					<a class="indexterm" name="id17323"></a>
 					<a class="indexterm" name="id17326"></a>
 					<p>Devuelve la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB) de una caja de nube de puntos</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asEWKB(tpcbox,endian text='') → bytea
 asHexEWKB(tpcbox,endian text='') → text
 </pre>
@@ -41,7 +41,7 @@ SELECT asHexEWKB(tpcboxX(0, 0, 10, 10, 5), 'XDR');
 					<a class="indexterm" name="id17337"></a>
 					<a class="indexterm" name="id17340"></a>
 					<p>Entrada de una caja de nube de puntos desde la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcboxFromBinary(bytea) → tpcbox
 tpcboxFromHexWKB(text) → tpcbox
 </pre>
@@ -54,7 +54,7 @@ SELECT asText(tpcboxFromBinary(asBinary(tpcboxX(0, 0, 10, 10, 5))));
 					<a class="indexterm" name="id17349"></a>
 					<a class="indexterm" name="id17352"></a>
 					<p>Entrada de una caja de nube de puntos desde la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcboxFromEWKB(bytea) → tpcbox
 tpcboxFromHexEWKB(text) → tpcbox
 </pre>
@@ -68,7 +68,7 @@ SELECT tpcboxFromHexEWKB(replace(asHexEWKB(tpcboxX(0, 0, 10, 10, 5)), 'E6100000'
 				</li><li class="listitem"><a name="tpcbox_asText"></a>
 					<a class="indexterm" name="id17361"></a>
 					<p>Devuelve la representación de texto conocido (WKT)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asText(tpcbox,maxdecimaldigits integer=15) → text
 </pre>
 					<p>El argumento <code class="varname">maxdecimaldigits</code> se puede utilizar para definir el número máximo de decimales para la salida de los valores de coma flotante (por defecto 15). Como para todo tipo espacial, el texto de un <code class="varname">tpcbox</code> no escribe su SRID, que escribe <code class="varname">asEWKT</code>.</p>
@@ -83,7 +83,7 @@ SELECT asText(tpcbox 'SRID=4326;TPCBOX(X((0,0),(10,10)), 5)');
 				</li><li class="listitem"><a name="tpcbox_asEWKT"></a>
 					<a class="indexterm" name="id17372"></a>
 					<p>Devuelve la representación de texto conocido extendido (EWKT) de un cuadro de nube de puntos</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asEWKT(tpcbox,maxdecimaldigits integer=15) → text
 </pre>
 					<p>El resultado es el texto que escribe <code class="varname">asText</code> precedido del SRID del cuadro, como todo tipo espacial escribe su SRID en su representación extendida.</p>
@@ -94,7 +94,7 @@ SELECT asEWKT(tpcbox 'SRID=4326;TPCBOX(X((0,0),(10,10)), 5)');
 				</li><li class="listitem"><a name="tpcboxFromText"></a>
 					<a class="indexterm" name="id17381"></a>
 					<p>Entrada desde la representación de texto conocido (WKT)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcboxFromText(text) → tpcbox
 </pre>
 					<p>La función es la inversa de <code class="varname">asText</code>: lee el texto en el que se escribe un literal del tipo, tanto de una constante como de una columna <code class="varname">text</code>.</p>
@@ -105,7 +105,7 @@ SELECT tpcboxFromText('TPCBOX(ZT(((0,0,0),(10,10,10)),[2024-01-01, 2024-01-02]),
 				</li><li class="listitem"><a name="tpcboxFromEWKT"></a>
 					<a class="indexterm" name="id17391"></a>
 					<p>Entrada de un cuadro de nube de puntos desde la representación de texto conocido extendido (EWKT)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcboxFromEWKT(text) → tpcbox
 </pre>
 					<p>La función es la inversa de <code class="varname">asEWKT</code> y lee el SRID que indica el texto.</p>
@@ -116,7 +116,7 @@ SELECT tpcboxFromEWKT('SRID=4326;TPCBOX(X((0,0),(10,10)), 5)');
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_constructors"></a>Constructores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_constructors"></a>17.4.2. Constructores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_tpcbox"></a>
 					<a class="indexterm" name="id17403"></a>
@@ -125,7 +125,7 @@ SELECT tpcboxFromEWKT('SRID=4326;TPCBOX(X((0,0),(10,10)), 5)');
 					<a class="indexterm" name="id17412"></a>
 					<a class="indexterm" name="id17415"></a>
 					<p>Construye un tpcbox a partir de límites X/Y/Z/T explícitos y un pcid, cuyo esquema declara el SRID</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcboxX(xmin float,ymin float,xmax float,ymax float,pcid integer=0) → tpcbox
 tpcboxZ(xmin float,ymin float,zmin float,xmax float,ymax float,zmax float,
   pcid integer=0) → tpcbox
@@ -145,12 +145,12 @@ SELECT tpcboxZT(0, 0, 0, 10, 10, 10, tstzspan '[2024-01-01, 2024-01-02]', 1);
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_conversions"></a>Conversiones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_conversions"></a>17.4.3. Conversiones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_tpcbox_pcpoint"></a>
 					<a class="indexterm" name="id17426"></a>
 					<p>Convierte un pcpoint a un tpcbox degenerado (de extensión cero); el SRID y el pcid provienen del esquema</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcbox(pcpoint) → tpcbox
 </pre>
 					<pre class="programlisting">
@@ -160,7 +160,7 @@ SELECT tpcbox(pcpoint(1, 10.0, 20.0, 30.0));
 				</li><li class="listitem"><a name="tpcbox_tpcbox_pcpatch"></a>
 					<a class="indexterm" name="id17433"></a>
 					<p>Convierte un pcpatch a un tpcbox</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcbox(pcpatch) → tpcbox
 </pre>
 					<p>La extensión en X y en Y del resultado es la de los límites PCBOUNDS integrados en el parche, y su extensión en Z, cuando el esquema que nombra el pcid tiene una dimensión Z, es la que indican los puntos del parche. El SRID es el que declara el esquema nombrado por el pcid.</p>
@@ -171,14 +171,14 @@ SELECT tpcbox(pcpatch(pcpoint(1, 10.0, 20.0, 30.0)));
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_accessors"></a>Accesores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_accessors"></a>17.4.4. Accesores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_hasX"></a>
 					<a class="indexterm" name="id17444"></a>
 					<a class="indexterm" name="id17447"></a>
 					<a class="indexterm" name="id17450"></a>
 					<p>Devuelve si un tpcbox tiene establecidas las dimensiones X/Y, Z o T</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 hasX(tpcbox) → boolean
 hasZ(tpcbox) → boolean
 hasT(tpcbox) → boolean
@@ -196,7 +196,7 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
 					<a class="indexterm" name="id17469"></a>
 					<a class="indexterm" name="id17472"></a>
 					<p>Devuelve un límite de coordenada, NULL si la dimensión correspondiente está ausente</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 xMin(tpcbox) → float
 xMax(tpcbox) → float
 yMin(tpcbox) → float
@@ -213,7 +213,7 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
 					<a class="indexterm" name="id17479"></a>
 					<a class="indexterm" name="id17482"></a>
 					<p>Devuelve un límite temporal, NULL si la caja no tiene dimensión T</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tMin(tpcbox) → timestamptz
 tMax(tpcbox) → timestamptz
 </pre>
@@ -225,7 +225,7 @@ SELECT tMin(tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1));
 					<a class="indexterm" name="id17489"></a>
 					<a class="indexterm" name="id17492"></a>
 					<p>Devuelve el identificador de esquema y el SRID que declara dicho esquema</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 pcid(tpcbox) → integer
 SRID(tpcbox) → integer
 </pre>
@@ -237,12 +237,12 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_transformations"></a>Transformaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_transformations"></a>17.4.5. Transformaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_round"></a>
 					<a class="indexterm" name="id17502"></a>
 					<p>Devuelve un tpcbox con las coordenadas redondeadas al número de dígitos decimales indicado</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 round(tpcbox,integer=0) → tpcbox
 </pre>
 					<pre class="programlisting">
@@ -252,7 +252,7 @@ SELECT round(tpcboxX(0.123456, 1.234567, 2.345678, 3.456789, 1), 2);
 				</li><li class="listitem"><a name="tpcbox_transform"></a>
 					<a class="indexterm" name="id17509"></a>
 					<p>Transforma al esquema de otro pcid</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 transform(tpcbox,pcid integer) → tpcbox
 </pre>
 					<p>La extensión espacial de la caja se transforma del SRID del esquema de su pcid al SRID del esquema del pcid de destino, como la transforma la función <code class="varname">transform</code> de <code class="varname">stbox</code>, y la caja toma el pcid de destino. Una caja sin extensión espacial solo toma el pcid de destino. Se genera un error cuando el pcid de destino no nombra ningún esquema o cuando alguno de los esquemas no establece ningún SRID.</p>
@@ -264,13 +264,13 @@ SELECT round(xMin(b)::numeric, 3), pcid(b), SRID(b) FROM b;
 </pre>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_setops"></a>Operaciones de conjuntos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_setops"></a>17.4.6. Operaciones de conjuntos</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcboxUnion"></a>
 					<a class="indexterm" name="id17522"></a>
 					<a class="indexterm" name="id17525"></a>
 					<p>Unión e intersección de dos tpcboxes</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcbox {+, *} tpcbox → tpcbox
 </pre>
 					<p>Ambos operandos deben compartir el mismo <code class="varname">pcid</code> y las mismas dimensiones. Como para los otros tipos de caja, la unión genera un error cuando las dos cajas son disjuntas, ya que su unión no es una caja, y la intersección es NULL.</p>
@@ -284,7 +284,7 @@ SELECT tpcboxX(0, 0, 5, 5, 1) * tpcboxX(3, 3, 10, 10, 1);
 			<p>Nota: no se proporciona un <code class="varname">minus</code> genérico entre cajas, siguiendo la convención de <code class="varname">stbox</code> y <code class="varname">tbox</code>: la diferencia de dos cajas no es en general una caja.</p>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_topo"></a>Operaciones topológicas</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_topo"></a>17.4.7. Operaciones topológicas</h3></div></div></div>
 			
 			<p>Todos los operadores topológicos toman dos valores <code class="varname">tpcbox</code> que declaran el mismo esquema, el mismo sistema de referencia y el mismo tipo de coordenada, plana o esférica. Una discrepancia en cualquiera de los dos genera un error en lugar de responder falso: el <code class="varname">pcid</code> es lo que da a un número almacenado su significado como coordenada, por lo que dos cajas que nombran esquemas distintos no tienen una extensión común que comparar.</p>
 			<p>También toman dos cajas que comparten un eje. Una caja que contiene coordenadas y una caja que contiene un período no coinciden en ningún eje, por lo que un predicado topológico entre ellas no tiene nada que comparar y genera un error a su vez.</p>
@@ -295,7 +295,7 @@ SELECT tpcboxX(0, 0, 5, 5, 1) * tpcboxX(3, 3, 10, 10, 1);
 					<a class="indexterm" name="id17554"></a>
 					<a class="indexterm" name="id17557"></a>
 					<p>Operadores topológicos</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcbox {&amp;&amp;, @&gt;, &lt;@, ~=, -|-} tpcbox → boolean
 </pre>
 					<pre class="programlisting">
@@ -320,7 +320,7 @@ SELECT tpcbox 'SRID=4326;TPCBOX(X((1,1),(2,2)), 1)' &amp;&amp;
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_pos"></a>Operaciones de posición</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_pos"></a>17.4.8. Operaciones de posición</h3></div></div></div>
 			
 			<p>Dieciséis predicados de posición alineados por eje, paralelos a los de <code class="varname">stbox</code>. Cada uno comprueba la relación estricta o de solapamiento a lo largo de un eje. Los doce que leen coordenadas requieren el mismo esquema, el mismo sistema de referencia y el mismo tipo de coordenada, y una discrepancia en cualquiera de los tres genera un error; los cuatro que leen el eje temporal no requieren ninguno de los dos, ya que una marca de tiempo significa lo mismo sea cual sea el esquema en el que se leen las coordenadas. Todo predicado requiere que ambas cajas lleven el eje que él lee, de modo que los del eje Z necesitan una dimensión Z en ambas y los del eje T un período en ambas.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_pos_ops"></a>
@@ -341,7 +341,7 @@ SELECT tpcbox 'SRID=4326;TPCBOX(X((1,1),(2,2)), 1)' &amp;&amp;
 					<a class="indexterm" name="id17611"></a>
 					<a class="indexterm" name="id17614"></a>
 					<p>Operadores de posición</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcbox {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} tpcbox → boolean
 tpcbox {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} tpcbox → boolean
 tpcbox {&lt;&lt;/, &amp;&lt;/, /&gt;&gt;, /&amp;&gt;} tpcbox → boolean
@@ -367,7 +367,7 @@ SELECT tpcboxXT(0, 0, 5, 5, tstzspan '[2024-01-01, 2024-01-15]', 1) &lt;&lt;#
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_comparisons"></a>Comparaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_comparisons"></a>17.4.9. Comparaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_btree"></a>
 					<a class="indexterm" name="id17625"></a>
@@ -377,7 +377,7 @@ SELECT tpcboxXT(0, 0, 5, 5, tstzspan '[2024-01-01, 2024-01-15]', 1) &lt;&lt;#
 					<a class="indexterm" name="id17637"></a>
 					<a class="indexterm" name="id17640"></a>
 					<p>Comparaciones tradicionales</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcbox {=, &lt;&gt;, &lt;, &lt;=, &gt;, &gt;=} tpcbox → boolean
 </pre>
 					<p>La función compara en el orden siguiente: pcid, srid, flags, período y a continuación límites espaciales en orden XYZ-min/max)</p>
@@ -392,4 +392,4 @@ SELECT tpcboxX(0, 0, 2, 2) &lt; tpcboxX(5, 5, 7, 7);
 				</li></ul></div>
 		</div>
 
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch17s03.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch17.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17s05.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Conjuntos de nubes de puntos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Puntos de nube de puntos temporales</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch17s03.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch17.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17s05.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">17.3. Conjuntos de nubes de puntos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 17.5. Puntos de nube de puntos temporales</td></tr></table></div></body></html>

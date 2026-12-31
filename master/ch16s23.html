@@ -1,10 +1,10 @@
-<html><head><meta charset="UTF-8"><title>S2-Specific Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s22.html" title="QUADBIN-Specific Operations"><link rel="next" href="ch16s24.html" title="Raster-Specific Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">S2-Specific Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s22.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s24.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_s2_specific"></a>S2-Specific Operations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>16.23. S2-Specific Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s22.html" title="16.22. QUADBIN-Specific Operations"><link rel="next" href="ch16s24.html" title="16.24. Raster-Specific Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.23. S2-Specific Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s22.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s24.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_s2_specific"></a>16.23. S2-Specific Operations</h2></div></div></div>
 		
 		<p>The operations below have no H3 or QUADBIN analogue. They are stated on a static <code class="varname">s2cell</code>, since a cell identifier answers them without reference to time; the shared operations the sections above state apply to a <code class="varname">ts2cell</code> through the <code class="varname">tcell</code> notation.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_s2_get_face"></a>
 				<a class="indexterm" name="id16762"></a>
 				<p>Return the cube face in 0 to 5 an S2 cell sits on</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 s2GetFace(s2cell) → integer
 </pre>
 				<p>S2 projects the sphere onto the six faces of a circumscribed cube and lays a Hilbert curve on each, so the face is the first three bits of the identifier and two cells on different faces share no ancestor.</p>
@@ -19,7 +19,7 @@ SELECT s2GetFace(geoToS2Cell(geography 'SRID=4326;Point(-122.4 37.8)', 10));
 				<a class="indexterm" name="id16773"></a>
 				<a class="indexterm" name="id16776"></a>
 				<p>Convert between an S2 cell and its token, the form the S2 libraries publish</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 s2CellToToken(s2cell) → text
 s2TokenToCell(text) → s2cell
 ts2CellToToken(ts2cell) → ttext
@@ -37,7 +37,7 @@ SELECT asText(ts2CellToToken(ts2cell '47c3c3@2001-01-01'));
 				<a class="indexterm" name="id16784"></a>
 				<a class="indexterm" name="id16787"></a>
 				<p>Return the temporal grid distance between two temporal S2 cells</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 tGridDistance(ts2cell,ts2cell) → tbigint
 ts2cell &lt;-&gt; ts2cell → tbigint
 </pre>
@@ -56,7 +56,7 @@ SELECT ts2cell(geoToS2Cell(geography 'Point(0 0)', 30),
 			</li><li class="listitem"><a name="tcell_s2_common_ancestor"></a>
 				<a class="indexterm" name="id16797"></a>
 				<p>Return the level of the deepest cell containing two S2 cells</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 s2CommonAncestorLevel(s2cell,s2cell) → integer
 </pre>
 				<p>Two cells on different cube faces are contained by no cell, and the function answers -1 for them.</p>
@@ -69,7 +69,7 @@ SELECT s2CommonAncestorLevel(s2cell '47c3c3', s2cell '808581');
 			</li><li class="listitem"><a name="tcell_s2_cell_contains"></a>
 				<a class="indexterm" name="id16805"></a>
 				<p>Return true if the first S2 cell contains the second one</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 s2CellContains(s2cell,s2cell) → boolean
 </pre>
 				<pre class="programlisting">
@@ -80,7 +80,7 @@ SELECT s2CellContains(s2cell '47c4', s2cell '47c3c3');
 				<a class="indexterm" name="id16812"></a>
 				<a class="indexterm" name="id16815"></a>
 				<p>Return the first and the last leaf cell an S2 cell contains</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 s2RangeMin(s2cell) → s2cell
 s2RangeMax(s2cell) → s2cell
 </pre>
@@ -94,7 +94,7 @@ SELECT s2RangeMax(s2cell '47c3c3');
 			</li><li class="listitem"><a name="tcell_s2_cell_to_child"></a>
 				<a class="indexterm" name="id16826"></a>
 				<p>Return the descendant of an S2 cell at the given position along the Hilbert curve</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 s2CellToChild(s2cell,level integer,position integer) → s2cell
 </pre>
 				<p>The level is exactly one finer than the cell's own, so the position runs from 0 to 3; <code class="varname">cellToChildren</code>, which the hierarchy section states, answers every descendant at any finer level.</p>
@@ -105,7 +105,7 @@ SELECT s2CellToChild(s2cell '47c3c3', 11, 0);
 			</li><li class="listitem"><a name="tcell_s2_cell_edge_length"></a>
 				<a class="indexterm" name="id16835"></a>
 				<p>Return the length in metres of an edge of an S2 cell</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 s2EdgeLength(s2cell,edge integer) → float
 </pre>
 				<p>The edge runs from the vertex of the given index, which is 0 to 3, to the next one counterclockwise, and the length is measured on the WGS84 sphere.</p>
@@ -116,7 +116,7 @@ SELECT round(s2EdgeLength(s2cell '47c3c3', 0)::numeric, 3);
 			</li><li class="listitem"><a name="tcell_s2_cell_neighbors"></a>
 				<a class="indexterm" name="id16843"></a>
 				<p>Return the four cells sharing an edge with an S2 cell</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 s2EdgeNeighbors(s2cell) → s2cellset
 </pre>
 				<p>An S2 cell is a quadrilateral, so it has four edge neighbours and no ring of a given radius; the H3 grid disk has no S2 analogue.</p>
@@ -126,4 +126,4 @@ SELECT s2EdgeNeighbors(s2cell '47c3c3');
 </pre>
 			</li></ul></div>
 		<p>A region covering, which answers the set of cells approximating an arbitrary geometry, is the one S2 operation this chapter states no signature for: the S2 libraries publish it and MobilityDB does not yet carry a kernel for it.</p>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s22.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s24.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">QUADBIN-Specific Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Raster-Specific Operations</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s22.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s24.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">16.22. QUADBIN-Specific Operations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 16.24. Raster-Specific Operations</td></tr></table></div></body></html>
