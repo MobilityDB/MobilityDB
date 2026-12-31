@@ -78,9 +78,16 @@ var searchData=
   ['meos_5fwkb_5ftsequenceset_75',['MEOS_WKB_TSEQUENCESET',['../meos_2include_2temporal_2temporal_8h_a0c1fd7bc66128eeb4ac2e8fe821cdc17.html#a0c1fd7bc66128eeb4ac2e8fe821cdc17a5486d9d556dae3c052c0d2a20ecf011f',1,'temporal.h']]],
   ['minus_76',['MINUS',['../meos_2include_2temporal_2temporal_8h_aea6d16f68cc33ad5b54e68733eded97b.html#aea6d16f68cc33ad5b54e68733eded97baf613d73b4e7b570ffd967df4a13c4225',1,'temporal.h']]],
   ['minus_5fop_77',['MINUS_OP',['../meos_8h_a0ef7795f6a16f1de1410c140102870db.html#a0ef7795f6a16f1de1410c140102870dba70e3b26ad7f7ab25c44fc4b0a48c4417',1,'meos.h']]],
-  ['motion_5falways_78',['MOTION_ALWAYS',['../meos_2src_2geo_2tgeo__distance_8c_a8ad4c968baa6513d7a63c1b6443a5308.html#a8ad4c968baa6513d7a63c1b6443a5308aca15ca70aecec8422f90adbad20bb172',1,'tgeo_distance.c']]],
-  ['motion_5fever_79',['MOTION_EVER',['../meos_2src_2geo_2tgeo__distance_8c_a8ad4c968baa6513d7a63c1b6443a5308.html#a8ad4c968baa6513d7a63c1b6443a5308ac55ebfdfad8d9a0f17db8e158bbcf4d1',1,'tgeo_distance.c']]],
-  ['motion_5fnad_80',['MOTION_NAD',['../meos_2src_2geo_2tgeo__distance_8c_a8ad4c968baa6513d7a63c1b6443a5308.html#a8ad4c968baa6513d7a63c1b6443a5308a1bc178df1462f309b540e17cd1f7b111',1,'tgeo_distance.c']]],
-  ['motion_5fnad_5fapprox_81',['MOTION_NAD_APPROX',['../meos_2src_2geo_2tgeo__distance_8c_a8ad4c968baa6513d7a63c1b6443a5308.html#a8ad4c968baa6513d7a63c1b6443a5308a089eabc1933fdc1e91be59910109f9e3',1,'tgeo_distance.c']]],
-  ['mul_82',['MUL',['../tnumber__mathfuncs_8h_ab9654814a05e2032f6a912760d2f8092.html#ab9654814a05e2032f6a912760d2f8092a086ab1f2f4dac104b6826ebe0eaba8fd',1,'tnumber_mathfuncs.h']]]
+  ['mitre_5fbevel_78',['MITRE_BEVEL',['../geo__funcs_8h_a439bf2418cffe68bf1f50eef63be663c.html#a439bf2418cffe68bf1f50eef63be663ca3faaca11dd663d9c18ec227614fc5527',1,'geo_funcs.h']]],
+  ['mitre_5fcut_79',['MITRE_CUT',['../geo__funcs_8h_a439bf2418cffe68bf1f50eef63be663c.html#a439bf2418cffe68bf1f50eef63be663ca8a76bf5ccda987507c0e7efa1498af07',1,'geo_funcs.h']]],
+  ['mitre_5fjoin_5fchord_80',['MITRE_JOIN_CHORD',['../geo__buffer_8c_add4f1aab0d24c5a58d9443160e7ce66e.html#add4f1aab0d24c5a58d9443160e7ce66ea56c2e77334443fcbc9221764b0b6e209',1,'geo_buffer.c']]],
+  ['mitre_5fjoin_5fcorner_81',['MITRE_JOIN_CORNER',['../geo__buffer_8c_add4f1aab0d24c5a58d9443160e7ce66e.html#add4f1aab0d24c5a58d9443160e7ce66ea16f11abab6923548b27cee4252e89607',1,'geo_buffer.c']]],
+  ['mitre_5fjoin_5fnone_82',['MITRE_JOIN_NONE',['../geo__buffer_8c_add4f1aab0d24c5a58d9443160e7ce66e.html#add4f1aab0d24c5a58d9443160e7ce66ea89e5ee44cce60eb383bd8e75df595fdf',1,'geo_buffer.c']]],
+  ['mitre_5fjoin_5fspokes_83',['MITRE_JOIN_SPOKES',['../geo__buffer_8c_add4f1aab0d24c5a58d9443160e7ce66e.html#add4f1aab0d24c5a58d9443160e7ce66ea3bcf5fab61df2dea318fdc115644321a',1,'geo_buffer.c']]],
+  ['mitre_5fpoint_84',['MITRE_POINT',['../geo__funcs_8h_a439bf2418cffe68bf1f50eef63be663c.html#a439bf2418cffe68bf1f50eef63be663ca2296412f5c5d068ca0cffeff85c8fd64',1,'geo_funcs.h']]],
+  ['motion_5falways_85',['MOTION_ALWAYS',['../meos_2src_2geo_2tgeo__distance_8c_a8ad4c968baa6513d7a63c1b6443a5308.html#a8ad4c968baa6513d7a63c1b6443a5308aca15ca70aecec8422f90adbad20bb172',1,'tgeo_distance.c']]],
+  ['motion_5fever_86',['MOTION_EVER',['../meos_2src_2geo_2tgeo__distance_8c_a8ad4c968baa6513d7a63c1b6443a5308.html#a8ad4c968baa6513d7a63c1b6443a5308ac55ebfdfad8d9a0f17db8e158bbcf4d1',1,'tgeo_distance.c']]],
+  ['motion_5fnad_87',['MOTION_NAD',['../meos_2src_2geo_2tgeo__distance_8c_a8ad4c968baa6513d7a63c1b6443a5308.html#a8ad4c968baa6513d7a63c1b6443a5308a1bc178df1462f309b540e17cd1f7b111',1,'tgeo_distance.c']]],
+  ['motion_5fnad_5fapprox_88',['MOTION_NAD_APPROX',['../meos_2src_2geo_2tgeo__distance_8c_a8ad4c968baa6513d7a63c1b6443a5308.html#a8ad4c968baa6513d7a63c1b6443a5308a089eabc1933fdc1e91be59910109f9e3',1,'tgeo_distance.c']]],
+  ['mul_89',['MUL',['../tnumber__mathfuncs_8h_ab9654814a05e2032f6a912760d2f8092.html#ab9654814a05e2032f6a912760d2f8092a086ab1f2f4dac104b6826ebe0eaba8fd',1,'tnumber_mathfuncs.h']]]
 ];

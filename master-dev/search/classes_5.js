@@ -10,5 +10,6 @@ var searchData=
   ['ekf_5ft_7',['ekf_t',['../structekf__t.html',1,'']]],
   ['exact_8',['Exact',['../structExact.html',1,'']]],
   ['exactarc_9',['ExactArc',['../structExactArc.html',1,'']]],
-  ['exactsum_10',['ExactSum',['../structExactSum.html',1,'']]]
+  ['exactmitre_10',['ExactMitre',['../structExactMitre.html',1,'']]],
+  ['exactsum_11',['ExactSum',['../structExactSum.html',1,'']]]
 ];
