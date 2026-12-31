@@ -8,8 +8,8 @@
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_inout"></a>Entrada y salida</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_asBinary"></a>
-					<a class="indexterm" name="id17140"></a>
-					<a class="indexterm" name="id17143"></a>
+					<a class="indexterm" name="id17217"></a>
+					<a class="indexterm" name="id17220"></a>
 					<p>Devuelve la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB) de una caja de nube de puntos</p>
 					<pre class="programlisting">
 asBinary(tpcbox,endian text='') → bytea
@@ -23,8 +23,8 @@ SELECT asHexWKB(tpcboxX(0, 0, 10, 10, 5), 'XDR');
 -- 00005001000000000000000040240000000000000000000000000000402400000000000000000005
 </pre>
 				</li><li class="listitem"><a name="tpcbox_asEWKB"></a>
-					<a class="indexterm" name="id17155"></a>
-					<a class="indexterm" name="id17158"></a>
+					<a class="indexterm" name="id17232"></a>
+					<a class="indexterm" name="id17235"></a>
 					<p>Devuelve la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB) de una caja de nube de puntos</p>
 					<pre class="programlisting">
 asEWKB(tpcbox,endian text='') → bytea
@@ -38,8 +38,8 @@ SELECT asHexEWKB(tpcboxX(0, 0, 10, 10, 5), 'XDR');
 -- 00005041000010E6000000000000000040240000000000000000000000000000402400000000000000000005
 </pre>
 				</li><li class="listitem"><a name="tpcboxFromBinary"></a>
-					<a class="indexterm" name="id17169"></a>
-					<a class="indexterm" name="id17172"></a>
+					<a class="indexterm" name="id17246"></a>
+					<a class="indexterm" name="id17249"></a>
 					<p>Entrada de una caja de nube de puntos desde la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB)</p>
 					<pre class="programlisting">
 tpcboxFromBinary(bytea) → tpcbox
@@ -51,8 +51,8 @@ SELECT asText(tpcboxFromBinary(asBinary(tpcboxX(0, 0, 10, 10, 5))));
 -- SRID=4326;TPCBOX(X((0,0),(10,10)), 5)
 </pre>
 				</li><li class="listitem"><a name="tpcboxFromEWKB"></a>
-					<a class="indexterm" name="id17181"></a>
-					<a class="indexterm" name="id17184"></a>
+					<a class="indexterm" name="id17258"></a>
+					<a class="indexterm" name="id17261"></a>
 					<p>Entrada de una caja de nube de puntos desde la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB)</p>
 					<pre class="programlisting">
 tpcboxFromEWKB(bytea) → tpcbox
@@ -66,7 +66,7 @@ SELECT tpcboxFromHexEWKB(replace(asHexEWKB(tpcboxX(0, 0, 10, 10, 5)), 'E6100000'
 -- ERROR:  Could not parse tpcbox value: The value states SRID 3857 and the schema of pcid 5 states SRID 4326
 </pre>
 				</li><li class="listitem"><a name="tpcbox_asText"></a>
-					<a class="indexterm" name="id17193"></a>
+					<a class="indexterm" name="id17270"></a>
 					<p>Devuelve la representación de texto conocido (WKT)</p>
 					<pre class="programlisting">
 asText(tpcbox,maxdecimaldigits integer=15) → text
@@ -81,7 +81,7 @@ SELECT asText(tpcbox 'SRID=4326;TPCBOX(X((0,0),(10,10)), 5)');
 -- TPCBOX(X((0,0),(10,10)), 5)
 </pre>
 				</li><li class="listitem"><a name="tpcbox_asEWKT"></a>
-					<a class="indexterm" name="id17204"></a>
+					<a class="indexterm" name="id17281"></a>
 					<p>Devuelve la representación de texto conocido extendido (EWKT) de un cuadro de nube de puntos</p>
 					<pre class="programlisting">
 asEWKT(tpcbox,maxdecimaldigits integer=15) → text
@@ -92,7 +92,7 @@ SELECT asEWKT(tpcbox 'SRID=4326;TPCBOX(X((0,0),(10,10)), 5)');
 -- SRID=4326;TPCBOX(X((0,0),(10,10)), 5)
 </pre>
 				</li><li class="listitem"><a name="tpcboxFromText"></a>
-					<a class="indexterm" name="id17213"></a>
+					<a class="indexterm" name="id17290"></a>
 					<p>Entrada desde la representación de texto conocido (WKT)</p>
 					<pre class="programlisting">
 tpcboxFromText(text) → tpcbox
@@ -103,7 +103,7 @@ SELECT tpcboxFromText('TPCBOX(ZT(((0,0,0),(10,10,10)),[2024-01-01, 2024-01-02]),
 -- TPCBOX(ZT(((0,0,0),(10,10,10)),[2024-01-01, 2024-01-02]), 1)
 </pre>
 				</li><li class="listitem"><a name="tpcboxFromEWKT"></a>
-					<a class="indexterm" name="id17223"></a>
+					<a class="indexterm" name="id17300"></a>
 					<p>Entrada de un cuadro de nube de puntos desde la representación de texto conocido extendido (EWKT)</p>
 					<pre class="programlisting">
 tpcboxFromEWKT(text) → tpcbox
@@ -119,11 +119,11 @@ SELECT tpcboxFromEWKT('SRID=4326;TPCBOX(X((0,0),(10,10)), 5)');
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_constructors"></a>Constructores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_tpcbox"></a>
-					<a class="indexterm" name="id17235"></a>
-					<a class="indexterm" name="id17238"></a>
-					<a class="indexterm" name="id17241"></a>
-					<a class="indexterm" name="id17244"></a>
-					<a class="indexterm" name="id17247"></a>
+					<a class="indexterm" name="id17312"></a>
+					<a class="indexterm" name="id17315"></a>
+					<a class="indexterm" name="id17318"></a>
+					<a class="indexterm" name="id17321"></a>
+					<a class="indexterm" name="id17324"></a>
 					<p>Construye un tpcbox a partir de límites X/Y/Z/T explícitos y un pcid, cuyo esquema declara el SRID</p>
 					<pre class="programlisting">
 tpcboxX(xmin float,ymin float,xmax float,ymax float,pcid integer=0) → tpcbox
@@ -148,7 +148,7 @@ SELECT tpcboxZT(0, 0, 0, 10, 10, 10, tstzspan '[2024-01-01, 2024-01-02]', 1);
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_conversions"></a>Conversiones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_tpcbox_pcpoint"></a>
-					<a class="indexterm" name="id17258"></a>
+					<a class="indexterm" name="id17335"></a>
 					<p>Convierte un pcpoint a un tpcbox degenerado (de extensión cero); el SRID y el pcid provienen del esquema</p>
 					<pre class="programlisting">
 tpcbox(pcpoint) → tpcbox
@@ -158,7 +158,7 @@ SELECT tpcbox(pcpoint(1, 10.0, 20.0, 30.0));
 -- TPCBOX(Z((10,20,30),(10,20,30)), 1)
 </pre>
 				</li><li class="listitem"><a name="tpcbox_tpcbox_pcpatch"></a>
-					<a class="indexterm" name="id17265"></a>
+					<a class="indexterm" name="id17342"></a>
 					<p>Convierte un pcpatch a un tpcbox</p>
 					<pre class="programlisting">
 tpcbox(pcpatch) → tpcbox
@@ -174,9 +174,9 @@ SELECT tpcbox(pcpatch(pcpoint(1, 10.0, 20.0, 30.0)));
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_accessors"></a>Accesores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_hasX"></a>
-					<a class="indexterm" name="id17276"></a>
-					<a class="indexterm" name="id17279"></a>
-					<a class="indexterm" name="id17282"></a>
+					<a class="indexterm" name="id17353"></a>
+					<a class="indexterm" name="id17356"></a>
+					<a class="indexterm" name="id17359"></a>
 					<p>Devuelve si un tpcbox tiene establecidas las dimensiones X/Y, Z o T</p>
 					<pre class="programlisting">
 hasX(tpcbox) → boolean
@@ -189,12 +189,12 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
 -- t | f
 </pre>
 				</li><li class="listitem"><a name="tpcbox_xmin"></a>
-					<a class="indexterm" name="id17289"></a>
-					<a class="indexterm" name="id17292"></a>
-					<a class="indexterm" name="id17295"></a>
-					<a class="indexterm" name="id17298"></a>
-					<a class="indexterm" name="id17301"></a>
-					<a class="indexterm" name="id17304"></a>
+					<a class="indexterm" name="id17366"></a>
+					<a class="indexterm" name="id17369"></a>
+					<a class="indexterm" name="id17372"></a>
+					<a class="indexterm" name="id17375"></a>
+					<a class="indexterm" name="id17378"></a>
+					<a class="indexterm" name="id17381"></a>
 					<p>Devuelve un límite de coordenada, NULL si la dimensión correspondiente está ausente</p>
 					<pre class="programlisting">
 xMin(tpcbox) → float
@@ -210,8 +210,8 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
 -- 0 | 10
 </pre>
 				</li><li class="listitem"><a name="tpcbox_tmin"></a>
-					<a class="indexterm" name="id17311"></a>
-					<a class="indexterm" name="id17314"></a>
+					<a class="indexterm" name="id17388"></a>
+					<a class="indexterm" name="id17391"></a>
 					<p>Devuelve un límite temporal, NULL si la caja no tiene dimensión T</p>
 					<pre class="programlisting">
 tMin(tpcbox) → timestamptz
@@ -222,8 +222,8 @@ SELECT tMin(tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1));
 -- 2024-01-01
 </pre>
 				</li><li class="listitem"><a name="tpcbox_pcid"></a>
-					<a class="indexterm" name="id17321"></a>
-					<a class="indexterm" name="id17324"></a>
+					<a class="indexterm" name="id17398"></a>
+					<a class="indexterm" name="id17401"></a>
 					<p>Devuelve el identificador de esquema y el SRID que declara dicho esquema</p>
 					<pre class="programlisting">
 pcid(tpcbox) → integer
@@ -240,7 +240,7 @@ WITH b AS (SELECT tpcboxX(0, 0, 10, 10, 1) AS b)
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_transformations"></a>Transformaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_round"></a>
-					<a class="indexterm" name="id17334"></a>
+					<a class="indexterm" name="id17411"></a>
 					<p>Devuelve un tpcbox con las coordenadas redondeadas al número de dígitos decimales indicado</p>
 					<pre class="programlisting">
 round(tpcbox,integer=0) → tpcbox
@@ -250,7 +250,7 @@ SELECT round(tpcboxX(0.123456, 1.234567, 2.345678, 3.456789, 1), 2);
 -- TPCBOX(X((0.12,1.23),(2.35,3.46)), 1)
 </pre>
 				</li><li class="listitem"><a name="tpcbox_transform"></a>
-					<a class="indexterm" name="id17341"></a>
+					<a class="indexterm" name="id17418"></a>
 					<p>Transforma al esquema de otro pcid</p>
 					<pre class="programlisting">
 transform(tpcbox,pcid integer) → tpcbox
@@ -267,8 +267,8 @@ SELECT round(xMin(b)::numeric, 3), pcid(b), SRID(b) FROM b;
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_setops"></a>Operaciones de conjuntos</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcboxUnion"></a>
-					<a class="indexterm" name="id17354"></a>
-					<a class="indexterm" name="id17357"></a>
+					<a class="indexterm" name="id17431"></a>
+					<a class="indexterm" name="id17434"></a>
 					<p>Unión e intersección de dos tpcboxes</p>
 					<pre class="programlisting">
 tpcbox {+, *} tpcbox → tpcbox
@@ -289,11 +289,11 @@ SELECT tpcboxX(0, 0, 5, 5, 1) * tpcboxX(3, 3, 10, 10, 1);
 			<p>Todos los operadores topológicos toman dos valores <code class="varname">tpcbox</code> que declaran el mismo esquema, el mismo sistema de referencia y el mismo tipo de coordenada, plana o esférica. Una discrepancia en cualquiera de los dos genera un error en lugar de responder falso: el <code class="varname">pcid</code> es lo que da a un número almacenado su significado como coordenada, por lo que dos cajas que nombran esquemas distintos no tienen una extensión común que comparar.</p>
 			<p>También toman dos cajas que comparten un eje. Una caja que contiene coordenadas y una caja que contiene un período no coinciden en ningún eje, por lo que un predicado topológico entre ellas no tiene nada que comparar y genera un error a su vez.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_topo_ops"></a>
-					<a class="indexterm" name="id17377"></a>
-					<a class="indexterm" name="id17380"></a>
-					<a class="indexterm" name="id17383"></a>
-					<a class="indexterm" name="id17386"></a>
-					<a class="indexterm" name="id17389"></a>
+					<a class="indexterm" name="id17454"></a>
+					<a class="indexterm" name="id17457"></a>
+					<a class="indexterm" name="id17460"></a>
+					<a class="indexterm" name="id17463"></a>
+					<a class="indexterm" name="id17466"></a>
 					<p>Operadores topológicos</p>
 					<pre class="programlisting">
 tpcbox {&amp;&amp;, @&gt;, &lt;@, ~=, -|-} tpcbox → boolean
@@ -324,22 +324,22 @@ SELECT tpcbox 'SRID=4326;TPCBOX(X((1,1),(2,2)), 1)' &amp;&amp;
 			
 			<p>Dieciséis predicados de posición alineados por eje, paralelos a los de <code class="varname">stbox</code>. Cada uno comprueba la relación estricta o de solapamiento a lo largo de un eje. Los doce que leen coordenadas requieren el mismo esquema, el mismo sistema de referencia y el mismo tipo de coordenada, y una discrepancia en cualquiera de los tres genera un error; los cuatro que leen el eje temporal no requieren ninguno de los dos, ya que una marca de tiempo significa lo mismo sea cual sea el esquema en el que se leen las coordenadas. Todo predicado requiere que ambas cajas lleven el eje que él lee, de modo que los del eje Z necesitan una dimensión Z en ambas y los del eje T un período en ambas.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_pos_ops"></a>
-					<a class="indexterm" name="id17401"></a>
-					<a class="indexterm" name="id17404"></a>
-					<a class="indexterm" name="id17407"></a>
-					<a class="indexterm" name="id17410"></a>
-					<a class="indexterm" name="id17413"></a>
-					<a class="indexterm" name="id17416"></a>
-					<a class="indexterm" name="id17419"></a>
-					<a class="indexterm" name="id17422"></a>
-					<a class="indexterm" name="id17425"></a>
-					<a class="indexterm" name="id17428"></a>
-					<a class="indexterm" name="id17431"></a>
-					<a class="indexterm" name="id17434"></a>
-					<a class="indexterm" name="id17437"></a>
-					<a class="indexterm" name="id17440"></a>
-					<a class="indexterm" name="id17443"></a>
-					<a class="indexterm" name="id17446"></a>
+					<a class="indexterm" name="id17478"></a>
+					<a class="indexterm" name="id17481"></a>
+					<a class="indexterm" name="id17484"></a>
+					<a class="indexterm" name="id17487"></a>
+					<a class="indexterm" name="id17490"></a>
+					<a class="indexterm" name="id17493"></a>
+					<a class="indexterm" name="id17496"></a>
+					<a class="indexterm" name="id17499"></a>
+					<a class="indexterm" name="id17502"></a>
+					<a class="indexterm" name="id17505"></a>
+					<a class="indexterm" name="id17508"></a>
+					<a class="indexterm" name="id17511"></a>
+					<a class="indexterm" name="id17514"></a>
+					<a class="indexterm" name="id17517"></a>
+					<a class="indexterm" name="id17520"></a>
+					<a class="indexterm" name="id17523"></a>
 					<p>Operadores de posición</p>
 					<pre class="programlisting">
 tpcbox {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} tpcbox → boolean
@@ -370,12 +370,12 @@ SELECT tpcboxXT(0, 0, 5, 5, tstzspan '[2024-01-01, 2024-01-15]', 1) &lt;&lt;#
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcbox_comparisons"></a>Comparaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcbox_btree"></a>
-					<a class="indexterm" name="id17457"></a>
-					<a class="indexterm" name="id17460"></a>
-					<a class="indexterm" name="id17463"></a>
-					<a class="indexterm" name="id17466"></a>
-					<a class="indexterm" name="id17469"></a>
-					<a class="indexterm" name="id17472"></a>
+					<a class="indexterm" name="id17534"></a>
+					<a class="indexterm" name="id17537"></a>
+					<a class="indexterm" name="id17540"></a>
+					<a class="indexterm" name="id17543"></a>
+					<a class="indexterm" name="id17546"></a>
+					<a class="indexterm" name="id17549"></a>
 					<p>Comparaciones tradicionales</p>
 					<pre class="programlisting">
 tpcbox {=, &lt;&gt;, &lt;, &lt;=, &gt;, &gt;=} tpcbox → boolean

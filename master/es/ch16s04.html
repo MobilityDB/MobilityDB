@@ -6,7 +6,7 @@
 		<p>Una tesela se convierte en la caja espaciotemporal de su huella, que es lo que da un índice espacial a una tabla de teselas.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tbigint"></a>
-				<a class="indexterm" name="id14615"></a>
+				<a class="indexterm" name="id14682"></a>
 				<p>Convertir entre un <code class="varname">tcell</code> y un <code class="varname">tbigint</code></p>
 				<pre class="programlisting">
 {bigint,quadbin}::{quadbin,bigint}
@@ -27,7 +27,7 @@ SELECT (tbigint '42@2001-01-01')::tquadbin;
 -- ERROR:  The value 42 does not encode a valid quadbin index
 </pre>
 			</li><li class="listitem"><a name="tcell_tgeogpoint"></a>
-				<a class="indexterm" name="id14628"></a>
+				<a class="indexterm" name="id14695"></a>
 				<p>Convertir una celda temporal en un punto temporal geodésico o plano de centroides de celda</p>
 				<pre class="programlisting">
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
@@ -45,9 +45,9 @@ SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 -- POINT(4.222019 50.936164)@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_tgeometry"></a>
-				<a class="indexterm" name="id14639"></a>
-				<a class="indexterm" name="id14642"></a>
-				<a class="indexterm" name="id14645"></a>
+				<a class="indexterm" name="id14706"></a>
+				<a class="indexterm" name="id14709"></a>
+				<a class="indexterm" name="id14712"></a>
 				<p>Convertir una celda temporal en la geografía o la geometría temporal de los polígonos de las celdas</p>
 				<pre class="programlisting">
 {th3index,tquadbin,ts2cell}::{tgeography,tgeometry}
@@ -63,8 +63,18 @@ SELECT ST_NumGeometries(traversedArea((th3index '[831c02fffffffff@2001-01-01,
   8a2a1072b59ffff@2001-01-02]')::tgeometry));
 -- 2
 </pre>
+				<p>Las celdas que cruza un viaje se dibujan en un mapa con el color del tiempo en que entra en ellas. La conversión de una celda temporal en una geometría temporal, seguida de la <a class="link" href="ch07s05.html#tgeo_geometry">conversión en una geometría</a>, devuelve el polígono de cada celda con ese tiempo en la coordenada M, en cada cuadrícula. La <a class="xref" href="ch16s04.html#figcellstime" title="Figura 16.2. Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.">Figura 16.2, “Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.”</a> muestra el resultado de la consulta siguiente, usando la expresión de QGIS de la <a class="xref" href="ch07s05.html#figshipdate" title="Figura 7.4. El contorno de un petrolero de 295 m por 46 m cada tres minutos, coloreado según el tiempo en la coordenada M usando una rampa de colores en QGIS, sobre su trayectoria. El buque gira y después deriva con la proa atravesada a su camino. Tiempos en UTC. Posiciones, rumbos y dimensiones de los datos AIS daneses.">Figura 7.4, “El contorno de un petrolero de 295 m por 46 m cada tres minutos, coloreado según el tiempo en la coordenada M usando una rampa de colores en QGIS, sobre su trayectoria. El buque gira y después deriva con la proa atravesada a su camino. Tiempos en UTC. Posiciones, rumbos y dimensiones de los datos AIS daneses.”</a> con los tiempos de este viaje. Una celda en la que el viaje entra dos veces tiene dos polígonos, de los cuales el mapa muestra el último.</p>
+				<pre class="programlisting">
+SELECT th3index(Trip, 7)::tgeometry::geometry, tquadbin(Trip, 13)::tgeometry::geometry,
+  ts2cell(Trip, 12)::tgeometry::geometry
+FROM Ships;
+</pre>
+				<div class="figure-float"><div class="figure"><a name="figcellstime"></a><p class="title"><b>Figura 16.2. Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.</b></p><div class="figure-contents">
+					
+					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/cellstime.png" width="100%" alt="Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap."></td></tr></table></div>
+				</div></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="raquet_to_stbox"></a>
-				<a class="indexterm" name="id14659"></a>
+				<a class="indexterm" name="id14736"></a>
 				<p>Convierte una tesela Raquet en una caja espaciotemporal</p>
 				<pre class="programlisting">
 stbox(raquet) → stbox
@@ -91,7 +101,7 @@ SELECT t.tripid, r.tile FROM trips t,
   elevation_tiles r WHERE stbox(r.tile) &amp;&amp; stbox(t.trip);
 </pre>
 			</li><li class="listitem"><a name="raster_to_stbox"></a>
-				<a class="indexterm" name="id14670"></a>
+				<a class="indexterm" name="id14747"></a>
 				<p>Convierte un ráster en una caja espaciotemporal</p>
 				<pre class="programlisting">
 stbox(raster) → stbox

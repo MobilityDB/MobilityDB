@@ -40,7 +40,10 @@ SELECT asText((tgeography 'Linestring(0 0,1 1)@2001-01-01')::tgeometry);
 				<p>Convert between a temporal point and a PostGIS trajectory</p>
 				<pre class="programlisting">
 {tpoint,geo}::{geo,tpoint}
+geometry(tgeompoint,segmentize boolean=false) → geometry
+geography(tgeogpoint,segmentize boolean=false) → geography
 </pre>
+				<p>The conversion of a temporal point to a geometry or a geography is also the function <code class="varname">geometry(tgeompoint)</code> or <code class="varname">geography(tgeogpoint)</code>, whose last argument <code class="varname">segmentize</code> states whether each component of the result is a segment of two points, as in the function <a class="link" href="ch07s08.html#tgeo_geoMeasure"><code class="varname">geoMeasure</code></a>. Its default is false. The M coordinate is the time of each instant in Unix time.</p>
 				<pre class="programlisting">
 SELECT ST_AsText((tgeompoint 'Point(0 0)@2001-01-01')::geometry);
 -- POINT M (0 0 978307200)
@@ -58,6 +61,9 @@ SELECT ST_AsText((tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02),
   [Point(1 1)@2001-01-03], [Point(1 1)@2001-01-05, Point(0 0)@2001-01-06)}')::geometry);
 /* GEOMETRYCOLLECTION M (LINESTRING M (0 0 978307200,1 1 978393600),
    POINT M (1 1 978480000),LINESTRING M (1 1 978652800,0 0 978739200)) */
+SELECT ST_AsText(geometry(tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
+  Point(2 0)@2001-01-03]', true));
+-- MULTILINESTRING M ((0 0 978307200,1 1 978393600),(1 1 978393600,2 0 978480000))
 </pre>
 				<pre class="programlisting">
 SELECT asText(geometry 'LINESTRING M (0 0 978307200,0 1 978393600,
@@ -68,5 +74,56 @@ SELECT asText(geometry 'GEOMETRYCOLLECTION M (LINESTRING M (0 0 978307200,1 1 97
 /* {[POINT(0 0)@2001-01-01, POINT(1 1)@2001-01-02], [POINT(1 1)@2001-01-03],
    [POINT(1 1)@2001-01-05, POINT(0 0)@2001-01-06]} */
 </pre>
+				<p>The geometry of a temporal point with Z coordinate carries both the altitude and the time, the first in Z and the second in M. <a class="xref" href="ch07s05.html#figflightaltitude" title="Figure 7.3. The descent of an airliner to London Heathrow on 1 March 2026, colored by the altitude in the Z coordinate using a color ramp in QGIS. Left, the trajectory, with the circles the aircraft flies at 3,700 m and at 2,700 m over the holding fix of Bovingdon while it waits to land. Right, the Z coordinate against the M coordinate of the same geometry, in UTC. Barometric altitudes and positions from The OpenSky Network, https://opensky-network.org; basemap © OpenStreetMap contributors.">Figure 7.3, “The descent of an airliner to London Heathrow on 1 March 2026, colored by the altitude in the Z coordinate using a color ramp in QGIS. Left, the trajectory, with the circles the aircraft flies at 3,700 m and at 2,700 m over the holding fix of Bovingdon while it waits to land. Right, the Z coordinate against the M coordinate of the same geometry, in UTC. Barometric altitudes and positions from The OpenSky Network, https://opensky-network.org; basemap © OpenStreetMap contributors.”</a> shows a flight in the color of its altitude, on the map and against the time. Both views come from the single geometry the query below returns, where <code class="varname">Trip</code> is a <code class="varname">tgeompoint</code> with the altitude in meters in Z. The QGIS expression after the query passes the Z value of each segment to the function <code class="varname">ramp_color</code>, as in <a class="xref" href="ch07s08.html#figspeed" title="Figure 7.5. Visualizing the speed of a moving object using a color ramp in QGIS.">Figure 7.5, “Visualizing the speed of a moving object using a color ramp in QGIS.”</a>, and the function <code class="varname">m</code> in place of <code class="varname">z</code> colors the flight by the time.</p>
+				<pre class="programlisting">
+SELECT geometry(Trip, true) FROM Flights;
+</pre>
+				<pre class="programlisting">
+ramp_color('Viridis', scale_linear(
+    z(start_point(geometry_n($geometry,@geometry_part_num))), 0, 5000, 0, 1) )
+</pre>
+				<div class="figure-float"><div class="figure"><a name="figflightaltitude"></a><p class="title"><b>Figure 7.3. The descent of an airliner to London Heathrow on 1 March 2026, colored by the altitude in the Z coordinate using a color ramp in QGIS. Left, the trajectory, with the circles the aircraft flies at 3,700 m and at 2,700 m over the holding fix of Bovingdon while it waits to land. Right, the Z coordinate against the M coordinate of the same geometry, in UTC. Barometric altitudes and positions from The OpenSky Network, https://opensky-network.org; basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
+					
+					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/flightaltitude.png" width="100%" alt="The descent of an airliner to London Heathrow on 1 March 2026, colored by the altitude in the Z coordinate using a color ramp in QGIS. Left, the trajectory, with the circles the aircraft flies at 3,700 m and at 2,700 m over the holding fix of Bovingdon while it waits to land. Right, the Z coordinate against the M coordinate of the same geometry, in UTC. Barometric altitudes and positions from The OpenSky Network, https://opensky-network.org; basemap © OpenStreetMap contributors."></td></tr></table></div>
+				</div></div><br class="figure-break"></div>
+			</li><li class="listitem"><a name="tgeo_geometry"></a>
+				<a class="indexterm" name="id6646"></a>
+				<a class="indexterm" name="id6649"></a>
+				<a class="indexterm" name="id6652"></a>
+				<p>Convert a temporal shape into its shapes at each instant, with the time in the M coordinate <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
+{tgeometry,tcbuffer}::geometry
+tgeography::geography
+geometry({tgeometry,tcbuffer}) → geometry
+geography(tgeography) → geography
+</pre>
+				<p>The result has one shape per instant of the value, in their order. The M coordinate of every vertex is the time of the instant in Unix time, that is, the number of seconds since 1970-01-01, as in the conversion of a <a class="link" href="ch07s05.html#tgeompoint_geometry">temporal point</a>. A value with one instant answers its shape alone. A shape that stays is repeated at each of its instants, since their times differ.</p>
+				<p>The conversion always writes the time, and <code class="varname">traversedArea</code> never does. The region that a temporal circular buffer covers between two instants is reached at several times, so the conversion answers the circles at the instants and <code class="varname">traversedArea</code> the region.</p>
+				<pre class="programlisting">
+SELECT ST_AsText(tgeometry '{Polygon((0 0,1 0,1 1,0 0))@2001-01-01,
+  Polygon((5 0,6 0,6 1,5 0))@2001-01-02}'::geometry);
+/* MULTIPOLYGON M (((0 0 978307200,1 0 978307200,1 1 978307200,0 0 978307200)),
+   ((5 0 978393600,6 0 978393600,6 1 978393600,5 0 978393600))) */
+SELECT ST_AsText(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01,
+  Cbuffer(Point(2 2),1)@2001-01-02]'::geometry);
+/* MULTISURFACE M (
+   CURVEPOLYGON M (CIRCULARSTRING M (0.5 1 978307200,1.5 1 978307200,0.5 1 978307200)),
+   CURVEPOLYGON M (CIRCULARSTRING M (1 2 978393600,3 2 978393600,1 2 978393600))) */
+</pre>
+				<p>The shapes of a moving object are drawn on a map in the color of their time. <a class="xref" href="ch07s05.html#figshipdate" title="Figure 7.4. The outline of a tanker of 295 m by 46 m every three minutes, colored by the time in the M coordinate using a color ramp in QGIS, over its trajectory. The ship turns and then drifts with its bow across its path. Times in UTC. Positions, headings and dimensions from the Danish AIS data.">Figure 7.4, “The outline of a tanker of 295 m by 46 m every three minutes, colored by the time in the M coordinate using a color ramp in QGIS, over its trajectory. The ship turns and then drifts with its bow across its path. Times in UTC. Positions, headings and dimensions from the Danish AIS data.”</a> shows the outline of a ship every three minutes. The query below samples the poses of the ship every three minutes and moves its outline to them, and the QGIS expression after it transforms the M value of each shape to the range [0, 1] and passes it to the function <code class="varname">ramp_color</code>, as in <a class="xref" href="ch07s08.html#figspeed" title="Figure 7.5. Visualizing the speed of a moving object using a color ramp in QGIS.">Figure 7.5, “Visualizing the speed of a moving object using a color ramp in QGIS.”</a>. The two numbers are the M values of the first and the last shape.</p>
+				<pre class="programlisting">
+SELECT trgeometry(Outline, tsample(Pose, interval '3 minutes'))::tgeometry::geometry
+FROM Ships;
+</pre>
+				<pre class="programlisting">
+ramp_color('Viridis', scale_linear(
+    m(start_point(exterior_ring(geometry_n($geometry,@geometry_part_num)))),
+    1735700580, 1735703280, 0, 1) )
+</pre>
+				<div class="figure-float"><div class="figure"><a name="figshipdate"></a><p class="title"><b>Figure 7.4. The outline of a tanker of 295 m by 46 m every three minutes, colored by the time in the M coordinate using a color ramp in QGIS, over its trajectory. The ship turns and then drifts with its bow across its path. Times in UTC. Positions, headings and dimensions from the Danish AIS data.</b></p><div class="figure-contents">
+					
+					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/shipdate.png" width="100%" alt="The outline of a tanker of 295 m by 46 m every three minutes, colored by the time in the M coordinate using a color ramp in QGIS, over its trajectory. The ship turns and then drifts with its bow across its path. Times in UTC. Positions, headings and dimensions from the Danish AIS data."></td></tr></table></div>
+				</div></div><br class="figure-break"></div>
 			</li></ul></div>
 	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch07s04.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch07.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch07s06.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Input and Output </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Accessors</td></tr></table></div></body></html>

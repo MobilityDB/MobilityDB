@@ -2,7 +2,7 @@
 		
 		<p>El filtro de alcanzabilidad elimina los reportes de un objeto móvil que este no pudo haber alcanzado: un reporte se conserva cuando el último reporte conservado puede alcanzarlo a una velocidad máxima, dada en unidades de los valores por segundo, que son metros por segundo para una geografía. La distancia es la diferencia de dos flotantes, la distancia plana de dos puntos geométricos o la distancia de dos puntos geográficos sobre el esferoide. El filtro confía en su primer reporte, por lo que el recorrido parte de una semilla, el más temprano de los once primeros reportes que la mayoría de ellos puede alcanzar, y recorre hacia atrás desde ella los reportes anteriores a la semilla. Un valor cuya proporción de reportes inalcanzables desde el reporte anterior supera la mitad se descarta por completo.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_reachabilityFilter"></a>
-				<a class="indexterm" name="id7662"></a>
+				<a class="indexterm" name="id7725"></a>
 				<p>Devuelve un flotante temporal o un punto temporal con los instantes que conserva el filtro de alcanzabilidad <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
@@ -23,7 +23,7 @@ SELECT reachabilityFilter(tgeompoint '[Point(0 0)@2001-01-01 00:00:00,
 -- true
 </pre>
 			</li><li class="listitem"><a name="ttype_reachabilityFilterAgg"></a>
-				<a class="indexterm" name="id7684"></a>
+				<a class="indexterm" name="id7747"></a>
 				<p>Devuelve un flotante temporal o un punto temporal con los instantes que conserva el filtro de alcanzabilidad entre los instantes de un grupo <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>

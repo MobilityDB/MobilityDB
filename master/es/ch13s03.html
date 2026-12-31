@@ -4,7 +4,7 @@
 		<p>Una cadena de poses declara sus eslabones, y esta sección contiene lo que solo responde una cadena: cómo se construye a partir de poses, cuántos eslabones tiene, qué pose es un eslabón y cómo la cadena entera se compone de nuevo en la única pose que denota.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="posechain_constructor"></a>
-				<a class="indexterm" name="id10779"></a>
+				<a class="indexterm" name="id10846"></a>
 				<p>Construye una cadena de poses a partir de un arreglo de poses ordenadas desde el marco más exterior hacia dentro</p>
 				<pre class="programlisting">
 posechain(pose[]) → posechain
@@ -14,7 +14,7 @@ SELECT asEWKT(posechain(ARRAY[pose 'Pose(Point(0 0),0)', pose 'Pose(Point(1 0),0
 -- PoseChain(Pose(POINT(0 0),0),Pose(POINT(1 0),0))
 </pre>
 			</li><li class="listitem"><a name="pose_to_posechain"></a>
-				<a class="indexterm" name="id10786"></a>
+				<a class="indexterm" name="id10853"></a>
 				<p>Convierte una pose en una cadena de poses de un solo eslabón</p>
 				<pre class="programlisting">
 posechain(pose) → posechain
@@ -24,7 +24,7 @@ SELECT asEWKT(posechain(pose 'SRID=3812;Pose(Point(1 2),0.5)'));
 -- SRID=3812;PoseChain(Pose(POINT(1 2),0.5))
 </pre>
 			</li><li class="listitem"><a name="posechain_to_pose"></a>
-				<a class="indexterm" name="id10793"></a>
+				<a class="indexterm" name="id10860"></a>
 				<p>Devuelve la pose de un marco que define la cadena, leída en el marco exterior de la cadena</p>
 				<pre class="programlisting">
 pose(posechain) → pose
@@ -41,7 +41,7 @@ SELECT asEWKT(pose(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0),
 -- Pose(POINT(1 0),0)
 </pre>
 			</li><li class="listitem"><a name="posechain_appendPose"></a>
-				<a class="indexterm" name="id10803"></a>
+				<a class="indexterm" name="id10870"></a>
 				<p>Devuelve una cadena de poses con una pose añadida como su eslabón más interior</p>
 				<pre class="programlisting">
 appendPose(posechain,pose) → posechain
@@ -53,7 +53,7 @@ SELECT asEWKT(appendPose(posechain 'PoseChain(Pose(Point(0 0),0))',
 -- PoseChain(Pose(POINT(0 0),0),Pose(POINT(1 0),0))
 </pre>
 			</li><li class="listitem"><a name="posechain_numPoses"></a>
-				<a class="indexterm" name="id10811"></a>
+				<a class="indexterm" name="id10878"></a>
 				<p>Devuelve el número de eslabones de una cadena de poses</p>
 				<pre class="programlisting">
 numPoses(posechain) → integer
@@ -64,10 +64,10 @@ SELECT numPoses(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0),
 -- 3
 </pre>
 			</li><li class="listitem"><a name="posechain_poseN"></a>
-				<a class="indexterm" name="id10818"></a>
-				<a class="indexterm" name="id10821"></a>
-				<a class="indexterm" name="id10824"></a>
-				<a class="indexterm" name="id10827"></a>
+				<a class="indexterm" name="id10885"></a>
+				<a class="indexterm" name="id10888"></a>
+				<a class="indexterm" name="id10891"></a>
+				<a class="indexterm" name="id10894"></a>
 				<p>Devuelve los eslabones de una cadena de poses</p>
 				<pre class="programlisting">
 startPose(posechain) → pose
@@ -88,7 +88,7 @@ SELECT asEWKT(poses(posechain 'PoseChain(Pose(Point(0 0),0),Pose(Point(1 0),0))'
 -- {"Pose(POINT(0 0),0)","Pose(POINT(1 0),0)"}
 </pre>
 			</li><li class="listitem"><a name="tposechain_numPoses"></a>
-				<a class="indexterm" name="id10838"></a>
+				<a class="indexterm" name="id10905"></a>
 				<p>Devuelve el número de eslabones que tiene todo valor de una cadena de poses temporal</p>
 				<pre class="programlisting">
 numPoses(tposechain) → integer

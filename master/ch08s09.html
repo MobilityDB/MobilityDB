@@ -2,8 +2,8 @@
 		
 		<p>Each relationship of this section also has an array form, whose name ends in <code class="varname">Pairs</code>, as the ever and always relationships of <a class="xref" href="ch08s08.html" title="Ever and Always Relationships">the section called “Ever and Always Relationships”</a> do. It compares every element of an array of temporal geometries with every element of another and returns, one row per pair whose temporal relationship is ever true, the one-based indexes <code class="varname">i</code> and <code class="varname">j</code> of the pair and the periods <code class="varname">periods</code> during which the relationship is true.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_tContains"></a>
-					<a class="indexterm" name="id7854"></a>
-					<a class="indexterm" name="id7857"></a>
+					<a class="indexterm" name="id7917"></a>
+					<a class="indexterm" name="id7920"></a>
 					<p>Temporal contains <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
 					<pre class="programlisting">
@@ -41,8 +41,8 @@ SELECT i, j, periods FROM tContainsPairs(
 -- 1 | 1 | {[2001-01-01, 2001-01-02)}
 </pre>
 				</li><li class="listitem"><a name="tgeo_tCovers"></a>
-					<a class="indexterm" name="id7874"></a>
-					<a class="indexterm" name="id7877"></a>
+					<a class="indexterm" name="id7937"></a>
+					<a class="indexterm" name="id7940"></a>
 					<p>Temporal covers <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
 					<pre class="programlisting">
@@ -74,8 +74,8 @@ SELECT i, j, periods FROM tCoversPairs(
 -- 1 | 1 | {[2001-01-02, 2001-01-03]}
 </pre>
 				</li><li class="listitem"><a name="tgeo_tDisjoint"></a>
-					<a class="indexterm" name="id7895"></a>
-					<a class="indexterm" name="id7898"></a>
+					<a class="indexterm" name="id7958"></a>
+					<a class="indexterm" name="id7961"></a>
 					<p>Temporal disjoint <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
@@ -100,8 +100,8 @@ SELECT i, j, periods FROM tDisjointPairs(
 -- 1 | 1 | {[2001-01-01, 2001-01-03), (2001-01-03, 2001-01-05)}
 </pre>
 				</li><li class="listitem"><a name="tgeo_tDwithin"></a>
-					<a class="indexterm" name="id7924"></a>
-					<a class="indexterm" name="id7927"></a>
+					<a class="indexterm" name="id7987"></a>
+					<a class="indexterm" name="id7990"></a>
 					<p>Temporal distance within <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
@@ -142,8 +142,8 @@ SELECT i, j, periods FROM tDwithinPairs(
 -- 1 | 2 | {[2001-01-02, 2001-01-03]}
 </pre>
 				</li><li class="listitem"><a name="tgeo_tIntersects"></a>
-					<a class="indexterm" name="id7952"></a>
-					<a class="indexterm" name="id7955"></a>
+					<a class="indexterm" name="id8015"></a>
+					<a class="indexterm" name="id8018"></a>
 					<p>Temporal intersects <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
@@ -178,8 +178,8 @@ SELECT i, j, periods FROM tIntersectsPairs(
 -- 1 | 2 | {[2001-01-02 08:00:00, 2001-01-02 08:00:00]}
 </pre>
 				</li><li class="listitem"><a name="tgeo_tTouches"></a>
-					<a class="indexterm" name="id7980"></a>
-					<a class="indexterm" name="id7983"></a>
+					<a class="indexterm" name="id8043"></a>
+					<a class="indexterm" name="id8046"></a>
 					<p>Temporal touches <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
 					<pre class="programlisting">

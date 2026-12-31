@@ -47,7 +47,7 @@ SELECT getBin(date '2026-02-28', '1 month', '2026-01-31');
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="setspan_bins"></a>
-					<a class="indexterm" name="id8525"></a>
+					<a class="indexterm" name="id8588"></a>
 					<p>Return an array of bins that cover a value or time span with bins of the same size or duration
 </p>
 					<pre class="programlisting">
@@ -78,7 +78,7 @@ FROM unnest(bins(tstzspanset '{[2001-01-15, 2001-01-17],[2001-01-22, 2001-01-25]
 -- 4 | [2001-01-24, 2001-01-25]
 </pre>
 				</li><li class="listitem"><a name="setspan_getBin"></a>
-					<a class="indexterm" name="id8535"></a>
+					<a class="indexterm" name="id8598"></a>
 					<p>Return the bin that contains a number or a timestamp</p>
 					<pre class="programlisting">
 getBin(number,vsize number,vorigin number=0) → span
@@ -104,9 +104,9 @@ SELECT getBin('2001-01-04', interval '1 week', '2001-01-07');
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tbox_valueTimeTiles"></a>
-					<a class="indexterm" name="id8547"></a>
-					<a class="indexterm" name="id8550"></a>
-					<a class="indexterm" name="id8553"></a>
+					<a class="indexterm" name="id8610"></a>
+					<a class="indexterm" name="id8613"></a>
+					<a class="indexterm" name="id8616"></a>
 					<p>Return the set of tiles that covers a temporal box with tiles of the same size and/or duration <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 
 </p>
@@ -151,9 +151,9 @@ SELECT valueTimeTiles(tfloat '[15@2001-01-15,25@2001-01-25]'::tbox, 2.0, '2 days
 -- ...
 </pre>
 				</li><li class="listitem"><a name="stbox_spaceTimeTiles"></a>
-					<a class="indexterm" name="id8571"></a>
-					<a class="indexterm" name="id8574"></a>
-					<a class="indexterm" name="id8577"></a>
+					<a class="indexterm" name="id8634"></a>
+					<a class="indexterm" name="id8637"></a>
+					<a class="indexterm" name="id8640"></a>
 					<p>Return the set of tiles that covers a spatiotemporal box with tiles of the same size and/or duration <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 
  <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
@@ -207,9 +207,9 @@ SELECT spaceTimeTiles(tgeompoint '[Point(3 3 3)@2001-01-15,
 -- ...
 </pre>
 				</li><li class="listitem"><a name="tbox_getValueTimeTile"></a>
-					<a class="indexterm" name="id8610"></a>
-					<a class="indexterm" name="id8613"></a>
-					<a class="indexterm" name="id8616"></a>
+					<a class="indexterm" name="id8673"></a>
+					<a class="indexterm" name="id8676"></a>
+					<a class="indexterm" name="id8679"></a>
 					<p>Return the temporal tile that covers a value and/or a timestamp</p>
 					<pre class="programlisting">
 getValueTile(v float,vsize float,vorigin float=0.0) → tbox
@@ -230,9 +230,9 @@ SELECT getValueTimeTile(15, '2001-01-15', 2, interval '2 days', 1, '2001-01-02')
 -- TBOXFLOAT XT([15, 17),[2001-01-14, 2001-01-16))
 </pre>
 				</li><li class="listitem"><a name="stbox_getSpaceTimeTile"></a>
-					<a class="indexterm" name="id8625"></a>
-					<a class="indexterm" name="id8628"></a>
-					<a class="indexterm" name="id8631"></a>
+					<a class="indexterm" name="id8688"></a>
+					<a class="indexterm" name="id8691"></a>
+					<a class="indexterm" name="id8694"></a>
 					<p>Return the spatiotemporal tile that covers a point and/or a timestamp <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 
 </p>
@@ -264,8 +264,8 @@ SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2001-01-01', 2.0, interval '2 da
 			
 			<p>These functions fragment the bounding box of a temporal value with respect to a multidimensional grid. They provide an alternative to the functions in <a class="xref" href="ch09s06.html" title="Splitting Operations">the section called “Splitting Operations”</a> to split the bounding boxes by specifying the maximum size of the boxes in the various dimensions.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_valueTimeBins"></a>
-					<a class="indexterm" name="id8658"></a>
-					<a class="indexterm" name="id8661"></a>
+					<a class="indexterm" name="id8721"></a>
+					<a class="indexterm" name="id8724"></a>
 					<p>Return an array of value or time spans obtained from the instants or segments of a temporal number with respect to a value or time grid</p>
 					<pre class="programlisting">
 valueBins(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → numspan[]
@@ -290,9 +290,9 @@ SELECT timeBins(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-01-04,
 -- {"[2001-01-01, 2001-01-04)","[2001-01-04, 2001-01-07)"}
 </pre>
 				</li><li class="listitem"><a name="tnumber_valueTimeBoxes"></a>
-					<a class="indexterm" name="id8672"></a>
-					<a class="indexterm" name="id8675"></a>
-					<a class="indexterm" name="id8678"></a>
+					<a class="indexterm" name="id8735"></a>
+					<a class="indexterm" name="id8738"></a>
+					<a class="indexterm" name="id8741"></a>
 					<p>Return an array of temporal boxes obtained from the instants or segments of a temporal number with respect to a value and/or time grid</p>
 					<pre class="programlisting">
 valueBoxes(tnumber,vsize number,vorigin number=0,borderInc boolean=true) → tbox[]
@@ -321,9 +321,9 @@ SELECT valueTimeBoxes(tfloat '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03, 4@2001-
    2001-01-05])","TBOXFLOAT XT([4, 4],[2001-01-04, 2001-01-04])"} */
 </pre>
 				</li><li class="listitem"><a name="tspatial_spaceTimeBoxes"></a>
-					<a class="indexterm" name="id8688"></a>
-					<a class="indexterm" name="id8691"></a>
-					<a class="indexterm" name="id8694"></a>
+					<a class="indexterm" name="id8751"></a>
+					<a class="indexterm" name="id8754"></a>
+					<a class="indexterm" name="id8757"></a>
 					<p>Return an array of spatiotemporal boxes obtained from the instants or segments of a temporal point with respect to a space and/or time grid <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 
 </p>
@@ -374,9 +374,9 @@ SELECT spaceBoxes(tpose '[Pose(Point(1 1),0.1)@2001-01-01,
 			
 			<p>These functions split a temporal value with respect to a sequence of bins (see <a class="xref" href="ch09s07.html#bin_functions" title="Bin Operations">the section called “Bin Operations”</a>) or tiles (see <a class="xref" href="ch09s07.html#tile_functions" title="Tile Operations">the section called “Tile Operations”</a>).</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_valueSplit"></a>
-					<a class="indexterm" name="id8723"></a>
-					<a class="indexterm" name="id8726"></a>
-					<a class="indexterm" name="id8729"></a>
+					<a class="indexterm" name="id8786"></a>
+					<a class="indexterm" name="id8789"></a>
+					<a class="indexterm" name="id8792"></a>
 					<p>Split a temporal number with respect to value and/or time bins <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 </p>
 					<pre class="programlisting">
@@ -462,9 +462,9 @@ SELECT (sp).number, (sp).time,
 -- 6 | 2001-02-06 | {[6@2001-02-06, 10@2001-02-10)}
 </pre>
 				</li><li class="listitem"><a name="tspatial_spaceSplit"></a>
-					<a class="indexterm" name="id8750"></a>
-					<a class="indexterm" name="id8753"></a>
-					<a class="indexterm" name="id8756"></a>
+					<a class="indexterm" name="id8813"></a>
+					<a class="indexterm" name="id8816"></a>
+					<a class="indexterm" name="id8819"></a>
 					<p>Split a temporal point with respect to a spatial grid <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 
  <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>

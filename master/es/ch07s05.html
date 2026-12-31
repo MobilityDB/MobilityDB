@@ -40,7 +40,10 @@ SELECT asText((tgeography 'Linestring(0 0,1 1)@2001-01-01')::tgeometry);
 				<p>Convierte entre un punto temporal y una trayectoria PostGIS</p>
 				<pre class="programlisting">
 {tpoint,geo}::{geo,tpoint}
+geometry(tgeompoint,segmentize boolean=false) → geometry
+geography(tgeogpoint,segmentize boolean=false) → geography
 </pre>
+				<p>La conversión de un punto temporal en una geometría o una geografía es también la función <code class="varname">geometry(tgeompoint)</code> o <code class="varname">geography(tgeogpoint)</code>, cuyo último argumento <code class="varname">segmentize</code> indica si cada componente del resultado es un segmento de dos puntos, como en la función <a class="link" href="ch07s08.html#tgeo_geoMeasure"><code class="varname">geoMeasure</code></a>. Su valor por defecto es falso. La coordenada M es el tiempo de cada instante en tiempo Unix.</p>
 				<pre class="programlisting">
 SELECT ST_AsText((tgeompoint 'Point(0 0)@2001-01-01')::geometry);
 -- POINT M (0 0 978307200)
@@ -58,6 +61,9 @@ SELECT ST_AsText((tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02),
   [Point(1 1)@2001-01-03], [Point(1 1)@2001-01-05, Point(0 0)@2001-01-06)}')::geometry);
 /* GEOMETRYCOLLECTION M (LINESTRING M (0 0 978307200,1 1 978393600),
    POINT M (1 1 978480000),LINESTRING M (1 1 978652800,0 0 978739200)) */
+SELECT ST_AsText(geometry(tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
+  Point(2 0)@2001-01-03]', true));
+-- MULTILINESTRING M ((0 0 978307200,1 1 978393600),(1 1 978393600,2 0 978480000))
 </pre>
 				<pre class="programlisting">
 SELECT asText(geometry 'LINESTRING M (0 0 978307200,0 1 978393600,
@@ -68,5 +74,56 @@ SELECT asText(geometry 'GEOMETRYCOLLECTION M (LINESTRING M (0 0 978307200,1 1 97
 /* {[POINT(0 0)@2001-01-01, POINT(1 1)@2001-01-02], [POINT(1 1)@2001-01-03],
    [POINT(1 1)@2001-01-05, POINT(0 0)@2001-01-06]} */
 </pre>
+				<p>La geometría de un punto temporal con coordenada Z lleva a la vez la altitud y el tiempo, la primera en Z y el segundo en M. La <a class="xref" href="ch07s05.html#figflightaltitude" title="Figura 7.3. El descenso de un avión de línea hacia Londres Heathrow el 1 de marzo de 2026, coloreado según la altitud en la coordenada Z usando una rampa de colores en QGIS. A la izquierda, la trayectoria, con los círculos que el avión vuela a 3.700 m y a 2.700 m sobre el punto de espera de Bovingdon mientras espera para aterrizar. A la derecha, la coordenada Z en función de la coordenada M de la misma geometría, en UTC. Altitudes barométricas y posiciones de The OpenSky Network, https://opensky-network.org; mapa base © colaboradores de OpenStreetMap.">Figura 7.3, “El descenso de un avión de línea hacia Londres Heathrow el 1 de marzo de 2026, coloreado según la altitud en la coordenada Z usando una rampa de colores en QGIS. A la izquierda, la trayectoria, con los círculos que el avión vuela a 3.700 m y a 2.700 m sobre el punto de espera de Bovingdon mientras espera para aterrizar. A la derecha, la coordenada Z en función de la coordenada M de la misma geometría, en UTC. Altitudes barométricas y posiciones de The OpenSky Network, https://opensky-network.org; mapa base © colaboradores de OpenStreetMap.”</a> muestra un vuelo con el color de su altitud, en el mapa y en función del tiempo. Ambas vistas provienen de la única geometría que devuelve la consulta siguiente, donde <code class="varname">Trip</code> es un <code class="varname">tgeompoint</code> con la altitud en metros en Z. La expresión de QGIS que sigue a la consulta pasa el valor Z de cada segmento a la función <code class="varname">ramp_color</code>, como en la <a class="xref" href="ch07s08.html#figspeed" title="Figura 7.5. Visualización de la velocidad de un objeto móvil usando una rampa de color en QGIS.">Figura 7.5, “Visualización de la velocidad de un objeto móvil usando una rampa de color en QGIS.”</a>, y la función <code class="varname">m</code> en lugar de <code class="varname">z</code> colorea el vuelo según el tiempo.</p>
+				<pre class="programlisting">
+SELECT geometry(Trip, true) FROM Flights;
+</pre>
+				<pre class="programlisting">
+ramp_color('Viridis', scale_linear(
+    z(start_point(geometry_n($geometry,@geometry_part_num))), 0, 5000, 0, 1) )
+</pre>
+				<div class="figure-float"><div class="figure"><a name="figflightaltitude"></a><p class="title"><b>Figura 7.3. El descenso de un avión de línea hacia Londres Heathrow el 1 de marzo de 2026, coloreado según la altitud en la coordenada Z usando una rampa de colores en QGIS. A la izquierda, la trayectoria, con los círculos que el avión vuela a 3.700 m y a 2.700 m sobre el punto de espera de Bovingdon mientras espera para aterrizar. A la derecha, la coordenada Z en función de la coordenada M de la misma geometría, en UTC. Altitudes barométricas y posiciones de The OpenSky Network, https://opensky-network.org; mapa base © colaboradores de OpenStreetMap.</b></p><div class="figure-contents">
+					
+					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/flightaltitude.png" width="100%" alt="El descenso de un avión de línea hacia Londres Heathrow el 1 de marzo de 2026, coloreado según la altitud en la coordenada Z usando una rampa de colores en QGIS. A la izquierda, la trayectoria, con los círculos que el avión vuela a 3.700 m y a 2.700 m sobre el punto de espera de Bovingdon mientras espera para aterrizar. A la derecha, la coordenada Z en función de la coordenada M de la misma geometría, en UTC. Altitudes barométricas y posiciones de The OpenSky Network, https://opensky-network.org; mapa base © colaboradores de OpenStreetMap."></td></tr></table></div>
+				</div></div><br class="figure-break"></div>
+			</li><li class="listitem"><a name="tgeo_geometry"></a>
+				<a class="indexterm" name="id6074"></a>
+				<a class="indexterm" name="id6077"></a>
+				<a class="indexterm" name="id6080"></a>
+				<p>Convierte una forma temporal en sus formas en cada instante, con el tiempo en la coordenada M <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
+</p>
+				<pre class="programlisting">
+{tgeometry,tcbuffer}::geometry
+tgeography::geography
+geometry({tgeometry,tcbuffer}) → geometry
+geography(tgeography) → geography
+</pre>
+				<p>El resultado tiene una forma por instante del valor, en su orden. La coordenada M de cada vértice es el tiempo del instante en tiempo Unix, es decir, el número de segundos desde 1970-01-01, como en la conversión de un <a class="link" href="ch07s05.html#tgeompoint_geometry">punto temporal</a>. Un valor con un solo instante devuelve su forma sola. Una forma que permanece se repite en cada uno de sus instantes, ya que sus tiempos difieren.</p>
+				<p>La conversión siempre escribe el tiempo, y <code class="varname">traversedArea</code> no lo escribe nunca. La región que un búfer circular temporal cubre entre dos instantes se alcanza en varios tiempos, de modo que la conversión devuelve los círculos en los instantes y <code class="varname">traversedArea</code> la región.</p>
+				<pre class="programlisting">
+SELECT ST_AsText(tgeometry '{Polygon((0 0,1 0,1 1,0 0))@2001-01-01,
+  Polygon((5 0,6 0,6 1,5 0))@2001-01-02}'::geometry);
+/* MULTIPOLYGON M (((0 0 978307200,1 0 978307200,1 1 978307200,0 0 978307200)),
+   ((5 0 978393600,6 0 978393600,6 1 978393600,5 0 978393600))) */
+SELECT ST_AsText(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01,
+  Cbuffer(Point(2 2),1)@2001-01-02]'::geometry);
+/* MULTISURFACE M (
+   CURVEPOLYGON M (CIRCULARSTRING M (0.5 1 978307200,1.5 1 978307200,0.5 1 978307200)),
+   CURVEPOLYGON M (CIRCULARSTRING M (1 2 978393600,3 2 978393600,1 2 978393600))) */
+</pre>
+				<p>Las formas de un objeto móvil se dibujan en un mapa con el color de su tiempo. La <a class="xref" href="ch07s05.html#figshipdate" title="Figura 7.4. El contorno de un petrolero de 295 m por 46 m cada tres minutos, coloreado según el tiempo en la coordenada M usando una rampa de colores en QGIS, sobre su trayectoria. El buque gira y después deriva con la proa atravesada a su camino. Tiempos en UTC. Posiciones, rumbos y dimensiones de los datos AIS daneses.">Figura 7.4, “El contorno de un petrolero de 295 m por 46 m cada tres minutos, coloreado según el tiempo en la coordenada M usando una rampa de colores en QGIS, sobre su trayectoria. El buque gira y después deriva con la proa atravesada a su camino. Tiempos en UTC. Posiciones, rumbos y dimensiones de los datos AIS daneses.”</a> muestra el contorno de un buque cada tres minutos. La consulta siguiente muestrea las poses del buque cada tres minutos y mueve su contorno a ellas, y la expresión de QGIS que la sigue transforma el valor M de cada forma al rango [0, 1] y lo pasa a la función <code class="varname">ramp_color</code>, como en la <a class="xref" href="ch07s08.html#figspeed" title="Figura 7.5. Visualización de la velocidad de un objeto móvil usando una rampa de color en QGIS.">Figura 7.5, “Visualización de la velocidad de un objeto móvil usando una rampa de color en QGIS.”</a>. Los dos números son los valores M de la primera y la última forma.</p>
+				<pre class="programlisting">
+SELECT trgeometry(Outline, tsample(Pose, interval '3 minutes'))::tgeometry::geometry
+FROM Ships;
+</pre>
+				<pre class="programlisting">
+ramp_color('Viridis', scale_linear(
+    m(start_point(exterior_ring(geometry_n($geometry,@geometry_part_num)))),
+    1735700580, 1735703280, 0, 1) )
+</pre>
+				<div class="figure-float"><div class="figure"><a name="figshipdate"></a><p class="title"><b>Figura 7.4. El contorno de un petrolero de 295 m por 46 m cada tres minutos, coloreado según el tiempo en la coordenada M usando una rampa de colores en QGIS, sobre su trayectoria. El buque gira y después deriva con la proa atravesada a su camino. Tiempos en UTC. Posiciones, rumbos y dimensiones de los datos AIS daneses.</b></p><div class="figure-contents">
+					
+					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/shipdate.png" width="100%" alt="El contorno de un petrolero de 295 m por 46 m cada tres minutos, coloreado según el tiempo en la coordenada M usando una rampa de colores en QGIS, sobre su trayectoria. El buque gira y después deriva con la proa atravesada a su camino. Tiempos en UTC. Posiciones, rumbos y dimensiones de los datos AIS daneses."></td></tr></table></div>
+				</div></div><br class="figure-break"></div>
 			</li></ul></div>
 	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch07s04.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch07.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch07s06.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Entrada y salida </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Accessores</td></tr></table></div></body></html>

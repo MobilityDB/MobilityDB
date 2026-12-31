@@ -3,7 +3,7 @@
 		<p>A continuación se ilustran las funciones de agregación para celdas temporales.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tCount"></a>
-				<a class="indexterm" name="id15622"></a>
+				<a class="indexterm" name="id15699"></a>
 				<p>Conteo temporal</p>
 				<pre class="programlisting">
 tCount(tcell) → {tintSeq,tintSeqSet}
@@ -17,7 +17,7 @@ SELECT tCount(temp) FROM (VALUES (ts2cell '47c3c@2001-01-01')) AS t(temp);
 -- {1@2001-01-01}
 </pre>
 			</li><li class="listitem"><a name="tcell_wCount"></a>
-				<a class="indexterm" name="id15629"></a>
+				<a class="indexterm" name="id15706"></a>
 				<p>Conteo de ventana</p>
 				<pre class="programlisting">
 wCount(tcell) → {tintSeq,tintSeqSet}
@@ -34,9 +34,9 @@ SELECT wCount(temp, interval '1 day') FROM (VALUES
 -- {[1@2001-01-01, 1@2001-01-02]}
 </pre>
 			</li><li class="listitem"><a name="tcell_agg_twins"></a>
-				<a class="indexterm" name="id15636"></a>
-				<a class="indexterm" name="id15639"></a>
-				<a class="indexterm" name="id15642"></a>
+				<a class="indexterm" name="id15713"></a>
+				<a class="indexterm" name="id15716"></a>
+				<a class="indexterm" name="id15719"></a>
 				<p>Agregar un conjunto de celdas temporales fusionándolas, o ensamblándolas en una secuencia o en un conjunto de secuencias</p>
 				<pre class="programlisting">
 merge(tcell) → tcell
@@ -63,9 +63,9 @@ GROUP BY cell ORDER BY aircraft DESC LIMIT 3;
 -- 851fb42ffffffff | 749
 -- 85194adbfffffff | 713
 </pre>
-		<p>La función <a class="link" href="ch16s12.html#tcell_cell_to_boundary"><code class="varname">cellToBoundary</code></a> da el polígono que dibuja cada celda, como en <a class="xref" href="ch16s19.html#figaircraftpercell" title="Figura 16.2. El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.">Figura 16.2, “El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.”</a>.</p>
+		<p>La función <a class="link" href="ch16s12.html#tcell_cell_to_boundary"><code class="varname">cellToBoundary</code></a> da el polígono que dibuja cada celda, como en <a class="xref" href="ch16s19.html#figaircraftpercell" title="Figura 16.3. El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.">Figura 16.3, “El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.”</a>.</p>
 
-		<div class="figure-float"><div class="figure"><a name="figaircraftpercell"></a><p class="title"><b>Figura 16.2. El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.</b></p><div class="figure-contents">
+		<div class="figure-float"><div class="figure"><a name="figaircraftpercell"></a><p class="title"><b>Figura 16.3. El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.</b></p><div class="figure-contents">
 			
 			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/aircraftpercell.png" width="100%" alt="El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap."></td></tr></table></div>
 		</div></div><br class="figure-break"></div>

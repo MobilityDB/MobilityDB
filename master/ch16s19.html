@@ -3,7 +3,7 @@
 		<p>The aggregate functions for temporal cells are illustrated next.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tCount"></a>
-				<a class="indexterm" name="id16193"></a>
+				<a class="indexterm" name="id16270"></a>
 				<p>Temporal count</p>
 				<pre class="programlisting">
 tCount(tcell) → {tintSeq,tintSeqSet}
@@ -17,7 +17,7 @@ SELECT tCount(temp) FROM (VALUES (ts2cell '47c3c@2001-01-01')) AS t(temp);
 -- {1@2001-01-01}
 </pre>
 			</li><li class="listitem"><a name="tcell_wCount"></a>
-				<a class="indexterm" name="id16200"></a>
+				<a class="indexterm" name="id16277"></a>
 				<p>Window count</p>
 				<pre class="programlisting">
 wCount(tcell) → {tintSeq,tintSeqSet}
@@ -34,9 +34,9 @@ SELECT wCount(temp, interval '1 day') FROM (VALUES
 -- {[1@2001-01-01, 1@2001-01-02]}
 </pre>
 			</li><li class="listitem"><a name="tcell_agg_twins"></a>
-				<a class="indexterm" name="id16207"></a>
-				<a class="indexterm" name="id16210"></a>
-				<a class="indexterm" name="id16213"></a>
+				<a class="indexterm" name="id16284"></a>
+				<a class="indexterm" name="id16287"></a>
+				<a class="indexterm" name="id16290"></a>
 				<p>Aggregate a set of temporal cells by merging them, or by assembling them into a sequence or a sequence set</p>
 				<pre class="programlisting">
 merge(tcell) → tcell
@@ -63,9 +63,9 @@ GROUP BY cell ORDER BY aircraft DESC LIMIT 3;
 -- 851fb42ffffffff | 749
 -- 85194adbfffffff | 713
 </pre>
-		<p>Function <a class="link" href="ch16s12.html#tcell_cell_to_boundary"><code class="varname">cellToBoundary</code></a> gives the polygon that draws each cell, as in <a class="xref" href="ch16s19.html#figaircraftpercell" title="Figure 16.2. The number of aircraft per H3 cell of resolution 5 over Europe on 1 March 2026, from 9,761 aircraft. The darkest cells surround large airports, and the lines between them are the routes the aircraft share. Positions from The OpenSky Network, https://opensky-network.org; country boundaries from the world map of QGIS; basemap © OpenStreetMap contributors.">Figure 16.2, “The number of aircraft per H3 cell of resolution 5 over Europe on 1 March 2026, from 9,761 aircraft. The darkest cells surround large airports, and the lines between them are the routes the aircraft share. Positions from The OpenSky Network, https://opensky-network.org; country boundaries from the world map of QGIS; basemap © OpenStreetMap contributors.”</a>.</p>
+		<p>Function <a class="link" href="ch16s12.html#tcell_cell_to_boundary"><code class="varname">cellToBoundary</code></a> gives the polygon that draws each cell, as in <a class="xref" href="ch16s19.html#figaircraftpercell" title="Figure 16.3. The number of aircraft per H3 cell of resolution 5 over Europe on 1 March 2026, from 9,761 aircraft. The darkest cells surround large airports, and the lines between them are the routes the aircraft share. Positions from The OpenSky Network, https://opensky-network.org; country boundaries from the world map of QGIS; basemap © OpenStreetMap contributors.">Figure 16.3, “The number of aircraft per H3 cell of resolution 5 over Europe on 1 March 2026, from 9,761 aircraft. The darkest cells surround large airports, and the lines between them are the routes the aircraft share. Positions from The OpenSky Network, https://opensky-network.org; country boundaries from the world map of QGIS; basemap © OpenStreetMap contributors.”</a>.</p>
 
-		<div class="figure-float"><div class="figure"><a name="figaircraftpercell"></a><p class="title"><b>Figure 16.2. The number of aircraft per H3 cell of resolution 5 over Europe on 1 March 2026, from 9,761 aircraft. The darkest cells surround large airports, and the lines between them are the routes the aircraft share. Positions from The OpenSky Network, https://opensky-network.org; country boundaries from the world map of QGIS; basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
+		<div class="figure-float"><div class="figure"><a name="figaircraftpercell"></a><p class="title"><b>Figure 16.3. The number of aircraft per H3 cell of resolution 5 over Europe on 1 March 2026, from 9,761 aircraft. The darkest cells surround large airports, and the lines between them are the routes the aircraft share. Positions from The OpenSky Network, https://opensky-network.org; country boundaries from the world map of QGIS; basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
 			
 			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/aircraftpercell.png" width="100%" alt="The number of aircraft per H3 cell of resolution 5 over Europe on 1 March 2026, from 9,761 aircraft. The darkest cells surround large airports, and the lines between them are the routes the aircraft share. Positions from The OpenSky Network, https://opensky-network.org; country boundaries from the world map of QGIS; basemap © OpenStreetMap contributors."></td></tr></table></div>
 		</div></div><br class="figure-break"></div>
