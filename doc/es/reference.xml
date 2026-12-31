@@ -2645,6 +2645,9 @@
 				<listitem>
 					<para><link linkend="trgeometry_to_tgeompoint"><varname>tgeompoint</varname></link>: Devuelve la trayectoria de la posición de la pose como un punto temporal</para>
 				</listitem>
+				<listitem>
+					<para><link linkend="trgeometry_to_tgeometry"><varname>tgeometry</varname>, <varname>tgeography</varname></link>: Devuelve el cuerpo donde está en cada instante, como una geometría o una geografía temporal</para>
+				</listitem>
 			</itemizedlist>
 		</sect2>
 		<sect2>
@@ -2666,7 +2669,7 @@
 					<para><link linkend="trgeometry_yaw_pitch_roll"><varname>yaw</varname>, <varname>pitch</varname>, <varname>roll</varname></link>: Devuelve el ángulo yaw, pitch o roll como un flotante temporal, en radianes, bajo la convención Tait-Bryan intrínseca ZYX que exige la clase de conformidad Basic-YPR de OGC GeoPose</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="trgeometry_geom"><varname>geometry</varname></link>: Devuelve la geometría de referencia estática</para>
+					<para><link linkend="trgeometry_geom"><varname>referenceGeometry</varname></link>: Devuelve la geometría de referencia estática</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>

@@ -2152,12 +2152,14 @@ arr_support_sigma(const Arr *a, uint32_t s, int sigma)
 }
 
 /* Whether a tangent point lies on the circle of a centred arc as the point
- * where its tangent touches that circle, the circle it was built on */
+ * where its tangent touches that circle, the circle it was built on. The
+ * offset of an input arc is not told here: its radius holds the distance,
+ * not the radius of its circle (#EdgeExt, member offset) */
 static inline bool
 arr_tangent_on(const TangentPoint *tp, const Edge *c)
 {
   /* A corner of a mitre join lies on no circle of the distance */
-  if (tp->along || tp->mitre)
+  if (tp->along || tp->mitre || c->ext->offset)
     return false;
   /* The end of the offset of an input arc lies on the circle of the
    * distance about that end of the arc (#TangentPoint, member arc) */

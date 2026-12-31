@@ -586,10 +586,10 @@ trgeometry_geom_p(const Temporal *temp)
 }
 
 /**
- * @ingroup meos_rgeo_conversion
+ * @ingroup meos_rgeo_accessor
  * @brief Return a copy of the reference geometry of a temporal rigid geometry
  * @param[in] temp Temporal rigid geometry
- * @csqlfn #Trgeometry_to_geom()
+ * @csqlfn #Trgeometry_geom()
  */
 GSERIALIZED *
 trgeometry_geom(const Temporal *temp)

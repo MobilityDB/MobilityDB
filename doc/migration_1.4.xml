@@ -116,6 +116,11 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 						<entry><varname>mobilitydbFullVersion</varname></entry>
 						<entry>()</entry>
 					</row>
+					<row>
+						<entry><varname>geometry</varname></entry>
+						<entry><varname>referenceGeometry</varname></entry>
+						<entry>trgeometry</entry>
+					</row>
 				</tbody>
 			</tgroup>
 		</informaltable>
@@ -198,9 +203,9 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 	</sect1>
 
 	<sect1 xml:id="migrating_1.4_removed">
-		<title>Removed Functions and Operators</title>
+		<title>Removed Functions, Operators and Casts</title>
 		<para>
-			The following functions and operators of version 1.3 are removed in version 1.4.
+			The following functions, operators and casts of version 1.3 are removed in version 1.4.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
 			<?dblatex table-width="autowidth.column: 1 1"?>
@@ -231,6 +236,10 @@ WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_proc'::regclass 
 					<row>
 						<entry><varname>insert(tgeogpoint, tgeompoint, boolean)</varname>, <varname>insert(tgeography, tgeometry, boolean)</varname></entry>
 						<entry><varname>insert(tgeogpoint, tgeogpoint, connect)</varname>, <varname>insert(tgeography, tgeography, connect)</varname></entry>
+					</row>
+					<row>
+						<entry><varname>trgeometry::geometry</varname></entry>
+						<entry><varname>referenceGeometry(trgeometry)</varname>, or <varname>trgeometry::tgeometry</varname></entry>
 					</row>
 				</tbody>
 			</tgroup>
