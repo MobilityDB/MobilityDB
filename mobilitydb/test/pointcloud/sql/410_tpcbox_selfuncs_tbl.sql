@@ -43,7 +43,10 @@ ORDER BY n;
 
 SELECT pg_temp.test_estimated_rows(
   'SELECT * FROM tbl_tpcbox_sel t1, tbl_tpcbox_sel t2 WHERE t1.b && t2.b')
-  AS rows;
+  AS rows,
+  100 * 100 * pg_temp.test_kept_rows(
+  'SELECT * FROM tbl_tpcbox t1, tbl_tpcbox t2 WHERE t1.b && t2.b')
+  AS kept;
 
 DROP TABLE tbl_tpcbox_sel;
 DROP FUNCTION pg_temp.test_kept_rows(text);
