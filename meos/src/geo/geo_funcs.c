@@ -743,6 +743,20 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
   e.ext->theta1 = angles ? atan2(e.y2 - e.ext->cy, e.x2 - e.ext->cx) : 0.0;
   /* Traversal orientation: the turn of (start, mid, end) */
   e.ext->ccw = (turn > 0);
+  /* The angles of two ends nearer to each other than an angle resolves are
+   * one, or in the other order, and tell no turn from a whole one. An arc of
+   * more than half a turn is seen from its middle point under an acute angle
+   * (#point_segment_dot_sign_inputs): its turn is then whole, short of it by
+   * the rounding of the angles */
+  if (angles &&
+      arc_span_sweep(e.ext->theta0, e.ext->theta1, e.ext->ccw) < 1.0)
+  {
+    const double s[2] = {pa->x, pa->y}, m[2] = {pb->x, pb->y},
+      end[2] = {pc->x, pc->y};
+    if (point_segment_dot_sign_inputs(m, s, end, m, 2) > 0)
+      e.ext->theta1 = e.ext->theta0 +
+        (e.ext->ccw ? - 4.0 : 4.0) * DBL_EPSILON;
+  }
   e.dx = e.dy = e.length = 0;
   e.etype = arc_etype;
   arc_set_bbox(&e);
