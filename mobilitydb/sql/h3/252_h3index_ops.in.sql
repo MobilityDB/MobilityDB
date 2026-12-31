@@ -80,6 +80,19 @@ CREATE FUNCTION cellToBoundary(h3index)
   AS 'MODULE_PATHNAME', 'H3index_cell_to_boundary'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+-- The set of cells converts to the collection of their polygons
+CREATE FUNCTION geometry(h3indexset)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(h3indexset)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geog'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (h3indexset AS geometry) WITH FUNCTION geometry(h3indexset);
+CREATE CAST (h3indexset AS geography) WITH FUNCTION geography(h3indexset);
+
 /******************************************************************************
  * Metrics
  *

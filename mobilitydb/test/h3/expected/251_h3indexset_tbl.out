@@ -57,3 +57,32 @@ SELECT MAX(hashExtended(s, 1)) FROM tbl_h3indexset;
 (1 row)
 
 -------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+SELECT COUNT(*) > 0 FROM tbl_h3indexset WHERE s IS NOT NULL;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT COUNT(*) FROM tbl_h3indexset WHERE s IS NOT NULL AND NOT ST_OrderingEquals(s::geometry,
+  (SELECT ST_Collect(cellToBoundary(v)::geometry ORDER BY i) FROM unnest(getValues(s)) WITH ORDINALITY u(v, i)));
+ count 
+-------
+     0
+(1 row)
+
+SELECT COUNT(*) FROM tbl_h3indexset WHERE s IS NOT NULL AND NOT ST_OrderingEquals(s::geography::geometry,
+  (SELECT ST_Collect(cellToBoundary(v)::geography::geometry ORDER BY i) FROM unnest(getValues(s)) WITH ORDINALITY u(v, i)));
+ count 
+-------
+     0
+(1 row)
+
+/* Errors */
+-- An edge of the grid is no cell and has no polygon
+SELECT h3indexset '{115283473fffffff}'::geometry;
+ERROR:  h3index 115283473fffffff is not a valid H3 cell
+SELECT h3indexset '{115283473fffffff}'::geography;
+ERROR:  h3index 115283473fffffff is not a valid H3 cell
+-------------------------------------------------------------------------------

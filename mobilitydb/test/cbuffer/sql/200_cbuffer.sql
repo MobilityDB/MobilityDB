@@ -217,3 +217,18 @@ SELECT ST_GeometryType(cbuffer 'Cbuffer(Point(1 2),1)'::geography::geometry);
 SELECT ST_NPoints(cbuffer 'Cbuffer(Point(1 2),1)'::geography::geometry);
 SELECT ST_AsEWKT(cbuffer 'Cbuffer(Point(1 2),0)'::geography);
 SELECT cbuffer 'SRID=3857;Cbuffer(Point(1 2),1)'::geography;
+
+-------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+
+SELECT ST_AsText(round(cbufferset '{"Cbuffer(Point(1 1),1)", "Cbuffer(Point(5 5),2)"}'::geometry, 6));
+SELECT ST_AsText(round(geometry(cbufferset '{"Cbuffer(Point(1 1),0)", "Cbuffer(Point(5 5),2)"}'), 6));
+SELECT ST_AsText(cbufferset '{"Cbuffer(Point(1 1),0)"}'::geometry);
+SELECT ST_SRID(cbufferset 'SRID=3812;{"Cbuffer(Point(1 1),1)"}'::geometry);
+SELECT ST_GeometryType(cbufferset '{"Cbuffer(Point(1 1),1)", "Cbuffer(Point(5 5),2)"}'::geography::geometry);
+SELECT ST_AsSVG(cbufferset '{"Cbuffer(Point(1 1),0)", "Cbuffer(Point(5 5),0)"}'::geometry);
+/* Errors */
+SELECT cbufferset 'SRID=3857;{"Cbuffer(Point(1 1),1)"}'::geography;
+
+-------------------------------------------------------------------------------

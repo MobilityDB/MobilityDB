@@ -1146,9 +1146,13 @@ static TSequence *
 tdiscseq_from_base_temp(Datum value, MeosType temptype, const TSequence *seq)
 {
   assert(seq); assert(MEOS_FLAGS_DISCRETE_INTERP(seq->flags));
+  /* A value that an instant cannot hold leaves nothing to construct */
+  if (! ensure_valid_tinstant_value(value, temptype))
+    return NULL;
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
   for (int i = 0; i < seq->count; i++)
-    instants[i] = tinstant_make(value, temptype, TSEQUENCE_INST_N(seq, i)->t);
+    instants[i] = tinstant_make_intl(value, temptype,
+      TSEQUENCE_INST_N(seq, i)->t);
   return tsequence_make_free(instants, seq->count, true, true, DISCRETE,
     NORMALIZE_NO);
 }
@@ -1188,6 +1192,12 @@ tsequenceset_from_base_temp(Datum value, MeosType temptype,
     const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
     sequences[i] = tsequence_from_base_tstzspan(value, temptype, &seq->period,
       interp);
+    /* The first sequence refuses a value that every sequence refuses */
+    if (! sequences[i])
+    {
+      pfree_array((void **) sequences, i);
+      return NULL;
+    }
   }
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE_NO);
 }

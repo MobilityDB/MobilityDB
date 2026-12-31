@@ -111,3 +111,15 @@ SELECT pcpointsetFromHexEWKB(replace(asHexEWKB(s, 'XDR'), '000010E6', '00000F11'
 DELETE FROM pointcloud_formats WHERE pcid = 3;
 
 -------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+
+SELECT COUNT(*) FROM tbl_pcpointset WHERE s IS NOT NULL AND NOT ST_OrderingEquals(s::geometry,
+  (SELECT ST_Collect(ST_SetSRID(ST_MakePoint(getX(v), getY(v), getZ(v)), ST_SRID(s::geometry)) ORDER BY i)
+   FROM unnest(getValues(s)) WITH ORDINALITY u(v, i)));
+SELECT bool_and(ST_NumGeometries(s::geometry) = numValues(s)) FROM tbl_pcpointset;
+SELECT COUNT(*) FROM tbl_pcpatchset WHERE s IS NOT NULL AND NOT ST_OrderingEquals(s::geometry,
+  (SELECT ST_Collect(v::geometry ORDER BY i) FROM unnest(getValues(s)) WITH ORDINALITY u(v, i)));
+SELECT bool_and(ST_NumGeometries(s::geometry) = numValues(s)) FROM tbl_pcpatchset;
+
+-------------------------------------------------------------------------------

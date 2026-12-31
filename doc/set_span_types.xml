@@ -518,12 +518,14 @@ SELECT spanset(tstzset '{2001-01-01 08:00:00, 2001-01-01 08:15:00, 2001-01-01 08
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geometry</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geography</varname></primary></indexterm>
-				<para>Convert a geo set into the collection of its values</para>
+				<para>Convert a spatial set into the collection of its values</para>
 				<programlisting role="syntax" xml:space="preserve">
 geomset::geometry
 geogset::geography
-geometry(geomset) → geometry
-geography(geogset) → geography
+{cbufferset,npointset,poseset,posechainset,pcpointset,pcpatchset}::{geometry,geography}
+{h3indexset,quadbinset,s2cellset}::{geometry,geography}
+geometry(spatialset) → geometry
+geography(spatialset) → geography
 </programlisting>
 				<para>The collection takes its type from the types of the values alone, as the PostGIS function <varname>ST_Collect</varname> builds it from them, so a set of points, a set of one point included, answers a multipoint.</para>
 				<programlisting language="sql" xml:space="preserve">
@@ -533,6 +535,16 @@ SELECT ST_AsText(geomset '{"Point(1 1)"}'::geometry);
 -- MULTIPOINT((1 1))
 SELECT ST_AsText(geometry(geomset '{"Point(1 1)", "Linestring(0 0,1 1)"}'));
 -- GEOMETRYCOLLECTION(POINT(1 1),LINESTRING(0 0,1 1))
+</programlisting>
+				<para>A set of another spatial type collects the geometry of each of its values: the circle of a circular buffer, the position of a network point, of a pose, of the last pose of a pose chain or of a point of a point cloud, the envelope of a patch, and the polygon that <link linkend="tcell_cell_to_boundary"><varname>cellToBoundary</varname></link> returns for a cell.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT ST_AsText(cbufferset '{"Cbuffer(Point(1 1),1)", "Cbuffer(Point(5 5),2)"}'::geometry);
+/* MULTISURFACE(CURVEPOLYGON(CIRCULARSTRING(0 1,2 1,0 1)),
+   CURVEPOLYGON(CIRCULARSTRING(3 5,7 5,3 5))) */
+SELECT ST_AsText(poseset '{"Pose(Point(1 1),0.5)", "Pose(Point(2 2),0.5)"}'::geometry);
+-- MULTIPOINT((1 1),(2 2))
+SELECT ST_NumGeometries(quadbinset '{48a6227affffffff, 48a6227bffffffff}'::geometry);
+-- 2
 </programlisting>
 			</listitem>
 

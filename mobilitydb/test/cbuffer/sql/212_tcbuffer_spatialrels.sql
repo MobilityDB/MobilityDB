@@ -576,6 +576,9 @@ SELECT eTouches(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@200
 SELECT aTouches(geometry 'Polygon empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]');
 SELECT eDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty', 1);
 SELECT eDwithin(geometry 'Point empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', 1);
+-- The M of the geometry an operation is given is not read
+SELECT eDwithin(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(10 0),2)@2001-01-02]', geometry 'Point M(5 0 7)', 1),
+  aDwithin(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(10 0),2)@2001-01-02]', geometry 'Point M(5 0 7)', 1);
 SELECT aDwithin(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', geometry 'Polygon empty', 1);
 SELECT aDwithin(geometry 'Point empty', tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02]', 1);
 

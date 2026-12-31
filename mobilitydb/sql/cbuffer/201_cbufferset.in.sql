@@ -151,6 +151,18 @@ CREATE FUNCTION stbox(cbufferset)
 
 CREATE CAST (cbufferset AS stbox) WITH FUNCTION stbox(cbufferset);
 
+CREATE FUNCTION geometry(cbufferset)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(cbufferset)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geog'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (cbufferset AS geometry) WITH FUNCTION geometry(cbufferset);
+CREATE CAST (cbufferset AS geography) WITH FUNCTION geography(cbufferset);
+
 /*****************************************************************************
  * Transformation functions
  *****************************************************************************/

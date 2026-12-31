@@ -578,3 +578,16 @@ SELECT tquadbin(quadbinTileToCell(0, 0, 1), timestamptz '2001-01-01') ?&&
   stbox 'SRID=4326;GEODSTBOX X((0,10),(10,20))';
 
 -------------------------------------------------------------------------------
+-- Conversion of a temporal cell into the temporal geometry and geography of its polygon
+-------------------------------------------------------------------------------
+
+SELECT asEWKT(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeometry, 6);
+SELECT asEWKT(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeography, 6);
+SELECT interp(tgeography(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'));
+SELECT tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeometry = cellToBoundary(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]');
+SELECT tgeography(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]') = cellToBoundary(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]')::tgeography;
+/* Errors */
+-- An edge of 180 degrees has no geography
+SELECT tquadbin '4817ffffffffffff@2001-01-01'::tgeography;
+
+-------------------------------------------------------------------------------

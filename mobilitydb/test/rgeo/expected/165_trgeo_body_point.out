@@ -98,6 +98,11 @@ SELECT bodyPointTrajectory(
   trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0));[Pose(Point(0 0),0)@2026-01-01, Pose(Point(10 0),0)@2026-01-01 00:01:00]',
   'Point empty');
 ERROR:  Only non-empty geometries accepted
+-- Body point must not have an M, which the temporal point it gives has not.
+SELECT bodyPointTrajectory(
+  trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0));[Pose(Point(0 0),0)@2026-01-01, Pose(Point(10 0),0)@2026-01-01 00:01:00]',
+  'Point M(1 0 5)');
+ERROR:  The geometry cannot have M dimension
 -- Body point and trgeometry must share their SRID.
 SELECT bodyPointTrajectory(
   trgeometry 'SRID=3812;Polygon((0 0, 1 0, 1 1, 0 1, 0 0));[Pose(Point(0 0),0)@2026-01-01, Pose(Point(10 0),0)@2026-01-01 00:01:00]',

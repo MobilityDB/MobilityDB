@@ -26835,6 +26835,19 @@ geo_force3d_intl(const GSERIALIZED *gs, double zvalue)
   return result;
 }
 
+/**
+ * @brief Return a geometry/geography without its M, which keeps its Z
+ * @param[in] gs Geometry/geography
+ * @errval NULL
+ */
+GSERIALIZED *
+geo_drop_measure_intl(const GSERIALIZED *gs)
+{
+  assert(gs);
+  return FLAGS_GET_Z(gs->gflags) ? geo_force3d_intl(gs, 0.0) :
+    geo_force2d_intl(gs);
+}
+
 /*****************************************************************************
  * Preconditions a geometry is read under
  *****************************************************************************/
