@@ -1,11 +1,11 @@
-<html><head><meta charset="UTF-8"><title>Chapter 8. Temporal Geometry Types (Part 2)</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="prev" href="ch07s08.html" title="Transformations"><link rel="next" href="ch08s02.html" title="Spatial Reference System"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Chapter 8. Temporal Geometry Types (Part 2)</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch07s08.html">Prev</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch08s02.html">Next</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="tgeo_p2"></a>Chapter 8. Temporal Geometry Types (Part 2)</h1></div></div></div><div class="toc"><p><b>Table of Contents</b></p><dl class="toc"><dt><span class="sect1"><a href="ch08.html#tgeo_restrictions">Restrictions</a></span></dt><dt><span class="sect1"><a href="ch08s02.html">Spatial Reference System</a></span></dt><dt><span class="sect1"><a href="ch08s03.html">Operands of Different Dimensions</a></span></dt><dt><span class="sect1"><a href="ch08s04.html">Empty Geometries</a></span></dt><dt><span class="sect1"><a href="ch08s05.html">Bounding Box Operations</a></span></dt><dt><span class="sect1"><a href="ch08s06.html">Distance Operations</a></span></dt><dt><span class="sect1"><a href="ch08s07.html">Planar and Geodetic Computations</a></span></dt><dt><span class="sect1"><a href="ch08s08.html">Ever and Always Relationships</a></span></dt><dt><span class="sect1"><a href="ch08s09.html">Spatiotemporal Relationships</a></span></dt></dl></div>
+<html><head><meta charset="UTF-8"><title>Chapter 8. Temporal Geometry Types (Part 2)</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="prev" href="ch07s08.html" title="Transformations"><link rel="next" href="ch08s02.html" title="Spatial Reference System"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Chapter 8. Temporal Geometry Types (Part 2)</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch07s08.html">Prev</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch08s02.html">Next</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="tgeo_p2"></a>Chapter 8. Temporal Geometry Types (Part 2)</h1></div></div></div><div class="toc"><p><b>Table of Contents</b></p><dl class="toc"><dt><span class="sect1"><a href="ch08.html#tgeo_restrictions">Restrictions</a></span></dt><dt><span class="sect1"><a href="ch08s02.html">Spatial Reference System</a></span></dt><dt><span class="sect1"><a href="ch08s03.html">Operands of Different Dimensions</a></span></dt><dd><dl><dt><span class="sect2"><a href="ch08s03.html#tgeo_geography_height">The Height of a Geography</a></span></dt></dl></dd><dt><span class="sect1"><a href="ch08s04.html">Empty Geometries</a></span></dt><dt><span class="sect1"><a href="ch08s05.html">Bounding Box Operations</a></span></dt><dt><span class="sect1"><a href="ch08s06.html">Distance Operations</a></span></dt><dt><span class="sect1"><a href="ch08s07.html">Planar and Geodetic Computations</a></span></dt><dt><span class="sect1"><a href="ch08s08.html">Ever and Always Relationships</a></span></dt><dt><span class="sect1"><a href="ch08s09.html">Spatiotemporal Relationships</a></span></dt></dl></div>
 	
 
 	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tgeo_restrictions"></a>Restrictions</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tgeo_atGeometry"></a>
-				<a class="indexterm" name="id7318"></a>
-				<a class="indexterm" name="id7321"></a>
+				<a class="indexterm" name="id7323"></a>
+				<a class="indexterm" name="id7326"></a>
 				<p>Restrict to (the complement of) a geometry <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -57,8 +57,8 @@ SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-170 65)@2001-01-01,
    POINT(-120 68.423603)@2001-01-02 09:20:37.449835]} */
 </pre>
 			</li><li class="listitem"><a name="tgeo_atStbox"></a>
-				<a class="indexterm" name="id7341"></a>
-				<a class="indexterm" name="id7344"></a>
+				<a class="indexterm" name="id7346"></a>
+				<a class="indexterm" name="id7349"></a>
 				<p>Restrict to (the complement of) an <code class="varname">stbox</code> <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -102,8 +102,8 @@ SELECT asText(minusStbox(tgeometry '[Point(1 1)@2001-01-01,
    LINESTRING(1 1,2 2)@2001-01-04),[MULTILINESTRING((1 1,2 2),(3 3,4 4))@2001-01-09]} */
 </pre>
 			</li><li class="listitem"><a name="tgeo_atElevation"></a>
-				<a class="indexterm" name="id7369"></a>
-				<a class="indexterm" name="id7372"></a>
+				<a class="indexterm" name="id7374"></a>
+				<a class="indexterm" name="id7377"></a>
 				<p>Restrict to (the complement of) an elevation span <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">

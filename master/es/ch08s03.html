@@ -27,7 +27,7 @@ SELECT tgeompoint 'SRID=3857;Point(0 0)@2001-01-01' |=|
 			</li><li class="listitem">
 				<p>Un tipo de dos dimensiones, como un búfer circular temporal o una geometría rígida temporal, lee la X y la Y de un operando 3D de sus distancias, pero dos geometrías rígidas temporales de dimensiones distintas producen un error, ya que la sombra en el plano de un cuerpo que gira en tres dimensiones no es un cuerpo rígido. Sus demás relaciones producen un error con un operando con Z.</p>
 			</li><li class="listitem">
-				<p>Una geografía se mide sobre la superficie de la Tierra: su Z no se lee, tenga o no una el otro operando.</p>
+				<p>Dos geografías con Z se miden con sus alturas, como se indica más abajo. Si una de ellas no tiene Z, ambas se miden sobre la superficie de la Tierra.</p>
 			</li><li class="listitem">
 				<p>Los valores en dos sistemas de referencia espacial siempre producen un error, ya que sus unidades no son comparables.</p>
 			</li></ul></div>
@@ -40,4 +40,39 @@ SELECT asText(tgeometry(ST_Force2D(geometry 'Linestring M(0 0 5,1 1 6)'),
   timestamptz '2001-01-01'));
 -- LINESTRING(0 0,1 1)@2001-01-01
 </pre>
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tgeo_geography_height"></a>La altura de una geografía</h3></div></div></div>
+			
+			<p>La Z de una geografía es una altura en metros. La distancia entre dos posiciones con Z es la raíz cuadrada de <span class="emphasis"><em>s</em></span><sup>2</sup> + <span class="emphasis"><em>h</em></span><sup>2</sup>, donde <span class="emphasis"><em>s</em></span> es su distancia sobre la superficie de la Tierra y <span class="emphasis"><em>h</em></span> la diferencia de sus alturas. La altura a lo largo de una arista de una línea varía linealmente de un extremo al otro. La distancia entre dos geografías formadas por puntos y líneas es la menor entre sus posiciones, y decide la distancia dentro de un umbral y la intersección: dos geografías con Z se intersecan donde comparten una posición a una misma altura.</p>
+				<pre class="programlisting">
+-- Two positions at one place, 1000 meters apart in height
+SELECT distance(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)');
+-- 1000
+-- The distance on the surface
+SELECT distance(ST_Force2D(geometry 'Point Z(0 0 0)')::geography,
+  geography 'Point Z(0 0 1000)');
+-- 0
+-- A route and another one 200 meters above it do not intersect
+SELECT intersects(geography 'Linestring Z(-1 0 100,1 0 100)',
+  geography 'Linestring Z(0 -1 300,0 1 300)');
+-- f
+-- Two sloping lines pass their crossing at one height
+SELECT intersects(geography 'Linestring Z(-1 0 0,1 0 100)',
+  geography 'Linestring Z(0 -1 100,0 1 0)');
+-- t
+</pre>
+			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
+					<p><span class="strong"><strong>Esto difiere de PostGIS</strong></span>, cuyas funciones <code class="varname">ST_Distance</code>, <code class="varname">ST_DWithin</code> y <code class="varname">ST_Intersects</code> no leen la Z de una geografía, aunque su función <code class="varname">ST_Length</code> sí la lee. Eliminar la Z de uno de los argumentos da la respuesta de PostGIS: la función <code class="varname">force2D</code> la elimina de un valor temporal, y <code class="varname">ST_Force2D</code> de una geografía convertida en geometría y de vuelta.</p>
+				</li><li class="listitem">
+					<p>La altura de un punto temporal varía linealmente en el tiempo entre dos instantes, como lo hace su posición a lo largo del círculo máximo. El punto de aproximación más cercano, la distancia temporal, la línea más corta, la longitud acumulada, la velocidad, las distancias de similitud y las relaciones alguna vez, siempre y temporales la leen del mismo modo, de manera que dos vuelos que se cruzan con 300 metros de diferencia de altura están a 300 metros en su punto de aproximación más cercano. La línea más corta indica las alturas de sus dos extremos.</p>
+				</li><li class="listitem">
+					<p>La función <code class="varname">tDwithin</code> produce un error para un punto temporal y una línea que tienen ambos Z cuando la distancia supera unos 9500 kilómetros. Eliminar la Z de uno de los argumentos da la respuesta sobre la superficie a cualquier distancia.</p>
+				</li><li class="listitem">
+					<p>Un polígono indica alturas en su frontera y ninguna en su interior, por lo que la distancia a una geografía con un polígono es la de la superficie.</p>
+				</li><li class="listitem">
+					<p>Las posiciones más cercanas de dos líneas se buscan sobre la esfera, con un error de a lo sumo 0,1 micrómetros más 10<sup>-12</sup> de la distancia, y la distancia entre ellas se mide por defecto sobre el esferoide.</p>
+				</li><li class="listitem">
+					<p>Si dos líneas se encuentran se decide sin ninguna tolerancia. Las líneas que comparten un vértice, o que se cruzan donde una de ellas es horizontal, en el punto medio de ambas, o sobre el ecuador y un meridiano, se deciden de forma exacta. Si las alturas de dos líneas inclinadas coinciden en su cruce en todos los dígitos calculados y nada prueba que sean iguales, las funciones <code class="varname">intersects</code>, <code class="varname">disjoint</code> y <code class="varname">dwithin</code> con una distancia de 0 producen un error en lugar de adivinar. Un vértice compartido por ambas líneas en el cruce establece que se encuentran.</p>
+				</li></ul></div>
+		</div>
 	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch08s02.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch08.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch08s04.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Sistema de referencia espacial </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Geometrías vacías</td></tr></table></div></body></html>

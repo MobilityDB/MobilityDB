@@ -27,7 +27,7 @@ SELECT tgeompoint 'SRID=3857;Point(0 0)@2001-01-01' |=|
 			</li><li class="listitem">
 				<p>A type with two dimensions, such as a temporal circular buffer or a temporal rigid geometry, reads the X and Y of a 3D operand of its distances, but two temporal rigid geometries of different dimensions raise an error, since the shadow in the plane of a body turning in three dimensions is not a rigid body. Its other relationships raise an error on an operand with Z.</p>
 			</li><li class="listitem">
-				<p>A geography is measured on the surface of the earth: its Z is not read, whether or not the other operand has one.</p>
+				<p>Two geographies with Z are measured with their heights, as stated below. If one of them has no Z, both are measured on the surface of the earth.</p>
 			</li><li class="listitem">
 				<p>Values in two spatial reference systems always raise an error, since their units are not comparable.</p>
 			</li></ul></div>
@@ -40,4 +40,39 @@ SELECT asText(tgeometry(ST_Force2D(geometry 'Linestring M(0 0 5,1 1 6)'),
   timestamptz '2001-01-01'));
 -- LINESTRING(0 0,1 1)@2001-01-01
 </pre>
+
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tgeo_geography_height"></a>The Height of a Geography</h3></div></div></div>
+			
+			<p>The Z of a geography is a height in meters. The distance between two positions with Z is the square root of <span class="emphasis"><em>s</em></span><sup>2</sup> + <span class="emphasis"><em>h</em></span><sup>2</sup>, where <span class="emphasis"><em>s</em></span> is their distance on the surface of the earth and <span class="emphasis"><em>h</em></span> the difference of their heights. The height along an edge of a line runs linearly from one end to the other. The distance between two geographies made of points and lines is the least one between their positions, and it decides the distance within and the intersection: two geographies with Z intersect where they share a position at one height.</p>
+				<pre class="programlisting">
+-- Two positions at one place, 1000 meters apart in height
+SELECT distance(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)');
+-- 1000
+-- The distance on the surface
+SELECT distance(ST_Force2D(geometry 'Point Z(0 0 0)')::geography,
+  geography 'Point Z(0 0 1000)');
+-- 0
+-- A route and another one 200 meters above it do not intersect
+SELECT intersects(geography 'Linestring Z(-1 0 100,1 0 100)',
+  geography 'Linestring Z(0 -1 300,0 1 300)');
+-- f
+-- Two sloping lines pass their crossing at one height
+SELECT intersects(geography 'Linestring Z(-1 0 0,1 0 100)',
+  geography 'Linestring Z(0 -1 100,0 1 0)');
+-- t
+</pre>
+			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
+					<p><span class="strong"><strong>This differs from PostGIS</strong></span>, whose <code class="varname">ST_Distance</code>, <code class="varname">ST_DWithin</code>, and <code class="varname">ST_Intersects</code> do not read the Z of a geography, although its <code class="varname">ST_Length</code> does. Dropping the Z of either argument gives the answer of PostGIS: the function <code class="varname">force2D</code> drops it from a temporal value, and <code class="varname">ST_Force2D</code> from a geography converted to a geometry and back.</p>
+				</li><li class="listitem">
+					<p>The height of a temporal point runs linearly in time between two instants, as its position does along the great circle. The nearest approach, the temporal distance, the shortest line, the cumulative length, the speed, the similarity distances, and the ever, always, and temporal relationships read it in the same way, so that two flights crossing 300 meters apart in height have a nearest approach of 300 meters. The shortest line states the heights of its two ends.</p>
+				</li><li class="listitem">
+					<p>The function <code class="varname">tDwithin</code> raises an error for a temporal point and a line that both have Z when the distance exceeds about 9500 kilometers. Dropping the Z of either argument answers on the surface at every distance.</p>
+				</li><li class="listitem">
+					<p>A polygon states heights on its boundary and none inside, so the distance to a geography with a polygon is the one on the surface.</p>
+				</li><li class="listitem">
+					<p>The closest positions of two lines are found on the sphere, to within 0.1 micrometers plus 10<sup>-12</sup> of the distance, and the distance between them is measured on the spheroid by default.</p>
+				</li><li class="listitem">
+					<p>Whether two lines meet is decided with no tolerance. Lines that share a vertex, or that cross where one of them is level, at the middle of both, or on the equator and a meridian, are decided exactly. If the heights of two sloping lines agree at their crossing to every digit computed and nothing proves them equal, the functions <code class="varname">intersects</code>, <code class="varname">disjoint</code>, and <code class="varname">dwithin</code> with a distance of 0 raise an error rather than guess. A vertex shared by the two lines at the crossing states that they meet.</p>
+				</li></ul></div>
+		</div>
 	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch08s02.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch08.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch08s04.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Spatial Reference System </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Empty Geometries</td></tr></table></div></body></html>

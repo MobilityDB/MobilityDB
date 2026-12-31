@@ -4,9 +4,9 @@
 		<p>These functions convert an ordinary (non-temporal) geometry into the cell or cell set that covers it at a given resolution, and test whether a temporal cell trajectory ever enters that cell set. The cell-set output together with the ever-intersects predicate form the cross-platform spatial prefilter used by the portable BerlinMOD queries.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_geoToH3Cell"></a>
-				<a class="indexterm" name="id15648"></a>
-				<a class="indexterm" name="id15651"></a>
-				<a class="indexterm" name="id15654"></a>
+				<a class="indexterm" name="id15689"></a>
+				<a class="indexterm" name="id15692"></a>
+				<a class="indexterm" name="id15695"></a>
 				<p>Return the cell of a grid that contains a point geometry at the given resolution</p>
 				<pre class="programlisting">
 geoToH3Cell(geometry,resolution integer) → h3index
@@ -23,10 +23,10 @@ SELECT geoToS2Cell(geography 'SRID=4326;Point(4.35 50.85)', 10);
 -- 47c3c3
 </pre>
 			</li><li class="listitem"><a name="tcell_geoToH3Set"></a>
-				<a class="indexterm" name="id15666"></a>
-				<a class="indexterm" name="id15669"></a>
-				<a class="indexterm" name="id15672"></a>
-				<a class="indexterm" name="id15675"></a>
+				<a class="indexterm" name="id15707"></a>
+				<a class="indexterm" name="id15710"></a>
+				<a class="indexterm" name="id15713"></a>
+				<a class="indexterm" name="id15716"></a>
 				<p>Return the set of cells of a grid covering a geometry at the given resolution</p>
 				<pre class="programlisting">
 geoToH3Set(geometry,integer) → h3indexset
@@ -43,8 +43,8 @@ SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10);
 -- {"47c3c3"}
 </pre>
 			</li><li class="listitem"><a name="tcell_ever_always_set"></a>
-				<a class="indexterm" name="id15694"></a>
-				<a class="indexterm" name="id15697"></a>
+				<a class="indexterm" name="id15735"></a>
+				<a class="indexterm" name="id15738"></a>
 				<p>Return whether a temporal cell trajectory ever (always) takes one of the cells in a cell set</p>
 				<pre class="programlisting">
 h3indexset ?= th3index → boolean
