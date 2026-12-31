@@ -583,7 +583,7 @@ PG_FUNCTION_INFO_V1(Tspatial_srid);
 Datum
 Tspatial_srid(PG_FUNCTION_ARGS)
 {
-  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Temporal *temp = temporal_slice(PG_GETARG_DATUM(0));
   int result = tspatial_srid(temp);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_INT32(result);

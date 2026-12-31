@@ -196,13 +196,33 @@ SELECT asText(tpose(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<programlisting role="syntax" xml:space="preserve">
 tgeompoint(trgeometry) → tgeompoint
 tgeogpoint(trgeometry) → tgeogpoint
-tgeography(trgeometry) → tgeography
 </programlisting>
 				<para>Las conversiones siguen la regla de <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(tgeompoint(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(10 0), 0.0)@2001-01-02]'));
 -- [POINT(0 0)@..., POINT(10 0)@...]
+</programlisting>
+			</listitem>
+
+			<listitem xml:id="trgeometry_to_tgeometry">
+				<indexterm significance="normal"><primary><varname>tgeometry</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tgeography</varname></primary></indexterm>
+				<para>Devuelve el cuerpo donde está en cada instante, como una geometría o una geografía temporal</para>
+				<programlisting role="syntax" xml:space="preserve">
+tgeometry(trgeometry) → tgeometry
+tgeography(trgeometry) → tgeography
+</programlisting>
+				<para>Una geometría temporal conserva cada uno de sus valores hasta el siguiente, de modo que un cuerpo que se mueve con interpolación lineal no se convierte: la función <varname>instants</varname> da los instantes de tal valor, que se convierten como un valor con interpolación discreta.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT asText(tgeometry(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
+  [Pose(Point(0 0), 0)@2001-01-01, Pose(Point(10 0), 0)@2001-01-02]'));
+/* [POLYGON((0 0,1 0,1 1,0 1,0 0))@2001-01-01,
+   POLYGON((10 0,11 0,11 1,10 1,10 0))@2001-01-02] */
+SELECT numInstants(tgeometry(trgeometrySeq(instants(trgeometry
+  'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), 0)@2001-01-01,
+  Pose(Point(10 0), 0)@2001-01-02]'), 'discrete')));
+-- 2
 </programlisting>
 			</listitem>
 		</itemizedlist>
@@ -313,13 +333,14 @@ SELECT asText(pitch(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			</listitem>
 
 			<listitem xml:id="trgeometry_geom">
-				<indexterm significance="normal"><primary><varname>geometry</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>referenceGeometry</varname></primary></indexterm>
 				<para>Devuelve la geometría de referencia estática</para>
 				<programlisting role="syntax" xml:space="preserve">
-geometry(trgeometry) → geometry
+referenceGeometry(trgeometry) → geometry
 </programlisting>
+				<para>La geometría de referencia es el cuerpo tal como lo contiene el valor, sin su posición, su rotación ni su tiempo. El cuerpo donde está en cada instante es el valor de la conversión a <link linkend="trgeometry_to_tgeometry"><varname>tgeometry</varname></link>.</para>
 				<programlisting language="sql" xml:space="preserve">
-SELECT ST_AsText(geometry(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
+SELECT ST_AsText(referenceGeometry(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   Pose(Point(5 0), 0.5)@2001-01-01'));
 -- POLYGON((0 0,1 0,1 1,0 1,0 0))
 </programlisting>

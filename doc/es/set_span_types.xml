@@ -517,12 +517,14 @@ SELECT spanset(tstzset '{2001-01-01 08:00:00, 2001-01-01 08:15:00, 2001-01-01 08
 				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geometry</varname></primary></indexterm>
 				<indexterm significance="normal"><primary><varname>geography</varname></primary></indexterm>
-				<para>Convierte un conjunto geo en la colección de sus valores</para>
+				<para>Convierte un conjunto espacial en la colección de sus valores</para>
 				<programlisting role="syntax" xml:space="preserve">
 geomset::geometry
 geogset::geography
-geometry(geomset) → geometry
-geography(geogset) → geography
+{cbufferset,npointset,poseset,posechainset,pcpointset,pcpatchset}::{geometry,geography}
+{h3indexset,quadbinset,s2cellset}::{geometry,geography}
+geometry(spatialset) → geometry
+geography(spatialset) → geography
 </programlisting>
 				<para>La colección toma su tipo únicamente de los tipos de los valores, como la construye a partir de ellos la función de PostGIS <varname>ST_Collect</varname>, de modo que un conjunto de puntos, incluido un conjunto de un punto, devuelve un multipunto.</para>
 				<programlisting language="sql" xml:space="preserve">
@@ -532,6 +534,16 @@ SELECT ST_AsText(geomset '{"Point(1 1)"}'::geometry);
 -- MULTIPOINT((1 1))
 SELECT ST_AsText(geometry(geomset '{"Point(1 1)", "Linestring(0 0,1 1)"}'));
 -- GEOMETRYCOLLECTION(POINT(1 1),LINESTRING(0 0,1 1))
+</programlisting>
+				<para>Un conjunto de otro tipo espacial reúne la geometría de cada uno de sus valores: el círculo de un búfer circular, la posición de un punto de red, de una pose, de la última pose de una cadena de poses o de un punto de una nube de puntos, la envolvente de un parche y el polígono que devuelve <link linkend="tcell_cell_to_boundary"><varname>cellToBoundary</varname></link> para una celda.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT ST_AsText(cbufferset '{"Cbuffer(Point(1 1),1)", "Cbuffer(Point(5 5),2)"}'::geometry);
+/* MULTISURFACE(CURVEPOLYGON(CIRCULARSTRING(0 1,2 1,0 1)),
+   CURVEPOLYGON(CIRCULARSTRING(3 5,7 5,3 5))) */
+SELECT ST_AsText(poseset '{"Pose(Point(1 1),0.5)", "Pose(Point(2 2),0.5)"}'::geometry);
+-- MULTIPOINT((1 1),(2 2))
+SELECT ST_NumGeometries(quadbinset '{48a6227affffffff, 48a6227bffffffff}'::geometry);
+-- 2
 </programlisting>
 			</listitem>
 
@@ -974,6 +986,7 @@ shift(numbers,base) → numbers
 shift(dates,integer) → dates
 shift(times,interval) → times
 </programlisting>
+				<para>Un intervalo de meses o años se cuenta desde la primera marca de tiempo, y cada marca de tiempo de un conjunto, un conjunto de rangos o un valor temporal se desplaza tanto tiempo como la primera, de modo que las marcas de tiempo mantienen su orden y sus distancias. Los dos límites de un rango se desplazan cada uno según el calendario.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT shift(dateset '{2001-01-01, 2001-01-03, 2001-01-05}', 1);
 -- {2001-01-02, 2001-01-04, 2001-01-06}
@@ -986,6 +999,10 @@ SELECT shift(floatspanset '{[1, 2], [3, 4]}', -1);
 SELECT shift(tstzspanset '{[2001-01-01, 2001-01-03], [2001-01-04, 2001-01-05]}',
   interval '1 day');
 -- {[2001-01-02, 2001-01-04], [2001-01-05, 2001-01-06]}
+SELECT shift(tstzset '{2001-01-01, 2001-01-30, 2001-01-31}', interval '1 month');
+-- {2001-02-01, 2001-03-02, 2001-03-03}
+SELECT shift(tstzspan '[2001-01-01, 2001-01-31]', interval '1 month');
+-- [2001-02-01, 2001-02-28]
 </programlisting>
 			</listitem>
 
@@ -998,6 +1015,7 @@ scale(dates,integer) → dates
 scale(times,interval) → times
 </programlisting>
 				<para>Si el ancho o el lapso de tiempo del valor de entrada es cero (por ejemplo, para un conjunto de marcas de tiempo único), el resultado es el valor de entrada. El valor o rango de tiempo dado debe ser estrictamente mayor que cero.</para>
+				<para>Los enteros y las fechas del resultado se redondean hacia abajo, y sus marcas de tiempo al microsegundo más cercano. Los valores de un conjunto y los rangos de un conjunto de rangos que coinciden tras el redondeo se indican una sola vez.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT scale(tstzset '{2001-01-01}', '1 day');
 -- {2001-01-01}

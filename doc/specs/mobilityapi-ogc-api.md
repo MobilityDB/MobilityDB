@@ -14,7 +14,7 @@
 |---|---|
 | Version | v2.1.0 |
 | Scope | The OGC API conformance classes MobilityAPI declares, what it answers and refuses under each, the points the standards leave open and the resolution it applies, and the routes it serves beyond them |
-| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for section 9 at commit [`b4a76aa`](https://github.com/MobilityDB/MobilityAPI/tree/b4a76aa): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_filter.go`, `sensorthings_filter_sql.go`, `sensorthings_gen.go` |
+| Reference | [MobilityAPI](https://github.com/MobilityDB/MobilityAPI) at commit [`68b2b62`](https://github.com/MobilityDB/MobilityAPI/tree/68b2b62): `main.go` (`routeTable`, `conformsTo`, `landing`, `featureCollectionDescription`, `itemFilters`), `feature_type.go` (`geographic`, `lonLatBoxTest`), `coverage.go`, `edr.go`, `edr_features.go`, `stream_engine_meos.go`, `stream_geometry.go` (`geometryAggregations`), `stream_geometry_meos.go`, `stream_websocket.go`, `stream_kafka.go`, `CONFORMANCE.md`, `api/surface.json`; for the watermark of section 5 at commit [`b10ba03`](https://github.com/MobilityDB/MobilityAPI/tree/b10ba03): `stream_watermark.go`, `stream_engine_bridge.go`, `api/streaming-asyncapi.yaml`; for the stream engines of section 5 at commit [`54531a0`](https://github.com/MobilityDB/MobilityAPI/tree/54531a0): `stream.go` (`engineFor`), `stream_positions.go`, `tutorial-stream/`; for section 9 at commit [`9b7f132`](https://github.com/MobilityDB/MobilityAPI/tree/9b7f132): `sensorthings.go`, `sensorthings_metadata.go`, `sensorthings_options.go`, `sensorthings_rows.go`, `sensorthings_order.go`, `sensorthings_filter.go`, `sensorthings_filter_sql.go`, `sensorthings_window.go`, `sensorthings_gen.go`, `sensorthings_mqtt.go`, `sensorthings_notify.go` |
 
 ## 1. Scope and intent
 
@@ -164,8 +164,44 @@ pointwise operations the catalog states) instead of a window aggregate. A
 query submitted with `"live": true` reads records pushed to it: over HTTP
 (`.../tproperties/{tPropertyName}/ingest`), over MQTT when `MFAPI_MQTT_BROKER`
 names a broker (topic `mfapi/<collectionId>/<mFeatureId>/<tPropertyName>`), or
-from Kafka. Queries run on MEOS in the service by default, or as Flink or
-Kafka Streams jobs when `MFAPI_STREAM_ENGINE` is `flink` or `kafka`.
+from Kafka.
+
+A query runs on a stream engine, which its member `engine` names, or else
+`MFAPI_STREAM_ENGINE` for the service:
+
+| `engine` | a transform of a temporal property | the positions of a feature or of a collection |
+|---|---|---|
+| `meos-local`, the default | MEOS in the service | the service, without MEOS |
+| `flink` | a job of Flink, calling MEOS | the same job |
+| `kafka` | a job of Kafka Streams, calling MEOS | the same job |
+| `nebula` | a query of MobilityNebula, calling MEOS | the same job |
+
+The results are the same on each engine, so a client reads one stream and needs
+no change when the engine changes. The `cquery` link names the engine that runs the
+query. A query is refused with 501 when it names an engine the service has no job for.
+
+The service hands a job one line a record, its value and its event time in
+microseconds since 1970, and reads one line back, the answer and the watermark
+of the job. For a query over positions the lines are these:
+
+| line | content |
+|---|---|
+| to the job | the feature, the longitude, the latitude, the height if any, the event time |
+| from the job | the feature, the position as the MF-JSON of a temporal point MEOS builds, the watermark |
+
+The time and the sequence of a result come from the record the service sent, since
+Nebula counts time in unsigned milliseconds, which hold neither a time before 1970 nor
+a microsecond.
+
+The alternatives are rejected for these reasons:
+
+- **Another address or another kind of event for the positions of an engine.** Each
+  viewer then holds code for an engine, where one stream serves them all.
+- **A quantity computed by the job beside each position, such as its speed.** It is a
+  new member that every client has to learn; a query over a temporal property
+  streams it.
+- **Positions kept from the engines, as the service streams them itself.** The
+  watermark then states what the service has sent and not what the job has read.
 
 Each result has a member `watermark`, a MobilityAPI extension: the greatest time
 among the records the query reads before it makes the result.
@@ -179,8 +215,9 @@ among the records the query reads before it makes the result.
 
 A client that draws a stream needs the watermark to tell a time without results
 from a time whose results have not come: no record of an earlier time is
-left to read, save one that arrives late. A Flink job answers the watermark of its stream
-and a Kafka Streams job its stream time, so the three engines answer the same.
+left to read, save one that arrives late. A Flink job answers the watermark of its
+stream, a Kafka Streams job its stream time and a Nebula job the greatest event time
+read, so every engine answers the same.
 The watermark of a runtime never moves back, so the service gives a job the times
 of each pass of a replay after those of the passes before, and takes the
 difference off the answer.
@@ -400,9 +437,10 @@ leaves a choice:
   `geo.distance` and `geo.length` answer in degrees for a `geometry` and in metres
   for a `geography`. The spatial relationships but `st_intersects` and
   `st_disjoint` take geometries alone.
-- A Datastream leads to several entities by `ObservedProperty`, as the table of
-  its relations has it, so `any` reads them, though Listing 64 reads the name of
-  one without it.
+- A Datastream leads to several entities by `ObservedProperties`, so `any` reads
+  them, though Listing 64 reads the name of one without it.
+- The `phenomenonTime` of a Datastream is a period that includes its end, so it is
+  before a time when its last Observation is.
 - An expression whose types do not fit, or whose constant is no value, is answered
   with 400.
 
@@ -420,15 +458,52 @@ leaves a choice:
 The entity types, their attributes and their relations are generated from the
 normative tables of the standard, which `$metadata` states as well, and the
 suite holds every entity it reads to them. The CSDL of Annex C is informative and
-differs from the tables.
+differs from the tables. Two relations have the plural name the rest of the
+standard gives them, and not that of their table: the `Locations` of a Thing and the
+`ObservedProperties` of a Datastream.
 
-The service adds one optional attribute to them, `interpolation`, on a Thing and on
+The `phenomenonTime` of a Datastream is the period from its first to its last
+Observation, both included, `{"start": …, "end": …}`. The standard types it as a
+`TM_Period`, with a start and an end, and does not say whether the end is part of it,
+as it says that the end of a `TM_Interval` is not. `$metadata` states both types, and
+types the `validTime` of an Observation as the `TM_Interval` clause 9 calls it.
+
+The service adds an optional attribute to them, `interpolation`, on a Thing and on
 a Datastream, since the standard does not say what holds between two
 HistoricalLocations or two Observations. It is `Discrete`, `Step` or `Linear`, the
 names of OGC Moving Features, and `Discrete` for a value that states none, such as
-one of a single instant. `$metadata` describes it. Where a temporal value has
-several sequences, neither the attribute nor the HistoricalLocations say where one
-ends and the next begins.
+one of a single instant. `$metadata` describes it.
+
+It adds another, `interruptedAfter`, to a HistoricalLocation and to an Observation.
+It is `true` for the last instant of each sequence of a temporal value but the last
+sequence: nothing is interpolated from that instant to the next one. It is absent
+elsewhere, and from a `Discrete` value, which interpolates nothing. Values written as
+a sequence of their own interrupt those before them, so a subscriber is notified of
+the last instant before them too.
+
+An identifier joins by colons what identifies the entity in the store, so a client
+that knows the collection, the feature and the property can write it:
+
+| entity | identifier |
+|---|---|
+| Sensor | `ships`, the collection |
+| Thing | `ships:1`, the collection and the feature |
+| HistoricalLocation, Location | `ships:1:20260101T081000Z`, the Thing and the instant in UTC |
+| Datastream | `ships:1:speed`, the Thing and the property |
+| Observation | `ships:1:speed:20260101T081000Z`, the Datastream and the instant |
+| ObservedProperty | `ships:speed`, the collection and the property, shared by its features |
+
+The `resultType` of a Datastream follows from the type of the stored property:
+
+| stored type | `resultType` |
+|---|---|
+| `tfloat` | `Quantity`, whose `uom` leads to the unit the property states: a URI, or the entry of a code of three letters in the vocabulary of UN/CEFACT. A property that states none has the nil value `unknown` |
+| `tint`, `tbigint` | `Count` |
+| `tbool` | `Boolean` |
+| `ttext` | `Text` |
+
+A `resultType` other than `Quantity` has no place for a unit. The one the property
+states is the member `unitOfMeasure` of the `properties` of the Datastream.
 
 - An instant is one at which the value is stated: a bound a sequence excludes
   is none, and two sequences meeting at an instant state one. A request at any
@@ -440,6 +515,69 @@ ends and the next begins.
 
 The suite reads the entities over MobilityDB. It does not read them over
 MobilityDuck or MobilitySpark, where the service declares the class as well.
+
+### 9.1 MQTT
+
+With an address in `MFAPI_MQTT_LISTEN`, such as `:1883`, the service runs an MQTT 5
+broker that serves the reads above. No broker runs by default. The service documents
+over HTTP and over MQTT state its address and the requirements of the MQTT binding it
+meets: advertisement, request/response, and publish/subscribe with `$select`,
+`$expand` and `$filter`. The conformance class of the binding (A.3) also requires
+simple create, a write, so the service does not declare it.
+
+- A read published to `v2.0/$request` is answered as over HTTP, on the response
+  topic the broker gives the client. Its URLs start with `v2.0`, and it has metadata
+  when the request asks for it. The answer has its status in the User Property
+  `status`. A request to create, update, replace or delete is answered with 405.
+- A client subscribes to an entity set, an entity or an attribute, over any path of
+  relations. It is notified, with the whole representation, of what a write of the
+  Moving Features API creates, updates or deletes there. On the topic of an attribute
+  it is sent the attribute alone, as a read of the same path answers it.
+- A subscription is refused as an invalid filter when its topic addresses nothing of
+  the data model, holds a wildcard, or states a filter HTTP refuses.
+- A client publishes requests alone and reads its own answers alone. The broker
+  admits every client, as the service does over HTTP.
+- What another program writes to the database is not notified, and a client that
+  reads too slowly loses notifications.
+
+The suite runs the abstract tests A.11 to A.16 through an MQTT 5 client.
+
+### 9.2 Points SensorThings leaves open
+
+Each is resolved by the rule of section 1. The page [Implementing OGC SensorThings API
+in MobilityDB](https://github.com/MobilityDB/MobilityDB/wiki/Implementing-OGC-SensorThings-API-in-MobilityDB)
+quotes the standard on each, and states the text proposed to its working group.
+
+| point | what the service does |
+|---|---|
+| What holds between two HistoricalLocations of a Thing, or two Observations of a Datastream | states `interpolation`, and nothing holds where it is `Discrete` |
+| Where a path or a series of results is interrupted | states `interruptedAfter` |
+| Whether a read-only service conforms to the class Abstract API (A.5), whose tests include those of writes | declares it: Requirements 22 to 32 bind a service that supports modification, and this one advertises none |
+| Two names for one relation, in the tables and in the listings | follows the tables, but for `Locations` and `ObservedProperties` |
+| Whether the end of a `TM_Period` belongs to it | includes it: a Datastream ends at its last Observation |
+| Whether the `definition` of a `resultType` is the identifier of its ObservedProperty or the `definition` of that | writes the URL of the ObservedProperty as both, a property of Moving Features naming no external definition |
+| A path through a relation to several entities in a filter (Listing 64) | reads it with `any` |
+| What the topic of an attribute sends: the entity (clause 11.4) or the attribute (abstract test A.13) | the attribute |
+
+### 9.3 Reading a part of a long series
+
+A Thing and a Datastream are each stored as one temporal value, however many instants
+it has. A page of HistoricalLocations or Observations reads that value once. A
+condition of `$filter` that bounds the instants restricts the value in the database
+before its instants are read, so it costs less than reading them all:
+
+- a comparison of the `phenomenonTime` of an Observation, or of the `time` of a
+  HistoricalLocation, with a constant, by `eq`, `lt`, `le`, `gt` or `ge`;
+- over the positions of moving points, `geo.intersects`, or a spatial relationship that
+  holds only of geometries that intersect, between the `location` and a constant geometry.
+
+It does so alone or joined to others by `and`. Under `or` or `not` it restricts
+nothing, and the filter is evaluated over every instant.
+
+Notifying a subscriber reads what a write may change before it and after it. A write
+that appends values reads those between the first and the last it states and those just
+before them. A write that replaces or deletes reads every instant of what it names, so
+on a long series it takes longest while a client is subscribed.
 
 ## 10. Extensions
 
@@ -488,7 +626,7 @@ among them, are refused with 400: MEOS unites the values on the plane alone.
 collection of geographies is measured on the spheroid; it is refused with 400
 over a moving point, which has no area, over a geometry in longitude and
 latitude, whose area MEOS measures on the plane alone, and over a value with Z.
-Aggregations run on MEOS in the service; the Flink and Kafka Streams engines
+Aggregations run on MEOS in the service; the Flink, Kafka Streams and Nebula engines
 serve no windowed aggregation.
 
 An extension changes no answer a declared class defines.
@@ -524,6 +662,7 @@ ecosystem does.
 - OGC CoverageJSON, OGC 21-069r2: <https://docs.ogc.org/cs/21-069r2/21-069r2.html>
 - OGC naming policy, OGC 10-103r1: <https://docs.ogc.org/pol/10-103r1.html>
 - [Standards conformance in MobilityDB](https://github.com/MobilityDB/MobilityDB/wiki/Standards-Conformance-in-MobilityDB): the stance and the ledger, with a page per standard
+- [Implementing OGC SensorThings API in MobilityDB](https://github.com/MobilityDB/MobilityDB/wiki/Implementing-OGC-SensorThings-API-in-MobilityDB): the evidence for each class of section 9 and the points of section 9.2
 - Sister specifications: [Rasters](meos-rasters.md), [Input and output](meos-io.md)
 
 ## 15. Consumers

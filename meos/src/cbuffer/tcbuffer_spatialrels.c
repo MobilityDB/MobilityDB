@@ -2302,10 +2302,17 @@ ea_dwithin_tcbuffer_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
    * every distance but itself */
   if (gserialized_get_type(gs) == POINTTYPE)
   {
-    Cbuffer *cb = cbuffer_make(gs, 0.0);
+    /* A circular buffer has no M, so that of the point is not read */
+    GSERIALIZED *read = FLAGS_GET_M(gs->gflags) ?
+      geo_drop_measure_intl(gs) : (GSERIALIZED *) gs;
+    if (! read)
+      return -1;
+    Cbuffer *cb = cbuffer_make(read, 0.0);
     Temporal *ctemp = tcbuffer_from_base_temp(cb, temp);
     int result = ea_dwithin_tcbuffer_tcbuffer(temp, ctemp, dist, ever);
     pfree(ctemp); pfree(cb);
+    if (read != gs)
+      pfree(read);
     return result;
   }
 

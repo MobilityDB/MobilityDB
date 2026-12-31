@@ -149,6 +149,18 @@ CREATE FUNCTION stbox(poseset)
 
 CREATE CAST (poseset AS stbox) WITH FUNCTION stbox(poseset);
 
+CREATE FUNCTION geometry(poseset)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(poseset)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geog'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (poseset AS geometry) WITH FUNCTION geometry(poseset);
+CREATE CAST (poseset AS geography) WITH FUNCTION geography(poseset);
+
 /*****************************************************************************
  * Transformation functions
  *****************************************************************************/

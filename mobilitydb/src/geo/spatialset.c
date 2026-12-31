@@ -307,6 +307,44 @@ Geoset_to_geo(PG_FUNCTION_ARGS)
   PG_RETURN_GSERIALIZED_P(result);
 }
 
+PGDLLEXPORT Datum Spatialset_to_geom(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Spatialset_to_geom);
+/**
+ * @ingroup mobilitydb_geo_set_conversion
+ * @brief Convert a spatial set into the geometry collecting its values
+ * @sqlfn geometry()
+ * @sqlop @p ::
+ */
+Datum
+Spatialset_to_geom(PG_FUNCTION_ARGS)
+{
+  Set *s = PG_GETARG_SET_P(0);
+  GSERIALIZED *result = spatialset_to_geom(s);
+  PG_FREE_IF_COPY(s, 0);
+  if (! result)
+    PG_RETURN_NULL();
+  PG_RETURN_GSERIALIZED_P(result);
+}
+
+PGDLLEXPORT Datum Spatialset_to_geog(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Spatialset_to_geog);
+/**
+ * @ingroup mobilitydb_geo_set_conversion
+ * @brief Convert a spatial set into the geography collecting its values
+ * @sqlfn geography()
+ * @sqlop @p ::
+ */
+Datum
+Spatialset_to_geog(PG_FUNCTION_ARGS)
+{
+  Set *s = PG_GETARG_SET_P(0);
+  GSERIALIZED *result = spatialset_to_geog(s);
+  PG_FREE_IF_COPY(s, 0);
+  if (! result)
+    PG_RETURN_NULL();
+  PG_RETURN_GSERIALIZED_P(result);
+}
+
 PGDLLEXPORT Datum Geomset_to_geogset(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Geomset_to_geogset);
 /**

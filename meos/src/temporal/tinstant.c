@@ -346,10 +346,12 @@ ensure_valid_tinstant_value(Datum value, MeosType temptype)
       if (srid != SRID_UNKNOWN && ! ensure_srid_is_latlong(srid))
         return false;
     }
-    /* Ensure that a geometry/geography is not empty and has finite
-     * coordinates */
+    /* Ensure that a geometry/geography is not empty, has no M, which states
+     * the time where a temporal point is converted to a geometry, and has
+     * finite coordinates */
     if (tgeo_type_all(temptype) &&
         (! ensure_not_empty(DatumGetGserializedP(value)) ||
+         ! ensure_has_not_M_geo(DatumGetGserializedP(value)) ||
          ! ensure_finite_geo(DatumGetGserializedP(value))))
       return false;
   }
@@ -1115,6 +1117,7 @@ TInstant *
 tinstant_shift_time(const TInstant *inst, const Interval *interv)
 {
   assert(inst); assert(interv);
+  assert(! INTERVAL_NOT_FINITE(interv));
   TimestampTz t;
   if (! timestamptz_shift_in_range(inst->t, interv, &t))
     return NULL;

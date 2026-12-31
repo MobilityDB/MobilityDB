@@ -453,6 +453,12 @@ time_grid_bin(const TimeGrid *grid, TimestampTz t, TimestampTz *lower,
       meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE, "timestamp out of range");
       return false;
     }
+    /* The last bin can end past the timestamps, as in #bin_end_in_range */
+    if (! IS_VALID_TIMESTAMP(*upper))
+    {
+      meos_error(ERROR, MEOS_ERR_VALUE_OUT_OF_RANGE, "timestamp out of range");
+      return false;
+    }
     return true;
   }
   int64 count;
@@ -1425,6 +1431,8 @@ datespan_bins(const Span *s, const Interval *duration, DateADT torigin,
   /* Ensure the validity of the arguments */
   VALIDATE_DATESPAN(s, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(duration))
+    return NULL;
   return span_bins(s, PointerGetDatum(duration), DateADTGetDatum(torigin),
     border_inc, count);
 }
@@ -1553,6 +1561,8 @@ datespanset_bins(const SpanSet *ss, const Interval *duration,
   /* Ensure the validity of the arguments */
   VALIDATE_DATESPANSET(ss, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(duration))
+    return NULL;
   return spanset_bins(ss, PointerGetDatum(duration), DateADTGetDatum(torigin),
     border_inc, count);
 }

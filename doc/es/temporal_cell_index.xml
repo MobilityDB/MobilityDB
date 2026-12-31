@@ -593,7 +593,7 @@ SELECT (tbigint '42@2001-01-01')::tquadbin;
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
 </programlisting>
 				<para>Las conversiones siguen la regla de <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
-				<para>La conversión de una celda QUADBIN responde un punto del plano Web-Mercator sobre el que se define la cuadrícula, mientras que la conversión de una celda S2 responde uno geodésico; cada cuadrícula declara la única conversión que exige su propia definición. H3 declara ambas, de modo que es la única cuadrícula en la que quien llama elige entre la representación geodésica y la plana en SRID 4326.</para>
+				<para>Cada cuadrícula declara ambas conversiones. Los dos puntos tienen la misma longitud y latitud en el SRID 4326, uno geodésico y el otro plano.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText((th3index '831c02fffffffff@2001-01-01')::tgeogpoint, 6);
 -- POINT(-144.523991 49.716503)@2001-01-01
@@ -604,6 +604,39 @@ SELECT asText((tquadbin '48a6227affffffff@2001-01-01')::tgeompoint, 6);
 SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 -- POINT(4.222019 50.936164)@2001-01-01
 </programlisting>
+			</listitem>
+
+			<listitem xml:id="tcell_tgeometry">
+				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tgeometry</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tgeography</varname></primary></indexterm>
+				<para>Convertir una celda temporal en la geografía o la geometría temporal de los polígonos de las celdas</para>
+				<programlisting role="syntax" xml:space="preserve">
+{th3index,tquadbin,ts2cell}::{tgeography,tgeometry}
+{tgeography,tgeometry}({th3index,tquadbin,ts2cell}) → {tgeography,tgeometry}
+</programlisting>
+				<para>El valor en cada instante es el polígono que devuelve <link linkend="tcell_cell_to_boundary"><varname>cellToBoundary</varname></link>, y la interpolación es escalonada, ya que el valor permanece en una celda hasta que entra en la siguiente. La conversión al tipo que <varname>cellToBoundary</varname> no devuelve sigue la regla de <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
+				<para>Como geometría, los vértices de una celda H3 o S2 se unen por segmentos rectos en longitud y latitud, y una celda que cruza el meridiano 180° tiene vértices a ambos lados del plano. La geografía es la forma de la celda en ambos casos. Una celda QUADBIN es el caso opuesto: sus lados siguen meridianos y paralelos, de modo que la geometría es la forma de la celda, mientras que la geografía une los vértices por círculos máximos, y las celdas de las resoluciones 0 y 1, cuyos lados abarcan 180° o más, no tienen ninguna.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT asText((tquadbin '48a6227affffffff@2001-01-01')::tgeometry, 3);
+/* POLYGON((4.219 50.736,4.57 50.736,4.57 50.958,4.219 50.958,
+   4.219 50.736))@2001-01-01 */
+SELECT ST_NumGeometries(traversedArea((th3index '[831c02fffffffff@2001-01-01,
+  8a2a1072b59ffff@2001-01-02]')::tgeometry));
+-- 2
+</programlisting>
+				<para>Las celdas que cruza un viaje se dibujan en un mapa con el color del tiempo en que entra en ellas. La conversión de una celda temporal en una geometría temporal, seguida de la <link linkend="tgeo_geometry">conversión en una geometría</link>, devuelve el polígono de cada celda con ese tiempo en la coordenada M, en cada cuadrícula. La <xref linkend="figcellstime"/> muestra el resultado de la consulta siguiente, usando la expresión de QGIS de la <xref linkend="figshipdate"/> con los tiempos de este viaje. Una celda en la que el viaje entra dos veces tiene dos polígonos, de los cuales el mapa muestra el último.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT th3index(Trip, 7)::tgeometry::geometry, tquadbin(Trip, 13)::tgeometry::geometry,
+  ts2cell(Trip, 12)::tgeometry::geometry
+FROM Ships;
+</programlisting>
+				<figure xml:id="figcellstime" floatstyle="[htbp]">
+					<title>Las celdas que cruza un petrolero en su camino alrededor de la isla de Rügen en las tres cuadrículas, coloreadas según el tiempo en que entra en cada una, en la coordenada M, usando una rampa de colores en QGIS, con su trayectoria en rojo. El área es la de una celda de la cuadrícula en esta latitud. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/cellstime.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="raquet_to_stbox">
@@ -1600,13 +1633,13 @@ SELECT ST_NPoints(getValue(cellToBoundary(ts2cell '47c3c@2001-01-01'))::geometry
 stbox(tcell) &#8594; stbox
 expandSpace(tcell,float) &#8594; stbox
 </programlisting>
-				<para>El cuadro es la envolvente de las fronteras de las celdas, geodésica para una celda H3 o S2 y plana para una celda QUADBIN, junto con el período de tiempo de la trayectoria, de modo que es la clave que almacenan ambas clases de operadores de índice de la sección de indexación.</para>
+				<para>El valor está en metros para una celda H3 o S2 y en las unidades de las coordenadas para una celda QUADBIN. El cuadro es la envolvente de las fronteras de las celdas, geodésica para una celda H3 o S2 y plana para una celda QUADBIN, junto con el período de tiempo de la trayectoria, de modo que es la clave que almacenan ambas clases de operadores de índice de la sección de indexación.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT round(stbox(th3index '871fa44a8ffffff@2001-01-01'), 6);
 /* SRID=4326;GEODSTBOX XT(((4.280027,50.79295),(4.314775,50.815648)),
    [2001-01-01, 2001-01-01]) */
-SELECT round(expandSpace(th3index '871fa44a8ffffff@2001-01-01', 1), 6);
-/* SRID=4326;GEODSTBOX XT(((3.280027,49.79295),(5.314775,51.815648)),
+SELECT round(expandSpace(th3index '871fa44a8ffffff@2001-01-01', 1000), 6);
+/* SRID=4326;GEODSTBOX XT(((4.265713,50.783907),(4.329089,50.824691)),
    [2001-01-01, 2001-01-01]) */
 SELECT round(stbox(tquadbin '48a6227affffffff@2001-01-01'), 6);
 /* SRID=4326;STBOX XT(((4.21875,50.736455),(4.570313,50.958427)),
@@ -1617,8 +1650,8 @@ SELECT round(expandSpace(tquadbin '48a6227affffffff@2001-01-01', 1), 6);
 SELECT round(stbox(ts2cell '47c3c@2001-01-01'), 6);
 /* SRID=4326;GEODSTBOX XT(((3.780069,50.590023),(4.676786,51.283168)),
    [2001-01-01, 2001-01-01]) */
-SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1), 6);
-/* SRID=4326;GEODSTBOX XT(((2.780069,49.590023),(5.676786,52.283168)),
+SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1000), 6);
+/* SRID=4326;GEODSTBOX XT(((3.76561,50.580979),(4.691245,51.292212)),
    [2001-01-01, 2001-01-01]) */
 </programlisting>
 			</listitem>
@@ -2110,6 +2143,24 @@ SELECT merge(temp) FROM (VALUES (ts2cell '47c3c@2001-01-01')) AS t(temp);
 </programlisting>
 			</listitem>
 		</itemizedlist>
+
+		<para>Agregar las celdas en lugar del tiempo da la densidad del tráfico. La función <link linkend="tcell_getValues"><varname>getValues</varname></link> devuelve una sola vez cada celda por la que pasa una trayectoria, por lo que agrupar las celdas de todas las trayectorias cuenta los objetos móviles por celda, sin importar cuántas veces vuelva cada uno a ella. La siguiente consulta cuenta los aviones por celda H3, donde la tabla <varname>Flights</varname> tiene una fila por avión y la columna <varname>Trip</varname> es su punto temporal.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT cell, count(*) AS aircraft
+FROM Flights, unnest(getValues(th3index(Trip, 5))) AS cell
+GROUP BY cell ORDER BY aircraft DESC LIMIT 3;
+-- 851fb55bfffffff | 778
+-- 851fb42ffffffff | 749
+-- 85194adbfffffff | 713
+</programlisting>
+		<para>La función <link linkend="tcell_cell_to_boundary"><varname>cellToBoundary</varname></link> da el polígono que dibuja cada celda, como en <xref linkend="figaircraftpercell"/>.</para>
+
+		<figure xml:id="figaircraftpercell" floatstyle="[htbp]">
+			<title>El número de aviones por celda H3 de resolución 5 sobre Europa el 1 de marzo de 2026, a partir de 9.761 aviones. Las celdas más oscuras rodean grandes aeropuertos y las líneas entre ellas son las rutas que comparten los aviones. Posiciones de The OpenSky Network, https://opensky-network.org; fronteras de los países del mapa del mundo de QGIS; mapa base © colaboradores de OpenStreetMap.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/aircraftpercell.png"/></imageobject>
+			</mediaobject>
+		</figure>
 	</sect1>
 	<sect1 xml:id="tcell_indexing">
 		<title>Indexación</title>

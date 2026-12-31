@@ -774,6 +774,61 @@ tgeoseq_disc_restrict_stbox(const TSequence *seq, const STBox *box,
 }
 
 /**
+ * @brief Return a temporal geo sequence with step interpolation whose instants
+ * are restricted to the spatial dimension
+ * @details Each instant holds its value until the next one, so the values left
+ * of the instants are held until the next instant of the sequence
+ * @param[in] seq Temporal geo
+ * @param[in,out] instants Restriction of each instant of the sequence, NULL
+ * where nothing is left, which are freed as well as the array
+ * @note The restriction of an instant of a temporal point is the instant of the
+ * sequence itself, which is not freed
+ */
+static TSequenceSet *
+tgeoseq_step_restrict_assemble(const TSequence *seq, TInstant **instants)
+{
+  TSequence **sequences = palloc(sizeof(TSequence *) * seq->count);
+  TInstant **held = palloc(sizeof(TInstant *) * seq->count);
+  int nheld = 0, nseqs = 0;
+  bool lower_inc = seq->period.lower_inc;
+  for (int i = 0; i < seq->count; i++)
+  {
+    if (instants[i])
+    {
+      if (nheld == 0)
+        lower_inc = (i == 0) ? seq->period.lower_inc : true;
+      held[nheld++] = instants[i];
+    }
+    else if (nheld > 0)
+    {
+      /* Hold the last value until the time of the instant */
+      TInstant *last = tinstant_make(tinstant_value_p(held[nheld - 1]),
+        seq->temptype, TSEQUENCE_INST_N(seq, i)->t);
+      held[nheld++] = last;
+      sequences[nseqs++] = tsequence_make(held, nheld, lower_inc, false, STEP,
+        NORMALIZE);
+      pfree(last);
+      nheld = 0;
+    }
+  }
+  /* Add a last sequence with the remaining instants */
+  if (nheld > 0)
+    sequences[nseqs++] = tsequence_make(held, nheld, lower_inc,
+      seq->period.upper_inc, STEP, NORMALIZE);
+  pfree(held);
+  if (tpoint_type(seq->temptype))
+    pfree(instants);
+  else
+    pfree_array((void **) instants, seq->count);
+  if (nseqs == 0)
+  {
+    pfree(sequences);
+    return NULL;
+  }
+  return tsequenceset_make_free(sequences, nseqs, NORMALIZE_NO);
+}
+
+/**
  * @brief Return a temporal point sequence with step interpolation restricted
  * to a spatiotemporal box
  * @param[in] seq Temporal point
@@ -793,62 +848,11 @@ tgeoseq_step_restrict_stbox(const TSequence *seq, const STBox *box,
   assert(MEOS_FLAGS_GET_INTERP(seq->flags) == STEP); assert(seq->count > 1);
   assert(! MEOS_FLAGS_GET_T(box->flags));
 
-  /* Restrict to the spatial dimension */
-  bool lower_inc;
-  TSequence **sequences = palloc(sizeof(TSequence *) * seq->count);
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
-  TimestampTz start = DatumGetTimestampTz(seq->period.lower);
-  int ninsts = 0, nseqs = 0;
   for (int i = 0; i < seq->count; i++)
-  {
-    const TInstant *inst = TSEQUENCE_INST_N(seq, i); 
-    TInstant *res = tgeoinst_restrict_stbox_iter(inst, box, border_inc,
-      atfunc);
-    if (res)
-      instants[ninsts++] = res;
-    else
-    {
-      if (ninsts > 0)
-      {
-        /* Continue the last instant of the sequence until the time of inst2
-         * projected to the time dimension (if any) */
-        Datum value = tinstant_value_p(instants[ninsts - 1]);
-        bool tofree = false;
-        bool upper_inc = false;
-        /* Continue the last instant of the sequence until the time of inst2 */
-        instants[ninsts++] = tinstant_make(value, seq->temptype, inst->t);
-        tofree = true;
-        lower_inc = (instants[0]->t == start) ? seq->period.lower_inc : true;
-        sequences[nseqs++] = tsequence_make(instants, ninsts, lower_inc,
-          upper_inc, STEP, NORMALIZE_NO);
-        if (tofree)
-          pfree(instants[ninsts - 1]);
-        ninsts = 0;
-      }
-    }
-  }
-  /* Add a last sequence with the remaining instants */
-  if (ninsts > 0)
-  {
-    lower_inc = (instants[0]->t == start) ? seq->period.lower_inc : true;
-    TimestampTz end = DatumGetTimestampTz(seq->period.upper);
-    bool upper_inc = (instants[ninsts - 1]->t == end) ?
-      seq->period.upper_inc : false;
-    sequences[nseqs++] = tsequence_make(instants, ninsts, lower_inc, upper_inc,
-      STEP, NORMALIZE_NO);
-  }
-
-  /* Clean up and return if no sequences have been found */
-  if (tpoint_type(seq->temptype))
-    pfree(instants);
-  else
-    pfree_array((void **) instants, ninsts);
-  if (nseqs == 0)
-  {
-    pfree(sequences);
-    return NULL;
-  }
-  return tsequenceset_make_free(sequences, nseqs, NORMALIZE_NO);
+    instants[i] = tgeoinst_restrict_stbox_iter(TSEQUENCE_INST_N(seq, i), box,
+      border_inc, atfunc);
+  return tgeoseq_step_restrict_assemble(seq, instants);
 }
 
 /*****************************************************************************/
@@ -1338,6 +1342,28 @@ tpointseq_linear_restrict_stbox(const TSequence *seq, const STBox *box,
 }
 
 /**
+ * @brief Return the restriction of an instantaneous sequence from the
+ * restriction of its instant: a sequence when the interpolation is discrete, a
+ * sequence set otherwise
+ * @param[in] inst Restriction of the instant: the instant itself for a point,
+ * which is kept or removed whole, and a new value for a shape, which the
+ * function frees
+ * @param[in] interp Interpolation of the sequence
+ */
+static Temporal *
+tgeoseq_restrict_inst_result(TInstant *inst, interpType interp)
+{
+  TSequence *seq = tinstant_as_tsequence(inst, interp);
+  if (! tpoint_type(inst->temptype))
+    pfree(inst);
+  if (interp == DISCRETE)
+    return (Temporal *) seq;
+  TSequenceSet *result = tsequence_as_tsequenceset(seq);
+  pfree(seq);
+  return (Temporal *) result;
+}
+
+/**
  * @ingroup meos_internal_geo_restrict
  * @brief Return a temporal geo sequence restricted to (the complement of) a
  * spatiotemporal box
@@ -1365,16 +1391,7 @@ tgeoseq_restrict_stbox(const TSequence *seq, const STBox *bbox,
       border_inc, atfunc);
     if (! res)
       return NULL;
-    if (tpoint_type(seq->temptype))
-      return (interp == DISCRETE) ? (Temporal *) tsequence_copy(seq) :
-          (Temporal *) tsequence_as_tsequenceset(seq);
-    else
-    {
-      TSequence *res1 = tinstant_as_tsequence(res, interp);
-      TSequenceSet *result = tsequence_as_tsequenceset(res1);
-      pfree(res); pfree(res1);
-      return (Temporal *) result;
-    }
+    return tgeoseq_restrict_inst_result(res, interp);
   }
 
   /* General case */
@@ -1479,10 +1496,33 @@ tgeo_restrict_stbox(const Temporal *temp, const STBox *bbox, bool border_inc,
   if (hast && ! hasx)
     return temporal_restrict_tstzspan(temp, &bbox->period, atfunc);
 
+  /* For minus with a box having both the X and the T dimensions, a shape
+   * keeps the whole of its value outside the period of the box and its part
+   * outside the box during the period */
+  if (! atfunc && hast && tgeo_type(temp->temptype))
+  {
+    Temporal *during = temporal_restrict_tstzspan(temp, &bbox->period, REST_AT);
+    if (! during)
+      return temporal_copy(temp);
+    STBox space = *bbox;
+    MEOS_FLAGS_SET_T(space.flags, false);
+    Temporal *part = tgeo_restrict_stbox(during, &space, border_inc,
+      REST_MINUS);
+    Temporal *other = temporal_restrict_tstzspan(temp, &bbox->period,
+      REST_MINUS);
+    Temporal *result = temporal_merge(part, other);
+    pfree(during);
+    if (part)
+      pfree(part);
+    if (other)
+      pfree(other);
+    return result;
+  }
+
   /* For minus with a box having both the X and the T dimensions, the
-   * result is the complement of the at restriction: at every instant the
-   * value is atomically inside or outside the box, so the at and minus
-   * restrictions partition the time domain */
+   * result of a point is the complement of the at restriction: at every
+   * instant the value is atomically inside or outside the box, so the at and
+   * minus restrictions partition the time domain */
   if (! atfunc && hast)
   {
     Temporal *atres = tgeo_restrict_stbox(temp, bbox, border_inc, REST_AT);
@@ -1880,14 +1920,14 @@ tgeoseq_disc_restrict_geom(const TSequence *seq, const GSERIALIZED *gs,
 
 /**
  * @brief Return a temporal geo sequence with step interpolation
- * restricted to a geometry
+ * restricted to (the complement of) a geometry
  * @param[in] seq Temporal geo
  * @param[in] gs Geometry
  * @param[in] atfunc True if the restriction is `at`, false for `minus`
  * @pre Instantaneous sequences have been managed in the calling function
- * @note The function computes the "at" restriction on all dimensions. Then,
- * for the "minus" restriction, it computes the complement of the "at"
- * restriction with respect to the time dimension.
+ * @note Each instant holds its value until the next one, so both restrictions
+ * are those of the instants: a point is kept or removed, and a shape keeps its
+ * part inside or outside the geometry.
  */
 TSequenceSet *
 tgeoseq_step_restrict_geom(const TSequence *seq, const GSERIALIZED *gs,
@@ -1897,71 +1937,11 @@ tgeoseq_step_restrict_geom(const TSequence *seq, const GSERIALIZED *gs,
   assert(MEOS_FLAGS_GET_INTERP(seq->flags) == STEP);
   assert(seq->count > 1);
 
-  /* Compute the sequences for "at" restriction */
-  bool lower_inc;
-  TSequence **sequences = palloc(sizeof(TSequence *) * seq->count);
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
-  TimestampTz start = DatumGetTimestampTz(seq->period.lower);
-  int ninsts = 0, nseqs = 0;
   for (int i = 0; i < seq->count; i++)
-  {
-    const TInstant *inst = TSEQUENCE_INST_N(seq, i);
-    TInstant *res = tgeoinst_restrict_geom_iter(inst, gs, REST_AT);
-    if (res)
-      instants[ninsts++] = res;
-    else
-    {
-      if (ninsts > 0)
-      {
-        /* Continue the last instant of the sequence until the time of inst2 */
-        Datum value = tinstant_value_p(instants[ninsts - 1]);
-        bool tofree = false;
-        bool upper_inc = false;
-        instants[ninsts++] = tinstant_make(value, seq->temptype, inst->t);
-        tofree = true;
-        lower_inc = (instants[0]->t == start) ? seq->period.lower_inc : true;
-        sequences[nseqs++] = tsequence_make(instants, ninsts, lower_inc,
-          upper_inc, STEP, NORMALIZE_NO);
-        if (tofree)
-          pfree(instants[ninsts - 1]);
-        ninsts = 0;
-      }
-    }
-  }
-  /* Add a last sequence with the remaining instants */
-  if (ninsts > 0)
-  {
-    lower_inc = (instants[0]->t == start) ? seq->period.lower_inc : true;
-    TimestampTz end = DatumGetTimestampTz(seq->period.upper);
-    bool upper_inc = (instants[ninsts - 1]->t == end) ?
-      seq->period.upper_inc : false;
-    sequences[nseqs++] = tsequence_make(instants, ninsts, lower_inc, upper_inc,
-      STEP, NORMALIZE_NO);
-  }
-  if (tpoint_type(seq->temptype))
-    pfree(instants);
-  else
-    pfree_array((void **) instants, ninsts);
-
-  /* Clean up and return if no sequences have been found with "at" */
-  if (nseqs == 0)
-  {
-    pfree(sequences);
-    return atfunc ? NULL : tsequence_as_tsequenceset(seq);
-  }
-
-  /* Construct the result for "at" restriction */
-  TSequenceSet *result_at = tsequenceset_make_free(sequences, nseqs,
-    NORMALIZE_NO);
-  /* If "at" restriction, return */
-  if (atfunc)
-    return result_at;
-
-  /* If "minus" restriction, compute the complement wrt time */
-  SpanSet *ss = tsequenceset_time(result_at);
-  TSequenceSet *result = tcontseq_restrict_tstzspanset(seq, ss, atfunc);
-  pfree(ss); pfree(result_at);
-  return result;
+    instants[i] = tgeoinst_restrict_geom_iter(TSEQUENCE_INST_N(seq, i), gs,
+      atfunc);
+  return tgeoseq_step_restrict_assemble(seq, instants);
 }
 
 /*****************************************************************************/
@@ -2253,7 +2233,7 @@ dggs_arc_geog_poly_spans(const DggsArc *arc, const LWPOLY *poly,
  * @param[in] lon,lat Position, in degrees
  * @errval INT_MAX
  */
-static int
+int
 geog_polys_locate_lonlat(GeogPolyCover **covers, int npolys, double lon,
   double lat)
 {
@@ -2428,13 +2408,13 @@ geog_path_mark_cmp(const void *a, const void *b)
  * leaves a polygon, @p tin and @p tout, @p nspan of them for each polygon, as
  * #dggs_arc_geog_poly_spans states them, and lies on the boundary at each of
  * those parameters strictly inside the segment, passing there from
- * one side of the boundary to the other; each is dated as the restriction
- * dates it (#tgeogpointsegm_timestamp_at_param), so that one crossing states
- * one instant in the restriction, the covers, the touches and the contains.
+ * one side of the boundary to the other; each is dated by
+ * #tgeogpointsegm_timestamp_at_param, so that one crossing states one instant
+ * in the covers, the touches and the contains.
  * The path lies on the boundary too at an end located there exactly
  * (#geog_polys_locate_lonlat), at a vertex it passes through, decided
  * exactly (#geog_edge_holds_lonlat) and dated at the parameter at which it
- * cuts the plane of an edge of the vertex, as the restriction cuts it
+ * cuts the plane of an edge of the vertex
  * (#geog_path_vertex_param), and between two such positions that one edge
  * holds, along which it runs (#geog_polys_common_edge). An instant whose
  * microsecond is a bound of the segment belongs to the bound, which states
@@ -2567,7 +2547,6 @@ tgeogpointsegm_geog_boundary(const TInstant *inst1, const TInstant *inst2,
  * @param[in,out] bound,nbound Periods on their boundary, appended to
  * @pre The sequence is geodetic and the arguments have the same SRID
  * @errval false
- * @errval false
  */
 static bool
 tgeogpointseq_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
@@ -2681,6 +2660,29 @@ tgeogpointseq_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
 }
 
 /**
+ * @brief Return true where the boxes of two geodetic values prove that no
+ * position of the one is a position of the other
+ * @details The bounds are degrees, and a position may be stated by more than
+ * one longitude: a pole by every one, and the meridian at 180 degrees by -180
+ * too. Two boxes apart in longitude hold a common position where both reach
+ * one pole, or where one reaches -180 and the other 180
+ * @param[in] box1,box2 Boxes, geodetic
+ */
+bool
+geog_stboxes_apart(const STBox *box1, const STBox *box2)
+{
+  assert(box1); assert(box2);
+  if (overlaps_stbox_stbox(box1, box2))
+    return false;
+  if (box1->ymax < box2->ymin || box2->ymax < box1->ymin)
+    return true;
+  return ! ((box1->ymax >= 90.0 && box2->ymax >= 90.0) ||
+    (box1->ymin <= -90.0 && box2->ymin <= -90.0) ||
+    (box1->xmin <= -180.0 && box2->xmax >= 180.0) ||
+    (box2->xmin <= -180.0 && box1->xmax >= 180.0));
+}
+
+/**
  * @brief Return in @p result the periods at which a polygonal geography
  * covers, contains or touches a temporal geodetic point, NULL where there is
  * none, exactly on the degrees of its positions
@@ -2691,10 +2693,12 @@ tgeogpointseq_geog_spans(const TSequence *seq, LWPOLY **polys, int npolys,
  * boundary at the instants #tgeogpointsegm_geog_boundary states, both dated
  * as #tgeogpointsegm_timestamp_at_param dates a parameter
  * (#tgeogpointseq_geog_spans), so that one crossing states one instant in
- * the restriction, the covers, the contains and the touches. The point is covered on the union of the two: a piece of
- * a path read halfway along it misses a boundary it meets only at an end, at
- * a vertex it grazes, or along an edge it runs on, whose position the half
- * way rounds to either side.
+ * the covers, the contains and the touches. The ever and always relationships
+ * read these periods; the temporal ones and the restriction read those of
+ * #tgeogpoint_geog_rel_periods, which hold whole microseconds alone. The point
+ * is covered on the union of the two: a piece of a path read halfway along it
+ * misses a boundary it meets only at an end, at a vertex it grazes, or along
+ * an edge it runs on, whose position the half way rounds to either side.
  *
  * A region on the sphere is bounded by great-circle edges, which only a
  * polygonal geography states; a point lies on any other geography only where
@@ -2741,7 +2745,7 @@ tgeogpoint_geog_periods(const Temporal *temp, const GSERIALIZED *gs,
   tspatial_set_stbox(temp, &box1);
   if (! geo_set_stbox(gs, &box2))
     return false;
-  if (! overlaps_stbox_stbox(&box1, &box2))
+  if (geog_stboxes_apart(&box1, &box2))
     return true;
 
   LWGEOM *lwgeom = lwgeom_from_gserialized(gs);
@@ -2846,8 +2850,8 @@ tgeogpoint_geog_periods(const Temporal *temp, const GSERIALIZED *gs,
  * @brief Return a temporal geodetic point restricted to (the complement of) a
  * geography
  * @details The periods the value holds the region state the restriction whole
- * (#tgeogpoint_geog_periods): the `at` restriction keeps them and the `minus`
- * restriction keeps the rest, so the two partition the time domain by
+ * (#tgeogpoint_geog_rel_periods): the `at` restriction keeps them and the
+ * `minus` restriction keeps the rest, so the two partition the time domain by
  * construction. The value returns the dimensions the path does not state,
  * exactly as the restriction to a box does.
  * @param[in] temp Temporal geodetic point
@@ -2860,7 +2864,7 @@ tpoint_geog_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
   bool atfunc)
 {
   SpanSet *covered;
-  if (! tgeogpoint_geog_periods(temp, gs, COVERS, &covered))
+  if (! tgeogpoint_geog_rel_periods(temp, gs, COVERS, &covered))
     return NULL;
   if (! covered)
     return atfunc ? NULL : temporal_copy(temp);
@@ -3047,16 +3051,7 @@ tgeoseq_restrict_geom(const TSequence *seq, const GSERIALIZED *gs,
       atfunc);
     if (! res)
       return NULL;
-    if (tpoint_type(seq->temptype))
-      return (interp == DISCRETE) ? (Temporal *) tsequence_copy(seq) :
-          (Temporal *) tsequence_as_tsequenceset(seq);
-    else
-    {
-      TSequence *res1 = tinstant_as_tsequence(res, interp);
-      TSequenceSet *result = tsequence_as_tsequenceset(res1);
-      pfree(res); pfree(res1);
-      return (Temporal *) result;
-    }
+    return tgeoseq_restrict_inst_result(res, interp);
   }
 
   /* General case */
@@ -3152,21 +3147,21 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
    * meet the geometry or not (#tpointinst_restrict_geom_iter); the path of a
    * point with Z in linear interpolation crosses the faces of the geometry at
    * instants no kernel dates, and a geography is not read in three
-   * dimensions */
-  if (FLAGS_GET_Z(gs->gflags))
+   * dimensions. No value has an M, so that of the geometry is not read */
+  bool readz = FLAGS_GET_Z(gs->gflags) && MEOS_FLAGS_GET_Z(temp->flags);
+  if (readz != (bool) FLAGS_GET_Z(gs->gflags) || FLAGS_GET_M(gs->gflags))
   {
-    if (! MEOS_FLAGS_GET_Z(temp->flags))
-    {
-      GSERIALIZED *gs2d = geo_force2d_intl(gs);
-      if (! gs2d)
-        return NULL;
-      Temporal *result = tgeo_restrict_geom(temp, gs2d, atfunc);
-      pfree(gs2d);
-      return result;
-    }
-    if (MEOS_FLAGS_GET_GEODETIC(temp->flags) && ! ensure_has_not_Z_geo(gs))
+    GSERIALIZED *read = readz ? geo_drop_measure_intl(gs) :
+      geo_force2d_intl(gs);
+    if (! read)
       return NULL;
+    Temporal *result = tgeo_restrict_geom(temp, read, atfunc);
+    pfree(read);
+    return result;
   }
+  if (readz && MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
+      ! ensure_has_not_Z_geo(gs))
+    return NULL;
 
   /* Empty geometry, which no value meets in any dimension */
   if (gserialized_is_empty(gs))

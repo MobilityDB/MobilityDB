@@ -70,6 +70,8 @@ called directly, which the allocator does not see.
    (`@param[in,out]` with a result of the same type), and a value a skip list
    takes over, is a block the allocator served: a result of MEOS, or a block
    the program allocated with the allocating function it installed.
+   `@freed{expand}` states an argument the call frees where its bool argument
+   `expand` is true.
    `meos_alloc`, which `meos_internal.h` declares, allocates such a block
    with the allocating function installed, the one of the C library when
    the program installs none. The new value a merge function of a skip list

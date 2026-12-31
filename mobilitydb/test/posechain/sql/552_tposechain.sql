@@ -35,6 +35,16 @@ SELECT tposechainFromMFJSON('{"type":"MovingPoseChain","values":[[]],"datetimes"
 
 SELECT tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]';
 SELECT tposechain '{PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02}';
+-- The sequences of a set hold the same number of links, and so do two values that are put together
+SELECT tposechain '{[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0))@2001-01-02], [PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-03, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-04]}';
+SELECT tposechainSeqSet(ARRAY[tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]']);
+SELECT tposechainSeqSetGaps(ARRAY[tposechain 'PoseChain(Pose(Point(0 0), 0))@2001-01-01', 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02']);
+SELECT merge(tposechain 'PoseChain(Pose(Point(0 0), 0))@2001-01-01', tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02');
+SELECT merge(ARRAY[tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]']);
+SELECT insert(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0))@2001-01-02]', tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-03, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-04]');
+SELECT update(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01, PoseChain(Pose(Point(0 0), 0))@2001-01-02]', tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02, PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-03]');
+SELECT appendInstant(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02');
+SELECT appendSequence(tposechain '[PoseChain(Pose(Point(0 0), 0))@2001-01-01]', tposechain '[PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))@2001-01-02]');
 
 -------------------------------------------------------------------------------
 -- Comparison against a chain of another length
@@ -153,3 +163,7 @@ SELECT asEWKT(tposechain 'PoseChain(Pose(Point(1 2),0.5))@2001-01-01'::tgeogpoin
 SELECT asEWKT(tposechain 'PoseChain(GeodPose(Point(1 2),0.5))@2001-01-01'::tgeompoint);
 SELECT asEWKT(tposechain 'PoseChain(GeodPose(Point(1 2),0.5))@2001-01-01'::tgeogpoint);
 SELECT eContains(geometry 'SRID=4326;Polygon((0 0,5 0,5 5,0 5,0 0))', tposechain 'PoseChain(GeodPose(Point(1 2),0.5))@2001-01-01');
+
+-- The box of a chain whose outer frame is geographic is geodetic
+SELECT stbox(tposechain 'PoseChain(GeodPose(Point(8 47),0.5))@2001-01-01');
+SELECT stbox(tposechain '[PoseChain(GeodPose(Point(8 47),0.5))@2001-01-01, PoseChain(GeodPose(Point(9 48),0.5))@2001-01-02]');

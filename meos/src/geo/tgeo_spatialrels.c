@@ -1009,14 +1009,12 @@ tpoint_held_touches_geo(const Temporal *temp, const GSERIALIZED *gs,
   int count = (temp->subtype == TSEQUENCE) ? 1 :
     ((const TSequenceSet *) temp)->count;
   const TSequence **seqs = palloc(sizeof(TSequence *) * count);
-  bool excluded = false;
   for (int i = 0; i < count; i++)
   {
     seqs[i] = (temp->subtype == TSEQUENCE) ? (const TSequence *) temp :
       TSEQUENCESET_SEQ_N((const TSequenceSet *) temp, i);
-    excluded |= ! seqs[i]->period.lower_inc || ! seqs[i]->period.upper_inc;
   }
-  if (excluded)
+  if (temporal_open_bound(temp))
   {
     result = false;
     for (int i = 0; i < count && ! result; i++)
@@ -1114,10 +1112,10 @@ ea_tpoint_contains_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 /**
  * @brief Return 1 if a polygonal geography ever/always covers, contains or
  * touches a temporal geography point, 0 if not, and -1 on error
- * @details The periods of the relationship, decided exactly on the degrees
- * and dated as the restriction of the point to the geography dates its
- * crossings (#tgeogpoint_geog_periods): it holds ever where they hold an
- * instant, and always where they hold every instant of the point
+ * @details The periods of the relationship over continuous time, decided
+ * exactly on the degrees (#tgeogpoint_geog_periods): it holds ever where they
+ * hold an instant, whether or not a whole microsecond does, and always where
+ * they hold every instant of the point
  * @param[in] temp Temporal geography point
  * @param[in] gs Geography, not empty
  * @param[in] ever True for the ever semantics, false for the always semantics
@@ -1614,6 +1612,21 @@ ea_disjoint_seq(const TSequence *seq, const GSERIALIZED *gs,
   return false;
 }
 
+/* Whether a temporal geometry point with linear interpolation is ever, or
+ * always, within a distance of a geometry, both in 3D, read over continuous time
+ * (#tpoint_linear_ea_dwithin_geom3d), and -1 for any other pair and for a
+ * geometry it does not read, one with an arc or a solid inside a collection */
+static int
+tpoint_ea_dwithin_space(const Temporal *temp, const GSERIALIZED *gs,
+  double dist, bool ever)
+{
+  if (temp->temptype != T_TGEOMPOINT || temp->subtype == TINSTANT ||
+      ! MEOS_FLAGS_LINEAR_INTERP(temp->flags) ||
+      ! MEOS_FLAGS_GET_Z(temp->flags) || ! FLAGS_GET_Z(gs->gflags))
+    return -1;
+  return tpoint_linear_ea_dwithin_geom3d(temp, gs, dist, ever);
+}
+
 /**
  * @ingroup meos_internal_geo_rel_ever
  * @brief Return 1 if a temporal geometry and a geometry are ever disjoint,
@@ -1675,11 +1688,16 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       return 1;
   }
 
-  /* Temporal point case in 3D: the covers of the case below is in 2D, so the
-   * intersection at each instant is read instead */
+  /* Temporal point case in 3D: the covers of the case below is in 2D, so a
+   * point with linear interpolation is ever disjoint where it is not always
+   * within a distance of 0, and the intersection at each instant is read
+   * for another one */
   if (tpoint_type(temp->temptype) && MEOS_FLAGS_GET_Z(temp->flags) &&
       FLAGS_GET_Z(gs->gflags))
   {
+    result = tpoint_ea_dwithin_space(temp, gs, 0.0, ALWAYS);
+    if (result >= 0)
+      return INVERT_RESULT(result);
     Temporal *inter = tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
     if (! inter)
       return -1;
@@ -1695,7 +1713,7 @@ ea_disjoint_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
       gserialized_get_type(gs) != POINTTYPE && geo_meos_coverage(gs) == 1)
   {
-    result = tpoint_linear_always_dwithin_geom(temp, gs, 0.0);
+    result = tpoint_linear_ea_dwithin_geom(temp, gs, 0.0, ALWAYS);
     if (result >= 0)
       return INVERT_RESULT(result);
   }
@@ -1947,6 +1965,36 @@ adisjoint_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
   return ea_disjoint_tgeo_tgeo(temp1, temp2, ALWAYS);
 }
 
+/* Whether a temporal geometry point whose trajectory is within a distance of a
+ * geometry is within it at an instant it holds: 1, or 0 where it is so at an
+ * excluded bound alone, which a trajectory, a closed set, holds. The segments
+ * of a point with linear interpolation are then read over continuous time on
+ * the two dimensions they share (#tpoint_linear_ea_dwithin_geom), those of a
+ * pair in 3D being read before the trajectory (#tpoint_ea_dwithin_space). A
+ * geometry that is not read keeps the answer of the trajectory: in 3D one with
+ * an arc or a solid inside a collection, and in 2D one the clip engine does not
+ * support. Where @p decided is not set, the distance of the
+ * trajectory is the double @p dist, the exact one lying on either side of it,
+ * and the segments are read whatever the bounds */
+static int
+tpoint_ever_dwithin_held(const Temporal *temp, const GSERIALIZED *gs,
+  double dist, bool decided)
+{
+  if (temp->temptype != T_TGEOMPOINT || temp->subtype == TINSTANT ||
+      ! MEOS_FLAGS_LINEAR_INTERP(temp->flags) ||
+      (MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags)) ||
+      (decided && ! temporal_open_bound(temp)))
+    return 1;
+  int result = -1;
+  GSERIALIZED *flat = FLAGS_GET_Z(gs->gflags) ? geo_force2d_intl(gs) : NULL;
+  const GSERIALIZED *gs2d = flat ? flat : gs;
+  if (geo_meos_coverage(gs2d) == 1)
+    result = tpoint_linear_ea_dwithin_geom(temp, gs2d, dist, EVER);
+  if (flat)
+    pfree(flat);
+  return (result < 0) ? 1 : result;
+}
+
 /*****************************************************************************
  * Ever/always intersects (for both geometry and geography)
  *****************************************************************************/
@@ -2022,7 +2070,7 @@ ea_intersects_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
     bool supported = geom_meos_coverage(lwgeom) == 1;
     lwgeom_free(lwgeom);
     if (supported)
-      return tpoint_linear_ever_inter_geom(temp, gs);
+      return tpoint_linear_ea_dwithin_geom(temp, gs, 0.0, EVER);
   }
 
   /* A temporal geometry keeps its value from one of its instants to the
@@ -2030,8 +2078,13 @@ ea_intersects_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   if (! tpoint_type(temp->temptype))
     return ea_spatialrel_tspatial_geo(temp, gs,
       geo_intersects_fn_geo(temp->flags, gs->gflags), EVER, INVERT_NO);
-  return spatialrel_tgeo_geo(temp, gs, 0.0, true, SREL_INTERSECTS, INVERT_NO,
-    EVER);
+  int result = tpoint_ea_dwithin_space(temp, gs, 0.0, EVER);
+  if (result >= 0)
+    return result;
+  result = spatialrel_tgeo_geo(temp, gs, 0.0, true, SREL_INTERSECTS,
+    INVERT_NO, EVER);
+  return (result == 1) ? tpoint_ever_dwithin_held(temp, gs, 0.0, true) :
+    result;
 }
 
 /**
@@ -2696,10 +2749,17 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       gserialized_get_type(gs) == POINTTYPE &&
       MEOS_FLAGS_GET_Z(temp->flags) == (bool) FLAGS_GET_Z(gs->gflags))
   {
-    Temporal *point = temporal_from_base_temp(PointerGetDatum(gs),
+    /* A temporal point has no M, so that of the point is not read */
+    GSERIALIZED *read = FLAGS_GET_M(gs->gflags) ?
+      geo_drop_measure_intl(gs) : (GSERIALIZED *) gs;
+    if (! read)
+      return -1;
+    Temporal *point = temporal_from_base_temp(PointerGetDatum(read),
       temp->temptype, temp);
     int result = ea_dwithin_tgeo_tgeo_intl(temp, point, dist, spheroid, ever);
     pfree(point);
+    if (read != gs)
+      pfree(read);
     return result;
   }
 
@@ -2723,7 +2783,10 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
       ! MEOS_FLAGS_GET_Z(temp->flags) && ! FLAGS_GET_Z(gs->gflags))
   {
     double nad = nad_tgeo_geo(temp, gs, true);
-    return nad < 0.0 ? -1 : (nad <= dist ? 1 : 0);
+    if (nad < 0.0)
+      return -1;
+    return (nad <= dist) ?
+      tpoint_ever_dwithin_held(temp, gs, dist, nad < dist) : 0;
   }
 
   /* A distance of 0 is the intersection relationship, answered for both
@@ -2755,7 +2818,7 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   /* A temporal geometry point with linear interpolation against a non-point
    * geometry the clip engine supports (planar, 2D, strictly positive
    * distance). The always quantifier reads the value over continuous time,
-   * which #tpoint_linear_always_dwithin_geom decides exactly segment by
+   * which #tpoint_linear_ea_dwithin_geom decides exactly segment by
    * segment, stopping at the first that leaves the distance, arcs included.
    * It reads the coordinates in the plane, which are the dimensions both have
    * where one of the two alone has Z.
@@ -2778,7 +2841,7 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
     lwgeom_free(lwgeom);
     if (supported && ! ever)
     {
-      int result = tpoint_linear_always_dwithin_geom(temp, gs, dist);
+      int result = tpoint_linear_ea_dwithin_geom(temp, gs, dist, ALWAYS);
       if (result >= 0)
         return result;
     }
@@ -2798,20 +2861,26 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
   /* EVER */
   if (ever)
   {
-    return spatialrel_tgeo_geo(temp, gs, dist, spheroid, SREL_DWITHIN,
+    int result = tpoint_ea_dwithin_space(temp, gs, dist, EVER);
+    if (result >= 0)
+      return result;
+    result = spatialrel_tgeo_geo(temp, gs, dist, spheroid, SREL_DWITHIN,
       INVERT_NO, EVER);
+    return (result == 1) ? tpoint_ever_dwithin_held(temp, gs, dist, true) :
+      result;
   }
 
-  /* ALWAYS, for a point moving in 3D against a geometry in 3D */
+  /* ALWAYS, for a point moving in 3D against a geometry in 3D, read over
+   * continuous time where the geometry is of points, segments and faces */
   if (dist > 0.0 && temp->temptype == T_TGEOMPOINT &&
       temp->subtype != TINSTANT && MEOS_FLAGS_LINEAR_INTERP(temp->flags) &&
       MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
   {
-    Temporal *dw = tpoint_linear_dwithin_geom3d(temp, gs, dist);
-    if (! dw)
-      return -1;
-    int result = always_eq_temporal_base(dw, BoolGetDatum(true));
-    pfree(dw);
+    int result = tpoint_linear_ea_dwithin_geom3d(temp, gs, dist, ALWAYS);
+    if (result < 0)
+      meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+        "The distance in 3D to a geometry of type %s is not supported",
+        lwtype_name(gserialized_get_type(gs)));
     return result;
   }
 

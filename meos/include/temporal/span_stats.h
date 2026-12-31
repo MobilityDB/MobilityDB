@@ -76,6 +76,8 @@ struct SpanStats
 #define STATS_MAGIC_1       'S'
 #define STATS_VERSION       1
 #define STATS_KIND_SPAN     1
+#define STATS_KIND_TEMPORAL 2
+#define STATS_KIND_SPATIAL  3
 #define STATS_PREFIX_SIZE   4
 #define STATS_HEADER_SIZE   (STATS_PREFIX_SIZE + MEOS_WKB_BYTE_SIZE + \
   MEOS_WKB_INT2_SIZE)
@@ -87,6 +89,29 @@ extern size_t span_stats_size(const SpanStats *stats);
 extern uint8_t *span_stats_put(const SpanStats *stats, uint8_t *pos);
 extern SpanStats *span_stats_get(meos_wkb_parse_state *reader,
   MeosType spantype);
+
+/*****************************************************************************
+ * Default estimates
+ *****************************************************************************/
+
+/* Fraction of the values that satisfy an inequality with a constant */
+#ifndef DEFAULT_INEQ_SEL
+#define DEFAULT_INEQ_SEL 0.3333333333333333
+#endif
+/* Fraction of the values that satisfy a containment with a constant */
+#ifndef DEFAULT_RANGE_INEQ_SEL
+#define DEFAULT_RANGE_INEQ_SEL 0.005
+#endif
+/* Fraction of the values that satisfy another operator with a constant */
+#define DEFAULT_TEMP_SEL 0.0001
+/* Fraction of the pairs of values that satisfy an operator */
+#define DEFAULT_TEMP_JOINSEL 0.001
+
+/*****************************************************************************/
+
+extern double span_sel_default(MeosOper oper);
+extern double span_joinsel_default(MeosOper oper);
+extern bool span_stats_has_histograms(const SpanStats *stats, MeosOper oper);
 
 /*****************************************************************************/
 

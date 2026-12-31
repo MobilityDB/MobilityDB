@@ -128,4 +128,18 @@ SELECT tIntersects(trgeometryFromBinary(asBinary(trgeometry 'PolyhedralSurface Z
 -- An open polyhedral surface is its faces
 SELECT tIntersects(trgeometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)));Pose(Point(0 0 0),1,0,0,0)@2001-01-01', geometry 'Point(0.1 0.1 0.1)');
 -- The reference geometry a value returns is the one it was given
-SELECT geometry(trgeometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)));Pose(Point(0 0 0),1,0,0,0)@2001-01-01') = geometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)))';
+SELECT referenceGeometry(trgeometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)));Pose(Point(0 0 0),1,0,0,0)@2001-01-01') = geometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)))';
+
+-------------------------------------------------------------------------------
+-- A body known at two instants alone has an answer at these instants alone
+-------------------------------------------------------------------------------
+
+WITH v(t) AS (SELECT
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0), 0)@2001-01-01, Pose(Point(10 0), 0)@2001-01-02}')
+SELECT interp(tgeometry(t)), duration(tgeometry(t)), asText(tgeometry(t)),
+  tIntersects(t, geometry 'Point(0.5 0.5)'), tIntersects(geometry 'Point(0.5 0.5)', t),
+  tDisjoint(t, geometry 'Point(0.5 0.5)'), tContains(geometry 'Polygon((-1 -1,2 -1,2 2,-1 2,-1 -1))', t),
+  tCovers(geometry 'Polygon((-1 -1,2 -1,2 2,-1 2,-1 -1))', t), tTouches(t, geometry 'Point(0 0)'),
+  tIntersects(t, t)
+FROM v;
+SELECT interp(tgeography(trgeometry 'SRID=4326;Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0), 0)@2001-01-01, Pose(Point(10 0), 0)@2001-01-02}'));

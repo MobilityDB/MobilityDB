@@ -47,12 +47,6 @@
 #include "temporal/meos_catalog.h"
 #include "temporal/temporal.h"
 
-/**
- * Default temporal selectivity factor
- */
-#define DEFAULT_TEMP_SEL 0.0001
-#define DEFAULT_TEMP_JOINSEL 0.001
-
 /*****************************************************************************
  * Internal selectivity functions for Temporal types.
  *****************************************************************************/

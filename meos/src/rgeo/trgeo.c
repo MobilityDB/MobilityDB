@@ -165,8 +165,9 @@ trgeometry_shadow(const Temporal *temp)
  * different dimensions, setting the operands to read on the dimensions both
  * have, 0 where they have the same, and -1 with an error where they cannot be
  * read
- * @details A geometry with Z facing a value with none is read with no Z, as
- * #tgeo_geo_common_dims reads it for a temporal geo, and a temporal rigid
+ * @details A geometry with Z facing a value with none is read with no Z, and a
+ * geometry with an M with no M, both giving the result 1, as
+ * #tgeo_geo_common_dims reads them for a temporal geo, and a temporal rigid
  * geometry with Z by its shadow on the ground (#trgeometry_shadow), a
  * temporal rigid geometry or a temporal geometry. An operand set differs from
  * the argument where it is a new value, which the caller frees
@@ -585,10 +586,10 @@ trgeometry_geom_p(const Temporal *temp)
 }
 
 /**
- * @ingroup meos_rgeo_conversion
+ * @ingroup meos_rgeo_accessor
  * @brief Return a copy of the reference geometry of a temporal rigid geometry
  * @param[in] temp Temporal rigid geometry
- * @csqlfn #Trgeometry_to_geom()
+ * @csqlfn #Trgeometry_geom()
  */
 GSERIALIZED *
 trgeometry_geom(const Temporal *temp)
@@ -667,9 +668,6 @@ geometry_tpose_to_trgeometry(const GSERIALIZED *gs, const Temporal *temp)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_TPOSE(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_not_empty(gs) || ! ensure_has_not_M_geo(gs) ||
-      ! ensure_finite_geo(gs))
-    return NULL;
 
   /* Reconcile the SRID of the reference geometry and the temporal pose: copy the
    * known SRID onto the one that is unknown, and error if both are known and
@@ -680,6 +678,11 @@ geometry_tpose_to_trgeometry(const GSERIALIZED *gs, const Temporal *temp)
   int32_t srid_temp = tspatial_srid(temp);
   int32_t srid;
   if (! ensure_srid_reconcile(srid_geom, srid_temp, &srid))
+    return NULL;
+  /* The poses of a temporal pose have the same dimensions, so the geometry is
+   * tested once, against the first of them, before any instant is built */
+  if (! trgeoinst_make_valid(gs,
+      DatumGetPoseP(tinstant_value_p(temporal_start_inst(temp)))))
     return NULL;
   GSERIALIZED *gs1 = (GSERIALIZED *) gs;
   Temporal *temp1 = (Temporal *) temp;

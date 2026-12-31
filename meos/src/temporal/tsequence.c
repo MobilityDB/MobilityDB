@@ -1857,11 +1857,6 @@ ensure_valid_tinstarr(TInstant **instants, int count, bool merge,
           ! ensure_same_rid_tnpointinst(instants[i - 1], instants[i]))
         return false;
 #endif /* NPOINT */
-#if POSE
-      if (instants[i]->temptype == T_TPOSECHAIN &&
-          ! ensure_same_count_tposechaininst(instants[i - 1], instants[i]))
-        return false;
-#endif /* POSE */
     }
   }
   return true;
@@ -2053,9 +2048,12 @@ TSequence *
 tsequence_from_base_tstzset(Datum value, MeosType temptype, const Set *s)
 {
   assert(s); assert(s->settype == T_TSTZSET);
+  /* A value that an instant cannot hold leaves nothing to construct */
+  if (! ensure_valid_tinstant_value(value, temptype))
+    return NULL;
   TInstant **instants = palloc(sizeof(TInstant *) * s->count);
   for (int i = 0; i < s->count; i++)
-    instants[i] = tinstant_make(value, temptype,
+    instants[i] = tinstant_make_intl(value, temptype,
       DatumGetTimestampTz(SET_VAL_N(s, i)));
   return tsequence_make_free(instants, s->count, true, true, DISCRETE,
     NORMALIZE_NO);
@@ -2076,12 +2074,15 @@ tsequence_from_base_tstzspan(Datum value, MeosType temptype, const Span *s,
   interpType interp)
 {
   assert(s);
+  /* A value that an instant cannot hold leaves nothing to construct */
+  if (! ensure_valid_tinstant_value(value, temptype))
+    return NULL;
   int count = 1;
   TInstant *instants[2];
-  instants[0] = tinstant_make(value, temptype, s->lower);
+  instants[0] = tinstant_make_intl(value, temptype, s->lower);
   if (s->lower != s->upper)
   {
-    instants[1] = tinstant_make(value, temptype, s->upper);
+    instants[1] = tinstant_make_intl(value, temptype, s->upper);
     count = 2;
   }
   TSequence *result = tsequence_make(instants, count, s->lower_inc,
@@ -2698,37 +2699,29 @@ tsequence_normalize(const TSequence *seq)
 
 /**
  * @brief Shift and/or scale the timestamps of the instants of a temporal
- * sequence (iterator function)
+ * sequence (iterator function), as #tnumberseq_shift_scale_value_iter does for
+ * its values
+ * @param[in,out] seq Temporal sequence
+ * @param[in] state Structure set by #tstz_shift_scale_init
  * @note This function is called for each sequence of a temporal sequence set.
+ * @return False, after raising an error, when two instants are given the same
+ * timestamp
  */
-void
-tsequence_shift_scale_time_iter(TSequence *seq, TimestampTz delta,
-  double scale)
+bool
+tsequence_shift_scale_time_iter(TSequence *seq, const ShiftScale *state)
 {
-  /* Set the first instant from the bounding period which has been already
-   * shifted and/or scaled */
-  TInstant *inst = (TInstant *) TSEQUENCE_INST_N(seq, 0);
-  inst->t = DatumGetTimestampTz(seq->period.lower);
-  if (seq->count > 1)
+  const TInstant *prev = NULL;
+  for (int i = 0; i < seq->count; i++)
   {
-    /* Shift and/or scale from the second to the penultimate instant */
-    for (int i = 1; i < seq->count - 1; i++)
-    {
-      inst = (TInstant *) TSEQUENCE_INST_N(seq, i);
-      /* The default value when there is not shift is 0 */
-      if (delta != 0)
-        inst->t += delta;
-      /* The default value when there is not scale is 1.0 */
-      if (scale != 1.0)
-      /* The potential shift has been already taken care in the previous if */
-        inst->t = DatumGetTimestampTz(seq->period.lower) + (TimestampTz)
-          ((inst->t - DatumGetTimestampTz(seq->period.lower)) * scale);
-    }
-    /* Set the last instant */
-    inst = (TInstant *) TSEQUENCE_INST_N(seq, seq->count - 1);
-    inst->t = DatumGetTimestampTz(seq->period.upper);
+    TInstant *inst = (TInstant *) TSEQUENCE_INST_N(seq, i);
+    inst->t = DatumGetTimestampTz(datum_shift_scale(
+      TimestampTzGetDatum(inst->t), state));
+    if (state->canmeet && prev &&
+        ! ensure_increasing_timestamps(prev, inst, false))
+      return false;
+    prev = inst;
   }
-  return;
+  return true;
 }
 
 /**
@@ -2790,22 +2783,19 @@ tsequence_shift_scale_time(const TSequence *seq, const Interval *shift,
   const Interval *duration)
 {
   assert(seq); assert(shift || duration);
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
 
   /* Copy the input sequence to the result */
   TSequence *result = tsequence_copy(seq);
 
-  /* Shift and/or scale the bounding period */
-  TimestampTz delta;
-  double scale;
-  if (! tstzspan_shift_scale1(&result->period, shift, duration, &delta,
-        &scale))
+  /* Shift and/or scale the bounding period and the instants */
+  ShiftScale state;
+  if (! tstzspan_shift_scale_iter(&result->period, shift, duration, &state) ||
+      ! tsequence_shift_scale_time_iter(result, &state))
   {
     pfree(result);
     return NULL;
   }
-
-  /* Shift and/or scale the result */
-  tsequence_shift_scale_time_iter(result, delta, scale);
   return result;
 }
 
@@ -3188,6 +3178,8 @@ tsequence_insts_p(const TSequence *seq, int *count)
 /**
  * @ingroup meos_internal_temporal_accessor
  * @brief Return the start timestamptz of a temporal sequence
+ * @note Reads the bounding period, since the caller may have only the header
+ * of the value
  * @param[in] seq Temporal sequence
  * @csqlfn #Temporal_start_timestamptz()
  */
@@ -3195,12 +3187,14 @@ TimestampTz
 tsequence_start_timestamptz(const TSequence *seq)
 {
   assert(seq);
-  return TSEQUENCE_INST_N(seq, 0)->t;
+  return DatumGetTimestampTz(seq->period.lower);
 }
 
 /**
  * @ingroup meos_internal_temporal_accessor
  * @brief Return the end timestamptz of a temporal sequence
+ * @note Reads the bounding period, since the caller may have only the header
+ * of the value
  * @param[in] seq Temporal sequence
  * @csqlfn #Temporal_end_timestamptz()
  */
@@ -3208,7 +3202,7 @@ TimestampTz
 tsequence_end_timestamptz(const TSequence *seq)
 {
   assert(seq);
-  return TSEQUENCE_INST_N(seq, seq->count - 1)->t;
+  return DatumGetTimestampTz(seq->period.upper);
 }
 
 /**

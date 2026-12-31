@@ -254,6 +254,60 @@ typedef enum
 } interpType;
 
 /**
+ * @brief Enumeration that defines the classes of operators used in MEOS
+ */
+typedef enum
+{
+  UNKNOWN_OP      = 0,
+  EQ_OP           = 1,  /**< Equality `=` operator */
+  NE_OP           = 2,  /**< Distinct `<>` operator */
+  LT_OP           = 3,  /**< Less than `<` operator */
+  LE_OP           = 4,  /**< Less than or equal to `<=` operator */
+  GT_OP           = 5,  /**< Greater than `>` operator */
+  GE_OP           = 6,  /**< Greater than or equal to `>=` operator */
+  ADJACENT_OP     = 7,  /**< Adjacent `-|-` operator */
+  UNION_OP        = 8,  /**< Union `+` operator */
+  MINUS_OP        = 9,  /**< Minus `-` operator */
+  INTERSECT_OP    = 10, /**< Intersection `*` operator */
+  OVERLAPS_OP     = 11, /**< Overlaps `&&` operator */
+  CONTAINS_OP     = 12, /**< Contains `@>` operator */
+  CONTAINED_OP    = 13, /**< Contained `<@` operator */
+  SAME_OP         = 14, /**< Same `~=` operator */
+  LEFT_OP         = 15, /**< Left `<<` operator */
+  OVERLEFT_OP     = 16, /**< Overleft `&<` operator */
+  RIGHT_OP        = 17, /**< Right `>>` operator */
+  OVERRIGHT_OP    = 18, /**< Overright `&>` operator */
+  BELOW_OP        = 19, /**< Below `<<|` operator */
+  OVERBELOW_OP    = 20, /**< Overbelow `&<|` operator */
+  ABOVE_OP        = 21, /**< Above `|>>` operator */
+  OVERABOVE_OP    = 22, /**< Overabove `|&>` operator */
+  FRONT_OP        = 23, /**< Front `<</` operator */
+  OVERFRONT_OP    = 24, /**< Overfront `&</` operator */
+  BACK_OP         = 25, /**< Back `/>>` operator */
+  OVERBACK_OP     = 26, /**< Overback `/&>` operator */
+  BEFORE_OP       = 27, /**< Before `<<#` operator */
+  OVERBEFORE_OP   = 28, /**< Overbefore `&<#` operator */
+  AFTER_OP        = 29, /**< After `#>>` operator */
+  OVERAFTER_OP    = 30, /**< Overafter `#&>` operator */
+  EVEREQ_OP       = 31, /**< Evereq `?=` operator */
+  EVERNE_OP       = 32, /**< Everne `?<>` operator */
+  EVERLT_OP       = 33, /**< Everlt `?<` operator */
+  EVERLE_OP       = 34, /**< Everle `?<=` operator */
+  EVERGT_OP       = 35, /**< Evergt `?>` operator */
+  EVERGE_OP       = 36, /**< Everge `?>=` operator */
+  ALWAYSEQ_OP     = 37, /**< Alwayseq `%=` operator */
+  ALWAYSNE_OP     = 38, /**< Alwaysne `%<>` operator */
+  ALWAYSLT_OP     = 39, /**< Alwayslt `%<` operator */
+  ALWAYSLE_OP     = 40, /**< Alwaysle `%<=` operator */
+  ALWAYSGT_OP     = 41, /**< Alwaysgt `%>` operator */
+  ALWAYSGE_OP     = 42, /**< Alwaysge `%>=` operator */
+  TEMPCONTAINS_OP  = 43, /**< Contains `#@>` operator for JSON */
+  TEMPCONTAINED_OP = 44, /**< Contained `<@#` operator for JSON */
+  EVEROVERLAPS_OP   = 45, /**< Everoverlaps `?&&` operator */
+  ALWAYSOVERLAPS_OP = 46, /**< Alwaysoverlaps `%&&` operator */
+} MeosOper;
+
+/**
  * Structure to represent the common structure of temporal values of
  * any temporal subtype
  */
@@ -350,6 +404,12 @@ typedef struct SkipList SkipList;
  * selectivity of the span operators is estimated
  */
 typedef struct SpanStats SpanStats;
+
+/**
+ * Structure for the statistics of an array of temporal values, from which the
+ * selectivity of the temporal operators is estimated
+ */
+typedef struct TemporalStats TemporalStats;
 
 /**
  * Structure for the state of the reachability filter of a stream of reports
@@ -1299,8 +1359,10 @@ extern Set *timestamptz_union_transfn(Set *state, TimestampTz t);
 extern Span *span_stats_bounds(const SpanStats *stats, int *count);
 extern SpanStats *span_stats_deserialize(const uint8 *bytes, size_t size);
 extern void span_stats_free(SpanStats *stats);
+extern double span_stats_joinsel(const SpanStats *stats1, MeosOper oper, const SpanStats *stats2);
 extern double *span_stats_lengths(const SpanStats *stats, int *count);
 extern SpanStats *span_stats_make(const Span *spans, int count, int nbins);
+extern double span_stats_sel(const SpanStats *stats, MeosOper oper, const Span *s);
 extern uint8 *span_stats_serialize(const SpanStats *stats, size_t *size_out);
 
 /*****************************************************************************
@@ -2285,6 +2347,19 @@ extern SkipList *temporal_merge_transfn(SkipList *state, const Temporal *temp);
 extern SkipList *temporal_merge_combinefn(SkipList *state1, SkipList *state2);
 extern SkipList *ttext_tmax_transfn(SkipList *state, const Temporal *temp);
 extern SkipList *ttext_tmin_transfn(SkipList *state, const Temporal *temp);
+
+/*****************************************************************************
+ * Statistics functions for temporal types
+ *****************************************************************************/
+
+extern TemporalStats *temporal_stats_deserialize(const uint8 *bytes, size_t size);
+extern void temporal_stats_free(TemporalStats *stats);
+extern double temporal_stats_joinsel(const TemporalStats *stats1, MeosOper oper, const TemporalStats *stats2);
+extern TemporalStats *temporal_stats_make(Temporal **temparr, int count, int nbins);
+extern double temporal_stats_sel(const TemporalStats *stats, MeosOper oper, const TBox *bbox);
+extern uint8 *temporal_stats_serialize(const TemporalStats *stats, size_t *size_out);
+extern SpanStats *temporal_stats_time(const TemporalStats *stats);
+extern SpanStats *temporal_stats_value(const TemporalStats *stats);
 
 /*****************************************************************************
  * Analytics functions for temporal types

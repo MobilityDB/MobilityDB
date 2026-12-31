@@ -66,6 +66,7 @@
 #if POSE
   #include "pose/pose.h"
   #include "pose/posechain.h"
+  #include "pose/tposechain.h"
 #endif
 #if RGEO
   #include "rgeo/trgeo.h"
@@ -590,6 +591,8 @@ spatial_flags(Datum d, MeosType basetype)
 /**
  * @brief Ensure that the spatial constraints required for operating on two
  * temporal geometries are satisfied
+ * @details Two temporal pose chains also hold the same number of links, which
+ * is the same at every instant of each of them
  */
 bool
 ensure_spatial_validity(const Temporal *temp1, const Temporal *temp2)
@@ -598,10 +601,14 @@ ensure_spatial_validity(const Temporal *temp1, const Temporal *temp2)
       (! ensure_same_srid(tspatial_srid(temp1), tspatial_srid(temp2)) ||
        ! ensure_same_dimensionality(temp1->flags, temp2->flags)))
     return false;
+#if POSE
+  if (temp1->temptype == T_TPOSECHAIN && temp2->temptype == T_TPOSECHAIN &&
+      ! ensure_same_count_tposechaininst(temporal_start_inst(temp1),
+        temporal_start_inst(temp2)))
+    return false;
+#endif /* POSE */
   return true;
 }
-
-
 
 
 
@@ -963,7 +970,8 @@ tgeo_tgeo_common_dims(const Temporal *temp1, const Temporal *temp2,
  * @brief Return the copy with no Z of the operand that has one, where a temporal
  * geo and a geometry have different dimensions, and NULL otherwise, as
  * #tgeo_tgeo_common_dims does for two temporal geos
- * @details Where the copy cannot be made, the error is set, the operand it
+ * @details A temporal geo has no M, so a geometry with one is read by a copy
+ * without it. Where the copy cannot be made, the error is set, the operand it
  * copies is read as NULL and the result is NULL
  * @param[in] temp Temporal geo
  * @param[in] gs Geometry
@@ -976,7 +984,13 @@ tgeo_geo_common_dims(const Temporal *temp, const GSERIALIZED *gs,
   *outt = temp; *outg = gs;
   bool hasz = MEOS_FLAGS_GET_Z(temp->flags);
   if (hasz == (bool) FLAGS_GET_Z(gs->gflags))
-    return NULL;
+  {
+    if (! FLAGS_GET_M(gs->gflags))
+      return NULL;
+    GSERIALIZED *result = geo_drop_measure_intl(gs);
+    *outg = result;
+    return result;
+  }
   if (hasz)
   {
     Temporal *result = tgeo_force2d_intl(temp);
@@ -2618,6 +2632,34 @@ tgeo_traversed_area(const Temporal *temp, bool unary_union)
   if (! ensure_nonlinear_interp(temp->flags))
     return NULL;
   return geo_values_collect(temp, unary_union);
+}
+
+/**
+ * @ingroup meos_geo_conversion
+ * @brief Return a geometry or a geography with the shape of a temporal geo
+ * that is not a point at each of its instants, the M coordinates stating the
+ * time of the instant in Unix time, that is, the number of seconds since
+ * '1970-01-01'
+ * @details The result has one shape per instant, in their order, as
+ * #tpoint_to_geomeas has one point per instant. The function
+ * #tgeo_traversed_area answers the shapes without their time
+ * @param[in] temp Temporal geo
+ * @errval NULL
+ * @csqlfn #Tgeo_to_geomeas()
+ */
+GSERIALIZED *
+tgeo_to_geomeas(const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TGEO(temp, NULL);
+  /* A temporal point moves between its instants: #tpoint_to_geomeas */
+  if (tpoint_type(temp->temptype))
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+      "The temporal value must be a temporal geometry or geography");
+    return NULL;
+  }
+  return tspatial_to_geomeas_intl(temp);
 }
 
 /**

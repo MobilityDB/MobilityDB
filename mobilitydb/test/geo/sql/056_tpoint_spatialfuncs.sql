@@ -435,6 +435,23 @@ SELECT array_agg(ST_AsText((dp).geom)) FROM (SELECT ST_DumpPoints(trajectory(tge
 -- SELECT ST_AsText(trajectory(tgeompoint 'Interp=Step;{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02],[Point(1 1)@2001-01-03, Point(2 2)@2001-01-04]}'));
 SELECT array_agg(ST_AsText((dp).geom)) FROM (SELECT ST_DumpPoints(trajectory(tgeompoint 'Interp=Step;{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02],[Point(1 1)@2001-01-03, Point(2 2)@2001-01-04]}'))) AS t(dp);
 
+-------------------------------------------------------------------------------
+-- twCentroid
+-------------------------------------------------------------------------------
+
+SELECT ST_AsText(twCentroid(tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-02]'), 6);
+-- The centroid of a temporal geography point is on the sphere: across the
+-- antimeridian, over a pole, with an instant, a step, a gap and a height
+SELECT ST_AsText(twCentroid(tgeogpoint 'Point(1 1)@2001-01-01'));
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(170 0)@2001-01-01, Point(-160 0)@2001-01-02]'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(0 80)@2001-01-01, Point(180 60)@2001-01-02]'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '{Point(170 0)@2001-01-01, Point(-160 0)@2001-01-02}'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint 'Interp=Step;[Point(10 0)@2001-01-01, Point(20 0)@2001-01-03, Point(90 0)@2001-01-05]'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-02], [Point(20 0)@2001-01-03, Point(20 0)@2001-01-04]}'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '{[Point(10 0)@2001-01-01], [Point(20 0)@2001-01-03]}'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(10 0 100)@2001-01-02, Point Z(10 0 100)@2001-01-03]'), 6);
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(4.35 50.85)@2001-01-01, Point(4.35 50.85)@2001-01-05]'));
+
 --------------------------------------------------------
 
 -- 2D
@@ -954,8 +971,8 @@ SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Point(5 5)@2001-01-01', geography
 SELECT asText(minusGeometry(tgeogpoint 'SRID=4326;Point(5 5)@2001-01-01', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);
 
 -- A trip crossing a region leaves it where its own great circle meets the edge
-SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);
-SELECT asText(minusGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);
+SELECT asText(round(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6));
+SELECT asText(round(minusGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(3 1)@2001-01-05]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6));
 
 -- A high-latitude crossing, where the great circle departs most from the
 -- straight line in longitude and latitude
@@ -969,7 +986,7 @@ SELECT trip = merge(atGeometry(trip, geo), minusGeometry(trip, geo))
 FROM temp;
 
 -- A multipolygon states two regions
-SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(7 1)@2001-01-09]', geography 'SRID=4326;Multipolygon(((0 0,0 2,2 2,2 0,0 0)),((4 0,4 2,6 2,6 0,4 0)))'), 6);
+SELECT asText(round(atGeometry(tgeogpoint 'SRID=4326;[Point(-1 1)@2001-01-01, Point(7 1)@2001-01-09]', geography 'SRID=4326;Multipolygon(((0 0,0 2,2 2,2 0,0 0)),((4 0,4 2,6 2,6 0,4 0)))'), 6));
 
 -- A sequence that does not interpolate holds the position of each instant
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;Interp=Step;[Point(1 1)@2001-01-01, Point(5 5)@2001-01-02, Point(1 1)@2001-01-03]', geography 'SRID=4326;Polygon((0 0,0 2,2 2,2 0,0 0))'), 6);

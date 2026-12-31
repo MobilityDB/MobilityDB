@@ -2838,9 +2838,16 @@ tdwithin_tcbuffer_geo(const Temporal *temp, const GSERIALIZED *gs, double dist)
    * circular buffer, and each keeps the native path below */
   if (gserialized_get_type(gs) == POINTTYPE)
   {
-    Cbuffer *cb = cbuffer_make(gs, 0.0);
+    /* A circular buffer has no M, so that of the point is not read */
+    GSERIALIZED *read = FLAGS_GET_M(gs->gflags) ?
+      geo_drop_measure_intl(gs) : (GSERIALIZED *) gs;
+    if (! read)
+      return NULL;
+    Cbuffer *cb = cbuffer_make(read, 0.0);
     Temporal *result = tdwithin_tcbuffer_cbuffer(temp, cb, dist);
     pfree(cb);
+    if (read != gs)
+      pfree(read);
     return result;
   }
   return tinterrel_tcbuffer_geo_dist(temp, gs, TINTERSECTS, dist);

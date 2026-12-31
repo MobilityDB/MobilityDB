@@ -15,7 +15,7 @@
 
 	<para>MobilityDB is an extension of <link xl:href="http://postgresql.org">PostgreSQL</link> and <link xl:href="http://postgis.net">PostGIS</link> that provides <emphasis>temporal types</emphasis>. Such data types represent the evolution on time of values of some element type, called the <emphasis>base type</emphasis> of the temporal type. For instance, temporal integers may be used to represent the evolution on time of the the gear used by a moving car. In this case, the data type is <emphasis>temporal integer</emphasis> and the base type is <emphasis>integer</emphasis>. Similarly, a temporal float may be used to represent the evolution on time of the speed of a car. As another example, a temporal point may be used to represent the evolution on time of the location of a car, as reported by GPS devices. Temporal types are useful because representing values that evolve in time is essential in many applications, for example in mobility applications. Furthermore, the operators on the base types (such as arithmetic operators and aggregation for integers and floats, topological and distance relationships for geometries) can be intuitively generalized when the values evolve in time.</para>
 
-	<para>MobilityDB provides the temporal types <varname>tbool</varname>, <varname>tint</varname>, <varname>tfloat</varname>, <varname>ttext</varname>, <varname>tgeometry</varname>, <varname>tgeography</varname>, <varname>tgeompoint</varname>, and <varname>tgeogpoint</varname>. These temporal types are based, respectively, on the <varname>boolean</varname>, <varname>integer</varname>, <varname>float</varname>, and <varname>text</varname> base types provided by PostgreSQL, and on the <varname>geometry</varname> and <varname>geography</varname> base types provided by PostGIS, where <varname>tgeometry</varname> and <varname>tgeography</varname> accept arbitrary geometries/geographies, while <varname>tgeompoint</varname> and <varname>tgeogpoint</varname> only accept 2D or 3D points.<footnote><para>Although 4D temporal points can be represented, the M dimension is currently not taken into account.</para></footnote> Furthermore, MobilityDB provides <emphasis>set</emphasis>, <emphasis>span</emphasis>, and <emphasis>span set</emphasis> template types for representing, respectively, sets of values, ranges of values, and sets of ranges of values of base types or time types. Examples of values of set types are <varname>intset</varname>, <varname>floatset</varname>, and <varname>tstzset</varname>, where the latter represents set of <varname>timestamptz</varname> values. Examples of values of span types are <varname>intspan</varname>, <varname>floatspan</varname>, and <varname>tstzspan</varname>. Examples of values of span set types are <varname>intspanset</varname>, <varname>floatspanset</varname>, and <varname>tstzspanset</varname>.
+	<para>MobilityDB provides the temporal types <varname>tbool</varname>, <varname>tint</varname>, <varname>tfloat</varname>, <varname>ttext</varname>, <varname>tgeometry</varname>, <varname>tgeography</varname>, <varname>tgeompoint</varname>, and <varname>tgeogpoint</varname>. These temporal types are based, respectively, on the <varname>boolean</varname>, <varname>integer</varname>, <varname>float</varname>, and <varname>text</varname> base types provided by PostgreSQL, and on the <varname>geometry</varname> and <varname>geography</varname> base types provided by PostGIS, where <varname>tgeometry</varname> and <varname>tgeography</varname> accept arbitrary geometries/geographies, while <varname>tgeompoint</varname> and <varname>tgeogpoint</varname> only accept 2D or 3D points.<footnote><para>None of these types accepts a geometry or a geography with an M dimension, since the time is the one of the temporal value (see <xref linkend="tgeo_different_dimensions" />).</para></footnote> Furthermore, MobilityDB provides <emphasis>set</emphasis>, <emphasis>span</emphasis>, and <emphasis>span set</emphasis> template types for representing, respectively, sets of values, ranges of values, and sets of ranges of values of base types or time types. Examples of values of set types are <varname>intset</varname>, <varname>floatset</varname>, and <varname>tstzset</varname>, where the latter represents set of <varname>timestamptz</varname> values. Examples of values of span types are <varname>intspan</varname>, <varname>floatspan</varname>, and <varname>tstzspan</varname>. Examples of values of span set types are <varname>intspanset</varname>, <varname>floatspanset</varname>, and <varname>tstzspanset</varname>.
 	</para>
 
 	<sect1 xml:id="psc">
@@ -30,7 +30,7 @@
 				<listitem><para>Krishna Chaitanya Bommakanti: <link xl:href="https://www.libmeos.org/">MEOS (Mobility Engine Open Source)</link>, <link xl:href="https://pypi.org/project/pymeos/">pyMEOS</link></para></listitem>
 				<listitem><para>Anita Graser: integration with <link xl:href="https://github.com/anitagraser/movingpandas">Moving Pandas</link> and the Python ecosystem, integration with <link xl:href="https://qgis.org/">QGIS</link></para></listitem>
 				<listitem><para>Darafei Praliaskouski: integration with <link xl:href="https://postgis.net/">PostGIS</link></para></listitem>
-				<listitem><para>Mahmoud Sakr: co-founder of the MobilityDB project, <link xl:href="https://github.com/MobilityDB/MobilityDB-workshop">MobilityDB workshop</link>, co-chair of the OGC Moving Feature Standard Working Group (<link xl:href="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</link>)</para></listitem>
+				<listitem><para>Mahmoud Sakr: co-founder of the MobilityDB project, <link xl:href="https://github.com/MobilityDB/MobilityWorkshop">MobilityDB workshop</link>, co-chair of the OGC Moving Feature Standard Working Group (<link xl:href="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</link>)</para></listitem>
 				<listitem><para>Vicky Vergara: integration with <link xl:href="https://pgrouting.org/">pgRouting</link>, liason with <link xl:href="https://osgeo.org/">OSGeo</link></para></listitem>
 				<listitem><para>Esteban Zimányi (chair): co-founder of the MobilityDB project, overall project coordination, main contributor of the backend code, <link xl:href="https://github.com/MobilityDB/MobilityDB-BerlinMOD">BerlinMOD generator</link></para></listitem>
 			</itemizedlist>
@@ -522,6 +522,89 @@ SET client_min_messages TO notice;
 		<para>
 			In addition, the API of MobilityDB and MEOS was extended with new functionality and streamlined to improve usability. Finally, version 1.3 also enables the latest versions PostgreSQL 18 and PostGIS 3.6.0. For all these reasons, the binary format of the temporal types have changed from version 1.2 to 1.3 and thus a backup and restore is needed for migrating to the newer version 1.3 of MobilityDB.
 		</para>
+		<para>
+			The following commands move a database named <varname>mydb</varname>. The values of the temporal, span, set, and box types are written in the dump as text, which version 1.3 reads as they were.
+		</para>
+		<programlisting language="bash" xml:space="preserve">
+# The dump of the database of version 1.2
+pg_dump -Fc -f mydb.dump mydb
+# On the server with version 1.3
+createdb mydb
+# The types, functions, tables, and views
+pg_restore -d mydb --section=pre-data mydb.dump
+# The routes, if the database has network points
+pg_restore -d mydb --data-only -t ways mydb.dump
+# The other data
+pg_restore -l --section=data mydb.dump | grep -v ' TABLE DATA public ways ' &gt; mydb.list
+pg_restore -d mydb -L mydb.list mydb.dump
+# The indexes and the constraints
+pg_restore -d mydb --section=post-data mydb.dump
+</programlisting>
+		<para>
+			The table <varname>ways</varname> goes before the others because a network point is read by looking up its route in it, so that a table of <varname>tnpoint</varname> values restored earlier fails with the error <varname>There is no route with gid value 2 in table ways</varname>. A database without network points needs no more than <varname>pg_restore -d mydb --section=data mydb.dump</varname> for its data.
+		</para>
+		<para>
+			The first restore also shows what to rewrite, before any data is moved: it reports an error for each view that calls a function that version 1.3 does not have, and creates all the rest. The body of a function written in SQL or PL/pgSQL is not read by the restore, and an error in it shows when the function is called. The following table gives the functions of version 1.2 that queries, views, and functions call and what replaces them.
+		</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<?dblatex table-width="autowidth.column: 1 1 3"?>
+			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Version 1.2</entry>
+						<entry>Version 1.3</entry>
+						<entry>Arguments</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry><varname>eIntersects(n, g)</varname></entry>
+						<entry><varname>eIntersects(n::tgeompoint, g)</varname></entry>
+						<entry>The ever, always, and temporal relationships whose names start with e, a, and t, such as eDwithin, aDisjoint, or tTouches, where n is a tnpoint. A network point is given as np::geometry.</entry>
+					</row>
+					<row>
+						<entry><varname>atGeometryTime(p, g, s)</varname></entry>
+						<entry><varname>atGeometry(atTime(p, s), g)</varname></entry>
+						<entry>p is a tgeompoint, g a geometry, and s a tstzspan.</entry>
+					</row>
+					<row>
+						<entry><varname>minusGeometryTime(p, g, s)</varname></entry>
+						<entry><varname>minusTime(p, getTime(atGeometry(atTime(p, s), g)))</varname></entry>
+						<entry>p, g, and s are as above. Where atGeometry(atTime(p, s), g) is NULL, the value is p.</entry>
+					</row>
+					<row>
+						<entry><varname>timeSpans(v, i)</varname></entry>
+						<entry><varname>timeBins(v, i)</varname></entry>
+						<entry>v is a temporal value. The bins of version 1.3 are whole, while version 1.2 cut the first and the last one to the extent of the value.</entry>
+					</row>
+					<row>
+						<entry><varname>valueSpans(v, f)</varname></entry>
+						<entry><varname>valueBins(v, f)</varname></entry>
+						<entry>v is a temporal value. The bins of version 1.3 are whole, while version 1.2 cut the first and the last one to the extent of the value.</entry>
+					</row>
+					<row>
+						<entry><varname>timeSpans(d, i), valueSpans(d, f)</varname></entry>
+						<entry><varname>bins(d, i), bins(d, f)</varname></entry>
+						<entry>d is a span set.</entry>
+					</row>
+					<row>
+						<entry><varname>bins(d, f)</varname></entry>
+						<entry><varname>unnest(bins(d, f)) WITH ORDINALITY</varname></entry>
+						<entry>d is a span. Version 1.2 returned rows of an index and a span, version 1.3 returns an array. The default origin of the bins of a datespan is 1 January 2000, and 3 January 2000 in version 1.2.</entry>
+					</row>
+					<row>
+						<entry><varname>appendInstant(v, f, i)</varname></entry>
+						<entry><varname>appendInstant(v, NULL, f, i)</varname></entry>
+						<entry>The aggregate function with a maximum distance f and a maximum interval i, whose second argument is the interpolation. Without a distance, as for a tbool or a ttext, appendInstant(v, i) becomes appendInstant(v, NULL, i).</entry>
+					</row>
+					<row>
+						<entry><varname>d1 &lt;-&gt; d2</varname></entry>
+						<entry><varname>abs(d1 - d2)</varname></entry>
+						<entry>d1 and d2 are two numbers or two dates. For two timestamps, abs(extract(epoch FROM d1 - d2)).</entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
 	</sect1>
 
 	<sect1 xml:id="migrating_1.4_summary">

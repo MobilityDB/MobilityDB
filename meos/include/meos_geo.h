@@ -51,6 +51,11 @@
 #pragma GCC visibility push(default)
 #endif
 
+/**
+ * Structure for the statistics of an array of spatial or spatiotemporal
+ * values, from which the selectivity of their operators is estimated
+ */
+typedef struct NDStats NDStats;
 
 /*****************************************************************************
  * Validity macros
@@ -335,6 +340,7 @@ extern char *geo_as_ewkt(const GSERIALIZED *gs, int maxdd, size_t *size_out);
 extern char *geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd, const char *srs, size_t *size_out);
 extern char *geo_as_hexewkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out);
 extern char *geo_as_hexwkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out);
+extern char *geo_as_svg(const GSERIALIZED *gs, bool relative, int maxdd, size_t *size_out);
 extern char *geo_as_text(const GSERIALIZED *gs, int maxdd, size_t *size_out);
 extern uint8 *geo_as_wkb(const GSERIALIZED *gs, uint8 variant, size_t *size);
 extern GSERIALIZED *geo_from_ewkb(const uint8 *wkb, size_t wkb_size, int32 srid);
@@ -426,9 +432,9 @@ extern GSERIALIZED *geom_oriented_envelope(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_symdifference2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern GSERIALIZED *geom_unary_union(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_union2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern GSERIALIZED *line_interpolate_point(const GSERIALIZED *gs, double distance_fraction, bool repeat);
-extern double line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern GSERIALIZED *line_substring(const GSERIALIZED *gs, double origin, double to);
+extern GSERIALIZED *line_interpolate_point(const GSERIALIZED *gs, double distance_fraction, bool repeat, bool spheroid);
+extern double line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid);
+extern GSERIALIZED *line_substring(const GSERIALIZED *gs, double origin, double to, bool spheroid);
 
 /* Spatial relationship functions */
 
@@ -482,6 +488,8 @@ extern Set *geoset_make(GSERIALIZED **values, int count);
 
 extern Set *geo_to_set(const GSERIALIZED *gs);
 extern GSERIALIZED *geoset_to_geo(const Set *s);
+extern GSERIALIZED *spatialset_to_geom(const Set *s);
+extern GSERIALIZED *spatialset_to_geog(const Set *s);
 extern Set *geomset_to_geogset(const Set *s);
 extern Set *geogset_to_geomset(const Set *s);
 
@@ -736,6 +744,7 @@ extern Temporal *tgeometry_to_tgeompoint(const Temporal *temp);
 extern Temporal *tgeompoint_to_tgeometry(const Temporal *temp);
 extern GSERIALIZED *tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32 extent, int32 buffer, bool clip_geom, bool syncdist, int64 **timesarr, int *count);
 extern bool tpoint_tfloat_to_geomeas(const Temporal *tpoint, const Temporal *measure, bool segmentize, GSERIALIZED **result);
+extern GSERIALIZED *tgeo_to_geomeas(const Temporal *temp);
 extern GSERIALIZED *tpoint_to_geomeas(const Temporal *tpoint, bool segmentize);
 extern STBox *tspatial_to_stbox(const Temporal *temp);
 
@@ -1024,6 +1033,22 @@ extern Temporal *tpoint_tcentroid_finalfn(SkipList *state);
 extern SkipList *tpoint_tcentroid_transfn(SkipList *state, const Temporal *temp);
 extern STBox *stbox_extent_transfn(STBox *state, const STBox *bbox);
 extern STBox *tspatial_extent_transfn(STBox *state, const Temporal *temp);
+
+/* Statistics functions */
+
+extern NDStats *geo_stats_deserialize(const uint8 *bytes, size_t size);
+extern void geo_stats_free(NDStats *stats);
+extern double geo_stats_joinsel(const NDStats *stats1, MeosOper oper, const NDStats *stats2);
+extern NDStats *geo_stats_make(const GSERIALIZED **geoarr, int count, int nbins);
+extern double geo_stats_sel(const NDStats *stats, MeosOper oper, const STBox *bbox);
+extern uint8 *geo_stats_serialize(const NDStats *stats, size_t *size_out);
+extern NDStats *tspatial_stats_deserialize(const uint8 *bytes, size_t size);
+extern void tspatial_stats_free(NDStats *stats);
+extern STBox *tspatial_stats_histogram(const NDStats *stats, double **values, int *count);
+extern double tspatial_stats_joinsel(const NDStats *space1, const TemporalStats *time1, MeosOper oper, const NDStats *space2, const TemporalStats *time2);
+extern NDStats *tspatial_stats_make(Temporal **temparr, int count, int nbins);
+extern double tspatial_stats_sel(const NDStats *space, const TemporalStats *time, MeosOper oper, const STBox *bbox);
+extern uint8 *tspatial_stats_serialize(const NDStats *stats, size_t *size_out);
 
 /* Tile functions */
 

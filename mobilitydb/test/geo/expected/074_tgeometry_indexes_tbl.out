@@ -1087,7 +1087,7 @@ SELECT op, no_idx FROM test_tgeometry_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  #>> tgeometry          | 118764
  #>> tstzspan           | 231575
  #>> tstzspanset        | 132371
- %&& stbox              | 265
+ %&& stbox              | 195
  && stbox               | 536
  && stbox x             | 259865
  && tgeometry           | 69

@@ -2333,9 +2333,9 @@ SELECT asText(deleteTime(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 
 (1 row)
 
 SELECT asText(deleteTime(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', tstzspan '[2001-01-01, 2001-01-02]'));
-                                                                                                      astext                                                                                                      
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(Pose(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                            astext                                                                             
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT asText(deleteTime(tpose 'Pose(Point(1 1), 0.5)@2001-01-01', tstzspanset '{[2001-01-01, 2001-01-02]}'));
@@ -2357,9 +2357,9 @@ SELECT asText(deleteTime(tpose '[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 
 (1 row)
 
 SELECT asText(deleteTime(tpose '{[Pose(Point(1 1), 0.2)@2001-01-01, Pose(Point(1 1), 0.4)@2001-01-02, Pose(Point(1 1), 0.5)@2001-01-03], [Pose(Point(2 2), 0.6)@2001-01-04, Pose(Point(2 2), 0.6)@2001-01-05]}', tstzspanset '{[2001-01-01, 2001-01-02]}'));
-                                                                                                      astext                                                                                                      
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {(Pose(POINT(1 1),0.4)@Tue Jan 02 00:00:00 2001 PST, Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
+                                                                            astext                                                                             
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[Pose(POINT(1 1),0.5)@Wed Jan 03 00:00:00 2001 PST], [Pose(POINT(2 2),0.6)@Thu Jan 04 00:00:00 2001 PST, Pose(POINT(2 2),0.6)@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -3286,3 +3286,38 @@ SELECT asText(tpose(tgeompoint '{Point(1 1)@2001-01-01, Point(3 3)@2001-01-03, P
 (1 row)
 
 -------------------------------------------------------------------------------
+-- The box of a geodetic pose is geodetic, whatever the subtype of the value
+SELECT stbox(pose 'GeodPose(Point(8 47),0.5)');
+                stbox                 
+--------------------------------------
+ SRID=4326;GEODSTBOX X((8,47),(8,47))
+(1 row)
+
+SELECT stbox(poseset '{"GeodPose(Point(8 47),0.5)", "GeodPose(Point(9 48),0.5)"}');
+                stbox                 
+--------------------------------------
+ SRID=4326;GEODSTBOX X((8,47),(9,48))
+(1 row)
+
+SELECT stbox(tpose 'GeodPose(Point(8 47),0.5)@2001-01-01');
+                                                stbox                                                 
+------------------------------------------------------------------------------------------------------
+ SRID=4326;GEODSTBOX XT(((8,47),(8,47)),[Mon Jan 01 00:00:00 2001 PST, Mon Jan 01 00:00:00 2001 PST])
+(1 row)
+
+SELECT stbox(tpose '[GeodPose(Point(8 47),0.5)@2001-01-01, GeodPose(Point(9 48),0.5)@2001-01-02]');
+                                                stbox                                                 
+------------------------------------------------------------------------------------------------------
+ SRID=4326;GEODSTBOX XT(((8,47),(9,48)),[Mon Jan 01 00:00:00 2001 PST, Tue Jan 02 00:00:00 2001 PST])
+(1 row)
+
+SELECT tpose 'GeodPose(Point(8 47),0.5)@2001-01-01' &&
+  tpose '[GeodPose(Point(8 47),0.5)@2001-01-01, GeodPose(Point(9 48),0.5)@2001-01-02]';
+ ?column? 
+----------
+ t
+(1 row)
+
+/* Errors */
+SELECT tpose 'GeodPose(Point(8 47),0.5)@2001-01-01' && tpose 'SRID=4326;Pose(Point(8 47),0.5)@2001-01-01';
+ERROR:  Operation on mixed planar and geodetic coordinates

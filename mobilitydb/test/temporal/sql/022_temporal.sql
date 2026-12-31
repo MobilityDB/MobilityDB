@@ -793,6 +793,10 @@ SELECT appendInstant(tint '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03]', tint '[1
 SELECT appendInstant(tbigint '[1@2001-01-01, 2@2001-01-02, 1@2001-01-03]', tbigint '[1@2001-01-04, 1@2001-01-05]');
 SELECT appendInstant(tfloat '{[1@2001-01-01, 1@2001-01-02]}', tfloat '2@2001-01-02');
 SELECT appendInstant(tfloat '[1@2001-01-01, 2@2001-01-03]', tfloat '1@2001-01-02');
+-- A sequence that excludes its start still excludes it, and an instant at an excluded end takes its place
+SELECT appendInstant(tfloat '(1@2001-01-01, 2@2001-01-02]', tfloat '3@2001-01-03');
+SELECT appendInstant(tint '(1@2001-01-01, 1@2001-01-02)', tint '3@2001-01-02');
+SELECT appendInstant(tfloat '[1@2001-01-01, 2@2001-01-02)', tfloat '2@2001-01-02');
 
 -------------------------------------------------------------------------------
 
@@ -1895,6 +1899,12 @@ SELECT scaleTime(ttext 'AAA@2001-01-01', '1 day');
 SELECT scaleTime(ttext '{AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03}', '1 day');
 SELECT scaleTime(ttext '[AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03]', '1 day');
 SELECT scaleTime(ttext '{[AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03],[CCC@2001-01-04, CCC@2001-01-05]}', '1 day');
+-- The timestamps are rounded to the nearest microsecond
+SELECT scaleTime(tint '{1@2001-01-01, 2@2001-01-02, 3@2001-01-03, 4@2001-01-04}', '10 microseconds');
+-- Two sequences that meet are joined
+SELECT scaleTime(tfloat '{[1@2001-01-01, 2@2001-01-02), [2@2001-01-02 00:00:00.000001, 3@2001-01-03]}', '1 second');
+/* Errors */
+SELECT scaleTime(tint '{1@2001-01-01, 2@2001-01-01 00:00:00.000001, 3@2001-01-03}', '1 second');
 
 SELECT shiftScaleTime(tbool 't@2001-01-01', '1 day', '1 day');
 SELECT shiftScaleTime(tbool '{t@2001-01-01, f@2001-01-02, t@2001-01-03}', '1 day', '1 day');
@@ -1918,6 +1928,10 @@ SELECT shiftScaleTime(ttext 'AAA@2001-01-01', '1 day', '1 day');
 SELECT shiftScaleTime(ttext '{AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03}', '1 day', '1 day');
 SELECT shiftScaleTime(ttext '[AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03]', '1 day', '1 day');
 SELECT shiftScaleTime(ttext '{[AAA@2001-01-01, BBB@2001-01-02, AAA@2001-01-03],[CCC@2001-01-04, CCC@2001-01-05]}', '1 day', '1 day');
+/* Every timestamp moves by as much time as the first one */
+SELECT shiftTime(tint '[1@2001-01-01, 2@2001-01-30 23:00, 3@2001-01-31]', '1 month');
+SELECT shiftTime(tint '{[1@2001-07-01, 2@2001-07-02], [1@2001-10-30, 2@2001-10-31]}', '2 months');
+SELECT timeSpan(shiftTime(tint '{[1@2001-07-01, 2@2001-07-02], [1@2001-10-30, 2@2001-10-31]}', '2 months'));
 
 /* Errors */
 SELECT scaleTime(tfloat '1@2001-01-01', '0');
@@ -3723,6 +3737,28 @@ SELECT deleteTime(tfloat '[3@2001-01-03]', tstzspanset '{[2001-01-01,2001-01-02]
 SELECT deleteTime(tfloat '[3@2001-01-03, 4@2001-01-04]', tstzspanset '{[2001-01-01,2001-01-02], [2001-01-05,2001-01-06]}');
 SELECT deleteTime(tfloat '[1@2001-01-01, 2@2001-01-02]', tstzspanset '{[2001-01-01,2001-01-02], [2001-01-05,2001-01-06]}');
 SELECT deleteTime(tfloat '[1@2001-01-01, 4@2001-01-04]', tstzspanset '{[2001-01-01,2001-01-02], [2001-01-05,2001-01-06]}');
+-- A gap that the deletion covers whole is connected, any other gap remains
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-02], [3@2001-01-04, 9@2001-01-10]}', tstzspan '[2001-01-05, 2001-01-06]');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-02], [3@2001-01-04, 9@2001-01-10]}', tstzspan '[2001-01-02, 2001-01-04]');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-05], [9@2001-01-07, 9@2001-01-08]}', tstzspan '[2001-01-04, 2001-01-06]');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-05], [9@2001-01-07, 9@2001-01-08], [4@2001-01-10, 4@2001-01-11]}', tstzspanset '{[2001-01-02, 2001-01-03], [2001-01-20, 2001-01-21]}');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-03), [3@2001-01-03, 3@2001-01-05]}', tstzspanset '{[2001-01-02, 2001-01-02], [2001-01-20, 2001-01-20]}');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 1@2001-01-03), [3@2001-01-03, 3@2001-01-05]}', tstzspan '[2001-01-03, 2001-01-03]');
+SELECT deleteTime(tint '{[1@2001-01-01, 1@2001-01-04], [2@2001-01-06, 2@2001-01-09]}', tstzspanset '{[2001-01-02, 2001-01-03], [2001-01-07, 2001-01-08]}');
+SELECT deleteTime(tfloat 'Interp=Step;{[1@2001-01-01, 3@2001-01-03, 3@2001-01-05], [7@2001-01-20]}', timestamptz '2001-01-03'), deleteTime(tfloat 'Interp=Step;{[1@2001-01-01, 3@2001-01-03, 3@2001-01-05], [7@2001-01-20]}', tstzspan '[2001-01-03, 2001-01-03]');
+-- The instants of a sequence are deleted in the same way alone and in a set, whatever the type of the time value
+SELECT deleteTime(tfloat '[1@2001-01-01, 100@2001-01-02, 3@2001-01-03]', tstzspan '[2001-01-02, 2001-01-02]');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 100@2001-01-02, 3@2001-01-03], [7@2001-01-20]}', timestamptz '2001-01-02');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 100@2001-01-02, 3@2001-01-03], [7@2001-01-20]}', tstzset '{2001-01-02}');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 100@2001-01-02, 3@2001-01-03], [7@2001-01-20]}', tstzspan '[2001-01-02, 2001-01-02]');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 100@2001-01-02, 3@2001-01-03], [7@2001-01-20]}', tstzspanset '{[2001-01-02, 2001-01-02]}');
+-- A deleted timestamp that is a gap is connected, and so are the sequences around a deleted one
+SELECT deleteTime(tint '{[1@2001-01-01, 1@2001-01-02), (1@2001-01-02, 1@2001-01-03]}', timestamptz '2001-01-02');
+SELECT deleteTime(tfloat '{[1@2001-01-01, 2@2001-01-02], [3@2001-01-04], [5@2001-01-06, 6@2001-01-07]}', tstzspan '(2001-01-02, 2001-01-06)');
+-- An excluded end takes the value before it, a span beside the sequence does not reach it, and a bound alone is no instant
+SELECT deleteTime(tint '[1@2001-01-01, 2@2001-01-02, 2@2001-01-03)', timestamptz '2001-01-02');
+SELECT deleteTime(tfloat '[1@2001-01-02, 5@2001-01-04)', tstzspanset '{[2001-01-01, 2001-01-01], [2001-01-04, 2001-01-05]}');
+SELECT deleteTime(tfloat '[1@2001-01-01, 5@2001-01-03)', timestamptz '2001-01-01');
 
 -------------------------------------------------------------------------------
 --  Value Aggregate Functions
@@ -4417,3 +4453,45 @@ WITH s(temp) AS (
     tstzset '{2001-01-01 06:00, 2001-01-01 18:00}') )
 SELECT temp, asBinary(tfloatFromBinary(asBinary(temp))) = asBinary(temp)
 FROM s;
+
+-------------------------------------------------------------------------------
+-- Values stored compressed out of line, of which only the header is read
+
+-- A long sequence, and a sequence set made of two of them
+CREATE TEMP TABLE tbl_tfloat_toast(k int, temp tfloat);
+INSERT INTO tbl_tfloat_toast
+SELECT 1, tfloatSeq(array_agg(tfloat((i * i) % 97,
+  timestamptz '2001-01-01' + i * interval '1 minute') ORDER BY i), 'linear', false, true)
+FROM generate_series(1, 5000) i;
+INSERT INTO tbl_tfloat_toast
+SELECT 2, merge(temp, shiftTime(temp, interval '10 days'))
+FROM tbl_tfloat_toast WHERE k = 1;
+SELECT k, pg_column_compression(temp) IS NOT NULL FROM tbl_tfloat_toast ORDER BY k;
+
+-- Call each function that uses temporal_slice, so that the tests fail if one
+-- of them reads past the header
+SELECT k, tempSubtype(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, interp(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, lowerInc(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, upperInc(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, numSequences(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, startTimestamp(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, endTimestamp(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, timeSpan(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, valueSpan(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, tbox(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT extent(temp) FROM tbl_tfloat_toast;
+DROP TABLE tbl_tfloat_toast;
+
+-- The extent of the types without a value span is a time span
+CREATE TEMP TABLE tbl_tbool_toast(temp tbool);
+INSERT INTO tbl_tbool_toast
+SELECT tboolSeq(array_agg(tbool(i % 2 = 0,
+  timestamptz '2001-01-01' + i * interval '1 minute') ORDER BY i))
+FROM generate_series(1, 5000) i;
+SELECT pg_column_compression(temp) IS NOT NULL FROM tbl_tbool_toast;
+
+SELECT extent(temp) FROM tbl_tbool_toast;
+DROP TABLE tbl_tbool_toast;
+
+-------------------------------------------------------------------------------

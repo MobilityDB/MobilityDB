@@ -536,6 +536,7 @@ extern bool not_negative_datum(Datum size, MeosType basetype);
 pg_nodiscard extern bool ensure_not_negative_datum(Datum size, MeosType basetype);
 extern bool positive_datum(Datum size, MeosType basetype);
 pg_nodiscard extern bool ensure_positive_datum(Datum size, MeosType basetype);
+pg_nodiscard extern bool ensure_finite_interval(const Interval *interv);
 pg_nodiscard extern bool ensure_bin_duration(const Interval *duration);
 pg_nodiscard extern bool ensure_date_bin_duration(const Interval *duration);
 extern bool positive_duration(const Interval *duration);
@@ -546,6 +547,7 @@ pg_nodiscard extern bool ensure_positive_window(const Interval *interv);
 /* General functions */
 
 extern void *temporal_bbox_ptr(const Temporal *temp);
+extern bool temporal_open_bound(const Temporal *temp);
 extern const GSERIALIZED *temporal_geom_p(const Temporal *temp);
 extern Temporal *temporal_strip_geom(const Temporal *temp,
   const GSERIALIZED **geom);

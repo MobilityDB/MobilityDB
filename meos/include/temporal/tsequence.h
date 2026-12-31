@@ -275,8 +275,8 @@ extern bool tsequence_make_valid(TInstant **instants, int count,
 extern TSequence *tsequence_normalize(const TSequence *seq);
 extern bool tnumberseq_shift_scale_value_iter(TSequence *seq,
   ShiftScale *state);
-extern void tsequence_shift_scale_time_iter(TSequence *seq, TimestampTz delta,
-  double scale);
+pg_nodiscard extern bool tsequence_shift_scale_time_iter(TSequence *seq,
+  const ShiftScale *state);
 extern int tstepseq_to_linear_iter(const TSequence *seq, TSequence **result);
 extern TSequenceSet *tstepseq_to_linear(const TSequence *seq);
 

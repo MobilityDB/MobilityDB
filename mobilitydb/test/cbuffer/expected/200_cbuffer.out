@@ -643,3 +643,46 @@ SELECT ST_AsEWKT(cbuffer 'Cbuffer(Point(1 2),0)'::geography);
 
 SELECT cbuffer 'SRID=3857;Cbuffer(Point(1 2),1)'::geography;
 ERROR:  Only lon/lat coordinate systems are supported
+-------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+SELECT ST_AsText(round(cbufferset '{"Cbuffer(Point(1 1),1)", "Cbuffer(Point(5 5),2)"}'::geometry, 6));
+                                             st_astext                                             
+---------------------------------------------------------------------------------------------------
+ MULTISURFACE(CURVEPOLYGON(CIRCULARSTRING(0 1,2 1,0 1)),CURVEPOLYGON(CIRCULARSTRING(3 5,7 5,3 5)))
+(1 row)
+
+SELECT ST_AsText(round(geometry(cbufferset '{"Cbuffer(Point(1 1),0)", "Cbuffer(Point(5 5),2)"}'), 6));
+                                st_astext                                 
+--------------------------------------------------------------------------
+ GEOMETRYCOLLECTION(POINT(1 1),CURVEPOLYGON(CIRCULARSTRING(3 5,7 5,3 5)))
+(1 row)
+
+SELECT ST_AsText(cbufferset '{"Cbuffer(Point(1 1),0)"}'::geometry);
+     st_astext     
+-------------------
+ MULTIPOINT((1 1))
+(1 row)
+
+SELECT ST_SRID(cbufferset 'SRID=3812;{"Cbuffer(Point(1 1),1)"}'::geometry);
+ st_srid 
+---------
+    3812
+(1 row)
+
+SELECT ST_GeometryType(cbufferset '{"Cbuffer(Point(1 1),1)", "Cbuffer(Point(5 5),2)"}'::geography::geometry);
+ st_geometrytype 
+-----------------
+ ST_MultiPolygon
+(1 row)
+
+SELECT ST_AsSVG(cbufferset '{"Cbuffer(Point(1 1),0)", "Cbuffer(Point(5 5),0)"}'::geometry);
+           st_assvg            
+-------------------------------
+ cx="1" cy="-1",cx="5" cy="-5"
+(1 row)
+
+/* Errors */
+SELECT cbufferset 'SRID=3857;{"Cbuffer(Point(1 1),1)"}'::geography;
+ERROR:  Only lon/lat coordinate systems are supported
+-------------------------------------------------------------------------------

@@ -227,6 +227,79 @@ int main(void)
   printf("contains_set_pose(mixed SRID): false, errno %d\n", meos_errno());
   assert(meos_errno() == MEOS_ERR_INVALID_ARG_VALUE);
 
+  /* The binary of a collection one of whose members has a type that is none, or
+   * dimensions that are not its own, has no serialized form: it is refused with
+   * the error of liblwgeom, and no value holding what the reader left unwritten
+   * comes out of it */
+  const char *formless[] = {
+    /* A collection with Z of a member of type 353 */
+    "010700008001000000016101008001000000010f000080",
+    /* A collection with Z of a point without Z */
+    "0107000080010000000101000000000000000000f03f0000000000000040",
+    /* A polyhedral surface with Z of a face with M */
+    "010F0000800100000001030000400100000004000000"
+    "000000000000000000000000000000000000000000000000"
+    "000000000000F03F00000000000000000000000000000000"
+    "000000000000F03F000000000000F03F0000000000000000"
+    "000000000000000000000000000000000000000000000000"};
+  for (size_t i = 0; i < sizeof(formless) / sizeof(formless[0]); i++)
+  {
+    meos_errno_reset();
+    GSERIALIZED *member = geom_in(formless[i], -1);
+    printf("geom_in(member that has no form %zu): %s, errno %d\n", i,
+      member ? "answered" : "refused", meos_errno());
+    assert(member == NULL);
+    assert(meos_errno() != 0);
+  }
+  /* The value of a temporal geometry is refused as the geometry is */
+  meos_errno_reset();
+  Temporal *formless_wkb = temporal_from_hexwkb(
+    "013C001101EF030000010000000101000000000000000000F03F0000000000000040"
+    "0000000000000840009C57D3C11C0000");
+  printf("temporal_from_hexwkb(member that has no form): %s, errno %d\n",
+    formless_wkb ? "answered" : "refused", meos_errno());
+  assert(formless_wkb == NULL);
+  assert(meos_errno() != 0);
+
+  /* A geometry that GeoJSON cannot state, or a collection holding one, has no
+   * GeoJSON and a temporal geometry of it no MF-JSON: the error of liblwgeom is
+   * the answer, and no text of the part that was written comes out of it */
+  const char *unstated[] = {
+    "CircularString(0 0,1 1,2 0)",
+    "PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)))",
+    "GeometryCollection(Point(1 1),CircularString(0 0,1 1,2 0))",
+    "GeometryCollection(GeometryCollection(Point(1 1)))"};
+  for (size_t i = 0; i < sizeof(unstated) / sizeof(unstated[0]); i++)
+  {
+    GSERIALIZED *geom = geom_in(unstated[i], -1);
+    assert(geom != NULL);
+    meos_errno_reset();
+    char *json = geo_as_geojson(geom, 0, 15, NULL, &size_out);
+    printf("geo_as_geojson(%s): %s, errno %d\n", unstated[i],
+      json ? "answered" : "refused", meos_errno());
+    assert(json == NULL);
+    assert(meos_errno() != 0);
+    char value[256];
+    for (int j = 0; j < 3; j++)
+    {
+      snprintf(value, sizeof(value), j == 0 ? "%s@2001-01-01" :
+        (j == 1 ? "[%s@2001-01-01]" : "{[%s@2001-01-01]}"), unstated[i]);
+      Temporal *temp = tgeometry_in(value);
+      assert(temp != NULL);
+      meos_errno_reset();
+      /* Without and with the flags that lay the text out */
+      for (int flags = 0; flags < 2; flags++)
+      {
+        char *mfjson = temporal_as_mfjson(temp, 0, flags, 15, NULL, &size_out);
+        assert(mfjson == NULL);
+        assert(meos_errno() != 0);
+        meos_errno_reset();
+      }
+      meos_free(temp);
+    }
+    meos_free(geom);
+  }
+
   /* A coordinate transformation PROJ cannot perform is reported by liblwgeom,
    * whose errors reach the same channel. Under the no-exit handler the caller
    * keeps its process and reads the failure from meos_errno, which is what a

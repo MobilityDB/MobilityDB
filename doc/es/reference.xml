@@ -240,7 +240,7 @@
 					<para><link linkend="set_convert"><varname>::</varname>, <varname>spanset</varname></link>: Convierte un valor de conjunto en un valor de conjunto de rangos</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="geoset_convert"><varname>::</varname>, <varname>geometry</varname>, <varname>geography</varname></link>: Convierte un conjunto geo en la colección de sus valores</para>
+					<para><link linkend="geoset_convert"><varname>::</varname>, <varname>geometry</varname>, <varname>geography</varname></link>: Convierte un conjunto espacial en la colección de sus valores</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="geo_geog_convert"><varname>::</varname>, <varname>geomset</varname>, <varname>geogset</varname></link>: Convierte entre una geometría y una geografía</para>
@@ -1152,6 +1152,9 @@
 				<listitem>
 					<para><link linkend="tgeompoint_geometry"><varname>::</varname></link>: Convierte entre un punto temporal y una trayectoria PostGIS</para>
 				</listitem>
+				<listitem>
+					<para><link linkend="tgeo_geometry"><varname>::</varname>, <varname>geometry</varname>, <varname>geography</varname></link>: Convierte una forma temporal en sus formas en cada instante, con el tiempo en la coordenada M &Z_support;</para>
+				</listitem>
 			</itemizedlist>
 		</sect2>
 		<sect2>
@@ -1182,7 +1185,7 @@
 					<para><link linkend="tgeo_speed"><varname>speed</varname></link>: Devuelve la velocidad del punto temporal en unidades por segundo &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="tgeo_twCentroid"><varname>twCentroid</varname></link>: Devuelve el centroide ponderado en el tiempo &Z_support;</para>
+					<para><link linkend="tgeo_twCentroid"><varname>twCentroid</varname></link>: Devuelve el centroide ponderado en el tiempo &Z_support; &geography_support;</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="tgeo_direction"><varname>direction</varname></link>: Devuelve la dirección, es decir, el acimut entre las ubicaciones inicial y final &Z_support; &geography_support;</para>
@@ -2645,6 +2648,9 @@
 				<listitem>
 					<para><link linkend="trgeometry_to_tgeompoint"><varname>tgeompoint</varname></link>: Devuelve la trayectoria de la posición de la pose como un punto temporal</para>
 				</listitem>
+				<listitem>
+					<para><link linkend="trgeometry_to_tgeometry"><varname>tgeometry</varname>, <varname>tgeography</varname></link>: Devuelve el cuerpo donde está en cada instante, como una geometría o una geografía temporal</para>
+				</listitem>
 			</itemizedlist>
 		</sect2>
 		<sect2>
@@ -2666,7 +2672,7 @@
 					<para><link linkend="trgeometry_yaw_pitch_roll"><varname>yaw</varname>, <varname>pitch</varname>, <varname>roll</varname></link>: Devuelve el ángulo yaw, pitch o roll como un flotante temporal, en radianes, bajo la convención Tait-Bryan intrínseca ZYX que exige la clase de conformidad Basic-YPR de OGC GeoPose</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="trgeometry_geom"><varname>geometry</varname></link>: Devuelve la geometría de referencia estática</para>
+					<para><link linkend="trgeometry_geom"><varname>referenceGeometry</varname></link>: Devuelve la geometría de referencia estática</para>
 				</listitem>
 			</itemizedlist>
 		</sect2>
@@ -3249,6 +3255,9 @@
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_tgeogpoint"><varname>::</varname></link>: Convertir una celda temporal en un punto temporal geodésico o plano de centroides de celda</para>
+				</listitem>
+				<listitem>
+					<para><link linkend="tcell_tgeometry"><varname>::</varname>, <varname>tgeometry</varname>, <varname>tgeography</varname></link>: Convertir una celda temporal en la geografía o la geometría temporal de los polígonos de las celdas</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="raquet_to_stbox"><varname>stbox</varname></link>: Convierte una tesela Raquet en una caja espaciotemporal</para>

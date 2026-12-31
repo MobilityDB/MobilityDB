@@ -593,6 +593,77 @@ ORDER BY n;
 
 DROP TABLE tbl_histo_xy, tbl_histo_geog, tbl_histo_xyz, tbl_histo_flat,
   tbl_histo_line, tbl_histo_far, tbl_histo_target;
+-- The cell of the histogram a box cuts counts for the part of it that
+-- satisfies the operator. The statistics target gives a few wide cells
+CREATE TEMP TABLE tbl_histo_cut AS
+SELECT k, tgeompoint(ST_MakePoint(k, k, k), timestamptz '2001-01-01') AS temp
+FROM generate_series(0, 999) k;
+ALTER TABLE tbl_histo_cut ALTER COLUMN temp SET STATISTICS 4;
+ANALYZE tbl_histo_cut;
+
+SELECT op, e.*
+FROM unnest(ARRAY['<<', '&<', '<<|', '&<|', '<</', '&</']) WITH ORDINALITY
+  AS t(op, n), LATERAL pg_temp.test_estimate('tbl_histo_cut', op,
+    stbox 'STBOX Z((50,50,50),(50,50,50))') e
+ORDER BY n;
+SELECT op, e.*
+FROM unnest(ARRAY['>>', '&>', '|>>', '|&>', '/>>', '/&>']) WITH ORDINALITY
+  AS t(op, n), LATERAL pg_temp.test_estimate('tbl_histo_cut', op,
+    stbox 'STBOX Z((950,950,950),(950,950,950))') e
+ORDER BY n;
+
+DROP TABLE tbl_histo_cut;
+
+-- The operator && of a value without Z and one with Z compares X and Y alone.
+-- The join of the two columns is thus estimated near that of the same points
+-- without Z, wherever the heights are. The histogram with Z has larger cells
+-- in X and Y, hence the factor
+CREATE FUNCTION pg_temp.test_count(query text)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE
+  result bigint;
+BEGIN
+  EXECUTE format('SELECT count(*) FROM (%s) t', query) INTO result;
+  RETURN result;
+END;
+$$;
+CREATE TEMP TABLE tbl_join_xy AS
+SELECT k, tgeompoint(ST_Point(k % 37, k % 41),
+  tstzspan '[2001-01-01, 2001-01-02]') AS temp
+FROM generate_series(1, 1000) k;
+CREATE TEMP TABLE tbl_join_xyz AS
+SELECT k, tgeompoint(ST_MakePoint(k % 37, k % 41, 100 + k % 43),
+  tstzspan '[2001-01-01, 2001-01-02]') AS temp
+FROM generate_series(1, 1000) k;
+ANALYZE tbl_join_xy, tbl_join_xyz;
+
+SELECT tbl1, tbl2, pg_temp.test_estimated_rows(format(
+  'SELECT * FROM %I t1, %I t2 WHERE t1.temp && t2.temp', tbl1, tbl2))
+  BETWEEN rows_xy / 4 AND rows_xy * 4 AS estimate_ok
+FROM (VALUES (1, 'tbl_join_xy', 'tbl_join_xyz'),
+  (2, 'tbl_join_xyz', 'tbl_join_xy')) t(n, tbl1, tbl2),
+  pg_temp.test_estimated_rows('SELECT * FROM tbl_join_xy t1, tbl_join_xy t2
+    WHERE t1.temp && t2.temp') rows_xy
+ORDER BY n;
+
+-- A position operator between two columns is estimated on the dimension it
+-- compares
+SELECT op, tbl1, tbl2, kept,
+  pg_temp.test_estimated_rows(query) BETWEEN kept / 2 AND kept * 2
+    AS estimate_ok
+FROM (VALUES (1, 'tbl_join_xy', 'tbl_join_xy'),
+  (2, 'tbl_join_xy', 'tbl_join_xyz'), (3, 'tbl_join_xyz', 'tbl_join_xy'),
+  (4, 'tbl_join_xyz', 'tbl_join_xyz')) t(n, tbl1, tbl2),
+  unnest(ARRAY['<<', '&<', '>>', '&>', '<<|', '&<|', '|>>', '|&>',
+    '<</', '&</', '/>>', '/&>']) WITH ORDINALITY AS o(op, m),
+  LATERAL (SELECT format('SELECT * FROM %I t1, %I t2 WHERE t1.temp %s t2.temp',
+    tbl1, tbl2, op) AS query) q,
+  LATERAL (SELECT pg_temp.test_count(query) AS kept) c
+WHERE m <= 8 OR n = 4
+ORDER BY m, n;
+
+DROP TABLE tbl_join_xy, tbl_join_xyz;
+DROP FUNCTION pg_temp.test_count(text);
 DROP FUNCTION pg_temp.test_estimate(text, text, stbox);
 DROP FUNCTION pg_temp.test_estimated_rows(text);
 

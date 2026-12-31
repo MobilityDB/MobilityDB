@@ -2141,6 +2141,845 @@ dist_geom_build_rtree(const Edge *segs, int n)
 }
 
 /*****************************************************************************
+ * The distance of two geographies of points and lines that both state a height
+ *
+ * The distance of two positions is sqrt(s^2 + (z2 - z1)^2), s their distance
+ * on the model of the earth, and the one of two geographies the least over
+ * their positions, the height of an edge running linearly with the angle
+ * between its ends. As #lwgeom_distance_spheroid does, the closest positions
+ * are located on the sphere and measured on the model of the earth.
+ *
+ * With the heights the closest positions of two edges may be inside both. They
+ * are sought by cells of the two fractions, a cell being halved until its
+ * lower bound shows that it holds no position closer than the closest found.
+ * The bound is proved: half the square of the distance is
+ *   G = (R^2 F(P.Q) + (h1 - h2)^2) / 2, F(x) = acos(x)^2
+ * and along a straight path of a cell from its center, of angular length at
+ * most s, the derivatives of x = P.Q = cos(theta) satisfy
+ *   |x'| <= s sin(theta), |x''| <= s^2, |x'''| <= s^3 sin(theta)
+ * so that G differs from its quadratic model at the center by at most
+ * R^2 T s^3 / 6, where, for f = F / 2,
+ *   T = |f'''| sin^3(theta) + 3 f'' sin(theta) + |f'| sin(theta)
+ * increases with theta and is read at the greatest angle of the cell.
+ * Two edges whose distance is that of rounding are decided to meet or not on
+ * their degrees and heights (#geodetic_edges_meet).
+ *****************************************************************************/
+
+/** @brief Distance in metres by which the closest positions found may exceed
+ * the least distance */
+#define GEOGZ_EPS 1e-7
+/** @brief Distance in metres, above the rounding of a distance, below which
+ * the meeting of two edges is decided exactly */
+#define GEOGZ_MEET 1e-6
+/** @brief Chord of a position to the one opposite another, on the unit sphere,
+ * below which the two are taken as opposite: a hundredth of a millimetre */
+#define GEOGZ_OPPOSITE 0x1p-40
+/** @brief Cells kept while two edges are searched: a cell is halved at most
+ * 52 times along each edge, each time leaving one other cell */
+#define GEOGZ_CELLS 128
+
+/** @brief An edge of a geography with a height, or a point when both its angle
+ * and its rise are zero */
+typedef struct
+{
+  POINT4D a, b;        /**< Ends */
+  double p[3], q[3];   /**< Unit vectors of the ends */
+  double d[3];         /**< Unit vector of the direction at the start */
+  double len;          /**< Angle between the ends */
+  double rise;         /**< Difference between the heights of the ends */
+} GeogZEdge;
+
+/** @brief The closest positions found so far, as fractions of two edges */
+typedef struct
+{
+  double dist;         /**< Distance with the sphere */
+  double measured;     /**< Distance with the model asked for */
+  GeogZEdge e1, e2;    /**< Edges */
+  double t1, t2;       /**< Fractions of the angles of the edges */
+  bool undecided;      /**< Whether two edges meet is undecided */
+} GeogZNear;
+
+/** @brief A cell of the fractions of two edges */
+typedef struct
+{
+  double t, w;         /**< Center */
+  double ht, hw;       /**< Half sizes */
+  double bound;        /**< Lower bound of the distance with the sphere */
+} GeogZCell;
+
+/** @brief Return the dot product of two vectors */
+static inline double
+geogz_dot(const double *a, const double *b)
+{
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+/**
+ * @brief Set the unit vector of a longitude and a latitude in degrees
+ */
+static void
+geogz_unit(const POINT4D *a, double *v)
+{
+  GEOGRAPHIC_POINT g;
+  POINT3D q;
+  geographic_point_init(a->x, a->y, &g);
+  geog2cart(&g, &q);
+  v[0] = q.x; v[1] = q.y; v[2] = q.z;
+  return;
+}
+
+/**
+ * @brief Set an edge of a geography with a height, a point when its two ends
+ * are the same
+ */
+static void
+geogz_edge_set(const POINT4D *a, const POINT4D *b, GeogZEdge *e)
+{
+  double n[3], m[3];
+  e->a = *a; e->b = *b;
+  e->rise = b->z - a->z;
+  e->len = 0.0;
+  e->d[0] = e->d[1] = e->d[2] = 0.0;
+  geogz_unit(a, e->p);
+  geogz_unit(b, e->q);
+  if (a->x == b->x && a->y == b->y)
+    return;
+  dbl_cross3_of(e->p, e->q, n, m);
+  double norm = sqrt(geogz_dot(n, n));
+  if (norm == 0.0)
+    return;
+  e->len = atan2(norm, geogz_dot(e->p, e->q));
+  for (int i = 0; i < 3; i++)
+    n[i] /= norm;
+  dbl_cross3_of(n, e->p, e->d, m);
+  return;
+}
+
+/**
+ * @brief Return the height of an edge at a fraction of its angle, the one the
+ * end states at an end
+ */
+static inline double
+geogz_height(const GeogZEdge *e, double t)
+{
+  return (t >= 1.0) ? e->b.z : e->a.z + t * e->rise;
+}
+
+/**
+ * @brief Set the unit vectors of the position of an edge at a fraction of its
+ * angle and of its direction there
+ */
+static inline void
+geogz_at(const GeogZEdge *e, double t, double *p, double *d)
+{
+  double c = cos(t * e->len), s = sin(t * e->len);
+  for (int i = 0; i < 3; i++)
+  {
+    p[i] = c * e->p[i] + s * e->d[i];
+    d[i] = c * e->d[i] - s * e->p[i];
+  }
+  /* An end is its own position, so that two edges sharing one meet there */
+  if (t >= 1.0)
+    memcpy(p, e->q, sizeof(e->q));
+  return;
+}
+
+/**
+ * @brief Return the angle between two unit vectors, from their chord and that
+ * of the antipode, which keep the digits of a small angle and of a wide one
+ */
+static inline double
+geogz_angle(const double *p, const double *q)
+{
+  double c = 0.0, s = 0.0;
+  for (int i = 0; i < 3; i++)
+  {
+    c += (p[i] - q[i]) * (p[i] - q[i]);
+    s += (p[i] + q[i]) * (p[i] + q[i]);
+  }
+  return 2.0 * atan2(sqrt(c), sqrt(s));
+}
+
+/**
+ * @brief Keep the positions of two edges at two fractions when they are the
+ * closest ones so far
+ */
+static void
+geogz_keep(const GeogZEdge *e, const GeogZEdge *f, double radius, double t,
+  double w, double *best, double *bt, double *bw)
+{
+  double p[3], q[3], d[3];
+  geogz_at(e, t, p, d);
+  geogz_at(f, w, q, d);
+  double dist = hypot(radius * geogz_angle(p, q),
+    geogz_height(e, t) - geogz_height(f, w));
+  if (dist < *best)
+  {
+    *best = dist;
+    *bt = t;
+    *bw = w;
+  }
+  return;
+}
+
+/**
+ * @brief Set f', f'' and T of the bound of a cell for f(x) = acos(x)^2 / 2 at
+ * the angle @p a between two positions, up to 3 radians
+ */
+static void
+geogz_derivatives(double a, double *f1, double *f2, double *bound)
+{
+  if (a < 1e-2)
+  {
+    double a2 = a * a;
+    *f1 = - (1.0 + a2 / 6.0 + 7.0 * a2 * a2 / 360.0);
+    *f2 = 1.0 / 3.0 + 2.0 * a2 / 15.0;
+    *bound = a * (2.0 + a2);
+    return;
+  }
+  double s = sin(a), c = cos(a);
+  *f1 = - a / s;
+  *f2 = (1.0 - a * c / s) / (s * s);
+  double g = a / (s * s) + 3.0 * a * c * c / (s * s * s * s) -
+    3.0 * c / (s * s * s);
+  *bound = fabs(g) * s * s + 3.0 * *f2 * s + a;
+  return;
+}
+
+/**
+ * @brief Return the least value of the quadratic g.x + x'Hx / 2 on a box
+ * around the origin, and where
+ * @param[in] g Gradient
+ * @param[in] h Second derivatives, by the first variable, by both and by the
+ * second one
+ * @param[in] m Half sizes of the box
+ * @details The value returned is a lower bound under rounding. The steep
+ * edges make the matrix nearly singular, so that a position c inside the box
+ * is refined, and its residual r = g + H c lowers the value by the most it can
+ * hide, r.(H^-1 r) / 2 <= |r|^2 trace(H) / (2 det(H)). Where the determinant is
+ * lost in the rounding, the least value is on a border up to what the least
+ * eigenvalue, at most 2 det(H) / trace(H), adds across the box
+ * @param[out] x Position
+ */
+static double
+geogz_quadratic_least(const double *g, const double *h, const double *m,
+  double *x)
+{
+  double best = 0.0, c[9][2];
+  int n = 0;
+  for (int i = -1; i <= 1; i += 2)
+  {
+    for (int j = -1; j <= 1; j += 2)
+    {
+      c[n][0] = i * m[0];
+      c[n++][1] = j * m[1];
+    }
+    if (h[2] > 0.0)
+    {
+      c[n][0] = i * m[0];
+      c[n][1] = Max(- m[1], Min(m[1], - (g[1] + h[1] * c[n][0]) / h[2]));
+      n++;
+    }
+    if (h[0] > 0.0)
+    {
+      c[n][1] = i * m[1];
+      c[n][0] = Max(- m[0], Min(m[0], - (g[0] + h[1] * c[n][1]) / h[0]));
+      n++;
+    }
+  }
+  double hidden = 0.0;
+  if (h[0] > 0.0 && h[2] > 0.0)
+  {
+    double det = h[0] * h[2] - h[1] * h[1];
+    double lost = 0x1p-42 * h[0] * h[2], trace = h[0] + h[2];
+    if (det > lost)
+    {
+      double y[2] = { 0.0, 0.0 }, r[2] = { g[0], g[1] };
+      for (int i = 0; i < 3; i++)
+      {
+        y[0] += (r[1] * h[1] - r[0] * h[2]) / det;
+        y[1] += (r[0] * h[1] - r[1] * h[0]) / det;
+        r[0] = g[0] + h[0] * y[0] + h[1] * y[1];
+        r[1] = g[1] + h[1] * y[0] + h[2] * y[1];
+      }
+      if (fabs(y[0]) <= m[0] && fabs(y[1]) <= m[1])
+      {
+        c[n][0] = y[0];
+        c[n++][1] = y[1];
+        hidden = (r[0] * r[0] + r[1] * r[1]) * trace / det;
+      }
+    }
+    else if (det > - lost)
+      hidden = 8.0 * lost / trace * (m[0] * m[0] + m[1] * m[1]);
+  }
+  x[0] = x[1] = 0.0;
+  for (int i = 0; i < n; i++)
+  {
+    double v = (g[0] + 0.5 * h[0] * c[i][0] + h[1] * c[i][1]) * c[i][0] +
+      (g[1] + 0.5 * h[2] * c[i][1]) * c[i][1];
+    if (v < best)
+    {
+      best = v;
+      x[0] = c[i][0];
+      x[1] = c[i][1];
+    }
+  }
+  return best - hidden;
+}
+
+/**
+ * @brief Set the gradient and the second derivatives of half the square of the
+ * distance between two edges
+ * @param[in] e,f Edges
+ * @param[in] radius Radius of the sphere
+ * @param[in] p,q,dp,dq Positions of the two and their directions
+ * @param[in] a Angle between the positions, below 3 radians
+ * @param[in] h Difference of their heights
+ * @param[out] g Gradient
+ * @param[out] d2 Second derivatives, as #geogz_quadratic_least reads them
+ */
+static void
+geogz_model(const GeogZEdge *e, const GeogZEdge *f, double radius,
+  const double *p, const double *q, const double *dp, const double *dq,
+  double a, double h, double *g, double *d2)
+{
+  double f1, f2, unused, r2 = radius * radius;
+  geogz_derivatives(a, &f1, &f2, &unused);
+  double x = cos(a), xt = e->len * geogz_dot(dp, q),
+    xw = f->len * geogz_dot(p, dq),
+    xtw = e->len * f->len * geogz_dot(dp, dq);
+  g[0] = r2 * f1 * xt + h * e->rise;
+  g[1] = r2 * f1 * xw - h * f->rise;
+  d2[0] = r2 * (f2 * xt * xt - f1 * x * e->len * e->len) + e->rise * e->rise;
+  d2[1] = r2 * (f2 * xt * xw + f1 * xtw) - e->rise * f->rise;
+  d2[2] = r2 * (f2 * xw * xw - f1 * x * f->len * f->len) + f->rise * f->rise;
+  return;
+}
+
+/**
+ * @brief Move the closest positions found to where the gradient is zero
+ * @details The search compares distances, which hardly change next to the
+ * least one, so that it leaves the positions at the square root of its
+ * precision. Newton's method on the gradient takes them to the precision of
+ * the vectors, a fraction at an end from which the distance increases staying
+ * there
+ */
+static void
+geogz_refine(const GeogZEdge *e, const GeogZEdge *f, double radius,
+  double best, double *bt, double *bw)
+{
+  double t = *bt, w = *bw;
+  for (int i = 0; i < 4; i++)
+  {
+    double g[2], h[3], p[3], q[3], dp[3], dq[3];
+    geogz_at(e, t, p, dp);
+    geogz_at(f, w, q, dq);
+    double a = geogz_angle(p, q);
+    if (a >= 3.0)
+      return;
+    geogz_model(e, f, radius, p, q, dp, dq, a,
+      geogz_height(e, t) - geogz_height(f, w), g, h);
+    bool mt = h[0] > 0.0 && ! (t <= 0.0 && g[0] >= 0.0) &&
+      ! (t >= 1.0 && g[0] <= 0.0);
+    bool mw = h[2] > 0.0 && ! (w <= 0.0 && g[1] >= 0.0) &&
+      ! (w >= 1.0 && g[1] <= 0.0);
+    double dt = 0.0, dw = 0.0;
+    if (mt && mw)
+    {
+      double det = h[0] * h[2] - h[1] * h[1];
+      if (! (det > 0x1p-42 * h[0] * h[2]))
+        return;
+      dt = (g[1] * h[1] - g[0] * h[2]) / det;
+      dw = (g[0] * h[1] - g[1] * h[0]) / det;
+    }
+    else if (mt)
+      dt = - g[0] / h[0];
+    else if (mw)
+      dw = - g[1] / h[2];
+    else
+      break;
+    t = Max(0.0, Min(1.0, t + dt));
+    w = Max(0.0, Min(1.0, w + dw));
+  }
+  double dist = DBL_MAX, nt = t, nw = w;
+  geogz_keep(e, f, radius, t, w, &dist, &nt, &nw);
+  if (dist <= best + GEOGZ_EPS)
+  {
+    *bt = t;
+    *bw = w;
+  }
+  return;
+}
+
+/**
+ * @brief Set the lower bound of a cell and keep the positions its quadratic
+ * model finds the closest
+ */
+static void
+geogz_cell_bound(const GeogZEdge *e, const GeogZEdge *f, double radius,
+  GeogZCell *cell, double *best, double *bt, double *bw)
+{
+  double p[3], q[3], dp[3], dq[3];
+  geogz_at(e, cell->t, p, dp);
+  geogz_at(f, cell->w, q, dq);
+  double a = geogz_angle(p, q);
+  double h = geogz_height(e, cell->t) - geogz_height(f, cell->w);
+  double r2 = radius * radius;
+  double value = 0.5 * (r2 * a * a + h * h), dist = sqrt(2.0 * value);
+  if (dist < *best)
+  {
+    *best = dist;
+    *bt = cell->t;
+    *bw = cell->w;
+  }
+  /* No position moves farther than the half sizes */
+  double s = cell->ht * e->len + cell->hw * f->len;
+  double climb = cell->ht * fabs(e->rise) + cell->hw * fabs(f->rise);
+  cell->bound = Max(0.0, dist - radius * s - climb);
+  if (a + s >= 3.0)
+  {
+    /* The angle from a position to one opposite the other is convex along each
+     * edge below a right angle, so that the tangent at the center of half the
+     * square of the distance is concave along each: it is least at a corner */
+    if (M_PI - a + s >= 1.5)
+      return;
+    double least = DBL_MAX;
+    for (int i = 0; i < 4; i++)
+    {
+      double t = cell->t + ((i / 2) ? cell->ht : - cell->ht);
+      double w = cell->w + ((i % 2) ? cell->hw : - cell->hw);
+      geogz_at(e, t, p, dp);
+      geogz_at(f, w, q, dq);
+      least = Min(least, r2 * a * (geogz_angle(p, q) - a) +
+        h * (geogz_height(e, t) - geogz_height(f, w) - h));
+    }
+    least += value - 0x1p-48 * (value + (fabs(h) + climb) * climb);
+    if (least > 0.0)
+      cell->bound = Max(cell->bound, sqrt(2.0 * least));
+    return;
+  }
+  double f1, f2, bound;
+  geogz_derivatives(a + s, &f1, &f2, &bound);
+  const double half[2] = { cell->ht, cell->hw };
+  double g[2], d2[3], at[2];
+  geogz_model(e, f, radius, p, q, dp, dq, a, h, g, d2);
+  double least = value + geogz_quadratic_least(g, d2, half, at);
+  /* The remainder, and the rounding of the vectors and of the values */
+  double error = r2 * bound * s * s * s / 6.0 +
+    0x1p-50 * (r2 * s + value + (fabs(h) + climb) * climb);
+  if (least > error)
+    cell->bound = Max(cell->bound, sqrt(2.0 * (least - error)));
+  geogz_keep(e, f, radius, Max(0.0, Min(1.0, cell->t + at[0])),
+    Max(0.0, Min(1.0, cell->w + at[1])), best, bt, bw);
+  return;
+}
+
+/**
+ * @brief Keep the closest positions of two edges
+ */
+static void
+geogz_edge_edge(const GeogZEdge *e, const GeogZEdge *f, double radius,
+  GeogZNear *nearest)
+{
+  /* The heights alone may keep the two edges farther than the closest ones */
+  double gap = Max(Min(e->a.z, e->b.z) - Max(f->a.z, f->b.z),
+    Min(f->a.z, f->b.z) - Max(e->a.z, e->b.z));
+  if (gap >= nearest->dist)
+    return;
+  double best = DBL_MAX, t = 0.0, w = 0.0;
+  for (int i = 0; i < 4; i++)
+    geogz_keep(e, f, radius, (double) (i / 2), (double) (i % 2), &best, &t,
+      &w);
+
+  GeogZCell cells[GEOGZ_CELLS];
+  double se = radius * e->len + fabs(e->rise),
+    sf = radius * f->len + fabs(f->rise);
+  int n = 1;
+  cells[0].t = cells[0].w = 0.5;
+  cells[0].ht = (se > 0.0) ? 0.5 : 0.0;
+  cells[0].hw = (sf > 0.0) ? 0.5 : 0.0;
+  geogz_cell_bound(e, f, radius, &cells[0], &best, &t, &w);
+  while (n > 0)
+  {
+    GeogZCell c = cells[--n];
+    /* The positions of the other edges are kept when they are the closest */
+    double least = Min(best, nearest->dist);
+    if (c.bound >= least - GEOGZ_EPS - 1e-12 * least)
+      continue;
+    bool first = c.ht * se >= c.hw * sf;
+    if ((first ? c.ht : c.hw) < 0x1p-52)
+      continue;
+    GeogZCell half[2] = { c, c };
+    for (int i = 0; i < 2; i++)
+    {
+      if (first)
+      {
+        half[i].ht = c.ht / 2.0;
+        half[i].t = c.t + (i ? half[i].ht : - half[i].ht);
+      }
+      else
+      {
+        half[i].hw = c.hw / 2.0;
+        half[i].w = c.w + (i ? half[i].hw : - half[i].hw);
+      }
+      geogz_cell_bound(e, f, radius, &half[i], &best, &t, &w);
+      /* The bound of a cell holds for its halves */
+      half[i].bound = Max(half[i].bound, c.bound);
+    }
+    /* The half of the least bound is read first */
+    int k = (half[0].bound < half[1].bound) ? 1 : 0;
+    assert(n + 2 <= GEOGZ_CELLS);
+    cells[n++] = half[k];
+    cells[n++] = half[1 - k];
+  }
+  if (best <= GEOGZ_MEET)
+  {
+    int meet = geodetic_edges_meet(&e->a, &e->b, &f->a, &f->b);
+    if (meet == 2)
+      nearest->undecided = true;
+    /* Two edges are at distance 0 where they meet and only there */
+    best = (meet == 1) ? 0.0 : Max(best, DBL_MIN);
+  }
+  if (best < nearest->dist)
+  {
+    geogz_refine(e, f, radius, best, &t, &w);
+    nearest->dist = best;
+    nearest->e1 = *e;
+    nearest->e2 = *f;
+    nearest->t1 = t;
+    nearest->t2 = w;
+  }
+  return;
+}
+
+/** @brief The difference D of the unit vectors of two segments at one
+ * fraction, or their sum when they are more than a right angle apart, its
+ * derivatives E and A and its length, the angle between the two, the
+ * derivative of half its square by half the square of D, and the difference
+ * of their heights */
+typedef struct
+{
+  double D[3], E[3], A[3];
+  double d, a, slope, h;
+} GeogZSync;
+
+/**
+ * @brief Set the difference of two segments at a fraction of their time
+ */
+static void
+geogz_sync_at(const GeogZEdge *e, const GeogZEdge *f, double t, GeogZSync *g)
+{
+  double p[3], q[3], dp[3], dq[3];
+  geogz_at(e, t, p, dp);
+  geogz_at(f, t, q, dq);
+  g->a = geogz_angle(p, q);
+  double sign = (g->a > M_PI_2) ? -1.0 : 1.0;
+  for (int i = 0; i < 3; i++)
+  {
+    g->D[i] = p[i] - sign * q[i];
+    g->E[i] = e->len * dp[i] - sign * f->len * dq[i];
+    g->A[i] = sign * f->len * f->len * q[i] - e->len * e->len * p[i];
+  }
+  g->d = sqrt(geogz_dot(g->D, g->D));
+  /* The sine of the angle is the one of the chord d */
+  g->slope = (g->a < 1e-4) ? 1.0 + g->a * g->a / 6.0 :
+    sign * g->a / (g->d * sqrt(1.0 - g->d * g->d / 4.0));
+  g->h = geogz_height(e, t) - geogz_height(f, t);
+  return;
+}
+
+/**
+ * @brief Return the fraction at which two segments of one time are closest
+ * @details The search of #geogz_edge_edge along one fraction. Two points that
+ * move side by side are far closer than each moves, so that the bound of a
+ * cell reads their difference D = P - Q rather than each of them: the square
+ * of the angle between them is a convex function of the square c of the chord,
+ * at least its tangent at the center, whose slope is theta / sin(theta), and,
+ * for n1 and n2 the angles of the two and k = |n2^2 - n1^2|,
+ *   |D''| <= n1^2 |D| + k, |D'''| <= n1^2 |D'| + k n2
+ * so that c differs from its quadratic model at the center by at most
+ * (3 |D'| |D''| + |D| |D'''|) m^3 / 3 over a cell of half size m. Beyond a
+ * right angle D = P + Q is the short one: the square of its chord is 4 - c, so
+ * that the tangent is the same and the same bounds hold
+ */
+static double
+geogz_sync_closest(const GeogZEdge *e, const GeogZEdge *f, double radius)
+{
+  double best = DBL_MAX, t = 0.0, w, r2 = radius * radius,
+    n1 = e->len, n2 = f->len, n = n1 + n2, k = fabs(n2 * n2 - n1 * n1),
+    rise = e->rise - f->rise;
+  GeogZSync g;
+  geogz_keep(e, f, radius, 0.0, 0.0, &best, &t, &w);
+  geogz_keep(e, f, radius, 1.0, 1.0, &best, &t, &w);
+  /* A cell is its center, its half size and a lower bound of the distance */
+  double cells[GEOGZ_CELLS][3] = { { 0.5, 0.5, 0.0 } };
+  int count = 1;
+  while (count > 0)
+  {
+    count--;
+    double c = cells[count][0], m = cells[count][1], bound = cells[count][2];
+    if (bound >= best - GEOGZ_EPS - 1e-12 * best)
+      continue;
+    geogz_sync_at(e, f, c, &g);
+    geogz_keep(e, f, radius, c, c, &best, &t, &w);
+    double d = g.d, v = sqrt(geogz_dot(g.E, g.E)), dm = d + n * m;
+    if (g.a > M_PI_2)
+    {
+      /* The two are at most the chord of D from opposite positions */
+      double most = Min(1.0, Min(dm, d + (v + (n1 * n1 * dm + k) * m) * m) /
+        2.0 + 0x1p-50);
+      bound = Max(bound, hypot(radius * (M_PI - 2.0 * asin(most)),
+        Max(0.0, fabs(g.h) - fabs(rise) * m)) * (1.0 - 0x1p-48));
+    }
+    /* The tangent has no slope at opposite positions */
+    if (g.a <= M_PI_2 || d > GEOGZ_OPPOSITE)
+    {
+      double slope = fabs(g.slope),
+        g1 = r2 * g.slope * geogz_dot(g.D, g.E) + g.h * rise,
+        g2 = r2 * g.slope * (v * v + geogz_dot(g.D, g.A)) + rise * rise;
+      /* The least of the quadratic on the cell */
+      double x = (g2 > 0.0) ? Max(- m, Min(m, - g1 / g2)) :
+        ((g1 > 0.0) ? - m : m);
+      double least = 0.5 * (r2 * g.a * g.a + g.h * g.h) +
+        (g1 + 0.5 * g2 * x) * x;
+      geogz_keep(e, f, radius, c + x, c + x, &best, &t, &w);
+      /* The greatest chord, speed and derivatives over the cell */
+      double vm = v + (n1 * n1 * dm + k) * m;
+      dm = Min(dm, d + vm * m);
+      double am = n1 * n1 * dm + k, bm = n1 * n1 * vm + k * n2,
+        climb = fabs(g.h) + fabs(rise) * m;
+      /* The remainder, and the rounding of the vectors and of the values */
+      double error = r2 * slope * (3.0 * vm * am + dm * bm) * m * m * m / 6.0 +
+        0x1p-48 * (r2 * (g.a + slope * ((v + n * d) * m * (1.0 + n * m) +
+          k * m * m) + 0x1p-52) + climb * climb);
+      if (least > error)
+        bound = Max(bound, sqrt(2.0 * (least - error)));
+    }
+    if (bound >= best - GEOGZ_EPS - 1e-12 * best || m < 0x1p-50)
+      continue;
+    assert(count + 2 <= GEOGZ_CELLS);
+    for (int i = -1; i <= 1; i += 2)
+    {
+      cells[count][0] = c + i * m / 2.0;
+      cells[count][1] = m / 2.0;
+      cells[count++][2] = bound;
+    }
+  }
+  /* The gradient tells the fraction closer than the distances do */
+  for (int i = 0; i < 4 && t > 0.0 && t < 1.0; i++)
+  {
+    geogz_sync_at(e, f, t, &g);
+    double a = g.a;
+    if (a > M_PI_2 && g.d <= GEOGZ_OPPOSITE)
+      break;
+    double x = geogz_dot(g.D, g.E),
+      bend = (a < 1e-2) ? 1.0 / 3.0 + 2.0 * a * a / 15.0 :
+        (1.0 - fabs(g.slope) * cos(a)) * g.slope * g.slope / (a * a),
+      g1 = r2 * g.slope * x + g.h * rise,
+      g2 = r2 * (g.slope * (geogz_dot(g.E, g.E) + geogz_dot(g.D, g.A)) +
+        bend * x * x) + rise * rise;
+    if (! (g2 > 0.0))
+      break;
+    double next = Max(0.0, Min(1.0, t - g1 / g2)), dist = DBL_MAX, at;
+    geogz_keep(e, f, radius, next, next, &dist, &at, &w);
+    if (dist > best + GEOGZ_EPS)
+      break;
+    t = next;
+  }
+  return t;
+}
+
+/**
+ * @brief Return the edges of a point array, a single point being one edge of
+ * two equal ends
+ */
+static GeogZEdge *
+geogz_edges(const POINTARRAY *pa, int *count)
+{
+  int n = Max((int) pa->npoints - 1, 1);
+  GeogZEdge *result = palloc(sizeof(GeogZEdge) * n);
+  POINT4D a, b;
+  getPoint4d_p(pa, 0, &a);
+  b = a;
+  for (int i = 0; i < n; i++)
+  {
+    if (i + 1 < (int) pa->npoints)
+      getPoint4d_p(pa, i + 1, &b);
+    geogz_edge_set(&a, &b, &result[i]);
+    a = b;
+  }
+  *count = n;
+  return result;
+}
+
+/**
+ * @brief Set the position of an edge at a fraction of its angle, that of the
+ * end itself at an end
+ * @details It is projected from the end farther from a pole, since a position
+ * next to one states no longitude to leave it along
+ */
+static void
+geogz_position(const GeogZEdge *e, double t, POINT4D *p)
+{
+  *p = (t >= 1.0) ? e->b : e->a;
+  if (t > 0.0 && t < 1.0)
+  {
+    if (e->len > 0.0 && fabs(e->a.y) <= fabs(e->b.y))
+      interpolate_point4d_spheroid(&e->a, &e->b, p, NULL, t);
+    else if (e->len > 0.0)
+      interpolate_point4d_spheroid(&e->b, &e->a, p, NULL, 1.0 - t);
+    p->z = geogz_height(e, t);
+  }
+  return;
+}
+
+/**
+ * @brief Return the distance on the model of the earth between the closest
+ * positions kept
+ */
+static double
+geogz_near_distance(const GeogZNear *nearest, const SPHEROID *s)
+{
+  if (nearest->dist == 0.0)
+    return 0.0;
+  POINT4D p1, p2;
+  geogz_position(&nearest->e1, nearest->t1, &p1);
+  geogz_position(&nearest->e2, nearest->t2, &p2);
+  /* Two geographies that do not meet are at a positive distance */
+  return Max(geog_position_height_dist(&p1, &p2, s), DBL_MIN);
+}
+
+/**
+ * @brief Keep the closest positions of two geographies of points and lines
+ * @details The closest positions of two parts are located on the sphere and
+ * measured with the model, and the least of these measures is the distance of
+ * two collections, as #lwgeom_distance_spheroid measures them
+ * @param[in] geo1,geo2 Geographies
+ * @param[in] sph Spheroid or sphere
+ * @param[in] enough Distance with the sphere below which the search ends
+ * @param[in,out] nearest Closest positions
+ */
+static void
+geogz_geo_geo(const LWGEOM *geo1, const LWGEOM *geo2, const SPHEROID *sph,
+  double enough, GeogZNear *nearest)
+{
+  if (lwgeom_is_empty(geo1) || lwgeom_is_empty(geo2) ||
+      nearest->dist <= enough)
+    return;
+  const LWCOLLECTION *coll = lwgeom_as_lwcollection(geo1);
+  if (coll)
+  {
+    for (uint32_t i = 0; i < coll->ngeoms; i++)
+      geogz_geo_geo(coll->geoms[i], geo2, sph, enough, nearest);
+    return;
+  }
+  if ((coll = lwgeom_as_lwcollection(geo2)) != NULL)
+  {
+    for (uint32_t i = 0; i < coll->ngeoms; i++)
+      geogz_geo_geo(geo1, coll->geoms[i], sph, enough, nearest);
+    return;
+  }
+  int n1, n2;
+  GeogZEdge *edges1 = geogz_edges(geo1->type == POINTTYPE ?
+    ((const LWPOINT *) geo1)->point : ((const LWLINE *) geo1)->points, &n1);
+  GeogZEdge *edges2 = geogz_edges(geo2->type == POINTTYPE ?
+    ((const LWPOINT *) geo2)->point : ((const LWLINE *) geo2)->points, &n2);
+  /* The distances with the sphere and with the spheroid differ by less than
+   * a hundredth */
+  GeogZNear part;
+  memset(&part, 0, sizeof(GeogZNear));
+  double seed = (nearest->measured < DBL_MAX / 2.0) ?
+    1.01 * nearest->measured :
+    DBL_MAX;
+  part.dist = seed;
+  for (int i = 0; i < n1 && part.dist > enough; i++)
+    for (int j = 0; j < n2 && part.dist > enough; j++)
+      geogz_edge_edge(&edges1[i], &edges2[j], sph->radius, &part);
+  pfree(edges1); pfree(edges2);
+  part.undecided |= nearest->undecided;
+  nearest->undecided = part.undecided;
+  if (part.dist < seed)
+  {
+    part.measured = geogz_near_distance(&part, sph);
+    if (part.measured < nearest->measured)
+      *nearest = part;
+  }
+  return;
+}
+
+/**
+ * @brief Return true if the heights of two geographies enter their distance:
+ * both state one, and neither holds a polygon, whose inside states none
+ */
+static bool
+geogz_applies(const LWGEOM *geo1, const LWGEOM *geo2)
+{
+  return FLAGS_GET_Z(geo1->flags) && FLAGS_GET_Z(geo2->flags) &&
+    lwgeom_dimension(geo1) <= 1 && lwgeom_dimension(geo2) <= 1;
+}
+
+/**
+ * @brief Return the distance between two geographies on the model of the
+ * earth, with their heights where both state one
+ * @details The heights enter the distance of geographies of points and lines.
+ * The inside of a polygon states no height, so the distance of a geography
+ * holding one is that of the surface (#lwgeom_distance_spheroid).
+ * @param[in] geo1,geo2 Geographies
+ * @param[in] s Model of the earth
+ * @param[in] tolerance Distance below which any distance may be returned
+ * @param[out] undecided True where the answer rests on two edges whose
+ * meeting is undecided (#geodetic_edges_meet), NULL where not asked
+ * @note PostGIS reads no height in the distance of two geographies
+ */
+double
+geog_distance_model(const LWGEOM *geo1, const LWGEOM *geo2, const SPHEROID *s,
+  double tolerance, bool *undecided)
+{
+  if (undecided)
+    *undecided = false;
+  if (! geogz_applies(geo1, geo2))
+    return lwgeom_distance_spheroid(geo1, geo2, s, tolerance);
+
+  GeogZNear nearest;
+  memset(&nearest, 0, sizeof(GeogZNear));
+  nearest.dist = nearest.measured = DBL_MAX;
+  geogz_geo_geo(geo1, geo2, s, 0.95 * tolerance, &nearest);
+  if (nearest.dist == DBL_MAX)
+    return -1.0;
+  if (undecided && nearest.dist > 0.0)
+    *undecided = nearest.undecided;
+  return nearest.measured;
+}
+
+/**
+ * @brief Return the line connecting the closest positions of two geographies
+ * whose heights enter their distance (#geogz_applies)
+ */
+static LWGEOM *
+geogz_shortestline(const LWGEOM *geo1, const LWGEOM *geo2, const SPHEROID *s)
+{
+  GeogZNear nearest;
+  memset(&nearest, 0, sizeof(GeogZNear));
+  nearest.dist = nearest.measured = DBL_MAX;
+  geogz_geo_geo(geo1, geo2, s, 0.0, &nearest);
+  if (nearest.dist == DBL_MAX)
+    return NULL;
+  LWGEOM *points[2];
+  for (int i = 0; i < 2; i++)
+  {
+    /* Two geographies that meet do so at one position */
+    bool first = (i == 0 || nearest.dist == 0.0);
+    POINT4D p;
+    geogz_position(first ? &nearest.e1 : &nearest.e2,
+      first ? nearest.t1 : nearest.t2, &p);
+    points[i] = (LWGEOM *) lwpoint_make3dz(geo1->srid, p.x, p.y, p.z);
+  }
+  LWGEOM *result = (LWGEOM *) lwline_from_lwgeom_array(geo1->srid, 2, points);
+  lwgeom_free(points[0]); lwgeom_free(points[1]);
+  return result;
+}
+
+/*****************************************************************************
  * Compute the distance between two geometries
  *****************************************************************************/
 
@@ -2152,6 +2991,7 @@ typedef struct
 {
   SPHEROID s;          /**< Spheroid, or sphere when its axes are equal */
   CIRC_NODE *tree;     /**< Circle tree of the static geography */
+  bool hasz;           /**< Whether the heights enter the distance */
 } DistEarth;
 
 /**
@@ -2261,6 +3101,29 @@ geog_edge_distance_fraction(const POINT2D *p1, const POINT2D *p2,
 }
 
 /**
+ * @brief Return the distance between a value or a segment of a temporal
+ * geography and a geography, with their heights, and the location in the
+ * segment of its closest position
+ * @details The closest positions are those of the sphere, measured on the
+ * model of the earth, as #geog_edge_distance_fraction does without heights. A
+ * segment that is not closer with the sphere than @p bound by a hundredth is
+ * not closer on the spheroid
+ */
+static double
+geogz_distance_fraction(const LWGEOM *geo1, const LWGEOM *geo2,
+  const DistEarth *earth, double bound, double *fraction)
+{
+  GeogZNear nearest;
+  memset(&nearest, 0, sizeof(GeogZNear));
+  nearest.dist = DBL_MAX;
+  nearest.measured = bound;
+  geogz_geo_geo(geo1, geo2, &earth->s, 0.0, &nearest);
+  if (fraction)
+    *fraction = nearest.t1;
+  return nearest.measured;
+}
+
+/**
  * @brief Return the distance between two geometries
  * @details When the first geometry is a segment it also computes a value
  * between 0 and 1 that represents the location in the segment of the closest
@@ -2283,6 +3146,8 @@ lw_distance_fraction(const LWGEOM *geom1, const LWGEOM *geom2, int mode,
     GEOGRAPHIC_POINT closest1, closest2;
     GEOGRAPHIC_EDGE e;
     assert(earth); assert(earth->tree);
+    if (earth->hasz && geogz_applies(geom1, geom2))
+      return geogz_distance_fraction(geom1, geom2, earth, DBL_MAX, fraction);
     CIRC_NODE *circ_tree1 = lwgeom_calculate_circ_tree(geom1);
     circ_tree_distance_tree_internal(circ_tree1, earth->tree, FP_TOLERANCE,
       &min_dist, &max_dist, &closest1, &closest2);
@@ -2359,6 +3224,30 @@ lw_distance_fraction(const LWGEOM *geom1, const LWGEOM *geom2, int mode,
  *****************************************************************************/
 
 /**
+ * @brief Return true if the heights of two geography points enter their
+ * distance, as #tgeompointsegm_distance_turnpt reads the dimensions
+ */
+static inline bool
+geogz_points(Datum point1, Datum point2)
+{
+  return FLAGS_GET_Z(DatumGetGserializedP(point1)->gflags) &&
+    FLAGS_GET_Z(DatumGetGserializedP(point2)->gflags);
+}
+
+/**
+ * @brief Set the edge between two geography points with a height
+ */
+static void
+geogz_datum_edge(Datum start, Datum end, GeogZEdge *e)
+{
+  POINT4D a, b;
+  datum_point4d(start, &a);
+  datum_point4d(end, &b);
+  geogz_edge_set(&a, &b, e);
+  return;
+}
+
+/**
  * @brief Return whether a temporal geography point segment and a point are at
  * a minimum distance
  * @details Return 1 if they are at a minimum distance at the output timestamp,
@@ -2381,7 +3270,20 @@ tgeogpoint_geo_distance_turnpt(Datum start, Datum end, Datum point,
   assert(! values);
   assert(lower < upper); assert(tps); assert(cap >= 2);
   long double duration = (long double) (upper - lower);
-  double fraction = (double) geogpointsegm_closest(start, end, point);
+  double fraction;
+  if (geogz_points(start, point))
+  {
+    GeogZEdge e1, e2;
+    GeogZNear nearest;
+    geogz_datum_edge(start, end, &e1);
+    geogz_datum_edge(point, point, &e2);
+    memset(&nearest, 0, sizeof(GeogZNear));
+    nearest.dist = DBL_MAX;
+    geogz_edge_edge(&e1, &e2, WGS84_RADIUS, &nearest);
+    fraction = nearest.t1;
+  }
+  else
+    fraction = (double) geogpointsegm_closest(start, end, point);
   if (fraction < 0.0)
     return 0;
   tps[0] = lower + (TimestampTz) (duration * fraction);
@@ -2599,6 +3501,16 @@ tgeogpointsegm_distance_turnpt(Datum start1, Datum end1, Datum start2,
 {
   assert(! values);
   assert(lower < upper); assert(tps); assert(cap >= 2);
+  if (geogz_points(start1, start2))
+  {
+    GeogZEdge e, f;
+    geogz_datum_edge(start1, end1, &e);
+    geogz_datum_edge(start2, end2, &f);
+    double t = geogz_sync_closest(&e, &f, WGS84_RADIUS);
+    /* An instant dated on a bound belongs to the bound */
+    tps[0] = lower + (TimestampTz) ((double) (upper - lower) * t);
+    return (tps[0] > lower && tps[0] < upper) ? 1 : 0;
+  }
   const POINT2D *p1 = DATUM_POINT2D_P(start1);
   const POINT2D *p2 = DATUM_POINT2D_P(end1);
   const POINT2D *q1 = DATUM_POINT2D_P(start2);
@@ -3147,7 +4059,7 @@ nai_tgeoseq_discstep_geo_iter(const TSequence *seq, const LWGEOM *geo,
   {
     const TInstant *inst = TSEQUENCE_INST_N(seq, i);
     double dist;
-    if (earth && tpoint_type(seq->temptype))
+    if (earth && ! earth->hasz && tpoint_type(seq->temptype))
     {
       const POINT2D *p = tpointinst_point2d(inst);
       dist = geog_edge_distance_fraction(p, p, earth, mindist, NULL);
@@ -3244,7 +4156,13 @@ nai_tpointsegm_linear_geo1(const TInstant *inst1, const TInstant *inst2,
   double fraction;
 
   /* Geography: the edge as a leaf against the circle tree of the geography */
-  if (earth)
+  if (earth && earth->hasz)
+  {
+    LWGEOM *line = (LWGEOM *) lwline_make(value1, value2);
+    dist = geogz_distance_fraction(line, geo, earth, bound, &fraction);
+    lwgeom_free(line);
+  }
+  else if (earth)
     dist = geog_edge_distance_fraction(DATUM_POINT2D_P(value1),
       DATUM_POINT2D_P(value2), earth, bound, &fraction);
   /* Constant segment */
@@ -4263,12 +5181,10 @@ nai_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, bool spheroid)
   const DistEarth *sp = NULL;
   if (MEOS_FLAGS_GET_GEODETIC(temp->flags))
   {
-    spheroid_init_from_srid(gserialized_get_srid(gs), &earth.s);
-    if (! spheroid)
-      earth.s.a = earth.s.b = earth.s.radius;
-    if (earth.s.a == earth.s.b)
-      earth.s.f = earth.s.e_sq = 0.0;
+    geog_measure_spheroid(gserialized_get_srid(gs), spheroid, &earth.s);
     earth.tree = lwgeom_calculate_circ_tree(geo);
+    earth.hasz = MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(geo->flags) &&
+      lwgeom_dimension(geo) <= 1;
     sp = &earth;
   }
 
@@ -5031,7 +5947,8 @@ nad_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2, bool spheroid)
 /**
  * @brief Return the line connecting the closest points of two geographies
  * @details The search for the closest points on the sphere stops early only at
- * two points that meet
+ * two points that meet. The line states the heights where they enter the
+ * distance
  */
 GSERIALIZED *
 geography_shortestline_internal(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
@@ -5045,13 +5962,7 @@ geography_shortestline_internal(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
 
   /* Initialize spheroid */
   SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs1), &s);
-  
-  /* Set to sphere if requested */
-  if ( ! use_spheroid )
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(gserialized_get_srid(gs1), use_spheroid, &s);
 
   LWGEOM *geo1 = lwgeom_from_gserialized(gs1);
   if (! geo1)
@@ -5062,7 +5973,9 @@ geography_shortestline_internal(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     lwgeom_free(geo1);
     return NULL;
   }
-  LWGEOM *line = geography_tree_shortestline(geo1, geo2, 0.0, &s);
+  LWGEOM *line = geogz_applies(geo1, geo2) ?
+    geogz_shortestline(geo1, geo2, &s) :
+    geography_tree_shortestline(geo1, geo2, 0.0, &s);
   GSERIALIZED *result = geog_serialize(line);
   lwgeom_free(line); lwgeom_free(geo1); lwgeom_free(geo2);
   return result;
@@ -5128,8 +6041,6 @@ shortestline_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs,
     return result;
   }
   bool geodetic = MEOS_FLAGS_GET_GEODETIC(temp->flags);
-  if (geodetic && ! ensure_has_not_Z_geo(gs))
-    return NULL;
 
   /* Planar 2D temporal point: the analytic engine at radius 0 */
   if (tpoint_type(temp->temptype) && ! geodetic &&

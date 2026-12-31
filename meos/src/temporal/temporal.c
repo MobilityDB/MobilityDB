@@ -523,6 +523,8 @@ ensure_duration_units(const Interval *duration)
 bool
 ensure_bin_duration(const Interval *duration)
 {
+  if (! ensure_finite_interval(duration))
+    return false;
   if (! duration->month)
     return ensure_positive_duration(duration);
   bool mixed = duration->day != 0 || duration->time != 0;
@@ -593,6 +595,8 @@ positive_duration(const Interval *duration)
 bool
 ensure_positive_duration(const Interval *duration)
 {
+  if (! ensure_finite_interval(duration))
+    return false;
   if (positive_duration(duration))
     return ensure_duration_units(duration);
 
@@ -607,6 +611,22 @@ ensure_positive_duration(const Interval *duration)
 }
 
 /**
+ * @brief Ensure that an interval is finite
+ * @details An infinite interval moves every timestamp out of the time line and
+ * states no duration, so a function that shifts, expands, bins or splits a
+ * value by an interval refuses it, as #ensure_finite_timestamptz refuses an
+ * infinite timestamp
+ */
+bool
+ensure_finite_interval(const Interval *interv)
+{
+  if (! INTERVAL_NOT_FINITE(interv))
+    return true;
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "The interval must be finite");
+  return false;
+}
+
+/**
  * @brief Return true if an interval is the window of an aggregate: none of its
  * fields is negative and they are not all zero, so that adding it moves every
  * timestamp forward
@@ -616,6 +636,9 @@ ensure_positive_duration(const Interval *duration)
 bool
 positive_window(const Interval *interv)
 {
+  /* The fields of infinity are the largest ones */
+  if (INTERVAL_NOT_FINITE(interv))
+    return false;
   return interv->month >= 0 && interv->day >= 0 && interv->time >= 0 &&
     (interv->month > 0 || interv->day > 0 || interv->time > 0);
 }
@@ -627,6 +650,8 @@ positive_window(const Interval *interv)
 bool
 ensure_positive_window(const Interval *interv)
 {
+  if (! ensure_finite_interval(interv))
+    return false;
   if (positive_window(interv))
     return true;
   char *str = pg_interval_out(interv);
@@ -1121,9 +1146,13 @@ static TSequence *
 tdiscseq_from_base_temp(Datum value, MeosType temptype, const TSequence *seq)
 {
   assert(seq); assert(MEOS_FLAGS_DISCRETE_INTERP(seq->flags));
+  /* A value that an instant cannot hold leaves nothing to construct */
+  if (! ensure_valid_tinstant_value(value, temptype))
+    return NULL;
   TInstant **instants = palloc(sizeof(TInstant *) * seq->count);
   for (int i = 0; i < seq->count; i++)
-    instants[i] = tinstant_make(value, temptype, TSEQUENCE_INST_N(seq, i)->t);
+    instants[i] = tinstant_make_intl(value, temptype,
+      TSEQUENCE_INST_N(seq, i)->t);
   return tsequence_make_free(instants, seq->count, true, true, DISCRETE,
     NORMALIZE_NO);
 }
@@ -1163,6 +1192,12 @@ tsequenceset_from_base_temp(Datum value, MeosType temptype,
     const TSequence *seq = TSEQUENCESET_SEQ_N(ss, i);
     sequences[i] = tsequence_from_base_tstzspan(value, temptype, &seq->period,
       interp);
+    /* The first sequence refuses a value that every sequence refuses */
+    if (! sequences[i])
+    {
+      pfree_array((void **) sequences, i);
+      return NULL;
+    }
   }
   return tsequenceset_make_free(sequences, ss->count, NORMALIZE_NO);
 }
@@ -2269,6 +2304,7 @@ temporal_shift_scale_time_intl(const Temporal *temp, const Interval *shift,
 {
   assert(temp); assert(shift || duration);
   assert(! duration || positive_duration(duration));
+  assert(! shift || ! INTERVAL_NOT_FINITE(shift));
   assert(temptype_subtype(temp->subtype));
   switch (temp->subtype)
   {
@@ -2297,6 +2333,8 @@ temporal_shift_time(const Temporal *temp, const Interval *shift)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(shift, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   return temporal_shift_scale_time_intl(temp, shift, NULL);
 }
 
@@ -2542,6 +2580,8 @@ temporal_shift_scale_time(const Temporal *temp, const Interval *shift,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(shift, NULL);
   VALIDATE_NOT_NULL(duration, NULL);
+  if (! ensure_finite_interval(shift))
+    return NULL;
   if (! ensure_positive_duration(duration))
     return NULL;
   return temporal_shift_scale_time_intl(temp, shift, duration);
@@ -3468,6 +3508,28 @@ temporal_segments(const Temporal *temp, int *count)
   if (result)
     temporal_attach_geom_array(geom, (Temporal **) result, *count);
   return result;
+}
+
+/**
+ * @brief Return true if a sequence of a temporal value does not hold one of its
+ * bounds
+ */
+bool
+temporal_open_bound(const Temporal *temp)
+{
+  assert(temp);
+  if (temp->subtype == TINSTANT)
+    return false;
+  if (temp->subtype == TSEQUENCE)
+  {
+    const TSequence *seq = (const TSequence *) temp;
+    return ! seq->period.lower_inc || ! seq->period.upper_inc;
+  }
+  const TSequenceSet *ss = (const TSequenceSet *) temp;
+  for (int i = 0; i < ss->count; i++)
+    if (temporal_open_bound((const Temporal *) TSEQUENCESET_SEQ_N(ss, i)))
+      return true;
+  return false;
 }
 
 /**
@@ -4962,6 +5024,8 @@ temporal_stops(const Temporal *temp, double maxdist,
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(temp, NULL); VALIDATE_NOT_NULL(minduration, NULL);
   if (! ensure_finite(maxdist))
+    return NULL;
+  if (! ensure_finite_interval(minduration))
     return NULL;
   if (! ensure_not_negative_datum(Float8GetDatum(maxdist), T_FLOAT8))
     return NULL;

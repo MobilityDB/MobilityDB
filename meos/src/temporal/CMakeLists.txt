@@ -39,6 +39,7 @@ set(TEMPORAL_SOURCES
   span_index.c
   span_ops.c
   span_spgist.c
+  span_sel.c
   span_stats.c
   spanset.c
   spanset_ops.c
@@ -56,6 +57,8 @@ set(TEMPORAL_SOURCES
   temporal_restrict.c
   temporal_rtree.c
   temporal_sptree.c
+  temporal_sel.c
+  temporal_stats.c
   temporal_tile.c
   temporal_waggfuncs.c
   tinstant.c

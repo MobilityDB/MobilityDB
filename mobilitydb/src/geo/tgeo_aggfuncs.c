@@ -45,6 +45,7 @@
 #include "geo/stbox.h"
 /* MobilityDB */
 #include "pg_temporal/skiplist.h"
+#include "pg_temporal/temporal.h"
 
 /*****************************************************************************
  * Extent
@@ -67,7 +68,8 @@ Tspatial_extent_transfn(PG_FUNCTION_ARGS)
    * expanded in a copy */
   if (box && ! AggCheckCallContext(fcinfo, NULL))
     box = stbox_copy(box);
-  Temporal *temp = PG_ARGISNULL(1) ? NULL : PG_GETARG_TEMPORAL_P(1);
+  Temporal *temp = PG_ARGISNULL(1) ? NULL :
+    temporal_slice(PG_GETARG_DATUM(1));
   STBox *result = tspatial_extent_transfn(box, temp);
   if (! result)
     PG_RETURN_NULL();

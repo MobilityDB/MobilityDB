@@ -64,6 +64,7 @@
 #include "temporal/type_util.h"
 #include "geo/meos_transform.h"
 #include "geo/tgeo.h"
+#include "geo/tgeo_distance.h"
 #include "geo/tgeo_spatialfuncs.h"
 
 /* Modified version of PG_PARSER_ERROR */
@@ -85,6 +86,23 @@ extern int spheroid_init_from_srid(int32_t srid, SPHEROID *s);
  * every comparison of this file that reads it */
 extern int lwpoly_pt_outside(const LWPOLY *poly, POINT2D *pt_outside);
 extern double longitude_degrees_normalize(double lon);
+extern double ptarray_length_spheroid(const POINTARRAY *pa,
+  const SPHEROID *s);
+
+/**
+ * @brief Initialize the earth model on which a geography is measured, the
+ * spheroid of the SRID or, when it is not asked for, its sphere
+ */
+void
+geog_measure_spheroid(int32_t srid, bool use_spheroid, SPHEROID *s)
+{
+  spheroid_init_from_srid(srid, s);
+  if (! use_spheroid)
+    s->a = s->b = s->radius;
+  if (s->a == s->b)
+    s->f = s->e_sq = 0.0;
+  return;
+}
 
 /*****************************************************************************
  * Output functions for GBOX and BOX3D
@@ -4381,6 +4399,24 @@ geom_face_box_add(GeomFace *face, const double *v, int ndims)
 }
 
 /**
+ * @brief Set the box of the vertices of a face on its first @p ndims
+ * coordinates
+ * @pre The face has a ring (#geom_faces_gs_count)
+ */
+static void
+geom_face_box_rings(GeomFace *face, int ndims)
+{
+  assert(face->nrings > 0);
+  geom_face_box_start(face, ndims);
+  POINTARRAY *const *rings = face->rings;
+  size_t st = geom_pa_stride(rings[0]);
+  for (uint32_t r = 0; r < face->nrings; r++)
+    for (uint32_t i = 0; i < rings[r]->npoints; i++)
+      geom_face_box_add(face, geom_pa_point(rings[r], st, i), ndims);
+  return;
+}
+
+/**
  * @brief Set the box on x and y of the vertices of a face, once, where the 2D
  * inside test reads the face (#geom_faces_inside2d)
  * @pre The face has a ring (#geom_faces_gs_count)
@@ -4388,16 +4424,10 @@ geom_face_box_add(GeomFace *face, const double *v, int ndims)
 static void
 geom_face_box(GeomFace *face)
 {
-  assert(face->nrings > 0);
   if (face->boxed)
     return;
   face->boxed = true;
-  geom_face_box_start(face, 2);
-  POINTARRAY *const *rings = face->rings;
-  size_t st = geom_pa_stride(rings[0]);
-  for (uint32_t r = 0; r < face->nrings; r++)
-    for (uint32_t i = 0; i < rings[r]->npoints; i++)
-      geom_face_box_add(face, geom_pa_point(rings[r], st, i), 2);
+  geom_face_box_rings(face, 2);
   return;
 }
 
@@ -5311,17 +5341,6 @@ geom_faces_meet(const GeomFaces *g1, const GeomFaces *g2, double dist)
   return geom_faces_walk(g1, g2, dist, true, true);
 }
 
-/** Directions of the rays of #geom_faces_solid_point, none along an axis */
-static const double GEOM_SOLID_RAY[8][3] = {
-  {1.0, 0.6180339887498949, 0.4142135623730951},
-  {0.4142135623730951, 1.0, 0.7320508075688772},
-  {0.7320508075688772, 0.2360679774997897, 1.0},
-  {-1.0, 0.3819660112501051, 0.5857864376269049},
-  {0.5857864376269049, -1.0, 0.2679491924311228},
-  {0.2679491924311228, 0.7639320225002103, -1.0},
-  {-0.8284271247461901, -0.4641016151377546, 1.0},
-  {1.0, -0.5355339059327378, -0.6457513110645906}};
-
 /**
  * @brief Return 1 if a point lies inside the solid a closed surface of faces
  * bounds, 0 if it lies outside, and -1 where no ray of
@@ -5359,7 +5378,7 @@ geom_faces_solid_point(const GeomFaces *g, const double *p)
   double len = 1.0;
   for (int k = 0; k < 3; k++)
     len += hi[k] - lo[k];
-  for (int r = 0; r < 8; r++)
+  for (int r = 0; r < GEOM_SOLID_RAYS; r++)
   {
     const double *d = GEOM_SOLID_RAY[r];
     double q[3];
@@ -5368,7 +5387,8 @@ geom_faces_solid_point(const GeomFaces *g, const double *p)
     /* The segment meets an edge of a face only where it crosses the plane of
      * the face strictly, the point lying on no face and the end past the box
      * on none: an edge of that face coplanar with the segment may hold the
-     * crossing, and the next direction is taken */
+     * crossing, and the next direction is taken. A vertex repeated is an edge
+     * of no length, coplanar with every segment, and holds none */
     bool generic = true;
     int count = 0;
     for (uint32_t i = 0; i < g->nfaces && generic; i++)
@@ -5387,10 +5407,13 @@ geom_faces_solid_point(const GeomFaces *g, const double *p)
       {
         const POINTARRAY *pa = f->rings[j];
         for (uint32_t v = 1; v < pa->npoints && generic; v++)
-          if (vector_triple_sign(p, q, p,
-                (const double *) getPoint2d_cp(pa, v - 1), p,
-                (const double *) getPoint2d_cp(pa, v)) == 0)
+        {
+          const double *a = (const double *) getPoint2d_cp(pa, v - 1);
+          const double *b = (const double *) getPoint2d_cp(pa, v);
+          if (! point_eq(a, b, 3) &&
+              vector_triple_sign(p, q, p, a, p, b) == 0)
             generic = false;
+        }
       }
       if (generic && geom_face_inside(f, p, q))
         count++;
@@ -5913,44 +5936,44 @@ geom_dwithin3d(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double dist)
  *****************************************************************************/
 
 /**
- * @brief Face of a geometry in 3D as a moving point reads it
- * @details Where the vertices of the face lie exactly in one plane, three of
- * them span it. Otherwise the plane is the one liblwgeom fits to the exterior
- * ring (#define_plane), as #geom_dwithin3d_intl reads such a face
- */
-typedef struct
-{
-  const GeomFace *face;      /**< Rings, and the vertices spanning the plane */
-  double point[3], nrm[3];   /**< Point and normal of the fitted plane */
-  bool fitted;               /**< Whether the plane is the fitted one */
-  int axis;                  /**< An axis the normal is not parallel to */
-  double lo[3], hi[3];       /**< Box of the vertices */
-} MotionFace;
-
-/* The side of the plane a moving point reads of a face on which a point lies:
- * -1, 0 or 1 */
-static int
-motion_face_side(const MotionFace *f, const double *p)
-{
-  const double zero[3] = { 0.0, 0.0, 0.0 };
-  return f->fitted ?
-    point_segment_dot_sign_inputs(p, f->point, zero, f->nrm, 3) :
-    geom_face_side(f->face, p);
-}
-
-/**
  * @brief Geometry in 3D that a moving point is read against
  * (#geom_motion3d_make)
  */
 typedef struct
 {
-  const GSERIALIZED *gs;     /**< Geometry, which the arrays reference */
-  GeomFaces gf;              /**< Its points, segments and faces */
-  MotionFace *faces;         /**< Its faces, those on a line left out */
-  uint32_t nfaces;           /**< Their number */
-  uint32_t *owner;           /**< For each point array of @p gf, the number of
-                                  the face it is a ring of, from 1, or 0 */
+  GeomFaces gf;              /**< Its points, segments and faces, those on a
+                                  line left out */
+  Motion3DPart *parts;       /**< Its segments and points, then its faces */
+  int nsegms, nparts;        /**< Number of segments and points, and of parts */
+  double (*fitted)[2][3];    /**< Point and normal of the plane fitted to a face
+                                  whose vertices are not in one, or NULL */
+  bool flat;                 /**< Whether each face lies in one plane */
+  bool solid;                /**< Whether it is the solid its faces bound */
+  double box[6];             /**< Its three least coordinates, then its three
+                                  greatest */
 } GeomMotion3D;
+
+/* The side of the plane a moving point reads of a face on which a point lies:
+ * -1, 0 or 1 */
+static int
+motion3d_face_side(const GeomMotion3D *g, const Motion3DPart *f,
+  const double *p)
+{
+  const double zero[3] = { 0.0, 0.0, 0.0 };
+  return f->nrm ? point_segment_dot_sign_inputs(p, f->a, zero, f->nrm, 3) :
+    geom_face_side(&g->gf.faces[f->face], p);
+}
+
+/* Whether a moving point whose segment crosses the plane it reads of a face is
+ * inside the face there (#geom_face_inside, #point_motion_face_crossed) */
+static bool
+motion3d_face_crossed(const GeomMotion3D *g, const Motion3DPart *f,
+  const double *c0, const double *c1)
+{
+  return f->nrm ? point_motion_face_crossed(c0, c1, f->a, f->b, f->c, f->nrm,
+    f->axis, f->rings, f->nrings) :
+    geom_face_inside(&g->gf.faces[f->face], c0, c1);
+}
 
 /* A list of periods in microseconds, growing as they are added */
 typedef struct
@@ -5973,16 +5996,6 @@ period_list_add(PeriodList *list, int64 lo, int64 hi)
   return;
 }
 
-/* Order periods by their start */
-static int
-period_list_cmp(const void *a, const void *b)
-{
-  const int64 *p = (const int64 *) a, *q = (const int64 *) b;
-  if (p[0] != q[0])
-    return (p[0] < q[0]) ? -1 : 1;
-  return (p[1] < q[1]) ? -1 : ((p[1] > q[1]) ? 1 : 0);
-}
-
 /* Sort the periods and merge those that no whole microsecond separates. A
  * period that holds no whole microsecond, [n + 1, n], is kept: the point is
  * within the distance between the microseconds n and n + 1, so the list still
@@ -5992,7 +6005,7 @@ period_list_merge(PeriodList *list)
 {
   if (list->count < 2)
     return;
-  qsort(list->p, list->count, sizeof(int64) * 2, period_list_cmp);
+  qsort(list->p, list->count, sizeof(int64) * 2, period_cmp);
   int n = 0;
   for (int i = 1; i < list->count; i++)
   {
@@ -6009,18 +6022,6 @@ period_list_merge(PeriodList *list)
   return;
 }
 
-/* Return true if the boxes of a segment and of a part of a geometry lie
- * farther apart than a distance along an axis */
-static inline bool
-motion3d_boxes_beyond(const double *lo1, const double *hi1, const double *lo2,
-  const double *hi2, double dist)
-{
-  for (int k = 0; k < 3; k++)
-    if (lo2[k] - hi1[k] > dist || lo1[k] - hi2[k] > dist)
-      return true;
-  return false;
-}
-
 /**
  * @brief Free a geometry a moving point is read against
  */
@@ -6029,19 +6030,67 @@ geom_motion3d_free(void *ctx)
 {
   GeomMotion3D *g = (GeomMotion3D *) ctx;
   geom_faces_free(&g->gf);
-  if (g->faces)
-    pfree(g->faces);
-  if (g->owner)
-    pfree(g->owner);
+  if (g->parts)
+    pfree(g->parts);
+  if (g->fitted)
+    pfree(g->fitted);
   pfree(g);
   return;
 }
 
+/* Set the part of a face, or return false where no plane is read of it. The
+ * box of a face in one plane is set with its plane (#geom_face_plane). A plane
+ * is fitted by liblwgeom to the exterior ring of a face whose vertices
+ * do not lie in one (#define_plane), as #geom_dwithin3d_intl reads such a
+ * face. The inside of the face on that plane is read along an axis and passes
+ * the rings there, so the box of the part is open along it */
+static bool
+geom_motion3d_face(GeomFace *face, bool flat, double fitted[2][3],
+  Motion3DPart *part)
+{
+  memset(part, 0, sizeof(Motion3DPart));
+  part->a = face->a;
+  part->b = face->b;
+  part->c = face->c;
+  part->axis = face->axis;
+  part->rings = face->rings;
+  part->nrings = face->nrings;
+  int open = 0;
+  if (! flat)
+  {
+    PLANE3D pl;
+    if (! define_plane(face->rings[0], &pl))
+      return false;
+    double *point = fitted[0], *nrm = fitted[1];
+    point[0] = pl.pop.x; point[1] = pl.pop.y; point[2] = pl.pop.z;
+    nrm[0] = pl.pv.x; nrm[1] = pl.pv.y; nrm[2] = pl.pv.z;
+    int m = 0;
+    for (int k = 1; k < 3; k++)
+      if (fabs(nrm[k]) >= fabs(nrm[m]))
+        m = k;
+    if (nrm[m] == 0.0)
+      return false;
+    part->a = point;
+    part->nrm = nrm;
+    part->axis = (m + 1) % 3;
+    open = m;
+    geom_face_box_rings(face, 3);
+  }
+  memcpy(part->lo, face->lo, sizeof(part->lo));
+  memcpy(part->hi, face->hi, sizeof(part->hi));
+  if (! flat)
+  {
+    part->lo[open] = -INFINITY;
+    part->hi[open] = INFINITY;
+  }
+  return true;
+}
+
 /**
  * @brief Return a geometry in 3D prepared to be read against a moving point
- * (#geom_motion3d_dwithin_periods), or NULL for one that is not of points,
- * segments and faces (#geom_faces_init): a geometry with an arc, or with a
- * solid inside a collection
+ * (#geom_motion3d_dwithin_periods, #geom_motion3d_ea_within), or NULL for one
+ * that is not of points, segments and faces (#geom_faces_init): a geometry with
+ * an arc, or with a solid inside a collection
  * @param[in] gs Geometry, which the result references
  * @pre The geometry has Z and is not empty
  */
@@ -6050,79 +6099,184 @@ geom_motion3d_make(const GSERIALIZED *gs)
 {
   assert(gs); assert(FLAGS_GET_Z(gs->gflags));
   GeomMotion3D *g = palloc0(sizeof(GeomMotion3D));
-  g->gs = gs;
-  if (! geom_faces_init(&g->gf, gs, false))
+  g->solid = geom_is_solid(gs);
+  g->flat = true;
+  for (int k = 0; k < 6; k++)
+    g->box[k] = (k < 3) ? INFINITY : -INFINITY;
+  GeomFaces *gf = &g->gf;
+  if (! geom_faces_init(gf, gs, false))
   {
     geom_motion3d_free(g);
     return NULL;
   }
-  if (g->gf.nfaces)
+  uint32_t n = gf->nfaces;
+  for (uint32_t i = 0; i < gf->narrs; i++)
+    n += gf->arrs[i]->npoints;
+  g->parts = palloc0(sizeof(Motion3DPart) * Max(n, 1));
+  /* The segments and the points, and the first one of each point array */
+  int *first = palloc(sizeof(int) * Max(gf->npas, 1));
+  for (uint32_t i = 0; i < gf->narrs; i++)
   {
-    g->faces = palloc(sizeof(MotionFace) * g->gf.nfaces);
-    g->owner = palloc0(sizeof(uint32_t) * g->gf.npas);
+    const POINTARRAY *pa = gf->arrs[i];
+    size_t st = geom_pa_stride(pa);
+    first[pa - gf->pas] = g->nsegms;
+    for (uint32_t v = (pa->npoints == 1) ? 0 : 1; v < pa->npoints; v++)
+    {
+      Motion3DPart *part = &g->parts[g->nsegms++];
+      part->b = geom_pa_point(pa, st, v);
+      part->a = (pa->npoints == 1) ? part->b : geom_pa_point(pa, st, v - 1);
+      part->face = -1;
+      memcpy(part->lo, part->a, sizeof(part->lo));
+      memcpy(part->hi, part->a, sizeof(part->hi));
+      geom_box_extend(part->lo, part->hi, part->b, 3);
+      geom_box_extend(g->box, &g->box[3], part->lo, 3);
+      geom_box_extend(g->box, &g->box[3], part->hi, 3);
+    }
   }
-  for (uint32_t i = 0; i < g->gf.nfaces; i++)
+  g->nparts = g->nsegms;
+  /* The faces, those whose rings lie on one line being their segments alone */
+  uint32_t nfaces = 0;
+  for (uint32_t i = 0; i < gf->nfaces; i++)
   {
-    GeomFace *face = &g->gf.faces[i];
-    MotionFace *f = &g->faces[g->nfaces];
-    int s = geom_face_plane(face);
+    int s = geom_face_plane(&gf->faces[i]);
     if (s == 0)
       continue;
-    f->face = face;
-    f->fitted = (s < 0);
-    f->axis = face->axis;
-    if (f->fitted)
+    gf->faces[nfaces] = gf->faces[i];
+    if (s < 0)
     {
-      PLANE3D pl;
-      if (! define_plane(face->rings[0], &pl))
-        continue;
-      f->point[0] = pl.pop.x; f->point[1] = pl.pop.y; f->point[2] = pl.pop.z;
-      f->nrm[0] = pl.pv.x; f->nrm[1] = pl.pv.y; f->nrm[2] = pl.pv.z;
-      int m = 0;
-      for (int k = 1; k < 3; k++)
-        if (fabs(f->nrm[k]) > fabs(f->nrm[m]))
-          m = k;
-      if (f->nrm[m] == 0.0)
-        continue;
-      f->axis = (m + 1) % 3;
+      g->flat = false;
+      if (! g->fitted)
+        g->fitted = palloc(sizeof(double[2][3]) * gf->nfaces);
     }
-    for (int k = 0; k < 3; k++)
+    Motion3DPart *part = &g->parts[g->nparts];
+    if (! geom_motion3d_face(&gf->faces[nfaces], s > 0,
+          (s > 0) ? NULL : g->fitted[nfaces], part))
+      continue;
+    part->face = (int) nfaces++;
+    /* Its edges, the segments of its rings */
+    for (uint32_t r = 0; r < part->nrings; r++)
     {
-      f->lo[k] = DBL_MAX;
-      f->hi[k] = - DBL_MAX;
+      Motion3DPart *edge = &g->parts[first[part->rings[r] - gf->pas]];
+      for (uint32_t v = 1; v < part->rings[r]->npoints; v++)
+        (edge++)->face = g->nparts;
     }
-    for (uint32_t r = 0; r < face->nrings; r++)
-    {
-      size_t st = geom_pa_stride(face->rings[r]);
-      g->owner[face->rings[r] - g->gf.pas] = g->nfaces + 1;
-      for (uint32_t v = 0; v < face->rings[r]->npoints; v++)
-      {
-        const double *p = geom_pa_point(face->rings[r], st, v);
-        for (int k = 0; k < 3; k++)
-        {
-          f->lo[k] = Min(f->lo[k], p[k]);
-          f->hi[k] = Max(f->hi[k], p[k]);
-        }
-      }
-    }
-    g->nfaces++;
+    g->nparts++;
   }
+  pfree(first);
+  gf->nfaces = nfaces;
   return g;
 }
 
-/* Return true if a point moving linearly from c0 to c1 is within a distance of
- * the solid at the microsecond m of its segment of D microseconds */
+/* Whether a point moving linearly in 3D is inside a solid at the microsecond m
+ * of its segment of D microseconds, at which it is on no face. A filter: the
+ * position in doubles is within 2^-48 of the magnitudes it combines, and where
+ * the box of no face comes that near it, no face stands between it and the
+ * exact one, so #geom_faces_solid_point answers for both; an end of the segment
+ * is held exactly. Any other position is read exactly
+ * (#point_motion_solid_inside) */
 static bool
-motion3d_solid_within(const GeomMotion3D *g, const double *c0,
-  const double *c1, double dist, int64 D, int64 m)
+geom_motion3d_solid_inside(const GeomMotion3D *g, const double *c0,
+  const double *c1, int64 D, int64 m)
 {
-  double f = (double) m / (double) D;
-  GSERIALIZED *point = geopoint_make(c0[0] + f * (c1[0] - c0[0]),
-    c0[1] + f * (c1[1] - c0[1]), c0[2] + f * (c1[2] - c0[2]), true, false,
-    gserialized_get_srid(g->gs));
-  bool result = geom_dwithin3d_intl(point, g->gs, dist);
-  pfree(point);
-  return result;
+  double p[3];
+  bool clear = g->flat;
+  if (m == 0 || m == D)
+    memcpy(p, (m == 0) ? c0 : c1, sizeof(p));
+  else
+  {
+    double lo[3], hi[3], f = (double) m / (double) D;
+    for (int k = 0; k < 3; k++)
+    {
+      double err = 0x1p-48 * (fabs(c0[k]) + fabs(c1[k]));
+      p[k] = c0[k] + f * (c1[k] - c0[k]);
+      lo[k] = p[k] - err;
+      hi[k] = p[k] + err;
+      clear = clear && isfinite(lo[k]) && isfinite(hi[k]);
+    }
+    for (int i = g->nsegms; i < g->nparts && clear; i++)
+      clear = motion3d_boxes_beyond(lo, hi, g->parts[i].lo, g->parts[i].hi,
+        0.0);
+  }
+  int inside = clear ? geom_faces_solid_point(&g->gf, p) : -1;
+  return (inside >= 0) ? inside == 1 :
+    point_motion_solid_inside(c0, c1, D, m, g->parts, g->nparts, g->box);
+}
+
+/**
+ * @brief Return true if a point moving linearly in 3D over a segment is ever,
+ * or always, within a distance of a geometry, decided exactly over continuous
+ * time (#motion3d_ea_within)
+ * @details A point farther than the distance from every part is inside a solid
+ * throughout or never, so its start tells (#geom_motion3d_solid_inside)
+ * @param[in] ctx Geometry (#geom_motion3d_make)
+ * @param[in] c0,c1 Point at the start and at the end
+ * @param[in] dist Distance, finite and not negative
+ * @param[in] ever True for ever, false for always
+ * @param[in] lower_inc,upper_inc Whether the segment holds its start and its
+ * end
+ */
+bool
+geom_motion3d_ea_within(const void *ctx, const double *c0, const double *c1,
+  double dist, bool ever, bool lower_inc, bool upper_inc)
+{
+  assert(ctx); assert(dist >= 0.0);
+  const GeomMotion3D *g = (const GeomMotion3D *) ctx;
+  double lo[3], hi[3];
+  memcpy(lo, c0, sizeof(lo));
+  memcpy(hi, c0, sizeof(hi));
+  geom_box_extend(lo, hi, c1, 3);
+  if (g->solid)
+  {
+    bool apart = true;
+    for (int i = 0; i < g->nparts && apart; i++)
+      apart = motion3d_boxes_beyond(lo, hi, g->parts[i].lo, g->parts[i].hi,
+        dist);
+    if (apart)
+      return geom_motion3d_solid_inside(g, c0, c1, 1, 0);
+  }
+  /* A point whose ends lie strictly on the two sides of a face goes through
+   * it, or not, between the bounds, and one whose ends lie strictly on one side
+   * does not meet it. At a zero distance the faces, which come after the
+   * segments, are then settled unless an end lies in the plane of one */
+  int nparts = g->nparts;
+  if (ever)
+  {
+    bool settled = (dist == 0.0 && ! g->solid);
+    for (int i = g->nsegms; i < g->nparts; i++)
+    {
+      const Motion3DPart *f = &g->parts[i];
+      if (motion3d_boxes_beyond(lo, hi, f->lo, f->hi, 0.0))
+        continue;
+      int side = motion3d_face_side(g, f, c0) * motion3d_face_side(g, f, c1);
+      if (side < 0 && motion3d_face_crossed(g, f, c0, c1))
+        return true;
+      settled = settled && side != 0;
+    }
+    if (settled)
+      nparts = g->nsegms;
+  }
+  return motion3d_ea_within(c0, c1, g->parts, nparts,
+    g->solid ? g->box : NULL, dist, ever, lower_inc, upper_inc);
+}
+
+/* The motion and the solid the gaps between two periods are read against
+ * (#motion3d_gap_inside) */
+typedef struct
+{
+  const GeomMotion3D *g;    /**< Solid */
+  const double *c0, *c1;    /**< Ends of the segment */
+  int64 D;                  /**< Duration of the segment in microseconds */
+} Motion3DGap;
+
+/* Whether a gap, during which the point is on no face, lies inside the solid,
+ * read at an end of the segment where it holds one, whose position is exact, and
+ * at its middle microsecond elsewhere (#PeriodGapFn) */
+static int
+motion3d_gap_inside(const void *ctx, int64 n0, int64 n1)
+{
+  const Motion3DGap *gap = (const Motion3DGap *) ctx;
+  return geom_motion3d_solid_inside(gap->g, gap->c0, gap->c1, gap->D,
+    (n0 == 0) ? 0 : ((n1 == gap->D) ? gap->D : n0 + (n1 - n0) / 2));
 }
 
 /**
@@ -6140,9 +6294,15 @@ motion3d_solid_within(const GeomMotion3D *g, const double *c0,
  * of a face there, its foot on the plane cannot cross an edge, since it would
  * be within the distance of that edge. So the foot is inside the face
  * throughout or never, and one microsecond tells (#point_motion_face_inside).
+ * Where the vertices of a face do not lie in one plane, its edges lie off the
+ * plane that is fitted to them, and the instants at which the foot crosses an
+ * edge as #wide_foot_in_rings reads it are taken instead
+ * (#point_motion_foot_periods).
  *
  * A solid also holds its inside. In a gap that is left, the point does not
- * cross the surface, and one microsecond tells here as well.
+ * cross the surface, and one microsecond tells here as well: an end of the
+ * segment where the gap reaches one, and its middle otherwise
+ * (#geom_motion3d_solid_inside).
  *
  * A period is the whole microseconds it holds, and one that holds none is left
  * out. At a distance of zero, a line the point crosses, a point it passes and
@@ -6160,9 +6320,6 @@ motion3d_solid_within(const GeomMotion3D *g, const double *c0,
  * @param[out] count Number of periods
  * @return Pairs of microseconds from the start of the segment, in order and
  * apart from each other, or NULL where there is none
- * @note Where the vertices of a face do not lie exactly in one plane, its edges
- * lie off the plane that is read, and the answer near them is as approximate as
- * that plane
  * @pre The distance is finite and not negative and `D > 0`
  */
 int64 *
@@ -6173,7 +6330,7 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
   const GeomMotion3D *g = (const GeomMotion3D *) ctx;
   /* The periods, and the instants at which the point crosses a part */
   PeriodList list = {NULL, 0, 0}, crossings = {NULL, 0, 0};
-  bool solid = geom_is_solid(g->gs), dated = (dist == 0.0 && ! solid);
+  bool solid = g->solid, dated = (dist == 0.0 && ! solid);
   int64 n1, n2, m;
   double lo[3], hi[3];
   for (int k = 0; k < 3; k++)
@@ -6182,54 +6339,40 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
     hi[k] = Max(c0[k], c1[k]);
   }
 
-  /* The points and the segments */
-  for (uint32_t i = 0; i < g->gf.narrs; i++)
+  /* The points and the segments, whether an edge is crossed being read once for
+   * the edges of a face */
+  int owner = -1;
+  bool crossed = dated;
+  for (int i = 0; i < g->nsegms; i++)
   {
-    const POINTARRAY *pa = g->gf.arrs[i];
-    size_t st = geom_pa_stride(pa);
-    /* Whether the edges are crossed, not known before one is met */
-    uint32_t owner = (dated && g->owner) ? g->owner[pa - g->gf.pas] : 0;
-    int crossed = dated ? (owner ? -1 : 1) : 0;
-    for (uint32_t v = (pa->npoints == 1) ? 0 : 1; v < pa->npoints; v++)
+    const Motion3DPart *e = &g->parts[i];
+    if (motion3d_boxes_beyond(lo, hi, e->lo, e->hi, dist) ||
+        point_motion_segm_dwithin_period_exact(c0, c1, 0.0, 0.0, e->a, e->b, 3,
+          dist, D, &n1, &n2) == 0)
+      continue;
+    period_list_add(&list, n1, n2);
+    if (dated && e->face != owner)
     {
-      const double *b = geom_pa_point(pa, st, v);
-      const double *a = (pa->npoints == 1) ? b : geom_pa_point(pa, st, v - 1);
-      double elo[3], ehi[3];
-      for (int k = 0; k < 3; k++)
-      {
-        elo[k] = Min(a[k], b[k]);
-        ehi[k] = Max(a[k], b[k]);
-      }
-      if (! motion3d_boxes_beyond(lo, hi, elo, ehi, dist) &&
-          point_motion_segm_dwithin_period_exact(c0, c1, 0.0, 0.0, a, b, 3,
-            dist, D, &n1, &n2) > 0)
-      {
-        period_list_add(&list, n1, n2);
-        if (crossed < 0)
-        {
-          const MotionFace *f = &g->faces[owner - 1];
-          crossed = motion_face_side(f, c0) != 0 ||
-            motion_face_side(f, c1) != 0;
-        }
-        if (crossed && point_motion_segm_crossing_nearest(c0, c1, a, b, D,
-              lower, &m))
-          period_list_add(&crossings, m, m);
-      }
+      const Motion3DPart *f = &g->parts[Max(e->face, 0)];
+      owner = e->face;
+      crossed = owner < 0 || motion3d_face_side(g, f, c0) != 0 ||
+        motion3d_face_side(g, f, c1) != 0;
     }
+    if (crossed && point_motion_segm_crossing_nearest(c0, c1, e->a, e->b, D,
+          lower, &m))
+      period_list_add(&crossings, m, m);
   }
   period_list_merge(&list);
 
   /* The inside of the faces, in the gaps between these periods */
   int nedge = list.count;
-  for (uint32_t i = 0; i < g->nfaces; i++)
+  for (int i = g->nsegms; i < g->nparts; i++)
   {
-    const MotionFace *f = &g->faces[i];
+    const Motion3DPart *f = &g->parts[i];
     if (motion3d_boxes_beyond(lo, hi, f->lo, f->hi, dist))
       continue;
-    const double *a = f->fitted ? f->point : f->face->a;
-    const double *nrm = f->fitted ? f->nrm : NULL;
-    int within = point_motion_plane_dwithin_period_exact(c0, c1, a,
-      f->face->b, f->face->c, nrm, dist, D, &n1, &n2);
+    int within = point_motion_plane_dwithin_period_exact(c0, c1, f->a, f->b,
+      f->c, f->nrm, dist, D, &n1, &n2);
     if (! within)
       continue;
     /* A point that crosses the plane is on it at one instant, which may lie
@@ -6237,14 +6380,11 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
      * crosses the face there */
     if (dist == 0.0 && within == 1)
     {
-      if (f->fitted ?
-            point_motion_face_inside(c0, c1, D, n2, a, NULL, NULL, nrm,
-              f->axis, f->face->rings, f->face->nrings) :
-            geom_face_inside(f->face, c0, c1))
+      if (motion3d_face_crossed(g, f, c0, c1))
       {
         period_list_add(&list, n1, n2);
-        if (dated && point_motion_plane_crossing_nearest(c0, c1, a,
-              f->face->b, f->face->c, nrm, D, lower, &m))
+        if (dated && point_motion_plane_crossing_nearest(c0, c1, f->a,
+              f->b, f->c, f->nrm, D, lower, &m))
           period_list_add(&crossings, m, m);
       }
       continue;
@@ -6257,48 +6397,48 @@ geom_motion3d_dwithin_periods(const void *ctx, const double *c0,
       period_list_add(&list, n1, n2);
       continue;
     }
+    /* The edges lie off a fitted plane, so the point is not near the edge its
+     * foot crosses, and the crossings of the foot tell */
+    if (f->nrm)
+    {
+      int nfeet;
+      int64 *feet = point_motion_foot_periods(c0, c1, D, f->a, f->nrm, f->axis,
+        f->rings, f->nrings, &nfeet);
+      for (int j = 0; j < nfeet; j++)
+      {
+        int64 from = Max(feet[2 * j], n1), to = Min(feet[2 * j + 1], n2);
+        if (from <= to + 1)
+          period_list_add(&list, from, to);
+      }
+      pfree(feet);
+      continue;
+    }
     int64 start = 0;
     for (int j = 0; j <= nedge; j++)
     {
       int64 end = (j < nedge) ? list.p[j][0] - 1 : D;
       int64 from = Max(start, n1), to = Min(end, n2);
       if (from <= to && point_motion_face_inside(c0, c1, D,
-            from + (to - from) / 2, a, f->face->b, f->face->c, nrm, f->axis,
-            f->face->rings, f->face->nrings))
+            from + (to - from) / 2, f->a, f->b, f->c, f->nrm, f->axis,
+            f->rings, f->nrings))
         period_list_add(&list, from, to);
       if (j < nedge)
         start = list.p[j][1] + 1;
     }
   }
-  period_list_merge(&list);
 
-  /* The inside of a solid, in the gaps that are left */
-  if (solid)
-  {
-    int nsurf = list.count;
-    int64 start = 0;
-    for (int j = 0; j <= nsurf; j++)
-    {
-      int64 end = (j < nsurf) ? list.p[j][0] - 1 : D;
-      if (start <= end && motion3d_solid_within(g, c0, c1, dist, D,
-            start + (end - start) / 2))
-        period_list_add(&list, start, end);
-      if (j < nsurf)
-        start = list.p[j][1] + 1;
-    }
-    period_list_merge(&list);
-  }
-
-  /* Leave out the periods that hold no whole microsecond and add the
-   * instants of the crossings */
-  int n = 0;
-  for (int i = 0; i < list.count; i++)
-    if (list.p[i][0] <= list.p[i][1])
-    {
-      list.p[n][0] = list.p[i][0];
-      list.p[n++][1] = list.p[i][1];
-    }
-  list.count = n;
+  /* The inside of a solid, in the gaps that are left, and the instants of the
+   * crossings */
+  Motion3DGap gap = { g, c0, c1, D };
+  int64 *from = palloc(sizeof(int64) * (list.count + 1)),
+    *to = palloc(sizeof(int64) * (list.count + 1));
+  int nper = within_periods_merge((int64 *) list.p, list.count, D,
+    solid ? &motion3d_gap_inside : NULL, &gap, from, to);
+  list.count = 0;
+  for (int i = 0; i < nper; i++)
+    period_list_add(&list, from[i], to[i]);
+  pfree(from);
+  pfree(to);
   for (int i = 0; i < crossings.count; i++)
     period_list_add(&list, crossings.p[i][0], crossings.p[i][1]);
   if (crossings.p)
@@ -6725,6 +6865,10 @@ geo_points(const GSERIALIZED *gs)
   if (! lwgeom)
     return NULL;
   LWMPOINT *res = lwmpoint_from_lwgeom(lwgeom);
+  /* The points are built from the coordinates alone, so those of a geography
+   * are flagged again */
+  if (FLAGS_GET_GEODETIC(lwgeom->flags))
+    lwgeom_set_geodetic(lwmpoint_as_lwgeom(res), true);
   GSERIALIZED *result = geo_serialize(lwmpoint_as_lwgeom(res));
   lwgeom_free(lwgeom); lwmpoint_free(res);
   return result;
@@ -6750,6 +6894,9 @@ geo_pointarr(const GSERIALIZED *gs, int *count)
   if (! lwgeom)
     return NULL;
   LWMPOINT *res = lwmpoint_from_lwgeom(lwgeom);
+  /* The points are flagged again as in #geo_points */
+  if (FLAGS_GET_GEODETIC(lwgeom->flags))
+    lwgeom_set_geodetic(lwmpoint_as_lwgeom(res), true);
   GSERIALIZED **result = palloc(sizeof(GSERIALIZED *) * res->ngeoms);
   for (uint32_t i = 0; i < res->ngeoms; i++)
     result[i] = geo_serialize((LWGEOM *) res->geoms[i]);
@@ -9847,6 +9994,9 @@ geom_serialize(LWGEOM *lwgeom)
 {
   size_t ret_size;
   GSERIALIZED *result = gserialized_from_lwgeom(lwgeom, &ret_size);
+  /* The error of a geometry that has no serialized form is already raised */
+  if (! result)
+    return NULL;
   SET_VARSIZE(result, ret_size);
   return result;
 }
@@ -9862,6 +10012,9 @@ geog_serialize(LWGEOM *lwgeom)
   lwgeom_set_geodetic(lwgeom, true);
   size_t ret_size;
   GSERIALIZED *result = gserialized_from_lwgeom(lwgeom, &ret_size);
+  /* The error of a geometry that has no serialized form is already raised */
+  if (! result)
+    return NULL;
   /** Set geodetic **/
   FLAGS_SET_GEODETIC(result->gflags, 1);
   SET_VARSIZE(result, ret_size);
@@ -10248,13 +10401,7 @@ geog_centroid(const GSERIALIZED *gs, bool use_spheroid)
   }
 
   /* Initialize spheroid */
-  spheroid_init_from_srid(srid, &s);
-
-  /* Set to sphere if requested */
-  if (! use_spheroid)
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(srid, use_spheroid, &s);
 
   switch (lwgeom_get_type(lwgeom))
   {
@@ -10365,11 +10512,6 @@ geog_area(const GSERIALIZED *gs, bool use_spheroid)
   GBOX gbox;
   double area;
 
-  /* Initialize spheroid */
-  /* We currently cannot use the next statement since it uses PostGIS cache */
-  SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs), &s);
-
   lwgeom = lwgeom_from_gserialized(gs);
   if (! lwgeom)
     return -1.0;
@@ -10399,11 +10541,9 @@ geog_area(const GSERIALIZED *gs, bool use_spheroid)
   }
 #endif /* ifndef PROJ_GEODESIC */
 
-  /* User requests spherical calculation, turn our spheroid into a sphere */
-  if (! use_spheroid )
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  /* Initialize spheroid */
+  SPHEROID s;
+  geog_measure_spheroid(gserialized_get_srid(gs), use_spheroid, &s);
 
   /* Calculate the area */
   if ( use_spheroid )
@@ -10465,13 +10605,7 @@ geog_perimeter(const GSERIALIZED *gs, bool use_spheroid)
 
   /* Initialize spheroid */
   SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs), &s);
-
-  /* User requests spherical calculation, turn our spheroid into a sphere */
-  if (! use_spheroid )
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(gserialized_get_srid(gs), use_spheroid, &s);
 
   /* Calculate the length */
   length = lwgeom_length_spheroid(lwgeom, &s);
@@ -10518,13 +10652,7 @@ geog_length(const GSERIALIZED *gs, bool use_spheroid)
 
   /* Initialize spheroid */
   SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs), &s);
-
-  /* User requests spherical calculation, turn our spheroid into a sphere */
-  if (!  use_spheroid )
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(gserialized_get_srid(gs), use_spheroid, &s);
 
   /* Calculate the length */
   double length = lwgeom_length_spheroid(geom, &s);
@@ -10926,13 +11054,7 @@ geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
 
   /* Initialize spheroid */
   SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs1), &s);
-
-  /* Set to sphere if requested */
-  if (! use_spheroid)
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(gserialized_get_srid(gs1), use_spheroid, &s);
 
   /* The geodetic distance reads an LWGEOM and never an edge, so it borrows the
    * READING a relationship has already taken of these geometries. The spheroid
@@ -10945,9 +11067,24 @@ geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
    * reads it (#relate_ctx_borrow): liblwgeom attaches boxes to the geometry
    * it measures and to its parts, and they must live as long as the entry */
   MeosMemory *previous = meos_memory_switch(relate_ctx_memory());
+  bool undecided = false;
   double distance = (lwgeom1 && lwgeom2) ?
-    lwgeom_distance_spheroid((LWGEOM *) lwgeom1, (LWGEOM *) lwgeom2, &s,
-      tolerance) : -1.0;
+    geog_distance_model(lwgeom1, lwgeom2, &s, tolerance, &undecided) : -1.0;
+  /* The rounded distance of two points with heights decides past its own
+   * error alone, and the squares of the exact values elsewhere */
+  int within = -1;
+  if (distance >= 0.0 && lwgeom1->type == POINTTYPE &&
+      lwgeom2->type == POINTTYPE && FLAGS_GET_Z(lwgeom1->flags) &&
+      FLAGS_GET_Z(lwgeom2->flags) &&
+      fabs(distance - tolerance) <= 1e-6 + 1e-12 * distance)
+  {
+    POINT4D p1, p2;
+    getPoint4d_p(((const LWPOINT *) lwgeom1)->point, 0, &p1);
+    getPoint4d_p(((const LWPOINT *) lwgeom2)->point, 0, &p2);
+    within = (tolerance < 0.0) ? 0 : geog_height_dwithin_at_exact(&p1,
+      &p1, &p2, &p2, tolerance, 0.0, s.a, s.b, 1, 0, 1, 0);
+    undecided = false;
+  }
   meos_memory_switch(previous);
 
   /* Clean up */
@@ -10961,6 +11098,20 @@ geog_dwithin(const GSERIALIZED *gs1, const GSERIALIZED *gs2, double tolerance,
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_TYPE_ERROR,
       "lwgeom_distance_spheroid returned negative!");
+    return false;
+  }
+  if (within == 2)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "The distance of two geography points could not be decided");
+    return false;
+  }
+  if (within >= 0)
+    return within == 1;
+  if (undecided && distance > tolerance)
+  {
+    meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
+      "Whether two geography lines meet at one height is undecided");
     return false;
   }
 
@@ -11120,8 +11271,7 @@ geog_ptarray_no_antipodal_edge(const POINTARRAY *pa)
   {
     const POINT2D *a = (const POINT2D *) (base + i * stride),
       *b = (const POINT2D *) (base + (i + 1) * stride);
-    /* Antipodal positions have opposite latitudes (#lonlat_same_position) */
-    if (a->y == - b->y && lonlat_same_position(a, b, true))
+    if (lonlat_same_position(a, b, true))
     {
       meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
         "An edge between two antipodal positions has no one great circle");
@@ -11339,7 +11489,7 @@ geog_cover_pole(const GBOX *box)
 }
 
 /* The sign of a - b - c, exactly (#sum_sign_exact) */
-static inline int
+int
 lon_diff_cmp(double a, double b, double c)
 {
   const double t[3] = { a, - b, - c };
@@ -11486,19 +11636,15 @@ geog_meridian_vertex(const POINT2D *pt, const GeogReading *st, int at,
  * @brief Return -1 where a position lies south of the point at which an edge
  * meets its meridian, 1 where it lies north of it, and 0 where neither is
  * decided without the unit vectors of the ends of the edge
- * @details A point X of the edge from A to B of angle t is
- * X = a A + b B for a, b >= 0, a + b = cos((1 - 2s) t / 2) / cos(t / 2) for
- * some s in [0, 1], between 1 and 1 / cos(t / 2), so that its z, the sine of
- * its latitude, lies between those of A and B, each taken times 1 or
- * 1 / cos(t / 2), the farther from 0: where both ends lie north of the
- * equator X lies north of the lower one, decided on the degrees, and south
- * of the higher one where both lie south. The angle t is at most the length
- * of the path along the parallel of the end farther from the equator and
- * then along a meridian, the difference of the longitudes taken the shorter
- * way (#lon_meridian_side) times the cosine of that latitude, at most 1,
- * and the difference of the latitudes, and
- * cos(t / 2) >= 1 - t^2 / 8, each bound enlarged by a margin far above the
- * rounding of the doubles
+ * @details The z of a point of the edge, the sine of its latitude, lies in
+ * the range #geog_arc_z_range states from those of its ends and its angle t:
+ * where both ends lie north of the equator it lies north of the lower one,
+ * decided on the degrees, and south of the higher one where both lie south.
+ * The angle t is at most the length of the path along the parallel of the
+ * end farther from the equator and then along a meridian, the difference of
+ * the longitudes taken the shorter way (#lon_meridian_side) times the cosine
+ * of that latitude, at most 1, and the difference of the latitudes, enlarged
+ * by a margin far above the rounding of the doubles
  * @param[in,out] a,b Ends of the edge, one on each side of the meridian of
  * the position or one on it
  * @param[in] q Position, whose sine of its latitude this reads
@@ -11517,15 +11663,12 @@ geog_meridian_far(GeogMeridianVertex *a, GeogMeridianVertex *b,
    * longitudes, a cosine being at most 1 */
   double t = ((hi - lo) + fabs((a->pt->x + a->shift) - (b->pt->x + b->shift))) *
     (M_PI / 180.0) * (1.0 + 0x1p-40) + 0x1p-40;
-  if (t >= 2.0)
-    return 0;
-  double k = (1.0 + 0x1p-40) / (1.0 - t * t / 8.0);
   const double *za = geog_reading_lat(geog_meridian_reading(a), a->pt),
     *zb = geog_reading_lat(geog_meridian_reading(b), b->pt);
-  double zlo = fmin(za[0] - za[1], zb[0] - zb[1]),
-    zhi = fmax(za[0] + za[1], zb[0] + zb[1]);
-  zlo = (zlo >= 0.0) ? zlo : zlo * k;
-  zhi = (zhi >= 0.0) ? zhi * k : zhi;
+  double zlo, zhi;
+  if (! geog_arc_z_range(fmin(za[0] - za[1], zb[0] - zb[1]),
+      fmax(za[0] + za[1], zb[0] + zb[1]), t, &zlo, &zhi))
+    return 0;
   if (q->z[0] + q->z[1] + 0x1p-45 < zlo)
     return -1;
   if (q->z[0] - q->z[1] - 0x1p-45 > zhi)
@@ -11679,8 +11822,7 @@ geog_ring_meridian(const char *base, size_t stride, int nv, bool wrap,
     }
     const POINT2D *pa = (const POINT2D *) (base + i * stride);
     const POINT2D *pb = (const POINT2D *) (base + j * stride);
-    /* Antipodal positions have opposite latitudes (#lonlat_same_position) */
-    if (antipodal && pa->y == - pb->y && lonlat_same_position(pa, pb, true))
+    if (antipodal && lonlat_same_position(pa, pb, true))
       return -1;
     /* Where no spans are kept, an edge whose two ends the doubles place
      * strictly on one side of the meridian, as #lon_meridian_side places
@@ -12733,8 +12875,9 @@ geog_touches(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
  * @param[in] gs1,gs2 Geographies
  * @param[in] use_spheroid True when using a spheroid
  * @note PostGIS function: @p geography_distance_uncached(PG_FUNCTION_ARGS).
- * We set by default the @p tolerance and initialize the spheroid to the one
- * of the SRID, as #geog_dwithin does
+ * We initialize the spheroid to the one of the SRID, as #geog_dwithin does.
+ * The closest positions are searched to the end, without the distance at
+ * which PostGIS leaves the search
  * @note An empty geometry has no point to measure from, so the operands have
  * no distance
  * @note Where the operands have no answer the function answers -1.0 and
@@ -12753,17 +12896,9 @@ geog_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
   if (gserialized_is_empty(gs1) || gserialized_is_empty(gs2) )
     return -1.0;
 
-  double tolerance = FP_TOLERANCE;
-
   /* Initialize spheroid */
   SPHEROID s;
-  spheroid_init_from_srid(gserialized_get_srid(gs1), &s);
-
-  /* Set to sphere if requested */
-  if (!  use_spheroid )
-    s.a = s.b = s.radius;
-  if (s.a == s.b)
-    s.f = s.e_sq = 0.0;
+  geog_measure_spheroid(gserialized_get_srid(gs1), use_spheroid, &s);
 
   /* Two points, the values of the instants of temporal geography points, are
    * given to the kernel as views of their serialized coordinates: its arm for
@@ -12796,7 +12931,7 @@ geog_distance(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
     lwgeom_add_bbox_deep(lwgeom2, NULL);
   }
 
-  double distance = lwgeom_distance_spheroid(lwgeom1, lwgeom2, &s, tolerance);
+  double distance = geog_distance_model(lwgeom1, lwgeom2, &s, 0.0, NULL);
 
   /* Clean up */
   if (! points)
@@ -13087,7 +13222,7 @@ geom_in(const char *str, int32 typmod)
     lwgeom_free(lwgeom);
   }
 
-  if (typmod >= 0)
+  if (result && typmod >= 0)
     result = postgis_valid_typmod(result, typmod);
 
   /* Don't free the parser result (and hence lwgeom) until we have done */
@@ -13319,6 +13454,8 @@ geom_from_hexewkb(const char *hexwkb)
  * @brief Return the ASCII hex-encoded Well-Known Binary (HexWKB)
  * representation of a geometry/geography
  * @details It writes the variant it is given, as #temporal_as_hexwkb does
+ * and carries the Z and M coordinates, by ISO WKB when the variant is not
+ * extended
  * @param[in] gs Geometry/geography
  * @param[in] variant Output variant
  * @param[out] size_out Size of the result, the terminating null character
@@ -13332,6 +13469,9 @@ geo_as_hexwkb(const GSERIALIZED *gs, uint8 variant, size_t *size_out)
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(size_out, NULL);
   VALIDATE_NOT_NULL(gs, NULL);
+  /* The ISO form carries the Z and M coordinates without the SRID */
+  if (! (variant & WKB_EXTENDED))
+    variant |= (uint8) WKB_ISO;
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   if (! geom)
     return NULL;
@@ -13443,6 +13583,8 @@ geo_as_ewkb(const GSERIALIZED *gs, uint8 variant, size_t *size)
  * @brief Return the Well-Known Binary (WKB) representation of a
  * geometry/geography
  * @details It writes the variant it is given, as #temporal_as_wkb does
+ * and carries the Z and M coordinates, by ISO WKB when the variant is not
+ * extended
  * @param[in] gs Geometry/geography
  * @param[in] variant Output variant
  * @param[out] size Size of result
@@ -13460,6 +13602,9 @@ geo_as_wkb(const GSERIALIZED *gs, uint8 variant, size_t *size)
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   if (! geom)
     return NULL;
+  /* The ISO form carries the Z and M coordinates without the SRID */
+  if (! (variant & WKB_EXTENDED))
+    variant |= (uint8) WKB_ISO;
   lwvarlena_t *wkb = lwgeom_to_wkb_varlena(geom, variant);
 
   size_t data_size = VARSIZE(wkb) - LWVARHDRSZ;
@@ -13684,6 +13829,24 @@ geo_from_geojson(const char *geojson)
 }
 
 /**
+ * @brief Return the text liblwgeom answers as a string, and free the text
+ * @details The data of a length-prefixed `lwvarlena_t` is not null-terminated,
+ * so exactly its length is copied, which reads nothing past its end
+ * @param[in] txt Text, which the function frees
+ * @param[out] size_out Size of the result, the terminating null character
+ * included
+ */
+static char *
+lwvarlena_to_cstring(lwvarlena_t *txt, size_t *size_out)
+{
+  size_t len = LWSIZE_GET(txt->size) - LWVARHDRSZ;
+  char *result = pnstrdup(VARDATA(txt), len);
+  *size_out = len + 1;
+  pfree(txt);
+  return result;
+}
+
+/**
  * @ingroup meos_geo_base_inout
  * @brief Return the GeoJSON representation of a geometry/geography
  * @details The option is the sum of 1 for the bounding box, 2 for the short
@@ -13742,13 +13905,46 @@ geo_as_geojson(const GSERIALIZED *gs, int option, int maxdd,
   if (! geom)
     return NULL;
   lwvarlena_t *txt = lwgeom_to_geojson(geom, srs, maxdd, output_bbox);
-  /* The result of lwgeom_to_geojson is a length-prefixed lwvarlena_t whose data
-   * is not null-terminated; copy exactly its length so the string does not read
-   * past the end into adjacent memory */
-  size_t len = LWSIZE_GET(txt->size) - LWVARHDRSZ;
-  char *result = pnstrdup(VARDATA(txt), len);
-  *size_out = len + 1;
-  lwgeom_free(geom); pfree(txt);
+  lwgeom_free(geom);
+  /* The error of a geometry that GeoJSON cannot state is already raised */
+  return txt ? lwvarlena_to_cstring(txt, size_out) : NULL;
+}
+
+/**
+ * @ingroup meos_geo_base_inout
+ * @brief Return the Scalable Vector Graphics (SVG) path data of a
+ * geometry/geography
+ * @details The y axis of SVG goes down, so each y coordinate is written with
+ * its sign changed. A line or an area is the data of the attribute `d` of a
+ * `path` element. A point is the attributes `cx` and `cy` of a `circle`
+ * element or, where the coordinates are relative, the attributes `x` and `y`
+ * of a `text` or `use` element. The points of a multipoint are separated by
+ * commas and the elements of a collection by semicolons. An empty geometry is
+ * the empty string
+ * @param[in] gs Geometry/geography
+ * @param[in] relative True to write each vertex of a path relative to the
+ * previous one, false to write its coordinates
+ * @param[in] maxdd Maximum number of decimal digits
+ * @param[out] size_out Size of the result, the terminating null character
+ * included
+ * @errval NULL
+ * @note PostGIS function: @p LWGEOM_asSVG(PG_FUNCTION_ARGS)
+ */
+char *
+geo_as_svg(const GSERIALIZED *gs, bool relative, int maxdd, size_t *size_out)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(size_out, NULL);
+  VALIDATE_NOT_NULL(gs, NULL);
+  if (! ensure_not_negative(maxdd))
+    return NULL;
+
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
+  char *result = lwvarlena_to_cstring(
+    lwgeom_to_svg(geom, maxdd, relative ? 1 : 0), size_out);
+  lwgeom_free(geom);
   return result;
 }
 
@@ -13865,7 +14061,7 @@ geog_from_lwgeom(LWGEOM *lwgeom, int32 typmod)
   result = geog_serialize(lwgeom);
 
   /* Check for typmod agreement */
-  if (typmod >= 0)
+  if (result && typmod >= 0)
     result = postgis_valid_typmod(result, typmod);
 
   return result;
@@ -14126,12 +14322,33 @@ geog_to_geom(const GSERIALIZED *gs)
  */
 LWGEOM *
 lwgeom_line_interpolate_point(LWGEOM *lwgeom, double fraction, int32_t srid,
-  char repeat)
+  char repeat, bool spheroid)
 {
   assert(fraction >= 0 && fraction <= 1);
   assert(lwgeom->type == LINETYPE);
   LWLINE *lwline = lwgeom_as_lwline(lwgeom);
-  POINTARRAY *opa = lwline_interpolate_points(lwline, fraction, repeat);
+  bool geodetic = (bool) FLAGS_GET_GEODETIC(lwgeom->flags);
+  POINTARRAY *opa;
+  if (geodetic)
+  {
+    SPHEROID s;
+    geog_measure_spheroid(srid, spheroid, &s);
+    opa = geog_ptarray_interpolate_points(lwline->points, fraction, &s,
+      (bool) repeat);
+  }
+  else
+  {
+    opa = lwline_interpolate_points(lwline, fraction, repeat);
+    /* On a line of length zero #lwline_interpolate_points sets the first point
+     * alone, to the end of the line, where every other point is as well */
+    if (opa->npoints > 1 && ptarray_length_2d(lwline->points) == 0.0)
+    {
+      POINT4D p;
+      getPoint4d_p(opa, 0, &p);
+      for (uint32_t i = 1; i < opa->npoints; i++)
+        ptarray_set_point4d(opa, i, &p);
+    }
+  }
   LWGEOM *result;
   if (opa->npoints <= 1)
     result = lwpoint_as_lwgeom(lwpoint_construct(srid, NULL, opa));
@@ -14140,21 +14357,28 @@ lwgeom_line_interpolate_point(LWGEOM *lwgeom, double fraction, int32_t srid,
     result = lwmpoint_as_lwgeom(lwmpoint_construct(srid, opa));
     ptarray_free(opa);
   }
+  if (geodetic)
+    lwgeom_set_geodetic(result, true);
   return result;
 }
 
 /**
  * @ingroup meos_geo_base_spatial
  * @brief Interpolate one or several points from a line
- * @param[in] gs Geometry
+ * @details The point of a geography line is on the great circle of its edge
+ * and the length is measured on the earth model, with the height if any
+ * @param[in] gs Geometry/geography
  * @param[in] fraction Value in [0,1] representing the distance where the point
  * is located
  * @param[in] repeat True when obtaining several points
+ * @param[in] spheroid True to measure a geography on the spheroid, false on
+ * the sphere
  * @note PostGIS function: @p LWGEOM_line_interpolate_point(PG_FUNCTION_ARGS)
  * @csqlfn #Line_interpolate_point()
  */
 GSERIALIZED *
-line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat)
+line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat,
+  bool spheroid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
@@ -14178,7 +14402,7 @@ line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat)
   if (! lwgeom)
     return NULL;
   LWGEOM *lwresult = lwgeom_line_interpolate_point(lwgeom, fraction, srid,
-    repeat);
+    repeat, spheroid);
 
   GSERIALIZED *result = geo_serialize(lwresult);
   lwgeom_free(lwgeom); lwgeom_free(lwresult);
@@ -14188,14 +14412,16 @@ line_interpolate_point(const GSERIALIZED *gs, double fraction, bool repeat)
 /**
  * @ingroup meos_geo_base_spatial
  * @brief Return a subline from a line
- * @param[in] gs Geometry
+ * @param[in] gs Geometry/geography
  * @param[in] origin,to Values in [0,1] representing the fractional locations
  * where the subline starts and ends
+ * @param[in] spheroid True to measure a geography on the spheroid, false on
+ * the sphere
  * @note PostGIS function: @p LWGEOM_line_substring(PG_FUNCTION_ARGS)
  * @csqlfn #Line_substring()
  */
 GSERIALIZED *
-line_substring(const GSERIALIZED *gs, double origin, double to)
+line_substring(const GSERIALIZED *gs, double origin, double to, bool spheroid)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
@@ -14223,6 +14449,10 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
   LWGEOM *olwgeom;
   POINTARRAY *opa;
   uint32_t type = gserialized_get_type(gs);
+  bool geodetic = (bool) FLAGS_GET_GEODETIC(gs->gflags);
+  SPHEROID s;
+  if (geodetic)
+    geog_measure_spheroid(gserialized_get_srid(gs), spheroid, &s);
   if (type == LINETYPE)
   {
     LWLINE *iline = lwgeom_as_lwline(lwgeom_from_gserialized(gs));
@@ -14237,7 +14467,8 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
     }
 
     POINTARRAY *ipa = iline->points;
-    opa = ptarray_substring(ipa, origin, to, 0);
+    opa = geodetic ? geog_ptarray_substring(ipa, origin, to, &s) :
+      ptarray_substring(ipa, origin, to, 0);
     if (opa->npoints == 1) /* Point returned */
       olwgeom = (LWGEOM *)lwpoint_construct(iline->srid, NULL, opa);
     else
@@ -14265,7 +14496,8 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
     {
       LWLINE *subline = (LWLINE*)iline->geoms[i];
       if ( subline->points && subline->points->npoints > 1 )
-        length += ptarray_length_2d(subline->points);
+        length += geodetic ? ptarray_length_spheroid(subline->points, &s) :
+          ptarray_length_2d(subline->points);
     }
 
     LWGEOM **geoms = lwalloc(sizeof(LWGEOM*) * iline->ngeoms);
@@ -14277,7 +14509,8 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
       double subfrom = 0.0, subto = 0.0;
 
       if ( subline->points && subline->points->npoints > 1 )
-        sublength += ptarray_length_2d(subline->points);
+        sublength += geodetic ? ptarray_length_spheroid(subline->points, &s) :
+          ptarray_length_2d(subline->points);
 
       /* Calculate proportions for this subline */
       double minprop = 0.0;
@@ -14300,7 +14533,11 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
       if (to < maxprop && to >= minprop)
         subto = (to - minprop) / (maxprop - minprop);
 
-      opa = ptarray_substring(subline->points, subfrom, subto, 0);
+      opa = geodetic ?
+        geog_ptarray_substring(subline->points, subfrom, subto, &s) :
+        /* #ptarray_substring reads the first point of the line */
+        lwline_is_empty(subline) ? ptarray_clone_deep(subline->points) :
+        ptarray_substring(subline->points, subfrom, subto, 0);
       if (opa && opa->npoints > 0)
       {
         if (opa->npoints == 1) /* Point returned */
@@ -14314,6 +14551,9 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
         }
         g++;
       }
+      else if (opa)
+        /* An empty line has no part */
+        ptarray_free(opa);
 
     }
     /* If we got any points, we need to return a GEOMETRYCOLLECTION */
@@ -14330,6 +14570,8 @@ line_substring(const GSERIALIZED *gs, double origin, double to)
     return NULL;
   }
 
+  if (geodetic)
+    lwgeom_set_geodetic(olwgeom, true);
   GSERIALIZED *result = geo_serialize(olwgeom);
   lwgeom_free(olwgeom);
   return result;
@@ -15024,6 +15266,8 @@ geom_minimum_bounding_radius(const GSERIALIZED *geom, double *radius)
  * @brief Locate a point into a line
  * @param[in] gs1 Line
  * @param[in] gs2 Point
+ * @param[in] spheroid True to measure a geography on the spheroid, false on
+ * the sphere
  * @return The fraction of the length of the line at which it comes closest to
  * the point, or -1.0 with no error for an empty line or point, which have no
  * position to locate
@@ -15031,7 +15275,8 @@ geom_minimum_bounding_radius(const GSERIALIZED *geom, double *radius)
  * @csqlfn #Line_locate_point()
  */
 double
-line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
+line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2,
+  bool spheroid)
 {
   /* Ensure the validity of the arguments */
   if (! ensure_valid_geo_geo(gs1, gs2))
@@ -15073,7 +15318,14 @@ line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2)
   pa = lwline->points;
   lwpoint_getPoint4d_p(lwpoint, &p);
 
-  ret = ptarray_locate_point(pa, &p, NULL, &p_proj);
+  if (FLAGS_GET_GEODETIC(gs1->gflags))
+  {
+    SPHEROID s;
+    geog_measure_spheroid(gserialized_get_srid(gs1), spheroid, &s);
+    ret = geog_ptarray_locate_point(pa, &p, &s);
+  }
+  else
+    ret = ptarray_locate_point(pa, &p, NULL, &p_proj);
   lwline_free(lwline); lwpoint_free(lwpoint);
   return ret;
 }
@@ -15121,7 +15373,7 @@ geo_typename(int geotype)
 /**
  * @ingroup meos_geo_base_accessor
  * @brief Return the n-th point of a line
- * @param[in] gs Geometry
+ * @param[in] gs Geometry/geography
  * @param[in] n Number (1-based)
  * @return  Return @p NULL if there is no LINESTRING(..) in GEOMETRY or @p n
  * is out of bounds.
@@ -15152,7 +15404,10 @@ line_point_n(const GSERIALIZED *gs, int n)
       n = n + count + 1;
     }
     if (n < 1)
+    {
+      lwgeom_free(geom);
       return NULL;
+    }
   }
 
   if (type == LINETYPE || type == CIRCSTRINGTYPE)
@@ -15165,6 +15420,9 @@ line_point_n(const GSERIALIZED *gs, int n)
     point = lwcompound_get_lwpoint((LWCOMPOUND*) geom, n - 1);
   }
 
+  /* The point is flagged again as in #geo_points */
+  if (point && FLAGS_GET_GEODETIC(geom->flags))
+    lwgeom_set_geodetic(lwpoint_as_lwgeom(point), true);
   lwgeom_free(geom);
   if (! point)
     return NULL;

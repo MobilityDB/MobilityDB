@@ -8170,7 +8170,7 @@ meos_disc_sweep_union(const POINT2D *centres, const double *radii,
     if (polynomial_sign_exact(sums, terms, 3) <= 0)
       continue;
     TangentPoint base = {c1->x, c1->y, r1, c2->x, c2->y, r2, 1, 0, 0,
-      NULL};
+      NULL, NULL};
     TangentPoint *t1a = &tps[ntp++], *t2a = &tps[ntp++],
       *t2b = &tps[ntp++], *t1b = &tps[ntp++];
     *t1a = base; t1a->side = 1; t1a->k = 0;
@@ -9268,6 +9268,18 @@ buffer_ring_encloses_no_area(const LWCOMPOUND *ring, int32_t srid)
   return result;
 }
 
+/* The turn of a walk of points at @p b, from @p a to @p c, and the sign of
+ * the dot product of its two directions (#walk_turn_sign) */
+static inline int
+buffer_walk_turn(const POINT2D *a, const POINT2D *b, const POINT2D *c,
+  int *dot)
+{
+  const double pa[2] = {a->x, a->y}, pb[2] = {b->x, b->y},
+    pc[2] = {c->x, c->y};
+  const double *const in[3] = {pa, pb, pb}, *const out[3] = {pb, pb, pc};
+  return walk_turn_sign(in, 0, out, 0, dot);
+}
+
 /**
  * @brief Add to an edge array the offset curve of a closed ring with round
  * joins on the right of the ring, read in reverse where @p reverse, the
@@ -9339,10 +9351,7 @@ buffer_ring_offset_edges(const POINTARRAY *ring, double radius,
   for (uint32_t i = 0; i < n; i++)
   {
     uint32_t prev = (i + n - 1) % n, next = (i + 1) % n;
-    const double w0[2] = {p[prev].x, p[prev].y}, w1[2] = {p[i].x, p[i].y},
-      w2[2] = {p[next].x, p[next].y};
-    const double *const in[3] = {w0, w1, w1}, *const out[3] = {w1, w1, w2};
-    turns[i] = walk_turn_sign(in, 0, out, 0, &dots[i]);
+    turns[i] = buffer_walk_turn(&p[prev], &p[i], &p[next], &dots[i]);
     trim[i] = false;
     if (turns[i] < 0)
     {
@@ -10485,101 +10494,368 @@ buffer_rings_serialize(MeosArray **rings, uint32_t nrings, int32_t *owner,
 }
 
 /*****************************************************************************
- * Buffer - the exact offset curves of polygons with round joins
+ * Buffer - the exact offset curves of polygons with round and bevel joins
  *****************************************************************************/
 
-/**
- * @brief Add to an edge array the offset curve of a closed walk with round
- * joins, every piece of it exact, as #buffer_round_ring_offsets offsets a
- * ring
- * @param[in] v,m Points of the walk, closed from the last to the first, no
- * point repeating the one before it
- * @param[in] radius Distance, positive
- * @param[in,out] tps The tangent points, two per edge appended at @p ntp
- * @param[out] exts Records of the edges, in the places of @p tps
- * @param[in,out] ntp Number of tangent points
- * @param[in,out] edges Edges, appended to
- */
+/* The points where the offset of each edge of a closed walk touches the
+ * circles of the distance about its start, @p ts, and its end, @p te, and
+ * where @p tv is given the vertex starting each edge, the point of the
+ * circle of radius zero about it, as #buffer_join_walk_offsets and
+ * #buffer_mitre_walk_offsets read them */
 static void
-buffer_round_walk_offsets(const POINT2D *v, uint32_t m, double radius,
-  TangentPoint *tps, EdgeExt *exts, uint32_t *ntp, MeosArray *edges)
+buffer_walk_tangents(const POINT2D *v, uint32_t m, double radius,
+  TangentPoint *ts, TangentPoint *te, TangentPoint *tv)
 {
-  /* The segment and the arc of each edge take two records */
-  EdgeExt *xs = &exts[*ntp];
-  /* The points where the offset of each edge touches the circles about its
-   * start and its end */
-  TangentPoint *ts = &tps[*ntp], *te = &tps[*ntp + m];
   for (uint32_t k = 0; k < m; k++)
   {
     const POINT2D *a = &v[k], *b = &v[(k + 1) % m];
     ts[k] = (TangentPoint) {a->x, a->y, radius, b->x, b->y, radius, -1, 0, 0,
-      NULL};
+      NULL, NULL};
     te[k] = (TangentPoint) {a->x, a->y, radius, b->x, b->y, radius, -1, 1, 0,
-      NULL};
-  }
-  *ntp += 2 * m;
-  for (uint32_t k = 0; k < m; k++)
-  {
-    edges_add_tangent_segment(edges, &ts[k], &te[k], &xs[2 * k]);
-    uint32_t l = (k + 1) % m;
-    const POINT2D *c = &v[(l + 1) % m];
-    const double pa[2] = {v[k].x, v[k].y}, pb[2] = {v[l].x, v[l].y},
-      pc[2] = {c->x, c->y};
-    const double *const in[3] = {pa, pb, pb}, *const out[3] = {pb, pb, pc};
-    /* Two edges along one line run on where their directions agree, the dot
-     * product of the turn positive (#walk_turn_sign) */
-    int dot, turn = walk_turn_sign(in, 0, out, 0, &dot);
-    if (turn == 0 && dot > 0)
-      continue;
-    edges_add_tangent_arc(edges, v[l].x, v[l].y, radius, turn >= 0, &te[k],
-      &ts[l], &xs[2 * k + 1]);
+      NULL, NULL};
+    if (tv)
+      tv[k] = (TangentPoint) {a->x, a->y, 0.0, b->x, b->y, 0.0, -1, 0, 0,
+        NULL, NULL};
   }
   return;
 }
 
 /**
- * @brief Add to an edge array the offset curve of a ring with round joins,
- * every piece of it exact
- * @details The ring is read turning in the sense asked (#ring_area_sign,
- * exact), a point repeating the one before it dropped, and offset by the
- * distance to its right. The offset of an edge is the segment between the
- * points where the common tangent on its right touches the circles of the
- * distance about its two ends (#edges_add_tangent_segment), and the join at
- * a vertex is the arc of the circle about it from where the offset of the
- * edge arriving touches it to where that of the edge leaving does
- * (#edges_add_tangent_arc): counterclockwise where the ring turns left,
- * clockwise where it turns right, and a half turn counterclockwise where it
- * turns back, the turn decided exactly. Where the ring runs straight on the
- * two offsets meet at one point and no arc joins them. This is the
- * convolution of the ring with the circle of the distance
- * (#buffer_round_offsets)
- * @param[in] pa Points of the ring, closed, enclosing some area
- * @param[in] ccw True for a ring turning counterclockwise
+ * @brief Add to an edge array the offset curve of a closed walk with round
+ * or bevel joins, every piece of it exact, as #buffer_join_ring_offsets
+ * offsets a ring
+ * @details A bevel join is made of common tangents of circles about the
+ * vertices (#edges_add_tangent_segment), as the chords bounding the strip of
+ * a segment are (#buffer_strip_offsets), the vertex being the point of the
+ * circle of radius zero about it
+ * @param[in] v,m Points of the walk, closed from the last to the first, no
+ * point repeating the one before it
  * @param[in] radius Distance, positive
- * @param[in,out] tps The tangent points, two per edge appended at @p ntp
+ * @param[in] join Join style, round or bevel
+ * @param[in,out] tps The tangent points appended at @p ntp: two per edge,
+ * and with bevel joins the vertex of each
  * @param[out] exts Records of the edges, in the places of @p tps
  * @param[in,out] ntp Number of tangent points
  * @param[in,out] edges Edges, appended to
  */
 static void
-buffer_round_ring_offsets(const POINTARRAY *pa, bool ccw, double radius,
-  TangentPoint *tps, EdgeExt *exts, uint32_t *ntp, MeosArray *edges)
+buffer_join_walk_offsets(const POINT2D *v, uint32_t m, double radius,
+  JoinStyle join, TangentPoint *tps, EdgeExt *exts, uint32_t *ntp,
+  MeosArray *edges)
+{
+  /* The segment and the join of each edge take two records, and three with
+   * bevel joins */
+  const uint32_t per = (join == JOIN_BEVEL) ? 3 : 2;
+  EdgeExt *xs = &exts[*ntp];
+  /* The points where the offset of each edge touches the circles about its
+   * start and its end, and with bevel joins each vertex, the point of the
+   * circle of radius zero about it */
+  TangentPoint *ts = &tps[*ntp], *te = &tps[*ntp + m],
+    *tv = &tps[*ntp + 2 * m];
+  buffer_walk_tangents(v, m, radius, ts, te, (join == JOIN_BEVEL) ? tv : NULL);
+  *ntp += per * m;
+  /* With bevel joins each point is placed once (#tangent_ends_place,
+   * #tangent_point_place): the two ends of the offset of each edge are
+   * also those of the chord or of the two segments through the vertex
+   * before and after it, and the vertex is placed where the walk turns
+   * right, the only joins passing through it */
+  double (*ps)[6] = NULL, (*pe)[6] = NULL;
+  if (join == JOIN_BEVEL)
+  {
+    ps = palloc(sizeof(double[6]) * m);
+    pe = palloc(sizeof(double[6]) * m);
+    for (uint32_t k = 0; k < m; k++)
+    {
+      if (! tangent_ends_place(&ts[k], &te[k], ps[k], pe[k]))
+      {
+        tangent_point_place(&ts[k], ps[k]);
+        tangent_point_place(&te[k], pe[k]);
+      }
+    }
+  }
+  for (uint32_t k = 0; k < m; k++)
+  {
+    if (join == JOIN_BEVEL)
+      edges_add_placed_segment(edges, &ts[k], &te[k], ps[k], pe[k],
+        &xs[per * k]);
+    else
+      edges_add_tangent_segment(edges, &ts[k], &te[k], &xs[per * k]);
+    uint32_t l = (k + 1) % m;
+    /* Two edges along one line run on where their directions agree, the dot
+     * product of the turn positive */
+    int dot, turn = buffer_walk_turn(&v[k], &v[l], &v[(l + 1) % m], &dot);
+    if (turn == 0 && dot > 0)
+      continue;
+    /* A bevel join is the chord between the two points of the vertex's
+     * circle where the walk turns left, and where it turns right or back the
+     * two segments from the first to the vertex and from the vertex to the
+     * second: as a sum of loops the curve is then the walk, the boundary of
+     * the rectangle each edge sweeps to its right and that of the triangle
+     * of each left turn and its two offset ends */
+    if (join == JOIN_ROUND)
+      edges_add_tangent_arc(edges, v[l].x, v[l].y, radius, turn >= 0, &te[k],
+        &ts[l], &xs[per * k + 1]);
+    else if (turn > 0)
+      edges_add_placed_segment(edges, &te[k], &ts[l], pe[k], ps[l],
+        &xs[per * k + 1]);
+    else
+    {
+      double pv[6];
+      tangent_point_place(&tv[l], pv);
+      edges_add_placed_segment(edges, &te[k], &tv[l], pe[k], pv,
+        &xs[per * k + 1]);
+      edges_add_placed_segment(edges, &tv[l], &ts[l], pv, ps[l],
+        &xs[per * k + 2]);
+    }
+  }
+  if (join == JOIN_BEVEL)
+  {
+    pfree(ps); pfree(pe);
+  }
+  return;
+}
+
+/* The points of a ring as the offsets walk it: turning in the sense asked
+ * (#ring_area_sign, exact), a point repeating the one before it dropped,
+ * closed from the last to the first, their number set in @p m */
+static POINT2D *
+buffer_ring_walk(const POINTARRAY *pa, bool ccw, uint32_t *m)
 {
   bool reverse = (ring_area_sign(pa) > 0) != ccw;
   uint32_t n = pa->npoints;
   POINT2D *v = palloc(sizeof(POINT2D) * n);
-  uint32_t m = 0;
+  uint32_t k = 0;
   for (uint32_t i = 0; i + 1 < n; i++)
   {
     const POINT2D *p = getPoint2d_cp(pa, reverse ? n - 1 - i : i);
-    if (m == 0 || p->x != v[m - 1].x || p->y != v[m - 1].y)
-      v[m++] = *p;
+    if (k == 0 || p->x != v[k - 1].x || p->y != v[k - 1].y)
+      v[k++] = *p;
   }
-  while (m > 1 && v[m - 1].x == v[0].x && v[m - 1].y == v[0].y)
-    m--;
-  buffer_round_walk_offsets(v, m, radius, tps, exts, ntp, edges);
+  while (k > 1 && v[k - 1].x == v[0].x && v[k - 1].y == v[0].y)
+    k--;
+  *m = k;
+  return v;
+}
+
+/**
+ * @brief Add to an edge array the offset curve of a ring with round or bevel
+ * joins, every piece of it exact
+ * @details The ring is read turning in the sense asked (#ring_area_sign,
+ * exact), a point repeating the one before it dropped, and offset by the
+ * distance to its right. The offset of an edge is the segment between the
+ * points where the common tangent on its right touches the circles of the
+ * distance about its two ends (#edges_add_tangent_segment), and the join at
+ * a vertex runs from where the offset of the edge arriving touches the
+ * circle about it to where that of the edge leaving does, the turn decided
+ * exactly. A round join is the arc of that circle (#edges_add_tangent_arc):
+ * counterclockwise where the ring turns left, clockwise where it turns
+ * right, and a half turn counterclockwise where it turns back; this is the
+ * convolution of the ring with the circle of the distance
+ * (#buffer_join_offsets). A bevel join is the chord between those two
+ * points where the ring turns left, and where it turns right or back the two
+ * segments from the first to the vertex and from the vertex to the second,
+ * the vertex being the point of a circle of radius zero about it, which its
+ * doubles hold (#TangentPoint); as a sum of loops this curve is the ring,
+ * the boundary of the rectangle each edge sweeps to its right and that of
+ * the triangle of each left turn and its two offset ends, so it winds around
+ * a point as many times as those pieces hold it (#buffer_polygon_offsets).
+ * Where the ring runs straight on the two offsets meet at one point and
+ * nothing joins them
+ * @param[in] pa Points of the ring, closed, enclosing some area
+ * @param[in] ccw True for a ring turning counterclockwise
+ * @param[in] radius Distance, positive
+ * @param[in] join Join style, round or bevel
+ * @param[in,out] tps The tangent points appended at @p ntp: two per edge,
+ * and with bevel joins the vertex of each
+ * @param[out] exts Records of the edges, in the places of @p tps
+ * @param[in,out] ntp Number of tangent points
+ * @param[in,out] edges Edges, appended to
+ */
+static void
+buffer_join_ring_offsets(const POINTARRAY *pa, bool ccw, double radius,
+  JoinStyle join, TangentPoint *tps, EdgeExt *exts, uint32_t *ntp,
+  MeosArray *edges)
+{
+  uint32_t m;
+  POINT2D *v = buffer_ring_walk(pa, ccw, &m);
+  buffer_join_walk_offsets(v, m, radius, join, tps, exts, ntp, edges);
   pfree(v);
   return;
+}
+
+/* The corners of a mitre join at a vertex, as #buffer_mitre_walk_offsets
+ * joins the offsets there */
+typedef enum
+{
+  MITRE_JOIN_NONE,    /**< The walk runs straight on: nothing */
+  MITRE_JOIN_CHORD,   /**< The chord between the two offsets (#MITRE_BEVEL) */
+  MITRE_JOIN_SPOKES,  /**< The two segments through the vertex where the
+                           walk turns right */
+  MITRE_JOIN_CORNER   /**< The two offsets end at a corner (#ExactMitre),
+                           the cut between them where it is cut */
+} MitreJoin;
+
+/**
+ * @brief Add to an edge array the offset curve of a closed walk with mitre
+ * joins, every piece of it exact, as #buffer_join_walk_offsets offsets it
+ * with bevel joins
+ * @details Where the walk turns left or back the corner piece reaches the
+ * crossing M of the two offsets while it lies within the limit times the
+ * distance of the vertex, the two offsets then ending at M, and else the
+ * line square to the bisector at that distance cuts it, the two offsets
+ * then ending where it cuts them and the cut joining them; where the cut
+ * falls behind the chord between the two offsets the join is that chord, as
+ * GEOS writes it (#mitre_corner_kind). Each such end is a corner, a tangent
+ * point holding the fields of the point of its offset it replaces, which fix
+ * its line, and the join it ends (#ExactMitre), placed exactly in the
+ * tower of the two offsets (#tower_point_mitre). Where the walk turns right
+ * the join runs through the vertex as with bevel joins. As a sum of loops
+ * the curve is then the walk, the boundary of the rectangle each edge sweeps
+ * to its right and that of each corner piece, so it winds around a point as
+ * many times as those pieces hold it
+ * @param[in] v,m Points of the walk, closed from the last to the first, no
+ * point repeating the one before it
+ * @param[in] radius Distance, positive
+ * @param[in] limit The mitre limit, positive
+ * @param[in,out] tps The tangent points appended at @p ntp: five per edge,
+ * the two ends of its offset, its vertex and the two corners there
+ * @param[out] exts Records of the edges, three in the place of each corner
+ * @param[in,out] ntp Number of tangent points
+ * @param[in,out] mts The corners appended at @p nmt, one per vertex
+ * @param[in,out] nmt Number of corners
+ * @param[in,out] edges Edges, appended to
+ * @return False where the cut of a corner is not told, nothing then
+ * appended
+ */
+static bool
+buffer_mitre_walk_offsets(const POINT2D *v, uint32_t m, double radius,
+  double limit, TangentPoint *tps, EdgeExt *exts, uint32_t *ntp,
+  ExactMitre *mts, uint32_t *nmt, MeosArray *edges)
+{
+  TangentPoint *ts = &tps[*ntp], *te = &tps[*ntp + m],
+    *tv = &tps[*ntp + 2 * m], *cin = &tps[*ntp + 3 * m],
+    *cout = &tps[*ntp + 4 * m];
+  ExactMitre *mt = &mts[*nmt];
+  /* The offset of each edge and its join take at most three records */
+  EdgeExt *xs = &exts[3 * *nmt];
+  buffer_walk_tangents(v, m, radius, ts, te, tv);
+  /* The join at each vertex l, between edge k arriving and edge l leaving,
+   * decided before the offsets, whose ends it fixes */
+  MitreJoin *join = palloc(sizeof(MitreJoin) * m);
+  for (uint32_t l = 0; l < m; l++)
+  {
+    uint32_t k = (l + m - 1) % m;
+    int dot, turn = buffer_walk_turn(&v[k], &v[l], &v[(l + 1) % m], &dot);
+    if (turn < 0)
+    {
+      join[l] = MITRE_JOIN_SPOKES;
+      continue;
+    }
+    if (turn == 0)
+    {
+      /* A ring turning back is joined by the chord, as GEOS joins it */
+      join[l] = (dot < 0) ? MITRE_JOIN_CHORD : MITRE_JOIN_NONE;
+      continue;
+    }
+    int kind = mitre_corner_kind(&te[k], &ts[l], limit);
+    if (kind < 0)
+    {
+      pfree(join);
+      return false;
+    }
+    if (kind == MITRE_BEVEL)
+    {
+      join[l] = MITRE_JOIN_CHORD;
+      continue;
+    }
+    join[l] = MITRE_JOIN_CORNER;
+    mt[l] = (ExactMitre) {&te[k], &ts[l], limit, (MitreKind) kind};
+    cin[l] = te[k];
+    cin[l].mitre = &mt[l];
+    cout[l] = ts[l];
+    cout[l].mitre = &mt[l];
+  }
+  *ntp += 5 * m;
+  *nmt += m;
+  /* Each point is placed once, as #buffer_join_walk_offsets places those of
+   * a bevel join: the two ends of the offset of each edge, a corner where
+   * one replaces an end, the two corners of an uncut join being one point */
+  double (*ps)[6] = palloc(sizeof(double[6]) * m);
+  double (*pe)[6] = palloc(sizeof(double[6]) * m);
+  for (uint32_t k = 0; k < m; k++)
+  {
+    uint32_t l = (k + 1) % m;
+    if ((join[k] != MITRE_JOIN_CORNER || join[l] != MITRE_JOIN_CORNER) &&
+        ! tangent_ends_place(&ts[k], &te[k], ps[k], pe[k]))
+    {
+      tangent_point_place(&ts[k], ps[k]);
+      tangent_point_place(&te[k], pe[k]);
+    }
+  }
+  for (uint32_t l = 0; l < m; l++)
+  {
+    if (join[l] != MITRE_JOIN_CORNER)
+      continue;
+    uint32_t k = (l + m - 1) % m;
+    tangent_point_place(&cin[l], pe[k]);
+    if (mt[l].kind == MITRE_POINT)
+      memcpy(ps[l], pe[k], sizeof(double[6]));
+    else
+      tangent_point_place(&cout[l], ps[l]);
+  }
+  for (uint32_t k = 0; k < m; k++)
+  {
+    uint32_t l = (k + 1) % m;
+    const TangentPoint *from = (join[k] == MITRE_JOIN_CORNER) ? &cout[k] :
+      &ts[k];
+    const TangentPoint *to = (join[l] == MITRE_JOIN_CORNER) ? &cin[l] :
+      &te[k];
+    edges_add_placed_segment(edges, from, to, ps[k], pe[k], &xs[3 * k]);
+    double pv[6];
+    switch (join[l])
+    {
+      case MITRE_JOIN_CHORD:
+        edges_add_placed_segment(edges, &te[k], &ts[l], pe[k], ps[l],
+          &xs[3 * k + 1]);
+        break;
+      case MITRE_JOIN_SPOKES:
+        tangent_point_place(&tv[l], pv);
+        edges_add_placed_segment(edges, &te[k], &tv[l], pe[k], pv,
+          &xs[3 * k + 1]);
+        edges_add_placed_segment(edges, &tv[l], &ts[l], pv, ps[l],
+          &xs[3 * k + 2]);
+        break;
+      case MITRE_JOIN_CORNER:
+        /* The cut between the two corners; the crossing joins nothing */
+        if (mt[l].kind != MITRE_POINT)
+          edges_add_placed_segment(edges, &cin[l], &cout[l], pe[k], ps[l],
+            &xs[3 * k + 1]);
+        break;
+      default:
+        break;
+    }
+  }
+  pfree(join); pfree(ps); pfree(pe);
+  return true;
+}
+
+/**
+ * @brief Add to an edge array the offset curve of a ring with mitre joins,
+ * every piece of it exact, the ring read as #buffer_join_ring_offsets reads
+ * it (#buffer_mitre_walk_offsets)
+ * @return False where the cut of a corner is not told
+ */
+static bool
+buffer_mitre_ring_offsets(const POINTARRAY *pa, bool ccw, double radius,
+  double limit, TangentPoint *tps, EdgeExt *exts, uint32_t *ntp,
+  ExactMitre *mts, uint32_t *nmt, MeosArray *edges)
+{
+  uint32_t m;
+  POINT2D *v = buffer_ring_walk(pa, ccw, &m);
+  bool ok = buffer_mitre_walk_offsets(v, m, radius, limit, tps, exts, ntp,
+    mts, nmt, edges);
+  pfree(v);
+  return ok;
 }
 
 /**
@@ -10611,13 +10887,13 @@ buffer_strip_offsets(const POINT2D *a, const POINT2D *b, double radius,
 {
   TangentPoint *t = &tps[*ntp];
   t[0] = (TangentPoint) {a->x, a->y, radius, b->x, b->y, radius, -1, 0,
-    sa ? -1 : 0, NULL};
+    sa ? -1 : 0, NULL, NULL};
   t[1] = (TangentPoint) {a->x, a->y, radius, b->x, b->y, radius, -1, 1,
-    sb ? 1 : 0, NULL};
+    sb ? 1 : 0, NULL, NULL};
   t[2] = (TangentPoint) {a->x, a->y, radius, b->x, b->y, radius, 1, 1,
-    sb ? 1 : 0, NULL};
+    sb ? 1 : 0, NULL, NULL};
   t[3] = (TangentPoint) {a->x, a->y, radius, b->x, b->y, radius, 1, 0,
-    sa ? -1 : 0, NULL};
+    sa ? -1 : 0, NULL, NULL};
   *ntp += 4;
   for (int k = 0; k < 4; k++)
     edges_add_tangent_segment(edges, &t[k], &t[(k + 1) % 4], NULL);
@@ -10627,10 +10903,10 @@ buffer_strip_offsets(const POINT2D *a, const POINT2D *b, double radius,
 /**
  * @brief Add to an edge array the offset curve of a line with round joins
  * and round, flat or square caps, every piece of it exact, as
- * #buffer_round_ring_offsets offsets a ring
+ * #buffer_join_ring_offsets offsets a ring
  * @details The line is walked out to its end and back to its start, a point
  * repeating the one before it dropped: a closed walk turning back about each
- * end, offset by the distance to its right (#buffer_round_walk_offsets). Its
+ * end, offset by the distance to its right (#buffer_join_walk_offsets). Its
  * offsets run along both sides of the line, and its half turn about each end
  * is the round cap. The curve winds around a point once for every stretch of
  * the line within the distance of it, so the points it winds around at least
@@ -10708,8 +10984,8 @@ buffer_round_line_offsets(const POINTARRAY *pa, double radius,
       uint32_t n2 = m - 2;
       for (uint32_t k = 1; k + 1 < n2; k++)
         u[2 * n2 - 2 - k] = u[k];
-      buffer_round_walk_offsets(u, 2 * n2 - 2, radius, tps, exts, ntp,
-        edges);
+      buffer_join_walk_offsets(u, 2 * n2 - 2, radius, JOIN_ROUND, tps, exts,
+        ntp, edges);
     }
     pfree(v);
     return true;
@@ -10717,7 +10993,8 @@ buffer_round_line_offsets(const POINTARRAY *pa, double radius,
   /* The way back, from the point before the end to the one after the start */
   for (uint32_t k = 1; k + 1 < m; k++)
     v[2 * m - 2 - k] = v[k];
-  buffer_round_walk_offsets(v, 2 * m - 2, radius, tps, exts, ntp, edges);
+  buffer_join_walk_offsets(v, 2 * m - 2, radius, JOIN_ROUND, tps, exts, ntp,
+    edges);
   pfree(v);
   return true;
 }
@@ -10757,7 +11034,7 @@ buffer_offsets_keep_their_side(const MeosArray *edges)
 /**
  * @brief Return the rings bounding the buffer of a line or a multiline with
  * round joins and round, flat or square caps, the region the exact offset
- * curves of its lines wind around, as #buffer_round_member_rings answers a
+ * curves of its lines wind around, as #buffer_join_member_rings answers a
  * polygon
  * @details Every line is offset out and back (#buffer_round_line_offsets),
  * and the buffers of the lines of a multiline are united in one arrangement
@@ -11010,7 +11287,7 @@ buffer_walk_arc(const BufferWalkElem *w, ExactArc *ea)
 /**
  * @brief Add to an edge array the offset curve of the walk of a curve with
  * round joins and round caps, every piece of it exact, as
- * #buffer_round_walk_offsets offsets the walk of a line
+ * #buffer_join_walk_offsets offsets the walk of a line
  * @details The curve is walked out to its end and back to its start, a
  * closed walk turning back about each end, and offset by the distance to its
  * right. A segment is offset by the segment between the points where the
@@ -11041,9 +11318,9 @@ buffer_round_curve_offsets(const BufferWalkElem *w, uint32_t m,
     if (! w[k].arc)
     {
       ts[k] = (TangentPoint) {a[0], a[1], radius, b[0], b[1], radius, -1, 0,
-        0, NULL};
+        0, NULL, NULL};
       te[k] = (TangentPoint) {a[0], a[1], radius, b[0], b[1], radius, -1, 1,
-        0, NULL};
+        0, NULL, NULL};
       edges_add_tangent_segment(edges, &ts[k], &te[k], NULL);
       continue;
     }
@@ -11054,9 +11331,9 @@ buffer_round_curve_offsets(const BufferWalkElem *w, uint32_t m,
      * the ends of its offset read */
     buffer_walk_arc(&w[k], &ea[k]);
     ts[k] = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, side, 0,
-      0, &ea[k]};
+      0, &ea[k], NULL};
     te[k] = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, side, 1,
-      0, &ea[k]};
+      0, &ea[k], NULL};
     edges_add_offset_arc(edges, ccw, &ts[k], &te[k]);
   }
   for (uint32_t k = 0; k < m; k++)
@@ -11116,6 +11393,9 @@ buffer_curve_walk_back(BufferWalkElem *w, uint32_t n)
  * @param[in] ea The input arc, its circle read (#exact_arc_bound)
  * @param[in] ccw Whether the arc runs counterclockwise
  * @param[in] radius Distance, positive
+ * @param[in] at Whether the distance is the radius R of the arc: the offset
+ * toward C is then C itself, so the strip is the sector of the sweep alone
+ * and C the corner of a square cap there
  * @param[in] sa,sb Whether the strip is stretched past the start, past the
  * end
  * @param[in,out] tps The tangent points, at most thirteen appended at @p ntp
@@ -11124,7 +11404,8 @@ buffer_curve_walk_back(BufferWalkElem *w, uint32_t n)
  */
 static void
 buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
-  bool sa, bool sb, TangentPoint *tps, uint32_t *ntp, MeosArray *edges)
+  bool at, bool sa, bool sb, TangentPoint *tps, uint32_t *ntp,
+  MeosArray *edges)
 {
   const double *a = ea->s, *mid = ea->m;
   TangentPoint *t = &tps[*ntp];
@@ -11134,13 +11415,16 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
    * at its start */
   TangentPoint *c = &t[n++], *eo = &t[n++], *ei = &t[n++], *so = &t[n++],
     *si = &t[n++];
-  *c = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, 0, 2, 0, ea};
-  *eo = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, 1, 1, 0, ea};
+  *c = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0,
+    0, 2, 0, ea, NULL};
+  *eo = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0,
+    1, 1, 0, ea, NULL};
   *ei = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, -1, 1, 0,
-    ea};
-  *so = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, 1, 0, 0, ea};
+    ea, NULL};
+  *so = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0,
+    1, 0, 0, ea, NULL};
   *si = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, -1, 0, 0,
-    ea};
+    ea, NULL};
   /* The ends in the counterclockwise order of the arc */
   const TangentPoint *po = ccw ? so : eo, *qo = ccw ? eo : so;
   const TangentPoint *pi = ccw ? si : ei, *qi = ccw ? ei : si;
@@ -11151,9 +11435,9 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
    * the outer offset, the line to the inner one, which runs on the far side
    * of C, and the line back */
   const double *e = ea->e;
-  bool diameter = ea->half ||
+  bool diameter = ! at && (ea->half ||
     certa_sum2_sign(a[0], mid[0], e[0], mid[0], a[1], mid[1], e[1],
-      mid[1]) == 0;
+      mid[1]) == 0);
   if (diameter)
   {
     edges_add_offset_arc(edges, true, po, qo);
@@ -11167,9 +11451,12 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
     edges_add_tangent_segment(edges, c, po, NULL);
     edges_add_offset_arc(edges, true, po, qo);
     edges_add_tangent_segment(edges, qo, c, NULL);
-    edges_add_tangent_segment(edges, c, pi, NULL);
-    edges_add_offset_arc(edges, true, pi, qi);
-    edges_add_tangent_segment(edges, qi, c, NULL);
+    if (! at)
+    {
+      edges_add_tangent_segment(edges, c, pi, NULL);
+      edges_add_offset_arc(edges, true, pi, qi);
+      edges_add_tangent_segment(edges, qi, c, NULL);
+    }
   }
   for (int8_t k = 0; k < 2; k++)
   {
@@ -11180,16 +11467,16 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
     int8_t along = (int8_t) ((k ? 1 : -1) * (ccw ? 1 : -1));
     TangentPoint *u = &t[n++], *up = &t[n++], *vp = &t[n++], *v = &t[n++];
     *u = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, 1, k, 0,
-      ea};
+      ea, NULL};
     *up = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, 1, k,
-      along, ea};
+      along, ea, NULL};
     *vp = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, -1, k,
-      along, ea};
+      along, ea, NULL};
     *v = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, -1, k, 0,
-      ea};
+      ea, NULL};
     /* From the end away from C past the cap and back: counterclockwise where
      * the cap lies counterclockwise of the line through the end and C */
-    TangentPoint *r[4] = {u, up, vp, v};
+    TangentPoint *r[4] = {u, up, vp, at ? c : v};
     for (int i = 0; i < 4; i++)
     {
       if (along > 0)
@@ -11201,6 +11488,8 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
   *ntp += n;
   return;
 }
+
+static int buffer_arc_radius_cmp(const BufferWalkElem *w, double radius);
 
 /**
  * @brief Add to an edge array the boundary of the strip of an arc, the
@@ -11218,8 +11507,10 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
  * along). Where the distance exceeds the radius R of the arc, the normal
  * segment sweeps through C into the points beyond it, which no one curve
  * winds around once with the rest of the strip: the strip is then two
- * sectors about C (#buffer_arc_strip_past_centre). R and the distance must
- * differ by more than the bound on the circle in doubles
+ * sectors about C (#buffer_arc_strip_past_centre), and where it equals R the
+ * one sector of the sweep. R and the distance are compared exactly
+ * (#buffer_arc_radius_cmp) where the bound on the circle in doubles does not
+ * tell them apart
  * @param[in] w The arc
  * @param[in] radius Distance, positive
  * @param[in] sa,sb Whether the strip is stretched past the start, past the
@@ -11229,8 +11520,8 @@ buffer_arc_strip_past_centre(const ExactArc *ea, bool ccw, double radius,
  * @param[in,out] arcs The input arcs, one stored where @p ntp halved points
  * @param[in,out] ntp Number of tangent points
  * @param[in,out] edges Edges, appended to
- * @return False where R and the distance are not told apart, nothing then
- * appended
+ * @return False where R and the distance do not compare, or where no double
+ * holds the centre the strip runs through, nothing then appended
  */
 static bool
 buffer_arc_strip_offsets(const BufferWalkElem *w, double radius, bool sa,
@@ -11240,20 +11531,26 @@ buffer_arc_strip_offsets(const BufferWalkElem *w, double radius, bool sa,
   const double *a = w->p[0], *mid = w->p[1];
   ExactArc *ea = &arcs[*ntp / 2];
   buffer_walk_arc(w, ea);
-  if (ea->err < 0.0)
-    return false;
   /* The right of an arc running counterclockwise lies outside it, and
    * running on past its end is running counterclockwise */
   bool ccw = buffer_walk_arc_sense(w) > 0;
-  /* R and the distance told apart by more than the bound on the circle */
+  /* R and the distance told apart by more than the bound on the circle, and
+   * exactly where it does not tell them or no circle is read in doubles, as
+   * for an arc nearly straight */
   double margin = ea->err + 0x1p-50 * (ea->r + radius);
-  if (radius - ea->r > margin)
+  int cmp;
+  if (ea->err >= 0.0 && fabs(ea->r - radius) > margin)
+    cmp = (ea->r > radius) ? 1 : -1;
+  else
+    cmp = buffer_arc_radius_cmp(w, radius);
+  if (cmp == 2 || (cmp <= 0 && ea->err < 0.0))
+    return false;
+  if (cmp <= 0)
   {
-    buffer_arc_strip_past_centre(ea, ccw, radius, sa, sb, tps, ntp, edges);
+    buffer_arc_strip_past_centre(ea, ccw, radius, cmp == 0, sa, sb, tps, ntp,
+      edges);
     return true;
   }
-  if (! (ea->r - radius > margin))
-    return false;
   int8_t sr = ccw ? 1 : -1;
   TangentPoint *t = &tps[*ntp];
   uint32_t n = 0;
@@ -11261,27 +11558,27 @@ buffer_arc_strip_offsets(const BufferWalkElem *w, double radius, bool sa,
    * at the start and the end, past the end where stretched, the offset to
    * the left at the end and the start, past the start where stretched */
   t[n++] = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, sr, 0, 0,
-    ea};
+    ea, NULL};
   t[n++] = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, sr, 1, 0,
-    ea};
+    ea, NULL};
   if (sb)
   {
     t[n++] = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, sr, 1,
-      sr, ea};
+      sr, ea, NULL};
     t[n++] = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, -sr, 1,
-      sr, ea};
+      sr, ea, NULL};
   }
   uint32_t left = n;
   t[n++] = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, -sr, 1,
-    0, ea};
+    0, ea, NULL};
   t[n++] = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, -sr, 0,
-    0, ea};
+    0, ea, NULL};
   if (sa)
   {
     t[n++] = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, -sr, 0,
-      -sr, ea};
+      -sr, ea, NULL};
     t[n++] = (TangentPoint) {a[0], a[1], radius, mid[0], mid[1], 0.0, sr, 0,
-      -sr, ea};
+      -sr, ea, NULL};
   }
   *ntp += n;
   edges_add_offset_arc(edges, ccw, &t[0], &t[1]);
@@ -11364,19 +11661,80 @@ buffer_capped_curve_offsets(const BufferWalkElem *w, uint32_t n,
   return true;
 }
 
-/* The circle of an input arc of the walk of a curve (#arc_edge_input_circle) */
+/* The edge of an element of the walk of a curve */
 static void
-buffer_arc_circle_edge(const BufferWalkElem *w, Edge *e, EdgeExt *ext)
+buffer_walk_elem_edge(const BufferWalkElem *w, Edge *e, EdgeExt *ext)
 {
   memset(e, 0, sizeof(Edge));
   edge_ext_attach(e, ext);
-  e->etype = EDGE_POLYARC;
-  arc_edge_input_circle(e);
+  e->etype = w->arc ? EDGE_POLYARC : EDGE_POLYSEG;
+  e->x1 = w->p[0][0]; e->y1 = w->p[0][1];
+  e->x2 = w->p[2][0]; e->y2 = w->p[2][1];
+  if (! w->arc)
+    return;
   e->ext->sx = w->p[0][0]; e->ext->sy = w->p[0][1];
   e->ext->mx = w->p[1][0]; e->ext->my = w->p[1][1];
   e->ext->ex = w->p[2][0]; e->ext->ey = w->p[2][1];
   e->ext->diameter = w->half != 0;
   return;
+}
+
+/* The circle of an input arc of the walk of a curve (#arc_edge_input_circle) */
+static void
+buffer_arc_circle_edge(const BufferWalkElem *w, Edge *e, EdgeExt *ext)
+{
+  buffer_walk_elem_edge(w, e, ext);
+  arc_edge_input_circle(e);
+  return;
+}
+
+/* How the radius of the circle of an input arc compares with a distance,
+ * decided exactly as the radii of two circles are (#tower_circles_cmp), the
+ * other the circle of the distance about its start (#edge_disk_circle): -1, 0
+ * or 1, 2 where it is not told */
+static int
+buffer_arc_radius_cmp(const BufferWalkElem *w, double radius)
+{
+  Edge arc, disc;
+  EdgeExt arcext, discext;
+  buffer_arc_circle_edge(w, &arc, &arcext);
+  edge_disk_circle(w->p[0], radius, &disc, &discext);
+  int c = tower_circles_cmp(&disc, &arc, true);
+  return (c == 2) ? 2 : - c;
+}
+
+/* Whether the point E of its circle furthest along x lies within an arc from
+ * a to b, 1 or 0, or 2 where it is not told, decided exactly. The angle of
+ * an end about the centre, from E on counterclockwise, is ordered by the
+ * side of the horizontal line through the centre the end lies on, and on one
+ * side by its x (#meet_point_circle_side): counterclockwise an arc passes E
+ * where it ends at a smaller angle than it starts at. An end at E is a
+ * vertex of the ring, and E is not within the arc */
+static int
+buffer_arc_passes_right(const Edge *circ, const double *a, const double *b,
+  bool ccw)
+{
+  const double *v[2] = {ccw ? a : b, ccw ? b : a};
+  int quad[2];    /* E, the upper half, the point opposite E, the lower half */
+  for (int i = 0; i < 2; i++)
+  {
+    MeetPoint m = {MEET_VERTEX, NULL, NULL, 0, v[i][0], v[i][1], NULL};
+    int side = meet_point_circle_side(&m, circ, false, 0);
+    if (side == 0)
+    {
+      side = meet_point_circle_side(&m, circ, true, 0);
+      quad[i] = side > 0 ? 0 : 2;
+    }
+    else
+      quad[i] = side > 0 ? 1 : 3;
+    if (side == 2)
+      return 2;
+  }
+  if (quad[0] == 0 || quad[1] == 0)
+    return 0;
+  if (quad[0] != quad[1])
+    return quad[0] > quad[1] ? 1 : 0;
+  return (quad[0] == 1 ? v[0][0] < v[1][0] : v[0][0] > v[1][0]) ? 1 : 0;
 }
 
 /**
@@ -11392,9 +11750,17 @@ buffer_arc_circle_edge(const BufferWalkElem *w, Edge *e, EdgeExt *ext)
  * points by #tower_circles_right_cmp, every comparison exact. Whether E lies
  * within its arc is whether it lies on the side of the chord the middle
  * point does, read on the circle in doubles and its bound
- * (#exact_arc_bound), and not told within that bound. At E the ring turns
- * as its arc; at a vertex, as the walk turns there (#walk_turn_sign), a
- * straight turn or a tie not told
+ * (#exact_arc_bound), and by the order of the ends of the arc about the
+ * centre within that bound (#buffer_arc_passes_right). At E the ring turns
+ * as its arc; at a vertex, as the walk turns there (#walk_turn_sign), and
+ * where it turns back on one tangent, by how the two elements bend from it
+ * (#edges_turn_cmp_exact): the interior lies between them, to the left of the
+ * one leaving where the one arriving comes after it counterclockwise. Where it
+ * runs on along one tangent, that tangent is vertical and the ring turns as an
+ * arc ending there. Two arcs that hold their points E at one x and two
+ * heights (#tower_circles_cmp) turn alike, as the ring turns one way at each
+ * of its points furthest along x. A vertex the ring passes twice and one
+ * point E of two arcs are not told
  */
 static int
 buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
@@ -11454,9 +11820,12 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
     double bound = 2.0 * ea.err * (fabs(dx) + fabs(dy)) +
       8.0 * DBL_EPSILON * (fabs(dx) + fabs(dy)) *
       (fabs(ex - a[0]) + fabs(ey - a[1]) + ea.r);
-    if (fabs(crs) <= bound)
+    int passes = (fabs(crs) > bound) ?
+      ((crs > 0.0 ? 1 : -1) == within ? 1 : 0) :
+      buffer_arc_passes_right(&circ[k], a, b, within < 0);
+    if (passes == 2)
       goto done;
-    if ((crs > 0.0 ? 1 : -1) != within)
+    if (passes == 0)
       continue;
     if (best < 0)
       c = 1;
@@ -11464,7 +11833,13 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
     {
       c = tower_circles_right_cmp(&circ[k], &circ[best]);
       if (c == 0)
+      {
+        /* At two heights, the ring turns alike at both */
+        c = tower_circles_cmp(&circ[k], &circ[best], false);
+        if (c == 1 || c == -1)
+          continue;
         goto done;
+      }
     }
     else
     {
@@ -11501,6 +11876,22 @@ buffer_curve_ring_right_sense(const BufferWalkElem *w, uint32_t n)
     int kout = w[out].arc ? (w[out].half ? 2 * w[out].half : 1) : 0;
     int dot;
     int turn = walk_turn_sign(pin, kin, pout, kout, &dot);
+    if (turn == 0 && dot < 0)
+    {
+      Edge ein, eout;
+      EdgeExt extin, extout;
+      buffer_walk_elem_edge(&w[in], &ein, &extin);
+      buffer_walk_elem_edge(&w[out], &eout, &extout);
+      turn = edges_turn_cmp_exact(&ein,
+        w[in].arc && buffer_walk_arc_sense(&w[in]) > 0, false, &eout,
+        w[out].arc && buffer_walk_arc_sense(&w[out]) > 0, true,
+        w[out].p[0][0], w[out].p[0][1]);
+    }
+    else if (turn == 0 && dot > 0)
+      /* The ring runs through the vertex along the vertical line there, up or
+       * down as an arc turns whose circle has it furthest along x */
+      turn = w[in].arc ? buffer_walk_arc_sense(&w[in]) :
+        (w[out].arc ? buffer_walk_arc_sense(&w[out]) : 0);
     result = (turn == 1 || turn == -1) ? turn : 0;
   }
 done:
@@ -11559,27 +11950,13 @@ buffer_curve_ring_sense(const BufferWalkElem *w, uint32_t n)
   return buffer_curve_ring_right_sense(w, n);
 }
 
-/**
- * @brief Add to an edge array the rings of an areal geometry, each edge
- * weighted by how much the winding number rises to its left
- * @details Every surface raises the winding number by @p unit where it lies
- * and by 0 elsewhere. The rings of segments are turned to do so
- * (#buffer_ring_add_edges). Those holding arcs keep the way they are given,
- * and one turning the other way weighs the opposite of @p unit
- * (#buffer_curve_ring_sense)
- * @param[in] geom Areal geometry
- * @param[in] unit Weight of a surface
- * @param[in,out] edges Edges, appended to
- * @param[in,out] weights Weight of each edge, appended to
- * @param[in,out] members Number of surfaces, added to
- * @return False where a member is no surface or the sense of a ring is not
- * told, as of one that encloses nothing
- */
-bool
-areal_add_weighted_edges(const LWGEOM *geom, int32_t unit, MeosArray *edges,
+/* Add the rings of an areal geometry, reading the known arcs from the one at
+ * next on (#areal_add_weighted_edges) */
+static bool
+areal_add_weighted_edges_from(const LWGEOM *geom, int32_t unit,
+  const MeosArray *known, uint32_t *next, MeosArray *edges,
   MeosArray *weights, int32_t *members)
 {
-  assert(geom); assert(edges); assert(weights); assert(members);
   if (lwgeom_is_empty(geom))
     return true;
   uint32_t nrings;
@@ -11593,8 +11970,8 @@ areal_add_weighted_edges(const LWGEOM *geom, int32_t unit, MeosArray *edges,
     {
       const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
       for (uint32_t i = 0; i < coll->ngeoms; i++)
-        if (! areal_add_weighted_edges(coll->geoms[i], unit, edges, weights,
-            members))
+        if (! areal_add_weighted_edges_from(coll->geoms[i], unit, known,
+            next, edges, weights, members))
           return false;
       return true;
     }
@@ -11644,7 +12021,7 @@ areal_add_weighted_edges(const LWGEOM *geom, int32_t unit, MeosArray *edges,
           k++;
         }
         else if (w[k].arc)
-          edges_add_arc(edges, &a, &m, &b);
+          edges_add_known_arc(edges, &a, &m, &b, known, next);
         else
           edges_add_segment(edges, &a, &b);
       }
@@ -11660,8 +12037,38 @@ areal_add_weighted_edges(const LWGEOM *geom, int32_t unit, MeosArray *edges,
 }
 
 /**
+ * @brief Add to an edge array the rings of an areal geometry, each edge
+ * weighted by how much the winding number rises to its left
+ * @details Every surface raises the winding number by @p unit where it lies
+ * and by 0 elsewhere. The rings of segments are turned to do so
+ * (#buffer_ring_add_edges). Those holding arcs keep the way they are given,
+ * and one turning the other way weighs the opposite of @p unit
+ * (#buffer_curve_ring_sense)
+ * @param[in] geom Areal geometry
+ * @param[in] unit Weight of a surface
+ * @param[in] known Edges of the geometry extracted already, whose arcs are
+ * read rather than their circles sought again (#edges_add_known_arc), NULL
+ * where there are none @nullable
+ * @param[in,out] edges Edges, appended to
+ * @param[in,out] weights Weight of each edge, appended to
+ * @param[in,out] members Number of surfaces, added to
+ * @return False where a member is no surface or the sense of a ring is not
+ * told, as of one that encloses nothing
+ */
+bool
+areal_add_weighted_edges(const LWGEOM *geom, int32_t unit,
+  const MeosArray *known, MeosArray *edges, MeosArray *weights,
+  int32_t *members)
+{
+  assert(geom); assert(edges); assert(weights); assert(members);
+  uint32_t next = 0;
+  return areal_add_weighted_edges_from(geom, unit, known, &next, edges,
+    weights, members);
+}
+
+/**
  * @brief Add to an edge array the offset curve of a ring of segments and arcs
- * with round joins, every piece of it exact, as #buffer_round_ring_offsets
+ * with round joins, every piece of it exact, as #buffer_join_ring_offsets
  * offsets a ring of segments
  * @details The ring is walked turning in the sense asked
  * (#buffer_curve_ring_sense), each element reversed where it turns the other
@@ -11803,9 +12210,9 @@ buffer_point_circles(POINT2D *pts, uint32_t n, double radius,
       qy = nextafter(p->y, INFINITY);
     TangentPoint *t = &tps[2 * i];
     t[0] = (TangentPoint) {p->x, p->y, radius, p->x, qy, radius, 1, 0, 0,
-      NULL};
+      NULL, NULL};
     t[1] = (TangentPoint) {p->x, p->y, radius, p->x, qy, radius, -1, 0, 0,
-      NULL};
+      NULL, NULL};
     edges_add_tangent_arc(edges, p->x, p->y, radius, true, &t[0], &t[1], NULL);
     edges_add_tangent_arc(edges, p->x, p->y, radius, true, &t[1], &t[0], NULL);
   }
@@ -11814,31 +12221,42 @@ buffer_point_circles(POINT2D *pts, uint32_t n, double radius,
 
 /**
  * @brief Add to an edge array the offset curves of the rings of a polygon
- * with round joins, every piece of them exact
- * @details Every ring is offset with round joins (#buffer_round_ring_offsets),
- * the shell turning counterclockwise and the holes clockwise. The curves
- * wind around a point as many times as the polygon has parts within the
- * distance of it, less the holes lying within that distance of it whole: the
- * Euler characteristic of the polygon within the disc about the point. A hole
- * that a circle no larger than the distance encloses is covered by the buffer
- * whole and is left out, and no other hole lies within such a disc but at a
- * set of points bounding no area, so the curves wind around every point of
- * the buffer at least once and around no other point at all
+ * with round or bevel joins, every piece of them exact
+ * @details Every ring is offset with the joins (#buffer_join_ring_offsets),
+ * the shell turning counterclockwise and the holes clockwise. With round
+ * joins the curves wind around a point as many times as the polygon has
+ * parts within the distance of it, less the holes lying within that
+ * distance of it whole: the Euler characteristic of the polygon within the
+ * disc about the point. A hole that a circle no larger than the distance
+ * encloses is covered by the buffer whole and is left out, and no other hole
+ * lies within such a disc but at a set of points bounding no area. With
+ * bevel joins the buffer is the polygon, the rectangle each edge sweeps away
+ * from it by the distance and the triangle each vertex turning away from it
+ * makes with the ends of its two offsets, and the curves wind around a point
+ * as many times as those pieces hold it, holes included, so no hole is left
+ * out. Either way the curves wind around every point of the buffer at least
+ * once and around no other point at all
  * @return False where the shell encloses no area, nothing then appended
  */
 static bool
-buffer_polygon_offsets(const LWPOLY *poly, double radius, BufferKeep *keep,
-  MeosArray *edges)
+buffer_polygon_offsets(const LWPOLY *poly, double radius, JoinStyle join,
+  double limit, BufferKeep *keep, MeosArray *edges)
 {
   if (poly->nrings > 0 && ring_area_sign(poly->rings[0]) == 0)
     return false;
   uint32_t total = 0;
   for (uint32_t r = 0; r < poly->nrings; r++)
     total += poly->rings[r]->npoints;
-  TangentPoint *tps = buffer_keep(keep, sizeof(TangentPoint) * 2 *
+  TangentPoint *tps = buffer_keep(keep, sizeof(TangentPoint) *
+    (join == JOIN_MITRE ? 5 : (join == JOIN_BEVEL ? 3 : 2)) *
     Max(total, 1u));
-  EdgeExt *exts = buffer_keep(keep, sizeof(EdgeExt) * 2 * Max(total, 1u));
+  EdgeExt *exts = buffer_keep(keep, sizeof(EdgeExt) *
+    (join == JOIN_ROUND ? 2 : 3) * Max(total, 1u));
   uint32_t ntp = 0;
+  /* With mitre joins, the corner at every vertex (#ExactMitre) */
+  ExactMitre *mts = (join == JOIN_MITRE) ?
+    buffer_keep(keep, sizeof(ExactMitre) * Max(total, 1u)) : NULL;
+  uint32_t nmt = 0;
   POINT2D *pts = palloc(sizeof(POINT2D) * Max(total, 1u));
   for (uint32_t r = 0; r < poly->nrings; r++)
   {
@@ -11846,20 +12264,31 @@ buffer_polygon_offsets(const LWPOLY *poly, double radius, BufferKeep *keep,
     /* A hole enclosing no area takes nothing from its polygon */
     if (r > 0 && ring_area_sign(pa) == 0)
       continue;
-    /* A hole within a circle no larger than the distance lies within that
-     * distance of its own ring, the buffer covering it whole: kept, it
-     * would lie within the disc of the distance about the points it holds
-     * and take from the winding number there (#buffer_round_ring_offsets),
-     * so it is left out, the smallest enclosing circle compared with the
-     * distance exactly (#mec_radius_cmp) */
-    if (r > 0)
+    /* With round joins, a hole within a circle no larger than the distance
+     * lies within that distance of its own ring, the buffer covering it
+     * whole: kept, it would lie within the disc of the distance about the
+     * points it holds and take from the winding number there
+     * (#buffer_join_ring_offsets), so it is left out, the smallest enclosing
+     * circle compared with the distance exactly (#mec_radius_cmp) */
+    if (r > 0 && join == JOIN_ROUND)
     {
       for (uint32_t k = 0; k < pa->npoints; k++)
         pts[k] = *getPoint2d_cp(pa, k);
       if (mec_radius_cmp(pts, (int) pa->npoints, radius) <= 0)
         continue;
     }
-    buffer_round_ring_offsets(pa, r == 0, radius, tps, exts, &ntp, edges);
+    if (join == JOIN_MITRE)
+    {
+      if (! buffer_mitre_ring_offsets(pa, r == 0, radius, limit, tps, exts,
+          &ntp, mts, &nmt, edges))
+      {
+        pfree(pts);
+        return false;
+      }
+    }
+    else
+      buffer_join_ring_offsets(pa, r == 0, radius, join, tps, exts, &ntp,
+        edges);
   }
   pfree(pts);
   return true;
@@ -11948,9 +12377,12 @@ buffer_curve_member_offsets(const LWGEOM *curve, double radius,
  * every point of its buffer at least once and around no other point at all,
  * so the sum over the members winds around exactly the points of the buffer
  * of the whole. A line or a multiline alone is answered with the rounding
- * certificate of its rings (#buffer_round_line_rings) and never reaches here
+ * certificate of its rings (#buffer_round_line_rings) and never reaches here.
+ * Bevel joins are offset on polygons alone, a curve polygon or a curve
+ * answered by no edge array here with them
  * @param[in] geom Geometry
  * @param[in] radius Distance, positive
+ * @param[in] join Join style, round or bevel
  * @param[in] cap Cap at the ends of the curves
  * @param[in,out] keep The blocks kept for the arrangement
  * @param[in,out] pts The points gathered, of POINT2D
@@ -11958,8 +12390,9 @@ buffer_curve_member_offsets(const LWGEOM *curve, double radius,
  * @return False for a type or a member no edge array here answers
  */
 static bool
-buffer_member_offsets(const LWGEOM *geom, double radius, EndCapStyle cap,
-  BufferKeep *keep, MeosArray *pts, MeosArray *edges)
+buffer_member_offsets(const LWGEOM *geom, double radius, JoinStyle join,
+  double limit, EndCapStyle cap, BufferKeep *keep, MeosArray *pts,
+  MeosArray *edges)
 {
   if (lwgeom_is_empty(geom))
     return true;
@@ -11972,15 +12405,17 @@ buffer_member_offsets(const LWGEOM *geom, double radius, EndCapStyle cap,
       return true;
     }
     case POLYGONTYPE:
-      return buffer_polygon_offsets((const LWPOLY *) geom, radius, keep,
-        edges);
+      return buffer_polygon_offsets((const LWPOLY *) geom, radius, join,
+        limit, keep, edges);
     case CURVEPOLYTYPE:
-      return buffer_curvepoly_offsets((const LWCURVEPOLY *) geom, radius,
-        keep, edges);
+      return join == JOIN_ROUND &&
+        buffer_curvepoly_offsets((const LWCURVEPOLY *) geom, radius, keep,
+          edges);
     case LINETYPE:
     case CIRCSTRINGTYPE:
     case COMPOUNDTYPE:
-      return buffer_curve_member_offsets(geom, radius, cap, keep, edges);
+      return join == JOIN_ROUND &&
+        buffer_curve_member_offsets(geom, radius, cap, keep, edges);
     case MULTIPOINTTYPE:
     case MULTILINETYPE:
     case MULTIPOLYGONTYPE:
@@ -11990,8 +12425,8 @@ buffer_member_offsets(const LWGEOM *geom, double radius, EndCapStyle cap,
     {
       const LWCOLLECTION *c = (const LWCOLLECTION *) geom;
       for (uint32_t i = 0; i < c->ngeoms; i++)
-        if (! buffer_member_offsets(c->geoms[i], radius, cap, keep, pts,
-            edges))
+        if (! buffer_member_offsets(c->geoms[i], radius, join, limit, cap,
+            keep, pts, edges))
           return false;
       return true;
     }
@@ -12002,7 +12437,8 @@ buffer_member_offsets(const LWGEOM *geom, double radius, EndCapStyle cap,
 
 /**
  * @brief Return the rings bounding the buffer with round joins of a point, a
- * line, a polygon, a curve polygon, a curve, or any collection of them, the
+ * line, a polygon, a curve polygon, a curve, or any collection of them, or
+ * with bevel joins of a polygon or a collection of points and polygons, the
  * region the exact offset curves of its members wind around
  * @details Every member is offset (#buffer_member_offsets) into one edge
  * array and the region the curves wind around at least once is read off
@@ -12013,6 +12449,7 @@ buffer_member_offsets(const LWGEOM *geom, double radius, EndCapStyle cap,
  * each once
  * @param[in] geom Geometry
  * @param[in] radius Distance, positive
+ * @param[in] join Join style, round or bevel
  * @param[in] cap Cap at the ends of the curves
  * @param[out] rings,nrings,owner The rings bounding the buffer and the shell
  * owning each, as #arrange_wound_tangent_surfaces answers them
@@ -12021,20 +12458,23 @@ buffer_member_offsets(const LWGEOM *geom, double radius, EndCapStyle cap,
  * caller that has another way to answer may take it
  */
 static bool
-buffer_round_member_rings(const LWGEOM *geom, double radius, EndCapStyle cap,
-  MeosArray ***rings, uint32_t *nrings, int32_t **owner)
+buffer_join_member_rings(const LWGEOM *geom, double radius, JoinStyle join,
+  double limit, EndCapStyle cap, MeosArray ***rings, uint32_t *nrings,
+  int32_t **owner)
 {
   assert(geom); assert(radius > 0.0);
   if (lwgeom_is_empty(geom))
     return false;
   BufferKeep keep = {NULL, 0, 0};
   MeosArray *pts = meos_array_create(sizeof(POINT2D));
-  /* An offset and at most one arc for every vertex, as a polygon's rings
-   * need, reserved once rather than grown while the members are offset */
+  /* An offset and at most one arc for every vertex, or two segments with
+   * bevel joins, as a polygon's rings need, reserved once rather than grown
+   * while the members are offset */
   MeosArray *edges = meos_array_create(sizeof(Edge));
-  edge_array_reserve(edges, 2 * (size_t) Max(lwgeom_count_vertices(geom),
-    1u));
-  bool ok = buffer_member_offsets(geom, radius, cap, &keep, pts, edges);
+  edge_array_reserve(edges, (join == JOIN_ROUND ? 2 : 3) *
+    (size_t) Max(lwgeom_count_vertices(geom), 1u));
+  bool ok = buffer_member_offsets(geom, radius, join, limit, cap, &keep, pts,
+    edges);
   if (ok && pts->count > 0)
     buffer_point_circles((POINT2D *) pts->elems, pts->count, radius, &keep,
       edges);
@@ -12058,18 +12498,19 @@ buffer_round_member_rings(const LWGEOM *geom, double radius, EndCapStyle cap,
 
 
 /**
- * @brief Return the buffer of a polygon or a multipolygon with round joins,
- * the surfaces the rings of #buffer_round_member_rings bound
- * @return @p NULL where #buffer_round_member_rings answers no ring
+ * @brief Return the buffer of a polygon or a multipolygon with round or bevel
+ * joins, the surfaces the rings of #buffer_join_member_rings bound
+ * @return @p NULL where #buffer_join_member_rings answers no ring
  */
 static LWGEOM *
-buffer_round_offsets(const LWGEOM *geom, double radius, int32_t srid)
+buffer_join_offsets(const LWGEOM *geom, double radius, JoinStyle join,
+  double limit, int32_t srid)
 {
   MeosArray **rings;
   uint32_t nrings;
   int32_t *owner;
-  if (! buffer_round_member_rings(geom, radius, ENDCAP_ROUND, &rings,
-      &nrings, &owner))
+  if (! buffer_join_member_rings(geom, radius, join, limit, ENDCAP_ROUND,
+      &rings, &nrings, &owner))
     return NULL;
   return buffer_surfaces_from_rings(rings, nrings, owner, srid);
 }
@@ -12142,7 +12583,7 @@ buffer_mpoly_arranged(const LWMPOLY *mpoly, double radius, int32_t srid)
  * off, with the parts of the complement: the exterior of every polygon is a
  * hole of the complement, offset turning clockwise into the polygon, and
  * every hole a shell of it, offset turning counterclockwise out of the hole
- * (#buffer_round_ring_offsets). The unbounded part of the complement adds
+ * (#buffer_join_ring_offsets). The unbounded part of the complement adds
  * one to the winding number everywhere, so the buffer of the complement is
  * where the curves wind around at least zero times and the erosion is where
  * they wind around clockwise at least once
@@ -12205,8 +12646,8 @@ buffer_round_erosion(const LWGEOM *geom, double radius, int32_t srid)
     if (mec_radius_cmp(pts, (int) ext->npoints, radius) <= 0)
       continue;
     for (uint32_t r = 0; r < poly->nrings; r++)
-      buffer_round_ring_offsets(poly->rings[r], r != 0, radius, tps, exts,
-        &ntp, edges);
+      buffer_join_ring_offsets(poly->rings[r], r != 0, radius, JOIN_ROUND,
+        tps, exts, &ntp, edges);
   }
   pfree(pts);
   LWGEOM *result = NULL;
@@ -12751,13 +13192,13 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
     return meos_erode_mpoly((const LWMPOLY *) geom, -radius, join_style,
       cap_style, mitre_limit);
   }
-  /* Round joins about the vertices of polygons are arcs of the circles the
-   * vertices and the distance fix exactly, and the buffer the region the
-   * exact offset curves wind around */
-  if (join_style == JOIN_ROUND &&
-      (geom->type == POLYGONTYPE || geom->type == MULTIPOLYGONTYPE))
+  /* Round, bevel and mitre joins about the vertices of polygons are arcs,
+   * chords and corners the vertices, the distance and the limit fix exactly,
+   * and the buffer the region the exact offset curves wind around */
+  if (geom->type == POLYGONTYPE || geom->type == MULTIPOLYGONTYPE)
   {
-    LWGEOM *exact = buffer_round_offsets(geom, radius, srid);
+    LWGEOM *exact = buffer_join_offsets(geom, radius, join_style,
+      mitre_limit, srid);
     if (exact)
       return exact;
   }
@@ -12966,13 +13407,15 @@ geom_buffer(const GSERIALIZED *gs, double size, const char *options)
   }
 
   /* A multipoint, a polygon, a curve polygon, a curve or any collection of
-   * them and of lines, with round joins, the discs of a multipoint with any:
-   * the region the exact offset curves of its members wind around
-   * (#buffer_round_member_rings), serialized from the rings of their
-   * arrangement at once (#buffer_rings_serialize); where it leaves a
-   * question open, the older path, which writes the disc of a lone point as
-   * its whole circle */
-  if (size > 0.0 && (join_style == JOIN_ROUND ||
+   * them and of lines, with round joins, a polygon or a multipolygon with
+   * bevel or mitre joins, the discs of a multipoint with any: the region the
+   * exact offset curves of its members wind around (#buffer_join_member_rings),
+   * serialized from the rings of their arrangement at once
+   * (#buffer_rings_serialize); where it leaves a question open, the older
+   * path, which writes the disc of a lone point as its whole circle */
+  bool joined = (join_style == JOIN_BEVEL || join_style == JOIN_MITRE) &&
+    (lwg->type == POLYGONTYPE || lwg->type == MULTIPOLYGONTYPE);
+  if (size > 0.0 && (join_style == JOIN_ROUND || joined ||
       lwg->type == MULTIPOINTTYPE) &&
       (lwg->type == MULTIPOINTTYPE ||
        lwg->type == POLYGONTYPE || lwg->type == MULTIPOLYGONTYPE ||
@@ -12983,8 +13426,10 @@ geom_buffer(const GSERIALIZED *gs, double size, const char *options)
     MeosArray **rings;
     uint32_t nrings;
     int32_t *owner;
-    if (buffer_round_member_rings(lwg, size, cap_style, &rings, &nrings,
-        &owner))
+    if (buffer_join_member_rings(lwg, size,
+        joined ? join_style : JOIN_ROUND,
+        mitre_limit > 0.0 ? mitre_limit : DEFAULT_MITRE_LIMIT, cap_style,
+        &rings, &nrings, &owner))
     {
       GSERIALIZED *result = buffer_rings_serialize(rings, nrings, owner,
         lwgeom_get_srid(lwg));
