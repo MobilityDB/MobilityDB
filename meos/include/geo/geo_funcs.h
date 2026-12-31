@@ -1378,16 +1378,16 @@ extern bool point_motion_dwithin_at_exact(const double *a0,
 /* Their geodetic twins, two geography point segments on the sphere or on the
  * spheroid of semi-axes a and b (tpoint_spatialfuncs.c) */
 extern bool geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
-  const POINT2D *b0, const POINT2D *b1, double dist, double a, double b,
-  int64 D, int64 n, bool *result);
+  const POINT2D *b0, const POINT2D *b1, const double *z, double dist,
+  double a, double b, int64 D, int64 n, bool *result);
 extern bool geog_segm_within_position(const POINT2D *p0,
   const POINT2D *p1, const POINT2D *q, double dist, double a, double b);
 extern bool geog_segms_beyond(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double a, double b);
 extern int geog_motion_dwithin_crossings_exact(const POINT2D *a0,
-  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
-  double a, double b, int64 D, bool *in0, int64 *dated, bool *after,
-  int maxcross);
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, const double *z,
+  double dist, double a, double b, int64 D, bool *in0, int64 *dated,
+  bool *after, int maxcross);
 /* Their precise tier (geo_trig.c) */
 extern int geog_motion_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
@@ -1398,6 +1398,15 @@ extern int geog_spheroid_dwithin_at_wide(const POINT2D *a0,
   const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
   double a, double b, int64 D, int64 n, int64 D1, int64 n1, double slack,
   double start);
+extern int geog_height_dwithin_at_exact(const POINT4D *a0, const POINT4D *a1,
+  const POINT4D *b0, const POINT4D *b1, double dist, double slack2, double a,
+  double b, int64 D, int64 n, int64 D1, int64 n1);
+extern int geog_motion_edge_height_sign(const POINT4D *p0, const POINT4D *p1,
+  const POINT4D *a, const POINT4D *b, int64 D, int64 n);
+extern int geog_motion_segm_height_period(const POINT4D *p0,
+  const POINT4D *p1, const double *v0, const double *v1, const POINT4D *a,
+  const POINT4D *b, const double *va, const double *vb, int64 D,
+  TimestampTz lower, bool on, int64 *lo, int64 *hi);
 extern bool geog_arc_z_range(double zlo, double zhi, double t, double *lo,
   double *hi);
 extern int64 spheroid_sqrt_coef(int j);
@@ -1435,12 +1444,12 @@ extern int geog_segm_edge_sign_at_wide(const POINT2D *p0, const POINT2D *p1,
 /* A geography point segment against an edge of a geography
  * (tpoint_spatialfuncs.c) */
 extern bool geog_motion_segm_dwithin_at_exact(const POINT2D *p0,
-  const POINT2D *p1, const POINT2D *a, const POINT2D *b, double dist,
-  double sa, double sb, int64 D, int64 n, bool *result);
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, const double *z,
+  double dist, double sa, double sb, int64 D, int64 n, bool *result);
 extern int geog_motion_segm_dwithin_crossings_exact(const POINT2D *p0,
-  const POINT2D *p1, const POINT2D *a, const POINT2D *b, double dist,
-  double sa, double sb, int64 D, bool *in0, int64 *dated, bool *after,
-  int maxcross);
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, const double *z,
+  double dist, double sa, double sb, int64 D, bool *in0, int64 *dated,
+  bool *after, int maxcross);
 extern bool geog_motion_segm_circle_bracket(const POINT2D *p0,
   const POINT2D *p1, const POINT2D *a, const POINT2D *b, int64 D, int64 *lo,
   int64 *hi);
@@ -3190,10 +3199,13 @@ extern int geodetic_side(const POINT2D *a, const POINT2D *b,
   const POINT2D *c, const double *va, const double *vb, const double *vc);
 extern int geodetic_order_sign(const POINT2D *a, const POINT2D *b,
   const POINT2D *c);
+extern int geodetic_edges_meet(const POINT4D *a0, const POINT4D *a1,
+  const POINT4D *b0, const POINT4D *b1);
 extern bool geodetic_middle_on_circle(const POINT2D *a, const POINT2D *b,
   const POINT2D *c, const POINT2D *d);
 extern bool geodetic_motion_on_circle(const POINT2D *a, const POINT2D *b,
   const POINT2D *c, bool lat, const double *d, int64 n, int64 D);
+extern bool geogpointsegm_height_mirrored(const POINT4D *p);
 extern bool lonlat_same_position(const POINT2D *a, const POINT2D *b,
   bool antipode);
 

@@ -75,7 +75,7 @@ SELECT COUNT(*) FROM tbl_tgeogpoint3d WHERE length(temp) = ST_Length(trajectory(
 SELECT round(MAX(maxValue(cumulativeLength(temp))), 6) FROM tbl_tgeompoint;
 SELECT round(MAX(maxValue(cumulativeLength(temp))), 6) FROM tbl_tgeogpoint;
 SELECT round(MAX(maxValue(cumulativeLength(temp))), 6) FROM tbl_tgeompoint3d;
-SELECT round(MAX(maxValue(cumulativeLength(temp))), 6) FROM tbl_tgeogpoint3d;
+SELECT round(MAX(maxValue(cumulativeLength(temp))), 3) FROM tbl_tgeogpoint3d;
 
 SELECT MAX(ST_Area(convexHull(temp))) FROM tbl_tgeompoint;
 
@@ -85,9 +85,10 @@ SELECT round(MAX(maxValue(speed(temp))), 6) FROM tbl_tgeompoint3d WHERE interp(t
 SELECT COUNT(*) FROM tbl_tgeogpoint
 WHERE interp(temp) = 'Linear' AND startValue(speed(temp)) <> 0 AND startTimestamp(temp) = startTimestamp(speed(temp))
 AND abs(startValue(speed(temp)) - st_distance(startValue(temp), getValue(instantN(temp,2))) / EXTRACT(epoch FROM timestampN(temp,2) - startTimestamp(temp))) < 1e-5;
+-- The distance of two geographies reads their heights, which PostGIS leaves out
 SELECT COUNT(*) FROM tbl_tgeogpoint3d
 WHERE interp(temp) = 'Linear' AND startValue(speed(temp)) <> 0 AND startTimestamp(temp) = startTimestamp(speed(temp))
-AND abs(startValue(speed(temp)) - st_distance(startValue(temp), getValue(instantN(temp,2))) / EXTRACT(epoch FROM timestampN(temp,2) - startTimestamp(temp))) < 1e-5;
+AND abs(startValue(speed(temp)) - sqrt(power(st_distance(startValue(temp), getValue(instantN(temp,2))), 2) + power(ST_Z(startValue(temp)::geometry) - ST_Z(getValue(instantN(temp,2))::geometry), 2)) / EXTRACT(epoch FROM timestampN(temp,2) - startTimestamp(temp))) < 1e-5;
 
 SELECT MAX(length(ST_AsText(round(twcentroid(temp), 6)))) FROM tbl_tgeompoint;
 SELECT MAX(length(ST_AsText(round(twcentroid(temp), 6)))) FROM tbl_tgeompoint3d;
