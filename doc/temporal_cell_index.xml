@@ -1481,6 +1481,13 @@ SELECT numInstants(ts2cell(tgeompoint
   'SRID=4326;[POINT(-15 44.5)@2001-01-01, POINT(15 44.5)@2001-01-02]', 0));
 -- 4
 </programlisting>
+				<para>The cells a trajectory crosses between two of its instants hold none of its instants, as the orange cells of <xref linkend="figcellcover"/>. They are found by the traversal and not by the instants alone.</para>
+				<figure xml:id="figcellcover" floatstyle="[htbp]">
+					<title>The H3 cells of a pilot vessel returning to its berth at resolution 8 (a) and, for the excerpt outlined in black, at resolution 9 (b). The blue cells hold a reported position, a dark dot, and the orange ones are crossed between two reports. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/cellcover.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="tcell_quadbinSplit">
@@ -1831,6 +1838,13 @@ SELECT cellToChildren(quadbin '48a6227affffffff', 11);
 SELECT cellToChildren(s2cell '47c3c', 8);
 -- {"47c39", "47c3b", "47c3d", "47c3f"}
 </programlisting>
+				<para><xref linkend="figcellneighbors"/> shows the neighbors that <link linkend="tcell_grid_disk"><varname>gridDisk</varname></link> and <varname>s2EdgeNeighbors</varname> return, and the children of the same cell at the two next resolutions. Those of a QUADBIN or S2 cell fill it, and those of an H3 cell cover it only approximately.</para>
+				<figure xml:id="figcellneighbors" floatstyle="[htbp]">
+					<title>Above, a cell in orange with its neighbors: for H3 (a) and QUADBIN (b) those at one step in blue and those at two steps in light blue, and for S2 (c) those that share an edge. Below, the same cell outlined in brown with its children at the next resolution, in dark lines, and at the one after it, in light lines.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/cellneighbors.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="tcell_compact_cells">
@@ -1848,6 +1862,13 @@ SELECT compactCells(cellToChildren(quadbin '48a6227affffffff', 12));
 SELECT compactCells(cellToChildren(s2cell '47c3c', 9));
 -- {"47c3c"}
 </programlisting>
+				<para><xref linkend="figcellcompact"/> shows the cells of a commune, which the functions of <link linkend="tcell_geoToH3Set"><varname>geoToH3Set</varname></link> return, before and after they are compacted.</para>
+				<figure xml:id="figcellcompact" floatstyle="[htbp]">
+					<title>The cells of a commune of Brussels, outlined in red, in the three grids (a, b, c), and the same cells compacted, darker the coarser they are (d, e, f): 1,876 cells of H3 become 262, 690 of QUADBIN become 123, and 1,568 of S2 become 227. The gaps between the compacted H3 cells are places that their children cover and they do not. Basemap © OpenStreetMap contributors.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/cellcompact.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="tcell_uncompact_cells">
@@ -1985,7 +2006,7 @@ SELECT tIntersects(ts2cell '47c3c@2001-01-01', ts2cell '47c3c@2001-01-01');
 cell {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} cell → boolean
 tcell {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tcell → boolean
 </programlisting>
-			<para>The functions backing these operators are <varname>eq</varname>, <varname>ne</varname>, <varname>lt</varname>, <varname>le</varname>, <varname>ge</varname> and <varname>gt</varname>, together with <varname>cmp({cell,tcell},{cell,tcell}) → integer</varname>, which returns -1, 0, or 1. The operators over <varname>h3index</varname> are those of the <varname>h3</varname> extension, which the functions answer as.</para>
+			<para>The functions backing these operators are <varname>eq</varname>, <varname>ne</varname>, <varname>lt</varname>, <varname>le</varname>, <varname>ge</varname> and <varname>gt</varname>, together with <varname>cmp</varname>, which returns the integer -1, 0, or 1. The operators over <varname>h3index</varname> are those of the <varname>h3</varname> extension, which the functions answer as.</para>
 			<programlisting language="sql" xml:space="preserve">
 SELECT cmp(h3index '831c02fffffffff', h3index '8a2a1072b59ffff');
 -- -1
@@ -2801,8 +2822,9 @@ WHERE block IN (SELECT unnest(getValues(tquadbin(traj, 8)))::bigint);
 
 		<para>A raster function takes the name of its PostGIS raster counterpart with the <varname>ST_</varname> prefix removed, and the names and defaults of its arguments. One signature answers each operation, so a PostGIS form that only fixes an argument of another is written through that other form. A name the SQL standard reserves takes the type as a prefix, so <varname>ST_Value</varname> is <varname>rasterValue</varname>, and the Well-Known Binary functions take the names every MobilityDB type takes.</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 2"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="3*"/>
+				<colspec colnum="2" colname="col2" colwidth="2*"/>
 				<thead>
 					<row>
 						<entry>PostGIS raster</entry>
@@ -2928,6 +2950,13 @@ SELECT merge(rasterValue(trip, tile)) = (SELECT rasterValue(trip, rast) FROM t, 
 FROM t, r, ST_Tile(rast, 2, 2) AS tile;
 -- true
 </programlisting>
+				<para><xref linkend="figrastervalue"/> draws the trajectory and the result of the first two examples.</para>
+				<figure xml:id="figrastervalue" floatstyle="[htbp]">
+					<title>The trajectory of the first example over the values of the pixels (a) and the temporal number read along it (b), which changes where the trajectory enters another pixel. The trajectory of the second example (c) and the bilinear value along it (d), which is interpolated between the centers of the pixels, marked with a cross. The numbers in red mark the same instants on both sides. An open circle is a value that starts after the instant.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/rastervalue.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="raster_valueCount">

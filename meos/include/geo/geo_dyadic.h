@@ -572,6 +572,22 @@ typedef int (*NearestBitsSide)(uint64 bits, void *arg);
 static inline int double_lowest_bit(double a);
 
 /**
+ * @brief Return 2^k, for k from -1022 to 1023, the normal doubles that are
+ * powers of two
+ * @details Multiplying by it is exact wherever the product neither overflows
+ * nor underflows, as #ldexp is, and costs a multiplication
+ */
+static inline double
+pow2_double(int k)
+{
+  assert(k >= -1022 && k <= 1023);
+  uint64 bits = (uint64) (k + 1023) << 52;
+  double result;
+  memcpy(&result, &bits, sizeof(result));
+  return result;
+}
+
+/**
  * @brief Return the double of bit pattern @p bits, setting in @p gap the gap
  * to the double above it
  * @details The bits are those of a candidate of #nearest_double_search or
@@ -587,7 +603,8 @@ double_bits_upper_gap(uint64 bits, double *gap)
 {
   double c;
   memcpy(&c, &bits, sizeof(c));
-  *gap = ldexp(1.0, double_lowest_bit(c));
+  int k = double_lowest_bit(c);
+  *gap = (k >= -1022) ? pow2_double(k) : ldexp(1.0, k);
   return c;
 }
 

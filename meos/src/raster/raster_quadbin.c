@@ -795,8 +795,8 @@ typedef struct
  * trip reaches a pixel, while a timestamp holds whole microseconds, so two
  * crossings closer together than one microsecond round to the same instant.
  * The value of a crossing landing on or before the instant already stated is
- * held for no time, so it is not part of the run, as a crossing within
- * #MEOS_EPSILON of the end of a segment is no crossing for
+ * held for no time, so it is not part of the run, as an instant dated on a
+ * bound of a segment belongs to the bound for
  * #tgeogpointsegm_distance_turnpt().
  */
 static void

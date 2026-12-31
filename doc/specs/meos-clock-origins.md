@@ -12,9 +12,9 @@
 
 | | |
 |---|---|
-| Version | v1.0.0 |
+| Version | v1.0.1 |
 | Scope | The origins of the runs of a periodic value read on the clock of a time zone: the two forms of `origins` over a date set, what each keeps on the day of a change of offset, and the adapter that reads a NeTEx timetable into the relations of the GTFS adapter |
-| Reference | `meos/include/meos.h` (`dateset_origins`, `dateset_origins_interval`), `meos/src/temporal/set.c`, `mobilitydb/sql/temporal/001_set.in.sql`, `meos/test/dateset_origins_test.c`, `mobilitydb/test/temporal/sql/022_temporal.sql`, the manual section on periodic values (`doc/temporal_types_p1.xml`, `doc/es/temporal_types_p1.xml`) |
+| Reference | `meos/include/meos.h` (`dateset_origins`, `dateset_origins_interval`), `meos/src/temporal/set.c`, `temporal_occurrence_origins` and `temporal_occurrences_rows` (`meos/src/temporal/temporal.c`), `Temporal_occurrences_supportfn` (`mobilitydb/src/temporal/temporal_supportfn.c`), `mobilitydb/sql/temporal/001_set.in.sql`, `meos/test/dateset_origins_test.c`, `mobilitydb/test/temporal/sql/022_temporal.sql`, the manual section on periodic values (`doc/temporal_types_p1.xml`, `doc/es/temporal_types_p1.xml`) |
 
 ## 1. Scope and intent
 
@@ -158,6 +158,32 @@ engine that hosts MEOS, with no rule of its own.
 No form is right for every feed: Section 5 shows the two readings of the same
 timetable differ only on the day of a change, and nothing in a GTFS feed tells
 them apart. Both forms stay, and the manual states which keeps the clock times.
+
+### 7.5 The occurrences are counted without building them
+
+An occurrence meets a period exactly when its origin lies in an interval as
+long as the period plus the duration of the template, so
+`temporal_occurrence_origins` finds the origins by binary search and
+`temporal_occurrences` builds one row for each origin it finds. The number of
+rows of `occurrences` is therefore the number of values of the set
+`temporal_occurrence_origins` answers, and 0 when it answers `NULL`. The tag
+`@csqlrows` of `temporal_occurrences` states this relation in the catalog
+(`doc/specs/meos-naming.md`, Section 5.2).
+
+An engine that plans a query with the number of rows of a table function
+reads it as follows.
+
+| Arguments known while planning | Number of rows |
+|---|---|
+| All four are constant | Exact: the number of origins found, and 0 when an argument is null |
+| The period is constant and the engine has statistics of the column of the origins | The estimate `temporal_occurrences_rows`, from the mean number of origins, the mean length of their time span and the mean duration of the template |
+| Otherwise | The engine's own default |
+
+A reference origin that is not finite is an error of the function, raised
+when the query runs and never while it is planned. The number changes the
+plan of a query and never its answer. A binding that is not a query engine
+calls `temporal_occurrences`, which answers the rows and their number, and
+needs no count beforehand.
 
 ## 8. Versioning and stability
 
