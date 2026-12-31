@@ -670,11 +670,23 @@ SELECT asText(tcbuffer(tgeompoint '[POINT(0 0)@2001-01-01, POINT(4 4)@2001-01-05
 tcbuffer::{tgeompoint,tgeogpoint}
 </programlisting>
 				<para>Las conversiones siguen la regla de <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
+				<para>La conversión en una geometría, <varname>tcbuffer::geometry</varname>, devuelve el círculo en cada instante con el tiempo en la coordenada M (<link linkend="tgeo_geometry"><varname>::</varname></link>).</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText((tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
   Cbuffer(Point(1 1), 0.3)@2001-01-02)')::tgeompoint);
 -- [POINT(1 1)@2001-01-01, POINT(1 1)@2001-01-02)
 </programlisting>
+				<para>Los círculos de un objeto móvil se dibujan en un mapa con el color de su tiempo. La <xref linkend="figcirclestime"/> muestra el área que alcanza el ruido submarino de un buque cada tres minutos. La consulta siguiente muestrea el búfer circular temporal del ruido cada tres minutos, y el mapa usa la expresión de QGIS de la <xref linkend="figshipdate"/> con los tiempos de este valor.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT tsample(Noise, interval '3 minutes')::geometry
+FROM Ships;
+</programlisting>
+				<figure xml:id="figcirclestime" floatstyle="[htbp]">
+					<title>El área que alcanza el ruido submarino de un pesquero cada tres minutos al salir de un puerto, coloreada según el tiempo en la coordenada M usando una rampa de colores en QGIS, con su trayectoria en rojo. El radio de los círculos sigue la velocidad del buque. Tiempos en UTC. Posiciones de los datos AIS daneses; mapa base © colaboradores de OpenStreetMap.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/circlestime.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="tcbuffer_tfloat">

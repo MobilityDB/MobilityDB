@@ -1777,22 +1777,6 @@ pair_mid_sign(DDBound q, DDBound l, double mh, double ml)
  *****************************************************************************/
 
 /**
- * @brief Return 2^k, for k from -1022 to 1023, the normal doubles that are
- * powers of two
- * @details Multiplying by it is exact wherever the product neither overflows
- * nor underflows, as #ldexp is, and costs a multiplication
- */
-static inline double
-pow2_double(int k)
-{
-  assert(k >= -1022 && k <= 1023);
-  uint64_t bits = (uint64_t) (k + 1023) << 52;
-  double result;
-  memcpy(&result, &bits, sizeof(result));
-  return result;
-}
-
-/**
  * @brief Set the products whose sum is the squared distance between two
  * points less the square of a sum of up to four doubles, each as two factors
  * and an exact multiplier of 1, -1, 2 or -2, and return their number
@@ -3530,10 +3514,7 @@ crossing_gap(double x)
     e--;
   if (e <= 52)
     return ldexp(1.0, e - 1075);
-  uint64_t r = (uint64_t) (e - 52) << 52;
-  double d;
-  memcpy(&d, &r, sizeof(d));
-  return d;
+  return pow2_double(e - 1075);
 }
 
 /* The parameter t = N / D in double-double, th + tl within terr, from N and
@@ -14829,26 +14810,29 @@ mitre_corner_ival(const TangentPoint *tp, double ox, double oy, Ival *ix,
   Ival vy = ival_sub(ival(in->c2y), ival(oy)), r = ival(in->r1);
   if (mt->kind == MITRE_POINT)
   {
-    *ix = ival_add(vx, ival_div(ival_mul(r, ival_add(ival_mul(t.d2y, t.l1),
-      ival_mul(t.d1y, t.l2))), t.den));
-    *iy = ival_sub(vy, ival_div(ival_mul(r, ival_add(ival_mul(t.d2x, t.l1),
-      ival_mul(t.d1x, t.l2))), t.den));
+    *ix = ival_add(vx, ival_div(ival_mul(r, ival_dot(t.d2y, t.d1y, t.l1,
+      t.l2)), t.den));
+    *iy = ival_sub(vy, ival_div(ival_mul(r, ival_dot(t.d2x, t.d1x, t.l1,
+      t.l2)), t.den));
   }
   else
   {
-    bool first = tp->k == 1;
-    Ival dx = first ? t.d1x : t.d2x, dy = first ? t.d1y : t.d2y;
-    Ival rho = first ? t.l1 : t.l2;
+    /* Past the end of the offset arriving by s along it, or before the start
+     * of the one leaving by as much, each on its own edge */
     Ival rt = ival_sqrt(ival_mul(ival(2.0), ival_mul(ival_mul(t.l1, t.l2),
       t.den)));
     Ival s = ival_div(ival_mul(r, ival_sub(ival_mul(ival(mt->limit), rt),
       t.den)), t.c);
-    if (! first)
-      s = ival_neg(s);
-    *ix = ival_add(vx, ival_div(ival_add(ival_mul(r, dy), ival_mul(s, dx)),
-      rho));
-    *iy = ival_add(vy, ival_div(ival_sub(ival_mul(s, dy), ival_mul(r, dx)),
-      rho));
+    if (tp->k == 1)
+    {
+      *ix = ival_add(vx, ival_div(ival_dot(r, s, t.d1y, t.d1x), t.l1));
+      *iy = ival_add(vy, ival_div(ival_cross(s, r, t.d1x, t.d1y), t.l1));
+    }
+    else
+    {
+      *ix = ival_add(vx, ival_div(ival_cross(r, s, t.d2x, t.d2y), t.l2));
+      *iy = ival_sub(vy, ival_div(ival_dot(s, r, t.d2y, t.d2x), t.l2));
+    }
   }
   return isfinite(ix->lo) && isfinite(ix->hi) && isfinite(iy->lo) &&
     isfinite(iy->hi);
@@ -26846,6 +26830,35 @@ geo_drop_measure_intl(const GSERIALIZED *gs)
   assert(gs);
   return FLAGS_GET_Z(gs->gflags) ? geo_force3d_intl(gs, 0.0) :
     geo_force2d_intl(gs);
+}
+
+/**
+ * @brief Return a geometry/geography whose vertices all have the M given
+ * @details As #geo_force2d_intl, keeping the geodetic flag and the Z. An M the
+ * value has is replaced.
+ * @param[in] gs Geometry/geography
+ * @param[in] mvalue M of every vertex
+ * @errval NULL
+ */
+GSERIALIZED *
+geo_force_measure_intl(const GSERIALIZED *gs, double mvalue)
+{
+  assert(gs);
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  if (! geom)
+    return NULL;
+  /* The functions setting an M keep the one a vertex has, so it leaves first */
+  bool hasz = (bool) FLAGS_GET_Z(geom->flags);
+  LWGEOM *base = hasz ? lwgeom_force_3dz(geom, 0.0) : lwgeom_force_2d(geom);
+  LWGEOM *measured = hasz ? lwgeom_force_4d(base, 0.0, mvalue) :
+    lwgeom_force_3dm(base, mvalue);
+  /* The geodetic flag is set again as #geo_force3d_intl does */
+  if (FLAGS_GET_GEODETIC(geom->flags))
+    lwgeom_set_geodetic(measured, true);
+  lwgeom_free(geom); lwgeom_free(base);
+  GSERIALIZED *result = geo_serialize(measured);
+  lwgeom_free(measured);
+  return result;
 }
 
 /*****************************************************************************

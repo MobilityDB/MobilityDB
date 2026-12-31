@@ -540,12 +540,12 @@ These bite contributors who didn't read this doc. Worth reading even if you're n
 
 ## 8. The MEOS-API leverage hook
 
-Once a new type has the right MEOS surface (per the parity checklist), it shows up automatically in [`meos-api.json`](https://github.com/MobilityDB/MEOS-API), the manifest consumed by every binding (PyMEOS, JMEOS, meos-rs, MobilityDuck). This is the architectural reason the parity checklist matters as much as it does:
+Once a new type has the right MEOS surface (per the parity checklist), it shows up automatically in [`meos-idl.json`](https://github.com/MobilityDB/MEOS-API), the manifest consumed by every binding (PyMEOS, JMEOS, meos-rs, MobilityDuck). This is the architectural reason the parity checklist matters as much as it does:
 
 - Push a feature into MEOS once → propagate to N bindings as infrastructure.
 - Skip the MEOS layer (logic in PG-wrapper only) → bindings can't reach it; you've made a per-type decision that doesn't compose.
 
-The parity checklist *is* the contract `meos-api.json` enforces. Treat the row "MFJSON input" or "DocBook chapter" not as boxes to tick but as commitments to every downstream binding.
+The parity checklist *is* the contract `meos-idl.json` enforces. Treat the row "MFJSON input" or "DocBook chapter" not as boxes to tick but as commitments to every downstream binding.
 
 ---
 

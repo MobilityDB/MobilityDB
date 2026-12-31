@@ -470,7 +470,7 @@ distance(posechain,{geo,posechain}) → float
 {geo,posechain} &lt;-&gt; posechain → float
 </programlisting>
 					<para>A pose chain is measured by the pose its composition gives. Only the point component of the pose is taken into account, the orientation is ignored. The distance is computed in two dimensions, even when the arguments are three-dimensional. The result is <varname>NULL</varname> when the geometry is empty.</para>
-					<para>A geodetic pose and a geography are measured on the surface of the earth, in meters, whatever their Z.</para>
+					<para>A geodetic pose and a geography are measured in meters, with their heights if both have Z and on the surface of the earth otherwise, see <xref linkend="tgeo_geography_height"/>.</para>
 					<programlisting language="sql" xml:space="preserve">
 SELECT round(pose 'GeodPose(Point(0 0), 0)' &lt;-&gt; geography 'Point(1 0)', 3);
 -- 111319.491

@@ -200,18 +200,21 @@ MobilityDeck and of MOVE.
 | Browser, many trips on the graphics card, tiles, shapes, streams | MobilityDeck |
 | Browser, together with other layers and OGC services | MobilityOpenLayers |
 | Browser, the lightest page | MobilityLeaflet |
-| Browser, over the layers a GeoServer publishes | MobilityGeoServer |
+| Browser, over the layers a map server publishes, GeoServer or MapServer | MobilityWMS |
 | Desktop GIS | MOVE, a plugin of QGIS |
-| Notebook | Jupyter with PyMEOS or with MEOS.js |
+| Notebook | Jupyter with PyMEOS, MEOS.js, JMEOS, GoMEOS or meos-rs |
 
-**Decision: a GeoServer publishes the paths and not the times.** GeoServer reads
-plain geometries, so MobilityDB computes the path of each trip with `trajectory`
-and GeoServer publishes it as any layer; the page draws the moving points over
-it. A data store of temporal types and the dimension `TIME` of a Web Map Service
+**Decision: a map server publishes the paths and not the times.** GeoServer and
+MapServer read plain geometries, so MobilityDB computes the path of each trip
+with `trajectory` and the server publishes it as any layer; the page draws the
+moving points over it. A data store of temporal types and the dimension `TIME` of a Web Map Service
 are rejected: an image holds one time and loses what the trip is between two.
 
 **Decision: one viewer for each environment.** A second viewer in an environment
-repeats the first, and each change of the libraries is then made twice.
+repeats the first, and each change of the libraries is then made twice. GeoServer
+and MapServer are one environment: both answer the Web Map Service and the Web
+Feature Service of the OGC, and the page reads the address of the server from a
+setting.
 
 ## 11. Versioning and stability
 
@@ -237,7 +240,7 @@ change that reverses one of them changes the choice.
 - `TripsLayer`, `ScatterplotLayer`, `PolygonLayer` and `H3HexagonLayer` of
   [deck.gl](https://deck.gl).
 - The chapter on visualization of the manual, and the notebooks of the
-  repositories `PyMEOS-Examples`, `MEOS.js-examples`, `JMEOS-Examples`,
+  repositories `PyMEOS-Examples`, `MEOS.js-Examples`, `JMEOS-Examples`,
   `GoMEOS-Examples` and `meos-rs-examples`.
 
 ## 14. Consumers

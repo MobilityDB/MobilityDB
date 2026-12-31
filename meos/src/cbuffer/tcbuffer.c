@@ -1120,6 +1120,27 @@ tcbuffer_to_tgeogpoint(const Temporal *temp)
   return result;
 }
 
+/**
+ * @ingroup meos_cbuffer_conversion
+ * @brief Return a geometry with the circle of a temporal circular buffer at
+ * each of its instants, the M coordinates stating the time of the instant in
+ * Unix time, that is, the number of seconds since '1970-01-01'
+ * @details The result has one circle per instant, in their order, and a point
+ * where the radius is zero, as #cbuffer_to_geom answers a circular buffer. The
+ * region between the circles has no single time, so the result does not have
+ * it: #tcbuffer_traversed_area answers it, without the time
+ * @param[in] temp Temporal circular buffer
+ * @errval NULL
+ * @csqlfn #Tcbuffer_to_geomeas()
+ */
+GSERIALIZED *
+tcbuffer_to_geomeas(const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TCBUFFER(temp, NULL);
+  return tspatial_to_geomeas_intl(temp);
+}
+
 /*****************************************************************************/
 
 /**

@@ -19,7 +19,7 @@
 
 	<sect1 xml:id="viz_path">
 		<title>Dibujar la trayectoria</title>
-		<para>La función <link linkend="tgeo_trajectory"><varname>trajectory</varname></link> devuelve la trayectoria de un punto temporal como una geometría, que lee cualquier herramienta que dibuje geometrías. Las funciones de PostGIS la escriben para una página web.</para>
+		<para>La función <link linkend="tgeo_trajectory"><varname>trajectory</varname></link> devuelve la trayectoria de un punto temporal como una geometría, que lee cualquier herramienta que dibuje geometrías, como en la <xref linkend="figvizpath" />(a). Las funciones de PostGIS la escriben para una página web.</para>
 		<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsSVG(trajectory(tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
   Point(6 0)@2001-01-01 08:01:00, Point(6 4)@2001-01-01 08:05:00,
@@ -29,7 +29,13 @@ SELECT ST_AsGeoJSON(trajectory(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-
   Point(4.36 50.85)@2001-01-01 08:01:00]'));
 -- {"type":"LineString","coordinates":[[4.35,50.84],[4.36,50.85]]}
 </programlisting>
-		<para>Un dibujo necesita menos puntos que un cálculo. La función <link linkend="ttype_douglasPeuckerSimplify"><varname>douglasPeuckerSimplify</varname></link> conserva la forma de la trayectoria dentro de una distancia, aquí 20 metros, cuando su último argumento es falso, y la posición en cada instante cuando es verdadero. La primera opción conviene para una trayectoria, la segunda para una animación.</para>
+		<figure xml:id="figvizpath" floatstyle="[htbp]">
+			<title>La trayectoria de un viaje como una sola línea con el instante de cada posición (a), y sus segmentos coloreados por la velocidad en unidades por segundo (b).</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/vizpath.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>Un dibujo necesita menos puntos que un cálculo. La función <link linkend="ttype_douglasPeuckerSimplify"><varname>douglasPeuckerSimplify</varname></link> conserva la forma de la trayectoria dentro de una distancia, aquí 20 metros, cuando su último argumento es falso, y la posición en cada instante cuando es verdadero. La primera opción conviene para una trayectoria, la segunda para una animación. La <xref linkend="figvizsimplify" /> muestra ambas en un viaje.</para>
 		<programlisting language="sql" xml:space="preserve">
 SELECT sum(numInstants(Trip)) AS instants,
   sum(numInstants(douglasPeuckerSimplify(Trip, 20, false))) AS path,
@@ -37,7 +43,13 @@ SELECT sum(numInstants(Trip)) AS instants,
 FROM Trips;
 -- 216075 | 5192 | 23043
 </programlisting>
-		<para>La siguiente consulta escribe una imagen de todos los viajes. La función <link linkend="ttype_extent"><varname>extent</varname></link> da el cuadro delimitador que muestra la imagen. El eje <emphasis>y</emphasis> de una imagen apunta hacia abajo, por lo que el cuadro comienza en el opuesto de su mayor valor de <emphasis>y</emphasis>.</para>
+		<figure xml:id="figvizsimplify" floatstyle="[htbp]">
+			<title>Un viaje de 422 instantes (a) y sus simplificaciones dentro de 20 metros: 16 instantes conservan la forma de la trayectoria (b) y 38 instantes conservan la posición en cada instante (c). La línea gris es la trayectoria del viaje. Mapa base © colaboradores de OpenStreetMap.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/vizsimplify.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>La siguiente consulta escribe una imagen de todos los viajes, cuyas trayectorias son las de la <xref linkend="figviztrips" />. La función <link linkend="ttype_extent"><varname>extent</varname></link> da el cuadro delimitador que muestra la imagen. El eje <emphasis>y</emphasis> de una imagen apunta hacia abajo, por lo que el cuadro comienza en el opuesto de su mayor valor de <emphasis>y</emphasis>.</para>
 		<programlisting language="sql" xml:space="preserve">
 WITH Box(box) AS (SELECT extent(Trip) FROM Trips),
 Paths(path) AS (
@@ -51,7 +63,13 @@ SELECT format('&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s">
 FROM Box, Paths
 GROUP BY box;
 </programlisting>
-		<para>Una trayectoria muestra más cuando su color es un valor del viaje. La función <link linkend="ttype_segments"><varname>segments</varname></link> devuelve un valor temporal por cada segmento, y la velocidad es constante a lo largo de cada uno de ellos.</para>
+		<figure xml:id="figviztrips" floatstyle="[htbp]">
+			<title>Las trayectorias de los 154 viajes sobre Bruselas. Mapa base © colaboradores de OpenStreetMap.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="48%" scalefit="1" fileref="../images/viztrips.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>Una trayectoria muestra más cuando su color es un valor del viaje. La función <link linkend="ttype_segments"><varname>segments</varname></link> devuelve un valor temporal por cada segmento, y la velocidad es constante a lo largo de cada uno de ellos, como en la <xref linkend="figvizpath" />(b).</para>
 		<programlisting language="sql" xml:space="preserve">
 WITH Trip(trip) AS (
   SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00, Point(6 0)@2001-01-01 08:01:00,
@@ -68,7 +86,7 @@ FROM Trip, unnest(segments(trip)) AS segment;
 
 	<sect1 xml:id="viz_animation">
 		<title>Animar el movimiento</title>
-		<para>Una animación muestra en cada cuadro la posición de cada objeto en el instante de un reloj. La función <link linkend="ttype_valueAtTimestamp"><varname>valueAtTimestamp</varname></link> devuelve esa posición, y NULL cuando el objeto no tiene ninguna en ese instante, antes de su viaje, después de él o en una brecha del mismo.</para>
+		<para>Una animación muestra en cada cuadro la posición de cada objeto en el instante de un reloj. La función <link linkend="ttype_valueAtTimestamp"><varname>valueAtTimestamp</varname></link> devuelve esa posición, y NULL cuando el objeto no tiene ninguna en ese instante, antes de su viaje, después de él o en una brecha del mismo. La <xref linkend="figvizframes" /> dibuja los cuadros de la siguiente consulta.</para>
 		<programlisting language="sql" xml:space="preserve">
 SELECT t::time AS clock, ST_AsText(valueAtTimestamp(trip, t)) AS position
 FROM (SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
@@ -81,6 +99,12 @@ FROM (SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
 -- 08:01:00 | POINT(6 0)
 -- 08:01:20 | NULL
 </programlisting>
+		<figure xml:id="figvizframes" floatstyle="[htbp]">
+			<title>Los cinco cuadros de la consulta. El objeto no se dibuja en el último, después del final de su viaje.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/vizframes.png"/></imageobject>
+			</mediaobject>
+		</figure>
 		<para>Un visor no envía una consulta por cada cuadro. Lee cada viaje una sola vez, con sus instantes, y calcula él mismo los cuadros. Hay tres formas en las que lee los viajes.</para>
 		<itemizedlist>
 			<listitem>
@@ -101,26 +125,44 @@ SELECT asMFJSON(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-01 08:00:00,
 </programlisting>
 			</listitem>
 			<listitem>
-				<para>Las teselas vectoriales, para un mapa que muestra a la vez una parte de muchos viajes. La función <link linkend="tpoint_asMVTGeom"><varname>asMVTGeom</varname></link> devuelve la geometría de un viaje en una tesela y el instante de cada uno de sus vértices.</para>
+				<para>Las teselas vectoriales, para un mapa que muestra a la vez una parte de muchos viajes. La función <link linkend="tpoint_asMVTGeom"><varname>asMVTGeom</varname></link> devuelve la geometría de un viaje en una tesela y el instante de cada uno de sus vértices, como en la <xref linkend="figviztile" />.</para>
+				<figure xml:id="figviztile" floatstyle="[htbp]">
+					<title>Un viaje coloreado por su tiempo y la tesela 12/2098/1373 de un mapa web, dada como nivel de zoom, columna y fila (a). La geometría que <varname>asMVTGeom</varname> devuelve para la tesela, en las 4096 unidades de su lado, con cada vértice coloreado por su instante (b). La geometría continúa en un margen de 256 unidades alrededor de la tesela, para que ninguna línea termine en su borde. Mapa base © colaboradores de OpenStreetMap.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="80%" scalefit="1" fileref="../images/viztile.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 		</itemizedlist>
-		<para>Para cargar menos datos, una consulta conserva el período o el lugar que muestra el mapa, con las funciones <link linkend="ttype_atTime"><varname>atTime</varname></link> y <link linkend="tgeo_atGeometry"><varname>atGeometry</varname></link>.</para>
+		<para>Para cargar menos datos, una consulta conserva el período o el lugar que muestra el mapa, con las funciones <link linkend="ttype_atTime"><varname>atTime</varname></link> y <link linkend="tgeo_atGeometry"><varname>atGeometry</varname></link>, como en la <xref linkend="figvizload" />.</para>
 		<programlisting language="sql" xml:space="preserve">
 SELECT asText(atGeometry(tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
   Point(10 10)@2001-01-01 09:00:00]', geometry 'Polygon((2 2,2 8,8 8,8 2,2 2))'));
 -- {[POINT(2 2)@2001-01-01 08:12:00, POINT(8 8)@2001-01-01 08:48:00]}
 </programlisting>
-		<para>Dos viajes hechos en momentos distintos se comparan trasladándolos a un mismo momento con las funciones <link linkend="ttype_shiftTime"><varname>shiftTime</varname> y <varname>shiftScaleTime</varname></link>. La primera conserva la duración del viaje, por lo que el más rápido llega primero. La segunda da a los viajes la misma duración, por lo que la diferencia está en dónde pierde su tiempo cada uno.</para>
+		<figure xml:id="figvizload" floatstyle="[htbp]">
+			<title>En azul, la parte de un viaje después de las 08:30 (a), y su parte en el polígono verde con los instantes en los que el objeto entra y sale de él (b).</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="72%" scalefit="1" fileref="../images/vizload.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>Dos viajes hechos en momentos distintos se comparan trasladándolos a un mismo momento con las funciones <link linkend="ttype_shiftTime"><varname>shiftTime</varname> y <varname>shiftScaleTime</varname></link>. La primera conserva la duración del viaje, por lo que el más rápido llega primero. La segunda da a los viajes la misma duración, por lo que la diferencia está en dónde pierde su tiempo cada uno. La <xref linkend="figvizshift" /> muestra los tres casos.</para>
 		<programlisting language="sql" xml:space="preserve">
 SELECT asText(shiftScaleTime(tgeompoint '[Point(0 0)@2001-01-01 17:00:00,
   Point(6 0)@2001-01-01 17:10:00]', interval '-9 hours', interval '20 minutes'));
 -- [POINT(0 0)@2001-01-01 08:00:00, POINT(6 0)@2001-01-01 08:20:00]
 </programlisting>
+		<figure xml:id="figvizshift" floatstyle="[htbp]">
+			<title>La distancia recorrida en el tiempo por dos viajes de un vehículo en una misma ruta, el 9 de junio en azul y el 10 de junio en naranja: a la hora del día de cada viaje (a), ambos trasladados a las 15:00 (b), y ambos trasladados a las 15:00 con una duración de 20 minutos (c).</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/vizshift.png"/></imageobject>
+			</mediaobject>
+		</figure>
 	</sect1>
 
 	<sect1 xml:id="viz_gaps">
 		<title>Paradas y brechas</title>
-		<para>Un objeto que se detiene y un objeto que no se observa tienen el mismo aspecto en una trayectoria, y no son lo mismo en una animación: el primero permanece quieto y el segundo no se muestra. La diferencia está en el valor. Una parada son dos instantes en una misma posición en una secuencia. Una brecha es el tiempo entre dos secuencias, y ninguna función devuelve una posición en ella.</para>
+		<para>Un objeto que se detiene y un objeto que no se observa tienen el mismo aspecto en una trayectoria, y no son lo mismo en una animación: el primero permanece quieto y el segundo no se muestra. La diferencia está en el valor. Una parada son dos instantes en una misma posición en una secuencia. Una brecha es el tiempo entre dos secuencias, y ninguna función devuelve una posición en ella. La <xref linkend="figvizgaps" /> muestra ambas una junto a la otra.</para>
 		<para>Una brecha se establece cuando se construye el viaje. La función de agregación <link linkend="ttype_appendInstant"><varname>appendInstant</varname></link> comienza una secuencia cuando dos instantes están más separados que la distancia o el intervalo que recibe, aquí cinco minutos.</para>
 		<programlisting language="sql" xml:space="preserve">
 SELECT asText(appendInstant(inst, 'linear', NULL::float, interval '5 minutes'
@@ -137,11 +179,17 @@ SELECT ST_AsText(trajectory(tgeompoint '{[Point(0 0)@2001-01-01 08:00:00,
 -- MULTILINESTRING((0 0,1 0),(5 0,6 0))
 </programlisting>
 		<para>La trayectoria tiene entonces una línea por cada secuencia. Un viaje construido sin brecha dibuja una línea recta a través de un puerto o de un túnel, y su longitud la cuenta.</para>
+		<figure xml:id="figvizgaps" floatstyle="[htbp]">
+			<title>La trayectoria de un objeto, arriba, y su posición en el tiempo, abajo. El objeto se detiene de las 08:01 a las 08:55 (a). No se observa de las 08:01 a las 09:00, y el viaje se construye sin brecha (b) o con una brecha (c). La trayectoria es la misma para los dos primeros.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/vizgaps.png"/></imageobject>
+			</mediaobject>
+		</figure>
 	</sect1>
 
 	<sect1 xml:id="viz_shapes">
 		<title>Formas y valores</title>
-		<para>Un objeto con extensión se dibuja con su forma en cada instante, que devuelve la misma función <varname>valueAtTimestamp</varname>: un búfer circular, un polígono que gira con el objeto o una celda de una cuadrícula.</para>
+		<para>Un objeto con extensión se dibuja con su forma en cada instante, que devuelve la misma función <varname>valueAtTimestamp</varname>: un búfer circular, un polígono que gira con el objeto o una celda de una cuadrícula. La <xref linkend="figvizshapes" /> dibuja los valores de las siguientes consultas.</para>
 		<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(point(cb)), radius(cb)
 FROM (SELECT valueAtTimestamp(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01,
@@ -151,7 +199,13 @@ SELECT ST_AsText(valueAtTimestamp(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-03]', '2001-01-02'));
 -- POLYGON((2 0,4 0,4 1,2 1,2 0))
 </programlisting>
-		<para>Un número temporal se dibuja como una curva, junto a un mapa o sola. Cada segmento da una línea del gráfico. Con interpolación escalonada el valor se mantiene hasta el siguiente instante, por lo que la línea es horizontal.</para>
+		<figure xml:id="figvizshapes" floatstyle="[htbp]">
+			<title>Un búfer circular temporal que se mueve y crece (a) y una geometría rígida temporal que se mueve (b), cada uno dibujado en tres instantes.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/vizshapes.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>Un número temporal se dibuja como una curva, junto a un mapa o sola. Cada segmento da una línea del gráfico. Con interpolación escalonada el valor se mantiene hasta el siguiente instante, por lo que la línea es horizontal, como en la <xref linkend="figvizcurve" />.</para>
 		<programlisting language="sql" xml:space="preserve">
 SELECT startTimestamp(segment), startValue(segment), endTimestamp(segment),
   endValue(segment)
@@ -159,11 +213,17 @@ FROM unnest(segments(tfloat '[1@2001-01-01, 3@2001-01-02, 2@2001-01-04]')) AS se
 -- 2001-01-01 | 1 | 2001-01-02 | 3
 -- 2001-01-02 | 3 | 2001-01-04 | 2
 </programlisting>
+		<figure xml:id="figvizcurve" floatstyle="[htbp]">
+			<title>El número temporal de la consulta con interpolación lineal (a) y con interpolación escalonada (b), y el número de viajes en curso el 1 de junio de 2020 (c).</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/vizcurve.png"/></imageobject>
+			</mediaobject>
+		</figure>
 	</sect1>
 
 	<sect1 xml:id="viz_many">
 		<title>Resumir muchos objetos</title>
-		<para>Las trayectorias de muchos viajes cubren el mapa. Un número por cada lugar dice más, y lo dibuja cualquier herramienta que coloree polígonos. Los lugares son polígonos de la aplicación, como los municipios de una ciudad.</para>
+		<para>Las trayectorias de muchos viajes cubren el mapa. Un número por cada lugar dice más, y lo dibuja cualquier herramienta que coloree polígonos. Los lugares son polígonos de la aplicación, como los municipios de una ciudad, como en la <xref linkend="figvizmany" />(a).</para>
 		<programlisting language="sql" xml:space="preserve">
 SELECT c.Name, count(*) AS trips,
   round(sum(length(atGeometry(t.Trip, c.Geom)) / 1000)::numeric, 1) AS km
@@ -176,7 +236,7 @@ LIMIT 3;
 -- Uccle - Ukkel | 22 | 192.2
 -- Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe | 34 | 147.2
 </programlisting>
-		<para>También pueden ser las teselas de una cuadrícula, aquí de cinco kilómetros, que la función <link linkend="stbox_spaceTimeTiles"><varname>spaceTiles</varname></link> devuelve para la extensión de los viajes.</para>
+		<para>También pueden ser las teselas de una cuadrícula, aquí de cinco kilómetros, que la función <link linkend="stbox_spaceTimeTiles"><varname>spaceTiles</varname></link> devuelve para la extensión de los viajes, como en la <xref linkend="figvizmany" />(b).</para>
 		<programlisting language="sql" xml:space="preserve">
 WITH Tiles(tile) AS (
   SELECT (spaceTiles(extent(Trip), 5000.0)).tile FROM Trips )
@@ -191,7 +251,13 @@ LIMIT 3;
 -- POLYGON((490000 6600000,490000 6605000,495000 6605000,...)) | 45 | 181.0
 -- POLYGON((495000 6595000,495000 6600000,500000 6600000,...)) | 54 | 165.8
 </programlisting>
-		<para>El número de objetos en movimiento en cada instante es a su vez un valor temporal, que devuelve la función de agregación <varname>tCount</varname> (véase el <xref linkend="ttype_aggregation" />) y que se dibuja como la curva de la <xref linkend="viz_shapes" />.</para>
+		<figure xml:id="figvizmany" floatstyle="[htbp]">
+			<title>Los kilómetros de todos los viajes en cada municipio (a) y en cada tesela de cinco kilómetros (b). Las líneas oscuras son las trayectorias de los viajes. Mapa base © colaboradores de OpenStreetMap.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="../images/vizmany.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>El número de objetos en movimiento en cada instante es a su vez un valor temporal, que devuelve la función de agregación <varname>tCount</varname> (véase el <xref linkend="ttype_aggregation" />) y que se dibuja como la curva de la <xref linkend="figvizcurve" />(c).</para>
 	</sect1>
 
 	<sect1 xml:id="viz_languages">
@@ -252,11 +318,11 @@ LIMIT 3;
 			</tgroup>
 		</informaltable>
 		<para>La última columna devuelve los instantes de un punto temporal como las matrices que lee una biblioteca de gráficos o una tarjeta gráfica: las coordenadas <emphasis>x</emphasis>, <emphasis>y</emphasis> y <emphasis>z</emphasis> y las marcas de tiempo. Las posiciones de un cuadro que muestra miles de viajes se calculan a partir de estas matrices, que se leen una sola vez, en lugar de con una llamada por cada viaje.</para>
-		<para>Cada lenguaje tiene un repositorio de ejemplos, cuyos cuadernos dibujan los barcos de un día y los viajes del banco de pruebas BerlinMOD con las recetas de este capítulo: las trayectorias coloreadas por la velocidad, la parte de los viajes en cada municipio y las teselas de una cuadrícula.</para>
+		<para>Cada lenguaje tiene un repositorio de ejemplos, cuadernos en todos ellos salvo en C#, que dibujan los barcos de un día y los viajes del banco de pruebas BerlinMOD con las recetas de este capítulo: las trayectorias coloreadas por la velocidad, la parte de los viajes en cada municipio y las teselas de una cuadrícula.</para>
 		<itemizedlist>
 			<listitem><para><link xl:href="https://github.com/MobilityDB/PyMEOS-Examples">PyMEOS-Examples</link>, con Matplotlib, y con MovingPandas y pandas</para></listitem>
-			<listitem><para><link xl:href="https://github.com/MobilityDB/MEOS.js-examples">MEOS.js-examples</link>, con una página animada y una página que compara dos viajes</para></listitem>
-			<listitem><para><link xl:href="https://github.com/MobilityDB/JMEOS-Examples">JMEOS-Examples</link>, con mapas animados escritos como vídeos</para></listitem>
+			<listitem><para><link xl:href="https://github.com/MobilityDB/MEOS.js-Examples">MEOS.js-Examples</link>, con una página animada y una página que compara dos viajes</para></listitem>
+			<listitem><para><link xl:href="https://github.com/MobilityDB/JMEOS-Examples">JMEOS-Examples</link>, con imágenes SVG como en la <xref linkend="viz_path" />, y con mapas animados escritos como vídeos</para></listitem>
 			<listitem><para><link xl:href="https://github.com/MobilityDB/GoMEOS-Examples">GoMEOS-Examples</link> y <link xl:href="https://github.com/MobilityDB/meos-rs-examples">meos-rs-examples</link>, con imágenes SVG como en la <xref linkend="viz_path" /></para></listitem>
 			<listitem><para><link xl:href="https://github.com/MobilityDB/MEOS.NET-Examples">MEOS.NET-Examples</link>, con programas de consola</para></listitem>
 		</itemizedlist>
@@ -293,13 +359,14 @@ LIMIT 3;
 						<entry><link xl:href="https://github.com/MobilityDB/MobilityOpenLayers">MobilityOpenLayers</link></entry>
 					</row>
 					<row>
-						<entry>Viajes sobre las capas que publica un GeoServer</entry>
-						<entry><link xl:href="https://github.com/MobilityDB/MobilityGeoServer">MobilityGeoServer</link></entry>
+						<entry>Viajes sobre las capas que publica un servidor de mapas, <link xl:href="https://geoserver.org/">GeoServer</link> o <link xl:href="https://mapserver.org/">MapServer</link></entry>
+						<entry><link xl:href="https://github.com/MobilityDB/MobilityWMS">MobilityWMS</link></entry>
 					</row>
 				</tbody>
 			</tgroup>
 		</informaltable>
-		<para>Los visores leen un archivo con un viaje por línea, que escribe la <xref linkend="viz_animation" />, o una colección de <link xl:href="https://github.com/MobilityDB/MobilityAPI">MobilityAPI</link>, un servicio que sigue el estándar OGC API – Moving Features. MobilityAPI sirve los viajes de MobilityDB y los de los demás motores del ecosistema, por lo que un visor muestra los viajes de cada uno de ellos de la misma manera. El capítulo «Any Viewer over Any Engine» del <link xl:href="https://github.com/MobilityDB/MobilityDB-workshop">taller de MobilityDB</link> inicia los motores y los visores en una sola máquina.</para>
+		<para>Los visores leen un archivo con un viaje por línea, que escribe la <xref linkend="viz_animation" />, o una colección de <link xl:href="https://github.com/MobilityDB/MobilityAPI">MobilityAPI</link>, un servicio que sigue el estándar OGC API – Moving Features. MobilityAPI sirve los viajes de MobilityDB y los de los demás motores del ecosistema, por lo que un visor muestra los viajes de cada uno de ellos de la misma manera. El capítulo «Any Viewer over Any Engine» del <link xl:href="https://github.com/MobilityDB/MobilityWorkshop">taller de MobilityDB</link> inicia los motores y los visores en una sola máquina.</para>
+		<para>Los visores calculan ellos mismos con MEOS. Los cuatro visores del navegador contienen <link xl:href="https://github.com/MobilityDB/MEOS.js">MEOS.js</link>, que lee los viajes y da la posición de cada uno en el instante del reloj, o todas sus posiciones con sus instantes para la tarjeta gráfica. Su módulo <varname>meos.js/viewer</varname> es lo que comparten, la lectura de un archivo o de una colección, y sirve para cualquier otra página. La vista previa rápida de MOVE lee los viajes de la misma manera con <link xl:href="https://github.com/MobilityDB/PyMEOS-CFFI">PyMEOS-CFFI</link>, la capa de PyMEOS que llama a MEOS desde Python.</para>
 		<para>El documento <varname>doc/specs/meos-viewers.md</varname> de las fuentes establece lo que un visor pide a MEOS y lo que los visores tienen en común, para los desarrolladores de otro visor.</para>
 	</sect1>
 </chapter>

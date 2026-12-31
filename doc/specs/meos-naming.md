@@ -488,6 +488,19 @@ the cast of `h3index` as the center of the cell: `cellToPoint` and
 `cellToBoundary` name the two geometries in every grid. No type has a function
 per output format ([Input and output](meos-io.md), section 4).
 
+**The name states whether a geometry carries the time.** The conversion of a
+temporal value to a geometry always writes the time of each instant in the M
+coordinate, in seconds of Unix time, and its MEOS name ends in `_to_geomeas`:
+`tpoint_to_geomeas` for a temporal point, `tgeo_to_geomeas` for a temporal
+geometry or geography, and `tcbuffer_to_geomeas` for a temporal circular
+buffer. In SQL it is the cast and the functions `geometry` and `geography`. A
+shape has one part per instant, in the order of the instants, since the region
+between two instants has no single time. The functions `trajectory` and
+`traversedArea` never write the time, and `referenceGeometry` names the body of
+a temporal rigid geometry, which has no cast to `geometry`. No function has a
+parameter that states whether to write the time, and a single value or a set,
+which has no time, converts to a geometry without an M coordinate.
+
 ### 8.2 Casts in the SQL engines and in the bindings
 
 In every SQL engine a cast is the function `type1(type2)`, and `::` beside it

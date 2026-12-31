@@ -77,7 +77,7 @@ would accept:
   network, which is the SRID of the first route read (`ensure_valid_route`).
 - A geometry or geography with an M is refused as the value of a temporal
   geometry, geography or point: the time belongs to the temporal value, and it
-  is the M of the geometry a temporal point converts to. The one test is that
+  is the M of the geometry a temporal value converts to. The one test is that
   of `tinstant_make` (`ensure_valid_tinstant_value`), so the readers of text
   and of Well-Known Binary and every constructor raise the same error, `The
   geometry cannot have M dimension`. A set, which has no time, accepts an M.

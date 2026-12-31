@@ -61,6 +61,7 @@
 
 /* Constructor functions */
 
+extern double timestamptz_to_measure(TimestampTz t);
 extern size_t tpointinst_coords_size(bool hasz);
 extern void tpointinst_coords_set(TInstant *inst, const TInstant *model,
   double x, double y, double z, bool hasz, bool geodetic, int32_t srid,
@@ -168,6 +169,8 @@ extern void point4dsegm_interpolate(const POINT4D *p1, const POINT4D *p2,
   bool geodetic, long double ratio, POINT4D *p);
 extern Datum pointsegm_interpolate(Datum start, Datum end,
   long double ratio);
+extern double geog_position_height_dist(const POINT4D *p1,
+  const POINT4D *p2, const SPHEROID *s);
 extern void interpolate_point4d_spheroid(const POINT4D *p1,
   const POINT4D *p2, POINT4D *p, const SPHEROID *s, double f);
 extern long double geogpointsegm_closest(Datum start, Datum end, Datum point);

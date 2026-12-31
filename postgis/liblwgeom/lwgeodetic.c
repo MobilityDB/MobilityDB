@@ -928,13 +928,12 @@ double sphere_direction(const GEOGRAPHIC_POINT *s, const GEOGRAPHIC_POINT *e, do
 {
 	double heading = 0.0;
 
-	/* Starting from the poles? Special case. */
-	if ( FP_IS_ZERO(cos(s->lat)) )
-		return (s->lat > 0.0) ? M_PI : 0.0;
-
 	/* MEOS: the bearing is read from its two components rather than from its
 	 * cosine, which rounds outside [-1, 1] for two points on one meridian and
-	 * made acos answer NaN there; the distance is not needed */
+	 * made acos answer NaN there; the distance is not needed. A start at a
+	 * pole or next to one needs no case of its own: the bearing is relative to
+	 * the meridian the start states, so that it leads to the longitude of the
+	 * end, which a bearing of 0 or pi leaves out */
 	(void) d;
 	heading = atan2(sin(e->lon - s->lon) * cos(e->lat),
 		cos(s->lat) * sin(e->lat) - sin(s->lat) * cos(e->lat) * cos(e->lon - s->lon));
