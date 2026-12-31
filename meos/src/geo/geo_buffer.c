@@ -9521,11 +9521,14 @@ buffer_ring_box(const MeosArray *pieces, GBOX *box)
     if (! told && ! whole && cross_product_sign(e[i].x1, e[i].y1,
           e[i].x2, e[i].y2, e[i].x1, e[i].y1, e[i].mx, e[i].my) == 0)
       continue;
-    if (told)
+    /* The radius is read where the product of the squared sides does not
+     * underflow, which would make it too small */
+    double cx2 = bx - ax, cy2 = by - ay;
+    double sides = (ax * ax + ay * ay) * (bx * bx + by * by) *
+      (cx2 * cx2 + cy2 * cy2);
+    if (told && sides >= DBL_MIN)
     {
-      double cx2 = bx - ax, cy2 = by - ay;
-      double radius = sqrt((ax * ax + ay * ay) * (bx * bx + by * by) *
-        (cx2 * cx2 + cy2 * cy2)) / (2.0 * cross);
+      double radius = sqrt(sides) / (2.0 * cross);
       double reach = 2.5 * radius + 1e-9 * (fabs(e[i].x1) + fabs(e[i].x2) +
         fabs(e[i].y1) + fabs(e[i].y2));
       double cx = 0.5 * (e[i].x1 + e[i].x2), cy = 0.5 * (e[i].y1 + e[i].y2);

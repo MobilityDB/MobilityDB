@@ -154,16 +154,20 @@ lw_arc_frame(const POINT2D *A1, const POINT2D *A2, const POINT2D *A3, LW_ARC_FRA
 		return LW_FALSE;
 
 	/* The angle a, from the cross product and the dot product of the two
-	 * vectors, each to within a few roundings of itself */
+	 * vectors, each to within a few roundings of itself. Their squares leave
+	 * the normal doubles for an arc below about 1e-77 across, and those of
+	 * its chord below about 1e-154, where hypot reads the length */
 	double dot = ux * vx + uy * vy;
-	double h = sqrt(cross * cross + dot * dot);
+	double h2 = cross * cross + dot * dot;
+	double h = isnormal(h2) ? sqrt(h2) : hypot(cross, dot);
 	frame->sina = fabs(cross) / h;
 	frame->cosa = dot / h;
 
 	/* The chord, its midpoint, half its length and its unit normal toward
 	 * the arc */
 	double chx = A3->x - A1->x, chy = A3->y - A1->y;
-	double len = sqrt(chx * chx + chy * chy);
+	double len2 = chx * chx + chy * chy;
+	double len = isnormal(len2) ? sqrt(len2) : hypot(chx, chy);
 	double side = (cross > 0.0) ? 1.0 : -1.0;
 	frame->half = len / 2.0;
 	frame->mx = A1->x + chx / 2.0;
