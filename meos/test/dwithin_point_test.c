@@ -240,6 +240,42 @@ int main(void)
   printf("%d distances a coordinate far below the others decides answered "
     "exactly\n", distant);
 
+  /* Where one argument alone has Z the distance is the one in 2D: a point
+   * moving with Z about a geometry without, and the reverse, are answered as
+   * the same two without Z, at a distance above the rounding of the
+   * coordinates and below it, a polygon of no area included */
+  const char *moves[] = {"[Point(500005 5600003)@2001-01-01, "
+    "Point(500015 5600003)@2001-01-11]", "[Point Z(500005 5600003 1)@2001-01-01, "
+    "Point Z(500015 5600003 7)@2001-01-11]"};
+  const char *shapes[][2] = {
+    {"Polygon((500000 5600000,500010 5600000,500010 5600010,500000 5600000))",
+     "Polygon Z((500000 5600000 1,500010 5600000 2,500010 5600010 3,"
+       "500000 5600000 1))"},
+    {"Polygon((500008 5600004,500008 5600008,500008 5600010,500008 5600004))",
+     "Polygon Z((500008 5600004 1,500008 5600008 1,500008 5600010 1,"
+       "500008 5600004 1))"},
+    {"Linestring(500008 5600000,500012 5600004)",
+     "Linestring Z(500008 5600000 9,500012 5600004 8)"}};
+  const double reach[] = {1e-8, 0.01, 2.0};
+  int flat = 0;
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+    {
+      Temporal *temp = tgeompoint_in(moves[0]);
+      Temporal *tempz = tgeompoint_in(moves[1]);
+      GSERIALIZED *gs = geom_in(shapes[i][0], -1);
+      GSERIALIZED *gsz = geom_in(shapes[i][1], -1);
+      Temporal *want = tdwithin_tgeo_geo(temp, gs, reach[j], false);
+      Temporal *got1 = tdwithin_tgeo_geo(tempz, gs, reach[j], false);
+      Temporal *got2 = tdwithin_tgeo_geo(temp, gsz, reach[j], false);
+      assert(want != NULL); assert(got1 != NULL); assert(got2 != NULL);
+      assert(temporal_eq(want, got1)); assert(temporal_eq(want, got2));
+      flat += 2;
+      free(temp); free(tempz); free(gs); free(gsz);
+      free(want); free(got1); free(got2);
+    }
+  printf("%d answers where one argument alone has Z are those in 2D\n", flat);
+
   /* Finalize MEOS */
   meos_finalize();
   return EXIT_SUCCESS;
