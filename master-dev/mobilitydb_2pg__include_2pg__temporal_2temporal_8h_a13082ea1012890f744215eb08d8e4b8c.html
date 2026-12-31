@@ -132,7 +132,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Peek into a temporal datum to find the bounding box. </p>
-<dl class="section note"><dt>Note</dt><dd>If the datum needs to be detoasted, extract only the header and not the full object </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>If the datum needs to be detoasted, extract only the header and not the full object. Pass the result only to functions that read nothing but the header, that is, the flags, the counts and the bounding box: reading an instant or a sequence of it goes past its end, which gives a wrong answer or a crash. Add each function that uses it to the tests on values stored out of line, for example in 022_temporal.sql. </dd></dl>
 
 </div>
 </div>
