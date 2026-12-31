@@ -7,7 +7,7 @@
 
 	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="viz_path"></a>Dibujar la trayectoria</h2></div></div></div>
 		
-		<p>La función <a class="link" href="ch07s06.html#tgeo_trajectory"><code class="varname">trajectory</code></a> devuelve la trayectoria de un punto temporal como una geometría, que lee cualquier herramienta que dibuje geometrías. Las funciones de PostGIS la escriben para una página web.</p>
+		<p>La función <a class="link" href="ch07s06.html#tgeo_trajectory"><code class="varname">trajectory</code></a> devuelve la trayectoria de un punto temporal como una geometría, que lee cualquier herramienta que dibuje geometrías, como en la <a class="xref" href="ch19.html#figvizpath" title="Figura 19.1. La trayectoria de un viaje como una sola línea con el instante de cada posición (a), y sus segmentos coloreados por la velocidad en unidades por segundo (b).">Figura 19.1, “La trayectoria de un viaje como una sola línea con el instante de cada posición (a), y sus segmentos coloreados por la velocidad en unidades por segundo (b).”</a>(a). Las funciones de PostGIS la escriben para una página web.</p>
 		<pre class="programlisting">
 SELECT ST_AsSVG(trajectory(tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
   Point(6 0)@2001-01-01 08:01:00, Point(6 4)@2001-01-01 08:05:00,
@@ -17,7 +17,11 @@ SELECT ST_AsGeoJSON(trajectory(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-
   Point(4.36 50.85)@2001-01-01 08:01:00]'));
 -- {"type":"LineString","coordinates":[[4.35,50.84],[4.36,50.85]]}
 </pre>
-		<p>Un dibujo necesita menos puntos que un cálculo. La función <a class="link" href="ch09.html#ttype_douglasPeuckerSimplify"><code class="varname">douglasPeuckerSimplify</code></a> conserva la forma de la trayectoria dentro de una distancia, aquí 20 metros, cuando su último argumento es falso, y la posición en cada instante cuando es verdadero. La primera opción conviene para una trayectoria, la segunda para una animación.</p>
+		<div class="figure-float"><div class="figure"><a name="figvizpath"></a><p class="title"><b>Figura 19.1. La trayectoria de un viaje como una sola línea con el instante de cada posición (a), y sus segmentos coloreados por la velocidad en unidades por segundo (b).</b></p><div class="figure-contents">
+			
+			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/vizpath.png" width="100%" alt="La trayectoria de un viaje como una sola línea con el instante de cada posición (a), y sus segmentos coloreados por la velocidad en unidades por segundo (b)."></td></tr></table></div>
+		</div></div><br class="figure-break"></div>
+		<p>Un dibujo necesita menos puntos que un cálculo. La función <a class="link" href="ch09.html#ttype_douglasPeuckerSimplify"><code class="varname">douglasPeuckerSimplify</code></a> conserva la forma de la trayectoria dentro de una distancia, aquí 20 metros, cuando su último argumento es falso, y la posición en cada instante cuando es verdadero. La primera opción conviene para una trayectoria, la segunda para una animación. La <a class="xref" href="ch19.html#figvizsimplify" title="Figura 19.2. Un viaje de 422 instantes (a) y sus simplificaciones dentro de 20 metros: 16 instantes conservan la forma de la trayectoria (b) y 38 instantes conservan la posición en cada instante (c). La línea gris es la trayectoria del viaje. Mapa base © colaboradores de OpenStreetMap.">Figura 19.2, “Un viaje de 422 instantes (a) y sus simplificaciones dentro de 20 metros: 16 instantes conservan la forma de la trayectoria (b) y 38 instantes conservan la posición en cada instante (c). La línea gris es la trayectoria del viaje. Mapa base © colaboradores de OpenStreetMap.”</a> muestra ambas en un viaje.</p>
 		<pre class="programlisting">
 SELECT sum(numInstants(Trip)) AS instants,
   sum(numInstants(douglasPeuckerSimplify(Trip, 20, false))) AS path,
@@ -25,7 +29,11 @@ SELECT sum(numInstants(Trip)) AS instants,
 FROM Trips;
 -- 216075 | 5192 | 23043
 </pre>
-		<p>La siguiente consulta escribe una imagen de todos los viajes. La función <a class="link" href="ch10.html#ttype_extent"><code class="varname">extent</code></a> da el cuadro delimitador que muestra la imagen. El eje <span class="emphasis"><em>y</em></span> de una imagen apunta hacia abajo, por lo que el cuadro comienza en el opuesto de su mayor valor de <span class="emphasis"><em>y</em></span>.</p>
+		<div class="figure-float"><div class="figure"><a name="figvizsimplify"></a><p class="title"><b>Figura 19.2. Un viaje de 422 instantes (a) y sus simplificaciones dentro de 20 metros: 16 instantes conservan la forma de la trayectoria (b) y 38 instantes conservan la posición en cada instante (c). La línea gris es la trayectoria del viaje. Mapa base © colaboradores de OpenStreetMap.</b></p><div class="figure-contents">
+			
+			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/vizsimplify.png" width="100%" alt="Un viaje de 422 instantes (a) y sus simplificaciones dentro de 20 metros: 16 instantes conservan la forma de la trayectoria (b) y 38 instantes conservan la posición en cada instante (c). La línea gris es la trayectoria del viaje. Mapa base © colaboradores de OpenStreetMap."></td></tr></table></div>
+		</div></div><br class="figure-break"></div>
+		<p>La siguiente consulta escribe una imagen de todos los viajes, cuyas trayectorias son las de la <a class="xref" href="ch19.html#figviztrips" title="Figura 19.3. Las trayectorias de los 154 viajes sobre Bruselas. Mapa base © colaboradores de OpenStreetMap.">Figura 19.3, “Las trayectorias de los 154 viajes sobre Bruselas. Mapa base © colaboradores de OpenStreetMap.”</a>. La función <a class="link" href="ch10.html#ttype_extent"><code class="varname">extent</code></a> da el cuadro delimitador que muestra la imagen. El eje <span class="emphasis"><em>y</em></span> de una imagen apunta hacia abajo, por lo que el cuadro comienza en el opuesto de su mayor valor de <span class="emphasis"><em>y</em></span>.</p>
 		<pre class="programlisting">
 WITH Box(box) AS (SELECT extent(Trip) FROM Trips),
 Paths(path) AS (
@@ -39,7 +47,11 @@ SELECT format('&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s"&
 FROM Box, Paths
 GROUP BY box;
 </pre>
-		<p>Una trayectoria muestra más cuando su color es un valor del viaje. La función <a class="link" href="ch04s09.html#ttype_segments"><code class="varname">segments</code></a> devuelve un valor temporal por cada segmento, y la velocidad es constante a lo largo de cada uno de ellos.</p>
+		<div class="figure-float"><div class="figure"><a name="figviztrips"></a><p class="title"><b>Figura 19.3. Las trayectorias de los 154 viajes sobre Bruselas. Mapa base © colaboradores de OpenStreetMap.</b></p><div class="figure-contents">
+			
+			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="48%"><tr><td><img src="../images/viztrips.png" width="100%" alt="Las trayectorias de los 154 viajes sobre Bruselas. Mapa base © colaboradores de OpenStreetMap."></td></tr></table></div>
+		</div></div><br class="figure-break"></div>
+		<p>Una trayectoria muestra más cuando su color es un valor del viaje. La función <a class="link" href="ch04s09.html#ttype_segments"><code class="varname">segments</code></a> devuelve un valor temporal por cada segmento, y la velocidad es constante a lo largo de cada uno de ellos, como en la <a class="xref" href="ch19.html#figvizpath" title="Figura 19.1. La trayectoria de un viaje como una sola línea con el instante de cada posición (a), y sus segmentos coloreados por la velocidad en unidades por segundo (b).">Figura 19.1, “La trayectoria de un viaje como una sola línea con el instante de cada posición (a), y sus segmentos coloreados por la velocidad en unidades por segundo (b).”</a>(b).</p>
 		<pre class="programlisting">
 WITH Trip(trip) AS (
   SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00, Point(6 0)@2001-01-01 08:01:00,

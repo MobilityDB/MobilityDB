@@ -1,6 +1,6 @@
 <html><head><meta charset="UTF-8"><title>Shapes and Values</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch19.html" title="Chapter 19. Visualizing Temporal Values"><link rel="prev" href="ch19s03.html" title="Stops and Gaps"><link rel="next" href="ch19s05.html" title="Summarizing Many Objects"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Shapes and Values</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch19s03.html">Prev</a> </td><th width="60%" align="center">Chapter 19. Visualizing Temporal Values</th><td width="20%" align="right"> <a accesskey="n" href="ch19s05.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="viz_shapes"></a>Shapes and Values</h2></div></div></div>
 		
-		<p>An object with an extent is drawn as its shape at each time, which the same function <code class="varname">valueAtTimestamp</code> returns: a circular buffer, a polygon that turns with the object, or a cell of a grid.</p>
+		<p>An object with an extent is drawn as its shape at each time, which the same function <code class="varname">valueAtTimestamp</code> returns: a circular buffer, a polygon that turns with the object, or a cell of a grid. <a class="xref" href="ch19s04.html#figvizshapes" title="Figure 19.9. A temporal circular buffer that moves and grows (a) and a temporal rigid geometry that moves (b), each drawn at three times.">Figure 19.9, “A temporal circular buffer that moves and grows (a) and a temporal rigid geometry that moves (b), each drawn at three times.”</a> draws the values of the following queries.</p>
 		<pre class="programlisting">
 SELECT ST_AsText(point(cb)), radius(cb)
 FROM (SELECT valueAtTimestamp(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01,
@@ -10,7 +10,11 @@ SELECT ST_AsText(valueAtTimestamp(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-03]', '2001-01-02'));
 -- POLYGON((2 0,4 0,4 1,2 1,2 0))
 </pre>
-		<p>A temporal number is drawn as a curve, beside a map or alone. Each segment gives one line of the chart. With step interpolation the value holds until the next instant, so the line is horizontal.</p>
+		<div class="figure-float"><div class="figure"><a name="figvizshapes"></a><p class="title"><b>Figure 19.9. A temporal circular buffer that moves and grows (a) and a temporal rigid geometry that moves (b), each drawn at three times.</b></p><div class="figure-contents">
+			
+			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizshapes.png" width="100%" alt="A temporal circular buffer that moves and grows (a) and a temporal rigid geometry that moves (b), each drawn at three times."></td></tr></table></div>
+		</div></div><br class="figure-break"></div>
+		<p>A temporal number is drawn as a curve, beside a map or alone. Each segment gives one line of the chart. With step interpolation the value holds until the next instant, so the line is horizontal, as in <a class="xref" href="ch19s04.html#figvizcurve" title="Figure 19.10. The temporal number of the query with linear interpolation (a) and with step interpolation (b), and the number of trips under way on 1 June 2020 (c).">Figure 19.10, “The temporal number of the query with linear interpolation (a) and with step interpolation (b), and the number of trips under way on 1 June 2020 (c).”</a>.</p>
 		<pre class="programlisting">
 SELECT startTimestamp(segment), startValue(segment), endTimestamp(segment),
   endValue(segment)
@@ -18,4 +22,8 @@ FROM unnest(segments(tfloat '[1@2001-01-01, 3@2001-01-02, 2@2001-01-04]')) AS se
 -- 2001-01-01 | 1 | 2001-01-02 | 3
 -- 2001-01-02 | 3 | 2001-01-04 | 2
 </pre>
+		<div class="figure-float"><div class="figure"><a name="figvizcurve"></a><p class="title"><b>Figure 19.10. The temporal number of the query with linear interpolation (a) and with step interpolation (b), and the number of trips under way on 1 June 2020 (c).</b></p><div class="figure-contents">
+			
+			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizcurve.png" width="100%" alt="The temporal number of the query with linear interpolation (a) and with step interpolation (b), and the number of trips under way on 1 June 2020 (c)."></td></tr></table></div>
+		</div></div><br class="figure-break"></div>
 	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch19s03.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch19.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch19s05.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Stops and Gaps </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Summarizing Many Objects</td></tr></table></div></body></html>

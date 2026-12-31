@@ -7,7 +7,7 @@
 
 	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="viz_path"></a>Drawing the Path</h2></div></div></div>
 		
-		<p>The function <a class="link" href="ch07s06.html#tgeo_trajectory"><code class="varname">trajectory</code></a> returns the path of a temporal point as a geometry, which every tool that draws a geometry reads. The functions of PostGIS write it for a web page.</p>
+		<p>The function <a class="link" href="ch07s06.html#tgeo_trajectory"><code class="varname">trajectory</code></a> returns the path of a temporal point as a geometry, which every tool that draws a geometry reads, as in <a class="xref" href="ch19.html#figvizpath" title="Figure 19.1. The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b).">Figure 19.1, “The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b).”</a>(a). The functions of PostGIS write it for a web page.</p>
 		<pre class="programlisting">
 SELECT ST_AsSVG(trajectory(tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
   Point(6 0)@2001-01-01 08:01:00, Point(6 4)@2001-01-01 08:05:00,
@@ -17,7 +17,11 @@ SELECT ST_AsGeoJSON(trajectory(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-
   Point(4.36 50.85)@2001-01-01 08:01:00]'));
 -- {"type":"LineString","coordinates":[[4.35,50.84],[4.36,50.85]]}
 </pre>
-		<p>A drawing needs fewer points than a computation. The function <a class="link" href="ch09.html#ttype_douglasPeuckerSimplify"><code class="varname">douglasPeuckerSimplify</code></a> keeps the shape of the path within a distance, here 20 meters, when its last argument is false, and the position at each time when it is true. The first is the choice for a path, the second for an animation.</p>
+		<div class="figure-float"><div class="figure"><a name="figvizpath"></a><p class="title"><b>Figure 19.1. The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b).</b></p><div class="figure-contents">
+			
+			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizpath.png" width="100%" alt="The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b)."></td></tr></table></div>
+		</div></div><br class="figure-break"></div>
+		<p>A drawing needs fewer points than a computation. The function <a class="link" href="ch09.html#ttype_douglasPeuckerSimplify"><code class="varname">douglasPeuckerSimplify</code></a> keeps the shape of the path within a distance, here 20 meters, when its last argument is false, and the position at each time when it is true. The first is the choice for a path, the second for an animation. <a class="xref" href="ch19.html#figvizsimplify" title="Figure 19.2. A trip of 422 instants (a) and its simplifications within 20 meters: 16 instants keep the shape of the path (b), and 38 instants keep the position at each time (c). The gray line is the path of the trip. Basemap © OpenStreetMap contributors.">Figure 19.2, “A trip of 422 instants (a) and its simplifications within 20 meters: 16 instants keep the shape of the path (b), and 38 instants keep the position at each time (c). The gray line is the path of the trip. Basemap © OpenStreetMap contributors.”</a> shows both on one trip.</p>
 		<pre class="programlisting">
 SELECT sum(numInstants(Trip)) AS instants,
   sum(numInstants(douglasPeuckerSimplify(Trip, 20, false))) AS path,
@@ -25,7 +29,11 @@ SELECT sum(numInstants(Trip)) AS instants,
 FROM Trips;
 -- 216075 | 5192 | 23043
 </pre>
-		<p>The following query writes one image of all the trips. The function <a class="link" href="ch10.html#ttype_extent"><code class="varname">extent</code></a> gives the box the image shows. The <span class="emphasis"><em>y</em></span> axis of an image points down, so the box starts at the opposite of its greatest <span class="emphasis"><em>y</em></span>.</p>
+		<div class="figure-float"><div class="figure"><a name="figvizsimplify"></a><p class="title"><b>Figure 19.2. A trip of 422 instants (a) and its simplifications within 20 meters: 16 instants keep the shape of the path (b), and 38 instants keep the position at each time (c). The gray line is the path of the trip. Basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
+			
+			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/vizsimplify.png" width="100%" alt="A trip of 422 instants (a) and its simplifications within 20 meters: 16 instants keep the shape of the path (b), and 38 instants keep the position at each time (c). The gray line is the path of the trip. Basemap © OpenStreetMap contributors."></td></tr></table></div>
+		</div></div><br class="figure-break"></div>
+		<p>The following query writes one image of all the trips, whose paths are those of <a class="xref" href="ch19.html#figviztrips" title="Figure 19.3. The paths of the 154 trips over Brussels. Basemap © OpenStreetMap contributors.">Figure 19.3, “The paths of the 154 trips over Brussels. Basemap © OpenStreetMap contributors.”</a>. The function <a class="link" href="ch10.html#ttype_extent"><code class="varname">extent</code></a> gives the box the image shows. The <span class="emphasis"><em>y</em></span> axis of an image points down, so the box starts at the opposite of its greatest <span class="emphasis"><em>y</em></span>.</p>
 		<pre class="programlisting">
 WITH Box(box) AS (SELECT extent(Trip) FROM Trips),
 Paths(path) AS (
@@ -39,7 +47,11 @@ SELECT format('&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s"&
 FROM Box, Paths
 GROUP BY box;
 </pre>
-		<p>A path shows more when its color is a value of the trip. The function <a class="link" href="ch04s09.html#ttype_segments"><code class="varname">segments</code></a> returns one temporal value for each segment, and the speed is constant along each of them.</p>
+		<div class="figure-float"><div class="figure"><a name="figviztrips"></a><p class="title"><b>Figure 19.3. The paths of the 154 trips over Brussels. Basemap © OpenStreetMap contributors.</b></p><div class="figure-contents">
+			
+			<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="48%"><tr><td><img src="images/viztrips.png" width="100%" alt="The paths of the 154 trips over Brussels. Basemap © OpenStreetMap contributors."></td></tr></table></div>
+		</div></div><br class="figure-break"></div>
+		<p>A path shows more when its color is a value of the trip. The function <a class="link" href="ch04s09.html#ttype_segments"><code class="varname">segments</code></a> returns one temporal value for each segment, and the speed is constant along each of them, as in <a class="xref" href="ch19.html#figvizpath" title="Figure 19.1. The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b).">Figure 19.1, “The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b).”</a>(b).</p>
 		<pre class="programlisting">
 WITH Trip(trip) AS (
   SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00, Point(6 0)@2001-01-01 08:01:00,
