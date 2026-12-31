@@ -29,6 +29,7 @@
 <!ENTITY temporal_jsonb SYSTEM "temporal_jsonb.xml">
 <!ENTITY temporal_cell_index SYSTEM "temporal_cell_index.xml">
 <!ENTITY temporal_pointcloud SYSTEM "temporal_pointcloud.xml">
+<!ENTITY visualization SYSTEM "visualization.xml">
 <!ENTITY reference SYSTEM "reference.xml">
 <!ENTITY portable_sql SYSTEM "portable_sql.xml">
 <!ENTITY data_generator SYSTEM "data_generator.xml">
@@ -141,6 +142,7 @@
 	&temporal_pointcloud;
 	&reference;
 	&portable_sql;
+	&visualization;
 	&data_generator;
 	&migration_1_4;
 	<index />

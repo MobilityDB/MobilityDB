@@ -682,6 +682,28 @@ th3index_to_tgeogpoint(const Temporal *temp)
   return tcellindex_cell_to_point(temp);
 }
 
+/**
+ * @ingroup meos_h3_latlng
+ * @brief Convert a temporal H3 cell into the temporal geometry of its polygon
+ * @details The value converts through #tcellindex_cell_to_boundary and
+ * #tgeography_to_tgeometry, as its centre converts to a temporal point
+ * @param[in] temp Temporal value
+ * @errval NULL
+ * @csqlfn #Th3index_to_tgeometry()
+ */
+Temporal *
+th3index_to_tgeometry(const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TH3INDEX(temp, NULL);
+  Temporal *value = tcellindex_cell_to_boundary(temp);
+  if (! value)
+    return NULL;
+  Temporal *result = tgeography_to_tgeometry(value);
+  pfree(value);
+  return result;
+}
+
 /*****************************************************************************
  * cellToPoint (planar output, SRID 4326 overload)
  *

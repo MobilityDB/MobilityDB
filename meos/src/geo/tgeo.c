@@ -480,8 +480,7 @@ tpointinst_make(const GSERIALIZED *gs, TimestampTz t)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(gs, NULL);
-  if (! ensure_not_empty(gs) || ! ensure_point_type(gs) ||
-      ! ensure_has_not_M_geo(gs))
+  if (! ensure_not_empty(gs) || ! ensure_point_type(gs))
     return NULL;
   MeosType temptype = FLAGS_GET_GEODETIC(gs->gflags) ?
     T_TGEOGPOINT : T_TGEOMPOINT;

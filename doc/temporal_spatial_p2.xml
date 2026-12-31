@@ -54,6 +54,11 @@ SELECT asText(minusGeometry(tgeompoint '[Point(1 1 1)@2001-01-01, Point(3 1 1)@2
 SELECT asText(minusGeometry(tgeometry 'Linestring(1 1,10 1)@2001-01-01',
   'Polygon((0 0,0 5,5 5,5 0,0 0))'));
 -- LINESTRING(5 1,10 1)@2001-01-01
+SELECT asText(minusGeometry(tgeometry '[Linestring(1 1,10 1)@2001-01-01,
+  Linestring(1 1,4 1)@2001-01-02, Linestring(2 1,8 1)@2001-01-03]',
+  'Polygon((0 0,0 5,5 5,5 0,0 0))'));
+/* {[LINESTRING(5 1,10 1)@2001-01-01, LINESTRING(5 1,10 1)@2001-01-02),
+   [LINESTRING(5 1,8 1)@2001-01-03]} */
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(atGeometry(tgeogpoint 'SRID=4326;[Point(-170 65)@2001-01-01,
@@ -239,6 +244,14 @@ SELECT tgeompoint 'SRID=3857;Point(0 0)@2001-01-01' |=|
 			</listitem>
 		</itemizedlist>
 		<para>Since the rule raises no error, a value that lacks its Z by mistake answers in 2D with no warning. The functions <link linkend="tgeo_force"><varname>force2D</varname> and <varname>force3D</varname></link> state the dimensions to read. A column declared with a Z dimension, such as <varname>tgeompoint(Sequence, PointZ)</varname>, accepts no value with no Z, so that a table cannot hold one.</para>
+		<para>A temporal geometry, a temporal geography, and a temporal point accept no value with an M dimension, whether it is read from text or from binary or given to a constructor. The time belongs to the temporal value, and it is the M dimension of the geometry a temporal point is converted to, as shown in <xref linkend="tgeo_conversions" />. A measure of the user is kept beside the value as a <varname>tfloat</varname>. A set of geometries or geographies, which has no time, accepts values with an M dimension. The distances, the relationships, and the restriction to a geometry do not read the M dimension of the geometry they are given.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT tgeometry(geometry 'Linestring M(0 0 5,1 1 6)', timestamptz '2001-01-01');
+-- ERROR:  The geometry cannot have M dimension
+SELECT asText(tgeometry(ST_Force2D(geometry 'Linestring M(0 0 5,1 1 6)'),
+  timestamptz '2001-01-01'));
+-- LINESTRING(0 0,1 1)@2001-01-01
+</programlisting>
 	</sect1>
 
 	<sect1 xml:id="tgeo_empty_geometries">

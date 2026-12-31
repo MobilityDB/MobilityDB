@@ -113,6 +113,7 @@ pg_nodiscard extern bool ensure_finite_pcpoint(const Pcpoint *pt);
  * Accessors and conversion reading a point in a given schema
  *****************************************************************************/
 
+extern GSERIALIZED *pcpoint_to_geompoint(const Pcpoint *pt);
 extern bool pcpoint_schema_get_x(const Pcpoint *pt, PCSCHEMA *schema,
   double *out);
 extern bool pcpoint_schema_get_y(const Pcpoint *pt, PCSCHEMA *schema,

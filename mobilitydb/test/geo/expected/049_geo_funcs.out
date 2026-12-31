@@ -561,7 +561,7 @@ SELECT ST_AsText(round(buffer(geometry 'Circularstring(0 0,2 2,4 0)', 1), 6));
 SELECT ST_AsText(round(buffer(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,2 -2,0 0))', 1), 6));
                                         st_astext                                        
 -----------------------------------------------------------------------------------------
- CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-1 0,2 3,5 0),CIRCULARSTRING(5 0,2 -3,-1 0)))
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-1 0,2 -3,5 0),CIRCULARSTRING(5 0,2 3,-1 0)))
 (1 row)
 
 -- The buffer of a full circle by less than its radius is the band between two
@@ -803,6 +803,40 @@ SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)',
   1.0000000000000002, 'endcap=flat'), ST_Point(0, 1.999)) AS in_strip_at_ulp;
  in_strip_at_ulp 
 -----------------
+ t
+(1 row)
+
+-- Two arcs of the circle of radius 5 written with different points: the
+-- strips of the two lie on one inner and one outer circle, whose band holds
+-- the points at 5.5 from the centre along them and not the centre
+SELECT ST_AsText(round(buffer(geometry
+  'Circularstring(5 0,4 3,3 4,0 5,-4 3)', 1, 'endcap=square'), 6));
+                                                                                                                                             st_astext                                                                                                                                             
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE((6 -1,6 0),CIRCULARSTRING(6 0,5.366563 2.683282,3.6 4.8),CIRCULARSTRING(3.6 4.8,-0.848528 5.939697,-4.8 3.6),(-4.8 3.6,-5.4 2.8,-3.8 1.6,-3.2 2.4),CIRCULARSTRING(-3.2 2.4,-0.565685 3.959798,2.4 3.2),CIRCULARSTRING(2.4 3.2,3.577709 1.788854,4 0),(4 0,4 -1,6 -1)))
+(1 row)
+
+SELECT contains(buffer(geometry 'Circularstring(5 0,4 3,3 4,0 5,-4 3)', 1,
+  'endcap=square'), ST_Point(0, 0)) AS centre_of_band;
+ centre_of_band 
+----------------
+ f
+(1 row)
+
+SELECT contains(buffer(geometry 'Circularstring(5 0,4 3,3 4,0 5,-4 3)', 1),
+  ST_Point(0, 5.5)) AS in_band;
+ in_band 
+---------
+ t
+(1 row)
+
+-- Buffered by half the radius of an arc from its centre, the inner circle of
+-- the arc is the circle of the round cap about that centre
+SELECT contains(buffer(geometry 'Compoundcurve((8 -8,28 7),
+  Circularstring(28 7,-12 7,-17 -8))', 12.5), ST_Point(-27, -13))
+  AS in_end_cap;
+ in_end_cap 
+------------
  t
 (1 row)
 
@@ -2466,6 +2500,19 @@ SELECT ST_AsText(lineSubstring(geometry 'Linestring(0 0,4 0,4 3)', 0.25, 0.8));
           st_astext           
 ------------------------------
  LINESTRING(1.75 0,4 0,4 1.6)
+(1 row)
+
+-- An empty line of a multiline has no part
+SELECT ST_AsText(lineSubstring(geometry 'MultiLinestring((0 0,2 0),empty,(5 0,7 0))', 0.25, 0.75));
+              st_astext               
+--------------------------------------
+ MULTILINESTRING((1 0,2 0),(5 0,6 0))
+(1 row)
+
+SELECT ST_AsText(lineSubstring(geography 'MultiLinestring((0 0,1 0),empty,(2 0,3 0))', 0.25, 0.75), 6);
+                st_astext                 
+------------------------------------------
+ MULTILINESTRING((0.5 0,1 0),(2 0,2.5 0))
 (1 row)
 
 SELECT lineLocatePoint(geometry 'Linestring(0 0,4 0,4 3)', geometry 'Point(4 4)');

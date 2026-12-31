@@ -1135,8 +1135,10 @@ tpose_apply_geo(const Temporal *temp, const GSERIALIZED *body)
       const Pose *pose = DatumGetPoseP(tinstant_value_p(inst));
       GSERIALIZED *world = pose_apply_geo(pose, body);
       if (world == NULL) return NULL;
-      return (Temporal *) tinstant_make(GserializedPGetDatum(world),
+      TInstant *result = tinstant_make(GserializedPGetDatum(world),
         T_TGEOMPOINT, inst->t);
+      pfree(world);
+      return (Temporal *) result;
     }
     case TSEQUENCE:
       return (Temporal *) tposeseq_apply_geo((const TSequence *) temp, body);

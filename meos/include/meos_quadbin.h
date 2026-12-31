@@ -298,6 +298,7 @@ extern Set *quadbin_to_set(Quadbin cell);
 extern Temporal *tbigint_to_tquadbin(const Temporal *temp);
 extern Temporal *tquadbin_to_tbigint(const Temporal *temp);
 extern Temporal *tquadbin_to_tgeogpoint(const Temporal *temp);
+extern Temporal *tquadbin_to_tgeography(const Temporal *temp);
 
 /* Restriction functions */
 

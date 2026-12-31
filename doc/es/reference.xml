@@ -240,7 +240,7 @@
 					<para><link linkend="set_convert"><varname>::</varname>, <varname>spanset</varname></link>: Convierte un valor de conjunto en un valor de conjunto de rangos</para>
 				</listitem>
 				<listitem>
-					<para><link linkend="geoset_convert"><varname>::</varname>, <varname>geometry</varname>, <varname>geography</varname></link>: Convierte un conjunto geo en la colección de sus valores</para>
+					<para><link linkend="geoset_convert"><varname>::</varname>, <varname>geometry</varname>, <varname>geography</varname></link>: Convierte un conjunto espacial en la colección de sus valores</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="geo_geog_convert"><varname>::</varname>, <varname>geomset</varname>, <varname>geogset</varname></link>: Convierte entre una geometría y una geografía</para>
@@ -3249,6 +3249,9 @@
 				</listitem>
 				<listitem>
 					<para><link linkend="tcell_tgeogpoint"><varname>::</varname></link>: Convertir una celda temporal en un punto temporal geodésico o plano de centroides de celda</para>
+				</listitem>
+				<listitem>
+					<para><link linkend="tcell_tgeometry"><varname>::</varname>, <varname>tgeometry</varname>, <varname>tgeography</varname></link>: Convertir una celda temporal en la geografía o la geometría temporal de los polígonos de las celdas</para>
 				</listitem>
 				<listitem>
 					<para><link linkend="raquet_to_stbox"><varname>stbox</varname></link>: Convierte una tesela Raquet en una caja espaciotemporal</para>
