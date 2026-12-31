@@ -70,7 +70,7 @@ SELECT stbox 'SRID=4326;GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))';
 			</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_asText"></a>
-					<a class="indexterm" name="id2723"></a>
+					<a class="indexterm" name="id2727"></a>
 					<p>Devuelve la representación de texto conocido (WKT)</p>
 					<pre class="programlisting">
 asText(box,maxdecimaldigits integer=15) → text
@@ -85,7 +85,7 @@ SELECT asText(stbox 'SRID=3812;STBOX X((1,1),(2,2))');
 -- STBOX X((1,1),(2,2))
 </pre>
 				</li><li class="listitem"><a name="stbox_asEWKT"></a>
-					<a class="indexterm" name="id2734"></a>
+					<a class="indexterm" name="id2738"></a>
 					<p>Devuelve la representación de texto conocido extendido (EWKT) de un cuadro espaciotemporal</p>
 					<pre class="programlisting">
 asEWKT(stbox,maxdecimaldigits integer=15) → text
@@ -98,8 +98,8 @@ SELECT asEWKT(stbox 'SRID=4326;GEODSTBOX Z((1.55,1.55,1.55),(2.55,2.55,2.55))', 
 -- SRID=4326;GEODSTBOX Z((2,2,2),(3,3,3))
 </pre>
 				</li><li class="listitem"><a name="box_asBinary"></a>
-					<a class="indexterm" name="id2743"></a>
-					<a class="indexterm" name="id2746"></a>
+					<a class="indexterm" name="id2747"></a>
+					<a class="indexterm" name="id2750"></a>
 					<p>Devuelve la representación binaria conocida (WKB) o la representación hexadecimal binaria conocida (HexWKB)</p>
 					<pre class="programlisting">
 asBinary(box,endian text='') → bytea
@@ -121,8 +121,8 @@ SELECT asHexWKB(stbox 'STBOX X((1,1),(2,2))');
 -- 01190001000000000000F03F0000000000000040000000000000F03F0000000000000040
 </pre>
 				</li><li class="listitem"><a name="stbox_asEWKB"></a>
-					<a class="indexterm" name="id2757"></a>
-					<a class="indexterm" name="id2760"></a>
+					<a class="indexterm" name="id2761"></a>
+					<a class="indexterm" name="id2764"></a>
 					<p>Devuelve la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB) de una caja espaciotemporal</p>
 					<pre class="programlisting">
 asEWKB(stbox,endian text='') → bytea
@@ -136,7 +136,7 @@ SELECT asHexEWKB(stbox 'SRID=3812;STBOX X((1,1),(2,2))', 'XDR');
 -- 0000194100000EE43FF000000000000040000000000000003FF00000000000004000000000000000
 </pre>
 				</li><li class="listitem"><a name="boxFromText"></a>
-					<a class="indexterm" name="id2770"></a>
+					<a class="indexterm" name="id2774"></a>
 					<p>Entrada desde la representación de texto conocido (WKT)</p>
 					<pre class="programlisting">
 boxFromText(text) → box
@@ -149,7 +149,7 @@ SELECT stboxFromText('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'
 -- SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-02])
 </pre>
 				</li><li class="listitem"><a name="stboxFromEWKT"></a>
-					<a class="indexterm" name="id2783"></a>
+					<a class="indexterm" name="id2787"></a>
 					<p>Entrada de un cuadro espaciotemporal desde la representación de texto conocido extendido (EWKT)</p>
 					<pre class="programlisting">
 stboxFromEWKT(text) → stbox
@@ -160,8 +160,8 @@ SELECT stboxFromEWKT('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'
 -- SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01, 2001-01-02])
 </pre>
 				</li><li class="listitem"><a name="boxFromBinary"></a>
-					<a class="indexterm" name="id2792"></a>
-					<a class="indexterm" name="id2795"></a>
+					<a class="indexterm" name="id2796"></a>
+					<a class="indexterm" name="id2799"></a>
 					<p>Entrada desde la representación binaria conocida (WKB) o desde la representación hexadecimal binaria conocida (HexWKB)</p>
 					<pre class="programlisting">
 boxFromBinary(bytea) → box
@@ -183,8 +183,8 @@ SELECT stboxFromHexWKB(
 -- STBOX X((1,1),(2,2))
 </pre>
 				</li><li class="listitem"><a name="stboxFromEWKB"></a>
-					<a class="indexterm" name="id2806"></a>
-					<a class="indexterm" name="id2809"></a>
+					<a class="indexterm" name="id2810"></a>
+					<a class="indexterm" name="id2813"></a>
 					<p>Entrada de una caja espaciotemporal desde la representación binaria conocida extendida (EWKB) o la representación hexadecimal binaria conocida extendida (HexEWKB)</p>
 					<pre class="programlisting">
 stboxFromEWKB(bytea) → stbox

@@ -4,7 +4,7 @@
 		<p>El operador de distancia <code class="varname">&lt;-&gt;</code> para los tipos conjunto y lapso devuelve la distancia más pequeña entre las extensiones que delimitan los dos valores: el lapso delimitador de un conjunto, un lapso o un conjunto de lapsos de números, fechas o marcas de tiempo, y la caja delimitadora de un conjunto de geometrías o geografías. Un valor situado entre dos elementos de un conjunto, o en un hueco de un conjunto de lapsos, está por lo tanto a distancia 0 de él. La caja delimitadora de un conjunto de geografías se lee por sus límites, la región de sus longitudes y latitudes, y nunca como el polígono de sus esquinas, cuyos bordes de círculo máximo salen de esa región. La distancia tiene el tipo de la diferencia de dos valores, tal como la responde el operador de resta de PostgreSQL: el tipo base para los números, la cantidad de días como <code class="varname">integer</code> para las fechas, y un <code class="varname">interval</code> para las marcas de tiempo. El operador de distancia también se puede usar para búsquedas de vecinos más cercanos utilizando un índice GiST o SP-GiST (ver <a class="xref" href="ch02s12.html" title="Indexación">“Indexación”</a>).</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="smallest_distance_time"></a>
-				<a class="indexterm" name="id2513"></a>
+				<a class="indexterm" name="id2517"></a>
 				<p>Devuelve la distancia mínima</p>
 				<pre class="programlisting">
 numbers &lt;-&gt; numbers → base

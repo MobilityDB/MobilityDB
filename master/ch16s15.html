@@ -5,7 +5,7 @@
 		<p>The QUADBIN cells a trajectory covers are the values of <a class="link" href="ch16s12.html#tcell_tgeompoint_to_th3"><code class="varname">tquadbin</code></a> over it, which are the join key a Raquet table is read by.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_grid_disk"></a>
-				<a class="indexterm" name="id15824"></a>
+				<a class="indexterm" name="id15907"></a>
 				<p>All cells within <code class="varname">k</code> grid steps of the origin</p>
 				<pre class="programlisting">
 gridDisk(h3index,integer) → h3indexset
@@ -31,7 +31,7 @@ SELECT s2EdgeNeighbors(s2cell '47c3c');
 -- {"47c14", "47c24", "47c34", "47c44"}
 </pre>
 			</li><li class="listitem"><a name="tcell_cell_to_children"></a>
-				<a class="indexterm" name="id15839"></a>
+				<a class="indexterm" name="id15922"></a>
 				<p>All children of a cell at the given target resolution</p>
 				<pre class="programlisting">
 cellToChildren(h3index,integer) → h3indexset
@@ -49,7 +49,7 @@ SELECT cellToChildren(s2cell '47c3c', 8);
 -- {"47c39", "47c3b", "47c3d", "47c3f"}
 </pre>
 			</li><li class="listitem"><a name="tcell_compact_cells"></a>
-				<a class="indexterm" name="id15848"></a>
+				<a class="indexterm" name="id15931"></a>
 				<p>Compacted representation of a cell set, finer cells being merged into their parent whenever the parent's full set of children is present</p>
 				<pre class="programlisting">
 compactCells(cellset) → cellset
@@ -64,7 +64,7 @@ SELECT compactCells(cellToChildren(s2cell '47c3c', 9));
 -- {"47c3c"}
 </pre>
 			</li><li class="listitem"><a name="tcell_uncompact_cells"></a>
-				<a class="indexterm" name="id15857"></a>
+				<a class="indexterm" name="id15940"></a>
 				<p>Uncompacted representation at the given resolution, the inverse of <code class="varname">compactCells</code></p>
 				<pre class="programlisting">
 uncompactCells(cellset,integer) → cellset

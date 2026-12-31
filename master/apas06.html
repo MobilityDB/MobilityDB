@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Temporal Geometry Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas05.html" title="Temporal Alphanumeric Types"><link rel="next" href="apas07.html" title="Operations for Temporal Types: Analytics Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Temporal Geometry Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas05.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas07.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id20673"></a>Temporal Geometry Types</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>Temporal Geometry Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas05.html" title="Temporal Alphanumeric Types"><link rel="next" href="apas07.html" title="Operations for Temporal Types: Analytics Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Temporal Geometry Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas05.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas07.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id20756"></a>Temporal Geometry Types</h2></div></div></div>
 		
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1396"></a>Static Geometries</h3></div></div></div>
 			
@@ -177,48 +177,48 @@
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1400"></a>Transformations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tspatial_round"><code class="varname">round</code></a>: Round the coordinate values to a number of decimal places <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tspatial_round"><code class="varname">round</code></a>: Round the coordinate values to a number of decimal places <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tpoint_makeSimple"><code class="varname">makeSimple</code></a>: Return an array of fragments of the temporal point which are simple <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tpoint_makeSimple"><code class="varname">makeSimple</code></a>: Return an array of fragments of the temporal point which are simple <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tgeo_geoMeasure"><code class="varname">geoMeasure</code></a>: Construct a geometry/geography with M measure from a temporal point and a temporal float <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tgeo_geoMeasure"><code class="varname">geoMeasure</code></a>: Construct a geometry/geography with M measure from a temporal point and a temporal float <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tgeo_force"><code class="varname">force2D</code>, <code class="varname">force3D</code></a>: Return a temporal geometry with no Z or with a Z, as the PostGIS functions <code class="varname">ST_Force2D</code> and <code class="varname">ST_Force3D</code> do for a geometry <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tgeo_force"><code class="varname">force2D</code>, <code class="varname">force3D</code></a>: Return a temporal geometry with no Z or with a Z, as the PostGIS functions <code class="varname">ST_Force2D</code> and <code class="varname">ST_Force3D</code> do for a geometry <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tgeo_affine"><code class="varname">affine</code></a>: Return the 3D affine transform of a temporal geometry to translate, rotate, and/or scale it in a single step <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tgeo_affine"><code class="varname">affine</code></a>: Return the 3D affine transform of a temporal geometry to translate, rotate, and/or scale it in a single step <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tgeo_rotate"><code class="varname">rotate</code></a>: Return the temporal point rotated counter-clockwise about the origin point</p>
+					<p><a class="link" href="ch07s08.html#tgeo_rotate"><code class="varname">rotate</code></a>: Return the temporal point rotated counter-clockwise about the origin point</p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tgeo_rotateX"><code class="varname">rotateX</code></a>: Return a temporal geometry rotated counter-clockwise about the x axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tgeo_rotateX"><code class="varname">rotateX</code></a>: Return a temporal geometry rotated counter-clockwise about the x axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tgeo_rotateY"><code class="varname">rotateY</code></a>: Return a temporal geometry rotated counter-clockwise about the y axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tgeo_rotateY"><code class="varname">rotateY</code></a>: Return a temporal geometry rotated counter-clockwise about the y axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tgeo_rotateZ"><code class="varname">rotateZ</code></a>: Return a temporal geometry rotated counter-clockwise about the z axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tgeo_rotateZ"><code class="varname">rotateZ</code></a>: Return a temporal geometry rotated counter-clockwise about the z axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tgeo_scale"><code class="varname">scale</code></a>: Return a temporal point scaled by given factors <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tgeo_scale"><code class="varname">scale</code></a>: Return a temporal point scaled by given factors <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tgeo_transscale"><code class="varname">transscale</code></a>: Return a temporal geometry translated by given offsets and then scaled by given factors <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tgeo_transscale"><code class="varname">transscale</code></a>: Return a temporal geometry translated by given offsets and then scaled by given factors <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tgeo_translate"><code class="varname">translate</code></a>: Return a temporal geometry translated by given offsets <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tgeo_translate"><code class="varname">translate</code></a>: Return a temporal geometry translated by given offsets <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tpoint_asMVTGeom"><code class="varname">asMVTGeom</code></a>: Transform a temporal geometric point into the coordinate space of a Mapbox Vector Tile <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tpoint_asMVTGeom"><code class="varname">asMVTGeom</code></a>: Transform a temporal geometric point into the coordinate space of a Mapbox Vector Tile <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				</li><li class="listitem">
-					<p><a class="link" href="ch07s07.html#tgeo_stops"><code class="varname">stops</code></a>: Extract from a temporal point with linear interpolation the subsequences where the point stays within an area with a specified maximum size for at least the given duration <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
+					<p><a class="link" href="ch07s08.html#tgeo_stops"><code class="varname">stops</code></a>: Extract from a temporal point with linear interpolation the subsequences where the point stays within an area with a specified maximum size for at least the given duration <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="images/world.svg" width="13"></span>
 </p>
 				</li></ul></div>

@@ -2,7 +2,7 @@
 		
 		<p>A temporal circular buffer value can be converted to and from a temporal geometry point. This can be done using an explicit <code class="varname">CAST</code> or using the <code class="varname">::</code> notation. A null value is returned if any of the composing geometry point values cannot be converted into a <code class="varname">cbuffer</code> value.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcbuffer_tgeompoint"></a>
-				<a class="indexterm" name="id10306"></a>
+				<a class="indexterm" name="id10369"></a>
 				<p>Convert a temporal circular buffer to a temporal geometry point</p>
 				<pre class="programlisting">
 tcbuffer::{tgeompoint,tgeogpoint}
@@ -14,7 +14,7 @@ SELECT asText((tcbuffer '[Cbuffer(Point(1 1), 0.2)@2001-01-01,
 -- [POINT(1 1)@2001-01-01, POINT(1 1)@2001-01-02)
 </pre>
 			</li><li class="listitem"><a name="tcbuffer_tfloat"></a>
-				<a class="indexterm" name="id10316"></a>
+				<a class="indexterm" name="id10379"></a>
 				<p>Convert a temporal circular buffer to a temporal float</p>
 				<pre class="programlisting">
 tcbuffer::tfloat

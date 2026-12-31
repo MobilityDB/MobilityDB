@@ -6,7 +6,7 @@
 		<p>Una tesela se convierte en la caja espaciotemporal de su huella, que es lo que da un índice espacial a una tabla de teselas.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tbigint"></a>
-				<a class="indexterm" name="id14531"></a>
+				<a class="indexterm" name="id14595"></a>
 				<p>Convertir entre un <code class="varname">tcell</code> y un <code class="varname">tbigint</code></p>
 				<pre class="programlisting">
 {bigint,quadbin}::{quadbin,bigint}
@@ -27,13 +27,13 @@ SELECT (tbigint '42@2001-01-01')::tquadbin;
 -- ERROR:  The value 42 does not encode a valid quadbin index
 </pre>
 			</li><li class="listitem"><a name="tcell_tgeogpoint"></a>
-				<a class="indexterm" name="id14544"></a>
+				<a class="indexterm" name="id14608"></a>
 				<p>Convertir una celda temporal en un punto temporal geodésico o plano de centroides de celda</p>
 				<pre class="programlisting">
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
 </pre>
 				<p>Las conversiones siguen la regla de <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
-				<p>La conversión de una celda QUADBIN responde un punto del plano Web-Mercator sobre el que se define la cuadrícula, mientras que la conversión de una celda S2 responde uno geodésico; cada cuadrícula declara la única conversión que exige su propia definición. H3 declara ambas, de modo que es la única cuadrícula en la que quien llama elige entre la representación geodésica y la plana en SRID 4326.</p>
+				<p>Cada cuadrícula declara ambas conversiones. Los dos puntos tienen la misma longitud y latitud en el SRID 4326, uno geodésico y el otro plano.</p>
 				<pre class="programlisting">
 SELECT asText((th3index '831c02fffffffff@2001-01-01')::tgeogpoint, 6);
 -- POINT(-144.523991 49.716503)@2001-01-01
@@ -44,8 +44,27 @@ SELECT asText((tquadbin '48a6227affffffff@2001-01-01')::tgeompoint, 6);
 SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 -- POINT(4.222019 50.936164)@2001-01-01
 </pre>
+			</li><li class="listitem"><a name="tcell_tgeometry"></a>
+				<a class="indexterm" name="id14619"></a>
+				<a class="indexterm" name="id14622"></a>
+				<a class="indexterm" name="id14625"></a>
+				<p>Convertir una celda temporal en la geografía o la geometría temporal de los polígonos de las celdas</p>
+				<pre class="programlisting">
+{th3index,tquadbin,ts2cell}::{tgeography,tgeometry}
+{tgeography,tgeometry}({th3index,tquadbin,ts2cell}) → {tgeography,tgeometry}
+</pre>
+				<p>El valor en cada instante es el polígono que devuelve <a class="link" href="ch16s12.html#tcell_cell_to_boundary"><code class="varname">cellToBoundary</code></a>, y la interpolación es escalonada, ya que el valor permanece en una celda hasta que entra en la siguiente. La conversión al tipo que <code class="varname">cellToBoundary</code> no devuelve sigue la regla de <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
+				<p>Como geometría, los vértices de una celda H3 o S2 se unen por segmentos rectos en longitud y latitud, y una celda que cruza el meridiano 180° tiene vértices a ambos lados del plano. La geografía es la forma de la celda en ambos casos. Una celda QUADBIN es el caso opuesto: sus lados siguen meridianos y paralelos, de modo que la geometría es la forma de la celda, mientras que la geografía une los vértices por círculos máximos, y las celdas de las resoluciones 0 y 1, cuyos lados abarcan 180° o más, no tienen ninguna.</p>
+				<pre class="programlisting">
+SELECT asText((tquadbin '48a6227affffffff@2001-01-01')::tgeometry, 3);
+/* POLYGON((4.219 50.736,4.57 50.736,4.57 50.958,4.219 50.958,
+   4.219 50.736))@2001-01-01 */
+SELECT ST_NumGeometries(traversedArea((th3index '[831c02fffffffff@2001-01-01,
+  8a2a1072b59ffff@2001-01-02]')::tgeometry));
+-- 2
+</pre>
 			</li><li class="listitem"><a name="raquet_to_stbox"></a>
-				<a class="indexterm" name="id14555"></a>
+				<a class="indexterm" name="id14639"></a>
 				<p>Convierte una tesela Raquet en una caja espaciotemporal</p>
 				<pre class="programlisting">
 stbox(raquet) → stbox
@@ -72,7 +91,7 @@ SELECT t.tripid, r.tile FROM trips t,
   elevation_tiles r WHERE stbox(r.tile) &amp;&amp; stbox(t.trip);
 </pre>
 			</li><li class="listitem"><a name="raster_to_stbox"></a>
-				<a class="indexterm" name="id14566"></a>
+				<a class="indexterm" name="id14650"></a>
 				<p>Convierte un ráster en una caja espaciotemporal</p>
 				<pre class="programlisting">
 stbox(raster) → stbox

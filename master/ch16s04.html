@@ -6,7 +6,7 @@
 		<p>A tile converts to the spatiotemporal box of its footprint, which is what gives a table of tiles a spatial index.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tbigint"></a>
-				<a class="indexterm" name="id15105"></a>
+				<a class="indexterm" name="id15168"></a>
 				<p>Convert between a <code class="varname">tcell</code> and a <code class="varname">tbigint</code></p>
 				<pre class="programlisting">
 {bigint,quadbin}::{quadbin,bigint}
@@ -27,13 +27,13 @@ SELECT (tbigint '42@2001-01-01')::tquadbin;
 -- ERROR:  The value 42 does not encode a valid quadbin index
 </pre>
 			</li><li class="listitem"><a name="tcell_tgeogpoint"></a>
-				<a class="indexterm" name="id15118"></a>
+				<a class="indexterm" name="id15181"></a>
 				<p>Cast a temporal cell to a temporal geodetic or planar point of cell centroids</p>
 				<pre class="programlisting">
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
 </pre>
 				<p>The conversions follow the rule of <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
-				<p>The cast of a QUADBIN cell answers a point of the Web-Mercator plane the grid is defined on, while the cast of an S2 cell answers a geodetic one; each grid declares the single cast its own definition calls for. H3 declares both, so it is the one grid where the caller chooses between the geodetic and the SRID-4326 planar representation.</p>
+				<p>Each grid declares both conversions. The two points have the same longitude and latitude in SRID 4326, one geodetic and the other planar.</p>
 				<pre class="programlisting">
 SELECT asText((th3index '831c02fffffffff@2001-01-01')::tgeogpoint, 6);
 -- POINT(-144.523991 49.716503)@2001-01-01
@@ -44,8 +44,27 @@ SELECT asText((tquadbin '48a6227affffffff@2001-01-01')::tgeompoint, 6);
 SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 -- POINT(4.222019 50.936164)@2001-01-01
 </pre>
+			</li><li class="listitem"><a name="tcell_tgeometry"></a>
+				<a class="indexterm" name="id15192"></a>
+				<a class="indexterm" name="id15195"></a>
+				<a class="indexterm" name="id15198"></a>
+				<p>Cast a temporal cell to the temporal geography or geometry of the cell polygons</p>
+				<pre class="programlisting">
+{th3index,tquadbin,ts2cell}::{tgeography,tgeometry}
+{tgeography,tgeometry}({th3index,tquadbin,ts2cell}) → {tgeography,tgeometry}
+</pre>
+				<p>The value at each instant is the polygon that <a class="link" href="ch16s12.html#tcell_cell_to_boundary"><code class="varname">cellToBoundary</code></a> returns, and the interpolation is step, since the value stays in a cell until it enters the next one. The cast to the type <code class="varname">cellToBoundary</code> does not return follows the rule of <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
+				<p>As a geometry, the vertices of an H3 or S2 cell are joined by straight segments in longitude and latitude, and a cell that crosses the 180° meridian has vertices on both sides of the plane. The geography is the shape of the cell in both cases. A QUADBIN cell is the opposite case: its sides follow meridians and parallels, so the geometry is the shape of the cell, while the geography joins the vertices by great circles, and the cells of resolutions 0 and 1, whose sides span 180° or more, have none.</p>
+				<pre class="programlisting">
+SELECT asText((tquadbin '48a6227affffffff@2001-01-01')::tgeometry, 3);
+/* POLYGON((4.219 50.736,4.57 50.736,4.57 50.958,4.219 50.958,
+   4.219 50.736))@2001-01-01 */
+SELECT ST_NumGeometries(traversedArea((th3index '[831c02fffffffff@2001-01-01,
+  8a2a1072b59ffff@2001-01-02]')::tgeometry));
+-- 2
+</pre>
 			</li><li class="listitem"><a name="raquet_to_stbox"></a>
-				<a class="indexterm" name="id15129"></a>
+				<a class="indexterm" name="id15212"></a>
 				<p>Convert a Raquet tile into a spatiotemporal box</p>
 				<pre class="programlisting">
 stbox(raquet) → stbox
@@ -72,7 +91,7 @@ SELECT t.tripid, r.tile FROM trips t,
   elevation_tiles r WHERE stbox(r.tile) &amp;&amp; stbox(t.trip);
 </pre>
 			</li><li class="listitem"><a name="raster_to_stbox"></a>
-				<a class="indexterm" name="id15140"></a>
+				<a class="indexterm" name="id15223"></a>
 				<p>Convert a raster into a spatiotemporal box</p>
 				<pre class="programlisting">
 stbox(raster) → stbox

@@ -30,7 +30,7 @@ SELECT asMFJSON(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-01 08:00:00,
 --  "lower_inc":true,"upper_inc":true,"interpolation":"Linear"}
 </pre>
 			</li><li class="listitem">
-				<p>Vector tiles, for a map that shows a part of many trips at a time. The function <a class="link" href="ch07s07.html#tpoint_asMVTGeom"><code class="varname">asMVTGeom</code></a> returns the geometry of a trip in a tile and the time of each of its vertices.</p>
+				<p>Vector tiles, for a map that shows a part of many trips at a time. The function <a class="link" href="ch07s08.html#tpoint_asMVTGeom"><code class="varname">asMVTGeom</code></a> returns the geometry of a trip in a tile and the time of each of its vertices.</p>
 			</li></ul></div>
 		<p>To load less, a query keeps the period or the place that the map shows, with the functions <a class="link" href="ch05s02.html#ttype_atTime"><code class="varname">atTime</code></a> and <a class="link" href="ch08.html#tgeo_atGeometry"><code class="varname">atGeometry</code></a>.</p>
 		<pre class="programlisting">

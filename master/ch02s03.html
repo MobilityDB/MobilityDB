@@ -42,12 +42,14 @@ SELECT spanset(tstzset '{2001-01-01 08:00:00, 2001-01-01 08:15:00, 2001-01-01 08
 				<a class="indexterm" name="id2527"></a>
 				<a class="indexterm" name="id2530"></a>
 				<a class="indexterm" name="id2533"></a>
-				<p>Convert a geo set into the collection of its values</p>
+				<p>Convert a spatial set into the collection of its values</p>
 				<pre class="programlisting">
 geomset::geometry
 geogset::geography
-geometry(geomset) → geometry
-geography(geogset) → geography
+{cbufferset,npointset,poseset,posechainset,pcpointset,pcpatchset}::{geometry,geography}
+{h3indexset,quadbinset,s2cellset}::{geometry,geography}
+geometry(spatialset) → geometry
+geography(spatialset) → geography
 </pre>
 				<p>The collection takes its type from the types of the values alone, as the PostGIS function <code class="varname">ST_Collect</code> builds it from them, so a set of points, a set of one point included, answers a multipoint.</p>
 				<pre class="programlisting">
@@ -58,10 +60,20 @@ SELECT ST_AsText(geomset '{"Point(1 1)"}'::geometry);
 SELECT ST_AsText(geometry(geomset '{"Point(1 1)", "Linestring(0 0,1 1)"}'));
 -- GEOMETRYCOLLECTION(POINT(1 1),LINESTRING(0 0,1 1))
 </pre>
+				<p>A set of another spatial type collects the geometry of each of its values: the circle of a circular buffer, the position of a network point, of a pose, of the last pose of a pose chain or of a point of a point cloud, the envelope of a patch, and the polygon that <a class="link" href="ch16s12.html#tcell_cell_to_boundary"><code class="varname">cellToBoundary</code></a> returns for a cell.</p>
+				<pre class="programlisting">
+SELECT ST_AsText(cbufferset '{"Cbuffer(Point(1 1),1)", "Cbuffer(Point(5 5),2)"}'::geometry);
+/* MULTISURFACE(CURVEPOLYGON(CIRCULARSTRING(0 1,2 1,0 1)),
+   CURVEPOLYGON(CIRCULARSTRING(3 5,7 5,3 5))) */
+SELECT ST_AsText(poseset '{"Pose(Point(1 1),0.5)", "Pose(Point(2 2),0.5)"}'::geometry);
+-- MULTIPOINT((1 1),(2 2))
+SELECT ST_NumGeometries(quadbinset '{48a6227affffffff, 48a6227bffffffff}'::geometry);
+-- 2
+</pre>
 			</li><li class="listitem"><a name="geo_geog_convert"></a>
-				<a class="indexterm" name="id2542"></a>
-				<a class="indexterm" name="id2545"></a>
-				<a class="indexterm" name="id2548"></a>
+				<a class="indexterm" name="id2546"></a>
+				<a class="indexterm" name="id2549"></a>
+				<a class="indexterm" name="id2552"></a>
 				<p>Convert between a geometry and a geography</p>
 				<pre class="programlisting">
 geomset::geogset
@@ -81,8 +93,8 @@ SELECT geomset 'SRID=3857;{"Point(1 2)"}'::geogset;
 -- ERROR:  Only lon/lat coordinate systems are supported
 </pre>
 			</li><li class="listitem"><a name="span_convert"></a>
-				<a class="indexterm" name="id2557"></a>
-				<a class="indexterm" name="id2560"></a>
+				<a class="indexterm" name="id2561"></a>
+				<a class="indexterm" name="id2564"></a>
 				<p>Convert a span value to a span set value</p>
 				<pre class="programlisting">
 span::spanset
@@ -95,7 +107,7 @@ SELECT tstzspan '[2001-01-01 08:00:00, 2001-01-01 08:30:00)'::tstzspanset;
 -- {[2001-01-01 08:00:00, 2001-01-01 08:30:00)}
 </pre>
 			</li><li class="listitem"><a name="setspan_span"></a>
-				<a class="indexterm" name="id2567"></a>
+				<a class="indexterm" name="id2571"></a>
 				<p>Convert a set or a span set into a span, ignoring the potential time gaps</p>
 				<pre class="programlisting">
 {set,spanset}::span
@@ -108,9 +120,9 @@ SELECT span(tstzspanset '{[2001-01-01, 2001-01-02), [2001-01-03, 2001-01-04)}');
 -- [2001-01-01, 2001-01-04)
 </pre>
 			</li><li class="listitem"><a name="range_convert"></a>
-				<a class="indexterm" name="id2574"></a>
-				<a class="indexterm" name="id2577"></a>
-				<a class="indexterm" name="id2580"></a>
+				<a class="indexterm" name="id2578"></a>
+				<a class="indexterm" name="id2581"></a>
+				<a class="indexterm" name="id2584"></a>
 				<p>Convert a span value to and from a PostgreSQL range value</p>
 				<pre class="programlisting">
 {span,range}::{range,span}
@@ -133,9 +145,9 @@ SELECT tstzrange '[2001-01-01 08:00:00, 2001-01-01 08:30:00)'::tstzspan;
 -- [2001-01-01 08:00:00, 2001-01-01 08:30:00)
 </pre>
 			</li><li class="listitem"><a name="multirange_convert"></a>
-				<a class="indexterm" name="id2588"></a>
-				<a class="indexterm" name="id2591"></a>
-				<a class="indexterm" name="id2594"></a>
+				<a class="indexterm" name="id2592"></a>
+				<a class="indexterm" name="id2595"></a>
+				<a class="indexterm" name="id2598"></a>
 				<p>Convert a span set value to and from a PostgreSQL multirange value</p>
 				<pre class="programlisting">
 {spanset,multirange}::{multirange,spanset}
