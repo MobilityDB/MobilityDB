@@ -76,3 +76,41 @@ SELECT COUNT(*) FROM r WHERE getTime(temp) != CASE WHEN a IS NULL THEN getTime(m
 SELECT COUNT(*) FROM tbl_tgeometry t1, tbl_stbox t2 WHERE temp != merge(atStbox(temp, setSRID(b, 3812)), minusStbox(temp, setSRID(b, 3812)));
 
 -------------------------------------------------------------------------------
+-- Conversion into the shape at each instant, with the time in M
+-------------------------------------------------------------------------------
+
+-- Every part is the shape of its instant, and each of its vertices has the time in M
+SELECT COUNT(*) > 0 FROM tbl_tgeometry WHERE numInstants(temp) > 1;
+WITH v AS (SELECT temp AS temp, temp::geometry AS g FROM tbl_tgeometry WHERE temp IS NOT NULL)
+SELECT COUNT(*) FROM v WHERE numInstants(temp) > 1 AND ST_NumGeometries(g) <> numInstants(temp);
+WITH v AS (SELECT temp AS temp, temp::geometry AS g FROM tbl_tgeometry WHERE temp IS NOT NULL),
+p AS (SELECT instantN(temp, n) AS inst, CASE WHEN numInstants(temp) = 1 THEN g ELSE ST_GeometryN(g, n) END AS part
+  FROM v, LATERAL generate_series(1, numInstants(temp)) n)
+SELECT COUNT(*) FROM p WHERE NOT ST_OrderingEquals(ST_Force2D(part), getValue(inst)) OR NOT
+  (SELECT bool_and(ST_M(d.geom) = extract(epoch FROM getTimestamp(inst))::float) FROM ST_DumpPoints(part) d);
+SELECT COUNT(*) > 0 FROM tbl_tgeometry3d WHERE numInstants(temp) > 1;
+WITH v AS (SELECT temp AS temp, temp::geometry AS g FROM tbl_tgeometry3d WHERE temp IS NOT NULL)
+SELECT COUNT(*) FROM v WHERE numInstants(temp) > 1 AND ST_NumGeometries(g) <> numInstants(temp);
+WITH v AS (SELECT temp AS temp, temp::geometry AS g FROM tbl_tgeometry3d WHERE temp IS NOT NULL),
+p AS (SELECT instantN(temp, n) AS inst, CASE WHEN numInstants(temp) = 1 THEN g ELSE ST_GeometryN(g, n) END AS part
+  FROM v, LATERAL generate_series(1, numInstants(temp)) n)
+SELECT COUNT(*) FROM p WHERE NOT ST_OrderingEquals(ST_Force3DZ(part), getValue(inst)) OR NOT
+  (SELECT bool_and(ST_M(d.geom) = extract(epoch FROM getTimestamp(inst))::float) FROM ST_DumpPoints(part) d);
+SELECT COUNT(*) > 0 FROM tbl_tgeography WHERE numInstants(temp) > 1;
+WITH v AS (SELECT temp::tgeometry AS temp, temp::geography::geometry AS g FROM tbl_tgeography WHERE temp IS NOT NULL)
+SELECT COUNT(*) FROM v WHERE numInstants(temp) > 1 AND ST_NumGeometries(g) <> numInstants(temp);
+WITH v AS (SELECT temp::tgeometry AS temp, temp::geography::geometry AS g FROM tbl_tgeography WHERE temp IS NOT NULL),
+p AS (SELECT instantN(temp, n) AS inst, CASE WHEN numInstants(temp) = 1 THEN g ELSE ST_GeometryN(g, n) END AS part
+  FROM v, LATERAL generate_series(1, numInstants(temp)) n)
+SELECT COUNT(*) FROM p WHERE NOT ST_OrderingEquals(ST_Force2D(part), getValue(inst)) OR NOT
+  (SELECT bool_and(ST_M(d.geom) = extract(epoch FROM getTimestamp(inst))::float) FROM ST_DumpPoints(part) d);
+SELECT COUNT(*) > 0 FROM tbl_tgeography3d WHERE numInstants(temp) > 1;
+WITH v AS (SELECT temp::tgeometry AS temp, temp::geography::geometry AS g FROM tbl_tgeography3d WHERE temp IS NOT NULL)
+SELECT COUNT(*) FROM v WHERE numInstants(temp) > 1 AND ST_NumGeometries(g) <> numInstants(temp);
+WITH v AS (SELECT temp::tgeometry AS temp, temp::geography::geometry AS g FROM tbl_tgeography3d WHERE temp IS NOT NULL),
+p AS (SELECT instantN(temp, n) AS inst, CASE WHEN numInstants(temp) = 1 THEN g ELSE ST_GeometryN(g, n) END AS part
+  FROM v, LATERAL generate_series(1, numInstants(temp)) n)
+SELECT COUNT(*) FROM p WHERE NOT ST_OrderingEquals(ST_Force3DZ(part), getValue(inst)) OR NOT
+  (SELECT bool_and(ST_M(d.geom) = extract(epoch FROM getTimestamp(inst))::float) FROM ST_DumpPoints(part) d);
+
+-------------------------------------------------------------------------------

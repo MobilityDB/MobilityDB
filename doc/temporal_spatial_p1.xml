@@ -1047,7 +1047,10 @@ SELECT asText((tgeography 'Linestring(0 0,1 1)@2001-01-01')::tgeometry);
 				<para>Convert between a temporal point and a PostGIS trajectory</para>
 				<programlisting role="syntax" xml:space="preserve">
 {tpoint,geo}::{geo,tpoint}
+geometry(tgeompoint,segmentize boolean=false) → geometry
+geography(tgeogpoint,segmentize boolean=false) → geography
 </programlisting>
+				<para>The conversion of a temporal point to a geometry or a geography is also the function <varname>geometry(tgeompoint)</varname> or <varname>geography(tgeogpoint)</varname>, whose last argument <varname>segmentize</varname> states whether each component of the result is a segment of two points, as in the function <link linkend="tgeo_geoMeasure"><varname>geoMeasure</varname></link>. Its default is false. The M coordinate is the time of each instant in Unix time.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText((tgeompoint 'Point(0 0)@2001-01-01')::geometry);
 -- POINT M (0 0 978307200)
@@ -1065,6 +1068,9 @@ SELECT ST_AsText((tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02),
   [Point(1 1)@2001-01-03], [Point(1 1)@2001-01-05, Point(0 0)@2001-01-06)}')::geometry);
 /* GEOMETRYCOLLECTION M (LINESTRING M (0 0 978307200,1 1 978393600),
    POINT M (1 1 978480000),LINESTRING M (1 1 978652800,0 0 978739200)) */
+SELECT ST_AsText(geometry(tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
+  Point(2 0)@2001-01-03]', true));
+-- MULTILINESTRING M ((0 0 978307200,1 1 978393600),(1 1 978393600,2 0 978480000))
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(geometry 'LINESTRING M (0 0 978307200,0 1 978393600,
@@ -1075,6 +1081,62 @@ SELECT asText(geometry 'GEOMETRYCOLLECTION M (LINESTRING M (0 0 978307200,1 1 97
 /* {[POINT(0 0)@2001-01-01, POINT(1 1)@2001-01-02], [POINT(1 1)@2001-01-03],
    [POINT(1 1)@2001-01-05, POINT(0 0)@2001-01-06]} */
 </programlisting>
+				<para>The geometry of a temporal point with Z coordinate carries both the altitude and the time, the first in Z and the second in M. <xref linkend="figflightaltitude"/> shows a flight in the color of its altitude, on the map and against the time. Both views come from the single geometry the query below returns, where <varname>Trip</varname> is a <varname>tgeompoint</varname> with the altitude in meters in Z. The QGIS expression after the query passes the Z value of each segment to the function <varname>ramp_color</varname>, as in <xref linkend="figspeed"/>, and the function <varname>m</varname> in place of <varname>z</varname> colors the flight by the time.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT geometry(Trip, true) FROM Flights;
+</programlisting>
+				<programlisting language="sql" xml:space="preserve">
+ramp_color('Viridis', scale_linear(
+    z(start_point(geometry_n($geometry,@geometry_part_num))), 0, 5000, 0, 1) )
+</programlisting>
+				<figure xml:id="figflightaltitude" floatstyle="[htbp]">
+					<title>The descent of an airliner to London Heathrow on 1 March 2026, colored by the altitude in the Z coordinate using a color ramp in QGIS. Left, the trajectory, with the circles the aircraft flies at 3,700 m and at 2,700 m over the holding fix of Bovingdon while it waits to land. Right, the Z coordinate against the M coordinate of the same geometry, in UTC. Barometric altitudes and positions from The OpenSky Network, https://opensky-network.org; basemap © OpenStreetMap contributors.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/flightaltitude.png"/></imageobject>
+					</mediaobject>
+				</figure>
+			</listitem>
+
+			<listitem xml:id="tgeo_geometry">
+				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>geometry</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>geography</varname></primary></indexterm>
+				<para>Convert a temporal shape into its shapes at each instant, with the time in the M coordinate &Z_support;</para>
+				<programlisting role="syntax" xml:space="preserve">
+{tgeometry,tcbuffer}::geometry
+tgeography::geography
+geometry({tgeometry,tcbuffer}) → geometry
+geography(tgeography) → geography
+</programlisting>
+				<para>The result has one shape per instant of the value, in their order. The M coordinate of every vertex is the time of the instant in Unix time, that is, the number of seconds since 1970-01-01, as in the conversion of a <link linkend="tgeompoint_geometry">temporal point</link>. A value with one instant answers its shape alone. A shape that stays is repeated at each of its instants, since their times differ.</para>
+				<para>The conversion always writes the time, and <varname>traversedArea</varname> never does. The region that a temporal circular buffer covers between two instants is reached at several times, so the conversion answers the circles at the instants and <varname>traversedArea</varname> the region.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT ST_AsText(tgeometry '{Polygon((0 0,1 0,1 1,0 0))@2001-01-01,
+  Polygon((5 0,6 0,6 1,5 0))@2001-01-02}'::geometry);
+/* MULTIPOLYGON M (((0 0 978307200,1 0 978307200,1 1 978307200,0 0 978307200)),
+   ((5 0 978393600,6 0 978393600,6 1 978393600,5 0 978393600))) */
+SELECT ST_AsText(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01,
+  Cbuffer(Point(2 2),1)@2001-01-02]'::geometry);
+/* MULTISURFACE M (
+   CURVEPOLYGON M (CIRCULARSTRING M (0.5 1 978307200,1.5 1 978307200,0.5 1 978307200)),
+   CURVEPOLYGON M (CIRCULARSTRING M (1 2 978393600,3 2 978393600,1 2 978393600))) */
+</programlisting>
+				<para>The shapes of a moving object are drawn on a map in the color of their time. <xref linkend="figshipdate"/> shows the outline of a ship every three minutes. The query below samples the poses of the ship every three minutes and moves its outline to them, and the QGIS expression after it transforms the M value of each shape to the range [0, 1] and passes it to the function <varname>ramp_color</varname>, as in <xref linkend="figspeed"/>. The two numbers are the M values of the first and the last shape.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT trgeometry(Outline, tsample(Pose, interval '3 minutes'))::tgeometry::geometry
+FROM Ships;
+</programlisting>
+				<programlisting language="sql" xml:space="preserve">
+ramp_color('Viridis', scale_linear(
+    m(start_point(exterior_ring(geometry_n($geometry,@geometry_part_num)))),
+    1735700580, 1735703280, 0, 1) )
+</programlisting>
+				<figure xml:id="figshipdate" floatstyle="[htbp]">
+					<title>The outline of a tanker of 295 m by 46 m every three minutes, colored by the time in the M coordinate using a color ramp in QGIS, over its trajectory. The ship turns and then drifts with its bow across its path. Times in UTC. Positions, headings and dimensions from the Danish AIS data.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/shipdate.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 		</itemizedlist>
 	</sect1>
@@ -1369,7 +1431,7 @@ SELECT round(degrees(bearing(tgeompoint '[Point(2 1)@2001-01-01, Point(0 1)@2001
 	<sect1 xml:id="tgeo_drawing">
 		<title>Drawing Values</title>
 		<para>A value of a spatial or spatiotemporal type is drawn, or exported to a format, by converting it to a geometry and writing the geometry. The conversion depends on the type alone and the format on the function that writes it, so any function of PostGIS that writes a geometry applies to every type. <xref linkend="tgeo_drawing_table"/> gives the conversion of each type.</para>
-		<para>The name of the conversion tells whether the geometry carries the time. The cast of a temporal point to a geometry or a geography writes the time of each instant in the M coordinate. The functions <varname>trajectory</varname> and <varname>traversedArea</varname> never write it. A single value, or a set of values, has no time, and its conversion computes no M coordinate.</para>
+		<para>The name of the conversion tells whether the geometry carries the time. The cast of a temporal value to a geometry or a geography always writes the time of each instant in the M coordinate, for a temporal point (<link linkend="tgeompoint_geometry"><varname>::</varname></link>) as for a temporal geometry or a temporal circular buffer (<link linkend="tgeo_geometry"><varname>::</varname></link>). The functions <varname>trajectory</varname> and <varname>traversedArea</varname> never write it. A single value, or a set of values, has no time, and its conversion computes no M coordinate.</para>
 		<table xml:id="tgeo_drawing_table" frame="all">
 			<title>Conversion of a value to the geometry that draws it</title>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
@@ -1402,11 +1464,11 @@ SELECT round(degrees(bearing(tgeompoint '[Point(2 1)@2001-01-01, Point(0 1)@2001
 					</row>
 					<row>
 						<entry>A temporal geometry, or a temporal circular buffer</entry>
-						<entry><varname>traversedArea(value)</varname></entry>
+						<entry><varname>traversedArea(value)</varname>, or <varname>value::geometry</varname> to keep the time in M, with one shape per instant</entry>
 					</row>
 					<row>
 						<entry>A temporal rigid geometry</entry>
-						<entry><varname>traversedArea(value)</varname> for the body at each instant, <varname>traversedArea(value, true)</varname> for the region it covers</entry>
+						<entry><varname>traversedArea(value)</varname> for the body at each instant, <varname>traversedArea(value, true)</varname> for the region it covers, or, for discrete or step interpolation, <varname>value::tgeometry::geometry</varname> to keep the time in M</entry>
 					</row>
 					<row>
 						<entry>A temporal cell, or a temporal patch</entry>

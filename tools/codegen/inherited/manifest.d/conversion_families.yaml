@@ -47,6 +47,7 @@ conversion_families:
   blocks:
   - lit: "/*****************************************************************************\n * Conversions\n *****************************************************************************/\n\n"
   - fns:
+    - {sig: "geometry(tcbuffer)", ret: geometry, sym: Tcbuffer_to_geomeas}
     - {sig: "tgeompoint(tcbuffer)", ret: tgeompoint, sym: Tcbuffer_to_tgeompoint}
     - {sig: "tgeogpoint(tcbuffer)", ret: tgeogpoint, sym: Tcbuffer_to_tgeogpoint}
     - {sig: "tfloat(tcbuffer)", ret: tfloat, sym: Tcbuffer_to_tfloat}
@@ -54,6 +55,7 @@ conversion_families:
   - fns:
     - {sig: "tcbuffer(tgeompoint)", ret: tcbuffer, sym: Tgeometry_to_tcbuffer}
     - {sig: "tcbuffer(tgeometry)", ret: tcbuffer, sym: Tgeometry_to_tcbuffer}
+  - lit: "\nCREATE CAST (tcbuffer AS geometry) WITH FUNCTION geometry(tcbuffer);"
   - lit: "\nCREATE CAST (tcbuffer AS tgeompoint) WITH FUNCTION tgeompoint(tcbuffer);\nCREATE CAST (tcbuffer AS tgeogpoint) WITH FUNCTION tgeogpoint(tcbuffer);\nCREATE CAST (tcbuffer AS tfloat) WITH FUNCTION tfloat(tcbuffer);\nCREATE CAST (tgeompoint AS tcbuffer) WITH FUNCTION tcbuffer(tgeompoint);\nCREATE CAST (tgeometry AS tcbuffer) WITH FUNCTION tcbuffer(tgeometry);\n\n"
 - family: json
   file: mobilitydb/sql/json/452_tjsonb.in.sql

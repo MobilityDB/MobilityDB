@@ -53,6 +53,7 @@
 #include "temporal/tsequenceset.h"
 #include "temporal/type_inout.h"
 #include "temporal/type_util.h"
+#include "geo/geo_funcs.h"
 #include "geo/tgeo_spatialfuncs.h"
 #if CBUFFER
   #include "cbuffer/cbuffer.h"
@@ -895,6 +896,47 @@ spatialset_to_geog(const Set *s)
   /* Ensure the validity of the arguments */
   VALIDATE_SPATIALSET(s, NULL);
   return spatialset_collect(s, true);
+}
+
+/**
+ * @ingroup meos_internal_geo_conversion
+ * @brief Return the geometry or the geography collecting the shape of a
+ * temporal spatial value at each of its instants, whose M coordinate is the
+ * time of the instant as #timestamptz_to_measure states it
+ * @details The value at each instant converts as its base type does
+ * (#spatialbase_to_geo). The result has one shape per instant, in their order.
+ * A value of a single instant answers its shape alone
+ * @param[in] temp Temporal spatial value
+ * @errval NULL
+ */
+GSERIALIZED *
+tspatial_to_geomeas_intl(const Temporal *temp)
+{
+  assert(temp); assert(tspatial_type(temp->temptype));
+  MeosType basetype = temptype_basetype(temp->temptype);
+  bool geodetic = MEOS_FLAGS_GET_GEODETIC(temp->flags);
+  int count;
+  const TInstant **insts = temporal_insts_p(temp, &count);
+  GSERIALIZED **gsarr = palloc(sizeof(GSERIALIZED *) * count);
+  for (int i = 0; i < count; i++)
+  {
+    GSERIALIZED *gs = spatialbase_to_geo(tinstant_value_p(insts[i]), basetype,
+      geodetic);
+    /* A value that is not converted fails the conversion */
+    if (! gs)
+    {
+      pfree_array((void **) gsarr, i);
+      pfree(insts);
+      return NULL;
+    }
+    gsarr[i] = geo_force_measure_intl(gs,
+      timestamptz_to_measure(insts[i]->t));
+    pfree(gs);
+  }
+  pfree(insts);
+  GSERIALIZED *result = geoarr_collect(gsarr, count);
+  pfree_array((void **) gsarr, count);
+  return result;
 }
 
 /**
