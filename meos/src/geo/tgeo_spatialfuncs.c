@@ -2635,6 +2635,34 @@ tgeo_traversed_area(const Temporal *temp, bool unary_union)
 }
 
 /**
+ * @ingroup meos_geo_conversion
+ * @brief Return a geometry or a geography with the shape of a temporal geo
+ * that is not a point at each of its instants, the M coordinates stating the
+ * time of the instant in Unix time, that is, the number of seconds since
+ * '1970-01-01'
+ * @details The result has one shape per instant, in their order, as
+ * #tpoint_to_geomeas has one point per instant. The function
+ * #tgeo_traversed_area answers the shapes without their time
+ * @param[in] temp Temporal geo
+ * @errval NULL
+ * @csqlfn #Tgeo_to_geomeas()
+ */
+GSERIALIZED *
+tgeo_to_geomeas(const Temporal *temp)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TGEO(temp, NULL);
+  /* A temporal point moves between its instants: #tpoint_to_geomeas */
+  if (tpoint_type(temp->temptype))
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+      "The temporal value must be a temporal geometry or geography");
+    return NULL;
+  }
+  return tspatial_to_geomeas_intl(temp);
+}
+
+/**
  * @brief Return the space-time volume of a temporal geo sequence that is not
  * a point, as #tgeo_space_time_volume() defines it
  * @param[in] seq Temporal geo sequence
