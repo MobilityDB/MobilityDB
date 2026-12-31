@@ -1,0 +1,47 @@
+<html><head><meta charset="UTF-8"><title>Animar el movimiento</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch19.html" title="Capítulo 19. Visualización de valores temporales"><link rel="prev" href="ch19.html" title="Capítulo 19. Visualización de valores temporales"><link rel="next" href="ch19s03.html" title="Paradas y brechas"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Animar el movimiento</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch19.html">Anterior</a> </td><th width="60%" align="center">Capítulo 19. Visualización de valores temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch19s03.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="viz_animation"></a>Animar el movimiento</h2></div></div></div>
+		
+		<p>Una animación muestra en cada cuadro la posición de cada objeto en el instante de un reloj. La función <a class="link" href="ch04s09.html#ttype_valueAtTimestamp"><code class="varname">valueAtTimestamp</code></a> devuelve esa posición, y NULL cuando el objeto no tiene ninguna en ese instante, antes de su viaje, después de él o en una brecha del mismo.</p>
+		<pre class="programlisting">
+SELECT t::time AS clock, ST_AsText(valueAtTimestamp(trip, t)) AS position
+FROM (SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
+    Point(6 0)@2001-01-01 08:01:00]') AS v(trip),
+  generate_series(timestamptz '2001-01-01 08:00:00', '2001-01-01 08:01:20',
+    '20 seconds') AS t;
+-- 08:00:00 | POINT(0 0)
+-- 08:00:20 | POINT(2 0)
+-- 08:00:40 | POINT(4 0)
+-- 08:01:00 | POINT(6 0)
+-- 08:01:20 | NULL
+</pre>
+		<p>Un visor no envía una consulta por cada cuadro. Lee cada viaje una sola vez, con sus instantes, y calcula él mismo los cuadros. Hay tres formas en las que lee los viajes.</p>
+		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
+				<p>La representación binaria, que las funciones <a class="link" href="ch07s04.html#tspatial_asBinary"><code class="varname">asEWKB</code> y <code class="varname">asHexEWKB</code></a> escriben con el sistema de coordenadas del valor. Un visor que contiene MEOS, en el navegador o en Python, la lee y llama sobre ella a las funciones de este manual. El siguiente comando de <code class="varname">psql</code> escribe un archivo con un viaje por línea en longitud y latitud, el archivo que reproducen los visores de la <a class="xref" href="ch19s07.html" title="Elegir un visor">“Elegir un visor”</a>.</p>
+				<pre class="programlisting">
+\copy (SELECT asHexEWKB(transform(Trip, 4326)) FROM Trips) TO 'trips.hexwkb'
+</pre>
+			</li><li class="listitem">
+				<p>El texto de la codificación JSON de OGC Moving Features, que escribe la función <a class="link" href="ch07s04.html#tspatial_asMFJSON"><code class="varname">asMFJSON</code></a> y que lee un programa sin MEOS.</p>
+				<pre class="programlisting">
+SELECT asMFJSON(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-01 08:00:00,
+  Point(4.36 50.85)@2001-01-01 08:01:00]');
+-- {"type":"MovingPoint","crs":{"type":"Name","properties":{"name":"EPSG:4326"}},
+--  "coordinates":[[4.35,50.84],[4.36,50.85]],
+--  "datetimes":["2001-01-01T08:00:00+00:00","2001-01-01T08:01:00+00:00"],
+--  "lower_inc":true,"upper_inc":true,"interpolation":"Linear"}
+</pre>
+			</li><li class="listitem">
+				<p>Las teselas vectoriales, para un mapa que muestra a la vez una parte de muchos viajes. La función <a class="link" href="ch07s07.html#tpoint_asMVTGeom"><code class="varname">asMVTGeom</code></a> devuelve la geometría de un viaje en una tesela y el instante de cada uno de sus vértices.</p>
+			</li></ul></div>
+		<p>Para cargar menos datos, una consulta conserva el período o el lugar que muestra el mapa, con las funciones <a class="link" href="ch05s02.html#ttype_atTime"><code class="varname">atTime</code></a> y <a class="link" href="ch08.html#tgeo_atGeometry"><code class="varname">atGeometry</code></a>.</p>
+		<pre class="programlisting">
+SELECT asText(atGeometry(tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
+  Point(10 10)@2001-01-01 09:00:00]', geometry 'Polygon((2 2,2 8,8 8,8 2,2 2))'));
+-- {[POINT(2 2)@2001-01-01 08:12:00, POINT(8 8)@2001-01-01 08:48:00]}
+</pre>
+		<p>Dos viajes hechos en momentos distintos se comparan trasladándolos a un mismo momento con las funciones <a class="link" href="ch04s10.html#ttype_shiftTime"><code class="varname">shiftTime</code> y <code class="varname">shiftScaleTime</code></a>. La primera conserva la duración del viaje, por lo que el más rápido llega primero. La segunda da a los viajes la misma duración, por lo que la diferencia está en dónde pierde su tiempo cada uno.</p>
+		<pre class="programlisting">
+SELECT asText(shiftScaleTime(tgeompoint '[Point(0 0)@2001-01-01 17:00:00,
+  Point(6 0)@2001-01-01 17:10:00]', interval '-9 hours', interval '20 minutes'));
+-- [POINT(0 0)@2001-01-01 08:00:00, POINT(6 0)@2001-01-01 08:20:00]
+</pre>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch19.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch19.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch19s03.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Capítulo 19. Visualización de valores temporales </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Paradas y brechas</td></tr></table></div></body></html>

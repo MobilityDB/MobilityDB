@@ -1,0 +1,68 @@
+<html><head><meta charset="UTF-8"><title>Chapter 19. Visualizing Temporal Values</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="prev" href="ch18s21.html" title="The Programming-Language Bindings"><link rel="next" href="ch19s02.html" title="Animating the Movement"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Chapter 19. Visualizing Temporal Values</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch18s21.html">Prev</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch19s02.html">Next</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="visualization"></a>Chapter 19. Visualizing Temporal Values</h1></div></div></div><div class="toc"><p><b>Table of Contents</b></p><dl class="toc"><dt><span class="sect1"><a href="ch19.html#viz_path">Drawing the Path</a></span></dt><dt><span class="sect1"><a href="ch19s02.html">Animating the Movement</a></span></dt><dt><span class="sect1"><a href="ch19s03.html">Stops and Gaps</a></span></dt><dt><span class="sect1"><a href="ch19s04.html">Shapes and Values</a></span></dt><dt><span class="sect1"><a href="ch19s05.html">Summarizing Many Objects</a></span></dt><dt><span class="sect1"><a href="ch19s06.html">From a Programming Language</a></span></dt><dt><span class="sect1"><a href="ch19s07.html">Choosing a Viewer</a></span></dt></dl></div>
+	
+
+	<p>A map draws a geometry, and a temporal value has a geometry at each time. To visualize a temporal value is therefore to choose what the map shows: the path of an object over all its time, its position at each frame of an animation, or a number that summarizes many objects at a place. MobilityDB answers each of them with a function that returns a geometry, a number, or a text that a viewer reads. This chapter shows the query of each of these choices, how the same choices are made in a programming language, and the viewers that need no program.</p>
+
+	<p>The examples over a table <code class="varname">Trips</code> use the 154 trips of the file <code class="varname">meos/examples/data/berlinmod_trips.csv</code> of the sources, which hold 216,075 instants in Brussels in the coordinate system 3857, and those over a table <code class="varname">Communes</code> use the 19 communes of the file <code class="varname">brussels_communes.csv</code> beside it.</p>
+
+	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="viz_path"></a>Drawing the Path</h2></div></div></div>
+		
+		<p>The function <a class="link" href="ch07s06.html#tgeo_trajectory"><code class="varname">trajectory</code></a> returns the path of a temporal point as a geometry, which every tool that draws a geometry reads. The functions of PostGIS write it for a web page.</p>
+		<pre class="programlisting">
+SELECT ST_AsSVG(trajectory(tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
+  Point(6 0)@2001-01-01 08:01:00, Point(6 4)@2001-01-01 08:05:00,
+  Point(10 4)@2001-01-01 08:07:00]'));
+-- M 0 0 L 6 0 6 -4 10 -4
+SELECT ST_AsGeoJSON(trajectory(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-01 08:00:00,
+  Point(4.36 50.85)@2001-01-01 08:01:00]'));
+-- {"type":"LineString","coordinates":[[4.35,50.84],[4.36,50.85]]}
+</pre>
+		<p>A drawing needs fewer points than a computation. The function <a class="link" href="ch09.html#ttype_douglasPeuckerSimplify"><code class="varname">douglasPeuckerSimplify</code></a> keeps the shape of the path within a distance, here 20 meters, when its last argument is false, and the position at each time when it is true. The first is the choice for a path, the second for an animation.</p>
+		<pre class="programlisting">
+SELECT sum(numInstants(Trip)) AS instants,
+  sum(numInstants(douglasPeuckerSimplify(Trip, 20, false))) AS path,
+  sum(numInstants(douglasPeuckerSimplify(Trip, 20, true))) AS animation
+FROM Trips;
+-- 216075 | 5192 | 23043
+</pre>
+		<p>The following query writes one image of all the trips. The function <a class="link" href="ch10.html#ttype_extent"><code class="varname">extent</code></a> gives the box the image shows. The <span class="emphasis"><em>y</em></span> axis of an image points down, so the box starts at the opposite of its greatest <span class="emphasis"><em>y</em></span>.</p>
+		<pre class="programlisting">
+WITH Box(box) AS (SELECT extent(Trip) FROM Trips),
+Paths(path) AS (
+  SELECT ST_AsSVG(trajectory(douglasPeuckerSimplify(Trip, 20, false)), 0, 0)
+  FROM Trips )
+SELECT format('&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s"&gt;',
+    floor(xMin(box)), floor(-yMax(box)), ceil(xMax(box) - xMin(box)),
+    ceil(yMax(box) - yMin(box))) ||
+  string_agg(format('&lt;path d="%s" fill="none" stroke="steelblue"
+    vector-effect="non-scaling-stroke"/&gt;', path), '') || '&lt;/svg&gt;'
+FROM Box, Paths
+GROUP BY box;
+</pre>
+		<p>A path shows more when its color is a value of the trip. The function <a class="link" href="ch04s09.html#ttype_segments"><code class="varname">segments</code></a> returns one temporal value for each segment, and the speed is constant along each of them.</p>
+		<pre class="programlisting">
+WITH Trip(trip) AS (
+  SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00, Point(6 0)@2001-01-01 08:01:00,
+    Point(6 4)@2001-01-01 08:05:00, Point(10 4)@2001-01-01 08:07:00]' )
+SELECT ST_AsText(trajectory(segment)) AS line,
+  round(startValue(speed(segment))::numeric, 3) AS speed
+FROM Trip, unnest(segments(trip)) AS segment;
+-- LINESTRING(0 0,6 0)  | 0.100
+-- LINESTRING(6 0,6 4)  | 0.017
+-- LINESTRING(6 4,10 4) | 0.033
+</pre>
+		<p>A tool that reads the M dimension takes the same information as one geometry, from the function <a class="link" href="ch07s07.html#tgeo_geoMeasure"><code class="varname">geoMeasure</code></a>. <a class="xref" href="ch07s07.html#figspeed" title="Figure 7.3. Visualizing the speed of a moving object using a color ramp in QGIS.">Figure 7.3, “Visualizing the speed of a moving object using a color ramp in QGIS.”</a> is drawn from it in QGIS.</p>
+	</div>
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch18s21.html">Prev</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch19s02.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">The Programming-Language Bindings </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Animating the Movement</td></tr></table></div></body></html>

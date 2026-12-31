@@ -4,7 +4,7 @@
 		<p>The standard sequence-modifying functions apply: <code class="varname">round</code>, <code class="varname">setInterp</code>, <code class="varname">shiftTime</code>, <code class="varname">scaleTime</code>, <code class="varname">shiftScaleTime</code>, <code class="varname">deleteTimestamp</code>, etc.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_round"></a>
-				<a class="indexterm" name="id12795"></a>
+				<a class="indexterm" name="id12796"></a>
 				<p>Round all numeric components to a given number of decimal places</p>
 				<pre class="programlisting">
 round(trgeometry,integer) → trgeometry
@@ -16,7 +16,7 @@ SELECT asText(round( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- POLYGON((0 0,1 0,1 1,0 1,0 0));Pose(POINT(1.123 1.123),0.123)@...
 </pre>
 			</li><li class="listitem"><a name="trgeometry_stops"></a>
-				<a class="indexterm" name="id12803"></a>
+				<a class="indexterm" name="id12804"></a>
 				<p>Extract the subsequences where the temporal rigid geometry stays within an area with a specified maximum size for at least the given duration</p>
 				<pre class="programlisting">
 stops(trgeometry,maxdist float=0.0,minduration interval='0 minutes') → trgeometry
@@ -29,8 +29,8 @@ SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2
 --   [Pose(POINT(5 5),0)@2001-01-03, Pose(POINT(5 5),0)@2001-01-04]}
 </pre>
 			</li><li class="listitem"><a name="trgeometry_transform"></a>
-				<a class="indexterm" name="id12813"></a>
-				<a class="indexterm" name="id12816"></a>
+				<a class="indexterm" name="id12814"></a>
+				<a class="indexterm" name="id12817"></a>
 				<p>Transform to a spatial reference identifier</p>
 				<pre class="programlisting">
 transform(trgeometry,integer) → trgeometry
@@ -44,7 +44,7 @@ SELECT asEWKT(round(transform(trgeometry 'SRID=4326;Polygon((-10 -5,50 -5,50 5,-
 -- SRID=32631;POLYGON((-10 -5,50 -5,50 5,-10 5,-10 -5));Pose(POINT(595032.295 5634012.833),0.518)@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="trgeometry_setInterp"></a>
-				<a class="indexterm" name="id12826"></a>
+				<a class="indexterm" name="id12827"></a>
 				<p>Convert between linear and step interpolations</p>
 				<pre class="programlisting">
 setInterp(trgeometry,text) → trgeometry
@@ -57,9 +57,9 @@ SELECT asText(setInterp(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
 --  [Pose(POINT(10 0),0)@2001-01-02]}
 </pre>
 			</li><li class="listitem"><a name="trgeometry_shiftTime"></a>
-				<a class="indexterm" name="id12833"></a>
-				<a class="indexterm" name="id12836"></a>
-				<a class="indexterm" name="id12839"></a>
+				<a class="indexterm" name="id12834"></a>
+				<a class="indexterm" name="id12837"></a>
+				<a class="indexterm" name="id12840"></a>
 				<p>Shift, scale, or both shift and scale the time domain of a trgeometry</p>
 				<pre class="programlisting">
 shiftTime(trgeometry,interval) → trgeometry
@@ -84,7 +84,7 @@ SELECT asText(shiftScaleTime(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- [Pose(POINT(0 0),0)@2001-01-02, Pose(POINT(10 0),0)@2001-01-04]
 </pre>
 			</li><li class="listitem"><a name="trgeometry_unnest"></a>
-				<a class="indexterm" name="id12846"></a>
+				<a class="indexterm" name="id12847"></a>
 				<p>Transform a nonlinear trgeometry into a set of rows, one per distinct pose, each one is a pair composed of the reference geometry with the pose applied and the period set during which the trgeometry takes that pose <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -108,7 +108,7 @@ FROM (SELECT unnest(merge(
 </pre>
 				<p>The pose is applied to the reference geometry in every row of the result: the value of a row is the reference geometry rotated by the orientation of the pose and then translated to its position, the geometry that <code class="varname">startValue</code> and <code class="varname">valueAtTimestamp</code> return at that pose. In the second example the pose rotates the square by 90° and moves it to (3, 2). A reference geometry that a rotation maps onto itself yields rows with equal geometries, one per pose.</p>
 			</li><li class="listitem"><a name="trgeometry_translate"></a>
-				<a class="indexterm" name="id12863"></a>
+				<a class="indexterm" name="id12864"></a>
 				<p>Return a temporal value translated by given offsets <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -124,7 +124,7 @@ SELECT asText(translate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
    Pose(POINT(4 4),1.1)@2001-01-02] */
 </pre>
 			</li><li class="listitem"><a name="trgeometry_rotate"></a>
-				<a class="indexterm" name="id12880"></a>
+				<a class="indexterm" name="id12881"></a>
 				<p>Return a temporal value rotated counter-clockwise about the origin or about a point <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -140,7 +140,7 @@ SELECT asText(rotate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
    Pose(POINT(1.885467 3.053278),1.8)@2001-01-02] */
 </pre>
 			</li><li class="listitem"><a name="trgeometry_rotateX"></a>
-				<a class="indexterm" name="id12896"></a>
+				<a class="indexterm" name="id12897"></a>
 				<p>Return a temporal value rotated counter-clockwise about the x axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -157,7 +157,7 @@ SELECT asText(rotateX(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
    Pose(POINT Z (3 1.529684 1.288435),0.800838,0.292329,-0.179228,0.490998)@2001-01-02] */
 </pre>
 			</li><li class="listitem"><a name="trgeometry_rotateY"></a>
-				<a class="indexterm" name="id12913"></a>
+				<a class="indexterm" name="id12914"></a>
 				<p>Return a temporal value rotated counter-clockwise about the y axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -167,7 +167,7 @@ rotateY(trgeometry,angle float) → trgeometry
 				<p>The motion moves the pose of every instant and keeps the reference geometry. A motion that takes a two-dimensional value out of its plane takes the reference geometry with it, in the plane z = 0.</p>
 				<p>The motion is a planar map, so a geodetic value raises an error.</p>
 			</li><li class="listitem"><a name="trgeometry_rotateZ"></a>
-				<a class="indexterm" name="id12929"></a>
+				<a class="indexterm" name="id12930"></a>
 				<p>Return a temporal value rotated counter-clockwise about the z axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">
@@ -176,7 +176,7 @@ rotateZ(trgeometry,angle float) → trgeometry
 				<p>The motion moves the pose of every instant and keeps the reference geometry. A motion that takes a two-dimensional value out of its plane takes the reference geometry with it, in the plane z = 0.</p>
 				<p>The motion is a planar map, so a geodetic value raises an error.</p>
 			</li><li class="listitem"><a name="trgeometry_force2D"></a>
-				<a class="indexterm" name="id12944"></a>
+				<a class="indexterm" name="id12945"></a>
 				<p>Return a temporal rigid geometry projected to the ground <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
 				<pre class="programlisting">

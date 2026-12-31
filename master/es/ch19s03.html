@@ -1,0 +1,20 @@
+<html><head><meta charset="UTF-8"><title>Paradas y brechas</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch19.html" title="Capítulo 19. Visualización de valores temporales"><link rel="prev" href="ch19s02.html" title="Animar el movimiento"><link rel="next" href="ch19s04.html" title="Formas y valores"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Paradas y brechas</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch19s02.html">Anterior</a> </td><th width="60%" align="center">Capítulo 19. Visualización de valores temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch19s04.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="viz_gaps"></a>Paradas y brechas</h2></div></div></div>
+		
+		<p>Un objeto que se detiene y un objeto que no se observa tienen el mismo aspecto en una trayectoria, y no son lo mismo en una animación: el primero permanece quieto y el segundo no se muestra. La diferencia está en el valor. Una parada son dos instantes en una misma posición en una secuencia. Una brecha es el tiempo entre dos secuencias, y ninguna función devuelve una posición en ella.</p>
+		<p>Una brecha se establece cuando se construye el viaje. La función de agregación <a class="link" href="ch05.html#ttype_appendInstant"><code class="varname">appendInstant</code></a> comienza una secuencia cuando dos instantes están más separados que la distancia o el intervalo que recibe, aquí cinco minutos.</p>
+		<pre class="programlisting">
+SELECT asText(appendInstant(inst, 'linear', NULL::float, interval '5 minutes'
+  ORDER BY getTimestamp(inst)))
+FROM (VALUES (tgeompoint 'Point(0 0)@2001-01-01 08:00:00'),
+  (tgeompoint 'Point(1 0)@2001-01-01 08:01:00'),
+  (tgeompoint 'Point(5 0)@2001-01-01 09:00:00'),
+  (tgeompoint 'Point(6 0)@2001-01-01 09:01:00')) AS v(inst);
+-- {[POINT(0 0)@2001-01-01 08:00:00, POINT(1 0)@2001-01-01 08:01:00],
+--  [POINT(5 0)@2001-01-01 09:00:00, POINT(6 0)@2001-01-01 09:01:00]}
+SELECT ST_AsText(trajectory(tgeompoint '{[Point(0 0)@2001-01-01 08:00:00,
+  Point(1 0)@2001-01-01 08:01:00], [Point(5 0)@2001-01-01 09:00:00,
+  Point(6 0)@2001-01-01 09:01:00]}'));
+-- MULTILINESTRING((0 0,1 0),(5 0,6 0))
+</pre>
+		<p>La trayectoria tiene entonces una línea por cada secuencia. Un viaje construido sin brecha dibuja una línea recta a través de un puerto o de un túnel, y su longitud la cuenta.</p>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch19s02.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch19.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch19s04.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Animar el movimiento </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Formas y valores</td></tr></table></div></body></html>

@@ -1,0 +1,32 @@
+<html><head><meta charset="UTF-8"><title>Resumir muchos objetos</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch19.html" title="Capítulo 19. Visualización de valores temporales"><link rel="prev" href="ch19s04.html" title="Formas y valores"><link rel="next" href="ch19s06.html" title="Desde un lenguaje de programación"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Resumir muchos objetos</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch19s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 19. Visualización de valores temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch19s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="viz_many"></a>Resumir muchos objetos</h2></div></div></div>
+		
+		<p>Las trayectorias de muchos viajes cubren el mapa. Un número por cada lugar dice más, y lo dibuja cualquier herramienta que coloree polígonos. Los lugares son polígonos de la aplicación, como los municipios de una ciudad.</p>
+		<pre class="programlisting">
+SELECT c.Name, count(*) AS trips,
+  round(sum(length(atGeometry(t.Trip, c.Geom)) / 1000)::numeric, 1) AS km
+FROM Trips t, Communes c
+WHERE eIntersects(t.Trip, c.Geom)
+GROUP BY c.Name
+ORDER BY km DESC
+LIMIT 3;
+-- Ville de Bruxelles - Stad Brussel | 98 | 450.4
+-- Uccle - Ukkel | 22 | 192.2
+-- Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe | 34 | 147.2
+</pre>
+		<p>También pueden ser las teselas de una cuadrícula, aquí de cinco kilómetros, que la función <a class="link" href="ch09s07.html#stbox_spaceTimeTiles"><code class="varname">spaceTiles</code></a> devuelve para la extensión de los viajes.</p>
+		<pre class="programlisting">
+WITH Tiles(tile) AS (
+  SELECT (spaceTiles(extent(Trip), 5000.0)).tile FROM Trips )
+SELECT ST_AsText(tile::geometry) AS square, count(*) AS trips,
+  round(sum(length(atStbox(Trip, tile, false)) / 1000)::numeric, 1) AS km
+FROM Tiles, Trips
+WHERE atStbox(Trip, tile, false) IS NOT NULL
+GROUP BY tile
+ORDER BY km DESC
+LIMIT 3;
+-- POLYGON((480000 6595000,480000 6600000,485000 6600000,...)) | 44 | 214.0
+-- POLYGON((490000 6600000,490000 6605000,495000 6605000,...)) | 45 | 181.0
+-- POLYGON((495000 6595000,495000 6600000,500000 6600000,...)) | 54 | 165.8
+</pre>
+		<p>El número de objetos en movimiento en cada instante es a su vez un valor temporal, que devuelve la función de agregación <code class="varname">tCount</code> (véase el <a class="xref" href="ch10.html" title="Capítulo 10. Tipos temporales: Agregación e indexación">Capítulo 10, <i>Tipos temporales: Agregación e indexación</i></a>) y que se dibuja como la curva de la <a class="xref" href="ch19s04.html" title="Formas y valores">“Formas y valores”</a>.</p>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch19s04.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch19.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch19s06.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Formas y valores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Desde un lenguaje de programación</td></tr></table></div></body></html>

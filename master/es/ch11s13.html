@@ -2,7 +2,7 @@
 		
 		<p>Los operandos de dimensiones distintas se leen en las dimensiones que ambos tienen, véase <a class="xref" href="ch08s03.html" title="Operandos de dimensiones distintas">“Operandos de dimensiones distintas”</a>.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnpoint_nearestApproachDistance"></a>
-				<a class="indexterm" name="id9075"></a>
+				<a class="indexterm" name="id9076"></a>
 				<p>Devuelve la distancia más cercana</p>
 				<pre class="programlisting">
 {geo,base,ttype,stbox} |=| {geo,base,ttype,stbox} → float
@@ -20,7 +20,7 @@ SELECT tnpoint '[NPoint(2, 0.3)@2001-01-01, NPoint(2, 0.7)@2001-01-02]' |=|
 -- 5.231180723735304
 </pre>
 			</li><li class="listitem"><a name="tnpoint_nearestApproachInstant"></a>
-				<a class="indexterm" name="id9085"></a>
+				<a class="indexterm" name="id9086"></a>
 				<p>Devuelve el instante del primer punto de red temporal en el que los dos argumentos están a la distancia más cercana</p>
 				<pre class="programlisting">
 nearestApproachInstant({geo,base,ttype},{geo,base,ttype}) → tnpoint
@@ -34,7 +34,7 @@ SELECT nearestApproachInstant(tnpoint '[NPoint(2, 0.3)@2001-01-01,
 -- NPoint(2,0.592181)@2001-01-01 17:31:51.080405
 </pre>
 			</li><li class="listitem"><a name="tnpoint_shortestLine"></a>
-				<a class="indexterm" name="id9092"></a>
+				<a class="indexterm" name="id9093"></a>
 				<p>Devuelve la línea que conecta el punto de aproximación más cercano entre los dos argumentos</p>
 				<pre class="programlisting">
 shortestLine({geo,base,tpoint},{geo,base,tpoint}) → geometry
@@ -49,7 +49,7 @@ SELECT ST_AsText(shortestLine(tnpoint '[NPoint(2, 0.3)@2001-01-01,
 -- LINESTRING(77.0902838115125 66.6659083092593,90.8134936900394 46.4385792121146)
 </pre>
 			</li><li class="listitem"><a name="tnpoint_tdistance"></a>
-				<a class="indexterm" name="id9100"></a>
+				<a class="indexterm" name="id9101"></a>
 				<p>Devuelve la distancia temporal</p>
 				<pre class="programlisting">
 tnpoint &lt;-&gt; tnpoint → tfloat

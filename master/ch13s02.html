@@ -35,8 +35,8 @@ SELECT pose 'Pose(Point Z(1 1 1), 1.0)';
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_inout"></a>Input and Output</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_asText"></a>
-					<a class="indexterm" name="id11037"></a>
-					<a class="indexterm" name="id11040"></a>
+					<a class="indexterm" name="id11038"></a>
+					<a class="indexterm" name="id11041"></a>
 					<p>Return the Well-Known Text (WKT) or the Extended Well-Known Text (EWKT) representation</p>
 					<pre class="programlisting">
 asText({pose,posechain,pose[],posechain[]}) → {text,text[]}
@@ -53,10 +53,10 @@ SELECT asEWKT(ARRAY[pose 'Pose(SRID=5676;Point(0 0),1)', 'Pose(SRID=5676;Point(1
 -- {"Pose(SRID=5676;POINT(0 0),1)","Pose(SRID=5676;POINT(1 1),2))"}
 </pre>
 				</li><li class="listitem"><a name="pose_asBinary"></a>
-					<a class="indexterm" name="id11047"></a>
-					<a class="indexterm" name="id11050"></a>
-					<a class="indexterm" name="id11053"></a>
-					<a class="indexterm" name="id11056"></a>
+					<a class="indexterm" name="id11048"></a>
+					<a class="indexterm" name="id11051"></a>
+					<a class="indexterm" name="id11054"></a>
+					<a class="indexterm" name="id11057"></a>
 					<p>Return the Well-Known Binary (WKB), the Extended Well-Known Binary (EWKB), the Hexadecimal Well-Known Binary (HexWKB), or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 					<pre class="programlisting">
 asBinary(base,endian text='') → bytea
@@ -77,8 +77,8 @@ SELECT asHexEWKB(pose 'SRID=3812;Pose(Point(1 2),1)');
 -- 01360041E40E0000000000000000F03F0000000000000040000000000000F03F
 </pre>
 				</li><li class="listitem"><a name="poseFromText"></a>
-					<a class="indexterm" name="id11065"></a>
-					<a class="indexterm" name="id11068"></a>
+					<a class="indexterm" name="id11066"></a>
+					<a class="indexterm" name="id11069"></a>
 					<p>Input from the Well-Known Text (WKT) or from the Extended Well-Known Text (EWKT) representation</p>
 					<pre class="programlisting">
 poseFromText(text) → pose
@@ -98,10 +98,10 @@ SELECT asEWKT(posechainFromEWKT('SRID=3812;PoseChain(Pose(Point(0 0),0))'));
 -- SRID=3812;PoseChain(Pose(POINT(0 0),0))
 </pre>
 				</li><li class="listitem"><a name="poseFromBinary"></a>
-					<a class="indexterm" name="id11080"></a>
-					<a class="indexterm" name="id11083"></a>
-					<a class="indexterm" name="id11086"></a>
-					<a class="indexterm" name="id11089"></a>
+					<a class="indexterm" name="id11081"></a>
+					<a class="indexterm" name="id11084"></a>
+					<a class="indexterm" name="id11087"></a>
+					<a class="indexterm" name="id11090"></a>
 					<p>Input from the Well-Known Binary (WKB), from the Extended Well-Known Binary (EWKB), from the Hexadecimal Well-Known Binary (HexWKB), or from the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 					<pre class="programlisting">
 poseFromBinary(bytea) → pose
@@ -136,7 +136,7 @@ SELECT posechainFromHexEWKB(asHexEWKB( posechain 'SRID=3812;
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_constructors"></a>Constructors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="geodpose"></a>
-					<a class="indexterm" name="id11099"></a>
+					<a class="indexterm" name="id11100"></a>
 					<p>Constructor for geodetic poses from a geography point</p>
 					<pre class="programlisting">
 geodpose(geogpoint2D,float) → pose
@@ -151,7 +151,7 @@ SELECT asText(geodpose(geography 'Point(1 2 3)', 1, 0, 0, 0));
 -- GeodPose(POINT Z (1 2 3),1,0,0,0)
 </pre>
 				</li><li class="listitem"><a name="pose"></a>
-					<a class="indexterm" name="id11109"></a>
+					<a class="indexterm" name="id11110"></a>
 					<p>Constructor for poses</p>
 					<pre class="programlisting">
 pose(geompoint2D,float) → pose
@@ -176,8 +176,8 @@ SELECT asText(pose(ST_PointZ(1,1,1), radians(90), 0, 0), 6);
 			
 			<p>Values of the <code class="varname">pose</code> type can be converted to the <code class="varname">geometry</code> point type using an explicit <code class="varname">CAST</code> or using the <code class="varname">::</code> notation as shown below.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_stbox"></a>
-					<a class="indexterm" name="id11127"></a>
-					<a class="indexterm" name="id11130"></a>
+					<a class="indexterm" name="id11128"></a>
+					<a class="indexterm" name="id11131"></a>
 					<p>Convert a pose and, optionally, a timestamp or a period, into a spatiotemporal box</p>
 					<pre class="programlisting">
 base::stbox
@@ -194,7 +194,7 @@ SELECT stbox(pose 'Pose(Point(1 1),0.3)', tstzspan '[2001-01-01,2001-01-02]');
 -- STBOX XT(((1,1),(1.3,1.3)),[2001-01-01, 2001-01-02])
 </pre>
 				</li><li class="listitem"><a name="pose_geography"></a>
-					<a class="indexterm" name="id11138"></a>
+					<a class="indexterm" name="id11139"></a>
 					<p>Convert a pose, planar or geodetic, into a geography point</p>
 					<p>The conversions follow the rule of <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
 					<pre class="programlisting">
@@ -209,7 +209,7 @@ SELECT pose 'SRID=3857;Pose(Point(1 2), 0.5)'::geography;
 -- ERROR:  Only lon/lat coordinate systems are supported in geography.
 </pre>
 				</li><li class="listitem"><a name="pose_geometry"></a>
-					<a class="indexterm" name="id11148"></a>
+					<a class="indexterm" name="id11149"></a>
 					<p>Convert a pose, planar or geodetic, into a geometry point</p>
 					<pre class="programlisting">
 base::geompoint
@@ -226,7 +226,7 @@ SELECT ST_AsEWKT(pose(ST_PointZ(1, 1, 1, 5676), 1, 0, 0, 0)::geometry);
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_accessors"></a>Accessors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_point"></a>
-					<a class="indexterm" name="id11158"></a>
+					<a class="indexterm" name="id11159"></a>
 					<p>Return the point, which for a pose chain is the point of its innermost frame</p>
 					<pre class="programlisting">
 point(base) → geometry
@@ -236,7 +236,7 @@ SELECT ST_AsText(point(pose 'Pose(Point(1 1), 0.3)'));
 -- POINT(1 1)
 </pre>
 				</li><li class="listitem"><a name="pose_quaternion"></a>
-					<a class="indexterm" name="id11165"></a>
+					<a class="indexterm" name="id11166"></a>
 					<p>Return the orientation quaternion of a pose</p>
 					<pre class="programlisting">
 quaternion(pose) → quaternion
@@ -254,7 +254,7 @@ SELECT quaternion(pose 'Pose(Point(1 1), 0)');
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_transformations"></a>Transformations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_round"></a>
-					<a class="indexterm" name="id11186"></a>
+					<a class="indexterm" name="id11187"></a>
 					<p>Round the point and the orientation of the pose to the number of decimal places</p>
 					<p>The rotation of a 3D pose is normalized to unit length after its components are rounded, so its components may have more decimal places than requested.</p>
 					<pre class="programlisting">
@@ -274,8 +274,8 @@ SELECT asText(round(ARRAY[pose(ST_Point(1.123456789,1.123456789), 0.123456789),
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_SRID"></a>
-					<a class="indexterm" name="id11197"></a>
-					<a class="indexterm" name="id11200"></a>
+					<a class="indexterm" name="id11198"></a>
+					<a class="indexterm" name="id11201"></a>
 					<p>Return or set the spatial reference identifier, which for a pose chain is the identifier of its outer frame</p>
 					<pre class="programlisting">
 SRID(base) → integer
@@ -289,8 +289,8 @@ SELECT asEWKT(setSRID(pose 'Pose(Point(0 0),1)', 4326));
 -- SRID=4326;Pose(POINT(0 0),1)
 </pre>
 				</li><li class="listitem"><a name="pose_transform"></a>
-					<a class="indexterm" name="id11210"></a>
-					<a class="indexterm" name="id11213"></a>
+					<a class="indexterm" name="id11211"></a>
+					<a class="indexterm" name="id11214"></a>
 					<p>Transform to a spatial reference identifier</p>
 					<pre class="programlisting">
 transform(base,integer) → base
@@ -334,7 +334,7 @@ SELECT asEWKT(transformPipeline(transformPipeline(pose, pipeline, 32631), pipeli
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_distance_op"></a>
-					<a class="indexterm" name="id11234"></a>
+					<a class="indexterm" name="id11235"></a>
 					<p>Return the distance</p>
 					<pre class="programlisting">
 distance({geo,pose},pose) → float
@@ -363,7 +363,7 @@ SELECT round(distance(posechain 'PoseChain(Pose(Point(1 0),0), Pose(Point(1 0),0
 -- 3
 </pre>
 				</li><li class="listitem"><a name="pose_nearestApproachDistance"></a>
-					<a class="indexterm" name="id11244"></a>
+					<a class="indexterm" name="id11245"></a>
 					<p>Return the nearest approach distance</p>
 					<pre class="programlisting">
 nearestApproachDistance({stbox,pose},{pose,stbox}) → float
@@ -387,12 +387,12 @@ SELECT round(pose 'Pose(Point(4 0),0)' |=| stbox 'STBOX X((1,-1),(3,1))', 6);
 			<p>The comparison operators (=, &lt;, and so on) are available for poses. Excepted the equality and inequality, the other comparison operators are not useful in the real world but allow B-tree indexes to be constructed on poses.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_comp"></a>
-					<a class="indexterm" name="id11257"></a>
-					<a class="indexterm" name="id11260"></a>
-					<a class="indexterm" name="id11263"></a>
-					<a class="indexterm" name="id11266"></a>
-					<a class="indexterm" name="id11269"></a>
-					<a class="indexterm" name="id11272"></a>
+					<a class="indexterm" name="id11258"></a>
+					<a class="indexterm" name="id11261"></a>
+					<a class="indexterm" name="id11264"></a>
+					<a class="indexterm" name="id11267"></a>
+					<a class="indexterm" name="id11270"></a>
+					<a class="indexterm" name="id11273"></a>
 					<p>Traditional comparisons</p>
 					<pre class="programlisting">
 base {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} base → boolean
