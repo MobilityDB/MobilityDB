@@ -1703,3 +1703,25 @@ SELECT numInstants(temp), asBinary(tgeompointFromBinary(asBinary(temp))) = asBin
 FROM s;
 
 -------------------------------------------------------------------------------
+
+-- Values stored compressed out of line, of which only the header is read
+
+-- A long sequence, and a sequence set made of two of them
+CREATE TEMP TABLE tbl_tgeompoint_toast(k int, temp tgeompoint);
+INSERT INTO tbl_tgeompoint_toast
+SELECT 1, tgeompointSeq(array_agg(tgeompoint(ST_Point((i * i) % 97, i % 7, 5676),
+  timestamptz '2001-01-01' + i * interval '1 minute') ORDER BY i))
+FROM generate_series(1, 5000) i;
+INSERT INTO tbl_tgeompoint_toast
+SELECT 2, merge(temp, shiftTime(temp, interval '10 days'))
+FROM tbl_tgeompoint_toast WHERE k = 1;
+SELECT k, pg_column_compression(temp) IS NOT NULL FROM tbl_tgeompoint_toast ORDER BY k;
+
+-- Call each function that uses temporal_slice, so that the tests fail if one
+-- of them reads past the header
+SELECT k, SRID(temp) FROM tbl_tgeompoint_toast ORDER BY k;
+SELECT k, stbox(temp) FROM tbl_tgeompoint_toast ORDER BY k;
+SELECT extent(temp) FROM tbl_tgeompoint_toast;
+DROP TABLE tbl_tgeompoint_toast;
+
+-------------------------------------------------------------------------------
