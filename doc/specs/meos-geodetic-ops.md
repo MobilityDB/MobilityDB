@@ -195,6 +195,36 @@ distance of two lines is exactly 0 where they are proved to meet, and positive e
 question is undecided, `distance` answers the positive distance it measures, and `intersects`,
 `disjoint` and a within-distance smaller than it raise the error.
 
+#### Moving points
+
+Between two instants the position of a point runs along its great circle at an even angular speed
+(section 3.1), and its height runs linearly in time. Both are functions of the fraction `f` of the
+segment, and so is the square of the distance, `s(f)² + h(f)²`.
+
+- **Nearest approach of two moving points.** The fraction is searched by intervals whose lower bound
+  is proved, as the cells of two edges are, on one variable (`geogz_sync_closest`). The bound reads the
+  difference of the two motions, which stays small where the points travel side by side. The temporal
+  distance has a turning point at the fraction found.
+- **Nearest approach to a line or a point.** The segment of the moving point is an edge with heights,
+  and the search is that of two edges. The nearest approach instant is at the fraction found, and the
+  shortest line joins the two positions with their heights, so its length is the nearest approach
+  distance.
+- **The periods within a distance `d`.** A bound of a period is where `s² + h² = d²`. The comparison is
+  made on the squares: `h²` and `d²` are exact, `s` is enclosed, and no square root decides a side. The
+  microsecond on each side of a bound is placed by that comparison. On an interval of time where
+  neither the enclosures nor a proof decide, the operation raises an error.
+- **The periods within a distance of a line.** At each instant the nearest position of an edge is
+  enclosed. Below a distance of `1.5 b² / a` (`a` and `b` the semi-axes), about 9500 kilometres, the
+  square of the distance is convex along the edge, so that position is unique. The periods are answered
+  up to that distance, and a greater one raises an error where both operands have heights.
+- **The distance 0.** The periods where a moving point meets a line or another point are those of the
+  meeting of the arcs, kept where the heights are proved equal by the table above.
+
+Two level operands at one height have the distance they have on the surface.
+
+The distance within of two lines that do not move compares the distance found by the search with `d`.
+It is therefore exact to 10⁻⁷ metres plus 10⁻¹² of the distance, and not decided on the squares.
+
 #### How other libraries treat it
 
 | library | the edge | height in a distance | when two lines cross |
