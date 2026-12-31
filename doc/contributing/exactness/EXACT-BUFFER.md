@@ -171,7 +171,11 @@ items).
   queries answered. Kernel speed: lines 1.38, 3.65 and 2.29, natural areas 1.06, 1.11 and 1.77, every
   buffer cell at parity; `distance_geo` 0.157 under the 320 limbs, `distance_curves` arcs on every row
   and so information only.
-- **The certificate of polygon buffers** is a future task. The buffers of polygons are on master and
+- **The certificate of polygon buffers** is TAKEN by the Bins session on P-ULB-PF59GXL3, branch
+  `geo/buffer-polygon-certificate`, not yet proven nor measured. The design under study: a shell keeps its sense
+  without reading its area, since it stays farther than r - H from the input and its winding number about
+  an input point never changes; an arc long enough against r has a bound H that depends on the scale alone;
+  and with one bound for every such piece the pieces that share no end are read on the pairs of the noding. The buffers of polygons are on master and
   write their rings with no certificate. Applied to them as it stands, the certificate reads 1.313
   and 1.120 on natural areas at distances 1 and 50, 1.004 on the joints and 1.017 on the jittered
   holes. Its restructure into the arrangement's own passes, stated above, comes first.
