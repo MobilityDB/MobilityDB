@@ -21196,6 +21196,20 @@ SELECT k, numSequences(temp) FROM tbl_tfloat_toast ORDER BY k;
  2 |            2
 (2 rows)
 
+SELECT k, startTimestamp(temp) FROM tbl_tfloat_toast ORDER BY k;
+ k |        starttimestamp        
+---+------------------------------
+ 1 | Mon Jan 01 00:01:00 2001 PST
+ 2 | Mon Jan 01 00:01:00 2001 PST
+(2 rows)
+
+SELECT k, endTimestamp(temp) FROM tbl_tfloat_toast ORDER BY k;
+ k |         endtimestamp         
+---+------------------------------
+ 1 | Thu Jan 04 11:20:00 2001 PST
+ 2 | Sun Jan 14 11:20:00 2001 PST
+(2 rows)
+
 SELECT k, timeSpan(temp) FROM tbl_tfloat_toast ORDER BY k;
  k |                           timespan                           
 ---+--------------------------------------------------------------

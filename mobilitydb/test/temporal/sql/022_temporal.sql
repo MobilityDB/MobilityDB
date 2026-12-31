@@ -4475,6 +4475,8 @@ SELECT k, interp(temp) FROM tbl_tfloat_toast ORDER BY k;
 SELECT k, lowerInc(temp) FROM tbl_tfloat_toast ORDER BY k;
 SELECT k, upperInc(temp) FROM tbl_tfloat_toast ORDER BY k;
 SELECT k, numSequences(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, startTimestamp(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, endTimestamp(temp) FROM tbl_tfloat_toast ORDER BY k;
 SELECT k, timeSpan(temp) FROM tbl_tfloat_toast ORDER BY k;
 SELECT k, valueSpan(temp) FROM tbl_tfloat_toast ORDER BY k;
 SELECT k, tbox(temp) FROM tbl_tfloat_toast ORDER BY k;
