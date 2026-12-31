@@ -1276,6 +1276,11 @@ SELECT st_astext(valueAtTimestamp(tgeogpoint '{[Point(1.5 1.5)@2001-01-01, Point
 SELECT st_astext(valueAtTimestamp(tgeogpoint '[Point(0 88)@2001-01-01, Point(180 88)@2001-01-03]', timestamptz '2001-01-02 12:00'), 6);
 -- A geodetic trajectory a few centimetres from the pole keeps its distance to the pole
 SELECT st_astext(valueAtTimestamp(tgeogpoint '[Point(0 89.999999)@2001-01-01, Point(0 89.9999999)@2001-01-03]', timestamptz '2001-01-02'), 8);
+-- A path that starts next to a pole runs along the meridian of its other end
+SELECT ST_AsText(valueAtTimestamp(tgeogpoint '[Point(0 89.99999999999999)@2001-01-01, Point(90 0)@2001-01-03]', timestamptz '2001-01-02'), 6);
+SELECT ST_AsText(valueAtTimestamp(tgeogpoint '[Point(90 0)@2001-01-01, Point(0 89.99999999999999)@2001-01-03]', timestamptz '2001-01-02'), 6);
+SELECT ST_AsText(valueAtTimestamp(tgeogpoint '[Point(0 -89.99999999999999)@2001-01-01, Point(90 0)@2001-01-03]', timestamptz '2001-01-02'), 6);
+SELECT ST_AsText(valueAtTimestamp(tgeogpoint '[Point(0 90)@2001-01-01, Point(90 0)@2001-01-03]', timestamptz '2001-01-02'), 6);
 -- A geodetic trajectory leaving the pole runs along the meridian of its end,
 -- whichever longitude states the pole; one between two positions of a
 -- meridian keeps that longitude, one between two positions of the equator
