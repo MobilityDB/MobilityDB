@@ -126,6 +126,26 @@ SELECT COUNT(*) FROM tbl_tgeometry t1, tbl_tgeometry t2 WHERE t1.temp %&& stbox(
    101
 (1 row)
 
+-- A line that lies partly outside the box does not always lie in it, whether
+-- the box has a period or not
+SELECT tgeometry 'Linestring(0 0,10 0)@2001-01-01' %&& stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tgeometry 'Linestring(0 0,10 0)@2001-01-01' %&& stbox 'STBOX X((2,-1),(20,1))';
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT tgeometry 'Linestring(0 0,10 0)@2001-01-01' %&& stbox 'STBOX XT(((0,-1),(20,1)),[2001-01-01,2001-01-02])';
+ ?column? 
+----------
+ t
+(1 row)
+
 -- A temporal geography is read against the bounds of a geodetic box, the
 -- region of its longitudes and latitudes, its edges being great circles
 SELECT COUNT(*) FROM tbl_tgeography t1, tbl_tgeography t2 WHERE t1.temp ?&& stbox(t2.temp);
