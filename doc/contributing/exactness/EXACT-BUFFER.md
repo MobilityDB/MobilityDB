@@ -172,13 +172,21 @@ items).
   buffer cell at parity; `distance_geo` 0.157 under the 320 limbs, `distance_curves` arcs on every row
   and so information only.
 - **The certificate of polygon buffers** is TAKEN by the Bins session on P-ULB-PF59GXL3, branch
-  `geo/buffer-polygon-certificate`, not yet proven nor measured. The design under study: a shell keeps its sense
-  without reading its area, since it stays farther than r - H from the input and its winding number about
-  an input point never changes; an arc long enough against r has a bound H that depends on the scale alone;
-  and with one bound for every such piece the pieces that share no end are read on the pairs of the noding. The buffers of polygons are on master and
-  write their rings with no certificate. Applied to them as it stands, the certificate reads 1.313
-  and 1.120 on natural areas at distances 1 and 50, 1.004 on the joints and 1.017 on the jittered
-  holes. Its restructure into the arrangement's own passes, stated above, comes first.
+  `geo/buffer-polygon-certificate`, a draft not on GitHub, kept in claude-kits
+  `buffer-cert-kit/landing`. The speed it needs is merged as MobilityDB #4480 (`936f0dc53f`): the
+  arrangement of a round buffer read with fewer instructions, every answer the same, at 0.918,
+  0.866 and 0.551 of the instructions of GEOS on natural areas at distances 1, 50 and 500 and
+  0.717 on the joints. With the certificate these read 0.997, 0.942, 0.580 and 0.840. A shell
+  keeps its sense without reading its area, since it stays farther than r - H from the input; the
+  bound of an arc under half a turn holds at 60 digits on 347 arcs, the largest displacement 0.168
+  of the bound. The answers of the 1 199 natural areas are the same, and the 72 polygons narrower
+  than an ulp decline. Open: which polygons decline. The draft declines each one it does not
+  certify, which on random polygons of a small grid takes in 1 676 of 5 000 self-crossing ones with
+  round joins, 9 of 5 764 valid ones, and 4 699 of 5 000 flat ones at each join. The draft also
+  rewrites the test of the turn at a shared vertex that `fa099fb800` wrote.
+- **The box of a tiny arc**, branch `fix/buffer-box-tiny-arc`, not on GitHub: the box stored with a
+  round buffer leaves out an arc smaller than about 1e-54, the squares its radius is read from
+  being under the smallest normal double.
 - **The union a relationship reads for a collection** of areal members not shown apart
   (`relate_union_edges`) cuts an edge of one member only where an edge of another meets it,
   MobilityDB #3829 (merged as `9601c1c7da`): master cut a curve polygon's edge where an adjacent arc of the same
