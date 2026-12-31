@@ -220,7 +220,10 @@ segment, and so is the square of the distance, `s(f)² + h(f)²`.
 - **The distance 0.** The periods where a moving point meets a line or another point are those of the
   meeting of the arcs, kept where the heights are proved equal by the table above.
 
-Two level operands at one height have the distance they have on the surface.
+Two level operands at one height have the distance they have on the surface, up to the rounding of the
+doubles, a few nanometres. A collection is measured as without heights: the closest positions of each
+pair of its parts are located on the sphere and measured on the ellipsoid, and the least measure is
+the distance.
 
 The distance within of two lines that do not move compares the distance found by the search with `d`.
 It is therefore exact to 10⁻⁷ metres plus 10⁻¹² of the distance, and not decided on the squares.
