@@ -3172,6 +3172,8 @@ tsequence_insts_p(const TSequence *seq, int *count)
 /**
  * @ingroup meos_internal_temporal_accessor
  * @brief Return the start timestamptz of a temporal sequence
+ * @note Reads the bounding period, since the caller may have only the header
+ * of the value
  * @param[in] seq Temporal sequence
  * @csqlfn #Temporal_start_timestamptz()
  */
@@ -3179,12 +3181,14 @@ TimestampTz
 tsequence_start_timestamptz(const TSequence *seq)
 {
   assert(seq);
-  return TSEQUENCE_INST_N(seq, 0)->t;
+  return DatumGetTimestampTz(seq->period.lower);
 }
 
 /**
  * @ingroup meos_internal_temporal_accessor
  * @brief Return the end timestamptz of a temporal sequence
+ * @note Reads the bounding period, since the caller may have only the header
+ * of the value
  * @param[in] seq Temporal sequence
  * @csqlfn #Temporal_end_timestamptz()
  */
@@ -3192,7 +3196,7 @@ TimestampTz
 tsequence_end_timestamptz(const TSequence *seq)
 {
   assert(seq);
-  return TSEQUENCE_INST_N(seq, seq->count - 1)->t;
+  return DatumGetTimestampTz(seq->period.upper);
 }
 
 /**

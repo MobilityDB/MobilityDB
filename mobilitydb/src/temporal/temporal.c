@@ -1435,7 +1435,7 @@ PG_FUNCTION_INFO_V1(Temporal_start_timestamptz);
 Datum
 Temporal_start_timestamptz(PG_FUNCTION_ARGS)
 {
-  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Temporal *temp = temporal_slice(PG_GETARG_DATUM(0));
   TimestampTz result = temporal_start_timestamptz(temp);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_TIMESTAMPTZ(result);
@@ -1451,7 +1451,7 @@ PG_FUNCTION_INFO_V1(Temporal_end_timestamptz);
 Datum
 Temporal_end_timestamptz(PG_FUNCTION_ARGS)
 {
-  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Temporal *temp = temporal_slice(PG_GETARG_DATUM(0));
   TimestampTz result = temporal_end_timestamptz(temp);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_TIMESTAMPTZ(result);
