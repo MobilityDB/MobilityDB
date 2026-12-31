@@ -698,7 +698,7 @@ var searchData=
   ['geogz_5fat_695',['geogz_at',['../meos_2src_2geo_2tgeo__distance_8c_abdb4feb4a3801808535459d54544d17d.html#abdb4feb4a3801808535459d54544d17d',1,'tgeo_distance.c']]],
   ['geogz_5fcell_5fbound_696',['geogz_cell_bound',['../meos_2src_2geo_2tgeo__distance_8c_a23aab9185c9ab40ef49a00db552acf64.html#a23aab9185c9ab40ef49a00db552acf64',1,'tgeo_distance.c']]],
   ['geogz_5fcells_697',['GEOGZ_CELLS',['../meos_2src_2geo_2tgeo__distance_8c_a416386564bd8d904d356d880090be883.html#a416386564bd8d904d356d880090be883',1,'tgeo_distance.c']]],
-  ['geogz_5fdatum_5fedge_698',['geogz_datum_edge',['../meos_2src_2geo_2tgeo__distance_8c_ab98fa7ade3a478ebf47891cf25189afc.html#ab98fa7ade3a478ebf47891cf25189afc',1,'tgeo_distance.c']]],
+  ['geogz_5fdatum_5fedge_698',['geogz_datum_edge',['../meos_2src_2geo_2tgeo__distance_8c_a4ff7945cfab07e3b58c1ea50769b3d4e.html#a4ff7945cfab07e3b58c1ea50769b3d4e',1,'tgeo_distance.c']]],
   ['geogz_5fderivatives_699',['geogz_derivatives',['../meos_2src_2geo_2tgeo__distance_8c_ac23476eb922246230bc6cfb21e1b08d5.html#ac23476eb922246230bc6cfb21e1b08d5',1,'tgeo_distance.c']]],
   ['geogz_5fdistance_5ffraction_700',['geogz_distance_fraction',['../meos_2src_2geo_2tgeo__distance_8c_a0f252321560a2271e3ee0569fedee07c.html#a0f252321560a2271e3ee0569fedee07c',1,'tgeo_distance.c']]],
   ['geogz_5fdot_701',['geogz_dot',['../meos_2src_2geo_2tgeo__distance_8c_adf6d6770c1fa23884bbaa55e30d731f1.html#adf6d6770c1fa23884bbaa55e30d731f1',1,'tgeo_distance.c']]],
