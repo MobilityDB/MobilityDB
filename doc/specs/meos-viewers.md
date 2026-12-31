@@ -140,8 +140,11 @@ that time, so a viewer draws it as it draws a position.
 | `tnpoint` | A point | Its conversion to `tgeompoint`, in the engine that holds the network |
 | `tcbuffer` | A circle | The center and the radius of the value |
 | `tgeometry`, `tgeography`, `trgeometry` | A polygon | The value |
-| `th3index` | A hexagon | The cell of the value |
+| `tpose` | An arrow or an icon turned to its orientation | The point of the value and its `yaw`, in radians counterclockwise from the x axis |
+| `th3index`, `tquadbin`, `ts2cell` | A polygon, a hexagon for H3 | `cellToBoundary` of the value |
+| `tpcpoint`, `tpcpatch` | The points of the value, colored by their time or their elevation | The value, and `points` for a patch |
 | `tfloat`, `tint` | A chart whose cursor is the clock | The values and times of each sequence |
+| `ttext`, `tbool` | A line of bars, one for each value | `segments` |
 
 In MEOS.js, `shapesAt` answers the shape of each value at a time, `shapesLayer`
 the layers that draw them, and `valueSeries` the points of the chart. The radius
@@ -150,7 +153,17 @@ draws it in meters.
 
 A path is colored by a value of the same instants, such as the speed of the trip.
 The speed of a linear trip is constant between two instants, so a segment has
-one color.
+one color. A text gives its color to the part of the path during which it holds,
+the trip restricted to the time of that value.
+
+A raster is a layer below the trips. The value under a trip is the temporal
+number `rasterValue` answers from the trip and the raster, drawn as any `tfloat`.
+
+**Decision: the value under a trip changes where the trip enters another pixel.**
+Reading the raster at the reported positions alone is rejected: a pixel crossed
+between two reports is then absent from the chart, and so is the time at which
+the value passes a threshold. The cells of a trip follow the same rule: a cell
+crossed between two instants is drawn.
 
 ## 8. What every viewer shares
 
