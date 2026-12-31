@@ -14829,26 +14829,29 @@ mitre_corner_ival(const TangentPoint *tp, double ox, double oy, Ival *ix,
   Ival vy = ival_sub(ival(in->c2y), ival(oy)), r = ival(in->r1);
   if (mt->kind == MITRE_POINT)
   {
-    *ix = ival_add(vx, ival_div(ival_mul(r, ival_add(ival_mul(t.d2y, t.l1),
-      ival_mul(t.d1y, t.l2))), t.den));
-    *iy = ival_sub(vy, ival_div(ival_mul(r, ival_add(ival_mul(t.d2x, t.l1),
-      ival_mul(t.d1x, t.l2))), t.den));
+    *ix = ival_add(vx, ival_div(ival_mul(r, ival_dot(t.d2y, t.d1y, t.l1,
+      t.l2)), t.den));
+    *iy = ival_sub(vy, ival_div(ival_mul(r, ival_dot(t.d2x, t.d1x, t.l1,
+      t.l2)), t.den));
   }
   else
   {
-    bool first = tp->k == 1;
-    Ival dx = first ? t.d1x : t.d2x, dy = first ? t.d1y : t.d2y;
-    Ival rho = first ? t.l1 : t.l2;
+    /* Past the end of the offset arriving by s along it, or before the start
+     * of the one leaving by as much, each on its own edge */
     Ival rt = ival_sqrt(ival_mul(ival(2.0), ival_mul(ival_mul(t.l1, t.l2),
       t.den)));
     Ival s = ival_div(ival_mul(r, ival_sub(ival_mul(ival(mt->limit), rt),
       t.den)), t.c);
-    if (! first)
-      s = ival_neg(s);
-    *ix = ival_add(vx, ival_div(ival_add(ival_mul(r, dy), ival_mul(s, dx)),
-      rho));
-    *iy = ival_add(vy, ival_div(ival_sub(ival_mul(s, dy), ival_mul(r, dx)),
-      rho));
+    if (tp->k == 1)
+    {
+      *ix = ival_add(vx, ival_div(ival_dot(r, s, t.d1y, t.d1x), t.l1));
+      *iy = ival_add(vy, ival_div(ival_cross(s, r, t.d1x, t.d1y), t.l1));
+    }
+    else
+    {
+      *ix = ival_add(vx, ival_div(ival_cross(r, s, t.d2x, t.d2y), t.l2));
+      *iy = ival_sub(vy, ival_div(ival_dot(s, r, t.d2y, t.d2x), t.l2));
+    }
   }
   return isfinite(ix->lo) && isfinite(ix->hi) && isfinite(iy->lo) &&
     isfinite(iy->hi);
