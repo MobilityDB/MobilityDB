@@ -240,6 +240,14 @@ SELECT tgeompoint 'SRID=3857;Point(0 0)@2001-01-01' |=|
 			</listitem>
 		</itemizedlist>
 		<para>Como la regla no produce ningún error, un valor al que le falta su Z por equivocación responde en 2D sin ningún aviso. Las funciones <link linkend="tgeo_force"><varname>force2D</varname> y <varname>force3D</varname></link> indican las dimensiones que se leen. Una columna declarada con dimensión Z, como <varname>tgeompoint(Sequence, PointZ)</varname>, no acepta un valor sin Z, de modo que una tabla no puede contenerlo.</para>
+		<para>Una geometría temporal, una geografía temporal y un punto temporal no aceptan un valor con dimensión M, ya se lea de texto o de binario o se dé a un constructor. El tiempo pertenece al valor temporal, y es la dimensión M de la geometría a la que se convierte un punto temporal, como se muestra en <xref linkend="tgeo_conversions" />. Una medida del usuario se guarda junto al valor como un <varname>tfloat</varname>. Un conjunto de geometrías o geografías, que no tiene tiempo, acepta valores con dimensión M. Las distancias, las relaciones y la restricción a una geometría no leen la dimensión M de la geometría que se les da.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT tgeometry(geometry 'Linestring M(0 0 5,1 1 6)', timestamptz '2001-01-01');
+-- ERROR:  The geometry cannot have M dimension
+SELECT asText(tgeometry(ST_Force2D(geometry 'Linestring M(0 0 5,1 1 6)'),
+  timestamptz '2001-01-01'));
+-- LINESTRING(0 0,1 1)@2001-01-01
+</programlisting>
 	</sect1>
 
 	<sect1 xml:id="tgeo_empty_geometries">

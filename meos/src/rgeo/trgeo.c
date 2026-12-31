@@ -165,8 +165,9 @@ trgeometry_shadow(const Temporal *temp)
  * different dimensions, setting the operands to read on the dimensions both
  * have, 0 where they have the same, and -1 with an error where they cannot be
  * read
- * @details A geometry with Z facing a value with none is read with no Z, as
- * #tgeo_geo_common_dims reads it for a temporal geo, and a temporal rigid
+ * @details A geometry with Z facing a value with none is read with no Z, and a
+ * geometry with an M with no M, both giving the result 1, as
+ * #tgeo_geo_common_dims reads them for a temporal geo, and a temporal rigid
  * geometry with Z by its shadow on the ground (#trgeometry_shadow), a
  * temporal rigid geometry or a temporal geometry. An operand set differs from
  * the argument where it is a new value, which the caller frees

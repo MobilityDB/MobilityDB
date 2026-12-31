@@ -2048,9 +2048,12 @@ TSequence *
 tsequence_from_base_tstzset(Datum value, MeosType temptype, const Set *s)
 {
   assert(s); assert(s->settype == T_TSTZSET);
+  /* A value that an instant cannot hold leaves nothing to construct */
+  if (! ensure_valid_tinstant_value(value, temptype))
+    return NULL;
   TInstant **instants = palloc(sizeof(TInstant *) * s->count);
   for (int i = 0; i < s->count; i++)
-    instants[i] = tinstant_make(value, temptype,
+    instants[i] = tinstant_make_intl(value, temptype,
       DatumGetTimestampTz(SET_VAL_N(s, i)));
   return tsequence_make_free(instants, s->count, true, true, DISCRETE,
     NORMALIZE_NO);
@@ -2071,12 +2074,15 @@ tsequence_from_base_tstzspan(Datum value, MeosType temptype, const Span *s,
   interpType interp)
 {
   assert(s);
+  /* A value that an instant cannot hold leaves nothing to construct */
+  if (! ensure_valid_tinstant_value(value, temptype))
+    return NULL;
   int count = 1;
   TInstant *instants[2];
-  instants[0] = tinstant_make(value, temptype, s->lower);
+  instants[0] = tinstant_make_intl(value, temptype, s->lower);
   if (s->lower != s->upper)
   {
-    instants[1] = tinstant_make(value, temptype, s->upper);
+    instants[1] = tinstant_make_intl(value, temptype, s->upper);
     count = 2;
   }
   TSequence *result = tsequence_make(instants, count, s->lower_inc,

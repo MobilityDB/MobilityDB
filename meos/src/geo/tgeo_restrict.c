@@ -3176,21 +3176,21 @@ tgeo_restrict_geom(const Temporal *temp, const GSERIALIZED *gs,
    * meet the geometry or not (#tpointinst_restrict_geom_iter); the path of a
    * point with Z in linear interpolation crosses the faces of the geometry at
    * instants no kernel dates, and a geography is not read in three
-   * dimensions */
-  if (FLAGS_GET_Z(gs->gflags))
+   * dimensions. No value has an M, so that of the geometry is not read */
+  bool readz = FLAGS_GET_Z(gs->gflags) && MEOS_FLAGS_GET_Z(temp->flags);
+  if (readz != (bool) FLAGS_GET_Z(gs->gflags) || FLAGS_GET_M(gs->gflags))
   {
-    if (! MEOS_FLAGS_GET_Z(temp->flags))
-    {
-      GSERIALIZED *gs2d = geo_force2d_intl(gs);
-      if (! gs2d)
-        return NULL;
-      Temporal *result = tgeo_restrict_geom(temp, gs2d, atfunc);
-      pfree(gs2d);
-      return result;
-    }
-    if (MEOS_FLAGS_GET_GEODETIC(temp->flags) && ! ensure_has_not_Z_geo(gs))
+    GSERIALIZED *read = readz ? geo_drop_measure_intl(gs) :
+      geo_force2d_intl(gs);
+    if (! read)
       return NULL;
+    Temporal *result = tgeo_restrict_geom(temp, read, atfunc);
+    pfree(read);
+    return result;
   }
+  if (readz && MEOS_FLAGS_GET_GEODETIC(temp->flags) &&
+      ! ensure_has_not_Z_geo(gs))
+    return NULL;
 
   /* Empty geometry, which no value meets in any dimension */
   if (gserialized_is_empty(gs))
