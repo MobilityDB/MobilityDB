@@ -62,6 +62,7 @@
 #include <meos_internal.h>
 #include <port/pg_bitutils.h>
 #include "geo/geo_funcs.h"
+#include "geo/postgis_funcs.h"
 
 /* The precision, in bits below the leading bit of an angle, the enclosure
  * starts from, and the one beyond which it gives up: the distance from a sine
@@ -2566,6 +2567,501 @@ geodetic_order_sign(const POINT2D *a, const POINT2D *b, const POINT2D *c)
 }
 
 /*****************************************************************************
+ * The meeting of two geography edges with heights
+ *
+ * The height of an edge runs linearly with the angle between its ends, so two
+ * edges meet where their great-circle arcs do and their heights are equal
+ * there. Where the arcs meet is read on the degrees (#geodetic_side,
+ * #geodetic_order_sign). The difference of the two heights at a common
+ * position X is
+ *   za - zb + fa ra - fb rb
+ * for the heights za and zb of the starts, the rises ra and rb, and the
+ * fractions fa and fb at which the edges pass X, each the quotient of two
+ * angles. Its sign is that of an interval of exact values at a precision
+ * raised until it lies clear of 0. A difference that is 0 is never clear of
+ * 0: it is recognized where the degrees prove both fractions rational, or
+ * one edge the mirror of the other, as #geogpointsegm_meeting proves the
+ * meeting of two moving points. Any other one is undecided.
+ *****************************************************************************/
+
+/* The edges and the common position #geodetic_height_sign_at reads, x NULL
+ * where it is the crossing of the two arcs */
+typedef struct
+{
+  const POINT4D *e[2][2];
+  const POINT2D *x;
+} GeodeticHeightArgs;
+
+/* The longitude and the latitude of a position */
+static inline POINT2D
+point4d_lonlat(const POINT4D *p)
+{
+  POINT2D result = { p->x, p->y };
+  return result;
+}
+
+/**
+ * @brief Set the angle between two directions, enclosed at the scale 2^-K,
+ * and return false where the precision does not state it
+ */
+static bool
+wide_interval_angle(DyadicWideArena *ar, const WideInterval *u,
+  const WideInterval *v, int L, int K, WideInterval *r)
+{
+  WideInterval c[3], s;
+  wide_interval_cross3(ar, u, v, c);
+  return wide_interval_sqrt(ar, wide_interval_dot3(ar, c, c), L, K, &s) &&
+    wide_interval_atan2(ar, s, wide_interval_dot3(ar, u, v), L, K, r);
+}
+
+/**
+ * @brief Set the crossing of two great-circle arcs, up to its length, on the
+ * side of the first one, enclosed at the scale 2^-K
+ * @return False where the precision does not decide that side
+ */
+static bool
+geodetic_crossing_at(DyadicWideArena *ar, const POINT4D *const e[2][2], int L,
+  int K, WideInterval *X)
+{
+  WideInterval u[2][2][3], n[2][3], sum[3];
+  for (int k = 0; k < 2; k++)
+  {
+    for (int i = 0; i < 2; i++)
+    {
+      POINT2D p = point4d_lonlat(e[k][i]);
+      wide_interval_unit(ar, &p, L, K, u[k][i]);
+    }
+    wide_interval_cross3(ar, u[k][0], u[k][1], n[k]);
+  }
+  for (int i = 0; i < 3; i++)
+    sum[i] = wide_interval_add(ar, u[0][0][i], u[0][1][i]);
+  wide_interval_cross3(ar, n[0], n[1], X);
+  int side = wide_interval_sign(wide_interval_dot3(ar, X, sum));
+  if (side == 2)
+    return false;
+  if (side < 0)
+  {
+    WideInterval zero = wide_interval_of_int64(ar, 0);
+    for (int i = 0; i < 3; i++)
+      X[i] = wide_interval_sub(ar, zero, X[i]);
+  }
+  return true;
+}
+
+/**
+ * @brief Return the sign of the difference of the heights of two edges at a
+ * common position, enclosed at the scale 2^-K, 2 where the enclosure holds 0
+ */
+static int
+geodetic_height_sign_at(DyadicWideArena *ar, int L, int K, const void *arg)
+{
+  const GeodeticHeightArgs *a = arg;
+  WideInterval X[3];
+  if (a->x)
+    wide_interval_unit(ar, a->x, L, K, X);
+  else if (! geodetic_crossing_at(ar, a->e, L, K, X))
+    return 2;
+  /* za - zb, then + ra pa / oa and - rb pb / ob, times the angles oa, ob */
+  WideInterval h = wide_interval_sub(ar,
+    wide_interval_of_double(ar, a->e[0][0]->z),
+    wide_interval_of_double(ar, a->e[1][0]->z));
+  WideInterval scale = wide_interval_of_int64(ar, 1);
+  for (int k = 0; k < 2; k++)
+  {
+    const POINT4D *p = a->e[k][0], *q = a->e[k][1];
+    if (p->z == q->z)
+      continue;
+    WideInterval P[3], Q[3], om, ph;
+    POINT2D p2 = point4d_lonlat(p), q2 = point4d_lonlat(q);
+    wide_interval_unit(ar, &p2, L, K, P);
+    wide_interval_unit(ar, &q2, L, K, Q);
+    if (! wide_interval_angle(ar, P, Q, L, K, &om) ||
+        ! wide_interval_angle(ar, P, X, L, K, &ph))
+      return 2;
+    WideInterval rise = wide_interval_sub(ar,
+      wide_interval_of_double(ar, q->z), wide_interval_of_double(ar, p->z));
+    WideInterval t = wide_interval_mul(ar, wide_interval_mul(ar, rise, ph),
+      scale);
+    h = wide_interval_mul(ar, h, om);
+    h = k ? wide_interval_sub(ar, h, t) : wide_interval_add(ar, h, t);
+    scale = wide_interval_mul(ar, scale, om);
+  }
+  return wide_interval_sign(h);
+}
+
+/**
+ * @brief Return true where the degrees prove the fraction at which an edge
+ * passes a position rational, set as the quotient of two exact values
+ * @details It is 0 or 1 at an end; the fraction of the longitudes on the
+ * equator and of the latitudes on a meridian, where the degrees run linearly
+ * with the angle; and 1/2 where the middle of the edge lies on the great
+ * circle of the other one (#geodetic_middle_on_circle), the two circles being
+ * distinct. An edge at one height needs no fraction
+ * @param[in] ar Arena
+ * @param[in] e,f Edge and the other edge
+ * @param[in] x Position, NULL where its degrees are not known
+ * @param[in] distinct True where the two edges lie on distinct circles
+ * @param[out] num,den Fraction, den not 0
+ */
+static bool
+geodetic_fraction_exact(DyadicWideArena *ar, const POINT4D *const e[2],
+  const POINT4D *const f[2], const POINT2D *x, bool distinct,
+  DyadicWide **num, DyadicWide **den)
+{
+  POINT2D p = point4d_lonlat(e[0]), q = point4d_lonlat(e[1]);
+  *num = dyadic_wide_of_int64(ar, 0);
+  *den = dyadic_wide_of_int64(ar, 1);
+  if (e[0]->z == e[1]->z || (x && lonlat_same_position(&p, x, false)))
+    return true;
+  if (x && lonlat_same_position(&q, x, false))
+  {
+    *num = *den;
+    return true;
+  }
+  if (x)
+  {
+    bool equator = p.y == 0.0 && q.y == 0.0 && x->y == 0.0 &&
+      fabs(q.x - p.x) < 179.0 && Min(p.x, q.x) < x->x && x->x < Max(p.x, q.x);
+    if (equator || (p.x == q.x && p.x == x->x))
+    {
+      const DyadicWide *start =
+        dyadic_wide_of_double(ar, equator ? p.x : p.y);
+      *num = dyadic_wide_sub(ar,
+        dyadic_wide_of_double(ar, equator ? x->x : x->y), start);
+      *den = dyadic_wide_sub(ar,
+        dyadic_wide_of_double(ar, equator ? q.x : q.y), start);
+      return true;
+    }
+  }
+  if (! distinct)
+    return false;
+  POINT2D c = point4d_lonlat(f[0]), d = point4d_lonlat(f[1]);
+  if (! geodetic_middle_on_circle(&c, &d, &p, &q))
+    return false;
+  *num = dyadic_wide_of_int64(ar, 1);
+  *den = dyadic_wide_of_int64(ar, 2);
+  return true;
+}
+
+/**
+ * @brief Return the sign of the difference of the heights of two edges at a
+ * common position: -1, 0 or 1, and 2 where it is undecided
+ * @param[in] a0,a1,b0,b1 Ends of the edges, an edge with one end twice being
+ * a position at a height
+ * @param[in] x Common position, NULL where it is the crossing of the arcs
+ * @param[in] distinct True where the edges lie on distinct great circles
+ */
+static int
+geodetic_height_sign(const POINT4D *a0, const POINT4D *a1, const POINT4D *b0,
+  const POINT4D *b1, const POINT2D *x, bool distinct)
+{
+  GeodeticHeightArgs args = { { { a0, a1 }, { b0, b1 } }, x };
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  DyadicWide *n0, *d0, *n1, *d1;
+  int result = 2;
+  /* Two edges that cross and are the mirror of one another, in either
+   * direction, pass their crossing at one height */
+  const POINT4D e1[4] = { *a0, *a1, *b0, *b1 }, e2[4] = { *a0, *a1, *b1, *b0 };
+  /* The crossing of the equator and a meridian has known degrees */
+  POINT2D known;
+  if (! x)
+  {
+    bool ea = a0->y == 0.0 && a1->y == 0.0, eb = b0->y == 0.0 && b1->y == 0.0;
+    if ((ea && b0->x == b1->x) || (eb && a0->x == a1->x))
+    {
+      known.x = ea ? b0->x : a0->x;
+      known.y = 0.0;
+      args.x = x = &known;
+    }
+  }
+  if (geodetic_fraction_exact(ar, args.e[0], args.e[1], x, distinct, &n0,
+        &d0) &&
+      geodetic_fraction_exact(ar, args.e[1], args.e[0], x, distinct, &n1,
+        &d1))
+  {
+    /* (za - zb) d0 d1 + n0 d1 ra - n1 d0 rb, over d0 d1 */
+    DyadicWide *z[4];
+    const POINT4D *ends[4] = { a0, a1, b0, b1 };
+    for (int i = 0; i < 4; i++)
+      z[i] = dyadic_wide_of_double(ar, ends[i]->z);
+    const DyadicWide *dd = dyadic_wide_mul(ar, d0, d1);
+    const DyadicWide *h = dyadic_wide_mul(ar,
+      dyadic_wide_sub(ar, z[0], z[2]), dd);
+    h = dyadic_wide_add(ar, h, dyadic_wide_mul(ar,
+      dyadic_wide_mul(ar, n0, d1), dyadic_wide_sub(ar, z[1], z[0])));
+    h = dyadic_wide_sub(ar, h, dyadic_wide_mul(ar,
+      dyadic_wide_mul(ar, n1, d0), dyadic_wide_sub(ar, z[3], z[2])));
+    result = wide_sign(h) * wide_sign(dd);
+  }
+  else if (! args.x && (geogpointsegm_height_mirrored(e1) ||
+      geogpointsegm_height_mirrored(e2)))
+    result = 0;
+  else
+    result = wide_sign_raised(ar, geodetic_height_sign_at, &args,
+      ANGLE_LAST_BITS, 2);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/* The value at the microsecond n of a segment of D microseconds from z0 to
+ * z1, times D, exactly (#wide_linear_value) */
+static WideInterval
+wide_interval_linear(DyadicWideArena *ar, double z0, double z1, int64 n,
+  int64 D)
+{
+  const double d[3] = { z1, - z0, 0.0 };
+  return wide_interval_point(wide_linear_value(ar, z0, d, n, D));
+}
+
+/* The operands of #geog_motion_edge_height_sign */
+typedef struct
+{
+  const POINT4D *p[2];   /**< Ends of the segment */
+  const POINT4D *e[2];   /**< Ends of the edge */
+  int64 D, n;            /**< Duration and microsecond */
+} GeogEdgeHeightArgs;
+
+/* The sign of #geog_motion_edge_height_sign at the scale 2^-K: the height of
+ * the edge is za + (zb - za) ph / om, ph the angle from its start and om its
+ * own, all times om and the duration */
+static int
+geog_motion_edge_height_at(DyadicWideArena *ar, int L, int K, const void *arg)
+{
+  const GeogEdgeHeightArgs *x = arg;
+  POINT2D p0 = point4d_lonlat(x->p[0]), p1 = point4d_lonlat(x->p[1]),
+    a = point4d_lonlat(x->e[0]), b = point4d_lonlat(x->e[1]);
+  WideInterval N[3], A[3], B[3], c[3], s, om, ph;
+  if (! wide_interval_geogsegm(ar, &p0, &p1, x->n, x->D, L, K, N, &s))
+    return 2;
+  wide_interval_unit(ar, &a, L, K, A);
+  wide_interval_unit(ar, &b, L, K, B);
+  if (! wide_interval_angle(ar, A, B, L, K, &om) ||
+      ! wide_interval_angle(ar, A, N, L, K, &ph))
+    return 2;
+  /* The angle is negative before the start of the edge */
+  WideInterval n[3];
+  wide_interval_cross3(ar, A, N, c);
+  wide_interval_cross3(ar, A, B, n);
+  int before = wide_interval_sign(wide_interval_dot3(ar, c, n));
+  if (before == -1)
+    ph = wide_interval_sub(ar, wide_interval_of_int64(ar, 0), ph);
+  else if (before != 1)
+    ph.lo = wide_interval_sub(ar, wide_interval_of_int64(ar, 0), ph).lo;
+  WideInterval D = wide_interval_of_int64(ar, x->D),
+    za = wide_interval_of_double(ar, x->e[0]->z),
+    rise = wide_interval_sub(ar, wide_interval_of_double(ar, x->e[1]->z), za);
+  return wide_interval_sign(wide_interval_sub(ar,
+    wide_interval_mul(ar, wide_interval_sub(ar,
+        wide_interval_linear(ar, x->p[0]->z, x->p[1]->z, x->n, x->D),
+      wide_interval_mul(ar, za, D)), om),
+    wide_interval_mul(ar, wide_interval_mul(ar, rise, ph), D)));
+}
+
+/* Set the coordinates of the ends of a segment and of an edge on one great
+ * circle, p0, p1, a and b, where one runs with the angle: the fraction of the
+ * edge where the two ends of the segment are ends of the edge, and the degree
+ * on the equator and on a meridian */
+static bool
+geog_motion_edge_coords(const POINT4D *p0, const POINT4D *p1,
+  const POINT4D *a, const POINT4D *b, double *u)
+{
+  const POINT4D *p[4] = { p0, p1, a, b };
+  POINT2D q[4];
+  for (int k = 0; k < 4; k++)
+    q[k] = point4d_lonlat(p[k]);
+  u[2] = 0.0;
+  u[3] = 1.0;
+  bool ends = true;
+  for (int k = 0; k < 2 && ends; k++)
+  {
+    u[k] = lonlat_same_position(&q[k], &q[3], false) ? 1.0 : 0.0;
+    ends = u[k] == 1.0 || lonlat_same_position(&q[k], &q[2], false);
+  }
+  if (ends)
+    return true;
+  bool meridian = p0->x == p1->x && a->x == b->x && p0->x == a->x,
+    equator = p0->y == 0.0 && p1->y == 0.0 && a->y == 0.0 && b->y == 0.0 &&
+      fabs(p0->x - p1->x) < 179.0 && fabs(a->x - b->x) < 179.0 &&
+      Min(a->x, b->x) <= Max(p0->x, p1->x) &&
+      Min(p0->x, p1->x) <= Max(a->x, b->x);
+  for (int k = 0; k < 4; k++)
+    u[k] = equator ? p[k]->x : p[k]->y;
+  return meridian || equator;
+}
+
+/**
+ * @brief Return the sign of the height of a geography point segment above the
+ * edge on whose great circle it lies at the microsecond @p n of a segment of
+ * @p D microseconds, -1, 0 or 1, and 2 where it is undecided
+ * @details The heights of the segment and of the edge are linear with the
+ * angle, the one of the edge past its ends too. The sign is exact at an end of
+ * both, where the edge is level, and where a coordinate runs with the angle
+ * (#geog_motion_edge_coords); elsewhere it is read on enclosures of raised
+ * precision
+ * @param[in] p0,p1 Ends of the segment
+ * @param[in] a,b Ends of the edge, two positions
+ */
+int
+geog_motion_edge_height_sign(const POINT4D *p0, const POINT4D *p1,
+  const POINT4D *a, const POINT4D *b, int64 D, int64 n)
+{
+  /* At an end of the two, or at rest there, the heights are given */
+  const POINT4D *p = (n == 0) ? p0 : ((n == D) ? p1 : NULL);
+  if (p)
+    for (int k = 0; k < 2; k++)
+    {
+      const POINT4D *e = k ? b : a;
+      POINT2D pp = point4d_lonlat(p), pe = point4d_lonlat(e);
+      if (lonlat_same_position(&pp, &pe, false))
+        return (p->z > e->z) - (p->z < e->z);
+    }
+  GeogEdgeHeightArgs x = { { p0, p1 }, { a, b }, D, n };
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  double u[4];
+  int result;
+  if (geog_motion_edge_coords(p0, p1, a, b, u) || a->z == b->z)
+  {
+    WideInterval wD = wide_interval_of_int64(ar, D),
+      za = wide_interval_of_double(ar, a->z),
+      h = wide_interval_sub(ar,
+        wide_interval_linear(ar, p0->z, p1->z, n, D),
+        wide_interval_mul(ar, za, wD));
+    /* Every term is exact, the two ends of its interval one */
+    if (a->z == b->z)
+      result = wide_sign(h.lo);
+    else
+    {
+      /* The coordinate of the segment, times its duration */
+      WideInterval c0 = wide_interval_of_double(ar, u[2]),
+        run = wide_interval_sub(ar, wide_interval_of_double(ar, u[3]),
+          c0),
+        at = wide_interval_linear(ar, u[0], u[1], n, D),
+        rise = wide_interval_sub(ar, wide_interval_of_double(ar, b->z), za);
+      WideInterval v = wide_interval_sub(ar, wide_interval_mul(ar, h, run),
+        wide_interval_mul(ar, rise, wide_interval_sub(ar, at,
+          wide_interval_mul(ar, c0, wD))));
+      result = wide_sign(v.lo) * wide_interval_sign(run);
+    }
+  }
+  else
+    result = wide_sign_raised(ar, geog_motion_edge_height_at, &x,
+      ANGLE_LAST_BITS, 2);
+  dyadic_wide_arena_free(ar);
+  return result;
+}
+
+/**
+ * @brief Return 1 or 0 where two geography edges with heights meet or not,
+ * exactly, and 2 where it is undecided
+ * @details An edge whose two ends are one position is vertical, and a point
+ * where its heights are equal too. Two edges on one great circle share an
+ * arc, along which the difference of their heights is linear: they meet where
+ * its signs at the two ends of the arc, each an end of an edge, are opposite
+ * or one of them is 0
+ * @param[in] a0,a1,b0,b1 Ends of the edges, longitudes and latitudes in
+ * degrees and heights
+ */
+int
+geodetic_edges_meet(const POINT4D *a0, const POINT4D *a1, const POINT4D *b0,
+  const POINT4D *b1)
+{
+  /* The heights alone may part them */
+  if (Max(a0->z, a1->z) < Min(b0->z, b1->z) ||
+      Max(b0->z, b1->z) < Min(a0->z, a1->z))
+    return 0;
+  const POINT4D *e[2][2] = { { a0, a1 }, { b0, b1 } };
+  POINT2D p[2][2];
+  double v[2][2][4];
+  for (int k = 0; k < 2; k++)
+    for (int i = 0; i < 2; i++)
+    {
+      p[k][i] = point4d_lonlat(e[k][i]);
+      lonlat_vector_bounded(p[k][i].x, p[k][i].y, v[k][i]);
+    }
+  bool point[2];
+  for (int k = 0; k < 2; k++)
+  {
+    point[k] = lonlat_same_position(&p[k][0], &p[k][1], false);
+    /* Antipodal ends state no great circle */
+    if (! point[k] && lonlat_same_position(&p[k][0], &p[k][1], true))
+      return 2;
+  }
+  if (point[0] && point[1])
+    return lonlat_same_position(&p[0][0], &p[1][0], false) ? 1 : 0;
+  if (point[0] || point[1])
+  {
+    /* The height of the edge at the position lies between the two */
+    int m = point[0] ? 1 : 0, w = 1 - m;
+    int on = geog_edge_holds_lonlat(&p[m][0], &p[m][1], &p[w][0]);
+    if (on != 1)
+      return on;
+    const POINT4D *lo = e[w][0], *hi = e[w][1];
+    if (lo->z > hi->z)
+    {
+      lo = e[w][1];
+      hi = e[w][0];
+    }
+    int s0 = geodetic_height_sign(e[m][0], e[m][1], lo, lo, &p[w][0], false);
+    int s1 = geodetic_height_sign(e[m][0], e[m][1], hi, hi, &p[w][0], false);
+    if (s0 == -1 || s1 == 1)
+      return 0;
+    return (s0 == 2 || s1 == 2) ? 2 : 1;
+  }
+
+  /* The sides of the ends of each edge with respect to the other one */
+  int side[2][2];
+  for (int k = 0; k < 2; k++)
+  {
+    int o = 1 - k;
+    for (int i = 0; i < 2; i++)
+      side[k][i] = geodetic_side(&p[o][0], &p[o][1], &p[k][i], v[o][0],
+        v[o][1], v[k][i]);
+    if (side[k][0] == side[k][1] && abs(side[k][0]) == 1)
+      return 0;
+  }
+  if (side[0][0] == 2 || side[0][1] == 2 || side[1][0] == 2 ||
+      side[1][1] == 2)
+    return 2;
+  /* Two ends of an edge that is no half circle on the other one's circle
+   * make the two circles one */
+  bool distinct = (side[0][0] != 0 || side[0][1] != 0);
+  bool above = false, below = false, unknown = false, end = false;
+  for (int k = 0; k < 2; k++)
+    for (int i = 0; i < 2; i++)
+    {
+      if (side[k][i] != 0)
+        continue;
+      end = true;
+      int on = geog_edge_holds_lonlat(&p[1 - k][0], &p[1 - k][1],
+        &p[k][i]);
+      if (on == 0)
+        continue;
+      int s = (on == 2) ? 2 : geodetic_height_sign(a0, a1, b0, b1, &p[k][i],
+        distinct);
+      if (s == 0)
+        return 1;
+      above = above || s == 1;
+      below = below || s == -1;
+      unknown = unknown || s == 2;
+    }
+  if (end)
+  {
+    if (above && below)
+      return 1;
+    return unknown ? 2 : 0;
+  }
+  /* The circles cross inside the two arcs, or inside one and the antipode of
+   * the other where the two orientations differ
+   * (#geog_motion_segm_meet_period) */
+  if (side[1][0] == side[0][0])
+    return 0;
+  int s = geodetic_height_sign(a0, a1, b0, b1, NULL, true);
+  return (s == 2) ? 2 : (s == 0);
+}
+
+/*****************************************************************************
  * Bodies in rigid motion
  *
  * A body in rigid motion in the plane, from the pose (x0, y0, th0) to the
@@ -4054,7 +4550,47 @@ typedef struct
   bool equator;               /**< True where every end is on the equator */
   DDBound *result;            /**< The distance where it is asked for and not
                                    its side, else NULL */
+  const double *z;            /**< Heights of the four ends, read at the
+                                   fractions of the segments, NULL where none
+                                   enters the distance; the slack then adds to
+                                   the square of the distance */
 } SpheroidWideArgs;
+
+/**
+ * @brief Return 1 or 0 where an enclosed distance on the surface and the
+ * difference of the heights of two segments are within a distance, or not, 2
+ * where the enclosure does not decide it
+ * @details The two are within the distance d where s^2 + h^2 <= d^2, read as
+ * #point_within_distance_sign reads the planar one, on squares: h times the
+ * durations D and D1 of the two segments is a sum of products of the input
+ * values, so that every term is exact and only s is an interval. The slack
+ * adds to d^2
+ */
+static int
+spheroid_wide_height_side(DyadicWideArena *ar, const SpheroidWideArgs *x,
+  WideInterval s)
+{
+  WideInterval D[2] = { wide_interval_of_int64(ar, x->uD[0]),
+    wide_interval_of_int64(ar, x->uD[1]) }, h[2];
+  for (int k = 0; k < 2; k++)
+  {
+    h[k] = wide_interval_mul(ar, wide_interval_linear(ar, x->z[2 * k],
+      x->z[2 * k + 1], (int64) x->un[k], (int64) x->uD[k]), D[1 - k]);
+  }
+  WideInterval both = wide_interval_mul(ar, D[0], D[1]);
+  WideInterval dz = wide_interval_sub(ar, h[0], h[1]);
+  WideInterval d = wide_interval_of_double(ar, x->dist);
+  WideInterval d2 = wide_interval_add(ar, wide_interval_mul(ar, d, d),
+    wide_interval_of_double(ar, x->slack));
+  if (wide_sign(s.lo) < 0)
+    s.lo = dyadic_wide_of_int64(ar, 0);
+  WideInterval rest = wide_interval_sub(ar, wide_interval_mul(ar,
+    wide_interval_sub(ar, d2, wide_interval_mul(ar, s, s)),
+    wide_interval_mul(ar, both, both)), wide_interval_mul(ar, dz, dz));
+  if (wide_sign(rest.lo) >= 0)
+    return 1;
+  return (wide_sign(rest.hi) < 0) ? 0 : 2;
+}
 
 /* An enclosed distance as a bounded pair of doubles, 2 where its width is not
  * below #SPHEROID_DISTANCE_WIDTH of it */
@@ -4147,11 +4683,13 @@ spheroid_wide_at(DyadicWideArena *ar, int L, int K, const void *arg)
           wide_interval_mul(ar, iv.cb1, iv.sb2),
           wide_interval_mul(ar, iv.sb1, iv.cb2)))), &step);
       ok = spheroid_wide_distance(&w, &iv, off, step,
-        x->result ? NULL : lim, &s);
+        (x->result || x->z) ? NULL : lim, &s);
     }
   }
   if (ok && x->result)
     return spheroid_wide_result(s, x->result);
+  if (ok && x->z)
+    return spheroid_wide_height_side(ar, x, s);
   if (ok)
   {
     int side = wide_interval_within_side(s, lim);
@@ -4192,7 +4730,7 @@ geog_spheroid_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   assert(D > 0); assert(0 <= n && n <= D); assert(dist > 0.0);
   SpheroidWideArgs x = { { { a0, a1 }, { b0, b1 } },
     { (uint64) n, (uint64) n1 }, { (uint64) D, (uint64) D1 }, dist, slack, a, b,
-    start, geog_ends_on_equator(a0, a1, b0, b1), NULL };
+    start, geog_ends_on_equator(a0, a1, b0, b1), NULL, NULL };
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   /* The bounded doubles leave a microsecond open within about 3e-7 m of the
@@ -4684,7 +5222,7 @@ geog_spheroid_distance_at(const POINT2D *a0, const POINT2D *a1,
     return found;
   SpheroidWideArgs x = { { { a0, a1 }, { b0, b1 } },
     { (uint64) n, (uint64) n1 }, { (uint64) D, (uint64) D1 }, 0.0, 0.0, a, b,
-    -1.0, geog_ends_on_equator(a0, a1, b0, b1), s };
+    -1.0, geog_ends_on_equator(a0, a1, b0, b1), s, NULL };
   DyadicWideArena arena, *ar = &arena;
   dyadic_wide_arena_init(ar);
   int result = wide_sign_raised_from(ar, spheroid_wide_at, &x,
@@ -4731,6 +5269,94 @@ geog_spheroid_dwithin_at_dd(const POINT2D *a0, const POINT2D *a1,
         &s))
     return 2;
   return ddb_within_side(s, d);
+}
+
+/* The side of #spheroid_wide_height_side on bounded pairs of doubles, 2 where
+ * they do not decide it */
+static int
+spheroid_dd_height_side(const double *z, double dist, double slack2,
+  const int64 *D, const int64 *n, DDBound s)
+{
+  DDBound u[2], h[2];
+  for (int k = 0; k < 2; k++)
+  {
+    DDBound v;
+    if (! ddb_set_int64(D[k], &u[k]) || ! ddb_set_int64(n[k], &v))
+      return 2;
+    h[k] = ddb_add(ddb_mul(ddb_of_double(z[2 * k]), ddb_sub(u[k], v)),
+      ddb_mul(ddb_of_double(z[2 * k + 1]), v));
+  }
+  DDBound both = ddb_mul(u[0], u[1]), d = ddb_of_double(dist),
+    dz = ddb_sub(ddb_mul(h[0], u[1]), ddb_mul(h[1], u[0]));
+  int side = ddb_sign(ddb_sub(ddb_mul(ddb_sub(ddb_add(ddb_mul(d, d),
+    ddb_of_double(slack2)), ddb_mul(s, s)), ddb_mul(both, both)),
+    ddb_mul(dz, dz)));
+  return (side == 0) ? 2 : (side > 0);
+}
+
+/**
+ * @brief Return 1 or 0 where two geography point segments with heights are
+ * within a distance on the spheroid or on the sphere at the microsecond @p n
+ * of a segment of @p D microseconds, or not, 2 where it is undecided
+ * @details The twin of #geog_spheroid_dwithin_at_dd and
+ * #geog_spheroid_dwithin_at_wide, read in turn, for positions with a
+ * height, whose distance is that of the square s^2 + h^2 for their distance s
+ * on the surface and the difference h of their heights
+ * (#spheroid_wide_height_side), no square root of the sum being taken. The
+ * heights alone decide where they lie farther apart than the distance, and
+ * where the two positions are proved to be one
+ * @param[in] a0,a1 Ends of the first segment
+ * @param[in] b0,b1 Ends of the second segment
+ * @param[in] dist Distance in metres, not negative
+ * @param[in] slack2 What is added to the square of the distance, exactly
+ * @param[in] a,b Semi-axes of the ellipsoid, equal for a sphere
+ * @param[in] D Duration of the segment in microseconds, below 2^62
+ * @param[in] n Microsecond from the start of the segment
+ * @param[in] D1,n1 Those of the second segment, read at the fraction n1 / D1:
+ * @p D and @p n for two segments of one motion, the fraction of the point read
+ * of an edge
+ */
+int
+geog_height_dwithin_at_exact(const POINT4D *a0, const POINT4D *a1,
+  const POINT4D *b0, const POINT4D *b1, double dist, double slack2, double a,
+  double b, int64 D, int64 n, int64 D1, int64 n1)
+{
+  assert(D > 0); assert(0 <= n && n <= D); assert(dist >= 0.0);
+  assert(D1 > 0); assert(0 <= n1 && n1 <= D1);
+  const int64 ds[2] = { D, D1 }, ns[2] = { n, n1 };
+  POINT2D p[4] = { point4d_lonlat(a0), point4d_lonlat(a1),
+    point4d_lonlat(b0), point4d_lonlat(b1) };
+  const double z[4] = { a0->z, a1->z, b0->z, b1->z };
+  SpheroidWideArgs x = { { { &p[0], &p[1] }, { &p[2], &p[3] } },
+    { n, n1 }, { D, D1 }, dist, slack2, a, b, -1.0,
+    geog_ends_on_equator(&p[0], &p[1], &p[2], &p[3]), NULL, z };
+  DDBound s;
+  int side = spheroid_dd_distance_at(&p[0], &p[1], &p[2], &p[3], a, b, D, n,
+    D1, n1, -1.0, NULL, &s) ?
+    spheroid_dd_height_side(z, dist, slack2, ds, ns, s) : 2;
+  if (side != 2)
+    return side;
+  DyadicWideArena arena, *ar = &arena;
+  dyadic_wide_arena_init(ar);
+  /* The end each segment stands at, -1 for none: the two are at one position
+   * where their ends are, or where they follow one arc together */
+  int at[2];
+  for (int k = 0; k < 2; k++)
+    at[k] = (ns[k] == 0 ||
+      lonlat_same_position(&p[2 * k], &p[2 * k + 1], false)) ? 0 :
+      (ns[k] == ds[k] ? 1 : -1);
+  bool same = (at[0] >= 0 && at[1] >= 0) ?
+    lonlat_same_position(&p[at[0]], &p[2 + at[1]], false) :
+    (D == D1 && n == n1 && lonlat_same_position(&p[0], &p[2], false) &&
+      lonlat_same_position(&p[1], &p[3], false));
+  /* At a distance 0 on the surface the heights decide */
+  int result = spheroid_wide_height_side(ar, &x, wide_interval_of_int64(ar,
+    0));
+  if (result == 1 && ! same)
+    result = wide_sign_raised_from(ar, spheroid_wide_at, &x,
+      ANGLE_FIRST_BITS / 2, ANGLE_LAST_BITS, 2);
+  dyadic_wide_arena_free(ar);
+  return result;
 }
 
 /**
