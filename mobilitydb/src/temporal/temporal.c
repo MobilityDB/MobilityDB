@@ -232,7 +232,11 @@ Temporal_enforce_typmod(PG_FUNCTION_ARGS)
 /**
  * @brief Peek into a temporal datum to find the bounding box
  * @note If the datum needs to be detoasted, extract only the header and not
- * the full object
+ * the full object. Pass the result only to functions that read nothing but the
+ * header, that is, the flags, the counts and the bounding box: reading an
+ * instant or a sequence of it goes past its end, which gives a wrong answer or
+ * a crash. Add each function that uses it to the tests on values stored out
+ * of line, for example in 022_temporal.sql.
  */
 Temporal *
 temporal_slice(Datum tempdatum)
@@ -834,7 +838,7 @@ PG_FUNCTION_INFO_V1(Tnumber_to_span);
 Datum
 Tnumber_to_span(PG_FUNCTION_ARGS)
 {
-  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Temporal *temp = temporal_slice(PG_GETARG_DATUM(0));
   Span *result = tnumber_to_span(temp);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_SPAN_P(result);
@@ -872,7 +876,7 @@ PG_FUNCTION_INFO_V1(Temporal_subtype);
 Datum
 Temporal_subtype(PG_FUNCTION_ARGS)
 {
-  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Temporal *temp = temporal_slice(PG_GETARG_DATUM(0));
   const char *str = temporal_subtype(temp);
   text *result = cstring_to_text(str);
   PG_FREE_IF_COPY(temp, 0);
@@ -906,7 +910,7 @@ PG_FUNCTION_INFO_V1(Temporal_interp);
 Datum
 Temporal_interp(PG_FUNCTION_ARGS)
 {
-  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Temporal *temp = temporal_slice(PG_GETARG_DATUM(0));
   const char *str = temporal_interp(temp);
   text *result = cstring_to_text(str);
   PG_FREE_IF_COPY(temp, 0);
@@ -1190,7 +1194,7 @@ PG_FUNCTION_INFO_V1(Temporal_num_sequences);
 Datum
 Temporal_num_sequences(PG_FUNCTION_ARGS)
 {
-  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Temporal *temp = temporal_slice(PG_GETARG_DATUM(0));
   int result = temporal_num_sequences(temp);
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_INT32(result);
@@ -1312,7 +1316,7 @@ PG_FUNCTION_INFO_V1(Temporal_lower_inc);
 Datum
 Temporal_lower_inc(PG_FUNCTION_ARGS)
 {
-  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Temporal *temp = temporal_slice(PG_GETARG_DATUM(0));
   bool result = (temporal_lower_inc(temp) == 1) ? true : false;
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_BOOL(result);
@@ -1329,7 +1333,7 @@ PG_FUNCTION_INFO_V1(Temporal_upper_inc);
 Datum
 Temporal_upper_inc(PG_FUNCTION_ARGS)
 {
-  Temporal *temp = PG_GETARG_TEMPORAL_P(0);
+  Temporal *temp = temporal_slice(PG_GETARG_DATUM(0));
   bool result = (temporal_upper_inc(temp) == 1) ? true : false;
   PG_FREE_IF_COPY(temp, 0);
   PG_RETURN_BOOL(result);

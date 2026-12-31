@@ -21141,3 +21141,106 @@ FROM s;
  {[1@Mon Jan 01 00:00:00 2001 PST, 1@Mon Jan 01 06:00:00 2001 PST), (1@Mon Jan 01 06:00:00 2001 PST, 1@Mon Jan 01 18:00:00 2001 PST), (1@Mon Jan 01 18:00:00 2001 PST, 1@Wed Jan 03 00:00:00 2001 PST]} | t
 (1 row)
 
+-------------------------------------------------------------------------------
+-- Values stored compressed out of line, of which only the header is read
+-- A long sequence, and a sequence set made of two of them
+CREATE TEMP TABLE tbl_tfloat_toast(k int, temp tfloat);
+INSERT INTO tbl_tfloat_toast
+SELECT 1, tfloatSeq(array_agg(tfloat((i * i) % 97,
+  timestamptz '2001-01-01' + i * interval '1 minute') ORDER BY i), 'linear', false, true)
+FROM generate_series(1, 5000) i;
+INSERT INTO tbl_tfloat_toast
+SELECT 2, merge(temp, shiftTime(temp, interval '10 days'))
+FROM tbl_tfloat_toast WHERE k = 1;
+SELECT k, pg_column_compression(temp) IS NOT NULL FROM tbl_tfloat_toast ORDER BY k;
+ k | ?column? 
+---+----------
+ 1 | t
+ 2 | t
+(2 rows)
+
+-- Call each function that uses temporal_slice, so that the tests fail if one
+-- of them reads past the header
+SELECT k, tempSubtype(temp) FROM tbl_tfloat_toast ORDER BY k;
+ k | tempsubtype 
+---+-------------
+ 1 | Sequence
+ 2 | SequenceSet
+(2 rows)
+
+SELECT k, interp(temp) FROM tbl_tfloat_toast ORDER BY k;
+ k | interp 
+---+--------
+ 1 | Linear
+ 2 | Linear
+(2 rows)
+
+SELECT k, lowerInc(temp) FROM tbl_tfloat_toast ORDER BY k;
+ k | lowerinc 
+---+----------
+ 1 | f
+ 2 | f
+(2 rows)
+
+SELECT k, upperInc(temp) FROM tbl_tfloat_toast ORDER BY k;
+ k | upperinc 
+---+----------
+ 1 | t
+ 2 | t
+(2 rows)
+
+SELECT k, numSequences(temp) FROM tbl_tfloat_toast ORDER BY k;
+ k | numsequences 
+---+--------------
+ 1 |            1
+ 2 |            2
+(2 rows)
+
+SELECT k, timeSpan(temp) FROM tbl_tfloat_toast ORDER BY k;
+ k |                           timespan                           
+---+--------------------------------------------------------------
+ 1 | (Mon Jan 01 00:01:00 2001 PST, Thu Jan 04 11:20:00 2001 PST]
+ 2 | (Mon Jan 01 00:01:00 2001 PST, Sun Jan 14 11:20:00 2001 PST]
+(2 rows)
+
+SELECT k, valueSpan(temp) FROM tbl_tfloat_toast ORDER BY k;
+ k | valuespan 
+---+-----------
+ 1 | [0, 96]
+ 2 | [0, 96]
+(2 rows)
+
+SELECT k, tbox(temp) FROM tbl_tfloat_toast ORDER BY k;
+ k |                                        tbox                                        
+---+------------------------------------------------------------------------------------
+ 1 | TBOXFLOAT XT([0, 96],(Mon Jan 01 00:01:00 2001 PST, Thu Jan 04 11:20:00 2001 PST])
+ 2 | TBOXFLOAT XT([0, 96],(Mon Jan 01 00:01:00 2001 PST, Sun Jan 14 11:20:00 2001 PST])
+(2 rows)
+
+SELECT extent(temp) FROM tbl_tfloat_toast;
+                                       extent                                       
+------------------------------------------------------------------------------------
+ TBOXFLOAT XT([0, 96],(Mon Jan 01 00:01:00 2001 PST, Sun Jan 14 11:20:00 2001 PST])
+(1 row)
+
+DROP TABLE tbl_tfloat_toast;
+-- The extent of the types without a value span is a time span
+CREATE TEMP TABLE tbl_tbool_toast(temp tbool);
+INSERT INTO tbl_tbool_toast
+SELECT tboolSeq(array_agg(tbool(i % 2 = 0,
+  timestamptz '2001-01-01' + i * interval '1 minute') ORDER BY i))
+FROM generate_series(1, 5000) i;
+SELECT pg_column_compression(temp) IS NOT NULL FROM tbl_tbool_toast;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT extent(temp) FROM tbl_tbool_toast;
+                            extent                            
+--------------------------------------------------------------
+ [Mon Jan 01 00:01:00 2001 PST, Thu Jan 04 11:20:00 2001 PST]
+(1 row)
+
+DROP TABLE tbl_tbool_toast;
+-------------------------------------------------------------------------------

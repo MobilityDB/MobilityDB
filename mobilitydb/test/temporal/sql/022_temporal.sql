@@ -4453,3 +4453,43 @@ WITH s(temp) AS (
     tstzset '{2001-01-01 06:00, 2001-01-01 18:00}') )
 SELECT temp, asBinary(tfloatFromBinary(asBinary(temp))) = asBinary(temp)
 FROM s;
+
+-------------------------------------------------------------------------------
+-- Values stored compressed out of line, of which only the header is read
+
+-- A long sequence, and a sequence set made of two of them
+CREATE TEMP TABLE tbl_tfloat_toast(k int, temp tfloat);
+INSERT INTO tbl_tfloat_toast
+SELECT 1, tfloatSeq(array_agg(tfloat((i * i) % 97,
+  timestamptz '2001-01-01' + i * interval '1 minute') ORDER BY i), 'linear', false, true)
+FROM generate_series(1, 5000) i;
+INSERT INTO tbl_tfloat_toast
+SELECT 2, merge(temp, shiftTime(temp, interval '10 days'))
+FROM tbl_tfloat_toast WHERE k = 1;
+SELECT k, pg_column_compression(temp) IS NOT NULL FROM tbl_tfloat_toast ORDER BY k;
+
+-- Call each function that uses temporal_slice, so that the tests fail if one
+-- of them reads past the header
+SELECT k, tempSubtype(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, interp(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, lowerInc(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, upperInc(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, numSequences(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, timeSpan(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, valueSpan(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT k, tbox(temp) FROM tbl_tfloat_toast ORDER BY k;
+SELECT extent(temp) FROM tbl_tfloat_toast;
+DROP TABLE tbl_tfloat_toast;
+
+-- The extent of the types without a value span is a time span
+CREATE TEMP TABLE tbl_tbool_toast(temp tbool);
+INSERT INTO tbl_tbool_toast
+SELECT tboolSeq(array_agg(tbool(i % 2 = 0,
+  timestamptz '2001-01-01' + i * interval '1 minute') ORDER BY i))
+FROM generate_series(1, 5000) i;
+SELECT pg_column_compression(temp) IS NOT NULL FROM tbl_tbool_toast;
+
+SELECT extent(temp) FROM tbl_tbool_toast;
+DROP TABLE tbl_tbool_toast;
+
+-------------------------------------------------------------------------------

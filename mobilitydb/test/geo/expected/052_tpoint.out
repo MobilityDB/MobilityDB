@@ -6391,3 +6391,44 @@ FROM s;
 (1 row)
 
 -------------------------------------------------------------------------------
+-- Values stored compressed out of line, of which only the header is read
+-- A long sequence, and a sequence set made of two of them
+CREATE TEMP TABLE tbl_tgeompoint_toast(k int, temp tgeompoint);
+INSERT INTO tbl_tgeompoint_toast
+SELECT 1, tgeompointSeq(array_agg(tgeompoint(ST_Point((i * i) % 97, i % 7, 5676),
+  timestamptz '2001-01-01' + i * interval '1 minute') ORDER BY i))
+FROM generate_series(1, 5000) i;
+INSERT INTO tbl_tgeompoint_toast
+SELECT 2, merge(temp, shiftTime(temp, interval '10 days'))
+FROM tbl_tgeompoint_toast WHERE k = 1;
+SELECT k, pg_column_compression(temp) IS NOT NULL FROM tbl_tgeompoint_toast ORDER BY k;
+ k | ?column? 
+---+----------
+ 1 | t
+ 2 | t
+(2 rows)
+
+-- Call each function that uses temporal_slice, so that the tests fail if one
+-- of them reads past the header
+SELECT k, SRID(temp) FROM tbl_tgeompoint_toast ORDER BY k;
+ k | srid 
+---+------
+ 1 | 5676
+ 2 | 5676
+(2 rows)
+
+SELECT k, stbox(temp) FROM tbl_tgeompoint_toast ORDER BY k;
+ k |                                              stbox                                              
+---+-------------------------------------------------------------------------------------------------
+ 1 | SRID=5676;STBOX XT(((0,0),(96,6)),[Mon Jan 01 00:01:00 2001 PST, Thu Jan 04 11:20:00 2001 PST])
+ 2 | SRID=5676;STBOX XT(((0,0),(96,6)),[Mon Jan 01 00:01:00 2001 PST, Sun Jan 14 11:20:00 2001 PST])
+(2 rows)
+
+SELECT extent(temp) FROM tbl_tgeompoint_toast;
+                                             extent                                              
+-------------------------------------------------------------------------------------------------
+ SRID=5676;STBOX XT(((0,0),(96,6)),[Mon Jan 01 00:01:00 2001 PST, Sun Jan 14 11:20:00 2001 PST])
+(1 row)
+
+DROP TABLE tbl_tgeompoint_toast;
+-------------------------------------------------------------------------------
