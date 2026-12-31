@@ -4054,6 +4054,22 @@ SELECT asText(tprecision(tgeompoint 'Interp=Step;[Point(1 1)@2001-01-01, Point(2
 SELECT COUNT(*) FROM tbl_tgeompoint WHERE asText((temp::geometry)::tgeompoint) = asText(temp);
 SELECT COUNT(*) FROM tbl_tgeompoint3d WHERE asText((temp::geometry)::tgeompoint) = asText(temp);
 -------------------------------------------------------------------------------
+-- Extracted from geo/sql/078_tpoint_clipping.sql
+-------------------------------------------------------------------------------
+
+SELECT asText(minusGeometry(tgeometry 'Curvepolygon(Circularstring(-1000 0,1000 0,-1000 0))@2001-01-01',
+  geometry 'Curvepolygon(Circularstring(-999.5 0,999.5 0,-999.5 0))'), 6);
+SELECT asText(atGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Curvepolygon(Circularstring(-3 0,3 0,-3 0),(-1 0,0 0,1 0,-1 0))'), 6);
+SELECT asText(minusGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Curvepolygon(Circularstring(-3 0,3 0,-3 0),(-1 0,0 0,1 0,-1 0))'), 6);
+SELECT asText(atGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Polygon((700003 100004,-700004 -99997,0 -1000000,700003 100004))'), 6);
+SELECT asText(minusGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Polygon((700003 100004,-700004 -99997,0 -1000000,700003 100004))'), 6);
+SELECT asText(atGeometry(tgeometry 'Curvepolygon(Compoundcurve(Circularstring(24 1,18 5,10 -7),(10 -7,24 1)))@2001-01-01',
+  geometry 'Curvepolygon(Compoundcurve(Circularstring(24 1,12.999999999999915 3.9999999999999147,8.999999999999915 -4.000000000000085),(8.999999999999915 -4.000000000000085,24 1)))'), 6);
+-------------------------------------------------------------------------------
 -- Extracted from h3/sql/250_h3index.sql
 -------------------------------------------------------------------------------
 
