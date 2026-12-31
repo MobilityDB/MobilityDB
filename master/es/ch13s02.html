@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Poses estáticas y cadenas de poses estáticas</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch13.html" title="Capítulo 13. Poses temporales y cadenas de poses"><link rel="prev" href="ch13.html" title="Capítulo 13. Poses temporales y cadenas de poses"><link rel="next" href="ch13s03.html" title="Composición de cadenas de poses"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Poses estáticas y cadenas de poses estáticas</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13.html">Anterior</a> </td><th width="60%" align="center">Capítulo 13. Poses temporales y cadenas de poses</th><td width="20%" align="right"> <a accesskey="n" href="ch13s03.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="static_poses"></a>Poses estáticas y cadenas de poses estáticas</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>13.2. Poses estáticas y cadenas de poses estáticas</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch13.html" title="Capítulo 13. Poses temporales y cadenas de poses"><link rel="prev" href="ch13.html" title="Capítulo 13. Poses temporales y cadenas de poses"><link rel="next" href="ch13s03.html" title="13.3. Composición de cadenas de poses"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">13.2. Poses estáticas y cadenas de poses estáticas</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13.html">Anterior</a> </td><th width="60%" align="center">Capítulo 13. Poses temporales y cadenas de poses</th><td width="20%" align="right"> <a accesskey="n" href="ch13s03.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="static_poses"></a>13.2. Poses estáticas y cadenas de poses estáticas</h2></div></div></div>
 		
 
 		<p>Una <code class="varname">pose</code> 2D es un par de la forma <code class="varname">(point2D,radius)</code> donde <code class="varname">point2D</code> es un punto geométrico 2D y <code class="varname">radius</code> es un valor <code class="varname">float</code> que representa un ángulo de rotación en (-π, π] expresado en radianes. Una <code class="varname">pose</code> 3D es una tupla de la forma <code class="varname">(point3D,W,Y,X,Z)</code> donde <code class="varname">point3D</code> es un punto geométrico 3D, y <code class="varname">W</code>, <code class="varname">X</code>, <code class="varname">Y</code> y <code class="varname">Z</code> son cuatro <code class="varname">floats</code> que representan un cuaternión <span class="emphasis"><em>unitario</em></span>.  Ejemplos de entrada de valores de pose son los siguientes:</p>
@@ -32,13 +32,13 @@ SELECT pose 'Pose(Point Z(1 1 1), 1.0)';
 </pre>
 		<p>A continuación damos las funciones y operadores para el tipo pose.</p>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_inout"></a>Entrada y salida</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_inout"></a>13.2.1. Entrada y salida</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_asText"></a>
 					<a class="indexterm" name="id10654"></a>
 					<a class="indexterm" name="id10657"></a>
 					<p>Devuelve la representación de texto conocido (WKT) o la representación extendida de texto conocido (EWKT)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asText({pose,posechain,pose[],posechain[]}) → {text,text[]}
 asEWKT({pose,posechain,pose[],posechain[]}) → {text,text[]}
 </pre>
@@ -58,7 +58,7 @@ SELECT asEWKT(ARRAY[pose 'Pose(SRID=5676;Point(0 0),1)', 'Pose(SRID=5676;Point(1
 					<a class="indexterm" name="id10670"></a>
 					<a class="indexterm" name="id10673"></a>
 					<p>Devuelve la representación binaria conocida (WKB), la representación extendida binaria conocida (EWKB), la representación hexadecimal binaria conocida (HexWKB), o la representación hexadecimal extendida binaria conocida (HexEWKB)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asBinary(base,endian text='') → bytea
 asEWKB(base,endian text='') → bytea
 asHexWKB(base,endian text='') → text
@@ -80,7 +80,7 @@ SELECT asHexEWKB(pose 'SRID=3812;Pose(Point(1 2),1)');
 					<a class="indexterm" name="id10682"></a>
 					<a class="indexterm" name="id10685"></a>
 					<p>Entrada desde la representación de texto conocido (WKT) o desde la representación extendida de texto conocido (EWKT)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 poseFromText(text) → pose
 poseFromEWKT(text) → pose
 posechainFromText(text) → posechain
@@ -103,7 +103,7 @@ SELECT asEWKT(posechainFromEWKT('SRID=3812;PoseChain(Pose(Point(0 0),0))'));
 					<a class="indexterm" name="id10703"></a>
 					<a class="indexterm" name="id10706"></a>
 					<p>Entrada desde la representación binaria conocida (WKB), desde la representación extendida binaria conocida (EWKB), desde la representación hexadecimal binaria conocida (HexWKB), o desde la representación hexadecimal extendida binaria conocida (HexEWKB)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 poseFromBinary(bytea) → pose
 poseFromEWKB(bytea) → pose
 poseFromHexWKB(text) → pose
@@ -133,12 +133,12 @@ SELECT posechainFromHexEWKB(asHexEWKB( posechain 'SRID=3812;
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_constructors"></a>Constructores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_constructors"></a>13.2.2. Constructores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="geodpose"></a>
 					<a class="indexterm" name="id10716"></a>
 					<p>Constructor de poses geodésicos a partir de un punto geográfico</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 geodpose(geogpoint2D,float) → pose
 geodpose(geogpoint3D,float,float,float,float) → pose
 geodpose(geogpoint3D,yaw float,pitch float,roll float) → pose
@@ -153,7 +153,7 @@ SELECT asText(geodpose(geography 'Point(1 2 3)', 1, 0, 0, 0));
 				</li><li class="listitem"><a name="pose"></a>
 					<a class="indexterm" name="id10726"></a>
 					<p>Constructor para poses</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 pose(geompoint2D,float) → pose
 pose(geompoint3D,float,float,float,float) → pose
 pose(geompoint3D,yaw float,pitch float,roll float) → pose
@@ -172,14 +172,14 @@ SELECT asText(pose(ST_PointZ(1,1,1), radians(90), 0, 0), 6);
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_conversions"></a>Conversión de tipos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_conversions"></a>13.2.3. Conversión de tipos</h3></div></div></div>
 			
 			<p>Los valores del tipo <code class="varname">pose</code> se pueden convertir al tipo de punto <code class="varname">geometry</code> utilizando un <code class="varname">CAST</code> explícito o utilizando la notación <code class="varname">::</code> como se muestra a continuación.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_stbox"></a>
 					<a class="indexterm" name="id10744"></a>
 					<a class="indexterm" name="id10747"></a>
 					<p>Convierte una pose y, opcionalmente, una marca de tiempo o un período, en una caja espaciotemporal</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 base::stbox
 stbox(base) → stbox
 stbox(base,{timestamptz,tstzspan}) → stbox
@@ -197,7 +197,7 @@ SELECT stbox(pose 'Pose(Point(1 1),0.3)', tstzspan '[2001-01-01,2001-01-02]');
 					<a class="indexterm" name="id10755"></a>
 					<p>Convierte una pose, planar o geodésica, en un punto geográfico</p>
 					<p>Las conversiones siguen la regla de <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 base::geogpoint
 </pre>
 					<pre class="programlisting">
@@ -211,7 +211,7 @@ SELECT pose 'SRID=3857;Pose(Point(1 2), 0.5)'::geography;
 				</li><li class="listitem"><a name="pose_geometry"></a>
 					<a class="indexterm" name="id10765"></a>
 					<p>Convierte una pose, planar o geodésica, en un punto geométrico</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 base::geompoint
 </pre>
 					<pre class="programlisting">
@@ -223,12 +223,12 @@ SELECT ST_AsEWKT(pose(ST_PointZ(1, 1, 1, 5676), 1, 0, 0, 0)::geometry);
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_accessors"></a>Accesores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_accessors"></a>13.2.4. Accesores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_point"></a>
 					<a class="indexterm" name="id10775"></a>
 					<p>Devuelve el punto, que para una cadena de poses es el punto de su marco más interior</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 point(base) → geometry
 </pre>
 					<pre class="programlisting">
@@ -238,7 +238,7 @@ SELECT ST_AsText(point(pose 'Pose(Point(1 1), 0.3)'));
 				</li><li class="listitem"><a name="pose_quaternion"></a>
 					<a class="indexterm" name="id10782"></a>
 					<p>Devuelve el cuaternión de orientación de una pose</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 quaternion(pose) → quaternion
 </pre>
 					<p>Las componentes se devuelven en el orden <code class="varname">W</code>, <code class="varname">X</code>, <code class="varname">Y</code>, <code class="varname">Z</code>, la convención de Hamilton en la que una pose 3D las almacena. Esta es una de las dos codificaciones de orientación que prescribe el estándar OGC GeoPose v1.0; la otra, yaw / pitch / roll, la proporciona <a class="link" href="ch13s23.html#pose_ypr"><code class="varname">ypr</code></a>. Ambas están definidas para las dos dimensiones: la orientación de una pose 2D es un giro alrededor de la vertical local por su ángulo almacenado, de modo que coloca la mitad de ese ángulo en <code class="varname">W</code> y <code class="varname">Z</code> y deja <code class="varname">X</code> e <code class="varname">Y</code> en cero. Este es el cuaternión que un documento GeoPose Basic-Quaternion lleva para una pose plana.</p>
@@ -251,13 +251,13 @@ SELECT quaternion(pose 'Pose(Point(1 1), 0)');
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_transformations"></a>Transformaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_transformations"></a>13.2.5. Transformaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_round"></a>
 					<a class="indexterm" name="id10803"></a>
 					<p>Redondea el punto y la orientación de la pose al número de posiciones decimales</p>
 					<p>La rotación de una pose 3D se normaliza a longitud unitaria después de redondear sus componentes, por lo que estos pueden tener más posiciones decimales que las pedidas.</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 round({pose,pose[],posechain},integer=0) → {pose,pose[],posechain}
 </pre>
 					<pre class="programlisting">
@@ -270,14 +270,14 @@ SELECT asText(round(ARRAY[pose(ST_Point(1.123456789,1.123456789), 0.123456789),
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_srid"></a>Sistema de referencia espacial</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_srid"></a>13.2.6. Sistema de referencia espacial</h3></div></div></div>
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_SRID"></a>
 					<a class="indexterm" name="id10814"></a>
 					<a class="indexterm" name="id10817"></a>
 					<p>Devuelve o establece el identificador de referencia espacial, que para una cadena de poses es el identificador de su marco exterior</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 SRID(base) → integer
 setSRID(base,integer) → base
 </pre>
@@ -292,7 +292,7 @@ SELECT asEWKT(setSRID(pose 'Pose(Point(0 0),1)', 4326));
 					<a class="indexterm" name="id10827"></a>
 					<a class="indexterm" name="id10830"></a>
 					<p>Transforma a un identificador de referencia espacial</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 transform(base,integer) → base
 transformPipeline(base,pipeline text,srid integer,
   is_forward boolean=true) → base
@@ -330,13 +330,13 @@ SELECT asEWKT(transformPipeline(transformPipeline(pose, pipeline, 32631), pipeli
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_distance"></a>Operaciones de distancia</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_distance"></a>13.2.7. Operaciones de distancia</h3></div></div></div>
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pose_distance_op"></a>
 					<a class="indexterm" name="id10851"></a>
 					<p>Devuelve la distancia</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 distance({geo,pose},pose) → float
 distance(pose,{geo,pose}) → float
 distance({geo,posechain},posechain) → float
@@ -345,7 +345,7 @@ distance(posechain,{geo,posechain}) → float
 {geo,posechain} &lt;-&gt; posechain → float
 </pre>
 					<p>Una cadena de poses se mide por la pose que da su composición. Solo se tiene en cuenta el componente de punto de la pose, la orientación se ignora. La distancia se calcula en dos dimensiones, incluso cuando los argumentos son tridimensionales. El resultado es <code class="varname">NULL</code> cuando la geometría está vacía.</p>
-					<p>Un pose geodésico y una geografía se miden en metros, con sus alturas si ambos tienen Z y sobre la superficie de la Tierra en caso contrario, véase <a class="xref" href="ch08s03.html#tgeo_geography_height" title="La altura de una geografía">“La altura de una geografía”</a>.</p>
+					<p>Un pose geodésico y una geografía se miden en metros, con sus alturas si ambos tienen Z y sobre la superficie de la Tierra en caso contrario, véase <a class="xref" href="ch08s03.html#tgeo_geography_height" title="8.3.1. La altura de una geografía">Sección 8.3.1</a>.</p>
 					<pre class="programlisting">
 SELECT round(pose 'GeodPose(Point(0 0), 0)' &lt;-&gt; geography 'Point(1 0)', 3);
 -- 111319.491
@@ -365,7 +365,7 @@ SELECT round(distance(posechain 'PoseChain(Pose(Point(1 0),0), Pose(Point(1 0),0
 				</li><li class="listitem"><a name="pose_nearestApproachDistance"></a>
 					<a class="indexterm" name="id10862"></a>
 					<p>Devuelve la distancia de aproximación más cercana</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 nearestApproachDistance({stbox,pose},{pose,stbox}) → float
 nearestApproachDistance({stbox,posechain},{posechain,stbox}) → float
 {stbox,pose} |=| {pose,stbox} → float
@@ -381,7 +381,7 @@ SELECT round(pose 'Pose(Point(4 0),0)' |=| stbox 'STBOX X((1,-1),(3,1))', 6);
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_comparison"></a>Comparaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pose_comparison"></a>13.2.8. Comparaciones</h3></div></div></div>
 			
 
 			<p>Los operadores de comparación (=, &lt; y así sucesivamente) están disponibles para poses. Excepto la igualdad y la desigualdad, los otros operadores de comparación no son útiles en el mundo real pero permiten que los índices de árbol B se construyan en poses.</p>
@@ -394,7 +394,7 @@ SELECT round(pose 'Pose(Point(4 0),0)' |=| stbox 'STBOX X((1,-1),(3,1))', 6);
 					<a class="indexterm" name="id10887"></a>
 					<a class="indexterm" name="id10890"></a>
 					<p>Comparaciones tradicionales</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 base {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} base → boolean
 </pre>
 					<p>El orden compara la dimensión, después el SRID, después los eslabones en orden y por último el número de eslabones, de modo que una cadena precede a toda cadena que la extiende.</p>
@@ -415,4 +415,4 @@ SELECT pose 'Pose(Point(1 1), 0.6)' &gt;= pose 'Pose(Point(1 1), 0.5)';
 </pre>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s03.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Capítulo 13. Poses temporales y cadenas de poses </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Composición de cadenas de poses</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s03.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Capítulo 13. Poses temporales y cadenas de poses </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 13.3. Composición de cadenas de poses</td></tr></table></div></body></html>

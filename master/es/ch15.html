@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Capítulo 15. Tipos JSON en MobilityDB</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="prev" href="ch14s20.html" title="Indexación"><link rel="next" href="ch15s02.html" title="Operaciones sobre conjuntos JSONB"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Capítulo 15. Tipos JSON en MobilityDB</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s20.html">Anterior</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch15s02.html">Siguiente</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="temporal_jsonb"></a>Capítulo 15. Tipos JSON en MobilityDB</h1></div></div></div><div class="toc"><p><b>Tabla de contenidos</b></p><dl class="toc"><dt><span class="sect1"><a href="ch15.html#jsonb_jsonb">Operaciones sobre valores JSONB</a></span></dt><dt><span class="sect1"><a href="ch15s02.html">Operaciones sobre conjuntos JSONB</a></span></dt><dt><span class="sect1"><a href="ch15s03.html">Valores JSONB temporales</a></span></dt><dt><span class="sect1"><a href="ch15s04.html">Validez de los valores JSONB temporales</a></span></dt><dt><span class="sect1"><a href="ch15s05.html">Entrada y salida</a></span></dt><dt><span class="sect1"><a href="ch15s06.html">Constructores</a></span></dt><dt><span class="sect1"><a href="ch15s07.html">Conversiones</a></span></dt><dt><span class="sect1"><a href="ch15s08.html">Accesores</a></span></dt><dt><span class="sect1"><a href="ch15s09.html">Transformaciones</a></span></dt><dt><span class="sect1"><a href="ch15s10.html">Operaciones JSON temporales</a></span></dt><dt><span class="sect1"><a href="ch15s11.html">Restricciones</a></span></dt><dt><span class="sect1"><a href="ch15s12.html">Operaciones de caja delimitadora</a></span></dt><dt><span class="sect1"><a href="ch15s13.html">Comparaciones</a></span></dt><dt><span class="sect1"><a href="ch15s14.html">Agregaciones</a></span></dt><dt><span class="sect1"><a href="ch15s15.html">Indexación</a></span></dt></dl></div>
+<html><head><meta charset="UTF-8"><title>Capítulo 15. Tipos JSON en MobilityDB</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="prev" href="ch14s20.html" title="14.20. Indexación"><link rel="next" href="ch15s02.html" title="15.2. Operaciones sobre conjuntos JSONB"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Capítulo 15. Tipos JSON en MobilityDB</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s20.html">Anterior</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch15s02.html">Siguiente</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="temporal_jsonb"></a>Capítulo 15. Tipos JSON en MobilityDB</h1></div></div></div><div class="toc"><p><b>Tabla de contenidos</b></p><dl class="toc"><dt><span class="sect1"><a href="ch15.html#jsonb_jsonb">15.1. Operaciones sobre valores JSONB</a></span></dt><dt><span class="sect1"><a href="ch15s02.html">15.2. Operaciones sobre conjuntos JSONB</a></span></dt><dt><span class="sect1"><a href="ch15s03.html">15.3. Valores JSONB temporales</a></span></dt><dt><span class="sect1"><a href="ch15s04.html">15.4. Validez de los valores JSONB temporales</a></span></dt><dt><span class="sect1"><a href="ch15s05.html">15.5. Entrada y salida</a></span></dt><dt><span class="sect1"><a href="ch15s06.html">15.6. Constructores</a></span></dt><dt><span class="sect1"><a href="ch15s07.html">15.7. Conversiones</a></span></dt><dt><span class="sect1"><a href="ch15s08.html">15.8. Accesores</a></span></dt><dt><span class="sect1"><a href="ch15s09.html">15.9. Transformaciones</a></span></dt><dt><span class="sect1"><a href="ch15s10.html">15.10. Operaciones JSON temporales</a></span></dt><dt><span class="sect1"><a href="ch15s11.html">15.11. Restricciones</a></span></dt><dt><span class="sect1"><a href="ch15s12.html">15.12. Operaciones de caja delimitadora</a></span></dt><dt><span class="sect1"><a href="ch15s13.html">15.13. Comparaciones</a></span></dt><dt><span class="sect1"><a href="ch15s14.html">15.14. Agregaciones</a></span></dt><dt><span class="sect1"><a href="ch15s15.html">15.15. Indexación</a></span></dt></dl></div>
 	
 
 	<p>PostgreSQL proporciona dos tipos para almacenar datos JSON: <code class="varname">json</code> y <code class="varname">jsonb</code>. El tipo <code class="varname">json</code> almacena una copia exacta del texto de entrada, que debe volver a analizarse cada vez que se procesa. Por otro lado, el tipo <code class="varname">jsonb</code> almacena los datos JSON en un formato binario descompuesto que hace que su entrada sea ligeramente más lenta debido a la sobrecarga de conversión añadida, pero significativamente más rápida de procesar, ya que no es necesario volver a analizarla. El tipo <code class="varname">jsonb</code> también admite indexación.</p>
@@ -24,16 +24,16 @@ SELECT tjsonb '[{"unit": "km", "speed": 10}@2001-01-01,
 		que se obtienen aplicando el operador de PostgreSQL <code class="varname">-&gt;</code> a cada elemento del conjunto JSONB y a cada instante del valor JSONB temporal.
 		</p>
 
-	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="jsonb_jsonb"></a>Operaciones sobre valores JSONB</h2></div></div></div>
+	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="jsonb_jsonb"></a>15.1. Operaciones sobre valores JSONB</h2></div></div></div>
 		
 
-		<p>PostgreSQL proporciona las siguientes operaciones sobre valores JSONB con sus propios nombres y operadores. MobilityDB las nombra como sus equivalentes sobre conjuntos JSONB y JSONB temporales, de modo que una consulta que utiliza estos nombres se ejecuta sin cambios en todos los motores del ecosistema (<a class="xref" href="ch18s08.html" title="Valores base provistos por el anfitrión">“Valores base provistos por el anfitrión”</a>). Los operadores de PostgreSQL conservan sus símbolos.</p>
+		<p>PostgreSQL proporciona las siguientes operaciones sobre valores JSONB con sus propios nombres y operadores. MobilityDB las nombra como sus equivalentes sobre conjuntos JSONB y JSONB temporales, de modo que una consulta que utiliza estos nombres se ejecuta sin cambios en todos los motores del ecosistema (<a class="xref" href="ch18s08.html" title="18.8. Valores base provistos por el anfitrión">Sección 18.8</a>). Los operadores de PostgreSQL conservan sus símbolos.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="jsonb_object_field"></a>
 				<a class="indexterm" name="id13116"></a>
 				<a class="indexterm" name="id13119"></a>
 				<p>Extrae un campo de objeto JSON especificado por una clave</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbObjectField(jsonb,text) → jsonb
 jsonbObjectFieldText(jsonb,text) → text
 </pre>
@@ -47,7 +47,7 @@ SELECT jsonbObjectFieldText(jsonb '{"a": "x"}', 'a');
 				<a class="indexterm" name="id13126"></a>
 				<a class="indexterm" name="id13129"></a>
 				<p>Extrae un valor JSON especificado por una ruta</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbExtractPath(jsonb,path text[]) → jsonb
 jsonbExtractPathText(jsonb,path text[]) → text
 </pre>
@@ -61,7 +61,7 @@ SELECT jsonbExtractPathText(jsonb '{"a": {"b": "z"}}', ARRAY['a', 'b']);
 				<a class="indexterm" name="id13136"></a>
 				<a class="indexterm" name="id13139"></a>
 				<p>Extrae un elemento de un arreglo JSON</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbArrayElement(jsonb,integer) → jsonb
 jsonbArrayElementText(jsonb,integer) → text
 </pre>
@@ -77,7 +77,7 @@ SELECT jsonbArrayElementText(jsonb '["x", "y"]', 0);
 			</li><li class="listitem"><a name="jsonb_array_length"></a>
 				<a class="indexterm" name="id13147"></a>
 				<p>Devuelve el número de elementos de un arreglo JSON</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbArrayLength(jsonb) → integer
 </pre>
 				<pre class="programlisting">
@@ -88,7 +88,7 @@ SELECT jsonbArrayLength(jsonb '[1, 2, 3]');
 				<a class="indexterm" name="id13154"></a>
 				<a class="indexterm" name="id13157"></a>
 				<p>Devuelve los elementos de un arreglo JSON como filas</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbArrayElements(jsonb) → setof jsonb
 jsonbArrayElementsText(jsonb) → setof text
 </pre>
@@ -105,7 +105,7 @@ SELECT * FROM jsonbArrayElementsText(jsonb '[1, "two"]');
 				<a class="indexterm" name="id13164"></a>
 				<a class="indexterm" name="id13167"></a>
 				<p>Devuelve los campos de un objeto JSON como filas de una clave y un valor</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbEach(jsonb) → setof (key text,value jsonb)
 jsonbEachText(jsonb) → setof (key text,value text)
 </pre>
@@ -120,7 +120,7 @@ SELECT * FROM jsonbEachText(jsonb '{"a": 1, "b": "x"}') ORDER BY key;
 			</li><li class="listitem"><a name="jsonb_object_keys"></a>
 				<a class="indexterm" name="id13174"></a>
 				<p>Devuelve las claves de un objeto JSON como filas</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbObjectKeys(jsonb) → setof text
 </pre>
 				<pre class="programlisting">
@@ -131,7 +131,7 @@ SELECT * FROM jsonbObjectKeys(jsonb '{"b": 1, "a": 2}') ORDER BY 1;
 			</li><li class="listitem"><a name="jsonb_pretty"></a>
 				<a class="indexterm" name="id13181"></a>
 				<p>Devuelve el texto indentado de un valor JSON</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbPretty(jsonb) → text
 </pre>
 				<pre class="programlisting">
@@ -143,7 +143,7 @@ SELECT jsonbPretty(jsonb '{"a": 1}');
 			</li><li class="listitem"><a name="jsonb_concat"></a>
 				<a class="indexterm" name="id13188"></a>
 				<p>Concatena dos valores JSON</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbConcat(jsonb,jsonb) → jsonb
 </pre>
 				<pre class="programlisting">
@@ -156,7 +156,7 @@ SELECT jsonbConcat(jsonb '{"a": 1}', jsonb '{"b": 2}');
 				<a class="indexterm" name="id13201"></a>
 				<a class="indexterm" name="id13204"></a>
 				<p>Elimina de un valor JSON una clave, las claves de un arreglo, un elemento de arreglo o el elemento en una ruta</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbDelete(jsonb,text) → jsonb
 jsonbDeleteArray(jsonb,text[]) → jsonb
 jsonbDeleteIndex(jsonb,integer) → jsonb
@@ -177,7 +177,7 @@ SELECT jsonbDeletePath(jsonb '{"a": {"b": 1, "c": 2}}', ARRAY['a', 'b']);
 				<a class="indexterm" name="id13214"></a>
 				<a class="indexterm" name="id13217"></a>
 				<p>¿Existe un texto, o alguno o todos los textos de un arreglo, como clave de nivel superior o elemento de arreglo de un valor JSON?</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbExists(jsonb,text) → boolean
 jsonbExistsAny(jsonb,text[]) → boolean
 jsonbExistsAll(jsonb,text[]) → boolean
@@ -194,7 +194,7 @@ SELECT jsonbExistsAll(jsonb '{"a": 1}', ARRAY['b', 'a']);
 				<a class="indexterm" name="id13224"></a>
 				<a class="indexterm" name="id13227"></a>
 				<p>¿Contiene el primer valor JSON al segundo, o está contenido en él?</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbContains(jsonb,jsonb) → boolean
 jsonbContained(jsonb,jsonb) → boolean
 </pre>
@@ -208,7 +208,7 @@ SELECT jsonbContained(jsonb '{"a": 1}', jsonb '{"a": 1, "b": 2}');
 				<a class="indexterm" name="id13234"></a>
 				<a class="indexterm" name="id13237"></a>
 				<p>Devuelve un valor JSON con el elemento en una ruta establecido en un valor</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbSet(jsonb,path text[],val jsonb,create_missing boolean=true) → jsonb
 jsonbSetLax(jsonb,path text[],val jsonb,create_missing boolean=true,
   handle_null text='use_json_null') → jsonb
@@ -227,7 +227,7 @@ SELECT jsonbSetLax(jsonb '{"a": 1}', ARRAY['a'], NULL, true, 'delete_key');
 			</li><li class="listitem"><a name="jsonb_insert"></a>
 				<a class="indexterm" name="id13252"></a>
 				<p>Devuelve un valor JSON con un valor insertado en una ruta</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbInsert(jsonb,path text[],val jsonb,after boolean=false) → jsonb
 </pre>
 				<pre class="programlisting">
@@ -239,7 +239,7 @@ SELECT jsonbInsert(jsonb '[1, 3]', ARRAY['1'], jsonb '2', true);
 			</li><li class="listitem"><a name="jsonb_strip_nulls"></a>
 				<a class="indexterm" name="id13259"></a>
 				<p>Devuelve un valor JSON sin sus campos de objeto cuyo valor es nulo</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbStripNulls(jsonb,strip_in_arrays boolean=false) → jsonb
 </pre>
 				<p>El último argumento indica si los elementos de arreglo nulos también se eliminan.</p>
@@ -253,7 +253,7 @@ SELECT jsonbStripNulls(jsonb '{"a": null, "b": [1, null]}', true);
 				<a class="indexterm" name="id13267"></a>
 				<a class="indexterm" name="id13270"></a>
 				<p>¿Devuelve la ruta JSON algún elemento para un valor JSON?</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbPathExists(jsonb,jsonpath,vars jsonb='{}',silent boolean=false) → boolean
 jsonbPathExistsTz(jsonb,jsonpath,vars jsonb='{}',silent boolean=false) → boolean
 </pre>
@@ -268,7 +268,7 @@ SELECT jsonbPathExists(jsonb '{"a": [1, 2, 3]}', '$.a[*] ? (@ &gt; $x)', '{"x": 
 				<a class="indexterm" name="id13279"></a>
 				<a class="indexterm" name="id13282"></a>
 				<p>Devuelve el resultado de una comprobación de predicado de ruta JSON para un valor JSON</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbPathMatch(jsonb,jsonpath,vars jsonb='{}',silent boolean=false) → boolean
 jsonbPathMatchTz(jsonb,jsonpath,vars jsonb='{}',silent boolean=false) → boolean
 </pre>
@@ -285,7 +285,7 @@ SELECT jsonbPathMatch(jsonb '{"a": [1, 2, 3]}', 'exists($.a[*] ? (@ &gt; 2))');
 				<a class="indexterm" name="id13303"></a>
 				<a class="indexterm" name="id13306"></a>
 				<p>Devuelve los elementos que una ruta JSON devuelve para un valor JSON, como filas, como un arreglo JSON, o el primero de ellos</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonbPathQuery(jsonb,jsonpath,vars jsonb='{}',silent boolean=false) → setof jsonb
 jsonbPathQueryTz(jsonb,jsonpath,vars jsonb='{}',silent boolean=false) → setof jsonb
 jsonbPathQueryArray(jsonb,jsonpath,vars jsonb='{}',silent boolean=false) → jsonb
@@ -308,7 +308,7 @@ SELECT jsonbPathQueryFirst(jsonb '{"a": [1, 2, 3]}', '$.a[*] ? (@ &gt;= 2)');
 				<a class="indexterm" name="id13319"></a>
 				<a class="indexterm" name="id13322"></a>
 				<p>Compara dos valores JSON, o devuelve el valor hash de un valor JSON</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 jsonb {=, &lt;&gt;, &lt;, &lt;=, &gt;=, &gt;} jsonb → boolean
 cmp(jsonb,jsonb) → integer
 hash(jsonb) → integer
@@ -352,4 +352,4 @@ SELECT cmp(jsonb '1', jsonb '2');
 	
 
 	
-</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s20.html">Anterior</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch15s02.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Indexación </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Operaciones sobre conjuntos JSONB</td></tr></table></div></body></html>
+</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s20.html">Anterior</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch15s02.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">14.20. Indexación </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 15.2. Operaciones sobre conjuntos JSONB</td></tr></table></div></body></html>

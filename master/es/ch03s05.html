@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch03.html" title="Capítulo 3. Tipos de cuadro delimitador"><link rel="prev" href="ch03s04.html" title="Accesores"><link rel="next" href="ch03s06.html" title="Sistema de referencia espacial"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch03s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 3. Tipos de cuadro delimitador</th><td width="20%" align="right"> <a accesskey="n" href="ch03s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="box_transformations"></a>Transformaciones</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>3.5. Transformaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch03.html" title="Capítulo 3. Tipos de cuadro delimitador"><link rel="prev" href="ch03s04.html" title="3.4. Accesores"><link rel="next" href="ch03s06.html" title="3.6. Sistema de referencia espacial"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">3.5. Transformaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch03s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 3. Tipos de cuadro delimitador</th><td width="20%" align="right"> <a accesskey="n" href="ch03s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="box_transformations"></a>3.5. Transformaciones</h2></div></div></div>
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_shiftValue"></a>
@@ -6,7 +6,7 @@
 				<a class="indexterm" name="id3053"></a>
 				<a class="indexterm" name="id3056"></a>
 				<p>Desplaza y/o escalear el rango de valores de un cuadro delimitador con uno o dos valores</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 shiftValue(tbox,number) → tbox
 scaleValue(tbox,number) → tbox
 shiftScaleValue(tbox,number,number) → tbox
@@ -25,7 +25,7 @@ SELECT shiftScaleValue(tbox 'TBOXFLOAT XT([1.5, 2.5],[2001-01-01,2001-01-02])', 
 				<a class="indexterm" name="id3066"></a>
 				<a class="indexterm" name="id3069"></a>
 				<p>Desplaza y/o escalar el período de un cuadro delimitador con uno o dos intervalos</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 shiftTime(box,interval) → box
 scaleTime(box,interval) → box
 shiftScaleTime(box,interval,interval) → box
@@ -59,7 +59,7 @@ SELECT shiftScaleTime(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-02])
 			</li><li class="listitem"><a name="box_getSpace"></a>
 				<a class="indexterm" name="id3077"></a>
 				<p>Devuelve la dimensión espacial del cuadro delimitador, eliminando la dimensión temporal, si existe</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 getSpace(stbox) → stbox
 </pre>
 				<pre class="programlisting">
@@ -76,7 +76,7 @@ SELECT getSpace(stbox 'STBOX ZT(((1,1,1),(2,2,2)),[2001-01-01,2001-01-03])');
 					<a class="indexterm" name="id3089"></a>
 					<a class="indexterm" name="id3092"></a>
 					<p>Extiende la dimensión numérica, espacial o temporal del cuadro delimitador con un valor o un intervalo</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 expandValue(tbox,number) → tbox
 expandSpace(stbox,float) → stbox
 expandTime(box,interval) → box
@@ -111,7 +111,7 @@ SELECT expandTime(tbox 'TBOX XT((1,2),[2001-01-01,2001-01-03])', interval '-2 da
 				</li><li class="listitem"><a name="box_round"></a>
 					<a class="indexterm" name="id3104"></a>
 					<p>Redondea el valor o las coordenadas del cuadro delimitador a un número de decimales</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 round(box,integer=0) → box
 </pre>
 					<pre class="programlisting">
@@ -124,4 +124,4 @@ SELECT round(tstzspan '[2001-01-01, 2001-01-02]'::tbox);
 -- The tbox must have X dimension
 </pre>
 				</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch03s04.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch03.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch03s06.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Accesores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Sistema de referencia espacial</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch03s04.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch03.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch03s06.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">3.4. Accesores </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 3.6. Sistema de referencia espacial</td></tr></table></div></body></html>

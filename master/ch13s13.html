@@ -1,10 +1,10 @@
-<html><head><meta charset="UTF-8"><title>Spatial Reference System</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s12.html" title="Restrictions"><link rel="next" href="ch13s14.html" title="Bounding Box Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Spatial Reference System</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s12.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s14.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_srid"></a>Spatial Reference System</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>13.13. Spatial Reference System</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s12.html" title="13.12. Restrictions"><link rel="next" href="ch13s14.html" title="13.14. Bounding Box Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">13.13. Spatial Reference System</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s12.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s14.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_srid"></a>13.13. Spatial Reference System</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_SRID"></a>
 				<a class="indexterm" name="id12026"></a>
 				<a class="indexterm" name="id12029"></a>
 				<p>Return or set the spatial reference identifier, which for a temporal pose chain is the identifier of its outer frame</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 SRID(ttype) → integer
 setSRID(ttype,integer) → ttype
 </pre>
@@ -21,7 +21,7 @@ SELECT asEWKT(setSRID(tpose '[Pose(Point(0 0),1)@2001-01-01,
 				<a class="indexterm" name="id12039"></a>
 				<a class="indexterm" name="id12042"></a>
 				<p>Transform to a spatial reference identifier</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 transform(ttype,integer) → ttype
 transformPipeline(ttype,pipeline text,srid integer,
   is_forward boolean=true) → ttype
@@ -43,4 +43,4 @@ SELECT asEWKT(transformPipeline(transformPipeline(tpose, pipeline, 4326), pipeli
    Pose(POINT(-0.1275 51.507222),2)@2001-01-02} */
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s12.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s14.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Restrictions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Bounding Box Operations</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s12.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s14.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">13.12. Restrictions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 13.14. Bounding Box Operations</td></tr></table></div></body></html>

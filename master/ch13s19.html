@@ -1,11 +1,11 @@
-<html><head><meta charset="UTF-8"><title>Aggregations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s18.html" title="Comparisons"><link rel="next" href="ch13s20.html" title="Spatial Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Aggregations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s18.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s20.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_aggregations"></a>Aggregations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>13.19. Aggregations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch13.html" title="Chapter 13. Temporal Poses and Pose Chains"><link rel="prev" href="ch13s18.html" title="13.18. Comparisons"><link rel="next" href="ch13s20.html" title="13.20. Spatial Operations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">13.19. Aggregations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s18.html">Prev</a> </td><th width="60%" align="center">Chapter 13. Temporal Poses and Pose Chains</th><td width="20%" align="right"> <a accesskey="n" href="ch13s20.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_aggregations"></a>13.19. Aggregations</h2></div></div></div>
 		
 		<p>The three aggregate functions for temporal poses are illustrated next.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_tCount"></a>
 				<a class="indexterm" name="id12285"></a>
 				<p>Temporal count</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 tCount(ttype) → {tintSeq,tintSeqSet}
 </pre>
 				<pre class="programlisting">
@@ -21,7 +21,7 @@ SELECT tCount(Temp) FROM Temp;
 			</li><li class="listitem"><a name="tpose_wCount"></a>
 				<a class="indexterm" name="id12292"></a>
 				<p>Window count</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 wCount(ttype,interval) → {tintSeq,tintSeqSet}
 </pre>
 				<pre class="programlisting">
@@ -38,7 +38,7 @@ SELECT wCount(Temp, '1 day') FROM Temp;
 			</li><li class="listitem"><a name="tposechain_extent"></a>
 				<a class="indexterm" name="id12299"></a>
 				<p>Bounding box extent</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 extent(ttype) → stbox
 </pre>
 				<pre class="programlisting">
@@ -51,7 +51,7 @@ SELECT extent(temp) FROM (VALUES (NULL::tposechain),
 			</li><li class="listitem"><a name="tposechain_appendInstantAgg"></a>
 				<a class="indexterm" name="id12306"></a>
 				<p>Append the aggregated instants into a sequence</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 appendInstant(ttype) → ttype
 appendInstant(ttype,interp text) → ttype
 appendInstant(ttype,interp text,maxdist float,maxt interval) → ttype
@@ -68,7 +68,7 @@ SELECT asText(appendInstant(inst)) FROM (VALUES
 			</li><li class="listitem"><a name="tposechain_appendSequenceAgg"></a>
 				<a class="indexterm" name="id12314"></a>
 				<p>Append the aggregated sequences into a sequence set</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 appendSequence(ttype) → ttype
 </pre>
 				<pre class="programlisting">
@@ -79,4 +79,4 @@ SELECT asText(appendSequence(seq)) FROM (VALUES
    [PoseChain(Pose(POINT(2 2),0.2))@2001-01-02]} */
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s18.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s20.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Comparisons </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Spatial Operations</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s18.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s20.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">13.18. Comparisons </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 13.20. Spatial Operations</td></tr></table></div></body></html>

@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Transformations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch14.html" title="Chapter 14. Temporal Rigid Geometries"><link rel="prev" href="ch14s07.html" title="Motion Metrics"><link rel="next" href="ch14s09.html" title="Modifications"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s07.html">Prev</a> </td><th width="60%" align="center">Chapter 14. Temporal Rigid Geometries</th><td width="20%" align="right"> <a accesskey="n" href="ch14s09.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_transformations"></a>Transformations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>14.8. Transformations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch14.html" title="Chapter 14. Temporal Rigid Geometries"><link rel="prev" href="ch14s07.html" title="14.7. Motion Metrics"><link rel="next" href="ch14s09.html" title="14.9. Modifications"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">14.8. Transformations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s07.html">Prev</a> </td><th width="60%" align="center">Chapter 14. Temporal Rigid Geometries</th><td width="20%" align="right"> <a accesskey="n" href="ch14s09.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_transformations"></a>14.8. Transformations</h2></div></div></div>
 		
 
 		<p>The standard sequence-modifying functions apply: <code class="varname">round</code>, <code class="varname">setInterp</code>, <code class="varname">shiftTime</code>, <code class="varname">scaleTime</code>, <code class="varname">shiftScaleTime</code>, <code class="varname">deleteTimestamp</code>, etc.</p>
@@ -6,7 +6,7 @@
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_round"></a>
 				<a class="indexterm" name="id13002"></a>
 				<p>Round all numeric components to a given number of decimal places</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 round(trgeometry,integer) → trgeometry
 </pre>
 				<p>The coordinates of the reference geometry, a polygon or a polyhedral surface, are rounded as those of the poses are.</p>
@@ -18,7 +18,7 @@ SELECT asText(round( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			</li><li class="listitem"><a name="trgeometry_stops"></a>
 				<a class="indexterm" name="id13010"></a>
 				<p>Extract the subsequences where the temporal rigid geometry stays within an area with a specified maximum size for at least the given duration</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 stops(trgeometry,maxdist float=0.0,minduration interval='0 minutes') → trgeometry
 </pre>
 				<p>The size of the area is the greatest distance between two positions of the pose of the subsequence, so a body that turns in place stays within it, and the distance and the bounds of a stop are as stated for a temporal point in <a class="link" href="ch07s08.html#tgeo_stops"><code class="varname">stops</code></a>.</p>
@@ -32,7 +32,7 @@ SELECT asText(stops(trgeometry 'Polygon((0 0,1 0,1 1,0 0));[Pose(Point(1 1),0)@2
 				<a class="indexterm" name="id13020"></a>
 				<a class="indexterm" name="id13023"></a>
 				<p>Transform to a spatial reference identifier</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 transform(trgeometry,integer) → trgeometry
 transformPipeline(trgeometry,pipeline text,srid integer,
   is_forward boolean=true) → trgeometry
@@ -46,7 +46,7 @@ SELECT asEWKT(round(transform(trgeometry 'SRID=4326;Polygon((-10 -5,50 -5,50 5,-
 			</li><li class="listitem"><a name="trgeometry_setInterp"></a>
 				<a class="indexterm" name="id13033"></a>
 				<p>Convert between linear and step interpolations</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 setInterp(trgeometry,text) → trgeometry
 </pre>
 							<pre class="programlisting">
@@ -61,7 +61,7 @@ SELECT asText(setInterp(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
 				<a class="indexterm" name="id13043"></a>
 				<a class="indexterm" name="id13046"></a>
 				<p>Shift, scale, or both shift and scale the time domain of a trgeometry</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 shiftTime(trgeometry,interval) → trgeometry
 scaleTime(trgeometry,interval) → trgeometry
 shiftScaleTime(trgeometry,interval,interval) → trgeometry
@@ -87,7 +87,7 @@ SELECT asText(shiftScaleTime(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 				<a class="indexterm" name="id13053"></a>
 				<p>Transform a nonlinear trgeometry into a set of rows, one per distinct pose, each one is a pair composed of the reference geometry with the pose applied and the period set during which the trgeometry takes that pose <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 unnest(trgeometry) → {(value,time)}
 </pre>
 				<pre class="programlisting">
@@ -111,7 +111,7 @@ FROM (SELECT unnest(merge(
 				<a class="indexterm" name="id13070"></a>
 				<p>Return a temporal value translated by given offsets <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 translate(trgeometry,deltax float,deltay float,deltaz float=0) → trgeometry
 </pre>
 				<p>A vertical offset takes a two-dimensional value out of its plane, so the result is three-dimensional.</p>
@@ -127,7 +127,7 @@ SELECT asText(translate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
 				<a class="indexterm" name="id13087"></a>
 				<p>Return a temporal value rotated counter-clockwise about the origin or about a point <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotate(trgeometry,angle float) → trgeometry
 rotate(trgeometry,angle float,x0 float,y0 float) → trgeometry
 </pre>
@@ -143,7 +143,7 @@ SELECT asText(rotate(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
 				<a class="indexterm" name="id13103"></a>
 				<p>Return a temporal value rotated counter-clockwise about the x axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotateX(trgeometry,angle float) → trgeometry
 </pre>
 				<p>The rotation takes a two-dimensional value out of its plane, so the result is three-dimensional: each position gains the height the rotation gives it, and each orientation is the rotation composed with the angle about the vertical that the value states.</p>
@@ -160,7 +160,7 @@ SELECT asText(rotateX(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
 				<a class="indexterm" name="id13120"></a>
 				<p>Return a temporal value rotated counter-clockwise about the y axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotateY(trgeometry,angle float) → trgeometry
 </pre>
 				<p>The rotation takes a two-dimensional value out of its plane, so the result is three-dimensional: each position gains the height the rotation gives it, and each orientation is the rotation composed with the angle about the vertical that the value states.</p>
@@ -170,7 +170,7 @@ rotateY(trgeometry,angle float) → trgeometry
 				<a class="indexterm" name="id13136"></a>
 				<p>Return a temporal value rotated counter-clockwise about the z axis <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 rotateZ(trgeometry,angle float) → trgeometry
 </pre>
 				<p>The motion moves the pose of every instant and keeps the reference geometry. A motion that takes a two-dimensional value out of its plane takes the reference geometry with it, in the plane z = 0.</p>
@@ -179,7 +179,7 @@ rotateZ(trgeometry,angle float) → trgeometry
 				<a class="indexterm" name="id13151"></a>
 				<p>Return a temporal rigid geometry projected to the ground <span class="inlinemediaobject"><img src="images/cube.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 force2D(trgeometry) → trgeometry
 </pre>
 				<p>The reference geometry loses its Z and each pose is projected as <a class="link" href="ch13s10.html#tpose_force2D"><code class="varname">force2D</code></a> projects a temporal pose, so the functions in two dimensions answer about the ground: in the second example, two flat bodies at different heights touch. A reference geometry that is not a polygon in a plane gives an error, and a value in two dimensions stays as it is.</p>
@@ -197,4 +197,4 @@ SELECT round(nearestApproachDistance(
 -- 0.000000
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s07.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch14.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch14s09.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Motion Metrics </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Modifications</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s07.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch14.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch14s09.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">14.7. Motion Metrics </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 14.9. Modifications</td></tr></table></div></body></html>

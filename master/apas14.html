@@ -1,6 +1,6 @@
-<html><head><meta charset="UTF-8"><title>Temporal Point Clouds</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas13.html" title="Temporal Tessellations"><link rel="next" href="ch18.html" title="Chapter 18. Portable Queries and the Functions of Each Engine"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Temporal Point Clouds</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas13.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="ch18.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id25494"></a>Temporal Point Clouds</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>A.14. Temporal Point Clouds</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas13.html" title="A.13. Temporal Tessellations"><link rel="next" href="ch18.html" title="Chapter 18. Portable Queries and the Functions of Each Engine"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.14. Temporal Point Clouds</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas13.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="ch18.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id25494"></a>A.14. Temporal Point Clouds</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1555"></a>Point Cloud Schemas</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1555"></a>A.14.1. Point Cloud Schemas</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch17.html#pointcloud_pointCloudSchemaSRID"><code class="varname">pointCloudSchemaSRID</code></a>: Return the spatial reference system every value of a schema is expressed in</p>
@@ -10,9 +10,9 @@
 					<p><a class="link" href="ch17.html#pointcloud_pointCloudSchemaNDims"><code class="varname">pointCloudSchemaNDims</code></a>: Return how many dimensions of a schema hold values</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1559"></a>Static Point Clouds</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1559"></a>A.14.2. Static Point Clouds</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1556"></a>Input and Output</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1556"></a>A.14.2.1. Input and Output</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s02.html#pcpoint_asHexWKB"><code class="varname">asBinary</code>, <code class="varname">asHexWKB</code></a>: Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation of a pcpoint or a pcpatch</p>
@@ -20,7 +20,7 @@
 						<p><a class="link" href="ch17s02.html#pcpointFromHexWKB"><code class="varname">pcpointFromBinary</code>, <code class="varname">pcpatchFromBinary</code>, <code class="varname">pcpointFromHexWKB</code>, <code class="varname">pcpatchFromHexWKB</code></a>: Input of a pcpoint or a pcpatch from its Well-Known Binary (WKB) or its Hexadecimal Well-Known Binary (HexWKB) representation</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1557"></a>Constructors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1557"></a>A.14.2.2. Constructors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s02.html#pcpoint_pcpoint"><code class="varname">pcpoint</code></a>: Build a 2D or 3D pcpoint directly from x/y(/z) coordinates</p>
@@ -32,7 +32,7 @@
 						<p><a class="link" href="ch17s02.html#pcpatch_pcpatch_pcpoint"><code class="varname">pcpatch</code></a>: Build a pcpatch from a variadic list of pcpoints sharing the same pcid</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1558"></a>Accessors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1558"></a>A.14.2.3. Accessors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s02.html#pcpoint_pcid"><code class="varname">pcid</code></a>: Return the schema id of a pcpoint or pcpatch</p>
@@ -53,18 +53,18 @@
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1561"></a>Point Cloud Sets</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1561"></a>A.14.3. Point Cloud Sets</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1560"></a>Constructors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1560"></a>A.14.3.1. Constructors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s03.html#pcpointset_set"><code class="varname">set</code></a>: Construct a set from an array of values, all of which must share the same pcid</p>
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1571"></a>Point Cloud Bounding Boxes</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1571"></a>A.14.4. Point Cloud Bounding Boxes</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1562"></a>Input and Output</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1562"></a>A.14.4.1. Input and Output</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s04.html#tpcbox_asBinary"><code class="varname">asBinary</code>, <code class="varname">asHexWKB</code></a>: Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation of a point cloud box</p>
@@ -84,13 +84,13 @@
 						<p><a class="link" href="ch17s04.html#tpcboxFromEWKT"><code class="varname">tpcboxFromEWKT</code></a>: Input of a point cloud box from the Extended Well-Known Text (EWKT) representation</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1563"></a>Constructors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1563"></a>A.14.4.2. Constructors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s04.html#tpcbox_tpcbox"><code class="varname">tpcbox</code>, <code class="varname">tpcbox_z</code>, <code class="varname">tpcbox_t</code>, <code class="varname">tpcbox_xt</code>, <code class="varname">tpcbox_zt</code></a>: Construct a tpcbox from explicit X/Y/Z/T bounds and a pcid, whose schema states the SRID</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1564"></a>Conversions</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1564"></a>A.14.4.3. Conversions</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s04.html#tpcbox_tpcbox_pcpoint"><code class="varname">tpcbox</code></a>: Convert a pcpoint to a degenerate (zero-extent) tpcbox; SRID and pcid come from the schema</p>
@@ -98,7 +98,7 @@
 						<p><a class="link" href="ch17s04.html#tpcbox_tpcbox_pcpatch"><code class="varname">tpcbox</code></a>: Convert a pcpatch to a tpcbox</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1565"></a>Accessors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1565"></a>A.14.4.4. Accessors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s04.html#tpcbox_hasX"><code class="varname">hasX</code>, <code class="varname">hasZ</code>, <code class="varname">hasT</code></a>: Return whether a tpcbox has the X/Y, Z, or T dimensions set</p>
@@ -110,7 +110,7 @@
 						<p><a class="link" href="ch17s04.html#tpcbox_pcid"><code class="varname">pcid</code>, <code class="varname">SRID</code></a>: Return the schema id and the SRID its schema states</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1566"></a>Transformations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1566"></a>A.14.4.5. Transformations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s04.html#tpcbox_round"><code class="varname">round</code></a>: Return a tpcbox with coordinates rounded to a given number of decimal digits</p>
@@ -118,34 +118,34 @@
 						<p><a class="link" href="ch17s04.html#tpcbox_transform"><code class="varname">transform</code></a>: Transform to the schema of another pcid</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1567"></a>Set Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1567"></a>A.14.4.6. Set Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s04.html#tpcboxUnion"><code class="varname">+</code>, <code class="varname">*</code></a>: Union and intersection of two tpcboxes</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1568"></a>Topological Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1568"></a>A.14.4.7. Topological Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s04.html#tpcbox_topo_ops"><code class="varname">&amp;&amp;</code>, <code class="varname">@&gt;</code>, <code class="varname">&lt;@</code>, <code class="varname">~=</code>, <code class="varname">-|-</code></a>: Topological operators</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1569"></a>Position Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1569"></a>A.14.4.8. Position Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s04.html#tpcbox_pos_ops"><code class="varname">&lt;&lt;</code>, <code class="varname">&amp;&lt;</code>, <code class="varname">&gt;&gt;</code>, <code class="varname">&amp;&gt;</code>, <code class="varname">&lt;&lt;|</code>, <code class="varname">&amp;&lt;|</code>, <code class="varname">|&gt;&gt;</code>, <code class="varname">|&amp;&gt;</code>, <code class="varname">&lt;&lt;/</code>, <code class="varname">&amp;&lt;/</code>, <code class="varname">/&gt;&gt;</code>, <code class="varname">/&amp;&gt;</code>, <code class="varname">&lt;&lt;#</code>, <code class="varname">&amp;&lt;#</code>, <code class="varname">#&gt;&gt;</code>, <code class="varname">#&amp;&gt;</code></a>: Position operators</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1570"></a>Comparisons</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1570"></a>A.14.4.9. Comparisons</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s04.html#tpcbox_btree"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code>, <code class="varname">&gt;</code></a>: Compare two tpcboxes; total order over the canonical encoding (pcid, srid, flags, period, then spatial bounds in XYZ-min/max order)</p>
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1586"></a>Temporal Point Cloud Points</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1586"></a>A.14.5. Temporal Point Cloud Points</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1572"></a>Input and Output</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1572"></a>A.14.5.1. Input and Output</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_asText"><code class="varname">asText</code>, <code class="varname">asEWKT</code></a>: Return the text representation of a tpcpoint, or of an array of them, with or without its SRID, and cast a tpcpoint to text</p>
@@ -157,7 +157,7 @@
 						<p><a class="link" href="ch17s05.html#tpcpoint_fromText"><code class="varname">tpcpointFromText</code>, <code class="varname">tpcpointFromEWKT</code>, <code class="varname">tpcpointFromBinary</code>, <code class="varname">tpcpointFromEWKB</code>, <code class="varname">tpcpointFromHexWKB</code>, <code class="varname">tpcpointFromHexEWKB</code></a>: Return a tpcpoint from its text, binary, or hexadecimal well-known binary representation, with or without its SRID</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1573"></a>Constructors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1573"></a>A.14.5.2. Constructors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_tpcpoint"><code class="varname">tpcpoint</code></a>: Constructor for temporal point cloud points having a constant value</p>
@@ -167,7 +167,7 @@
 						<p><a class="link" href="ch17s05.html#tpcpoint_tpcpointSeqSet"><code class="varname">tpcpointSeqSet</code></a>: Construct a temporal pcpoint of sequence-set subtype from an array of sequences</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1574"></a>Conversions</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1574"></a>A.14.5.3. Conversions</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_tgeompoint"><code class="varname">::</code></a>: Convert a temporal point cloud point to a temporal geometry point</p>
@@ -175,7 +175,7 @@
 						<p><a class="link" href="ch17s05.html#tpcpoint_tpcbox"><code class="varname">tpcbox</code>, <code class="varname">::</code></a>: Convert a temporal point cloud point to its bounding box</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1575"></a>Accessors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1575"></a>A.14.5.4. Accessors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_pcid"><code class="varname">pcid</code></a>: Return the pgPointCloud schema id shared by all instants</p>
@@ -189,7 +189,7 @@
 						<p><a class="link" href="ch17s05.html#tpcpoint_getDim"><code class="varname">getDim</code></a>: Project a tpcpoint onto any named schema dimension, yielding a tfloat</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1576"></a>Transformations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1576"></a>A.14.5.5. Transformations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_tpcpointInst"><code class="varname">tpcpointInst</code>, <code class="varname">tpcpointSeq</code>, <code class="varname">tpcpointSeqSet</code></a>: Transform a tpcpoint to another subtype</p>
@@ -197,7 +197,7 @@
 						<p><a class="link" href="ch17s05.html#tpcpoint_setInterp"><code class="varname">setInterp</code></a>: Transform a tpcpoint to another interpolation</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1577"></a>Modifications</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1577"></a>A.14.5.6. Modifications</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_insert"><code class="varname">insert</code>, <code class="varname">update</code></a>: Insert a tpcpoint into another one, or update another one with it</p>
@@ -209,7 +209,7 @@
 						<p><a class="link" href="ch17s05.html#tpcpoint_merge"><code class="varname">merge</code></a>: Merge the temporal values</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1578"></a>Restrictions</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1578"></a>A.14.5.7. Restrictions</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_atValue"><code class="varname">atValue</code>, <code class="varname">minusValue</code>, <code class="varname">atValues</code>, <code class="varname">minusValues</code></a>: Restrict a tpcpoint to (the complement of) a pcpoint value or a set of pcpoint values</p>
@@ -221,7 +221,7 @@
 						<p><a class="link" href="ch17s05.html#tpcpoint_beforeTimestamp"><code class="varname">beforeTimestamp</code>, <code class="varname">afterTimestamp</code></a>: Restrict a tpcpoint to the instants before or after a timestamp</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1579"></a>Splitting Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1579"></a>A.14.5.8. Splitting Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_unnest"><code class="varname">unnest</code></a>: Return the distinct values of a tpcpoint with the span set on which each of them is taken</p>
@@ -243,7 +243,7 @@
 						<p><a class="link" href="ch17s05.html#tpcpoint_mergeQueryTpcboxes"><code class="varname">mergeQueryTpcboxes</code>, <code class="varname">mergeQuerySpans</code></a>: Return the point cloud boxes or the time spans of a tpcpoint merged into those a query of the extents of a query box is expected to read least: the widths of the query box are the extents of a query, its position is not read, and a dimension it lacks restricts no query</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1580"></a>Bounding Box Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1580"></a>A.14.5.9. Bounding Box Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_topo"><code class="varname">&amp;&amp;</code>, <code class="varname">@&gt;</code>, <code class="varname">&lt;@</code>, <code class="varname">~=</code>, <code class="varname">-|-</code></a>: Topological operators</p>
@@ -251,7 +251,7 @@
 						<p><a class="link" href="ch17s05.html#tpcpoint_pos"><code class="varname">&lt;&lt;</code>, <code class="varname">&gt;&gt;</code>, <code class="varname">&lt;&lt;|</code>, <code class="varname">|&gt;&gt;</code>, <code class="varname">&lt;&lt;/</code>, <code class="varname">/&gt;&gt;</code>, <code class="varname">&lt;&lt;#</code>, <code class="varname">#&gt;&gt;</code></a>: Position operators</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1581"></a>Distance Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1581"></a>A.14.5.10. Distance Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_nearestApproachDistance"><code class="varname">|=|</code></a>: Return the smallest distance ever</p>
@@ -263,19 +263,19 @@
 						<p><a class="link" href="ch17s05.html#tpcpoint_tDistance"><code class="varname">&lt;-&gt;</code></a>: Return the temporal distance</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1582"></a>Ever and Always Relationships</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1582"></a>A.14.5.11. Ever and Always Relationships</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_eContains"><code class="varname">eContains</code>, <code class="varname">aContains</code>, <code class="varname">eCovers</code>, <code class="varname">aCovers</code>, <code class="varname">eDisjoint</code>, <code class="varname">aDisjoint</code>, <code class="varname">eDwithin</code>, <code class="varname">aDwithin</code>, <code class="varname">eIntersects</code>, <code class="varname">aIntersects</code>, <code class="varname">eTouches</code>, <code class="varname">aTouches</code></a>: Ever and always relationships</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1583"></a>Spatiotemporal Relationships</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1583"></a>A.14.5.12. Spatiotemporal Relationships</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_tDisjoint"><code class="varname">tContains</code>, <code class="varname">tCovers</code>, <code class="varname">tDisjoint</code>, <code class="varname">tDwithin</code>, <code class="varname">tIntersects</code>, <code class="varname">tTouches</code></a>: Temporal spatial relationships</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1584"></a>Comparisons</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1584"></a>A.14.5.13. Comparisons</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_btree"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code>, <code class="varname">&gt;</code></a>: Traditional comparisons</p>
@@ -287,16 +287,16 @@
 						<p><a class="link" href="ch17s05.html#tpcpoint_temporal_eq"><code class="varname">#=</code></a>: Temporal comparisons</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1585"></a>Simplification</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1585"></a>A.14.5.14. Simplification</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s05.html#tpcpoint_minDistSimplify"><code class="varname">minDistSimplify</code>, <code class="varname">minTimeDeltaSimplify</code>, <code class="varname">maxDistSimplify</code>, <code class="varname">douglasPeuckerSimplify</code></a>: Return a tpcpoint simplified ensuring that consecutive points are at least a certain distance or time interval apart, or simplified using the Douglas-Peucker algorithm</p>
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1601"></a>Temporal Point Cloud Patches</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1601"></a>A.14.6. Temporal Point Cloud Patches</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1587"></a>Input and Output</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1587"></a>A.14.6.1. Input and Output</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_asText"><code class="varname">asText</code>, <code class="varname">asEWKT</code></a>: Return the text representation of a tpcpatch, or of an array of them, with or without its SRID, and cast a tpcpatch to text</p>
@@ -308,7 +308,7 @@
 						<p><a class="link" href="ch17s06.html#tpcpatch_asMFJSON"><code class="varname">asMFJSON</code>, <code class="varname">tpcpatchFromMFJSON</code></a>: Return the Moving Features JSON (MF-JSON) representation of a tpcpatch and read it back; the round trip is lossless</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1588"></a>Constructors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1588"></a>A.14.6.2. Constructors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_tpcpatch"><code class="varname">tpcpatch</code></a>: Constructor for temporal point cloud patches having a constant value</p>
@@ -318,7 +318,7 @@
 						<p><a class="link" href="ch17s06.html#tpcpatch_tpcpatchSeqSet"><code class="varname">tpcpatchSeqSet</code></a>: Construct a temporal pcpatch of sequence-set subtype</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1589"></a>Conversions</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1589"></a>A.14.6.3. Conversions</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_tgeometry"><code class="varname">tgeometry</code></a>: Convert a temporal patch into the temporal geometry of the multipoints its patches occupy</p>
@@ -326,7 +326,7 @@
 						<p><a class="link" href="ch17s06.html#tpcpatch_tpcbox"><code class="varname">tpcbox</code>, <code class="varname">::</code></a>: Convert a temporal point cloud patch to its bounding box</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1590"></a>Accessors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1590"></a>A.14.6.4. Accessors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_startNumPoints"><code class="varname">startNumPoints</code>, <code class="varname">endNumPoints</code></a>: Return the number of points in the patch carried by the first or last instant</p>
@@ -336,7 +336,7 @@
 						<p><a class="link" href="ch17s06.html#tpcpatch_points"><code class="varname">points</code></a>: Set-returning function: emits one row per (instant timestamp, point) by walking each instant's patch and decomposing it through pgPointCloud's in-memory C API</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1591"></a>Transformations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1591"></a>A.14.6.5. Transformations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_tpcpatchInst"><code class="varname">tpcpatchInst</code>, <code class="varname">tpcpatchSeq</code>, <code class="varname">tpcpatchSeqSet</code></a>: Transform a tpcpatch to another subtype</p>
@@ -344,7 +344,7 @@
 						<p><a class="link" href="ch17s06.html#tpcpatch_setInterp"><code class="varname">setInterp</code></a>: Transform a tpcpatch to another interpolation</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1592"></a>Modifications</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1592"></a>A.14.6.6. Modifications</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_insert"><code class="varname">insert</code>, <code class="varname">update</code></a>: Insert a tpcpatch into another one, or update another one with it</p>
@@ -356,7 +356,7 @@
 						<p><a class="link" href="ch17s06.html#tpcpatch_merge"><code class="varname">merge</code></a>: Merge the temporal values</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1593"></a>Restrictions</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1593"></a>A.14.6.7. Restrictions</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_atValue"><code class="varname">atValue</code>, <code class="varname">minusValue</code>, <code class="varname">atValues</code>, <code class="varname">minusValues</code></a>: Restrict a tpcpatch to (the complement of) a pcpatch value or a set of pcpatch values</p>
@@ -370,7 +370,7 @@
 						<p><a class="link" href="ch17s06.html#tpcpatch_beforeTimestamp"><code class="varname">beforeTimestamp</code>, <code class="varname">afterTimestamp</code></a>: Restrict a tpcpatch to the instants before or after a timestamp</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1594"></a>Splitting Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1594"></a>A.14.6.8. Splitting Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_unnest"><code class="varname">unnest</code></a>: Return the distinct values of a tpcpatch with the span set on which each of them is taken</p>
@@ -392,13 +392,13 @@
 						<p><a class="link" href="ch17s06.html#tpcpatch_mergeQueryTpcboxes"><code class="varname">mergeQueryTpcboxes</code>, <code class="varname">mergeQuerySpans</code></a>: Return the point cloud boxes or the time spans of a tpcpatch merged into those a query of the extents of a query box is expected to read least: the widths of the query box are the extents of a query, its position is not read, and a dimension it lacks restricts no query</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1595"></a>Spatial Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1595"></a>A.14.6.9. Spatial Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_swath"><code class="varname">swath</code></a>: Return the swath of a temporal patch, the region of the plane its patches sweep</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1596"></a>Bounding Box Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1596"></a>A.14.6.10. Bounding Box Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_topo"><code class="varname">&amp;&amp;</code>, <code class="varname">@&gt;</code>, <code class="varname">&lt;@</code>, <code class="varname">~=</code>, <code class="varname">-|-</code></a>: Topological operators</p>
@@ -406,25 +406,25 @@
 						<p><a class="link" href="ch17s06.html#tpcpatch_pos"><code class="varname">&lt;&lt;</code>, <code class="varname">&gt;&gt;</code>, <code class="varname">&lt;&lt;|</code>, <code class="varname">|&gt;&gt;</code>, <code class="varname">&lt;&lt;/</code>, <code class="varname">/&gt;&gt;</code>, <code class="varname">&lt;&lt;#</code>, <code class="varname">#&gt;&gt;</code></a>: Position operators</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1597"></a>Distance Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1597"></a>A.14.6.11. Distance Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_nearestApproachDistance"><code class="varname">|=|</code></a>: Return the smallest distance ever</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1598"></a>Ever and Always Relationships</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1598"></a>A.14.6.12. Ever and Always Relationships</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_eIntersects"><code class="varname">eIntersects</code>, <code class="varname">aIntersects</code>, <code class="varname">eContains</code>, <code class="varname">aContains</code>, <code class="varname">eCovers</code>, <code class="varname">aCovers</code>, <code class="varname">eDisjoint</code>, <code class="varname">aDisjoint</code>, <code class="varname">eTouches</code>, <code class="varname">aTouches</code>, <code class="varname">eDwithin</code>, <code class="varname">aDwithin</code></a>: Return true iff at least one point in any of the tpcpatch's instants intersects the geometry (XY only)</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1599"></a>Spatiotemporal Relationships</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1599"></a>A.14.6.13. Spatiotemporal Relationships</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_tDisjoint"><code class="varname">tContains</code>, <code class="varname">tCovers</code>, <code class="varname">tDisjoint</code>, <code class="varname">tDwithin</code>, <code class="varname">tIntersects</code>, <code class="varname">tTouches</code></a>: Temporal spatial relationships</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1600"></a>Comparisons</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1600"></a>A.14.6.14. Comparisons</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch17s06.html#tpcpatch_ever_eq"><code class="varname">?=</code>, <code class="varname">%=</code></a>: Ever and always comparisons</p>
@@ -435,7 +435,7 @@
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1602"></a>Aggregations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1602"></a>A.14.7. Aggregations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch17s08.html#tpcpoint_extent"><code class="varname">extent</code></a>: Bounding-box aggregate over a column of tpcpoint, tpcpatch, or tpcbox values</p>
@@ -451,10 +451,10 @@
 					<p><a class="link" href="ch17s08.html#tpcpoint_appendInstantAgg"><code class="varname">appendInstant</code>, <code class="varname">appendSequence</code></a>: Streaming construction aggregates: <code class="varname">appendInstant</code> assembles instants into a sequence; <code class="varname">appendSequence</code> assembles sequences into a sequence set</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1603"></a>Indexes</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1603"></a>A.14.8. Indexes</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
-					<p><a class="link" href="ch17s07.html" title="Indexing">GiST, SP-GiST, B-tree, and hash opclasses for tpcpoint, tpcpatch, and tpcbox</a></p>
+					<p><a class="link" href="ch17s07.html" title="17.7. Indexing">GiST, SP-GiST, B-tree, and hash opclasses for tpcpoint, tpcpatch, and tpcbox</a></p>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas13.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch18.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Temporal Tessellations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Chapter 18. Portable Queries and the Functions of Each Engine</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas13.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch18.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">A.13. Temporal Tessellations </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Chapter 18. Portable Queries and the Functions of Each Engine</td></tr></table></div></body></html>

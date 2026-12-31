@@ -1,9 +1,9 @@
-<html><head><meta charset="UTF-8"><title>Modificaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch14.html" title="Capítulo 14. Geometrías rígidas temporales"><link rel="prev" href="ch14s08.html" title="Transformaciones"><link rel="next" href="ch14s10.html" title="Restricciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Modificaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s08.html">Anterior</a> </td><th width="60%" align="center">Capítulo 14. Geometrías rígidas temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch14s10.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_modifications"></a>Modificaciones</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>14.9. Modificaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch14.html" title="Capítulo 14. Geometrías rígidas temporales"><link rel="prev" href="ch14s08.html" title="14.8. Transformaciones"><link rel="next" href="ch14s10.html" title="14.10. Restricciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">14.9. Modificaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s08.html">Anterior</a> </td><th width="60%" align="center">Capítulo 14. Geometrías rígidas temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch14s10.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_modifications"></a>14.9. Modificaciones</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_appendInstant"></a>
 				<a class="indexterm" name="id12596"></a>
 				<p>Agrega un único instante a una trgeometry existente, ampliando la trayectoria de pose subyacente</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 appendInstant(trgeometry,trgeometry [, maxdist float [, maxt interval]]) → trgeometry
 </pre>
 				<pre class="programlisting">
@@ -14,7 +14,7 @@ SELECT appendInstant( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			</li><li class="listitem"><a name="trgeometry_appendSequence"></a>
 				<a class="indexterm" name="id12603"></a>
 				<p>Agrega una secuencia completa a una trgeometry existente</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 appendSequence(trgeometry,trgeometry) → trgeometry
 </pre>
 							<pre class="programlisting">
@@ -29,7 +29,7 @@ SELECT asText(appendSequence(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 			</li><li class="listitem"><a name="trgeometry_merge"></a>
 				<a class="indexterm" name="id12610"></a>
 								<p>Combina dos trgeometries con la misma geometría de referencia en un único conjunto de secuencias</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 merge(trgeometry,trgeometry) → trgeometry
 merge(trgeometry) → trgeometry
 </pre>
@@ -41,4 +41,4 @@ SELECT asText(merge( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 </pre>
 				<p>Dos geometrías de referencia son la misma cuando tienen los mismos anillos y caras y los mismos puntos en el mismo orden, cada coordenada igual; cualquier otro par da un error.</p>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s08.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch14.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch14s10.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Transformaciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Restricciones</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch14s08.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch14.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch14s10.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">14.8. Transformaciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 14.10. Restricciones</td></tr></table></div></body></html>

@@ -1,11 +1,11 @@
-<html><head><meta charset="UTF-8"><title>Constructors</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s02.html" title="Input and Output"><link rel="next" href="ch16s04.html" title="Conversions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Constructors</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s02.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s04.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_constructors"></a>Constructors</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>16.3. Constructors</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s02.html" title="16.2. Input and Output"><link rel="next" href="ch16s04.html" title="16.4. Conversions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.3. Constructors</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s02.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s04.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_constructors"></a>16.3. Constructors</h2></div></div></div>
 		
 		<p>A <code class="varname">raquet</code> tile is built either from pixel bytes already in hand or by decoding a raster file, and carries its QUADBIN georeferencing in the value itself. A PostGIS <code class="varname">raster</code> is built likewise from the bytes of the pixels of a band and its georeferencing, or as a grid with no band to which bands are added and whose pixels are then set.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_const"></a>
 				<a class="indexterm" name="id15128"></a>
 				<p>Construct a temporal cell holding one cell over a time value</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 tcell(cell,timestamptz) → tcellInst
 tcell(cell,tstzset) → tcellDiscSeq
 tcell(cell,tstzspan) → tcellSeq
@@ -30,7 +30,7 @@ SELECT ts2cell(s2cell '47c3c', tstzspan '[2001-01-01, 2001-01-03]');
 				<a class="indexterm" name="id15138"></a>
 				<a class="indexterm" name="id15141"></a>
 				<p>Construct a temporal cell of a given subtype from its components</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 tcellInst(tcell) → tcellInst
 tcellSeq(tcell[],interp text='step') → tcellSeq
 tcellSeqSet(tcell[]) → tcellSeqSet
@@ -48,7 +48,7 @@ SELECT ts2cellSeq(ARRAY[ts2cell '47c3c@2001-01-01', ts2cell '47c4@2001-01-02'], 
 			</li><li class="listitem"><a name="raquet"></a>
 				<a class="indexterm" name="id15148"></a>
 				<p>Construct a Raquet raster tile from its pixel bytes, dimensions, QUADBIN cell and pixel type</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 raquet(bytea,width integer,height integer,quadbin,pixtype text,
   nodata float) → raquet
 </pre>
@@ -70,7 +70,7 @@ SELECT raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uint8');
 			</li><li class="listitem"><a name="raster_raster"></a>
 				<a class="indexterm" name="id15185"></a>
 				<p>Construct a raster of one band from the bytes of its pixels and its georeferencing</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 raster(pixels bytea,width integer,height integer,upperleftx float,upperlefty float,
   scalex float,scaley float,skewx float,skewy float,srid integer,pixeltype text,
   nodataval float=NULL) → raster
@@ -84,7 +84,7 @@ SELECT dumpValues(raster('\x0100feff2c010080'::bytea, 2, 2, 0, 2, 1, -1, 0, 0,
 			</li><li class="listitem"><a name="raster_makeEmptyRaster"></a>
 				<a class="indexterm" name="id15225"></a>
 				<p>Construct a raster with no band</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 makeEmptyRaster(width integer,height integer,upperleftx float,upperlefty float,
   scalex float,scaley float,skewx float,skewy float,srid integer=0) → raster
 </pre>
@@ -97,7 +97,7 @@ FROM (SELECT makeEmptyRaster(3, 2, 10, 20, 2, -1, 0, 0, 3857) AS r) t;
 			</li><li class="listitem"><a name="raster_addBand"></a>
 				<a class="indexterm" name="id15237"></a>
 				<p>Add a band to a raster</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 addBand(rast raster,index integer,pixeltype text,initialvalue float=0,
   nodataval float=NULL) → raster
 addBand(torast raster,fromrast raster,fromband integer=1,
@@ -117,7 +117,7 @@ FROM (SELECT addBand(makeEmptyRaster(2, 2, 0, 2, 1, -1, 0, 0, 3857),
 			</li><li class="listitem"><a name="raquetFromRow"></a>
 				<a class="indexterm" name="id15258"></a>
 				<p>Return the tile of one band of a row of a Raquet file</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 raquetFromRow(block bigint,band bytea,metadata text,bandnum integer=1) → raquet
 </pre>
 				<p>A Raquet file is a Parquet table whose rows are the tiles of a raster, keyed by their QUADBIN cell in the column <code class="varname">block</code>, the row of block 0 holding the metadata of the file as JSON. An engine that reads Parquet scans the rows and hands each to <code class="varname">raquetFromRow</code> with the metadata, which states the size of a tile, the type and nodata value of each band, the layout of the bands, sequential (one column per band) or interleaved (the bands of a pixel side by side in one column), and their compression: none, <code class="varname">gzip</code>, or <code class="varname">jpeg</code> and <code class="varname">webp</code>, an image of every band. <code class="varname">bandnum</code> is the band of the bytes, or the band taken from an interleaved column. The row of block 0, a band the metadata does not state, bytes of another size than the tile, and a band stating a scale or an offset raise an error.</p>
@@ -131,7 +131,7 @@ SELECT pixels(raquetFromRow(quadbinTileToCell(1, 0, 1)::bigint,
 			</li><li class="listitem"><a name="raquetRead"></a>
 				<a class="indexterm" name="id15272"></a>
 				<p>Decode a raster file into a Raquet raster tile via GDAL</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 raquetRead(bytea,quadbin) → raquet
 raquetRead(text,quadbin) → raquet
 </pre>
@@ -142,4 +142,4 @@ SELECT raquetRead(file_bytes, quadbin) AS tile FROM elevation_files;
 -- Derive the QUADBIN cell from an EPSG:3857 GeoTIFF's georeferencing
 SELECT raquetRead(file_bytes) AS tile FROM elevation_files;
 </pre>
-			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s02.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s04.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Input and Output </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Conversions</td></tr></table></div></body></html>
+			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s02.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s04.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">16.2. Input and Output </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 16.4. Conversions</td></tr></table></div></body></html>

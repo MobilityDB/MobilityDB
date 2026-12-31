@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Bounding Box Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s12.html" title="Latitude and Longitude Conversions"><link rel="next" href="ch16s14.html" title="Metric Functions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Bounding Box Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s12.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s14.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_bbox_ops"></a>Bounding Box Operations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>16.13. Bounding Box Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s12.html" title="16.12. Latitude and Longitude Conversions"><link rel="next" href="ch16s14.html" title="16.14. Metric Functions"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.13. Bounding Box Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s12.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s14.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_bbox_ops"></a>16.13. Bounding Box Operations</h2></div></div></div>
 		
 		<p>The following operators compare the spatiotemporal <span class="emphasis"><em>bounding box</em></span> of temporal cells rather than containment in the cell hierarchy. <code class="varname">tcell</code> is a spatial temporal type: its bounding box is an <code class="varname">stbox</code> that combines the spatial extent of the cell boundaries (their longitude/latitude envelope in SRID 4326), geodetic for an H3 or S2 cell and planar for a QUADBIN cell, with the trajectory's <code class="varname">tstzspan</code> time period. The operators below compare that box along the spatial and/or temporal axes. See the indexing section for the opclasses that make these operators index-capable.</p>
 
@@ -10,7 +10,7 @@
 				<a class="indexterm" name="id15942"></a>
 				<a class="indexterm" name="id15945"></a>
 				<p>Return the spatiotemporal bounding box of a temporal cell, or that box expanded in the spatial dimension by a float value</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 stbox(tcell) → stbox
 expandSpace(tcell,float) → stbox
 </pre>
@@ -42,7 +42,7 @@ SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1000), 6);
 				<a class="indexterm" name="id15962"></a>
 				<a class="indexterm" name="id15965"></a>
 				<p>Topological operators</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-} {tstzspan,stbox,ttype} → boolean
 </pre>
 				<p>Bounding-box overlap, contains, contained-by, same, and adjacent</p>
@@ -64,7 +64,7 @@ SELECT ts2cell '47c3c@2001-01-01' ~= ts2cell '47c3c@2001-01-01';
 				<a class="indexterm" name="id15973"></a>
 				<a class="indexterm" name="id15976"></a>
 				<p>Ever and always overlaps of a temporal QUADBIN, H3 or S2 cell and a spatiotemporal box</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 tquadbin {?&amp;&amp;, %&amp;&amp;} stbox → boolean
 stbox {?&amp;&amp;, %&amp;&amp;} tquadbin → boolean
 th3index {?&amp;&amp;, %&amp;&amp;} stbox → boolean
@@ -95,7 +95,7 @@ SELECT tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-02]' %&a
 				<a class="indexterm" name="id16019"></a>
 				<a class="indexterm" name="id16022"></a>
 				<p>Position operators</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {stbox,ttype} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,ttype} → boolean
 {stbox,ttype} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,ttype} → boolean
 {tstzspan,stbox,ttype} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {tstzspan,stbox,ttype} → boolean
@@ -126,4 +126,4 @@ SELECT ts2cell '47c3c@2001-01-01' #&gt;&gt; ts2cell '47c4@2001-01-05';
 -- f
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s12.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s14.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Latitude and Longitude Conversions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Metric Functions</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s12.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s14.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">16.12. Latitude and Longitude Conversions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 16.14. Metric Functions</td></tr></table></div></body></html>

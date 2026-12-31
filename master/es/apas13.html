@@ -1,6 +1,6 @@
-<html><head><meta charset="UTF-8"><title>Temporal Tessellations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas12.html" title="Temporal JSON"><link rel="next" href="apas14.html" title="Temporal Point Clouds"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Temporal Tessellations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas12.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas14.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id24106"></a>Temporal Tessellations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>A.13. Temporal Tessellations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas12.html" title="A.12. Temporal JSON"><link rel="next" href="apas14.html" title="A.14. Temporal Point Clouds"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.13. Temporal Tessellations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas12.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas14.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id24106"></a>A.13. Temporal Tessellations</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id977"></a>Entrada y salida</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id977"></a>A.13.1. Entrada y salida</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s02.html#tcell_in_out"><code class="varname">tcell</code></a>: Entrada y salida de una celda temporal en su forma textual</p>
@@ -32,7 +32,7 @@
 					<p><a class="link" href="ch16s02.html#rasterFromGDALRaster"><code class="varname">rasterFromGDALRaster</code></a>: Devuelve un ráster leído de los bytes de un archivo en un formato de GDAL</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id978"></a>Constructores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id978"></a>A.13.2. Constructores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s03.html#tcell_const"><code class="varname">tcell</code></a>: Construir una celda temporal que contiene una celda sobre un valor de tiempo</p>
@@ -52,7 +52,7 @@
 					<p><a class="link" href="ch16s03.html#raquetRead"><code class="varname">raquetRead</code></a>: Decodifica un archivo ráster en una tesela ráster Raquet mediante GDAL</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id979"></a>Conversión de tipos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id979"></a>A.13.3. Conversión de tipos</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s04.html#tcell_tbigint"><code class="varname">::</code></a>: Convertir entre un <code class="varname">tcell</code> y un <code class="varname">tbigint</code></p>
@@ -66,7 +66,7 @@
 					<p><a class="link" href="ch16s04.html#raster_to_stbox"><code class="varname">stbox</code></a>: Convierte un ráster en una caja espaciotemporal</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id980"></a>Accesores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id980"></a>A.13.4. Accesores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s05.html#tcell_startValue"><code class="varname">startValue</code>, <code class="varname">endValue</code>, <code class="varname">valueN</code></a>: Devolver el primer, el último o el enésimo identificador de celda distinto de un valor temporal</p>
@@ -100,7 +100,7 @@
 					<p><a class="link" href="ch16s05.html#raquet_pixels"><code class="varname">pixels</code></a>: Devuelve los bytes de píxeles de una banda de un ráster o de una tesela Raquet</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id981"></a>Transformaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id981"></a>A.13.5. Transformaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s06.html#tcell_shift_scale"><code class="varname">shiftTime</code>, <code class="varname">scaleTime</code>, <code class="varname">shiftScaleTime</code></a>: Desplazar, escalar, o desplazar y escalar el lapso de tiempo de una celda temporal</p>
@@ -112,7 +112,7 @@
 					<p><a class="link" href="ch16s06.html#tcell_set_interp"><code class="varname">setInterp</code></a>: Establecer la interpolación de una celda temporal</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id982"></a>Modificaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id982"></a>A.13.6. Modificaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s07.html#tcell_insert_update"><code class="varname">insert</code>, <code class="varname">update</code></a>: Insertar una celda temporal en otra, o actualizar una con otra</p>
@@ -122,7 +122,7 @@
 					<p><a class="link" href="ch16s07.html#raster_setValues"><code class="varname">setValues</code></a>: Fija los valores de un bloque de píxeles de una banda de un ráster</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id983"></a>Restricciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id983"></a>A.13.7. Restricciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s08.html#tcell_at_value"><code class="varname">atValue</code>, <code class="varname">minusValue</code>, <code class="varname">atValues</code>, <code class="varname">minusValues</code></a>: Restringir una celda temporal a (el complemento de) una celda o un conjunto de celdas</p>
@@ -132,7 +132,7 @@
 					<p><a class="link" href="ch16s08.html#tcell_atStbox"><code class="varname">atStbox</code>, <code class="varname">minusStbox</code></a>: Restringir una celda QUADBIN, H3 o S2 temporal a (el complemento de) una caja espaciotemporal</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id984"></a>Cobertura de geometrías estáticas</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id984"></a>A.13.8. Cobertura de geometrías estáticas</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s09.html#tcell_geoToH3Cell"><code class="varname">geoToH3Cell</code>, <code class="varname">geoToQuadbinCell</code>, <code class="varname">geoToS2Cell</code></a>: Devolver la celda de una cuadrícula que contiene una geometría de punto en la resolución dada</p>
@@ -142,7 +142,7 @@
 					<p><a class="link" href="ch16s09.html#tcell_ever_always_set"><code class="varname">eEqual</code>, <code class="varname">aEqual</code></a>: Devolver si una trayectoria de celdas temporales toma alguna vez (siempre) una de las celdas de un conjunto de celdas</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id985"></a>Inspección</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id985"></a>A.13.9. Inspección</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s10.html#tcell_get_resolution"><code class="varname">getResolution</code></a>: Devolver la resolución de cada celda de una trayectoria</p>
@@ -150,7 +150,7 @@
 					<p><a class="link" href="ch16s10.html#tcell_is_valid_cell"><code class="varname">isValidCell</code></a>: Devolver un booleano temporal que indica en cada instante si el valor es una celda válida</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id986"></a>Jerarquía</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id986"></a>A.13.10. Jerarquía</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s11.html#tcell_cell_to_parent"><code class="varname">cellToParent</code></a>: Devolver la celda padre temporal en la resolución dada</p>
@@ -158,7 +158,7 @@
 					<p><a class="link" href="ch16s11.html#tcell_cell_to_cover"><code class="varname">cellToCover</code>, <code class="varname">coverCells</code></a>: Devolver las celdas que cubren una celda, o las celdas de un conjunto de celdas, en la resolución dada</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id987"></a>Conversiones de latitud y longitud</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id987"></a>A.13.11. Conversiones de latitud y longitud</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s12.html#tcell_tgeompoint_to_th3"><code class="varname">tcell</code></a>: Devolver la celda temporal en la resolución dada que contiene cada punto de un punto temporal geodésico o plano</p>
@@ -177,7 +177,7 @@
 					<p><a class="link" href="ch16s12.html#tcell_cell_to_boundary"><code class="varname">cellToBoundary</code></a>: Devolver la frontera poligonal de una celda, o de cada celda de una trayectoria</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id988"></a>Operaciones de cuadro delimitador</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id988"></a>A.13.12. Operaciones de cuadro delimitador</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s13.html#tcell_stbox"><code class="varname">stbox</code>, <code class="varname">expandSpace</code></a>: Devolver el cuadro delimitador espaciotemporal de una celda temporal, o ese cuadro expandido en la dimensión espacial por un valor flotante</p>
@@ -189,13 +189,13 @@
 					<p><a class="link" href="ch16s13.html#tcell_position"><code class="varname">&lt;&lt;</code>, <code class="varname">&amp;&lt;</code>, <code class="varname">&amp;&gt;</code>, <code class="varname">&gt;&gt;</code>, <code class="varname">&lt;&lt;|</code>, <code class="varname">&amp;&lt;|</code>, <code class="varname">|&amp;&gt;</code>, <code class="varname">|&gt;&gt;</code>, <code class="varname">&lt;&lt;#</code>, <code class="varname">&amp;&lt;#</code>, <code class="varname">#&gt;&gt;</code>, <code class="varname">#&amp;&gt;</code></a>: Operadores de posición</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id989"></a>Funciones métricas</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id989"></a>A.13.13. Funciones métricas</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s14.html#tcell_cell_area"><code class="varname">cellArea</code></a>: Devolver el área de una celda, y el área temporal de cada celda de una trayectoria</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id990"></a>Funciones que devuelven conjuntos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id990"></a>A.13.14. Funciones que devuelven conjuntos</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s15.html#tcell_grid_disk"><code class="varname">gridDisk</code></a>: Todas las celdas dentro de <code class="varname">k</code> pasos de cuadrícula desde el origen</p>
@@ -207,19 +207,19 @@
 					<p><a class="link" href="ch16s15.html#tcell_uncompact_cells"><code class="varname">uncompactCells</code></a>: Representación descompactada en la resolución dada, la inversa de <code class="varname">compactCells</code></p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id991"></a>Relaciones siempre y alguna vez</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id991"></a>A.13.15. Relaciones siempre y alguna vez</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s16.html#tcell_espatialrels"><code class="varname">eContains</code>, <code class="varname">aContains</code>, <code class="varname">eCovers</code>, <code class="varname">aCovers</code>, <code class="varname">eDisjoint</code>, <code class="varname">aDisjoint</code>, <code class="varname">eDwithin</code>, <code class="varname">aDwithin</code>, <code class="varname">eIntersects</code>, <code class="varname">aIntersects</code>, <code class="varname">eTouches</code>, <code class="varname">aTouches</code></a>: Relaciones siempre y alguna vez</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id992"></a>Relaciones espaciotemporales</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id992"></a>A.13.16. Relaciones espaciotemporales</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s17.html#tcell_tspatialrels"><code class="varname">tContains</code>, <code class="varname">tCovers</code>, <code class="varname">tDisjoint</code>, <code class="varname">tDwithin</code>, <code class="varname">tIntersects</code>, <code class="varname">tTouches</code></a>: Relaciones espaciotemporales</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id993"></a>Comparaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id993"></a>A.13.17. Comparaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s18.html#tcell_comp"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&gt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code>, <code class="varname">cmp</code></a>: Comparaciones tradicionales</p>
@@ -233,7 +233,7 @@
 					<p><a class="link" href="ch16s18.html#tcell_hash"><code class="varname">hash</code>, <code class="varname">hashExtended</code></a>: Valores hash</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id994"></a>Agregaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id994"></a>A.13.18. Agregaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s19.html#tcell_tCount"><code class="varname">tCount</code></a>: Conteo temporal</p>
@@ -243,7 +243,7 @@
 					<p><a class="link" href="ch16s19.html#tcell_agg_twins"><code class="varname">merge</code>, <code class="varname">appendInstant</code>, <code class="varname">appendSequence</code></a>: Agregar un conjunto de celdas temporales fusionándolas, o ensamblándolas en una secuencia o en un conjunto de secuencias</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id995"></a>Operaciones específicas de H3</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id995"></a>A.13.19. Operaciones específicas de H3</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s21.html#tcell_h3_get_base_cell_number"><code class="varname">th3GetBaseCellNumber</code></a>: Devolver el número de celda base temporal (0–121) de cada celda de una trayectoria</p>
@@ -293,7 +293,7 @@
 					<p><a class="link" href="ch16s21.html#tcell_h3_cell_to_local_ij"><code class="varname">th3CellToLocalIj</code>, <code class="varname">th3LocalIjToCell</code></a>: Convertir entre una celda temporal y un par de coordenadas locales (I, J) temporales relativas a una celda temporal de origen</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id996"></a>Operaciones específicas de QUADBIN</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id996"></a>A.13.20. Operaciones específicas de QUADBIN</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s22.html#tcell_quadbin_is_valid_index"><code class="varname">isValidIndex</code></a>: Devolver si un valor es un identificador QUADBIN estructuralmente válido</p>
@@ -309,7 +309,7 @@
 					<p><a class="link" href="ch16s22.html#tcell_quadbin_tile_to_cell"><code class="varname">quadbinTileToCell</code></a>: Construir una celda a partir de coordenadas de tesela de mapa deslizante: la columna <code class="varname">x</code>, la fila <code class="varname">y</code> y el zoom <code class="varname">z</code></p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id997"></a>Operaciones específicas de S2</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id997"></a>A.13.21. Operaciones específicas de S2</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s23.html#tcell_s2_get_face"><code class="varname">s2GetFace</code></a>: Devolver la cara del cubo de 0 a 5 sobre la que se asienta una celda S2</p>
@@ -331,7 +331,7 @@
 					<p><a class="link" href="ch16s23.html#tcell_s2_cell_neighbors"><code class="varname">s2EdgeNeighbors</code></a>: Devolver las cuatro celdas que comparten una arista con una celda S2</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id998"></a>Operaciones específicas de ráster</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id998"></a>A.13.22. Operaciones específicas de ráster</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch16s24.html#raster_rasterValue"><code class="varname">rasterValue</code></a>: Lee una banda de ráster a lo largo de una trayectoria</p>
@@ -395,4 +395,4 @@
 					<p><a class="link" href="ch16s24.html#raster_aRasterValue"><code class="varname">aRasterValue</code></a>: Devuelve verdadero si cada valor de píxel que la trayectoria lee sobre el ráster está dentro de un rango de flotante</p>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas12.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="apas14.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Temporal JSON </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Temporal Point Clouds</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas12.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="apas14.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">A.12. Temporal JSON </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> A.14. Temporal Point Clouds</td></tr></table></div></body></html>

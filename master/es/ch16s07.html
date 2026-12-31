@@ -1,10 +1,10 @@
-<html><head><meta charset="UTF-8"><title>Modificaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s06.html" title="Transformaciones"><link rel="next" href="ch16s08.html" title="Restricciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Modificaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s06.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s08.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_modifications"></a>Modificaciones</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>16.7. Modificaciones</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch16.html" title="Capítulo 16. Teselaciones temporales"><link rel="prev" href="ch16s06.html" title="16.6. Transformaciones"><link rel="next" href="ch16s08.html" title="16.8. Restricciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.7. Modificaciones</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s06.html">Anterior</a> </td><th width="60%" align="center">Capítulo 16. Teselaciones temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch16s08.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_modifications"></a>16.7. Modificaciones</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_insert_update"></a>
 				<a class="indexterm" name="id15039"></a>
 				<a class="indexterm" name="id15042"></a>
 				<p>Insertar una celda temporal en otra, o actualizar una con otra</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 insert(tcell,tcell,connect boolean=true) → tcell
 update(tcell,tcell,connect boolean=true) → tcell
 </pre>
@@ -26,7 +26,7 @@ SELECT insert(ts2cell '[47c3c@2001-01-01,
 			</li><li class="listitem"><a name="tcell_delete"></a>
 				<a class="indexterm" name="id15049"></a>
 				<p>Eliminar un valor de tiempo de una celda temporal</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 deleteTime(tcell,times,connect boolean=true) → tcell
 </pre>
 				<pre class="programlisting">
@@ -43,7 +43,7 @@ SELECT deleteTime(ts2cell '[47c3c@2001-01-01,
 			</li><li class="listitem"><a name="raster_setValues"></a>
 				<a class="indexterm" name="id15056"></a>
 				<p>Fija los valores de un bloque de píxeles de una banda de un ráster</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 setValues(rast raster,nband integer,x integer,y integer,newvalueset float[],
   noset boolean[]=NULL,keepnodata boolean=false) → raster
 </pre>
@@ -54,4 +54,4 @@ SELECT dumpValues(setValues(addBand(makeEmptyRaster(3, 2, 0, 2, 1, -1, 0, 0,
 -- {{0,1,2},{0,NULL,4}}
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s06.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s08.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Transformaciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Restricciones</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s06.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s08.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">16.6. Transformaciones </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 16.8. Restricciones</td></tr></table></div></body></html>

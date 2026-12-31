@@ -1,9 +1,9 @@
-<html><head><meta charset="UTF-8"><title>Static Point Clouds</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch17.html" title="Chapter 17. Temporal Point Clouds"><link rel="prev" href="ch17.html" title="Chapter 17. Temporal Point Clouds"><link rel="next" href="ch17s03.html" title="Point Cloud Sets"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Static Point Clouds</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17.html">Prev</a> </td><th width="60%" align="center">Chapter 17. Temporal Point Clouds</th><td width="20%" align="right"> <a accesskey="n" href="ch17s03.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="pcpoint_pcpatch_static"></a>Static Point Clouds</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>17.2. Static Point Clouds</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch17.html" title="Chapter 17. Temporal Point Clouds"><link rel="prev" href="ch17.html" title="Chapter 17. Temporal Point Clouds"><link rel="next" href="ch17s03.html" title="17.3. Point Cloud Sets"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">17.2. Static Point Clouds</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17.html">Prev</a> </td><th width="60%" align="center">Chapter 17. Temporal Point Clouds</th><td width="20%" align="right"> <a accesskey="n" href="ch17s03.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="pcpoint_pcpatch_static"></a>17.2. Static Point Clouds</h2></div></div></div>
 		
 
 		<p>The static types come from pgPointCloud. MobilityDB exposes the schema-aware coordinate accessors needed to project pgPointCloud values into the rest of the temporal-types ecosystem.</p>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_pcpatch_inout"></a>Input and Output</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_pcpatch_inout"></a>17.2.1. Input and Output</h3></div></div></div>
 			
 
 			<p>The text of a <code class="varname">pcpoint</code> and of a <code class="varname">pcpatch</code> is the hex of its pgPointCloud Well-Known Binary (WKB), the text the type input and output functions of pgPointCloud read and write, and every engine reads and writes it with the functions below.</p>
@@ -12,7 +12,7 @@
 					<a class="indexterm" name="id17676"></a>
 					<a class="indexterm" name="id17679"></a>
 					<p>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation of a pcpoint or a pcpatch</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asBinary({pcpoint,pcpatch},endian text='') → bytea
 asHexWKB({pcpoint,pcpatch},endian text='') → text
 </pre>
@@ -35,7 +35,7 @@ SELECT asHexWKB(pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0)), '
 					<a class="indexterm" name="id17695"></a>
 					<a class="indexterm" name="id17698"></a>
 					<p>Input of a pcpoint or a pcpatch from its Well-Known Binary (WKB) or its Hexadecimal Well-Known Binary (HexWKB) representation</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 pcpointFromBinary(bytea) → pcpoint
 pcpatchFromBinary(bytea) → pcpatch
 pcpointFromHexWKB(text) → pcpoint
@@ -56,7 +56,7 @@ SELECT numPoints(pcpatchFromHexWKB('01010000000000000002000000640000006400000064
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_pcpatch_constructors"></a>Constructors</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_pcpatch_constructors"></a>17.2.2. Constructors</h3></div></div></div>
 			
 
 			<p>pgPointCloud's <code class="varname">pcpoint_in</code> only accepts hex-WKB, so the canonical builder is <code class="varname">PC_MakePoint(pcid, ARRAY[…]::float[])</code>. MobilityDB ships two thin SQL overloads on top of it for shorter test literals and ad-hoc queries; the underlying schema-dimension validation still happens inside <code class="varname">PC_MakePoint</code>.</p>
@@ -64,7 +64,7 @@ SELECT numPoints(pcpatchFromHexWKB('01010000000000000002000000640000006400000064
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pcpoint_pcpoint"></a>
 					<a class="indexterm" name="id17714"></a>
 					<p>Build a 2D or 3D pcpoint directly from x/y(/z) coordinates</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 pcpoint(pcid integer,x float,y float) → pcpoint
 pcpoint(pcid integer,x float,y float,z float) → pcpoint
 </pre>
@@ -75,7 +75,7 @@ SELECT pcpoint(1, 10.0, 20.0, 30.0);
 				</li><li class="listitem"><a name="pcpoint_pcpoint_integer"></a>
 					<a class="indexterm" name="id17721"></a>
 					<p>Build a pcpoint from the coordinates of every dimension of the schema</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 pcpoint(pcid integer,coordinates float[]) → pcpoint
 </pre>
 					<p>The layout of the schema states every dimension, inactive ones included, which is how a schema of more dimensions than the overloads above reach is given its values. That count is the one <code class="varname">PC_MakePoint</code> takes and is NOT the count of active dimensions that <code class="varname">pointCloudSchemaNDims</code> reports</p>
@@ -85,7 +85,7 @@ SELECT pcpoint(1, ARRAY[10.0, 20.0, 30.0]::float[]);
 				</li><li class="listitem"><a name="pcpatch_pcpatch"></a>
 					<a class="indexterm" name="id17731"></a>
 					<p>Build a pcpatch from the coordinates of its points, one point after another</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 pcpatch(pcid integer,coordinates float[]) → pcpatch
 </pre>
 					<p>Every dimension of the layout of the schema is given for each point, inactive ones included. That count is the one <code class="varname">PC_MakePatch</code> takes and is NOT the count of active dimensions that <code class="varname">pointCloudSchemaNDims</code> reports; a count that divides evenly by the wrong one of the two builds a patch of the wrong points rather than reporting an error. A patch built this way states the schema itself, there being no point to read it from</p>
@@ -95,7 +95,7 @@ SELECT pcpatch(1, ARRAY[1.0, 1.0, 1.0, 2.0, 2.0, 2.0]::float[]);
 				</li><li class="listitem"><a name="pcpatch_pcpatch_pcpoint"></a>
 					<a class="indexterm" name="id17741"></a>
 					<p>Build a pcpatch from a variadic list of pcpoints sharing the same pcid</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 pcpatch(VARIADIC points pcpoint[]) → pcpatch
 </pre>
 					<pre class="programlisting">
@@ -105,13 +105,13 @@ SELECT pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0));
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_accessors"></a>Accessors</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="pcpoint_accessors"></a>17.2.3. Accessors</h3></div></div></div>
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="pcpoint_pcid"></a>
 					<a class="indexterm" name="id17751"></a>
 					<p>Return the schema id of a pcpoint or pcpatch</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 pcid({pcpoint,pcpatch}) → integer
 </pre>
 					<pre class="programlisting">
@@ -123,7 +123,7 @@ SELECT pcid(pcpoint(1, 10.0, 20.0, 30.0));
 					<a class="indexterm" name="id17761"></a>
 					<a class="indexterm" name="id17764"></a>
 					<p>Return a coordinate of a pcpoint, NULL if the dimension is absent from the schema</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 getX(pcpoint) → float
 getY(pcpoint) → float
 getZ(pcpoint) → float
@@ -136,7 +136,7 @@ WITH pt AS (SELECT pcpoint(1, 10.0, 20.0, 30.0) p)
 				</li><li class="listitem"><a name="pcpoint_getDim"></a>
 					<a class="indexterm" name="id17771"></a>
 					<p>Return any named dimension of a pcpoint</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 getDim(pcpoint,text) → float
 </pre>
 					<p>The name is read without regard to case, and a name the schema of the point does not state raises an error, as pgPointCloud's <code class="varname">PC_Get</code> raises it.</p>
@@ -147,7 +147,7 @@ SELECT getDim(pcpoint(1, 10.0, 20.0, 30.0), 'X');
 				</li><li class="listitem"><a name="pcpoint_SRID"></a>
 					<a class="indexterm" name="id17780"></a>
 					<p>Return the spatial reference identifier (inherited from the schema)</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 SRID({pcpoint,pcpatch}) → integer
 </pre>
 					<pre class="programlisting">
@@ -159,7 +159,7 @@ SELECT SRID(pcpatch(pcpoint(1, 10.0, 20.0, 30.0), pcpoint(1, 11.0, 21.0, 31.0)))
 				</li><li class="listitem"><a name="pcpoint_transform"></a>
 					<a class="indexterm" name="id17787"></a>
 					<p>Transform to the schema of another pcid</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 transform({pcpoint,pcpatch,pcpointset,pcpatchset},pcid integer) →
   {pcpoint,pcpatch,pcpointset,pcpatchset}
 </pre>
@@ -179,7 +179,7 @@ SELECT ST_AsText(geometry(transform(pcpatch(pcpoint(101, 4.35, 50.85, 10),
 				</li><li class="listitem"><a name="pcpatch_numPoints"></a>
 					<a class="indexterm" name="id17797"></a>
 					<p>Return the number of points of a pcpatch</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 numPoints(pcpatch) → integer
 </pre>
 					<pre class="programlisting">
@@ -189,7 +189,7 @@ SELECT numPoints(pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0)));
 				</li><li class="listitem"><a name="pcpatch_pointN"></a>
 					<a class="indexterm" name="id17804"></a>
 					<p>Return the n-th point of a pcpatch</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 pointN(pcpatch,integer) → pcpoint
 </pre>
 					<p>Points are numbered from one, a negative integer counts from the end of the patch, and an integer addressing no point returns NULL.</p>
@@ -204,7 +204,7 @@ SELECT pointN(pcpatch(pcpoint(1, 1.0, 1.0, 1.0), pcpoint(1, 2.0, 2.0, 2.0)), 3)
 				</li><li class="listitem"><a name="pcpatch_geometry"></a>
 					<a class="indexterm" name="id17812"></a>
 					<p>Return the multipoint of the positions the points of a patch occupy</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 geometry(pcpatch) → geometry
 geography(pcpatch) → geography
 </pre>
@@ -215,4 +215,4 @@ SELECT ST_AsText(geometry(pcpatch(pcpoint(1, 1, 1, 1), pcpoint(1, 2, 2, 2))));
 </pre>
 				</li></ul></div>
 		</div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch17.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch17.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17s03.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Chapter 17. Temporal Point Clouds </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Point Cloud Sets</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch17.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch17.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17s03.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Chapter 17. Temporal Point Clouds </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 17.3. Point Cloud Sets</td></tr></table></div></body></html>

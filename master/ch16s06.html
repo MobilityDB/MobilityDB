@@ -1,11 +1,11 @@
-<html><head><meta charset="UTF-8"><title>Transformations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s05.html" title="Accessors"><link rel="next" href="ch16s07.html" title="Modifications"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Transformations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s05.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s07.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_transformations"></a>Transformations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>16.6. Transformations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s05.html" title="16.5. Accessors"><link rel="next" href="ch16s07.html" title="16.7. Modifications"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.6. Transformations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s05.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s07.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_transformations"></a>16.6. Transformations</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_shift_scale"></a>
 				<a class="indexterm" name="id15572"></a>
 				<a class="indexterm" name="id15575"></a>
 				<a class="indexterm" name="id15578"></a>
 				<p>Shift, scale, or shift and scale the time span of a temporal cell</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 shiftTime(tcell,interval) → tcell
 scaleTime(tcell,interval) → tcell
 shiftScaleTime(tcell,interval,interval) → tcell
@@ -30,7 +30,7 @@ SELECT scaleTime(ts2cell '[47c3c@2001-01-01, 47c4@2001-01-03]', interval '4 days
 				<a class="indexterm" name="id15585"></a>
 				<a class="indexterm" name="id15588"></a>
 				<p>Append a temporal instant or a temporal sequence</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 appendInstant(tcell,tcellInst) → tcell
 appendSequence(tcell,tcellSeq) → tcell
 </pre>
@@ -57,7 +57,7 @@ SELECT asText(appendSequence(ts2cell '[47c3c@2001-01-01]',
 			</li><li class="listitem"><a name="tcell_merge"></a>
 				<a class="indexterm" name="id15595"></a>
 				<p>Merge the temporal cells</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 merge(tcell,tcell) → tcell
 merge(tcell[]) → tcell
 </pre>
@@ -84,7 +84,7 @@ SELECT asText(merge(ARRAY[ts2cell '47c3c@2001-01-01',
 			</li><li class="listitem"><a name="tcell_set_interp"></a>
 				<a class="indexterm" name="id15602"></a>
 				<p>Set the interpolation of a temporal cell</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 setInterp(tcell,interp text) → tcell
 </pre>
 				<pre class="programlisting">
@@ -99,4 +99,4 @@ SELECT setInterp(ts2cell '{47c3c@2001-01-01,
 -- {[47c3c@2001-01-01], [47c4@2001-01-02]}
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s05.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s07.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Accessors </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Modifications</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s05.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s07.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">16.5. Accessors </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 16.7. Modifications</td></tr></table></div></body></html>

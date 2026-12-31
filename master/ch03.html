@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Chapter 3. Bounding Box Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="prev" href="ch02s12.html" title="Indexing"><link rel="next" href="ch03s02.html" title="Constructors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Chapter 3. Bounding Box Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s12.html">Prev</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch03s02.html">Next</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="box_types"></a>Chapter 3. Bounding Box Types</h1></div></div></div><div class="toc"><p><b>Table of Contents</b></p><dl class="toc"><dt><span class="sect1"><a href="ch03.html#box_input_output">Input and Output</a></span></dt><dt><span class="sect1"><a href="ch03s02.html">Constructors</a></span></dt><dt><span class="sect1"><a href="ch03s03.html">Conversions</a></span></dt><dt><span class="sect1"><a href="ch03s04.html">Accessors</a></span></dt><dt><span class="sect1"><a href="ch03s05.html">Transformations</a></span></dt><dt><span class="sect1"><a href="ch03s06.html">Spatial Reference System</a></span></dt><dt><span class="sect1"><a href="ch03s07.html">Splitting Operations</a></span></dt><dt><span class="sect1"><a href="ch03s08.html">Set Operations</a></span></dt><dt><span class="sect1"><a href="ch03s09.html">Bounding Box Operations</a></span></dt><dd><dl><dt><span class="sect2"><a href="ch03s09.html#id1341">Topological Operations</a></span></dt><dt><span class="sect2"><a href="ch03s09.html#id1342">Position Operations</a></span></dt></dl></dd><dt><span class="sect1"><a href="ch03s10.html">Comparisons</a></span></dt><dt><span class="sect1"><a href="ch03s11.html">Aggregations</a></span></dt><dt><span class="sect1"><a href="ch03s12.html">Indexing</a></span></dt></dl></div>
+<html><head><meta charset="UTF-8"><title>Chapter 3. Bounding Box Types</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="prev" href="ch02s12.html" title="2.12. Indexing"><link rel="next" href="ch03s02.html" title="3.2. Constructors"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Chapter 3. Bounding Box Types</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch02s12.html">Prev</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch03s02.html">Next</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="box_types"></a>Chapter 3. Bounding Box Types</h1></div></div></div><div class="toc"><p><b>Table of Contents</b></p><dl class="toc"><dt><span class="sect1"><a href="ch03.html#box_input_output">3.1. Input and Output</a></span></dt><dt><span class="sect1"><a href="ch03s02.html">3.2. Constructors</a></span></dt><dt><span class="sect1"><a href="ch03s03.html">3.3. Conversions</a></span></dt><dt><span class="sect1"><a href="ch03s04.html">3.4. Accessors</a></span></dt><dt><span class="sect1"><a href="ch03s05.html">3.5. Transformations</a></span></dt><dt><span class="sect1"><a href="ch03s06.html">3.6. Spatial Reference System</a></span></dt><dt><span class="sect1"><a href="ch03s07.html">3.7. Splitting Operations</a></span></dt><dt><span class="sect1"><a href="ch03s08.html">3.8. Set Operations</a></span></dt><dt><span class="sect1"><a href="ch03s09.html">3.9. Bounding Box Operations</a></span></dt><dd><dl><dt><span class="sect2"><a href="ch03s09.html#id1341">3.9.1. Topological Operations</a></span></dt><dt><span class="sect2"><a href="ch03s09.html#id1342">3.9.2. Position Operations</a></span></dt></dl></dd><dt><span class="sect1"><a href="ch03s10.html">3.10. Comparisons</a></span></dt><dt><span class="sect1"><a href="ch03s11.html">3.11. Aggregations</a></span></dt><dt><span class="sect1"><a href="ch03s12.html">3.12. Indexing</a></span></dt></dl></div>
 	
 	<p>We present next the functions and operators for bounding box types. These functions and operators are polimorhic, that is, their argumentos can be of various types and their result type may depend on the type of the arguments. To express this in the signature of the operators, we use the following notation:</p>
 
@@ -20,7 +20,7 @@
 			<p><code class="varname">tgeo</code> represents a temporal geometry/geography type, that is, <code class="varname">tgeometry</code>, <code class="varname">tgeography</code>, <code class="varname">tgeompoint</code>, or <code class="varname">tgeogpoint</code>.</p>
 		</li></ul></div>
 
-	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="box_input_output"></a>Input and Output</h2></div></div></div>
+	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="box_input_output"></a>3.1. Input and Output</h2></div></div></div>
 		
 			<p>
 				MobilityDB generalizes Open Geospatial Consortium's Well-Known Text (WKT) and Well-Known Binary (WKB) input and output format for all temporal types. We present next the functions for input and output box types.
@@ -72,7 +72,7 @@ SELECT stbox 'SRID=4326;GEODSTBOX Z((1.0,2.0,3.0),(1.0,2.0,3.0))';
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_asText"></a>
 					<a class="indexterm" name="id3292"></a>
 					<p>Return the Well-Known Text (WKT) representation</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asText(box,maxdecimaldigits integer=15) → text
 </pre>
 					<p>The <code class="varname">maxdecimaldigits</code> argument can be used to set the maximum number of decimal places in the output of floating point values (default 15). As for every spatial type, the text of an <code class="varname">stbox</code> does not write its SRID, which <code class="varname">asEWKT</code> writes.</p>
@@ -87,7 +87,7 @@ SELECT asText(stbox 'SRID=3812;STBOX X((1,1),(2,2))');
 				</li><li class="listitem"><a name="stbox_asEWKT"></a>
 					<a class="indexterm" name="id3303"></a>
 					<p>Return the Extended Well-Known Text (EWKT) representation of a spatiotemporal box</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asEWKT(stbox,maxdecimaldigits integer=15) → text
 </pre>
 					<p>The result is the text <code class="varname">asText</code> writes prefixed with the SRID of the box, as every spatial type writes its SRID in its extended representation.</p>
@@ -101,7 +101,7 @@ SELECT asEWKT(stbox 'SRID=4326;GEODSTBOX Z((1.55,1.55,1.55),(2.55,2.55,2.55))', 
 					<a class="indexterm" name="id3312"></a>
 					<a class="indexterm" name="id3315"></a>
 					<p>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asBinary(box,endian text='') → bytea
 asHexWKB(box,endian text='') → text
 </pre>
@@ -124,7 +124,7 @@ SELECT asHexWKB(stbox 'STBOX X((1,1),(2,2))');
 					<a class="indexterm" name="id3326"></a>
 					<a class="indexterm" name="id3329"></a>
 					<p>Return the Extended Well-Known Binary (EWKB) or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation of a spatiotemporal box</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asEWKB(stbox,endian text='') → bytea
 asHexEWKB(stbox,endian text='') → text
 </pre>
@@ -138,7 +138,7 @@ SELECT asHexEWKB(stbox 'SRID=3812;STBOX X((1,1),(2,2))', 'XDR');
 				</li><li class="listitem"><a name="boxFromText"></a>
 					<a class="indexterm" name="id3339"></a>
 					<p>Input from the Well-Known Text (WKT) representation</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 boxFromText(text) → box
 </pre>
 					<p>In the signature above, <code class="varname">box</code> replaces any box type, that is, <code class="varname">tbox</code> or <code class="varname">stbox</code>. The function is the inverse of <code class="varname">asText</code>: it reads the text a literal of the type is written in, from a constant or from a <code class="varname">text</code> column alike, including the SRID of a spatiotemporal box.</p>
@@ -151,7 +151,7 @@ SELECT stboxFromText('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'
 				</li><li class="listitem"><a name="stboxFromEWKT"></a>
 					<a class="indexterm" name="id3352"></a>
 					<p>Input of a spatiotemporal box from the Extended Well-Known Text (EWKT) representation</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 stboxFromEWKT(text) → stbox
 </pre>
 					<p>The function is the inverse of <code class="varname">asEWKT</code>, reading the SRID the text states.</p>
@@ -163,7 +163,7 @@ SELECT stboxFromEWKT('SRID=3812;STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'
 					<a class="indexterm" name="id3361"></a>
 					<a class="indexterm" name="id3364"></a>
 					<p>Input from the Well-Known Binary (WKB) or from the Hexadecimal Well-Known Binary (HexWKB) representation</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 boxFromBinary(bytea) → box
 boxFromHexWKB(text) → box
 </pre>
@@ -186,7 +186,7 @@ SELECT stboxFromHexWKB(
 					<a class="indexterm" name="id3375"></a>
 					<a class="indexterm" name="id3378"></a>
 					<p>Input of a spatiotemporal box from the Extended Well-Known Binary (EWKB) or the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 stboxFromEWKB(bytea) → stbox
 stboxFromHexEWKB(text) → stbox
 </pre>
@@ -221,4 +221,4 @@ SELECT stboxFromHexEWKB(
 	
 
 	
-</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s12.html">Prev</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch03s02.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Indexing </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Constructors</td></tr></table></div></body></html>
+</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch02s12.html">Prev</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch03s02.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">2.12. Indexing </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 3.2. Constructors</td></tr></table></div></body></html>

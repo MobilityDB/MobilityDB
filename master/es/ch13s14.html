@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Operaciones de cuadro delimitador</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch13.html" title="Capítulo 13. Poses temporales y cadenas de poses"><link rel="prev" href="ch13s13.html" title="Sistema de referencia espacial"><link rel="next" href="ch13s15.html" title="Operaciones de distancia"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Operaciones de cuadro delimitador</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s13.html">Anterior</a> </td><th width="60%" align="center">Capítulo 13. Poses temporales y cadenas de poses</th><td width="20%" align="right"> <a accesskey="n" href="ch13s15.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_bbox_ops"></a>Operaciones de cuadro delimitador</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>13.14. Operaciones de cuadro delimitador</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch13.html" title="Capítulo 13. Poses temporales y cadenas de poses"><link rel="prev" href="ch13s13.html" title="13.13. Sistema de referencia espacial"><link rel="next" href="ch13s15.html" title="13.15. Operaciones de distancia"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">13.14. Operaciones de cuadro delimitador</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch13s13.html">Anterior</a> </td><th width="60%" align="center">Capítulo 13. Poses temporales y cadenas de poses</th><td width="20%" align="right"> <a accesskey="n" href="ch13s15.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpose_bbox_ops"></a>13.14. Operaciones de cuadro delimitador</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpose_topo"></a>
 				<a class="indexterm" name="id11489"></a>
@@ -7,7 +7,7 @@
 				<a class="indexterm" name="id11498"></a>
 				<a class="indexterm" name="id11501"></a>
 				<p>Operadores topológicos</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {tstzspan,stbox,ttype} {&amp;&amp;, &lt;@, @&gt;, ~=, -|-}
   {tstzspan,stbox,ttype} → boolean
 </pre>
@@ -26,7 +26,7 @@ SELECT tpose '[Pose(Point(1 1), 0.3)@2001-01-01,
 			</li><li class="listitem"><a name="tpose_pos"></a>
 				<a class="indexterm" name="id11508"></a>
 				<p>Operadores de posición</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 {stbox,tpose} {&lt;&lt;, &amp;&lt;, &gt;&gt;, &amp;&gt;} {stbox,tpose}  → boolean
 {stbox,tpose} {&lt;&lt;|, &amp;&lt;|, |&gt;&gt;, |&amp;&gt;} {stbox,tpose}  → boolean
 {stbox,tpose} {&lt;&lt;/, &amp;&lt;/, /&gt;&gt;, /&amp;&gt;} {stbox,tpose}  → boolean
@@ -53,7 +53,7 @@ SELECT tpose '[Pose(Point(1 1), 0.3)@2001-01-03, Pose(Point(1 1), 0.5)@2001-01-0
 				<a class="indexterm" name="id11515"></a>
 				<a class="indexterm" name="id11518"></a>
 				<p>Devuelve la caja delimitadora espaciotemporal expandida en la dimensión espacial, o la matriz de cajas que cubren la cadena de poses temporal</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 expandSpace(ttype,float) → stbox
 stboxes(ttype) → stbox[]
 </pre>
@@ -65,4 +65,4 @@ SELECT expandSpace(tposechain
    [2001-01-01, 2001-01-03]) */
 </pre>
 			</li></ul></div>
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s13.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s15.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Sistema de referencia espacial </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Operaciones de distancia</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch13s13.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch13.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch13s15.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">13.13. Sistema de referencia espacial </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 13.15. Operaciones de distancia</td></tr></table></div></body></html>

@@ -1,7 +1,7 @@
-<html><head><meta charset="UTF-8"><title>Capítulo 7. Tipos temporales geométricos (Parte 1)</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="prev" href="ch06s09.html" title="Operaciones de texto"><link rel="next" href="ch07s02.html" title="Tipos espaciotemporales"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Capítulo 7. Tipos temporales geométricos (Parte 1)</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch06s09.html">Anterior</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch07s02.html">Siguiente</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="tgeo_p1"></a>Capítulo 7. Tipos temporales geométricos (Parte 1)</h1></div></div></div><div class="toc"><p><b>Tabla de contenidos</b></p><dl class="toc"><dt><span class="sect1"><a href="ch07.html#geo_funcs">Geometrías estáticas</a></span></dt><dt><span class="sect1"><a href="ch07s02.html">Tipos espaciotemporales</a></span></dt><dt><span class="sect1"><a href="ch07s03.html">Notación</a></span></dt><dt><span class="sect1"><a href="ch07s04.html">Entrada y salida</a></span></dt><dt><span class="sect1"><a href="ch07s05.html">Conversión de tipos</a></span></dt><dt><span class="sect1"><a href="ch07s06.html">Accessores</a></span></dt><dt><span class="sect1"><a href="ch07s07.html">Dibujar valores</a></span></dt><dt><span class="sect1"><a href="ch07s08.html">Transformaciones</a></span></dt></dl></div>
+<html><head><meta charset="UTF-8"><title>Capítulo 7. Tipos temporales geométricos (Parte 1)</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="prev" href="ch06s09.html" title="6.9. Operaciones de texto"><link rel="next" href="ch07s02.html" title="7.2. Tipos espaciotemporales"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Capítulo 7. Tipos temporales geométricos (Parte 1)</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch06s09.html">Anterior</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch07s02.html">Siguiente</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="tgeo_p1"></a>Capítulo 7. Tipos temporales geométricos (Parte 1)</h1></div></div></div><div class="toc"><p><b>Tabla de contenidos</b></p><dl class="toc"><dt><span class="sect1"><a href="ch07.html#geo_funcs">7.1. Geometrías estáticas</a></span></dt><dt><span class="sect1"><a href="ch07s02.html">7.2. Tipos espaciotemporales</a></span></dt><dt><span class="sect1"><a href="ch07s03.html">7.3. Notación</a></span></dt><dt><span class="sect1"><a href="ch07s04.html">7.4. Entrada y salida</a></span></dt><dt><span class="sect1"><a href="ch07s05.html">7.5. Conversión de tipos</a></span></dt><dt><span class="sect1"><a href="ch07s06.html">7.6. Accessores</a></span></dt><dt><span class="sect1"><a href="ch07s07.html">7.7. Dibujar valores</a></span></dt><dt><span class="sect1"><a href="ch07s08.html">7.8. Transformaciones</a></span></dt></dl></div>
 	
 
-	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="geo_funcs"></a>Geometrías estáticas</h2></div></div></div>
+	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="geo_funcs"></a>7.1. Geometrías estáticas</h2></div></div></div>
 		
 
 		<p>Las funciones de esta sección responden una pregunta sobre una geometría y no sobre un tipo temporal. Cada una indica cómo lee una geometría delimitada por arcos circulares, ya que una respuesta construida a partir de los arcos mismos y una construida a partir de una aproximación poligonal de ellos no son la misma respuesta.</p>
@@ -12,7 +12,7 @@
 				<p>Devuelve la representación de texto conocido (WKT) o la representación extendida de texto conocido (EWKT) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asText({geometry,geography},maxdecimaldigits integer=15) → text
 asEWKT({geometry,geography},maxdecimaldigits integer=15) → text
 </pre>
@@ -32,7 +32,7 @@ SELECT asEWKT(geography 'Linestring(1 2,3 4)');
 				<p>Devuelve la representación GeoJSON <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asGeoJSON(geometry,maxdecimaldigits integer=9,options integer=8) → text
 asGeoJSON(geography,maxdecimaldigits integer=9,options integer=0) → text
 </pre>
@@ -53,7 +53,7 @@ SELECT asGeoJSON(geography 'Point(1 2)', 9, 2);
 				<p>Devuelve la representación binaria conocida (WKB), la representación extendida binaria conocida (EWKB), la representación hexadecimal binaria conocida (HexWKB), o la representación hexadecimal extendida binaria conocida (HexEWKB) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 asBinary({geometry,geography},endian text='') → bytea
 asEWKB({geometry,geography},endian text='') → bytea
 asHexWKB({geometry,geography},endian text='') → text
@@ -84,7 +84,7 @@ SELECT asHexEWKB(geography 'Point(4.35 50.85)');
 				<p>Entrada desde la representación de texto conocido (WKT) o desde la representación extendida de texto conocido (EWKT) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 geometryFromText(text) → geometry
 geometryFromEWKT(text) → geometry
 geographyFromText(text) → geography
@@ -111,7 +111,7 @@ SELECT geometryFromText(text '0101000000000000000000F03F0000000000000040');
 				<p>Entrada desde la representación GeoJSON <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 geometryFromGeoJSON(text) → geometry
 geographyFromGeoJSON(text) → geography
 </pre>
@@ -137,7 +137,7 @@ SELECT asEWKT(geographyFromGeoJSON(text '{"type":"Point","coordinates":[4.35,50.
 				<p>Entrada desde la representación binaria conocida (WKB), desde la representación extendida binaria conocida (EWKB), desde la representación hexadecimal binaria conocida (HexWKB), o desde la representación hexadecimal extendida binaria conocida (HexEWKB) <span class="inlinemediaobject"><img src="../images/cube.svg" width="13"></span>
  <span class="inlinemediaobject"><img src="../images/world.svg" width="13"></span>
 </p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 geometryFromBinary(bytea) → geometry
 geometryFromEWKB(bytea) → geometry
 geometryFromHexWKB(text) → geometry
@@ -163,7 +163,7 @@ SELECT asEWKT(geographyFromHexEWKB('0101000020E61000006666666666661140CDCCCCCCCC
 			</li><li class="listitem"><a name="geo_orientedenvelope"></a>
 				<a class="indexterm" name="id5294"></a>
 				<p>Devuelve el rectángulo de área mínima que encierra una geometría</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 orientedEnvelope(geometry) → geometry
 </pre>
 				<p>El rectángulo se orienta en el ángulo que lo hace más pequeño, que en general no es el ángulo de los ejes. Se devuelve como una línea cuando la geometría está contenida en una y como un punto cuando la geometría es uno. Una geometría que lleva un arco circular se responde sobre el arco mismo: el rectángulo se coloca contra el círculo en el que se encuentra el arco y no contra la cadena de segmentos que lo aproxima.</p>
@@ -178,7 +178,7 @@ SELECT ST_AsText(round(orientedEnvelope(geometry 'Circularstring(0 0,0.5 0.1,1 0
 			</li><li class="listitem"><a name="geo_convexhull"></a>
 				<a class="indexterm" name="id5302"></a>
 				<p>Devuelve la geometría convexa más pequeña que encierra una geometría</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 convexHull(geometry) → geometry
 </pre>
 				<p>El resultado es un polígono en el que cada esquina es un punto de la geometría, una línea cuando la geometría está contenida en una y un punto cuando la geometría es uno. Una geometría que lleva un arco circular se responde sobre el arco mismo, por lo que la envolvente está delimitada por el arco y se devuelve como una geometría curva y no como un polígono que la aproxima.</p>
@@ -193,7 +193,7 @@ SELECT ST_AsText(round(convexHull(geometry 'Circularstring(5 0,0 5,-5 0)'), 6));
 			</li><li class="listitem"><a name="geo_issimple"></a>
 				<a class="indexterm" name="id5310"></a>
 				<p>Devuelve verdadero si una geometría no tiene ningún punto en el que se cruce o se toque a sí misma</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 isSimple(geometry) → boolean
 </pre>
 				<p>Un punto siempre es simple, un multipunto es simple cuando no repite ningún punto, una línea es simple cuando se encuentra consigo misma solo donde dos de sus segmentos se siguen y, cuando se cierra, en el punto donde se cierra, y una geometría de área es simple cuando cada uno de sus anillos lo es. Además, dos líneas de una multilínea pueden encontrarse en un punto que termina ambas. Una geometría que lleva un arco circular se encuentra consigo misma a lo largo de un arco y no en un punto, lo que la intersección de segmentos en la que esto se basa no lee, por lo que tal geometría se responde sobre la cadena de segmentos que aproxima sus arcos.</p>
@@ -208,7 +208,7 @@ SELECT isSimple(geometry 'Multilinestring((0 0,10 0),(10 0,10 10))');
 			</li><li class="listitem"><a name="geo_buffer"></a>
 				<a class="indexterm" name="id5318"></a>
 				<p>Devuelve la geometría que contiene todos los puntos situados a una distancia dada de una geometría</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 buffer(geometry,float,options text='') → geometry
 </pre>
 				<p>La frontera del resultado está formada por los dos desplazamientos de la geometría a la distancia dada, por la unión que rellena el lado exterior de cada giro y por el extremo que cierra cada final de una línea abierta. Una distancia negativa contrae una geometría de área y devuelve una geometría vacía para una de cualquier otra dimensión. La cadena <code class="varname">options</code> lleva los estilos como pares <code class="varname">clave=valor</code> separados por espacios: <code class="varname">endcap</code> es uno de <code class="varname">round</code>, <code class="varname">flat</code> o <code class="varname">square</code>, <code class="varname">join</code> uno de <code class="varname">round</code>, <code class="varname">mitre</code> o <code class="varname">bevel</code>, y <code class="varname">mitre_limit</code> la razón a la distancia en la que la esquina de una unión en inglete se corta perpendicularmente a su bisectriz, siendo la unión biselada donde ese corte queda detrás del bisel.</p>
@@ -225,7 +225,7 @@ SELECT ST_AsText(round(buffer(geometry 'Curvepolygon(Circularstring(0 0,2 2,4 0,
 			</li><li class="listitem"><a name="geo_relate"></a>
 				<a class="indexterm" name="id5337"></a>
 				<p>Devuelve la matriz de intersección DE-9IM de dos geometrías o si coincide con un patrón</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 relate(geometry,geometry) → text
 relate(geometry,geometry,text) → boolean
 </pre>
@@ -251,7 +251,7 @@ SELECT relate(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(2 2)',
 				<a class="indexterm" name="id5373"></a>
 				<a class="indexterm" name="id5376"></a>
 				<p>Devuelve verdadero si dos geometrías satisfacen una relación espacial</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 contains({geometry,geography},{geometry,geography}) → boolean
 covers({geometry,geography},{geometry,geography}) → boolean
 touches({geometry,geography},{geometry,geography}) → boolean
@@ -259,7 +259,7 @@ geoEquals(geometry,geometry) → boolean
 disjoint({geometry,geography},{geometry,geography}) → boolean
 intersects({geometry,geography},{geometry,geography}) → boolean
 </pre>
-				<p>Cada una responde como la función de PostGIS del mismo nombre con el prefijo <code class="varname">ST_</code> sobre los mismos argumentos, sin llamar a GEOS. Sobre dos geometrías con Z, <code class="varname">disjoint</code> e <code class="varname">intersects</code> se evalúan en 3D, como <code class="varname">ST_3DIntersects</code>, y en 2D cuando una de ellas no tiene Z. Las relaciones de contención <code class="varname">contains</code>, <code class="varname">covers</code> y <code class="varname">touches</code> no tienen forma 3D y rechazan una geometría con Z. Dos geografías se intersecan sobre el esferoide WGS 84, a una misma altura cuando ambas tienen Z, que <code class="varname">ST_Intersects</code> no lee, véase <a class="xref" href="ch08s03.html#tgeo_geography_height" title="La altura de una geografía">“La altura de una geografía”</a>. Una geografía cubre un punto o un multipunto exactamente sobre sus grados, siendo sus aristas los arcos de círculo máximo más cortos entre sus vértices y cubriendo su borde entero, incluidos los bordes de sus agujeros; si una geografía cubre una línea o un polígono requiere decidir exactamente el encuentro de dos arcos de círculo máximo y no se proporciona. Sobre los mismos grados, una geografía contiene un punto o un multipunto cuando ninguno de sus puntos queda fuera de ella y uno queda dentro, y lo toca, en cualquier orden, cuando uno de sus puntos queda sobre su borde y ninguno dentro; el borde de un polígono son sus aristas y vértices, incluidos los de sus agujeros, el de una línea sus dos extremos, sin ninguno para una línea cerrada, y el de una multilínea los extremos de un número impar de sus líneas, mientras que un punto no tiene ninguno. Ninguna de las dos se proporciona para una línea o un polígono en lugar del conjunto de puntos, ni para una colección de miembros de varios tipos, cuyo borde el DE-9IM no establece. La igualdad de dos conjuntos de puntos se llama <code class="varname">geoEquals</code> en todos los motores, ya que PostGIS declara <code class="varname">equals(geometry, geometry)</code> como un alias obsoleto de <code class="varname">ST_Equals</code>; lee los puntos, mientras que el operador <code class="varname">=</code> compara los vértices.</p>
+				<p>Cada una responde como la función de PostGIS del mismo nombre con el prefijo <code class="varname">ST_</code> sobre los mismos argumentos, sin llamar a GEOS. Sobre dos geometrías con Z, <code class="varname">disjoint</code> e <code class="varname">intersects</code> se evalúan en 3D, como <code class="varname">ST_3DIntersects</code>, y en 2D cuando una de ellas no tiene Z. Las relaciones de contención <code class="varname">contains</code>, <code class="varname">covers</code> y <code class="varname">touches</code> no tienen forma 3D y rechazan una geometría con Z. Dos geografías se intersecan sobre el esferoide WGS 84, a una misma altura cuando ambas tienen Z, que <code class="varname">ST_Intersects</code> no lee, véase <a class="xref" href="ch08s03.html#tgeo_geography_height" title="8.3.1. La altura de una geografía">Sección 8.3.1</a>. Una geografía cubre un punto o un multipunto exactamente sobre sus grados, siendo sus aristas los arcos de círculo máximo más cortos entre sus vértices y cubriendo su borde entero, incluidos los bordes de sus agujeros; si una geografía cubre una línea o un polígono requiere decidir exactamente el encuentro de dos arcos de círculo máximo y no se proporciona. Sobre los mismos grados, una geografía contiene un punto o un multipunto cuando ninguno de sus puntos queda fuera de ella y uno queda dentro, y lo toca, en cualquier orden, cuando uno de sus puntos queda sobre su borde y ninguno dentro; el borde de un polígono son sus aristas y vértices, incluidos los de sus agujeros, el de una línea sus dos extremos, sin ninguno para una línea cerrada, y el de una multilínea los extremos de un número impar de sus líneas, mientras que un punto no tiene ninguno. Ninguna de las dos se proporciona para una línea o un polígono en lugar del conjunto de puntos, ni para una colección de miembros de varios tipos, cuyo borde el DE-9IM no establece. La igualdad de dos conjuntos de puntos se llama <code class="varname">geoEquals</code> en todos los motores, ya que PostGIS declara <code class="varname">equals(geometry, geometry)</code> como un alias obsoleto de <code class="varname">ST_Equals</code>; lee los puntos, mientras que el operador <code class="varname">=</code> compara los vértices.</p>
 				<pre class="programlisting">
 SELECT contains(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(2 2)');
 -- true
@@ -285,7 +285,7 @@ SELECT geoEquals(geometry 'Linestring(0 0,2 0)', geometry 'Linestring(0 0,1 0,2 
 			</li><li class="listitem"><a name="geo_orderingequals"></a>
 				<a class="indexterm" name="id5397"></a>
 				<p>Devuelve verdadero si dos geometrías tienen los mismos vértices en el mismo orden</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 orderingEquals(geometry,geometry) → boolean
 </pre>
 				<p>Responde como la función de PostGIS <code class="varname">ST_OrderingEquals</code>, mientras que <code class="varname">geoEquals</code> compara los conjuntos de puntos. El operador <code class="varname">~=</code> de PostGIS sobre dos geometrías compara sus cuadros delimitadores, como lo hace el operador <a class="link" href="ch03s09.html#box_same"><code class="varname">~=</code></a>.</p>
@@ -300,11 +300,11 @@ SELECT geoEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)')
 			</li><li class="listitem"><a name="geo_dwithin"></a>
 				<a class="indexterm" name="id5410"></a>
 				<p>Devuelve verdadero si dos geometrías están a una distancia dada</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 dwithin(geometry,geometry,float) → boolean
 dwithin(geography,geography,float,spheroid boolean=true) → boolean
 </pre>
-				<p>Dos geometrías con Z se miden en 3D, como <code class="varname">ST_3DDWithin</code>, y en 2D cuando una de ellas no tiene Z, véase <a class="xref" href="ch08s03.html" title="Operandos de dimensiones distintas">“Operandos de dimensiones distintas”</a>. Dos geografías con Z se miden con sus alturas, a diferencia de <code class="varname">ST_DWithin</code>, véase <a class="xref" href="ch08s03.html#tgeo_geography_height" title="La altura de una geografía">“La altura de una geografía”</a>. Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</p>
+				<p>Dos geometrías con Z se miden en 3D, como <code class="varname">ST_3DDWithin</code>, y en 2D cuando una de ellas no tiene Z, véase <a class="xref" href="ch08s03.html" title="8.3. Operandos de dimensiones distintas">Sección 8.3</a>. Dos geografías con Z se miden con sus alturas, a diferencia de <code class="varname">ST_DWithin</code>, véase <a class="xref" href="ch08s03.html#tgeo_geography_height" title="8.3.1. La altura de una geografía">Sección 8.3.1</a>. Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido.</p>
 				<pre class="programlisting">
 SELECT dwithin(geometry 'Point(0 0 0)', geometry 'Point(0 0 2)', 1.5);
 -- false
@@ -320,7 +320,7 @@ SELECT dwithin(geography 'Point(0 0)', geography 'Point(0 1)', 110800, false);
 				<a class="indexterm" name="id5425"></a>
 				<a class="indexterm" name="id5428"></a>
 				<p>Devuelve el área, el perímetro o el centroide de una geometría o una geografía</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 area(geometry) → float
 area(geography,spheroid boolean=true) → float
 perimeter(geometry) → float
@@ -346,14 +346,14 @@ SELECT round(area(geography 'Polygon((0 0,1 0,1 1,0 1,0 0))', false)::numeric);
 				<a class="indexterm" name="id5442"></a>
 				<a class="indexterm" name="id5445"></a>
 				<p>Devuelve la distancia, la línea que une los puntos más cercanos o la distancia máxima de dos geometrías o geografías</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 distance(geometry,geometry) → float
 distance(geography,geography,spheroid boolean=true) → float
 shortestLine(geometry,geometry) → geometry
 shortestLine(geography,geography,spheroid boolean=true) → geography
 maxDistance(geometry,geometry) → float
 </pre>
-				<p>Dos geometrías con Z se miden en 3D, como las funciones de PostGIS con el prefijo <code class="varname">ST_3D</code>, y una geometría con Z y otra sin ella se rechazan. Dos geografías con Z se miden con sus alturas, a diferencia de <code class="varname">ST_Distance</code>, véase <a class="xref" href="ch08s03.html#tgeo_geography_height" title="La altura de una geografía">“La altura de una geografía”</a>. Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido. La línea más corta de dos geografías une sus puntos más cercanos sobre la esfera, como los une <code class="varname">ST_ShortestLine</code> sobre geografías.</p>
+				<p>Dos geometrías con Z se miden en 3D, como las funciones de PostGIS con el prefijo <code class="varname">ST_3D</code>, y una geometría con Z y otra sin ella se rechazan. Dos geografías con Z se miden con sus alturas, a diferencia de <code class="varname">ST_Distance</code>, véase <a class="xref" href="ch08s03.html#tgeo_geography_height" title="8.3.1. La altura de una geografía">Sección 8.3.1</a>. Para geografías, el cálculo se realiza en el esferoide WGS 84 por defecto. Si el último argumento es falso, se utiliza un cálculo esférico más rápido. La línea más corta de dos geografías une sus puntos más cercanos sobre la esfera, como los une <code class="varname">ST_ShortestLine</code> sobre geografías.</p>
 				<pre class="programlisting">
 SELECT distance(geometry 'Point(0 0 0)', geometry 'Point(3 4 12)');
 -- 13
@@ -373,7 +373,7 @@ SELECT round(distance(geography 'Point(0 0)', geography 'Point(0 1)', false)::nu
 				<a class="indexterm" name="id5466"></a>
 				<a class="indexterm" name="id5469"></a>
 				<p>Devuelve la frontera, la inversión o las partes de una geometría</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 boundary(geometry) → geometry
 reverse(geometry) → geometry
 numGeometries(geometry) → integer
@@ -397,7 +397,7 @@ SELECT numPoints(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))');
 				<a class="indexterm" name="id5482"></a>
 				<a class="indexterm" name="id5485"></a>
 				<p>Devuelve o establece el identificador de referencia espacial de una geometría o una geografía</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 SRID({geometry,geography}) → integer
 setSRID({geometry,geography},integer) → {geometry,geography}
 </pre>
@@ -416,7 +416,7 @@ SELECT setSRID(geometry 'Point(1 1)', 1000001);
 				<a class="indexterm" name="id5494"></a>
 				<a class="indexterm" name="id5497"></a>
 				<p>Devuelve el SRID de un sistema de referencia de coordenadas a partir de su nombre, o el nombre del sistema de referencia de coordenadas de un SRID</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 srsSRID(text) → integer
 sridSRS(integer,boolean) → text
 </pre>
@@ -436,7 +436,7 @@ SELECT sridSRS(3857, true), sridSRS(3857, false);
 			</li><li class="listitem"><a name="geo_memsize"></a>
 				<a class="indexterm" name="id5517"></a>
 				<p>Devuelve el tamaño en bytes de una geometría o una geografía</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 memSize({geometry,geography}) → integer
 </pre>
 				<p>Responde como la función de PostGIS <code class="varname">ST_MemSize</code>.</p>
@@ -449,7 +449,7 @@ SELECT memSize(geometry 'Linestring(0 0,4 0,4 3)');
 			</li><li class="listitem"><a name="geo_isempty"></a>
 				<a class="indexterm" name="id5526"></a>
 				<p>Devuelve verdadero si una geometría o una geografía está vacía</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 isEmpty({geometry,geography}) → boolean
 </pre>
 				<p>Responde como la función de PostGIS <code class="varname">ST_IsEmpty</code>.</p>
@@ -463,7 +463,7 @@ SELECT isEmpty(geography 'Point(4.35 50.85)');
 				<a class="indexterm" name="id5535"></a>
 				<a class="indexterm" name="id5538"></a>
 				<p>Devuelve los vértices de una geometría o uno de ellos</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 points(geometry) → geometry
 pointN(geometry,integer) → geometry
 </pre>
@@ -479,7 +479,7 @@ SELECT ST_AsText(pointN(geometry 'Linestring(2 2,6 2,6 5)', -1));
 			</li><li class="listitem"><a name="geo_azimuth"></a>
 				<a class="indexterm" name="id5550"></a>
 				<p>Devuelve el acimut del segmento que une dos puntos</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 azimuth(geometry,geometry) → float
 </pre>
 				<p>El acimut es el ángulo en radianes en el sentido de las agujas del reloj desde el norte, como lo responde la función de PostGIS <code class="varname">ST_Azimuth</code>, y es <code class="varname">NULL</code> para dos puntos iguales.</p>
@@ -496,7 +496,7 @@ SELECT azimuth(geometry 'Point(1 1)', geometry 'Point(1 1)');
 				<a class="indexterm" name="id5563"></a>
 				<a class="indexterm" name="id5566"></a>
 				<p>Devuelve el punto en una fracción de una línea, la parte entre dos fracciones o la fracción más cercana a un punto</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 lineInterpolatePoint(geometry,float) → geometry
 lineInterpolatePoint(geography,float,spheroid boolean=true) → geography
 lineSubstring(geometry,float,float) → geometry
@@ -520,7 +520,7 @@ SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring(0 60,90 60)', 0.5), 
 				<a class="indexterm" name="id5579"></a>
 				<a class="indexterm" name="id5582"></a>
 				<p>Devuelve la colección de un arreglo de geometrías o la línea que las une</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 collect(geometry[]) → geometry
 makeLine(geometry[]) → geometry
 </pre>
@@ -536,7 +536,7 @@ SELECT ST_AsText(makeLine(ARRAY[geometry 'Point(1 1)', geometry 'Point(2 2)']));
 			</li><li class="listitem"><a name="geo_makepoint"></a>
 				<a class="indexterm" name="id5593"></a>
 				<p>Devuelve un punto geométrico a partir de sus coordenadas y su SRID</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 makePoint(x float, y float, srid integer) → geometry
 makePoint(x float, y float, z float, srid integer) → geometry
 </pre>
@@ -550,7 +550,7 @@ SELECT ST_AsEWKT(makePoint(1, 2, 3, 3812));
 			</li><li class="listitem"><a name="geo_transform"></a>
 				<a class="indexterm" name="id5604"></a>
 				<p>Transforma una geometría o una geografía a un identificador de referencia espacial</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 transform(geometry,integer) → geometry
 transform(geography,integer) → geography
 </pre>
@@ -564,7 +564,7 @@ SELECT asEWKT(transform(geography 'Point(4.35 50.85)', 3857));
 			</li><li class="listitem"><a name="geo_segmentize"></a>
 				<a class="indexterm" name="id5613"></a>
 				<p>Densifica una geometría o una geografía de modo que ningún segmento sea más largo que una distancia</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 segmentize(geometry,float) → geometry
 segmentize(geography,float) → geography
 </pre>
@@ -581,7 +581,7 @@ SELECT asText(segmentize(geography 'Linestring(4.35 50.85,2.35 48.85)', 100000),
 				<a class="indexterm" name="id5628"></a>
 				<a class="indexterm" name="id5631"></a>
 				<p>Devuelve los grupos de un arreglo de geometrías</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 clusterKMeans(geometry[],k integer) → integer[]
 clusterDBSCAN(geometry[],eps float,minpoints integer) → integer[]
 clusterIntersecting(geometry[]) → geometry[]
@@ -602,7 +602,7 @@ SELECT array_length(clusterWithin(ARRAY[geometry 'Point(0 0)', geometry 'Point(1
 			</li><li class="listitem"><a name="geo_intersection"></a>
 				<a class="indexterm" name="id5649"></a>
 				<p>Devuelve la región que dos geometrías comparten</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 intersection(geometry,geometry) → geometry
 </pre>
 				<p>Las cuatro operaciones booleanas de esta sección responden sobre los (multi)polígonos que llevan los tipos temporales cuyos valores son regiones, y cada una toma el nombre de la función de PostGIS para la que responde sin el prefijo <code class="varname">ST_</code>, de modo que una consulta alcanza este motor quitando el prefijo y PostGIS conservándolo. Son planas y bidimensionales: se rechazan una geografía, una dimensión Z y una geometría que no sea un (multi)polígono. Un resultado vacío se responde como <code class="varname">NULL</code>.</p>
@@ -620,7 +620,7 @@ SELECT intersection(geometry 'Polygon((1 1,1 2,2 2,2 1,1 1))',
 			</li><li class="listitem"><a name="geo_geounion"></a>
 				<a class="indexterm" name="id5659"></a>
 				<p>Devuelve la región que dos geometrías, o un arreglo de geometrías o de geografías, cubren en conjunto</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 geoUnion(geometry,geometry) → geometry
 geoUnion(geometry[]) → geometry
 geoUnion(geography[]) → geography
@@ -639,7 +639,7 @@ SELECT ST_AsText(geoUnion(ARRAY[geography 'Point(1 1)', 'Point(2 2)', 'Point(1 1
 			</li><li class="listitem"><a name="geo_unaryunion"></a>
 				<a class="indexterm" name="id5672"></a>
 				<p>Devuelve la unión de las partes de una geometría</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 unaryUnion(geometry) → geometry
 </pre>
 				<p>Responde como la función de PostGIS <code class="varname">ST_UnaryUnion</code>, y la unión de una geometría vacía es esa geometría.</p>
@@ -653,7 +653,7 @@ SELECT ST_AsText(unaryUnion(geometry 'MultiLinestring((0 0,2 0),(1 0,3 0))'));
 			</li><li class="listitem"><a name="geo_difference"></a>
 				<a class="indexterm" name="id5681"></a>
 				<p>Devuelve la región de la primera geometría que la segunda no cubre</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 difference(geometry,geometry) → geometry
 </pre>
 				<p>Una segunda geometría situada dentro de la primera deja un agujero en lugar de dividirla.</p>
@@ -668,7 +668,7 @@ SELECT ST_AsText(difference(geometry 'Polygon((1 1,1 5,5 5,5 1,1 1))',
 			</li><li class="listitem"><a name="geo_symdifference"></a>
 				<a class="indexterm" name="id5689"></a>
 				<p>Devuelve la región que cubre exactamente una de dos geometrías</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 symDifference(geometry,geometry) → geometry
 </pre>
 				<p>Es la unión de las dos geometrías menos la región que comparten, por lo que una geometría contra sí misma se responde como <code class="varname">NULL</code>.</p>
@@ -697,4 +697,4 @@ SELECT symDifference(geometry 'Polygon((1 1,1 3,3 3,3 1,1 1))',
 
 	
 
-</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch06s09.html">Anterior</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch07s02.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Operaciones de texto </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Tipos espaciotemporales</td></tr></table></div></body></html>
+</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch06s09.html">Anterior</a> </td><td width="20%" align="center"> </td><td width="40%" align="right"> <a accesskey="n" href="ch07s02.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">6.9. Operaciones de texto </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 7.2. Tipos espaciotemporales</td></tr></table></div></body></html>

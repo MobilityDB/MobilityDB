@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Puntos de nube de puntos temporales</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch17.html" title="Capítulo 17. Nubes de puntos temporales"><link rel="prev" href="ch17s04.html" title="Cajas delimitadoras de nubes de puntos"><link rel="next" href="ch17s06.html" title="Parches de nube de puntos temporales"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Puntos de nube de puntos temporales</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 17. Nubes de puntos temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch17s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpcpoint"></a>Puntos de nube de puntos temporales</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>17.5. Puntos de nube de puntos temporales</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch17.html" title="Capítulo 17. Nubes de puntos temporales"><link rel="prev" href="ch17s04.html" title="17.4. Cajas delimitadoras de nubes de puntos"><link rel="next" href="ch17s06.html" title="17.6. Parches de nube de puntos temporales"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">17.5. Puntos de nube de puntos temporales</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch17s04.html">Anterior</a> </td><th width="60%" align="center">Capítulo 17. Nubes de puntos temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch17s06.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tpcpoint"></a>17.5. Puntos de nube de puntos temporales</h2></div></div></div>
 		
 
 		<p>Un <code class="varname">tpcpoint</code> es el levantamiento de <code class="varname">pcpoint</code> a través de la maquinaria temporal de MobilityDB. Admite los mismos tres subtipos que los demás tipos temporales, instante, secuencia (con interpolación discreta, de pasos o lineal, lineal salvo que indique otra, como un punto geométrico temporal) y conjunto de secuencias. Todos los instantes de un único valor <code class="varname">tpcpoint</code> deben compartir el mismo <code class="varname">pcid</code>; el constructor impone esta restricción.</p>
@@ -19,13 +19,13 @@ INSERT INTO scans VALUES (1,
 </pre>
 		<p>Omitir el typmod (<code class="varname">tpcpoint</code> sin pcid entre paréntesis) deja la columna sin restricción de esquema. La comprobación en tiempo de ejecución del agregado <code class="varname">extent</code> sigue rechazando entradas con pcid mixtos a mitad de consulta incluso en columnas sin restricciones.</p>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_inout"></a>Entrada y salida</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_inout"></a>17.5.1. Entrada y salida</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_asText"></a>
 					<a class="indexterm" name="id17676"></a>
 					<a class="indexterm" name="id17679"></a>
 					<p>Devuelve la representación textual de un tpcpoint, o de un arreglo de ellos, con o sin su SRID, y convertir un tpcpoint a texto</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asText(tpcpoint) → text
 asText(tpcpoint[]) → text[]
 asEWKT(tpcpoint) → text
@@ -44,7 +44,7 @@ SELECT asEWKT(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz));
 					<a class="indexterm" name="id17689"></a>
 					<a class="indexterm" name="id17692"></a>
 					<p>Devuelve la representación JSON de características móviles (MF-JSON) de un tpcpoint y la lee de vuelta; la ida y vuelta es sin pérdida</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asMFJSON(tpcpoint,options integer=0,flags integer=0,maxdecimaldigits integer=15) → text
 tpcpointFromMFJSON(text) → tpcpoint
 </pre>
@@ -63,7 +63,7 @@ FROM (SELECT tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz) AS t) s;
 					<a class="indexterm" name="id17712"></a>
 					<a class="indexterm" name="id17715"></a>
 					<p>Devuelve la representación binaria o binaria bien conocida hexadecimal de un tpcpoint, con o sin su SRID</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 asBinary(tpcpoint,endian text='') → bytea
 asEWKB(tpcpoint,endian text='') → bytea
 asHexWKB(tpcpoint,endian text='') → text
@@ -82,7 +82,7 @@ FROM (SELECT tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz) AS t) s;
 					<a class="indexterm" name="id17734"></a>
 					<a class="indexterm" name="id17737"></a>
 					<p>Devuelve un tpcpoint a partir de su representación textual, binaria o binaria bien conocida hexadecimal, con o sin su SRID</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcpointFromText(text) → tpcpoint
 tpcpointFromEWKT(text) → tpcpoint
 tpcpointFromBinary(bytea) → tpcpoint
@@ -103,12 +103,12 @@ SELECT tpcpointFromEWKT('SRID=4326;' ||
 			<p><code class="varname">asText</code> no toma un argumento <code class="varname">maxdecimaldigits</code>, ya que un <code class="varname">pcpoint</code> se imprime como el hexadecimal de su WKB de pgPointCloud, el texto que escribe la función de salida del tipo de pgPointCloud, que no tiene decimales que redondear. MF-JSON lleva una clave <code class="varname">"bbox"</code> cuando <code class="varname">options</code> es 1, un objeto JSON TPCBox que añade un campo <code class="varname">"pcid"</code> junto al array <code class="varname">"bbox"</code> con forma de stbox estándar.</p>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_constructors"></a>Constructores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_constructors"></a>17.5.2. Constructores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_tpcpoint"></a>
 					<a class="indexterm" name="id17757"></a>
 					<p>Constructor para puntos de nube de puntos temporales con un valor constante</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcpoint(pcpoint,timestamptz) → tpcpointInst
 tpcpoint(pcpoint,tstzset) → tpcpointDiscSeq
 tpcpoint(pcpoint,tstzspan) → tpcpointContSeq
@@ -123,7 +123,7 @@ SELECT asText(tpcpoint(pcpoint(1, 1, 1, 1), tstzspan '[2001-01-01, 2001-01-02]')
 				</li><li class="listitem"><a name="tpcpoint_tpcpointSeq"></a>
 					<a class="indexterm" name="id17764"></a>
 					<p>Constructor para puntos de nube de puntos temporales de subtipo secuencia</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcpointSeq(tpcpointInst[],interp text='linear',leftInc boolean=true,
   rightInc boolean=true) → tpcpointSeq
 </pre>
@@ -135,7 +135,7 @@ SELECT tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1.0, 2.0, 3.0), '2024-01-01'::times
 				</li><li class="listitem"><a name="tpcpoint_tpcpointSeqSet"></a>
 					<a class="indexterm" name="id17775"></a>
 					<p>Construye un pcpoint temporal de subtipo conjunto de secuencias a partir de un array de secuencias</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcpointSeqSet(tpcpoint[]) → tpcpointSeqSet
 </pre>
 					<pre class="programlisting">
@@ -151,12 +151,12 @@ SELECT numInstants(tpcpointSeqSet(ARRAY[tpcpointSeq(ARRAY[
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_conversions"></a>Conversiones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_conversions"></a>17.5.3. Conversiones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_tgeompoint"></a>
 					<a class="indexterm" name="id17785"></a>
 					<p>Convierte un punto de nube de puntos temporal a un punto de geometría temporal</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcpoint::{tgeompoint,tgeogpoint}
 </pre>
 					<p>Las conversiones siguen la regla de <a class="link" href="ch02s03.html#geo_geog_convert"><code class="varname">geomset::geogset</code></a>.</p>
@@ -170,7 +170,7 @@ SELECT ST_AsText(startValue(tpcpoint(pcpoint(1, 10.0, 20.0, 30.0),
 					<a class="indexterm" name="id17797"></a>
 					<a class="indexterm" name="id17800"></a>
 					<p>Convierte un punto de nube de puntos temporal en su caja delimitadora</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcbox(tpcpoint) → tpcbox
 tpcpoint::tpcbox
 </pre>
@@ -182,12 +182,12 @@ SELECT tpcpoint(pcpoint(1, 10.0, 20.0, 30.0), '2024-01-01'::timestamptz)::tpcbox
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_accessors"></a>Accesores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_accessors"></a>17.5.4. Accesores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_pcid"></a>
 					<a class="indexterm" name="id17812"></a>
 					<p>Devuelve el id de esquema de pgPointCloud compartido por todos los instantes</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 pcid(tpcpoint) → integer
 </pre>
 					<pre class="programlisting">
@@ -197,7 +197,7 @@ SELECT pcid(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz));
 				</li><li class="listitem"><a name="tpcpoint_SRID"></a>
 					<a class="indexterm" name="id17819"></a>
 					<p>Devuelve el SRID heredado del esquema</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 SRID({ttype,tpcpatch}) → integer
 </pre>
 					<pre class="programlisting">
@@ -210,7 +210,7 @@ SELECT SRID(tpcpatch(pcpatch(pcpoint(1, 1, 1, 1)), '2001-01-01'::timestamptz));
 				</li><li class="listitem"><a name="tpcpoint_transform"></a>
 					<a class="indexterm" name="id17826"></a>
 					<p>Transforma al esquema de otro pcid</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 transform({ttype,tpcpatch},pcid integer) → {ttype,tpcpatch}
 </pre>
 					<p>El valor de cada instante se transforma al esquema del pcid de destino como lo transforma la función <code class="varname">transform</code> de <code class="varname">pcpoint</code> y <code class="varname">pcpatch</code>, por lo que los errores son los mismos.</p>
@@ -226,7 +226,7 @@ SELECT pcid(t), SRID(t), round(getX(startValue(t))::numeric, 3) FROM t;
 					<a class="indexterm" name="id17840"></a>
 					<a class="indexterm" name="id17843"></a>
 					<p>Proyecta un tpcpoint sobre una dimensión espacial, produciendo un tfloat</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 getX(tpcpoint) → tfloat
 getY(tpcpoint) → tfloat
 getZ(tpcpoint) → tfloat
@@ -239,7 +239,7 @@ SELECT startValue(getX(tpcpoint(pcpoint(1, 10.0, 20.0, 30.0),
 				</li><li class="listitem"><a name="tpcpoint_getDim"></a>
 					<a class="indexterm" name="id17850"></a>
 					<p>Proyecta un tpcpoint sobre cualquier dimensión de esquema con nombre, produciendo un tfloat</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 getDim(tpcpoint,text) → tfloat
 </pre>
 					<p>El nombre se lee como <a class="link" href="ch17s02.html#pcpoint_getDim"><code class="varname">getDim</code></a> lo lee para un pcpoint, de modo que un nombre que el esquema no declara produce un error.</p>
@@ -251,14 +251,14 @@ SELECT getDim(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::time
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_transformations"></a>Transformaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_transformations"></a>17.5.5. Transformaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_tpcpointInst"></a>
 					<a class="indexterm" name="id17863"></a>
 					<a class="indexterm" name="id17866"></a>
 					<a class="indexterm" name="id17869"></a>
 					<p>Transforma un tpcpoint en otro subtipo</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcpointInst(tpcpoint) → tpcpoint
 tpcpointSeq(tpcpoint) → tpcpoint
 tpcpointSeq(tpcpoint,interp text) → tpcpoint
@@ -276,7 +276,7 @@ SELECT numInstants(tpcpointSeq(tpcpointSeq(ARRAY[
 				</li><li class="listitem"><a name="tpcpoint_setInterp"></a>
 					<a class="indexterm" name="id17876"></a>
 					<p>Transforma un tpcpoint a otra interpolación</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 setInterp(tpcpoint,interp text) → tpcpoint
 </pre>
 					<pre class="programlisting">
@@ -292,13 +292,13 @@ SELECT interp(setInterp(tpcpointSeq(ARRAY[
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_modifications"></a>Modificaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_modifications"></a>17.5.6. Modificaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_insert"></a>
 					<a class="indexterm" name="id17886"></a>
 					<a class="indexterm" name="id17889"></a>
 					<p>Inserta un tpcpoint en otro, o actualizar otro con él</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 insert(tpcpoint,tpcpoint,connect boolean=true) → tpcpoint
 update(tpcpoint,tpcpoint,connect boolean=true) → tpcpoint
 </pre>
@@ -312,7 +312,7 @@ SELECT numInstants(insert(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 				</li><li class="listitem"><a name="tpcpoint_deleteTime"></a>
 					<a class="indexterm" name="id17896"></a>
 					<p>Elimina un selector de tiempo (marca de tiempo, conjunto, período o conjunto de spans) de un tpcpoint</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 deleteTime(tpcpoint,times,connect boolean=true) → tpcpoint
 </pre>
 					<pre class="programlisting">
@@ -328,7 +328,7 @@ SELECT numInstants(deleteTime(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 					<a class="indexterm" name="id17903"></a>
 					<a class="indexterm" name="id17906"></a>
 					<p>Añade un instante o una secuencia a un tpcpoint</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 appendInstant(tpcpoint,tpcpoint) → tpcpoint
 appendSequence(tpcpoint,tpcpoint) → tpcpoint
 </pre>
@@ -341,7 +341,7 @@ SELECT numInstants(appendInstant(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1)
 				</li><li class="listitem"><a name="tpcpoint_merge"></a>
 					<a class="indexterm" name="id17913"></a>
 					<p>Fusionar los valores temporales</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 merge(tpcpoint,tpcpoint) → tpcpoint
 merge(tpcpoint[]) → tpcpoint
 </pre>
@@ -358,7 +358,7 @@ SELECT numInstants(merge(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::times
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_restrictions"></a>Restricciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_restrictions"></a>17.5.7. Restricciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_atValue"></a>
 					<a class="indexterm" name="id17923"></a>
@@ -366,7 +366,7 @@ SELECT numInstants(merge(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::times
 					<a class="indexterm" name="id17929"></a>
 					<a class="indexterm" name="id17932"></a>
 					<p>Restringe un tpcpoint a (al complemento de) un valor pcpoint o un conjunto de valores pcpoint</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 atValue(tpcpoint,pcpoint) → tpcpoint
 minusValue(tpcpoint,pcpoint) → tpcpoint
 atValues(tpcpoint,pcpointset) → tpcpoint
@@ -388,7 +388,7 @@ SELECT numInstants(minusValue(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 					<a class="indexterm" name="id17939"></a>
 					<a class="indexterm" name="id17942"></a>
 					<p>Restringe un tpcpoint a un selector temporal (marca de tiempo, periodo, conjunto o spanset), o eliminarlo</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 atTime(tpcpoint,times) → tpcpoint
 minusTime(tpcpoint,times) → tpcpoint
 </pre>
@@ -407,7 +407,7 @@ SELECT numInstants(atTime(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 					<a class="indexterm" name="id17949"></a>
 					<a class="indexterm" name="id17952"></a>
 					<p>Restringe un tpcpoint al extent espacial / temporal de un tpcbox, o eliminarlo</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 atTpcbox(tpcpoint,tpcbox,border_inc boolean=true) → tpcpoint
 minusTpcbox(tpcpoint,tpcbox,border_inc boolean=true) → tpcpoint
 </pre>
@@ -429,7 +429,7 @@ SELECT numInstants(minusTpcbox(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 					<a class="indexterm" name="id17960"></a>
 					<a class="indexterm" name="id17963"></a>
 					<p>Restringe un tpcpoint a los instantes anteriores o posteriores a una marca de tiempo</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 beforeTimestamp(tpcpoint,timestamptz,strict boolean=true) → tpcpoint
 afterTimestamp(tpcpoint,timestamptz,strict boolean=true) → tpcpoint
 </pre>
@@ -447,12 +447,12 @@ SELECT timeSpan(afterTimestamp(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_splitting"></a>Operaciones de división</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_splitting"></a>17.5.8. Operaciones de división</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_unnest"></a>
 					<a class="indexterm" name="id17974"></a>
 					<p>Devuelve los valores distintos de un tpcpoint con el conjunto de spans durante el cual toma cada uno de ellos</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 unnest(tpcpoint) → {(value,time)}
 </pre>
 					<pre class="programlisting">
@@ -465,7 +465,7 @@ SELECT (un).time FROM (SELECT unnest(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1
 				</li><li class="listitem"><a name="tpcpoint_timeSplit"></a>
 					<a class="indexterm" name="id17981"></a>
 					<p>Fragmenta un tpcpoint en fragmentos, uno por cada intervalo de tiempo</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 timeSplit(tpcpoint,duration interval,
   torigin timestamptz='-infinity',borderInc boolean=true,
   zone text='UTC') → {(time,tpcpoint)}
@@ -484,7 +484,7 @@ SELECT (ts).time, numInstants((ts).temp) FROM (SELECT timeSplit(tpcpointSeq(ARRA
 				</li><li class="listitem"><a name="tpcpoint_spans"></a>
 					<a class="indexterm" name="id17990"></a>
 					<p>Devuelve el arreglo de lapsos de tiempo de los segmentos de un tpcpoint</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 spans(tpcpoint) → tstzspan[]
 </pre>
 					<pre class="programlisting">
@@ -496,7 +496,7 @@ SELECT spans(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2024-01-01'::times
 				</li><li class="listitem"><a name="tpcpoint_tpcboxes"></a>
 					<a class="indexterm" name="id17997"></a>
 					<p>Devuelve el arreglo de cajas de nube de puntos de los instantes o segmentos de un tpcpoint</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcboxes(tpcpoint) → tpcbox[]
 </pre>
 					<pre class="programlisting">
@@ -509,7 +509,7 @@ SELECT tpcboxes(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2024-01-01'::ti
 					<a class="indexterm" name="id18004"></a>
 					<a class="indexterm" name="id18007"></a>
 					<p>Devuelve los lapsos de tiempo de un tpcpoint dividido en un número dado de contenedores, o con un número dado de segmentos por contenedor</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 splitNSpans(tpcpoint,integer) → tstzspan[]
 splitEachNSpans(tpcpoint,integer) → tstzspan[]
 </pre>
@@ -523,7 +523,7 @@ SELECT splitNSpans(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 					<a class="indexterm" name="id18014"></a>
 					<a class="indexterm" name="id18017"></a>
 					<p>Devuelve los lapsos de tiempo de un tpcpoint fusionados en un número dado de lapsos, o hasta que un lapso contenga en promedio un número dado de segmentos, cada vez el par consecutivo cuya unión añade el menor tamaño a los suyos</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 mergeNSpans(tpcpoint,integer) → tstzspan[]
 mergeEachNSpans(tpcpoint,integer) → tstzspan[]
 </pre>
@@ -537,7 +537,7 @@ SELECT mergeNSpans(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 					<a class="indexterm" name="id18024"></a>
 					<a class="indexterm" name="id18027"></a>
 					<p>Devuelve las cajas de nube de puntos de un tpcpoint dividido en un número dado de contenedores, o con un número dado de instantes o segmentos por contenedor</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 splitNTpcboxes(tpcpoint,integer) → tpcbox[]
 splitEachNTpcboxes(tpcpoint,integer) → tpcbox[]
 </pre>
@@ -555,7 +555,7 @@ SELECT splitEachNTpcboxes(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2024-
 					<a class="indexterm" name="id18034"></a>
 					<a class="indexterm" name="id18037"></a>
 					<p>Devuelve las cajas de nube de puntos de un tpcpoint fusionadas en un número dado de cajas, o hasta que una caja contenga en promedio un número dado de instantes o segmentos, cada vez el par consecutivo cuya unión añade el menor tamaño a los suyos</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 mergeNTpcboxes(tpcpoint,integer) → tpcbox[]
 mergeEachNTpcboxes(tpcpoint,integer) → tpcbox[]
 </pre>
@@ -574,7 +574,7 @@ SELECT mergeEachNTpcboxes(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2024-
 					<a class="indexterm" name="id18044"></a>
 					<a class="indexterm" name="id18047"></a>
 					<p>Devuelve las cajas de nube de puntos o los lapsos de tiempo de un tpcpoint fusionados en aquellos que una consulta de las extensiones de una caja de consulta debe leer en menor número esperado: los anchos de la caja de consulta son las extensiones de una consulta, su posición no se lee y una dimensión que le falta no restringe ninguna consulta</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 mergeQueryTpcboxes(tpcpoint,tpcbox) → tpcbox[]
 mergeQuerySpans(tpcpoint,tstzspan) → tstzspan[]
 </pre>
@@ -593,9 +593,9 @@ SELECT mergeQuerySpans(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1),
 </pre>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_bbox_ops"></a>Operaciones de caja delimitadora</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_bbox_ops"></a>17.5.9. Operaciones de caja delimitadora</h3></div></div></div>
 			
-			<p>Los operadores de caja delimitadora evalúan contra el <code class="varname">tpcbox</code> del valor; véase <a class="xref" href="ch17s04.html#tpcbox_topo" title="Operaciones topológicas">“Operaciones topológicas”</a> y <a class="xref" href="ch17s04.html#tpcbox_pos" title="Operaciones de posición">“Operaciones de posición”</a> para la geometría por operador. Cada operador a continuación está conectado contra <code class="varname">tpcbox</code>, <code class="varname">tstzspan</code> y el propio <code class="varname">tpcpoint</code>.</p>
+			<p>Los operadores de caja delimitadora evalúan contra el <code class="varname">tpcbox</code> del valor; véase <a class="xref" href="ch17s04.html#tpcbox_topo" title="17.4.7. Operaciones topológicas">Sección 17.4.7</a> y <a class="xref" href="ch17s04.html#tpcbox_pos" title="17.4.8. Operaciones de posición">Sección 17.4.8</a> para la geometría por operador. Cada operador a continuación está conectado contra <code class="varname">tpcbox</code>, <code class="varname">tstzspan</code> y el propio <code class="varname">tpcpoint</code>.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_topo"></a>
 					<a class="indexterm" name="id18064"></a>
 					<a class="indexterm" name="id18067"></a>
@@ -603,7 +603,7 @@ SELECT mergeQuerySpans(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1),
 					<a class="indexterm" name="id18073"></a>
 					<a class="indexterm" name="id18076"></a>
 					<p>Operadores topológicos</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 {tstzspan,tpcbox,ttype} {&amp;&amp;, @&gt;, &lt;@, ~=, -|-} {tstzspan,tpcbox,ttype} → boolean
 </pre>
 					<pre class="programlisting">
@@ -628,7 +628,7 @@ SELECT tpcpointSeq(ARRAY[
 					<a class="indexterm" name="id18101"></a>
 					<a class="indexterm" name="id18104"></a>
 					<p>Operadores de posición</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 {tpcbox,ttype} {&lt;&lt;, &gt;&gt;, &lt;&lt;|, |&gt;&gt;, &lt;&lt;/, /&gt;&gt;} {tpcbox,ttype} → boolean
 {tstzspan,tpcbox,ttype} {&lt;&lt;#, #&gt;&gt;} {tstzspan,tpcbox,ttype} → boolean
 </pre>
@@ -647,12 +647,12 @@ SELECT tpcpointSeq(ARRAY[
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_distance_ops"></a>Operaciones de distancia</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_distance_ops"></a>17.5.10. Operaciones de distancia</h3></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_nearestApproachDistance"></a>
 						<a class="indexterm" name="id18114"></a>
 						<p>Devuelve la distancia más cercana</p>
-						<pre class="programlisting">
+						<pre class="programlisting syntax">
 nearestApproachDistance(tpcpoint,{tpcbox,ttype}) → float
 </pre>
 						<p>Dos valores cuyos esquemas difieren no son comparables, por lo que un desajuste de pcid genera <code class="varname">Operation on pcpoint values with different schemas</code>, nombrando ambos, en lugar de responder.</p>
@@ -674,7 +674,7 @@ SELECT round((tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz) |=|
 					</li><li class="listitem"><a name="tpcpoint_nearestApproachInstant"></a>
 						<a class="indexterm" name="id18123"></a>
 						<p>Devuelve el instante del tpcpoint en el que los dos argumentos están a la distancia más cercana</p>
-						<pre class="programlisting">
+						<pre class="programlisting syntax">
 nearestApproachInstant({geometry,ttype},{geometry,ttype}) → tpcpoint
 </pre>
 						<pre class="programlisting">
@@ -686,7 +686,7 @@ SELECT asText(nearestApproachInstant(tpcpointSeq(ARRAY[
 					</li><li class="listitem"><a name="tpcpoint_shortestLine"></a>
 						<a class="indexterm" name="id18130"></a>
 						<p>Devuelve la línea que une el punto de acercamiento más cercano entre los dos argumentos</p>
-						<pre class="programlisting">
+						<pre class="programlisting syntax">
 shortestLine({geometry,ttype},{geometry,ttype}) → geometry
 </pre>
 						<pre class="programlisting">
@@ -698,7 +698,7 @@ SELECT ST_AsText(shortestLine(tpcpointSeq(ARRAY[
 					</li><li class="listitem"><a name="tpcpoint_tDistance"></a>
 						<a class="indexterm" name="id18137"></a>
 						<p>Devuelve la distancia temporal</p>
-						<pre class="programlisting">
+						<pre class="programlisting syntax">
 {geometry,ttype} &lt;-&gt; {geometry,ttype} → tfloat
 </pre>
 						<pre class="programlisting">
@@ -710,7 +710,7 @@ SELECT round(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::time
 					</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_spatialrels"></a>Relaciones siempre y alguna vez</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_spatialrels"></a>17.5.11. Relaciones siempre y alguna vez</h3></div></div></div>
 			
 			<p>Un <code class="varname">tpcpoint</code> se proyecta a un <code class="varname">tgeompoint</code> mediante la caché de esquemas y la relación se responde allí, de modo que un tpcpoint declara las relaciones que declara su destino de conversión.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_eContains"></a>
@@ -727,7 +727,7 @@ SELECT round(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::time
 					<a class="indexterm" name="id18180"></a>
 					<a class="indexterm" name="id18183"></a>
 					<p>Relaciones ever y always</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 eContains(geometry,tpcpoint) → boolean
 aContains(geometry,tpcpoint) → boolean
 eCovers(geometry,tpcpoint) → boolean
@@ -785,7 +785,7 @@ SELECT aDwithin(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_spatiotemp_rels"></a>Relaciones espaciotemporales</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_spatiotemp_rels"></a>17.5.12. Relaciones espaciotemporales</h3></div></div></div>
 			
 			<p>Las relaciones <span class="emphasis"><em>temporales</em></span> calculan la relación topológica o de distancia en cada instante y dan como resultado un <code class="varname">tbool</code>. Leen la misma proyección a <code class="varname">tgeompoint</code> que leen las relaciones ever/always, y están conectadas en los mismos tres órdenes de argumentos. Un tpcpoint lleva la Z que declara su esquema, si la hay: <code class="varname">tContains</code>, <code class="varname">tCovers</code> y <code class="varname">tTouches</code> son relaciones planares, de modo que un esquema cuyas dimensiones no incluyen Z las responde y uno que lleva Z es rechazado. Esa proyección lleva la interpolación de su origen, de modo que una secuencia tpcpoint se responde a lo largo de su trayectoria y no solo en sus instantes.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_tDisjoint"></a>
@@ -796,7 +796,7 @@ SELECT aDwithin(tpcpointSeq(ARRAY[ tpcpoint(pcpoint(1, 1, 1, 1),
 					<a class="indexterm" name="id18218"></a>
 					<a class="indexterm" name="id18221"></a>
 					<p>Relaciones espaciotemporales</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tDisjoint({geometry,ttype},{geometry,ttype}) → tbool
 tDwithin({geometry,ttype},{geometry,ttype},float) → tbool
 tIntersects({geometry,ttype},{geometry,ttype}) → tbool
@@ -828,7 +828,7 @@ SELECT tDwithin(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
 </pre>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_compops"></a>Comparaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_compops"></a>17.5.13. Comparaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_btree"></a>
 					<a class="indexterm" name="id18236"></a>
@@ -838,7 +838,7 @@ SELECT tDwithin(tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz),
 					<a class="indexterm" name="id18248"></a>
 					<a class="indexterm" name="id18251"></a>
 					<p>Comparaciones tradicionales</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcpoint {=, &lt;&gt;, &lt;, &lt;=, &gt;, &gt;=} tpcpoint → boolean
 </pre>
 					<p>El orden es lexicográfico sobre las codificaciones canónicas de los dos valores, no geométrico.</p>
@@ -857,7 +857,7 @@ SELECT tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz) &lt; tpcpoint(pc
 					<a class="indexterm" name="id18259"></a>
 					<a class="indexterm" name="id18262"></a>
 					<p>Comparaciones alguna vez y siempre</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 {base,ttype} {?=, %=, ?&lt;&gt;, %&lt;&gt;} {base,ttype} → boolean
 </pre>
 					<pre class="programlisting">
@@ -875,7 +875,7 @@ SELECT tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz
 					<a class="indexterm" name="id18269"></a>
 					<a class="indexterm" name="id18272"></a>
 					<p>Superposición alguna vez y siempre</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 tpcpoint {?&amp;&amp;, %&amp;&amp;} tpcbox → boolean
 tpcbox {?&amp;&amp;, %&amp;&amp;} tpcpoint → boolean
 </pre>
@@ -906,7 +906,7 @@ SELECT tpcpointSeq(ARRAY[
 					<a class="indexterm" name="id18285"></a>
 					<p>Comparaciones temporales</p>
 					<p>Dos puntos de nube de puntos temporales son iguales en un instante en que cada dimensión de su esquema es igual. Donde dos segmentos se encuentran entre sus instantes, el encuentro se decide exactamente y se fecha en el microsegundo más cercano a él, yendo un empate a la marca de tiempo par; un encuentro cuyo microsegundo más cercano es un instante de los segmentos se responde en ese instante.</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 {base,ttype} {#=, #&lt;&gt;} {base,ttype} → tbool
 </pre>
 					<pre class="programlisting">
@@ -918,7 +918,7 @@ SELECT tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz
 				</li></ul></div>
 		</div>
 
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_simplification"></a>Simplificación</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="tpcpoint_simplification"></a>17.5.14. Simplificación</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tpcpoint_minDistSimplify"></a>
 					<a class="indexterm" name="id18296"></a>
@@ -926,7 +926,7 @@ SELECT tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1), '2001-01-01'::timestamptz
 					<a class="indexterm" name="id18302"></a>
 					<a class="indexterm" name="id18305"></a>
 					<p>Devuelve un tpcpoint simplificado asegurando que los puntos consecutivos estén separados al menos una cierta distancia o intervalo de tiempo, o simplificado mediante el algoritmo de Douglas-Peucker</p>
-					<pre class="programlisting">
+					<pre class="programlisting syntax">
 minDistSimplify(tpcpoint,mindist float) → tpcpoint
 minTimeDeltaSimplify(tpcpoint,mint interval) → tpcpoint
 maxDistSimplify(tpcpoint,maxdist float,syncdist boolean=true) → tpcpoint
@@ -945,4 +945,4 @@ SELECT minDistSimplify(tpcpointSeq(ARRAY[tpcpoint(pcpoint(1, 1, 1, 1),
 				</li></ul></div>
 		</div>
 
-	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch17s04.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch17.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17s06.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">Cajas delimitadoras de nubes de puntos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> Parches de nube de puntos temporales</td></tr></table></div></body></html>
+	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch17s04.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="ch17.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="ch17s06.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">17.4. Cajas delimitadoras de nubes de puntos </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> 17.6. Parches de nube de puntos temporales</td></tr></table></div></body></html>

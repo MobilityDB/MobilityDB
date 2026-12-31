@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Accessors</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s04.html" title="Conversions"><link rel="next" href="ch16s06.html" title="Transformations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Accessors</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s04.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s06.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_accessors"></a>Accessors</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>16.5. Accessors</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch16.html" title="Chapter 16. Temporal Tessellations"><link rel="prev" href="ch16s04.html" title="16.4. Conversions"><link rel="next" href="ch16s06.html" title="16.6. Transformations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">16.5. Accessors</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch16s04.html">Prev</a> </td><th width="60%" align="center">Chapter 16. Temporal Tessellations</th><td width="20%" align="right"> <a accesskey="n" href="ch16s06.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tcell_accessors"></a>16.5. Accessors</h2></div></div></div>
 		
 		<p><a class="link" href="ch16s05.html#raster_numBands"><code class="varname">numBands</code></a>, <a class="link" href="ch16s05.html#raster_SRID"><code class="varname">SRID</code></a> and the corner, scale and skew accessors read the grid of a PostGIS <code class="varname">raster</code>; <a class="link" href="ch16s05.html#raquet_width"><code class="varname">width</code></a>, <a class="link" href="ch16s05.html#raquet_height"><code class="varname">height</code></a> and the band accessors read a raster and a <code class="varname">raquet</code> tile alike, and the other accessors read a <code class="varname">raquet</code> tile.</p>
 
@@ -9,7 +9,7 @@
 				<a class="indexterm" name="id15415"></a>
 				<a class="indexterm" name="id15418"></a>
 				<p>Return the first, the last, or the nth distinct cell identifier of a temporal value</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 startValue(tcell) → cell
 endValue(tcell) → cell
 valueN(tcell,integer) → cell
@@ -38,7 +38,7 @@ SELECT valueN(ts2cell '{47c3c@2001-01-01, 47c4@2001-01-02}', 1);
 			</li><li class="listitem"><a name="tcell_getValues"></a>
 				<a class="indexterm" name="id15429"></a>
 				<p>Return the set of distinct cell identifiers the trajectory takes</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 getValues(tcell) → cellset
 </pre>
 				<pre class="programlisting">
@@ -58,7 +58,7 @@ SELECT getValues(ts2cell '{47c3c@2001-01-01, 47c4@2001-01-02}');
 			</li><li class="listitem"><a name="tcell_valueAtTimestamp"></a>
 				<a class="indexterm" name="id15436"></a>
 				<p>Return the cell identifier at a given timestamp, using step interpolation</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 valueAtTimestamp(tcell,timestamptz) → cell
 </pre>
 				<pre class="programlisting">
@@ -75,7 +75,7 @@ SELECT valueAtTimestamp(ts2cell
 			</li><li class="listitem"><a name="raster_numBands"></a>
 				<a class="indexterm" name="id15443"></a>
 				<p>Return the number of bands of a raster</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 numBands(raster) → integer
 </pre>
 				<p>The band number accepted by <a class="link" href="ch16s24.html#raster_rasterValue"><code class="varname">rasterValue</code></a> and by the operators built on it ranges from 1 to this value.</p>
@@ -91,7 +91,7 @@ SELECT numBands((SELECT r FROM rast1)) AS num_bands_one,
 			</li><li class="listitem"><a name="raster_SRID"></a>
 				<a class="indexterm" name="id15453"></a>
 				<p>Return the spatial reference system identifier of a raster</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 SRID(raster) → integer
 </pre>
 				<pre class="programlisting">
@@ -102,7 +102,7 @@ SELECT SRID(ST_MakeEmptyRaster(3, 2, 0.0, 2.0, 1.0, -1.0, 0.0, 0.0, 3857));
 				<a class="indexterm" name="id15460"></a>
 				<a class="indexterm" name="id15463"></a>
 				<p>Return the X or the Y coordinate of the upper left corner of a raster</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 upperLeftX(raster) → float
 upperLeftY(raster) → float
 </pre>
@@ -116,7 +116,7 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 				<a class="indexterm" name="id15471"></a>
 				<a class="indexterm" name="id15474"></a>
 				<p>Return the pixel width or the pixel height of a raster, that is, the X or the Y component of its scale</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 scaleX(raster) → float
 scaleY(raster) → float
 </pre>
@@ -130,7 +130,7 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 				<a class="indexterm" name="id15482"></a>
 				<a class="indexterm" name="id15485"></a>
 				<p>Return the X or the Y component of the skew of a raster</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 skewX(raster) → float
 skewY(raster) → float
 </pre>
@@ -143,7 +143,7 @@ FROM (SELECT ST_MakeEmptyRaster(3, 2, 10.0, 20.0, 1.5, -2.0, 0.5, 0.25, 3857) AS
 			</li><li class="listitem"><a name="raquet_quadbin_accessor"></a>
 				<a class="indexterm" name="id15493"></a>
 				<p>Return the QUADBIN cell of a Raquet tile</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 quadbin(raquet) → quadbin
 </pre>
 							<pre class="programlisting">
@@ -153,7 +153,7 @@ SELECT quadbin(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'ui
 			</li><li class="listitem"><a name="raquet_width"></a>
 				<a class="indexterm" name="id15500"></a>
 				<p>Return the width in pixels of a raster or a Raquet tile</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 width({raster,raquet}) → integer
 </pre>
 							<pre class="programlisting">
@@ -165,7 +165,7 @@ SELECT width(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uint
 			</li><li class="listitem"><a name="raquet_height"></a>
 				<a class="indexterm" name="id15507"></a>
 				<p>Return the height in pixels of a raster or a Raquet tile</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 height({raster,raquet}) → integer
 </pre>
 							<pre class="programlisting">
@@ -177,7 +177,7 @@ SELECT height(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uin
 			</li><li class="listitem"><a name="raster_bandPixelType"></a>
 				<a class="indexterm" name="id15514"></a>
 				<p>Return the name of the pixel data type of a raster band or of a Raquet tile</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 bandPixelType(raster,band integer=1) → text
 bandPixelType(raquet) → text
 </pre>
@@ -194,7 +194,7 @@ FROM (SELECT raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffffff', 'uint
 			</li><li class="listitem"><a name="raster_bandHasNoDataValue"></a>
 				<a class="indexterm" name="id15538"></a>
 				<p>Return whether a raster band or a Raquet tile states a nodata value</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 bandHasNoDataValue(raster,band integer=1) → boolean
 bandHasNoDataValue(raquet) → boolean
 </pre>
@@ -210,7 +210,7 @@ SELECT bandHasNoDataValue(raquet('\x01020304'::bytea, 2, 2, quadbin '4817fffffff
 			</li><li class="listitem"><a name="raster_bandNoDataValue"></a>
 				<a class="indexterm" name="id15546"></a>
 				<p>Return the nodata value of a raster band or of a Raquet tile</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 bandNoDataValue(raster,band integer=1) → float
 bandNoDataValue(raquet) → float
 </pre>
@@ -230,7 +230,7 @@ SELECT bandNoDataValue(raquet('\x01020304'::bytea, 2, 2, quadbin '4817ffffffffff
 			</li><li class="listitem"><a name="raquet_pixels"></a>
 				<a class="indexterm" name="id15555"></a>
 				<p>Return the pixel bytes of a raster band or of a Raquet tile</p>
-				<pre class="programlisting">
+				<pre class="programlisting syntax">
 pixels(rast raster,nband integer=1) → bytea
 pixels(raquet) → bytea
 </pre>
@@ -242,4 +242,4 @@ SELECT pixels(raster('\x0100feff2c010080'::bytea, 2, 2, 0, 2, 1, -1, 0, 0,
   3857, '16BSI'));
 -- \x0100feff2c010080
 </pre>
-			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s04.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s06.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Conversions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> Transformations</td></tr></table></div></body></html>
+			</li></ul></div>	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="ch16s04.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="ch16.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="ch16s06.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">16.4. Conversions </td><td width="20%" align="center"><a accesskey="h" href="index.html">Home</a></td><td width="40%" align="right" valign="top"> 16.6. Transformations</td></tr></table></div></body></html>
