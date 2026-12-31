@@ -636,6 +636,8 @@ SELECT asText(tgeometry '  Point(2 2)@2012-01-01 08:00:00  ');
 SELECT asText(tgeography 'Point(1 1)@2012-01-01 08:00:00');
 SELECT asText(tgeography '  Point(2 2) @ 2012-01-01 08:00:00  ');
 SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
+SELECT tgeometry 'Linestring M(0 0 5,1 1 6)@2001-01-01';
+SELECT tgeometry '{Point(0 0)@2001-01-01, Point M(0 0 5)@2001-01-02}';
 SELECT tgeometry 'TRUE@2012-01-01 08:00:00';
 SELECT tgeography 'ABC@2012-01-01 08:00:00';
 SELECT tgeometry 'Point empty@2012-01-01 08:00:00';
@@ -936,6 +938,8 @@ SELECT asEWKT(tgeometry(ST_Point(1,1), tstzspanset '{[2012-01-01, 2012-01-03]}',
 SELECT asEWKT(tgeography(ST_Point(1,1), tstzspanset '{[2012-01-01, 2012-01-03]}', 'step'));
 SELECT asEWKT(tgeometry(NULL, tstzspanset '{[2012-01-01, 2012-01-03]}'));
 SELECT asEWKT(tgeometry(NULL, tstzspanset '{[2012-01-01, 2012-01-03]}'));
+SELECT asEWKT(atGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-02]', geometry 'Linestring M(2 0 5,6 0 9)'));
+SELECT asEWKT(minusGeometry(tgeometry 'Linestring(0 0,10 0)@2001-01-01', geometry 'Polygon M((2 -1 5,20 -1 6,20 1 7,2 1 8,2 -1 5))'));
 SELECT asEWKT(tgeometrySeq(ARRAY[
 tgeometry(ST_Point(1,1), timestamptz '2012-01-01 08:00:00'),
 tgeometry(ST_Point(2,2), timestamptz '2012-01-01 08:10:00'),
@@ -2837,6 +2841,15 @@ SELECT asText(minusGeometry(tgeometry '[Point(1 1)@2001-01-01, Point(1 1)@2001-0
 SELECT asText(minusGeometry(tgeometry '{[Point(1 1)@2001-01-01, Point(1 1)@2001-01-02)}', geometry 'Linestring(0 1,2 1)'));
 SELECT asText(minusGeometry(tgeometry '[Point(1 1)@2001-01-01, Point(3 3)@2001-01-02]','Point(2 2)'));
 SELECT asText(minusGeometry(tgeometry '{[Point(1 1)@2001-01-01, Point(3 3)@2001-01-02],[Point(3 3)@2001-01-03]}','Point(2 2)'));
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-02]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02, Linestring(0 0,10 0)@2001-01-03, Linestring(0 5,10 5)@2001-01-04, Linestring(0 5,10 5)@2001-01-05)', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+SELECT asText(minusGeometry(tgeometry '{[Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02],[Linestring(1 0,10 0)@2001-01-03, Linestring(1 0,10 0)@2001-01-04]}', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+SELECT asText(minusGeometry(tgeometry '[Linestring(1 1,10 1)@2001-01-01, Linestring(1 1,4 1)@2001-01-02, Linestring(2 1,8 1)@2001-01-03]', 'Polygon((0 0,0 5,5 5,5 0,0 0))'));
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,8 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+SELECT asText(atGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(1 0,10 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
+SELECT asText(atStbox(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(1 0,10 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', stbox 'STBOX X((2,-1),(20,1))'));
+SELECT asText(minusStbox(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,8 0)@2001-01-02, Linestring(1 0,8 0)@2001-01-03]', stbox 'STBOX X((2,-1),(20,1))'));
+SELECT asText(minusGeometry(tgeometry '[Linestring(0 5,10 5)@2001-01-01, Linestring(0 6,8 6)@2001-01-02]', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
 SELECT asText(minusGeometry(tgeometry 'CurvePolygon(CompoundCurve((2 4,3.6 0.8,4.4 0.8),CircularString(4.4 0.8,4.8 2.8,2 4)))@2001-01-01', geometry 'Triangle((0 0,4 0,2 4,0 0))'), 6);
 SELECT asText(atStbox(tgeometry 'Point(1 1)@2001-01-01', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
 SELECT asText(atStbox(tgeometry '{Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03}', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
@@ -2857,6 +2870,14 @@ SELECT asText(minusStbox(tgeometry '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-0
 SELECT asText(minusStbox(tgeometry '{[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02, Point(1 1)@2001-01-03],[Point(3 3)@2001-01-04, Point(3 3)@2001-01-05]}', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
 SELECT asText(minusStbox(tgeometry 'Point(5 5)@2001-01-01', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
 SELECT asText(minusStbox(tgeometry '{Point(1 1)@2001-01-01, Point(5 5)@2001-01-02}', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-03])'));
+SELECT asText(minusStbox(tgeometry 'Linestring(0 0,10 0)@2001-01-01', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+SELECT asText(minusStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02, Linestring(3 0,10 0)@2001-01-03}', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+SELECT asText(minusStbox(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-03]', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+SELECT asText(minusStbox(tgeometry '{[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-03],[Linestring(0 5,10 5)@2001-01-04, Linestring(0 5,10 5)@2001-01-05]}', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+SELECT asText(minusStbox(tgeometry '[Linestring(3 0,10 0)@2001-01-01, Linestring(3 0,10 0)@2001-01-02]', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-02])'));
+SELECT asText(minusStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,8 0)@2001-01-02, Linestring(1 0,30 0)@2001-01-03}', stbox 'STBOX XT(((2,-1),(20,1)),[2001-01-01,2001-01-01])'));
+SELECT asText(atStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', stbox 'STBOX X((2,-1),(20,1))')), asText(minusStbox(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', stbox 'STBOX X((2,-1),(20,1))'));
+SELECT asText(atGeometry(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))')), asText(minusGeometry(tgeometry '{Linestring(0 0,10 0)@2001-01-01}', geometry 'Polygon((2 -1,20 -1,20 1,2 1,2 -1))'));
 SELECT asText(minusStbox(tgeometry '[Point(1 1)@2001-01-01, Point(1 0)@2001-01-02,
   Point(0 0)@2001-01-03, Point(0 1)@2001-01-04, Point(1 1)@2001-01-05]',
   stbox 'STBOX X((0,0),(2,2))', false));
@@ -4261,6 +4282,8 @@ t AS (
 SELECT b, asText(th3index(trip, 10, b)),
   (SELECT COUNT(*) FROM h3Split(trip, 10, b)) AS fragments
 FROM t, (VALUES (true), (false)) bb(b);
+SELECT asEWKT(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]'::tgeometry, 6);
+SELECT asEWKT(th3index '[831c02fffffffff@2001-01-01, 8a2a1072b59ffff@2001-01-02]'::tgeography, 6);
 -------------------------------------------------------------------------------
 -- Extracted from h3/sql/291_th3index_spatialfuncs.sql
 -------------------------------------------------------------------------------
@@ -6363,6 +6386,8 @@ SELECT asText(minusStbox(tquadbin '[4817ffffffffffff@2001-01-01, 4813fffffffffff
   stbox 'SRID=4326;STBOX X((10,10),(20,20))'));
 SELECT asText(atStbox(tquadbin '[4817ffffffffffff@2001-01-01, 4813ffffffffffff@2001-01-03]',
   stbox 'STBOX T([2001-01-02, 2001-01-04])'));
+SELECT asEWKT(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeometry, 6);
+SELECT asEWKT(tquadbin '[48a6227affffffff@2001-01-01, 48a6227bffffffff@2001-01-02]'::tgeography, 6);
 -------------------------------------------------------------------------------
 -- Extracted from quadbin/sql/361_tquadbin_aggfuncs.sql
 -------------------------------------------------------------------------------
@@ -7772,7 +7797,7 @@ SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'PolyhedralSurface Z(((0 
 SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'SRID=3812;PolyhedralSurface Z(((0 0 0,2 0 0,2 2 0,0 0 0)),((0 0 0,2 2 0,0 0 2,0 0 0)));{[Pose(Point(1 1 5),1,0,0,0)@2001-01-01, Pose(Point(2 2 5),1,0,0,0)@2001-01-02],[Pose(Point(3 3 5),1,0,0,0)@2001-01-03]}',1,0,2)));
 SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'PolyhedralSurface(((0 0,2 0,2 2,0 2,0 0)));Pose(Point(1 1),0.3)@2001-01-01')));
 WITH t(temp) AS (SELECT trgeometry 'PolyhedralSurface Z(((0 0 0,2 0 0,2 2 0,0 0 0)),((0 0 0,2 2 0,0 0 2,0 0 0)));[Pose(Point(1 1 5),1,0,0,0)@2001-01-01, Pose(Point(2 2 5),0.96,0,0,0.28)@2001-01-02]')
-SELECT trgeometryFromMFJSON(asMFJSON(temp)) = temp, ST_GeometryType(geometry(trgeometryFromMFJSON(asMFJSON(temp)))) FROM t;
+SELECT trgeometryFromMFJSON(asMFJSON(temp)) = temp, ST_GeometryType(referenceGeometry(trgeometryFromMFJSON(asMFJSON(temp)))) FROM t;
 SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'SRID=4326;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 2),0.5)@2001-01-01',1,0,2)));
 SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'SRID=4326;Polygon((1 1,2 2,3 1,1 1));{Pose(Point(1 2),0.5)@2001-01-01, Pose(Point(3 4),0.5)@2001-01-02}',1,0,2)));
 SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'SRID=4326;Polygon((1 1,2 2,3 1,1 1));[Pose(Point(1 2),0.5)@2001-01-01, Pose(Point(3 4),0.5)@2001-01-02]',1,0,2)));
@@ -8090,6 +8115,14 @@ SELECT
 FROM t;
 SELECT tIntersects(trgeometry(asText(trgeometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)));Pose(Point(0 0 0),1,0,0,0)@2001-01-01')), geometry 'Point(0.1 0.1 0.1)');
 SELECT tIntersects(trgeometryFromBinary(asBinary(trgeometry 'PolyhedralSurface Z(((0 0 0,0 1 0,1 0 0,0 0 0)),((0 0 0,0 0 1,0 1 0,0 0 0)),((0 0 0,1 0 0,0 0 1,0 0 0)),((1 0 0,0 1 0,0 0 1,1 0 0)));Pose(Point(0 0 0),1,0,0,0)@2001-01-01')), geometry 'Point(0.1 0.1 0.1)');
+WITH v(t) AS (SELECT
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0), 0)@2001-01-01, Pose(Point(10 0), 0)@2001-01-02}')
+SELECT interp(tgeometry(t)), duration(tgeometry(t)), asText(tgeometry(t)),
+  tIntersects(t, geometry 'Point(0.5 0.5)'), tIntersects(geometry 'Point(0.5 0.5)', t),
+  tDisjoint(t, geometry 'Point(0.5 0.5)'), tContains(geometry 'Polygon((-1 -1,2 -1,2 2,-1 2,-1 -1))', t),
+  tCovers(geometry 'Polygon((-1 -1,2 -1,2 2,-1 2,-1 -1))', t), tTouches(t, geometry 'Point(0 0)'),
+  tIntersects(t, t)
+FROM v;
 -------------------------------------------------------------------------------
 -- Extracted from s2cell/sql/600_s2cell.sql
 -------------------------------------------------------------------------------
@@ -8237,6 +8270,8 @@ SELECT asText(tGridDistance(
   ts2cell(s2cell '47c34', tstzspan '[2001-01-02, 2001-01-04]')));
 SELECT asEWKT(ts2cell '47c3c3@2001-01-01'::tgeompoint, 6);
 SELECT asEWKT(ts2cell '47c3c3@2001-01-01'::tgeogpoint, 6);
+SELECT asEWKT(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]'::tgeometry, 6);
+SELECT asEWKT(ts2cell '[47c3c3@2001-01-01, 54b5c9@2001-01-02]'::tgeography, 6);
 -------------------------------------------------------------------------------
 -- Extracted from s2cell/sql/611_ts2cell_aggfuncs.sql
 -------------------------------------------------------------------------------

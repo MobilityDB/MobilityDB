@@ -136,6 +136,14 @@ from the source.
    its variant with `wkb_variant_from_endian`, as PostGIS's `ST_AsBinary`
    reads it into `WKB_NDR` or `WKB_XDR`.
 
+6. **A drawing or an exchange format of geometries is a writer of a geometry.**
+   SVG and GeoJSON state a geometry and no time, so a spatial value is written
+   in them by its conversion to a geometry
+   ([Naming](meos-naming.md), section 8.1) followed by the one writer of the
+   format, `geo_as_svg` or `geo_as_geojson`. No type has a writer of its own
+   for these formats, and a format added to MEOS is one function that every
+   type reaches.
+
 ## 5. The bindings
 
 1. **The portable names in the language's own case.** Every type has the

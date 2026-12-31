@@ -26,16 +26,22 @@ SELECT asText(tgeography '  Point(2 2) @ 2012-01-01 08:00:00  ');
  POINT(2 2)@Sun Jan 01 08:00:00 2012 PST
 (1 row)
 
-SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
-                                           tgeography                                            
--------------------------------------------------------------------------------------------------
- 0101000060E6100000000000000000F03F000000000000F03F000000000000F03F@Sun Dec 31 15:00:00 2000 PST
-(1 row)
-
 /* Errors */
+SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
+ERROR:  The geometry cannot have M dimension
+LINE 2: SELECT tgeography 'Point M(1 1 1)@2001-01-01 00:00:00+01';
+                          ^
+SELECT tgeometry 'Linestring M(0 0 5,1 1 6)@2001-01-01';
+ERROR:  The geometry cannot have M dimension
+LINE 1: SELECT tgeometry 'Linestring M(0 0 5,1 1 6)@2001-01-01';
+                         ^
+SELECT tgeometry '{Point(0 0)@2001-01-01, Point M(0 0 5)@2001-01-02}';
+ERROR:  The geometry cannot have M dimension
+LINE 1: SELECT tgeometry '{Point(0 0)@2001-01-01, Point M(0 0 5)@200...
+                         ^
 SELECT tgeometry 'TRUE@2012-01-01 08:00:00';
 ERROR:  parse error - invalid geometry
-LINE 2: SELECT tgeometry 'TRUE@2012-01-01 08:00:00';
+LINE 1: SELECT tgeometry 'TRUE@2012-01-01 08:00:00';
                          ^
 HINT:  "TR" <-- parse error at position 2 within geometry
 SELECT tgeography 'ABC@2012-01-01 08:00:00';
@@ -1176,6 +1182,28 @@ SELECT asEWKT(tgeometry(NULL, tstzspanset '{[2012-01-01, 2012-01-03]}'));
  asewkt 
 --------
  
+(1 row)
+
+/* Errors: the M coordinate states the time in the conversion to a geometry */
+SELECT tgeometry(geometry 'Linestring M(0 0 5,1 1 6)', timestamptz '2001-01-01');
+ERROR:  The geometry cannot have M dimension
+SELECT tgeometry(geometry 'Linestring ZM(0 0 1 5,1 1 1 6)', tstzset '{2001-01-01, 2001-01-02}');
+ERROR:  The geometry cannot have M dimension
+SELECT tgeography(geography 'Linestring M(0 0 5,1 1 6)', tstzspan '[2001-01-01, 2001-01-02]');
+ERROR:  The geometry cannot have M dimension
+SELECT tgeometry(geometry 'Linestring M(0 0 5,1 1 6)', tstzspanset '{[2001-01-01, 2001-01-02]}');
+ERROR:  The geometry cannot have M dimension
+-- The M of the geometry an operation is given is not read
+SELECT asEWKT(atGeometry(tgeometry '[Linestring(0 0,10 0)@2001-01-01, Linestring(0 0,10 0)@2001-01-02]', geometry 'Linestring M(2 0 5,6 0 9)'));
+                                                 asewkt                                                 
+--------------------------------------------------------------------------------------------------------
+ {[LINESTRING(2 0,6 0)@Mon Jan 01 00:00:00 2001 PST, LINESTRING(2 0,6 0)@Tue Jan 02 00:00:00 2001 PST]}
+(1 row)
+
+SELECT asEWKT(minusGeometry(tgeometry 'Linestring(0 0,10 0)@2001-01-01', geometry 'Polygon M((2 -1 5,20 -1 6,20 1 7,2 1 8,2 -1 5))'));
+                      asewkt                      
+--------------------------------------------------
+ LINESTRING(0 0,2 0)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 -------------------------------------------------------------------------------

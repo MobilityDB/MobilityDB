@@ -970,7 +970,8 @@ tgeo_tgeo_common_dims(const Temporal *temp1, const Temporal *temp2,
  * @brief Return the copy with no Z of the operand that has one, where a temporal
  * geo and a geometry have different dimensions, and NULL otherwise, as
  * #tgeo_tgeo_common_dims does for two temporal geos
- * @details Where the copy cannot be made, the error is set, the operand it
+ * @details A temporal geo has no M, so a geometry with one is read by a copy
+ * without it. Where the copy cannot be made, the error is set, the operand it
  * copies is read as NULL and the result is NULL
  * @param[in] temp Temporal geo
  * @param[in] gs Geometry
@@ -983,7 +984,13 @@ tgeo_geo_common_dims(const Temporal *temp, const GSERIALIZED *gs,
   *outt = temp; *outg = gs;
   bool hasz = MEOS_FLAGS_GET_Z(temp->flags);
   if (hasz == (bool) FLAGS_GET_Z(gs->gflags))
-    return NULL;
+  {
+    if (! FLAGS_GET_M(gs->gflags))
+      return NULL;
+    GSERIALIZED *result = geo_drop_measure_intl(gs);
+    *outg = result;
+    return result;
+  }
   if (hasz)
   {
     Temporal *result = tgeo_force2d_intl(temp);

@@ -476,6 +476,25 @@ geodetic, has the cast to each temporal point (`tpose_to_tgeompoint`,
 `tpose_to_tgeogpoint`) beside the conversion `tpose_to_tpoint`, whose result
 the pose decides.
 
+**A spatial value has one conversion to a geometry.** A set of spatial values
+converts to the collection of its values with `spatialset_to_geom` and
+`spatialset_to_geog`. A temporal cell converts to the temporal point of its
+centers (`th3index_to_tgeompoint`, `th3index_to_tgeogpoint`) and to the
+temporal geometry or geography of its polygons, the type of `cellToBoundary`
+through `cellToBoundary` itself and the other through a function of its own
+(`th3index_to_tgeometry`, `tquadbin_to_tgeography`, `ts2cell_to_tgeometry`). A
+cell has no cast to a geometry, since the PostGIS extension of h3-pg declares
+the cast of `h3index` as the center of the cell: `cellToPoint` and
+`cellToBoundary` name the two geometries in every grid. No type has a function
+per output format ([Input and output](meos-io.md), section 4).
+
+**The cast of a temporal value to a geometry carries its time.** The cast of a
+temporal value to `geometry` or `geography` writes the instants in the M
+coordinate, and a function answering a geometry without the time has a name of
+its own: `trajectory` and `traversedArea` for the path and the region, and
+`referenceGeometry` for the body of a temporal rigid geometry, which has no
+cast to `geometry`.
+
 ### 8.2 Casts in the SQL engines and in the bindings
 
 In every SQL engine a cast is the function `type1(type2)`, and `::` beside it

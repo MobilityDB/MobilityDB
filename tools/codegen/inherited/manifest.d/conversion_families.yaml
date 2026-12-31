@@ -106,9 +106,6 @@ conversion_families:
   - fns:
     - {sig: "stbox(trgeometry)", ret: stbox, sym: Tspatial_to_stbox, cost: 5}
   - lit: "\nCREATE CAST (trgeometry AS stbox) WITH FUNCTION stbox(trgeometry);\n\nCREATE FUNCTION expandSpace(trgeometry, float)\n  RETURNS stbox\n  AS 'SELECT @extschema@.expandSpace($1::stbox, $2)'\n  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;\n\n"
-  - fns:
-    - {sig: "geometry(trgeometry)", ret: geometry, sym: Trgeometry_to_geom}
-  - lit: "\nCREATE CAST (trgeometry AS geometry) WITH FUNCTION geometry(trgeometry);\n\n"
 - family: h3
   file: mobilitydb/sql/h3/253_th3index.in.sql
   reference: true

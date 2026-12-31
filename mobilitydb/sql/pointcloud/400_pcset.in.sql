@@ -489,6 +489,18 @@ CREATE FUNCTION set(pcpoint)
 
 CREATE CAST (pcpoint AS pcpointset) WITH FUNCTION set(pcpoint);
 
+CREATE FUNCTION geometry(pcpointset)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(pcpointset)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geog'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (pcpointset AS geometry) WITH FUNCTION geometry(pcpointset);
+CREATE CAST (pcpointset AS geography) WITH FUNCTION geography(pcpointset);
+
 /******************************************************************************
  * pcpointset — Accessors
  ******************************************************************************/
@@ -914,6 +926,18 @@ CREATE FUNCTION set(pcpatch)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE CAST (pcpatch AS pcpatchset) WITH FUNCTION set(pcpatch);
+
+CREATE FUNCTION geometry(pcpatchset)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geography(pcpatchset)
+  RETURNS geography
+  AS 'MODULE_PATHNAME', 'Spatialset_to_geog'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE CAST (pcpatchset AS geometry) WITH FUNCTION geometry(pcpatchset);
+CREATE CAST (pcpatchset AS geography) WITH FUNCTION geography(pcpatchset);
 
 /******************************************************************************
  * pcpatchset — Accessors

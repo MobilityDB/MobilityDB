@@ -336,6 +336,12 @@ SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 0.5,
   'endcap=flat'), ST_Point(1.2, -0.1)) AS past_flat_cap;
 SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 0.5,
   'endcap=square'), ST_Point(1.45, -0.45)) AS in_square_cap;
+-- The flat cap at (3 -6), the centre of the arc, lies on one line with the
+-- flat cap of the arc: the inner circle, of radius 2, meets that line at
+-- (1 -6), and (0 -6) is the end of the cap alone
+SELECT contains(buffer(geometry 'Compoundcurve((3 -6,3 -11),
+  Circularstring(3 -11,0 -2,8 -6))', 3, 'endcap=flat'), ST_Point(0.5, -5.5))
+  AS beside_inner_circle;
 -- The buffer of a collection is the union of the buffers of its members,
 -- each with its own cap: beside the half circle, the point (3 0) holds
 -- (2.6 0) at 0.4 from it, the square cap of the half circle holds the point
@@ -379,6 +385,20 @@ SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
   'endcap=square'), ST_Point(0.001, -0.5)) AS in_square_at_centre;
 SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)',
   1.0000000000000002, 'endcap=flat'), ST_Point(0, 1.999)) AS in_strip_at_ulp;
+-- Two arcs of the circle of radius 5 written with different points: the
+-- strips of the two lie on one inner and one outer circle, whose band holds
+-- the points at 5.5 from the centre along them and not the centre
+SELECT ST_AsText(round(buffer(geometry
+  'Circularstring(5 0,4 3,3 4,0 5,-4 3)', 1, 'endcap=square'), 6));
+SELECT contains(buffer(geometry 'Circularstring(5 0,4 3,3 4,0 5,-4 3)', 1,
+  'endcap=square'), ST_Point(0, 0)) AS centre_of_band;
+SELECT contains(buffer(geometry 'Circularstring(5 0,4 3,3 4,0 5,-4 3)', 1),
+  ST_Point(0, 5.5)) AS in_band;
+-- Buffered by half the radius of an arc from its centre, the inner circle of
+-- the arc is the circle of the round cap about that centre
+SELECT contains(buffer(geometry 'Compoundcurve((8 -8,28 7),
+  Circularstring(28 7,-12 7,-17 -8))', 12.5), ST_Point(-27, -13))
+  AS in_end_cap;
 
 -- The buffer of a geometry of several components is their union
 SELECT ST_GeometryType(buffer(geometry 'Multipoint(0 0,10 0)', 1));
@@ -1385,6 +1405,9 @@ SELECT ST_AsText(geometryN(geometry 'MultiPoint(1 1,5 5)', 2));
 SELECT numPoints(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))');
 SELECT ST_AsText(lineInterpolatePoint(geometry 'Linestring(0 0,4 0,4 3)', 0.25));
 SELECT ST_AsText(lineSubstring(geometry 'Linestring(0 0,4 0,4 3)', 0.25, 0.8));
+-- An empty line of a multiline has no part
+SELECT ST_AsText(lineSubstring(geometry 'MultiLinestring((0 0,2 0),empty,(5 0,7 0))', 0.25, 0.75));
+SELECT ST_AsText(lineSubstring(geography 'MultiLinestring((0 0,1 0),empty,(2 0,3 0))', 0.25, 0.75), 6);
 SELECT lineLocatePoint(geometry 'Linestring(0 0,4 0,4 3)', geometry 'Point(4 4)');
 -- An empty line or point has no position to locate
 SELECT lineLocatePoint(geometry 'Linestring empty', geometry 'Point(4 4)');

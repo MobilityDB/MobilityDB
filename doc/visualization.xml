@@ -1,0 +1,372 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+   ****************************************************************************
+    MobilityDB Manual
+    Copyright(c) MobilityDB Contributors
+
+    This documentation is licensed under a Creative Commons Attribution-Share
+    Alike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
+   ****************************************************************************
+-->
+<chapter xmlns="http://docbook.org/ns/docbook"
+  xmlns:xl="http://www.w3.org/1999/xlink"
+  xml:id="visualization">
+	<title>Visualizing Temporal Values</title>
+
+	<para>A map draws a geometry, and a temporal value has a geometry at each time. To visualize a temporal value is therefore to choose what the map shows: the path of an object over all its time, its position at each frame of an animation, or a number that summarizes many objects at a place. MobilityDB answers each of them with a function that returns a geometry, a number, or a text that a viewer reads. This chapter shows the query of each of these choices, how the same choices are made in a programming language, and the viewers that need no program.</para>
+
+	<para>The examples over a table <varname>Trips</varname> use the 154 trips of the file <varname>meos/examples/data/berlinmod_trips.csv</varname> of the sources, which hold 216,075 instants in Brussels in the coordinate system 3857, and those over a table <varname>Communes</varname> use the 19 communes of the file <varname>brussels_communes.csv</varname> beside it.</para>
+
+	<sect1 xml:id="viz_path">
+		<title>Drawing the Path</title>
+		<para>The function <link linkend="tgeo_trajectory"><varname>trajectory</varname></link> returns the path of a temporal point as a geometry, which every tool that draws a geometry reads, as in <xref linkend="figvizpath" />(a). The functions of PostGIS write it for a web page.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT ST_AsSVG(trajectory(tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
+  Point(6 0)@2001-01-01 08:01:00, Point(6 4)@2001-01-01 08:05:00,
+  Point(10 4)@2001-01-01 08:07:00]'));
+-- M 0 0 L 6 0 6 -4 10 -4
+SELECT ST_AsGeoJSON(trajectory(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-01 08:00:00,
+  Point(4.36 50.85)@2001-01-01 08:01:00]'));
+-- {"type":"LineString","coordinates":[[4.35,50.84],[4.36,50.85]]}
+</programlisting>
+		<figure xml:id="figvizpath" floatstyle="[htbp]">
+			<title>The path of a trip as one line with the time of each instant (a), and its segments colored by the speed in units per second (b).</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/vizpath.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>A drawing needs fewer points than a computation. The function <link linkend="ttype_douglasPeuckerSimplify"><varname>douglasPeuckerSimplify</varname></link> keeps the shape of the path within a distance, here 20 meters, when its last argument is false, and the position at each time when it is true. The first is the choice for a path, the second for an animation. <xref linkend="figvizsimplify" /> shows both on one trip.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT sum(numInstants(Trip)) AS instants,
+  sum(numInstants(douglasPeuckerSimplify(Trip, 20, false))) AS path,
+  sum(numInstants(douglasPeuckerSimplify(Trip, 20, true))) AS animation
+FROM Trips;
+-- 216075 | 5192 | 23043
+</programlisting>
+		<figure xml:id="figvizsimplify" floatstyle="[htbp]">
+			<title>A trip of 422 instants (a) and its simplifications within 20 meters: 16 instants keep the shape of the path (b), and 38 instants keep the position at each time (c). The gray line is the path of the trip. Basemap © OpenStreetMap contributors.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/vizsimplify.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>The following query writes one image of all the trips, whose paths are those of <xref linkend="figviztrips" />. The function <link linkend="ttype_extent"><varname>extent</varname></link> gives the box the image shows. The <emphasis>y</emphasis> axis of an image points down, so the box starts at the opposite of its greatest <emphasis>y</emphasis>.</para>
+		<programlisting language="sql" xml:space="preserve">
+WITH Box(box) AS (SELECT extent(Trip) FROM Trips),
+Paths(path) AS (
+  SELECT ST_AsSVG(trajectory(douglasPeuckerSimplify(Trip, 20, false)), 0, 0)
+  FROM Trips )
+SELECT format('&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s">',
+    floor(xMin(box)), floor(-yMax(box)), ceil(xMax(box) - xMin(box)),
+    ceil(yMax(box) - yMin(box))) ||
+  string_agg(format('&lt;path d="%s" fill="none" stroke="steelblue"
+    vector-effect="non-scaling-stroke"/>', path), '') || '&lt;/svg>'
+FROM Box, Paths
+GROUP BY box;
+</programlisting>
+		<figure xml:id="figviztrips" floatstyle="[htbp]">
+			<title>The paths of the 154 trips over Brussels. Basemap © OpenStreetMap contributors.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="48%" scalefit="1" fileref="images/viztrips.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>A path shows more when its color is a value of the trip. The function <link linkend="ttype_segments"><varname>segments</varname></link> returns one temporal value for each segment, and the speed is constant along each of them, as in <xref linkend="figvizpath" />(b).</para>
+		<programlisting language="sql" xml:space="preserve">
+WITH Trip(trip) AS (
+  SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00, Point(6 0)@2001-01-01 08:01:00,
+    Point(6 4)@2001-01-01 08:05:00, Point(10 4)@2001-01-01 08:07:00]' )
+SELECT ST_AsText(trajectory(segment)) AS line,
+  round(startValue(speed(segment))::numeric, 3) AS speed
+FROM Trip, unnest(segments(trip)) AS segment;
+-- LINESTRING(0 0,6 0)  | 0.100
+-- LINESTRING(6 0,6 4)  | 0.017
+-- LINESTRING(6 4,10 4) | 0.033
+</programlisting>
+		<para>A tool that reads the M dimension takes the same information as one geometry, from the function <link linkend="tgeo_geoMeasure"><varname>geoMeasure</varname></link>. <xref linkend="figspeed" /> is drawn from it in QGIS.</para>
+	</sect1>
+
+	<sect1 xml:id="viz_animation">
+		<title>Animating the Movement</title>
+		<para>An animation shows at each frame the position of every object at the time of a clock. The function <link linkend="ttype_valueAtTimestamp"><varname>valueAtTimestamp</varname></link> returns that position, and NULL when the object has none at that time, before its trip, after it, or in a gap of it. <xref linkend="figvizframes" /> draws the frames of the following query.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT t::time AS clock, ST_AsText(valueAtTimestamp(trip, t)) AS position
+FROM (SELECT tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
+    Point(6 0)@2001-01-01 08:01:00]') AS v(trip),
+  generate_series(timestamptz '2001-01-01 08:00:00', '2001-01-01 08:01:20',
+    '20 seconds') AS t;
+-- 08:00:00 | POINT(0 0)
+-- 08:00:20 | POINT(2 0)
+-- 08:00:40 | POINT(4 0)
+-- 08:01:00 | POINT(6 0)
+-- 08:01:20 | NULL
+</programlisting>
+		<figure xml:id="figvizframes" floatstyle="[htbp]">
+			<title>The five frames of the query. The object is not drawn in the last one, after the end of its trip.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/vizframes.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>A viewer does not send a query for each frame. It reads each trip once, with its times, and computes the frames itself. There are three forms in which it reads the trips.</para>
+		<itemizedlist>
+			<listitem>
+				<para>The binary representation, which the functions <link linkend="tspatial_asBinary"><varname>asEWKB</varname> and <varname>asHexEWKB</varname></link> write with the coordinate system of the value. A viewer that holds MEOS, in the browser or in Python, reads it and calls the functions of this manual on it. The following command of <varname>psql</varname> writes a file with one trip per line in longitude and latitude, the file that the viewers of <xref linkend="viz_viewers" /> play.</para>
+				<programlisting language="sql" xml:space="preserve">
+\copy (SELECT asHexEWKB(transform(Trip, 4326)) FROM Trips) TO 'trips.hexwkb'
+</programlisting>
+			</listitem>
+			<listitem>
+				<para>The text of the OGC Moving Features JSON encoding, which the function <link linkend="tspatial_asMFJSON"><varname>asMFJSON</varname></link> writes and which a program without MEOS reads.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT asMFJSON(tgeompoint 'SRID=4326;[Point(4.35 50.84)@2001-01-01 08:00:00,
+  Point(4.36 50.85)@2001-01-01 08:01:00]');
+-- {"type":"MovingPoint","crs":{"type":"Name","properties":{"name":"EPSG:4326"}},
+--  "coordinates":[[4.35,50.84],[4.36,50.85]],
+--  "datetimes":["2001-01-01T08:00:00+00:00","2001-01-01T08:01:00+00:00"],
+--  "lower_inc":true,"upper_inc":true,"interpolation":"Linear"}
+</programlisting>
+			</listitem>
+			<listitem>
+				<para>Vector tiles, for a map that shows a part of many trips at a time. The function <link linkend="tpoint_asMVTGeom"><varname>asMVTGeom</varname></link> returns the geometry of a trip in a tile and the time of each of its vertices, as in <xref linkend="figviztile" />.</para>
+				<figure xml:id="figviztile" floatstyle="[htbp]">
+					<title>A trip colored by its time and the tile 12/2098/1373 of a web map, given as zoom, column and row (a). The geometry that <varname>asMVTGeom</varname> returns for the tile, in the 4096 units of its side, each vertex colored by its time (b). The geometry goes on for a margin of 256 units around the tile, so that no line ends at its border. Basemap © OpenStreetMap contributors.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="80%" scalefit="1" fileref="images/viztile.png"/></imageobject>
+					</mediaobject>
+				</figure>
+			</listitem>
+		</itemizedlist>
+		<para>To load less, a query keeps the period or the place that the map shows, with the functions <link linkend="ttype_atTime"><varname>atTime</varname></link> and <link linkend="tgeo_atGeometry"><varname>atGeometry</varname></link>, as in <xref linkend="figvizload" />.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT asText(atGeometry(tgeompoint '[Point(0 0)@2001-01-01 08:00:00,
+  Point(10 10)@2001-01-01 09:00:00]', geometry 'Polygon((2 2,2 8,8 8,8 2,2 2))'));
+-- {[POINT(2 2)@2001-01-01 08:12:00, POINT(8 8)@2001-01-01 08:48:00]}
+</programlisting>
+		<figure xml:id="figvizload" floatstyle="[htbp]">
+			<title>In blue, the part of a trip after 08:30 (a), and its part in the green polygon with the times at which the object enters and leaves it (b).</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="72%" scalefit="1" fileref="images/vizload.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>Two trips made at different times are compared by moving them to one time with the functions <link linkend="ttype_shiftTime"><varname>shiftTime</varname> and <varname>shiftScaleTime</varname></link>. The first keeps the duration of the trip, so the faster one arrives first. The second gives the trips the same duration, so what differs is where each one loses its time. <xref linkend="figvizshift" /> shows the three cases.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT asText(shiftScaleTime(tgeompoint '[Point(0 0)@2001-01-01 17:00:00,
+  Point(6 0)@2001-01-01 17:10:00]', interval '-9 hours', interval '20 minutes'));
+-- [POINT(0 0)@2001-01-01 08:00:00, POINT(6 0)@2001-01-01 08:20:00]
+</programlisting>
+		<figure xml:id="figvizshift" floatstyle="[htbp]">
+			<title>The distance covered in time by two trips of one vehicle over one route, on 9 June in blue and on 10 June in orange: at the time of day of each trip (a), both moved to 15:00 (b), and both moved to 15:00 with a duration of 20 minutes (c).</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/vizshift.png"/></imageobject>
+			</mediaobject>
+		</figure>
+	</sect1>
+
+	<sect1 xml:id="viz_gaps">
+		<title>Stops and Gaps</title>
+		<para>An object that stops and an object that is not observed look the same in a path, and they are not the same in an animation: the first stands still and the second is not shown. The difference is in the value. A stop is two instants at one position in one sequence. A gap is the time between two sequences, and no function returns a position in it. <xref linkend="figvizgaps" /> shows them side by side.</para>
+		<para>A gap is stated when the trip is built. The aggregate function <link linkend="ttype_appendInstant"><varname>appendInstant</varname></link> starts a sequence when two instants are farther apart than the distance or the interval it is given, here five minutes.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT asText(appendInstant(inst, 'linear', NULL::float, interval '5 minutes'
+  ORDER BY getTimestamp(inst)))
+FROM (VALUES (tgeompoint 'Point(0 0)@2001-01-01 08:00:00'),
+  (tgeompoint 'Point(1 0)@2001-01-01 08:01:00'),
+  (tgeompoint 'Point(5 0)@2001-01-01 09:00:00'),
+  (tgeompoint 'Point(6 0)@2001-01-01 09:01:00')) AS v(inst);
+-- {[POINT(0 0)@2001-01-01 08:00:00, POINT(1 0)@2001-01-01 08:01:00],
+--  [POINT(5 0)@2001-01-01 09:00:00, POINT(6 0)@2001-01-01 09:01:00]}
+SELECT ST_AsText(trajectory(tgeompoint '{[Point(0 0)@2001-01-01 08:00:00,
+  Point(1 0)@2001-01-01 08:01:00], [Point(5 0)@2001-01-01 09:00:00,
+  Point(6 0)@2001-01-01 09:01:00]}'));
+-- MULTILINESTRING((0 0,1 0),(5 0,6 0))
+</programlisting>
+		<para>The path has then one line for each sequence. A trip built without a gap draws a straight line across a harbor or a tunnel, and its length counts it.</para>
+		<figure xml:id="figvizgaps" floatstyle="[htbp]">
+			<title>The path of an object, above, and its position in time, below. The object stops from 08:01 to 08:55 (a). It is not observed from 08:01 to 09:00, and the trip is built without a gap (b) or with a gap (c). The path is the same for the first two.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/vizgaps.png"/></imageobject>
+			</mediaobject>
+		</figure>
+	</sect1>
+
+	<sect1 xml:id="viz_shapes">
+		<title>Shapes and Values</title>
+		<para>An object with an extent is drawn as its shape at each time, which the same function <varname>valueAtTimestamp</varname> returns: a circular buffer, a polygon that turns with the object, or a cell of a grid. <xref linkend="figvizshapes" /> draws the values of the following queries.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT ST_AsText(point(cb)), radius(cb)
+FROM (SELECT valueAtTimestamp(tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01,
+  Cbuffer(Point(4 0),3)@2001-01-03]', '2001-01-02')) AS v(cb);
+-- POINT(2 0) | 2
+SELECT ST_AsText(valueAtTimestamp(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
+  [Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-03]', '2001-01-02'));
+-- POLYGON((2 0,4 0,4 1,2 1,2 0))
+</programlisting>
+		<figure xml:id="figvizshapes" floatstyle="[htbp]">
+			<title>A temporal circular buffer that moves and grows (a) and a temporal rigid geometry that moves (b), each drawn at three times.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/vizshapes.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>A temporal number is drawn as a curve, beside a map or alone. Each segment gives one line of the chart. With step interpolation the value holds until the next instant, so the line is horizontal, as in <xref linkend="figvizcurve" />.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT startTimestamp(segment), startValue(segment), endTimestamp(segment),
+  endValue(segment)
+FROM unnest(segments(tfloat '[1@2001-01-01, 3@2001-01-02, 2@2001-01-04]')) AS segment;
+-- 2001-01-01 | 1 | 2001-01-02 | 3
+-- 2001-01-02 | 3 | 2001-01-04 | 2
+</programlisting>
+		<figure xml:id="figvizcurve" floatstyle="[htbp]">
+			<title>The temporal number of the query with linear interpolation (a) and with step interpolation (b), and the number of trips under way on 1 June 2020 (c).</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/vizcurve.png"/></imageobject>
+			</mediaobject>
+		</figure>
+	</sect1>
+
+	<sect1 xml:id="viz_many">
+		<title>Summarizing Many Objects</title>
+		<para>The paths of many trips cover the map. A number for each place says more, and any tool that colors polygons draws it. The places are polygons of the application, such as the communes of a city, as in <xref linkend="figvizmany" />(a).</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT c.Name, count(*) AS trips,
+  round(sum(length(atGeometry(t.Trip, c.Geom)) / 1000)::numeric, 1) AS km
+FROM Trips t, Communes c
+WHERE eIntersects(t.Trip, c.Geom)
+GROUP BY c.Name
+ORDER BY km DESC
+LIMIT 3;
+-- Ville de Bruxelles - Stad Brussel | 98 | 450.4
+-- Uccle - Ukkel | 22 | 192.2
+-- Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe | 34 | 147.2
+</programlisting>
+		<para>They can also be the tiles of a grid, here of five kilometers, which the function <link linkend="stbox_spaceTimeTiles"><varname>spaceTiles</varname></link> returns for the extent of the trips, as in <xref linkend="figvizmany" />(b).</para>
+		<programlisting language="sql" xml:space="preserve">
+WITH Tiles(tile) AS (
+  SELECT (spaceTiles(extent(Trip), 5000.0)).tile FROM Trips )
+SELECT ST_AsText(tile::geometry) AS square, count(*) AS trips,
+  round(sum(length(atStbox(Trip, tile, false)) / 1000)::numeric, 1) AS km
+FROM Tiles, Trips
+WHERE atStbox(Trip, tile, false) IS NOT NULL
+GROUP BY tile
+ORDER BY km DESC
+LIMIT 3;
+-- POLYGON((480000 6595000,480000 6600000,485000 6600000,...)) | 44 | 214.0
+-- POLYGON((490000 6600000,490000 6605000,495000 6605000,...)) | 45 | 181.0
+-- POLYGON((495000 6595000,495000 6600000,500000 6600000,...)) | 54 | 165.8
+</programlisting>
+		<figure xml:id="figvizmany" floatstyle="[htbp]">
+			<title>The kilometers of all the trips in each commune (a) and in each tile of five kilometers (b). The dark lines are the paths of the trips. Basemap © OpenStreetMap contributors.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/vizmany.png"/></imageobject>
+			</mediaobject>
+		</figure>
+		<para>The number of objects under way at each time is a temporal value itself, which the aggregate function <varname>tCount</varname> returns (see <xref linkend="ttype_aggregation" />) and which is drawn as the curve of <xref linkend="figvizcurve" />(c).</para>
+	</sect1>
+
+	<sect1 xml:id="viz_languages">
+		<title>From a Programming Language</title>
+		<para>MEOS, the library behind the functions of this manual, is available in several languages, so a program or a notebook draws a trip without a database. The names of the methods are those of the SQL functions in the style of each language.</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<tgroup cols="4" align="left" colsep="1" rowsep="1">
+				<colspec colname="language" colwidth="0.9*"/>
+				<colspec colname="trip" colwidth="1.2*"/>
+				<colspec colname="frame" colwidth="1.3*"/>
+				<colspec colname="arrays" colwidth="0.9*"/>
+				<thead>
+					<row>
+						<entry>Language</entry>
+						<entry>Read a trip</entry>
+						<entry>Position at a time</entry>
+						<entry>All instants</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry>Python, PyMEOS</entry>
+						<entry><varname>from_hexwkb</varname></entry>
+						<entry><varname>value_at_timestamp</varname></entry>
+						<entry><varname>coords</varname></entry>
+					</row>
+					<row>
+						<entry>JavaScript, MEOS.js</entry>
+						<entry><varname>fromHexWKB</varname></entry>
+						<entry><varname>valueAtTimestamp</varname></entry>
+						<entry><varname>coords</varname></entry>
+					</row>
+					<row>
+						<entry>Java, JMEOS</entry>
+						<entry><varname>fromHexWKB</varname></entry>
+						<entry><varname>valueAtTimestamp</varname></entry>
+						<entry><varname>coords</varname></entry>
+					</row>
+					<row>
+						<entry>Go, GoMEOS</entry>
+						<entry><varname>TGeomPointFromHexWKB</varname></entry>
+						<entry><varname>ValueAtTimestamp</varname></entry>
+						<entry><varname>Coords</varname></entry>
+					</row>
+					<row>
+						<entry>C#, MEOS.NET</entry>
+						<entry><varname>FromHexWKB</varname></entry>
+						<entry><varname>ValueAtTimestamp</varname></entry>
+						<entry><varname>Coords</varname></entry>
+					</row>
+					<row>
+						<entry>Rust, meos-rs</entry>
+						<entry><varname>from_hexwkb</varname></entry>
+						<entry><varname>value_at_timestamp</varname></entry>
+						<entry><varname>coords</varname></entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+		<para>The last column returns the instants of a temporal point as the arrays that a plotting library or a graphics card reads: the <emphasis>x</emphasis>, the <emphasis>y</emphasis> and the <emphasis>z</emphasis> coordinates and the timestamps. The positions of a frame that shows thousands of trips are computed from these arrays, which are read once, rather than with one call for each trip.</para>
+		<para>Each language has a repository of examples, notebooks in all of them but C#, which draw the ships of a day and the trips of the BerlinMOD benchmark with the recipes of this chapter: the paths colored by speed, the part of the trips in each commune, and the tiles of a grid.</para>
+		<itemizedlist>
+			<listitem><para><link xl:href="https://github.com/MobilityDB/PyMEOS-Examples">PyMEOS-Examples</link>, with Matplotlib, and with MovingPandas and pandas</para></listitem>
+			<listitem><para><link xl:href="https://github.com/MobilityDB/MEOS.js-examples">MEOS.js-examples</link>, with an animated page and a page that compares two trips</para></listitem>
+			<listitem><para><link xl:href="https://github.com/MobilityDB/JMEOS-Examples">JMEOS-Examples</link>, with SVG images as in <xref linkend="viz_path" />, and with animated maps written as videos</para></listitem>
+			<listitem><para><link xl:href="https://github.com/MobilityDB/GoMEOS-Examples">GoMEOS-Examples</link> and <link xl:href="https://github.com/MobilityDB/meos-rs-examples">meos-rs-examples</link>, with SVG images as in <xref linkend="viz_path" /></para></listitem>
+			<listitem><para><link xl:href="https://github.com/MobilityDB/MEOS.NET-Examples">MEOS.NET-Examples</link>, with console programs</para></listitem>
+		</itemizedlist>
+	</sect1>
+
+	<sect1 xml:id="viz_viewers">
+		<title>Choosing a Viewer</title>
+		<para>The following viewers animate the trips of a file or of a service with no program to write.</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colname="need" colwidth="1.4*"/>
+				<colspec colname="viewer" colwidth="1*"/>
+				<thead>
+					<row>
+						<entry>To show</entry>
+						<entry>Viewer</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry>The result of a query or a file in a desktop GIS</entry>
+						<entry><link xl:href="https://github.com/MobilityDB/move">MOVE</link>, a plugin of QGIS</entry>
+					</row>
+					<row>
+						<entry>Many trips, vector tiles, shapes or a stream in the browser</entry>
+						<entry><link xl:href="https://github.com/MobilityDB/MobilityDeck">MobilityDeck</link></entry>
+					</row>
+					<row>
+						<entry>A few trips in a light web page</entry>
+						<entry><link xl:href="https://github.com/MobilityDB/MobilityLeaflet">MobilityLeaflet</link></entry>
+					</row>
+					<row>
+						<entry>Trips together with other layers and OGC services</entry>
+						<entry><link xl:href="https://github.com/MobilityDB/MobilityOpenLayers">MobilityOpenLayers</link></entry>
+					</row>
+					<row>
+						<entry>Trips over the layers that a GeoServer publishes</entry>
+						<entry><link xl:href="https://github.com/MobilityDB/MobilityGeoServer">MobilityGeoServer</link></entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
+		<para>The viewers read a file with one trip per line, which <xref linkend="viz_animation" /> writes, or a collection of <link xl:href="https://github.com/MobilityDB/MobilityAPI">MobilityAPI</link>, a service that follows the standard OGC API – Moving Features. MobilityAPI serves the trips of MobilityDB and those of the other engines of the ecosystem, so a viewer shows the trips of each of them in the same way. The chapter "Any Viewer over Any Engine" of the <link xl:href="https://github.com/MobilityDB/MobilityDB-workshop">workshop of MobilityDB</link> starts the engines and the viewers on one machine.</para>
+		<para>The viewers compute with MEOS themselves. The four viewers of the browser hold <link xl:href="https://github.com/MobilityDB/MEOS.js">MEOS.js</link>, which reads the trips and gives the position of each one at the time of the clock, or all its positions with their times for the graphics card. Its module <varname>meos.js/viewer</varname> is what they share, the reading of a file or of a collection, and serves any other page. The fast preview of MOVE reads the trips in the same way with <link xl:href="https://github.com/MobilityDB/PyMEOS-CFFI">PyMEOS-CFFI</link>, the layer of PyMEOS that calls MEOS from Python.</para>
+		<para>The document <varname>doc/specs/meos-viewers.md</varname> of the sources states what a viewer asks of MEOS and what the viewers have in common, for the developers of another one.</para>
+	</sect1>
+</chapter>

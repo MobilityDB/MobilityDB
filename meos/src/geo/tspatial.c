@@ -52,6 +52,7 @@
 #include "temporal/tsequence.h"
 #include "temporal/tsequenceset.h"
 #include "temporal/type_inout.h"
+#include "temporal/type_util.h"
 #include "geo/tgeo_spatialfuncs.h"
 #if CBUFFER
   #include "cbuffer/cbuffer.h"
@@ -84,10 +85,12 @@
 #endif
 #if QUADBIN
   #include <meos_quadbin.h>
+  #include "quadbin/quadbin.h"
   #include "quadbin/tquadbin_boxops.h"
 #endif
 #if S2CELL
   #include <meos_s2cell.h>
+  #include "s2cell/s2cell.h"
   #include "s2cell/ts2cell_boxops.h"
 #endif
 
@@ -736,6 +739,112 @@ spatialset_to_stbox(const Set *s)
 }
 
 /**
+ * @brief Return a geometry or geography as the one of the two asked for,
+ * freeing the input when it is converted
+ */
+static GSERIALIZED *
+geo_convert_free(GSERIALIZED *gs, bool geodetic)
+{
+  if (! gs || (bool) FLAGS_GET_GEODETIC(gs->gflags) == geodetic)
+    return gs;
+  GSERIALIZED *result = geodetic ? geom_to_geog(gs) : geog_to_geom(gs);
+  pfree(gs);
+  return result;
+}
+
+/**
+ * @brief Return the geometry or the geography a value of a spatial set
+ * converts to, as the conversion of its base type answers it
+ * @param[in] value Value
+ * @param[in] basetype Base type of the set
+ * @param[in] geodetic True for a geography, false for a geometry
+ */
+static GSERIALIZED *
+spatialbase_to_geo(Datum value, MeosType basetype, bool geodetic)
+{
+  switch (basetype)
+  {
+    case T_GEOMETRY:
+      return geodetic ? geom_to_geog(DatumGetGserializedP(value)) :
+        geo_copy(DatumGetGserializedP(value));
+    case T_GEOGRAPHY:
+      return geodetic ? geo_copy(DatumGetGserializedP(value)) :
+        geog_to_geom(DatumGetGserializedP(value));
+#if CBUFFER
+    case T_CBUFFER:
+      return geodetic ? cbuffer_to_geog(DatumGetCbufferP(value)) :
+        cbuffer_to_geom(DatumGetCbufferP(value));
+#endif
+#if NPOINT
+    case T_NPOINT:
+      return geodetic ? npoint_to_geog(DatumGetNpointP(value)) :
+        npoint_to_geompoint(DatumGetNpointP(value));
+#endif
+#if POINTCLOUD
+    case T_PCPOINT:
+      return geo_convert_free(
+        pcpoint_to_geompoint((const Pcpoint *) DatumGetPointer(value)),
+        geodetic);
+    case T_PCPATCH:
+      return geodetic ?
+        pcpatch_to_geog((const Pcpatch *) DatumGetPointer(value)) :
+        pcpatch_to_geom((const Pcpatch *) DatumGetPointer(value));
+#endif
+#if POSE
+    case T_POSE:
+      return geodetic ? pose_to_geog(DatumGetPoseP(value)) :
+        pose_to_point(DatumGetPoseP(value));
+    case T_POSECHAIN:
+      return geodetic ? posechain_to_geog(DatumGetPoseChainP(value)) :
+        posechain_to_point(DatumGetPoseChainP(value));
+#endif
+#if H3
+    case T_H3INDEX:
+      return geo_convert_free(h3index_cell_to_boundary(DatumGetH3Index(value)),
+        geodetic);
+#endif
+#if QUADBIN
+    case T_QUADBIN:
+      return geo_convert_free(quadbin_cell_to_geom(DatumGetQuadbin(value)),
+        geodetic);
+#endif
+#if S2CELL
+    case T_S2CELL:
+      return geo_convert_free(s2cell_cell_to_geog(DatumGetS2Cell(value)),
+        geodetic);
+#endif
+    default: /* Error! */
+      meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+        "The values of a set of type %s do not convert to a geometry",
+        meostype_name(basetype_settype(basetype)));
+      return NULL;
+  }
+}
+
+/**
+ * @brief Return the collection of the geometries or geographies the values of
+ * a spatial set convert to
+ */
+static GSERIALIZED *
+spatialset_collect(const Set *s, bool geodetic)
+{
+  GSERIALIZED **gsarr = palloc(sizeof(GSERIALIZED *) * s->count);
+  for (int i = 0; i < s->count; i++)
+  {
+    gsarr[i] = spatialbase_to_geo(SET_VAL_N(s, i), s->basetype, geodetic);
+    /* A value that is not converted fails the conversion */
+    if (! gsarr[i])
+    {
+      pfree_array((void **) gsarr, i);
+      return NULL;
+    }
+  }
+  GSERIALIZED *result = geo_collect_garray(gsarr, s->count);
+  pfree_array((void **) gsarr, s->count);
+  return result;
+}
+
+/**
  * @ingroup meos_geo_set_conversion
  * @brief Convert a geo set into the collection of its values
  * @details The collection is the one #geo_collect_garray builds, whose type
@@ -749,12 +858,43 @@ geoset_to_geo(const Set *s)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_GEOSET(s, NULL);
-  GSERIALIZED **gsarr = palloc(sizeof(GSERIALIZED *) * s->count);
-  for (int i = 0; i < s->count; i++)
-    gsarr[i] = DatumGetGserializedP(SET_VAL_N(s, i));
-  GSERIALIZED *result = geo_collect_garray(gsarr, s->count);
-  pfree(gsarr);
-  return result;
+  return spatialset_collect(s, s->basetype == T_GEOGRAPHY);
+}
+
+/**
+ * @ingroup meos_geo_set_conversion
+ * @brief Convert a spatial set into the geometry collecting its values
+ * @details Each value converts as its base type does and the collection is the
+ * one #geoset_to_geo builds, so a set of poses answers a multipoint and a set
+ * of circular buffers the collection of their circles. A cell converts to its
+ * polygon
+ * @param[in] s Set
+ * @errval NULL
+ * @csqlfn #Spatialset_to_geom()
+ */
+GSERIALIZED *
+spatialset_to_geom(const Set *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_SPATIALSET(s, NULL);
+  return spatialset_collect(s, false);
+}
+
+/**
+ * @ingroup meos_geo_set_conversion
+ * @brief Convert a spatial set into the geography collecting its values
+ * @details Each value converts as its base type does, as #spatialset_to_geom
+ * states for a geometry
+ * @param[in] s Set
+ * @errval NULL
+ * @csqlfn #Spatialset_to_geog()
+ */
+GSERIALIZED *
+spatialset_to_geog(const Set *s)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_SPATIALSET(s, NULL);
+  return spatialset_collect(s, true);
 }
 
 /**
