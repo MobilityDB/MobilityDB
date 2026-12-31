@@ -4,7 +4,7 @@
 		<p>La función <code class="varname">traversedArea</code> devuelve la región que el cuerpo en movimiento cubre sobre el dominio temporal de la trgeometry: las colocaciones que toma, o la unión de ellas cuando se le pide.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_traversedArea_func"></a>
-				<a class="indexterm" name="id12327"></a>
+				<a class="indexterm" name="id12330"></a>
 				<p>Devuelve el área atravesada por la geometría rígida temporal</p>
 				<pre class="programlisting">
 traversedArea(trgeometry,unary_union boolean=false) → geometry
@@ -21,7 +21,7 @@ SELECT ST_AsText(traversedArea( trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- POLYGON((0 0,0 1,11 1,11 0,0 0))
 </pre>
 			</li><li class="listitem"><a name="trgeometry_spaceTimeVolume"></a>
-				<a class="indexterm" name="id12339"></a>
+				<a class="indexterm" name="id12342"></a>
 				<p>Devuelve el volumen espacio-temporal de la geometría rígida temporal, la integral del área de su cuerpo sobre el tiempo</p>
 				<pre class="programlisting">
 spaceTimeVolume(trgeometry) → float

@@ -2,7 +2,7 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tjsonb_asText"></a>
-				<a class="indexterm" name="id14157"></a>
+				<a class="indexterm" name="id14160"></a>
 				<p>Return the Well-Known Text (WKT) representation</p>
 				<pre class="programlisting">
 asText({tjsonb,tjsonb[],jsonb,jsonpath}) → {text,text[]}
@@ -25,8 +25,8 @@ SELECT asText(ARRAY[tjsonb '"{\"vehicleId\":1, \"location\": \"Point(1 1)\"}"@20
 </pre>
 		<p>As can be seen above, for arrays of JSONB values, the elements must be enclosed between quotes and thus, the inner quotes must be escaped.</p>
 			</li><li class="listitem"><a name="tjsonb_asBinary"></a>
-				<a class="indexterm" name="id14168"></a>
 				<a class="indexterm" name="id14171"></a>
+				<a class="indexterm" name="id14174"></a>
 				<p>Return the Well-Known Binary (WKB) or the Hexadecimal Well-Known Binary (HexWKB) representation</p>
 				<pre class="programlisting">
 asBinary(tjsonb,endian text='') → bytea
@@ -42,7 +42,7 @@ SELECT asHexWKB(tjsonb '"{\"vehicleId\": 1, \"location\": \"Point(1 2)\"}"@2001-
    6869636C654964506F696E7428312032290020000000008001000040EBA9C21C0000 */
 </pre>
 			</li><li class="listitem"><a name="tjsonb_asMFJSON"></a>
-				<a class="indexterm" name="id14179"></a>
+				<a class="indexterm" name="id14182"></a>
 				<p>Return the Moving Features JSON (MF-JSON) representation</p>
 				<pre class="programlisting">
 asMFJSON(text) → tjsonb
@@ -55,9 +55,9 @@ SELECT asMFJSON(tjsonb '[{"Position": "Point(1 1)"}@2001-01-01,
    per_inc":true,"interpolation":"Step"} */
 </pre>
 			</li><li class="listitem"><a name="tjsonbFromText"></a>
-				<a class="indexterm" name="id14186"></a>
 				<a class="indexterm" name="id14189"></a>
 				<a class="indexterm" name="id14192"></a>
+				<a class="indexterm" name="id14195"></a>
 				<p>Input from the Well-Known Text (WKT) representation</p>
 				<pre class="programlisting">
 tjsonbFromText(text) → tjsonb
@@ -76,8 +76,8 @@ SELECT tjsonbFromText(text '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-
    \"Point(2 2)\", \"vehicleId\": 1}"@2001-01-02] */
 </pre>
 			</li><li class="listitem"><a name="tjsonbFromBinary"></a>
-				<a class="indexterm" name="id14203"></a>
 				<a class="indexterm" name="id14206"></a>
+				<a class="indexterm" name="id14209"></a>
 				<p>Input from the Well-Known Binary (WKB) or from the Hexadecimal Well-Known Binary (HexWKB) representation</p>
 				<pre class="programlisting">
 tjsonbFromBinary(bytea) → tjsonb
@@ -92,7 +92,7 @@ SELECT tjsonbFromHexWKB(asHexWKB( tjsonb '[{"vehicleId": 1,
 -- ["{\"location\": \"Point(1 2)\", \"vehicleId\": 1}"@2001-01-01]
 </pre>
 			</li><li class="listitem"><a name="tjsonbFromMFJSON"></a>
-				<a class="indexterm" name="id14213"></a>
+				<a class="indexterm" name="id14216"></a>
 				<p>Input from the Moving Features JSON (MF-JSON) representation</p>
 				<pre class="programlisting">
 tjsonbFromMFJSON(text) → tjsonb
