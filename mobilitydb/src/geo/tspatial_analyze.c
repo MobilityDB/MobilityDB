@@ -74,6 +74,7 @@
 /* MobilityDB */
 #include "pg_temporal/meos_catalog.h"
 #include "pg_temporal/span_analyze.h"
+#include "pg_temporal/temporal.h"
 #include "pg_temporal/temporal_analyze.h"
 
 /*****************************************************************************
@@ -200,8 +201,7 @@ spatialset_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     notnull_cnt++;
 
     /* Free up memory if our sample temporal point was copied */
-    if (VARATT_IS_EXTENDED(set))
-      pfree(set);
+    PG_FREE_IF_COPY_P(set, DatumGetPointer(value));
 
     /* Give backend a chance of interrupting us */
 #if POSTGRESQL_VERSION_NUMBER >= 180000
@@ -273,8 +273,8 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
       continue;
     }
 
-    /* Get temporal point */
-    Temporal *temp = DatumGetTemporalP(value);
+    /* Get the header of the temporal point, which has its bounding box */
+    Temporal *temp = temporal_slice(value);
 
     /* How many bytes does this sample use? */
     total_width += VARSIZE_ANY(DatumGetPointer(value));
@@ -287,8 +287,7 @@ tspatial_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     notnull_cnt++;
 
     /* Free up memory if our sample temporal point was copied */
-    if (VARATT_IS_EXTENDED(temp))
-      pfree(temp);
+    PG_FREE_IF_COPY_P(temp, DatumGetPointer(value));
 
     /* Give backend a chance of interrupting us */
 #if POSTGRESQL_VERSION_NUMBER >= 180000

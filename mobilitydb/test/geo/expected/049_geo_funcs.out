@@ -448,9 +448,9 @@ SELECT buffer(geometry 'Linestring(0 0,10 0,10 10)', 1, 'endcap=pointy');
 ERROR:  Invalid buffer end cap style: pointy (accept: 'round', 'flat', 'butt' or 'square')
 -- A polygon grows outwards and its holes inwards
 SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1, 'join=mitre'), 6));
-                                              st_astext                                              
------------------------------------------------------------------------------------------------------
- CURVEPOLYGON(COMPOUNDCURVE((-1 0,0 0,0 -1,10 -1,10 0,11 0,11 10,10 10,10 11,0 11,0 10,-1 10,-1 0)))
+                          st_astext                           
+--------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE((-1 -1,11 -1,11 11,-1 11,-1 -1)))
 (1 row)
 
 SELECT ST_AsText(round(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', -1, 'join=mitre'), 6));
@@ -473,6 +473,24 @@ SELECT round(area(buffer(geometry
    round    
 ------------
  138.000000
+(1 row)
+
+-- Mitre joins: the buffer of a square is the square grown by the distance on
+-- every side, of area 144; the limit 1.2 cuts each corner by a right isosceles
+-- triangle of height sqrt(2) - 1.2, and the limit 0.5, whose cut falls behind
+-- the chord, joins by the chord, of area 142
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1,
+  'join=mitre mitre_limit=1.2'))::numeric, 6);
+   round    
+------------
+ 143.816450
+(1 row)
+
+SELECT round(area(buffer(geometry 'Polygon((0 0,10 0,10 10,0 10,0 0))', 1,
+  'join=mitre mitre_limit=0.5'))::numeric, 6);
+   round    
+------------
+ 142.000000
 (1 row)
 
 -- A hole narrower than twice the distance closes, one exactly that wide
@@ -752,6 +770,39 @@ SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1.5,
   'endcap=square'), ST_Point(2, -1)) AS in_square_past_centre;
  in_square_past_centre 
 -----------------------
+ t
+(1 row)
+
+-- Where the distance is the radius of the arc, the segment normal to it ends
+-- at its centre: the strip of the half circle of radius 1 is the half disc of
+-- radius 2, holding no point below its diameter, and a square cap adds the
+-- square past the end, whose corner is that centre. One unit in the last
+-- place past the radius the strip runs through the centre
+SELECT ST_AsText(round(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=flat'), 6));
+                                   st_astext                                    
+--------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE((0 0,2 0),CIRCULARSTRING(2 0,0 2,-2 0),(-2 0,0 0)))
+(1 row)
+
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=flat'), ST_Point(0, -0.001)) AS below_centre;
+ below_centre 
+--------------
+ f
+(1 row)
+
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 1,
+  'endcap=square'), ST_Point(0.001, -0.5)) AS in_square_at_centre;
+ in_square_at_centre 
+---------------------
+ t
+(1 row)
+
+SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)',
+  1.0000000000000002, 'endcap=flat'), ST_Point(0, 1.999)) AS in_strip_at_ulp;
+ in_strip_at_ulp 
+-----------------
  t
 (1 row)
 
