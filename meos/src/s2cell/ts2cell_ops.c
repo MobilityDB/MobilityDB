@@ -261,8 +261,8 @@ ts2cell_grid_distance(const Temporal *origin, const Temporal *dest)
  * crossings closer together than one microsecond round to the same instant.
  * A microsecond is the smallest separation the type can state, so a cell left
  * again before it holds any time is not part of the result: the cell entered
- * at that instant replaces it, as a crossing within #MEOS_EPSILON of the end
- * of a segment is no crossing for #tgeogpointsegm_distance_turnpt()
+ * at that instant replaces it, as an instant dated on a bound of a segment
+ * belongs to the bound for #tgeogpointsegm_distance_turnpt()
  */
 static void
 ts2cell_entry_append(TInstant ***instants, int *count, int *size,
