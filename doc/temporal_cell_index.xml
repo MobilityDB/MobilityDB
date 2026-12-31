@@ -2111,6 +2111,24 @@ SELECT merge(temp) FROM (VALUES (ts2cell '47c3c@2001-01-01')) AS t(temp);
 </programlisting>
 			</listitem>
 		</itemizedlist>
+
+		<para>Aggregating the cells rather than the time gives the density of the traffic. Function <link linkend="tcell_getValues"><varname>getValues</varname></link> returns each cell a trajectory passes through once, so grouping the cells of all the trajectories counts the moving objects per cell, however often each of them returns to it. The following query counts the aircraft per H3 cell, where table <varname>Flights</varname> has one row per aircraft and column <varname>Trip</varname> is its temporal point.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT cell, count(*) AS aircraft
+FROM Flights, unnest(getValues(th3index(Trip, 5))) AS cell
+GROUP BY cell ORDER BY aircraft DESC LIMIT 3;
+-- 851fb55bfffffff | 778
+-- 851fb42ffffffff | 749
+-- 85194adbfffffff | 713
+</programlisting>
+		<para>Function <link linkend="tcell_cell_to_boundary"><varname>cellToBoundary</varname></link> gives the polygon that draws each cell, as in <xref linkend="figaircraftpercell"/>.</para>
+
+		<figure xml:id="figaircraftpercell" floatstyle="[htbp]">
+			<title>The number of aircraft per H3 cell of resolution 5 over Europe on 1 March 2026, from 9,761 aircraft. The darkest cells surround large airports, and the lines between them are the routes the aircraft share. Positions from The OpenSky Network, https://opensky-network.org; country boundaries from the world map of QGIS; basemap © OpenStreetMap contributors.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/aircraftpercell.png"/></imageobject>
+			</mediaobject>
+		</figure>
 	</sect1>
 	<sect1 xml:id="tcell_indexing">
 		<title>Indexing</title>
