@@ -26,17 +26,17 @@ The specification is **descriptive of the MEOS C API**, not prescriptive of new 
 
 | Term | Meaning |
 |---|---|
-| `meos-api.json` | An instance document describing one MEOS release. |
+| `meos-idl.json` | An instance document describing one MEOS release. |
 | `cType` | A C type spelling exactly as it appears in the header (e.g. `TInstant **`). |
 | `canonical` | A normalised form of a `cType`, used by binding-generators that prefer a uniform type vocabulary (e.g. `[TInstant *]` for an array of pointers). For v0.1, `canonical` may equal `cType` — the field is reserved for future normalisation rules. |
 | `Doxygen block` | A C comment of the form `/** … */` immediately preceding a declaration; the source-of-truth for annotations (§5). |
 | Doxygen tag | A command inside a Doxygen block that a binding derives from: the direction of a `@param` entry (`[in]`, `[out]`, `[in,out]`), and a tag ending the entry of the parameter or result it qualifies (`@nullable`, `@freed`, `@borrowed`). |
 
-JSON examples in this document follow standard JSONC conventions (comments allowed for illustrative purposes only — actual `meos-api.json` files are strict JSON).
+JSON examples in this document follow standard JSONC conventions (comments allowed for illustrative purposes only — actual `meos-idl.json` files are strict JSON).
 
 ## 3. Document shape
 
-A `meos-api.json` document is a JSON object with five top-level keys:
+A `meos-idl.json` document is a JSON object with five top-level keys:
 
 ```jsonc
 {
@@ -114,7 +114,7 @@ Example:
 
 ## 5. Annotations and source-of-truth
 
-Annotations on functions, parameters, and return types live **in the C header as part of the Doxygen block**, never in a sidecar file. The reference generator parses the headers + annotations and emits `meos-api.json` as a derived artefact.
+Annotations on functions, parameters, and return types live **in the C header as part of the Doxygen block**, never in a sidecar file. The reference generator parses the headers + annotations and emits `meos-idl.json` as a derived artefact.
 
 ```c
 /**
@@ -251,7 +251,7 @@ Example:
 
 ## 8. Opaque types
 
-C structs declared in the public header without a field list (`typedef struct Foo Foo;`) are exposed in `meos-api.json` with `opaque: true` and an empty `fields` array. Bindings are expected to wrap them as opaque handles; clients of the binding manipulate them only by passing them back to MEOS functions.
+C structs declared in the public header without a field list (`typedef struct Foo Foo;`) are exposed in `meos-idl.json` with `opaque: true` and an empty `fields` array. Bindings are expected to wrap them as opaque handles; clients of the binding manipulate them only by passing them back to MEOS functions.
 
 ```jsonc
 {
@@ -270,7 +270,7 @@ MEOS exposes two header tiers:
 - **Public** — `meos.h` and the headers it transitively includes, intended for external bindings and end-user C consumers.
 - **Internal** — `meos_internal.h` and similar, intended for MobilityDB's own use of MEOS.
 
-A `meos-api.json` document records **public symbols only**. The `file` field on each entry records the originating header so consumers can verify the public-only invariant. Internal symbols (§9) are not part of the schema.
+A `meos-idl.json` document records **public symbols only**. The `file` field on each entry records the originating header so consumers can verify the public-only invariant. Internal symbols (§9) are not part of the schema.
 
 ## 10. Versioning and stability
 
@@ -292,7 +292,7 @@ The schema expresses the full public surface, including function-pointer typedef
 
 Two artefacts ship alongside this document:
 
-- `schemas/meos-api-0.1-draft.json` — a JSON Schema document describing the shape of a `meos-api.json` instance. Consumers can validate received documents with any standard JSON-Schema tool (`ajv`, `python-jsonschema`, etc.).
+- `schemas/meos-api-0.1-draft.json` — a JSON Schema document describing the shape of a `meos-idl.json` instance. Consumers can validate received documents with any standard JSON-Schema tool (`ajv`, `python-jsonschema`, etc.).
 - A round-trip CI lane in [`MobilityDB/MEOS-API`](https://github.com/MobilityDB/MEOS-API): generate from a snapshot of MEOS, validate against the JSON Schema, and assert that a real-binding consumer (PyMEOS-CFFI) regenerates successfully.
 
 The reference generator additionally enforces an **annotation-coverage gate**: any public function in `meos.h` that lacks a return-type ownership annotation is reported as a CI failure. This is the primary mechanism by which annotations stay in sync with header changes.
@@ -300,7 +300,7 @@ The reference generator additionally enforces an **annotation-coverage gate**: a
 ## 12. Out of scope
 
 - **Internal symbols** (`meos_internal.h`) — see §9.
-- **Optional subsystems** behind `#ifdef` (cbuffer, npoint, pose, rgeo) — the schema expresses conditional availability so that a binding consuming a `meos-api.json` generated with `-DCBUFFER=ON` declares conditional compatibility.
+- **Optional subsystems** behind `#ifdef` (cbuffer, npoint, pose, rgeo) — the schema expresses conditional availability so that a binding consuming a `meos-idl.json` generated with `-DCBUFFER=ON` declares conditional compatibility.
 - **Function-pointer typedefs** as standalone catalog entries — they appear inline in `cType` fields; lifting them to top-level entries depends on binding-generator needs.
 - **Variadic functions** and `va_list` parameters — MEOS uses these sparingly.
 - **C macros** that bindings mirror as constants (boundary values, default flags) — bindings re-derive these from the headers.
@@ -318,7 +318,7 @@ The reference generator additionally enforces an **annotation-coverage gate**: a
 
 ## 14. Consumers
 
-The primary consumers of `meos-api.json` are language bindings that produce wrapper code over MEOS:
+The primary consumers of `meos-idl.json` are language bindings that produce wrapper code over MEOS:
 
 | Binding | Binding mechanism |
 |---|---|
@@ -334,9 +334,9 @@ The primary consumers of `meos-api.json` are language bindings that produce wrap
 Beyond the bindings ecosystem, a stable machine-readable API description suits several classes of system:
 
 - **Documentation generators** that need richer type information than what a Doxygen build extracts (e.g. ownership-aware cross-references between functions and the structs they return).
-- **Static analysis / migration tooling** for users upgrading across MEOS major releases — diff two `meos-api.json` snapshots to enumerate breaking changes.
+- **Static analysis / migration tooling** for users upgrading across MEOS major releases — diff two `meos-idl.json` snapshots to enumerate breaking changes.
 - **Composition frameworks** (e.g. WebAssembly Component Model bindings, GraalVM native-image, Roc) that need a normalised description of foreign-language interfaces.
-- **API-stability badges** and CI gates: a project depending on MEOS can pin to a specific `meos-api.json` snapshot and fail the build if a new MEOS release breaks against it.
+- **API-stability badges** and CI gates: a project depending on MEOS can pin to a specific `meos-idl.json` snapshot and fail the build if a new MEOS release breaks against it.
 
 These integrations are framed by class, not by named project, deliberately — the spec is intended to outlive any one consumer.
 
