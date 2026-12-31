@@ -547,8 +547,10 @@ pg_restore -d mydb --section=post-data mydb.dump
 			The first restore also shows what to rewrite, before any data is moved: it reports an error for each view that calls a function that version 1.3 does not have, and creates all the rest. The body of a function written in SQL or PL/pgSQL is not read by the restore, and an error in it shows when the function is called. The following table gives the functions of version 1.2 that queries, views, and functions call and what replaces them.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 1 3"?>
 			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="3*"/>
+				<colspec colnum="2" colname="col2" colwidth="4*"/>
+				<colspec colnum="3" colname="col3" colwidth="5*"/>
 				<thead>
 					<row>
 						<entry>Version 1.2</entry>
