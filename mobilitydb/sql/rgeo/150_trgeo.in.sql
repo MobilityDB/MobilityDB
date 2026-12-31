@@ -252,17 +252,15 @@ CREATE FUNCTION expandSpace(trgeometry, float)
   AS 'SELECT @extschema@.expandSpace($1::stbox, $2)'
   LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
 
-CREATE FUNCTION geometry(trgeometry)
-  RETURNS geometry
-  AS 'MODULE_PATHNAME', 'Trgeometry_to_geom'
-  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
-
-CREATE CAST (trgeometry AS geometry) WITH FUNCTION geometry(trgeometry);
-
 /******************************************************************************
  * Accessor Functions
  ******************************************************************************/
 -- Specific accessors for temporal rigid geometries
+
+CREATE FUNCTION referenceGeometry(trgeometry)
+  RETURNS geometry
+  AS 'MODULE_PATHNAME', 'Trgeometry_geom'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
 CREATE FUNCTION points(trgeometry)
   RETURNS geomset

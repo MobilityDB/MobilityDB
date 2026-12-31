@@ -109,12 +109,14 @@ trgeoinst_tposeinst(const TInstant *inst)
 /*****************************************************************************/
 
 /**
- * @brief Ensure the validity of the arguments when creating a temporal value
+ * @brief Ensure that a geometry is the reference geometry of a temporal rigid
+ * geometry with a pose
  */
-static bool
+bool
 trgeoinst_make_valid(const GSERIALIZED *gs, const Pose *pose)
 {
-  if (! ensure_not_empty(gs) || ! ensure_has_not_M_geo(gs))
+  if (! ensure_not_empty(gs) || ! ensure_has_not_M_geo(gs) ||
+      ! ensure_finite_geo(gs))
     return false;
   int geomtype = gserialized_get_type(gs);
   bool hasZ = MEOS_FLAGS_GET_Z(pose->flags);

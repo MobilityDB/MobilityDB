@@ -432,9 +432,9 @@ extern GSERIALIZED *geom_oriented_envelope(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_symdifference2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
 extern GSERIALIZED *geom_unary_union(const GSERIALIZED *gs);
 extern GSERIALIZED *geom_union2d(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern GSERIALIZED *line_interpolate_point(const GSERIALIZED *gs, double distance_fraction, bool repeat);
-extern double line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2);
-extern GSERIALIZED *line_substring(const GSERIALIZED *gs, double origin, double to);
+extern GSERIALIZED *line_interpolate_point(const GSERIALIZED *gs, double distance_fraction, bool repeat, bool spheroid);
+extern double line_locate_point(const GSERIALIZED *gs1, const GSERIALIZED *gs2, bool spheroid);
+extern GSERIALIZED *line_substring(const GSERIALIZED *gs, double origin, double to, bool spheroid);
 
 /* Spatial relationship functions */
 
@@ -488,6 +488,8 @@ extern Set *geoset_make(GSERIALIZED **values, int count);
 
 extern Set *geo_to_set(const GSERIALIZED *gs);
 extern GSERIALIZED *geoset_to_geo(const Set *s);
+extern GSERIALIZED *spatialset_to_geom(const Set *s);
+extern GSERIALIZED *spatialset_to_geog(const Set *s);
 extern Set *geomset_to_geogset(const Set *s);
 extern Set *geogset_to_geomset(const Set *s);
 
@@ -742,6 +744,7 @@ extern Temporal *tgeometry_to_tgeompoint(const Temporal *temp);
 extern Temporal *tgeompoint_to_tgeometry(const Temporal *temp);
 extern GSERIALIZED *tpoint_as_mvtgeom(const Temporal *temp, const STBox *bounds, int32 extent, int32 buffer, bool clip_geom, bool syncdist, int64 **timesarr, int *count);
 extern bool tpoint_tfloat_to_geomeas(const Temporal *tpoint, const Temporal *measure, bool segmentize, GSERIALIZED **result);
+extern GSERIALIZED *tgeo_to_geomeas(const Temporal *temp);
 extern GSERIALIZED *tpoint_to_geomeas(const Temporal *tpoint, bool segmentize);
 extern STBox *tspatial_to_stbox(const Temporal *temp);
 

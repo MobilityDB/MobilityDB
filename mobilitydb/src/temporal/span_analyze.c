@@ -168,11 +168,13 @@ span_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     assert(set_type(type) || span_type(type) || spanset_type(type));
     if (set_type(type))
     {
-      const Set *s = DatumGetSetP(value);
+      Set *s = DatumGetSetP(value);
       set_set_span(s, &spans[non_null_cnt]);
       /* Adjust the size. It is the one of the uncompressed set, from which
        * the estimate of the rows of occurrences derives the number of values */
       total_width += VARSIZE(s);
+      /* Free up memory if the set was copied */
+      PG_FREE_IF_COPY_P(s, DatumGetPointer(value));
     }
     else if(span_type(type))
     {
@@ -182,10 +184,12 @@ span_compute_stats(VacAttrStats *stats, AnalyzeAttrFetchFunc fetchfunc,
     }
     else /* spanset_type(type) */
     {
-      const SpanSet *ss = DatumGetSpanSetP(value);
+      SpanSet *ss = DatumGetSpanSetP(value);
       spans[non_null_cnt] = ss->span;
       /* Adjust the size */
       total_width += VARSIZE_ANY(DatumGetPointer(value));
+      /* Free up memory if the span set was copied */
+      PG_FREE_IF_COPY_P(ss, DatumGetPointer(value));
     }
 
     /* Increment non null count */

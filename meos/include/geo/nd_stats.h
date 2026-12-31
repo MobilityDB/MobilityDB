@@ -108,9 +108,15 @@ typedef struct ND_STATS_T
     /* now always equal histogram_features */
     float4 cells_covered;
 
-    /* Variable length # of floats for histogram */
+    /* Variable length # of floats for histogram, followed by the average */
+    /* widths of the boxes in the ND_DIMS dimensions, -1 when not known, and */
+    /* by the fractions of the boxes that have no width in them */
     float4 value[1];
 } ND_STATS;
+
+/** Size in bytes of the statistics whose histogram has a number of cells */
+#define ND_STATS_SIZE(ncells) \
+  (sizeof(ND_STATS) + ((size_t) (ncells) - 1 + 2 * ND_DIMS) * sizeof(float4))
 
 extern ND_STATS *nd_stats_build(const STBox *boxes, int count, int maxdims,
   int nbins, double sample_rows, double total_rows, void (*delay)(void),
@@ -127,6 +133,7 @@ extern int nd_box_overlap(const ND_STATS *nd_stats, const ND_BOX *nd_box, ND_IBO
 extern int nd_box_intersects(const ND_BOX *a, const ND_BOX *b, int ndims);
 extern double nd_box_ratio_overlaps(const ND_BOX *b1, const ND_BOX *b2, int ndims);
 extern int nd_increment(ND_IBOX *ibox, int ndims, int *counter);
+extern float4 *nd_stats_widths(const ND_STATS *stats);
 extern int nd_stats_value_index(const ND_STATS *stats, const int *indexes);
 
 /*****************************************************************************/

@@ -471,7 +471,7 @@ distance(posechain,{geo,posechain}) → float
 {geo,posechain} &lt;-&gt; posechain → float
 </programlisting>
 					<para>Una cadena de poses se mide por la pose que da su composición. Solo se tiene en cuenta el componente de punto de la pose, la orientación se ignora. La distancia se calcula en dos dimensiones, incluso cuando los argumentos son tridimensionales. El resultado es <varname>NULL</varname> cuando la geometría está vacía.</para>
-					<para>Un pose geodésico y una geografía se miden sobre la superficie de la Tierra, en metros, cualquiera que sea su Z.</para>
+					<para>Un pose geodésico y una geografía se miden en metros, con sus alturas si ambos tienen Z y sobre la superficie de la Tierra en caso contrario, véase <xref linkend="tgeo_geography_height"/>.</para>
 					<programlisting language="sql" xml:space="preserve">
 SELECT round(pose 'GeodPose(Point(0 0), 0)' &lt;-&gt; geography 'Point(1 0)', 3);
 -- 111319.491

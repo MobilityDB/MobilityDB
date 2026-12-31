@@ -489,10 +489,52 @@
 	</sect1>
 
 	<sect1 xml:id="portable_sql_null_elements">
-		<title>NULL en una matriz</title>
-		<para>Una función que toma una matriz, o una lista en DuckDB, rechaza la que contiene un elemento NULL, en todos los motores: <literal>set(ARRAY[1, NULL])</literal> genera el error <literal>null array element not allowed in this context</literal>. Un NULL se acepta solo donde tiene un significado: en la ruta o las claves de una función JSON, que lo lee como lo hace PostgreSQL, en los valores de una función que construye un objeto JSON, donde es el <literal>null</literal> de JSON, en las opciones de creación de una función que escribe un ráster, donde no indica ninguna opción, y en los valores de <varname>setValues</varname>, donde es un píxel sin datos. Las funciones de PostGIS <varname>ST_Collect</varname> y <varname>ST_Union</varname> omiten un elemento NULL, mientras que <varname>collect</varname> y <varname>geoUnion</varname> lo rechazan.</para>
+		<title>Valores NULL</title>
+		<para>Un NULL es la ausencia de un valor, y el lugar que ocupa decide lo que responde una llamada, igual en todos los motores.</para>
+		<informaltable frame="all" colsep="1" rowsep="1">
+			<tgroup cols="3">
+				<thead>
+					<row>
+						<entry>Dónde está el NULL</entry>
+						<entry>Respuesta</entry>
+						<entry>Ejemplo</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry>un argumento de una función</entry>
+						<entry>NULL</entry>
+						<entry><literal>atTime(trip, NULL)</literal> devuelve NULL</entry>
+					</row>
+					<row>
+						<entry>una fila que lee una agregación</entry>
+						<entry>la fila se omite; sobre filas NULL únicamente, NULL</entry>
+						<entry><literal>setUnion(v)</literal> sobre las filas 1, NULL y 2 devuelve <literal>{1, 2}</literal></entry>
+					</row>
+					<row>
+						<entry>un elemento de una matriz</entry>
+						<entry>un error</entry>
+						<entry><literal>set(ARRAY[1, NULL, 2])</literal> genera el error <literal>null array element not allowed in this context</literal></entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</informaltable>
 
-		<para>Una agregación omite una fila NULL, como toda agregación de SQL. Para dejar fuera los elementos NULL de una matriz, elimínelos antes de la llamada, como sigue en PostgreSQL y en DuckDB.</para>
+		<para>Las filas se combinan con las agregaciones de MobilityDB, como <varname>setUnion</varname>, <varname>spanUnion</varname>, <varname>merge</varname> y <varname>appendInstant</varname>, con los nombres de <xref linkend="portable_sql_aggregates"/>. Una fila ausente no necesita ninguna comprobación, como en toda agregación de SQL.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT setUnion(v) FROM (VALUES (1), (NULL), (2)) t(v);
+-- {1, 2}
+</programlisting>
+
+		<para>Una función que toma una matriz, o una lista en DuckDB, rechaza la que contiene un elemento NULL, en todos los motores: <literal>set(ARRAY[1, NULL])</literal> genera el error <literal>null array element not allowed in this context</literal>. Un NULL se lee solo donde tiene un significado, como en el valor que escribe <varname>jsonbSetLax</varname>. En una matriz, eso es en la ruta o las claves de una función JSON, que lo lee como lo hace PostgreSQL, en los valores de una función que construye un objeto JSON, donde es el <literal>null</literal> de JSON, en las opciones de creación de una función que escribe un ráster, donde no indica ninguna opción, y en los valores de <varname>setValues</varname>, donde es un píxel sin datos. Las funciones de PostGIS <varname>ST_Collect</varname> y <varname>ST_Union</varname> omiten un elemento NULL, mientras que <varname>collect</varname> y <varname>geoUnion</varname> lo rechazan.</para>
+
+		<para>Una función que toma una matriz, como <varname>minDistance</varname> o <varname>eIntersectsPairs</varname>, toma las filas que tienen un valor. La condición <literal>IS NOT NULL</literal> las selecciona antes de reunirlas.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT set(array_agg(v)) FROM (VALUES (1), (NULL), (2)) t(v) WHERE v IS NOT NULL;
+-- {1, 2}
+</programlisting>
+
+		<para>Los elementos NULL de una matriz ya construida se eliminan antes de la llamada, como sigue en PostgreSQL y en DuckDB.</para>
 		<programlisting language="sql" xml:space="preserve">
 -- PostgreSQL
 SELECT set(array_remove(ARRAY[1, NULL, 2], NULL));
@@ -522,6 +564,9 @@ SELECT meosVersion();
 		<title>Conversiones y parámetros adicionales</title>
 
 		<para>Una conversión de un tipo a otro es una función nombrada según el tipo de destino, que todos los motores llaman: la conversión de un <varname>tint</varname> en un <varname>tfloat</varname> es <varname>tfloat(tint)</varname>. PostgreSQL y DuckDB la escriben también <literal>CAST(v AS tfloat)</literal> o <literal>v::tfloat</literal>, y ejecutan, para una conversión desde <varname>text</varname>, la función de entrada del tipo de destino, como lo hace un literal con tipo. Spark y Flink, que no llaman a ninguna función de entrada, leen un texto con las funciones de <xref linkend="portable_sql_porting_io"/>.</para>
+		<para>La conversión de un valor temporal en una geometría o una geografía siempre escribe el tiempo de cada instante en la coordenada M: <varname>geometry(tgeompoint)</varname>, <varname>geometry(tgeometry)</varname> y <varname>geometry(tcbuffer)</varname>, y en la esfera <varname>geography(tgeogpoint)</varname> y <varname>geography(tgeography)</varname>. Las funciones <varname>trajectory</varname> y <varname>traversedArea</varname> no lo escriben nunca, de modo que el nombre indica si la geometría lleva el tiempo (<xref linkend="tgeo_drawing"/>).</para>
+
+		<para>Un conjunto de valores espaciales tiene una única conversión en geometría, <varname>geometry(set)</varname> o <varname>geography(set)</varname>, que reúne las geometrías de sus valores. Una celda temporal tiene dos conversiones, <varname>tgeompoint</varname> para sus centros y <varname>tgeometry</varname> para sus polígonos, con <varname>tgeogpoint</varname> y <varname>tgeography</varname> en la esfera. Una celda única no tiene ninguna: <varname>cellToPoint</varname> y <varname>cellToBoundary</varname> nombran sus dos geometrías. Un dibujo en SVG o una geometría GeoJSON se escribe a partir de esta geometría con las funciones del motor, y ningún tipo tiene una función propia para estos dos formatos (<xref linkend="tgeo_drawing"/>).</para>
 
 		<para>Un parámetro adicional es un argumento final con un valor por defecto, que una llamada omite para tomar su valor por defecto, en todos los motores; PostgreSQL permite además que una llamada lo nombre, como en <literal>asText(trip, maxdecimaldigits =&gt; 3)</literal>. Su nombre es el mismo en toda función que lo toma: el orden de los bytes de una salida WKB es <literal>endian</literal>, el número de dígitos decimales de una salida de texto <literal>maxdecimaldigits</literal>, si una tesela o una caja incluye su borde <literal>borderInc</literal>, el origen de una rejilla de tiempo <literal>torigin</literal>, su zona horaria <literal>zone</literal>, y el modelo de la Tierra <literal>spheroid</literal>.</para>
 

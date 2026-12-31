@@ -46,7 +46,7 @@ SELECT asEWKT(geography 'Linestring(1 2,3 4)');
 asGeoJSON(geometry,maxdecimaldigits integer=9,options integer=8) → text
 asGeoJSON(geography,maxdecimaldigits integer=9,options integer=0) → text
 </programlisting>
-				<para>The GeoJSON states the coordinate reference system its options ask for, the sum of 1 for the bounding box, 2 for the short name of the system, as in <varname>EPSG:3857</varname>, 4 for its long name, and 8 for the short name of any system but WGS 84, which is the default for a geometry; a geography takes no option by default. A geometry bounded by circular arcs has no GeoJSON representation and is refused.</para>
+				<para>The GeoJSON states the coordinate reference system its options ask for, the sum of 1 for the bounding box, 2 for the short name of the system, as in <varname>EPSG:3857</varname>, 4 for its long name, and 8 for the short name of any system but WGS 84, which is the default for a geometry; a geography takes no option by default. A geometry bounded by circular arcs, a polyhedral surface, and a collection or a TIN that is a member of a collection have no GeoJSON representation and are refused.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asGeoJSON(geometry 'SRID=3857;Point(1 2)');
 -- {"type":"Point","crs":{"type":"name","properties":{"name":"EPSG:3857"}},"coordinates":[1,2]}
@@ -69,10 +69,12 @@ asEWKB({geometry,geography},endian text='') → bytea
 asHexWKB({geometry,geography},endian text='') → text
 asHexEWKB({geometry,geography},endian text='') → text
 </programlisting>
-				<para>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used. A geometry or a geography carries its SRID: <varname>asEWKB</varname> and <varname>asHexEWKB</varname> embed it, while the plain <varname>asBinary</varname> and <varname>asHexWKB</varname> forms omit it.</para>
+				<para>The result is encoded using either the little-endian (NDR) or the big-endian (XDR) encoding. If no encoding is specified, then the encoding of the machine is used. A geometry or a geography carries its SRID: <varname>asEWKB</varname> and <varname>asHexEWKB</varname> embed it, while the plain <varname>asBinary</varname> and <varname>asHexWKB</varname> forms omit it. Every form carries the Z and M coordinates.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asBinary(geometry 'SRID=3812;Point(1 2)');
 -- \x0101000000000000000000f03f0000000000000040
+SELECT asBinary(geometry 'Point Z(1 2 3)');
+-- \x01e9030000000000000000f03f00000000000000400000000000000840
 SELECT asEWKB(geometry 'SRID=3812;Point(1 2)');
 -- \x0101000020e40e0000000000000000f03f0000000000000040
 SELECT asEWKB(geometry 'Point(1 1)', 'XDR');
@@ -226,7 +228,7 @@ SELECT isSimple(geometry 'Multilinestring((0 0,10 0),(10 0,10 10))');
 				<programlisting role="syntax" xml:space="preserve">
 buffer(geometry,float,options text='') → geometry
 </programlisting>
-				<para>The boundary of the result is made of the two offsets of the geometry at the given distance, of the join filling the outer side of each turn, and of the cap closing each end of an open line. A negative distance shrinks an areal geometry and answers an empty geometry for one of any other dimension. The <varname>options</varname> string carries the styles as space-separated <varname>key=value</varname> pairs: <varname>endcap</varname> is one of <varname>round</varname>, <varname>flat</varname> or <varname>square</varname>, <varname>join</varname> one of <varname>round</varname>, <varname>mitre</varname> or <varname>bevel</varname>, and <varname>mitre_limit</varname> the ratio at which a mitre join falls back to a bevel.</para>
+				<para>The boundary of the result is made of the two offsets of the geometry at the given distance, of the join filling the outer side of each turn, and of the cap closing each end of an open line. A negative distance shrinks an areal geometry and answers an empty geometry for one of any other dimension. The <varname>options</varname> string carries the styles as space-separated <varname>key=value</varname> pairs: <varname>endcap</varname> is one of <varname>round</varname>, <varname>flat</varname> or <varname>square</varname>, <varname>join</varname> one of <varname>round</varname>, <varname>mitre</varname> or <varname>bevel</varname>, and <varname>mitre_limit</varname> the ratio to the distance at which the corner of a mitre join is cut square to its bisector, the join being a bevel where that cut falls behind the bevel.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(round(buffer(geometry 'Point(0 0)', 1), 6));
 -- CURVEPOLYGON(CIRCULARSTRING(-1 0,1 0,-1 0))
@@ -278,7 +280,7 @@ geoEquals(geometry,geometry) → boolean
 disjoint({geometry,geography},{geometry,geography}) → boolean
 intersects({geometry,geography},{geometry,geography}) → boolean
 </programlisting>
-				<para>Each answers as the PostGIS function of the same name with the prefix <varname>ST_</varname> on the same arguments, without calling GEOS. Over two geometries with Z, <varname>disjoint</varname> and <varname>intersects</varname> are tested in 3D, as <varname>ST_3DIntersects</varname>, and in 2D when one of them has no Z. The containment relationships <varname>contains</varname>, <varname>covers</varname> and <varname>touches</varname> have no 3D form and refuse a geometry with Z. Two geographies intersect on the WGS 84 spheroid, as <varname>ST_Intersects</varname> decides it. A geography covers a point or a multipoint exactly on its degrees, its edges the shorter great-circle arcs between its vertices and its boundary covered whole, the boundaries of its holes included; whether a geography covers a line or a polygon needs the meeting of two great-circle arcs decided exactly and is not provided. On the same degrees, a geography contains a point or a multipoint when none of its points lies outside it and one lies inside it, and touches it, in either order, when one of its points lies on its boundary and none inside it; the boundary of a polygon is its edges and vertices, those of its holes included, that of a line its two ends, a closed line having none, and that of a multiline the ends of an odd number of its lines, while a point has none. Neither is provided for a line or a polygon in place of the point set, nor for a collection of members of several types, whose boundary the DE-9IM does not state. The equality of two sets of points is named <varname>geoEquals</varname> in every engine, since PostGIS declares <varname>equals(geometry, geometry)</varname> as a deprecated alias of <varname>ST_Equals</varname>; it reads the points, where the operator <varname>=</varname> compares the vertices.</para>
+				<para>Each answers as the PostGIS function of the same name with the prefix <varname>ST_</varname> on the same arguments, without calling GEOS. Over two geometries with Z, <varname>disjoint</varname> and <varname>intersects</varname> are tested in 3D, as <varname>ST_3DIntersects</varname>, and in 2D when one of them has no Z. The containment relationships <varname>contains</varname>, <varname>covers</varname> and <varname>touches</varname> have no 3D form and refuse a geometry with Z. Two geographies intersect on the WGS 84 spheroid, at one height where both have a Z, which <varname>ST_Intersects</varname> does not read, see <xref linkend="tgeo_geography_height"/>. A geography covers a point or a multipoint exactly on its degrees, its edges the shorter great-circle arcs between its vertices and its boundary covered whole, the boundaries of its holes included; whether a geography covers a line or a polygon needs the meeting of two great-circle arcs decided exactly and is not provided. On the same degrees, a geography contains a point or a multipoint when none of its points lies outside it and one lies inside it, and touches it, in either order, when one of its points lies on its boundary and none inside it; the boundary of a polygon is its edges and vertices, those of its holes included, that of a line its two ends, a closed line having none, and that of a multiline the ends of an odd number of its lines, while a point has none. Neither is provided for a line or a polygon in place of the point set, nor for a collection of members of several types, whose boundary the DE-9IM does not state. The equality of two sets of points is named <varname>geoEquals</varname> in every engine, since PostGIS declares <varname>equals(geometry, geometry)</varname> as a deprecated alias of <varname>ST_Equals</varname>; it reads the points, where the operator <varname>=</varname> compares the vertices.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT contains(geometry 'Polygon((0 0,4 0,4 4,0 4,0 0))', geometry 'Point(2 2)');
 -- true
@@ -327,7 +329,7 @@ SELECT geoEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)')
 dwithin(geometry,geometry,float) → boolean
 dwithin(geography,geography,float,spheroid boolean=true) → boolean
 </programlisting>
-				<para>Two geometries with Z are measured in 3D, as <varname>ST_3DDWithin</varname>, and in 2D when one of them has no Z, see <xref linkend="tgeo_different_dimensions"/>. For geographies, the computation is done on the WGS 84 spheroid by default. If the last argument is false, a faster spherical calculation is used.</para>
+				<para>Two geometries with Z are measured in 3D, as <varname>ST_3DDWithin</varname>, and in 2D when one of them has no Z, see <xref linkend="tgeo_different_dimensions"/>. Two geographies with Z are measured with their heights, unlike <varname>ST_DWithin</varname>, see <xref linkend="tgeo_geography_height"/>. For geographies, the computation is done on the WGS 84 spheroid by default. If the last argument is false, a faster spherical calculation is used.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT dwithin(geometry 'Point(0 0 0)', geometry 'Point(0 0 2)', 1.5);
 -- false
@@ -380,7 +382,7 @@ shortestLine(geometry,geometry) → geometry
 shortestLine(geography,geography,spheroid boolean=true) → geography
 maxDistance(geometry,geometry) → float
 </programlisting>
-				<para>Two geometries with Z are measured in 3D, as the PostGIS functions with the prefix <varname>ST_3D</varname>, and a geometry with Z and one without are refused. For geographies, the computation is done on the WGS 84 spheroid by default. If the last argument is false, a faster spherical calculation is used. The shortest line of two geographies joins their closest points on the sphere, as <varname>ST_ShortestLine</varname> over geographies joins them.</para>
+				<para>Two geometries with Z are measured in 3D, as the PostGIS functions with the prefix <varname>ST_3D</varname>, and a geometry with Z and one without are refused. Two geographies with Z are measured with their heights, unlike <varname>ST_Distance</varname>, see <xref linkend="tgeo_geography_height"/>. For geographies, the computation is done on the WGS 84 spheroid by default. If the last argument is false, a faster spherical calculation is used. The shortest line of two geographies joins their closest points on the sphere, as <varname>ST_ShortestLine</varname> over geographies joins them.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT distance(geometry 'Point(0 0 0)', geometry 'Point(3 4 12)');
 -- 13
@@ -541,10 +543,14 @@ SELECT azimuth(geometry 'Point(1 1)', geometry 'Point(1 1)');
 				<para>Return the point at a fraction of a line, the part between two fractions, or the fraction closest to a point</para>
 				<programlisting role="syntax" xml:space="preserve">
 lineInterpolatePoint(geometry,float) → geometry
+lineInterpolatePoint(geography,float,spheroid boolean=true) → geography
 lineSubstring(geometry,float,float) → geometry
+lineSubstring(geography,float,float,spheroid boolean=true) → geography
 lineLocatePoint(geometry,geometry) → float
+lineLocatePoint(geography,geography,spheroid boolean=true) → float
 </programlisting>
 				<para>Each answers as the PostGIS function of the same name with the prefix <varname>ST_</varname>, a fraction being a share of the length of the line between 0 and 1.</para>
+				<para>A position on a geography line is on the great circle of its edge, as those of a <varname>tgeogpoint</varname> are. The length is the one of the function <varname>length</varname>, on the spheroid by default and on the sphere when <varname>spheroid</varname> is false. PostGIS places the position on the geodesic of the spheroid instead, which is a few meters away from the line for edges of some hundred kilometers.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(lineInterpolatePoint(geometry 'Linestring(0 0,4 0,4 3)', 0.25));
 -- POINT(1.75 0)
@@ -552,6 +558,8 @@ SELECT ST_AsText(lineSubstring(geometry 'Linestring(0 0,4 0,4 3)', 0.25, 0.8));
 -- LINESTRING(1.75 0,4 0,4 1.6)
 SELECT lineLocatePoint(geometry 'Linestring(0 0,4 0,4 3)', geometry 'Point(4 4)');
 -- 1
+SELECT ST_AsText(lineInterpolatePoint(geography 'Linestring(0 60,90 60)', 0.5), 6);
+-- POINT(45 67.792346)
 </programlisting>
 			</listitem>
 
@@ -1039,7 +1047,10 @@ SELECT asText((tgeography 'Linestring(0 0,1 1)@2001-01-01')::tgeometry);
 				<para>Convert between a temporal point and a PostGIS trajectory</para>
 				<programlisting role="syntax" xml:space="preserve">
 {tpoint,geo}::{geo,tpoint}
+geometry(tgeompoint,segmentize boolean=false) → geometry
+geography(tgeogpoint,segmentize boolean=false) → geography
 </programlisting>
+				<para>The conversion of a temporal point to a geometry or a geography is also the function <varname>geometry(tgeompoint)</varname> or <varname>geography(tgeogpoint)</varname>, whose last argument <varname>segmentize</varname> states whether each component of the result is a segment of two points, as in the function <link linkend="tgeo_geoMeasure"><varname>geoMeasure</varname></link>. Its default is false. The M coordinate is the time of each instant in Unix time.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText((tgeompoint 'Point(0 0)@2001-01-01')::geometry);
 -- POINT M (0 0 978307200)
@@ -1057,6 +1068,9 @@ SELECT ST_AsText((tgeompoint '{[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02),
   [Point(1 1)@2001-01-03], [Point(1 1)@2001-01-05, Point(0 0)@2001-01-06)}')::geometry);
 /* GEOMETRYCOLLECTION M (LINESTRING M (0 0 978307200,1 1 978393600),
    POINT M (1 1 978480000),LINESTRING M (1 1 978652800,0 0 978739200)) */
+SELECT ST_AsText(geometry(tgeompoint '[Point(0 0)@2001-01-01, Point(1 1)@2001-01-02,
+  Point(2 0)@2001-01-03]', true));
+-- MULTILINESTRING M ((0 0 978307200,1 1 978393600),(1 1 978393600,2 0 978480000))
 </programlisting>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText(geometry 'LINESTRING M (0 0 978307200,0 1 978393600,
@@ -1067,6 +1081,62 @@ SELECT asText(geometry 'GEOMETRYCOLLECTION M (LINESTRING M (0 0 978307200,1 1 97
 /* {[POINT(0 0)@2001-01-01, POINT(1 1)@2001-01-02], [POINT(1 1)@2001-01-03],
    [POINT(1 1)@2001-01-05, POINT(0 0)@2001-01-06]} */
 </programlisting>
+				<para>The geometry of a temporal point with Z coordinate carries both the altitude and the time, the first in Z and the second in M. <xref linkend="figflightaltitude"/> shows a flight in the color of its altitude, on the map and against the time. Both views come from the single geometry the query below returns, where <varname>Trip</varname> is a <varname>tgeompoint</varname> with the altitude in meters in Z. The QGIS expression after the query passes the Z value of each segment to the function <varname>ramp_color</varname>, as in <xref linkend="figspeed"/>, and the function <varname>m</varname> in place of <varname>z</varname> colors the flight by the time.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT geometry(Trip, true) FROM Flights;
+</programlisting>
+				<programlisting language="sql" xml:space="preserve">
+ramp_color('Viridis', scale_linear(
+    z(start_point(geometry_n($geometry,@geometry_part_num))), 0, 5000, 0, 1) )
+</programlisting>
+				<figure xml:id="figflightaltitude" floatstyle="[htbp]">
+					<title>The descent of an airliner to London Heathrow on 1 March 2026, colored by the altitude in the Z coordinate using a color ramp in QGIS. Left, the trajectory, with the circles the aircraft flies at 3,700 m and at 2,700 m over the holding fix of Bovingdon while it waits to land. Right, the Z coordinate against the M coordinate of the same geometry, in UTC. Barometric altitudes and positions from The OpenSky Network, https://opensky-network.org; basemap © OpenStreetMap contributors.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/flightaltitude.png"/></imageobject>
+					</mediaobject>
+				</figure>
+			</listitem>
+
+			<listitem xml:id="tgeo_geometry">
+				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>geometry</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>geography</varname></primary></indexterm>
+				<para>Convert a temporal shape into its shapes at each instant, with the time in the M coordinate &Z_support;</para>
+				<programlisting role="syntax" xml:space="preserve">
+{tgeometry,tcbuffer}::geometry
+tgeography::geography
+geometry({tgeometry,tcbuffer}) → geometry
+geography(tgeography) → geography
+</programlisting>
+				<para>The result has one shape per instant of the value, in their order. The M coordinate of every vertex is the time of the instant in Unix time, that is, the number of seconds since 1970-01-01, as in the conversion of a <link linkend="tgeompoint_geometry">temporal point</link>. A value with one instant answers its shape alone. A shape that stays is repeated at each of its instants, since their times differ.</para>
+				<para>The conversion always writes the time, and <varname>traversedArea</varname> never does. The region that a temporal circular buffer covers between two instants is reached at several times, so the conversion answers the circles at the instants and <varname>traversedArea</varname> the region.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT ST_AsText(tgeometry '{Polygon((0 0,1 0,1 1,0 0))@2001-01-01,
+  Polygon((5 0,6 0,6 1,5 0))@2001-01-02}'::geometry);
+/* MULTIPOLYGON M (((0 0 978307200,1 0 978307200,1 1 978307200,0 0 978307200)),
+   ((5 0 978393600,6 0 978393600,6 1 978393600,5 0 978393600))) */
+SELECT ST_AsText(tcbuffer '[Cbuffer(Point(1 1),0.5)@2001-01-01,
+  Cbuffer(Point(2 2),1)@2001-01-02]'::geometry);
+/* MULTISURFACE M (
+   CURVEPOLYGON M (CIRCULARSTRING M (0.5 1 978307200,1.5 1 978307200,0.5 1 978307200)),
+   CURVEPOLYGON M (CIRCULARSTRING M (1 2 978393600,3 2 978393600,1 2 978393600))) */
+</programlisting>
+				<para>The shapes of a moving object are drawn on a map in the color of their time. <xref linkend="figshipdate"/> shows the outline of a ship every three minutes. The query below samples the poses of the ship every three minutes and moves its outline to them, and the QGIS expression after it transforms the M value of each shape to the range [0, 1] and passes it to the function <varname>ramp_color</varname>, as in <xref linkend="figspeed"/>. The two numbers are the M values of the first and the last shape.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT trgeometry(Outline, tsample(Pose, interval '3 minutes'))::tgeometry::geometry
+FROM Ships;
+</programlisting>
+				<programlisting language="sql" xml:space="preserve">
+ramp_color('Viridis', scale_linear(
+    m(start_point(exterior_ring(geometry_n($geometry,@geometry_part_num)))),
+    1735700580, 1735703280, 0, 1) )
+</programlisting>
+				<figure xml:id="figshipdate" floatstyle="[htbp]">
+					<title>The outline of a tanker of 295 m by 46 m every three minutes, colored by the time in the M coordinate using a color ramp in QGIS, over its trajectory. The ship turns and then drifts with its bow across its path. Times in UTC. Positions, headings and dimensions from the Danish AIS data.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/shipdate.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 		</itemizedlist>
 	</sect1>
@@ -1272,14 +1342,19 @@ SELECT round(speed(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]',
 
 			<listitem xml:id="tgeo_twCentroid">
 				<indexterm significance="normal"><primary><varname>twCentroid</varname></primary></indexterm>
-				<para>Return the time-weighted centroid &Z_support;</para>
+				<para>Return the time-weighted centroid &Z_support; &geography_support;</para>
 				<programlisting role="syntax" xml:space="preserve">
-twCentroid(tgeompoint) → point
+twCentroid(tgeompoint) → geometry(Point)
+twCentroid(tgeogpoint) → geography(Point)
 </programlisting>
+				<para>The centroid of a temporal geography point is the mean direction, on the sphere, of its positions weighted by the time spent at each of them, as <varname>centroid</varname> answers it for a geography. It depends on the time alone and on no length, so it takes no <varname>spheroid</varname> argument.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT ST_AsText(twCentroid(tgeompoint '{[Point(0 0 0)@2001-01-01,
   Point(0 1 1)@2001-01-02, Point(0 1 1)@2001-01-03, Point(0 0 0)@2001-01-04)}'));
 -- POINT Z (0 0.666666666666667 0.666666666666667)
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(170 0)@2001-01-01,
+  Point(-160 0)@2001-01-02]'), 6);
+-- POINT(-175 0)
 </programlisting>
 			</listitem>
 
@@ -1351,6 +1426,70 @@ SELECT round(degrees(bearing(tgeompoint '[Point(2 1)@2001-01-01, Point(0 1)@2001
 </programlisting>
 			</listitem>
 		</itemizedlist>
+	</sect1>
+
+	<sect1 xml:id="tgeo_drawing">
+		<title>Drawing Values</title>
+		<para>A value of a spatial or spatiotemporal type is drawn, or exported to a format, by converting it to a geometry and writing the geometry. The conversion depends on the type alone and the format on the function that writes it, so any function of PostGIS that writes a geometry applies to every type. <xref linkend="tgeo_drawing_table"/> gives the conversion of each type.</para>
+		<para>The name of the conversion tells whether the geometry carries the time. The cast of a temporal value to a geometry or a geography always writes the time of each instant in the M coordinate, for a temporal point (<link linkend="tgeompoint_geometry"><varname>::</varname></link>) as for a temporal geometry or a temporal circular buffer (<link linkend="tgeo_geometry"><varname>::</varname></link>). The functions <varname>trajectory</varname> and <varname>traversedArea</varname> never write it. A single value, or a set of values, has no time, and its conversion computes no M coordinate.</para>
+		<table xml:id="tgeo_drawing_table" frame="all">
+			<title>Conversion of a value to the geometry that draws it</title>
+			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<thead>
+					<row>
+						<entry>Value</entry>
+						<entry>Geometry</entry>
+					</row>
+				</thead>
+				<tbody>
+					<row>
+						<entry>A circular buffer, network point, network segment, pose, pose chain, patch, or spatiotemporal box</entry>
+						<entry><varname>value::geometry</varname></entry>
+					</row>
+					<row>
+						<entry>A cell</entry>
+						<entry><varname>cellToBoundary(value)</varname></entry>
+					</row>
+					<row>
+						<entry>A set of spatial values</entry>
+						<entry><varname>value::geometry</varname></entry>
+					</row>
+					<row>
+						<entry>A temporal point</entry>
+						<entry><varname>trajectory(value)</varname>, or <varname>value::geometry</varname> to keep the time in M</entry>
+					</row>
+					<row>
+						<entry>A temporal network point, pose, or pose chain, or a temporal point of a point cloud</entry>
+						<entry><varname>trajectory(value::tgeompoint)</varname>, the positions, which for a pose chain are those of its last pose</entry>
+					</row>
+					<row>
+						<entry>A temporal geometry, or a temporal circular buffer</entry>
+						<entry><varname>traversedArea(value)</varname>, or <varname>value::geometry</varname> to keep the time in M, with one shape per instant</entry>
+					</row>
+					<row>
+						<entry>A temporal rigid geometry</entry>
+						<entry><varname>traversedArea(value)</varname> for the body at each instant, <varname>traversedArea(value, true)</varname> for the region it covers, or, for discrete or step interpolation, <varname>value::tgeometry::geometry</varname> to keep the time in M</entry>
+					</row>
+					<row>
+						<entry>A temporal cell, or a temporal patch</entry>
+						<entry><varname>traversedArea(value::tgeometry)</varname>; for a cell, also <varname>trajectory(value::tgeompoint)</varname>, the centers</entry>
+					</row>
+				</tbody>
+			</tgroup>
+		</table>
+		<para>The following queries write a drawing in SVG with the PostGIS function <varname>ST_AsSVG</varname>.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT ST_AsSVG(trajectory(tgeompoint '[Point(0 0)@2001-01-01, Point(4 1)@2001-01-02]'));
+-- M 0 0 L 4 -1
+SELECT ST_AsSVG(trajectory((tpose '[Pose(Point(0 0),0)@2001-01-01,
+  Pose(Point(4 1),1)@2001-01-02]')::tgeompoint));
+-- M 0 0 L 4 -1
+SELECT ST_AsSVG(traversedArea((tquadbin '[48a6227affffffff@2001-01-01,
+  48a6227bffffffff@2001-01-02]')::tgeometry), 0, 3);
+/* M 4.219 -50.736 L 4.57 -50.736 4.57 -50.958 4.219 -50.958 Z
+   M 4.57 -50.736 L 4.922 -50.736 4.922 -50.958 4.57 -50.958 Z */
+</programlisting>
+		<para>An image in PNG is written from the same geometries with the functions of PostGIS raster <varname>ST_AsRaster</varname> and <varname>ST_AsPNG</varname>, provided that the parameter <varname>postgis.gdal_enabled_drivers</varname> enables the driver <varname>PNG</varname>, and GeoJSON with <varname>ST_AsGeoJSON</varname>.</para>
 	</sect1>
 
 	<sect1 xml:id="tgeo_transformations">
@@ -1670,7 +1809,7 @@ asMVTGeom(tpoint,bounds stbox,extent integer=4096,buffer integer=256,
 					<listitem><para><varname>extent</varname> is the tile extent in tile coordinate space</para></listitem>
 					<listitem><para><varname>buffer</varname> is the buffer distance in tile coordinate space</para></listitem>
 					<listitem><para><varname>clip</varname> is a Boolean that determines if the resulting geometries and timestamps should be clipped or not</para></listitem>
-					<listitem><para><varname>syncdist</varname> is a Boolean that determines if the temporal point is simplified to the resolution of the tile with the synchronized or with the spatial distance, as in <xref linkend="ttype_douglasPeuckerSimplify" />. The synchronized distance keeps the position of the point at every time, which an animated map needs. The spatial distance keeps the path alone with fewer points, which suits a static map</para></listitem>
+					<listitem><para><varname>syncdist</varname> is a Boolean that determines if the temporal point is simplified to the resolution of the tile with the synchronized or with the spatial distance, as in <link linkend="ttype_douglasPeuckerSimplify"><varname>douglasPeuckerSimplify</varname></link>. The synchronized distance keeps the position of the point at every time, which an animated map needs. The spatial distance keeps the path alone with fewer points, which suits a static map</para></listitem>
 				</itemizedlist>
 				<para>As in PostGIS <varname>ST_AsMVTGeom</varname>, the coordinates of the result are snapped to integers, consecutive points snapped to the same position are kept once, and a point on the border of the clipping box is kept.</para>
 				<para>With discrete or step interpolation, the point kept has the timestamp at which the temporal point reaches the position. With linear interpolation and the synchronized distance, a stop separates two lines, since a vector tile cannot repeat a point in a line: the first line ends at the timestamp at which the point stops and the second one starts at the timestamp at which it moves on. The spatial distance does not keep the stops.</para>

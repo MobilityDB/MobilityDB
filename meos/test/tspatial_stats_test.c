@@ -307,11 +307,11 @@ main(void)
   uint8 *big = calloc(big_size, 1);
   memcpy(big, small_bytes, small_size);
   /* The number of cells of the two dimensions, 4097 = 0x1001 */
-  big[19] = big[39] = 0x01; big[20] = big[40] = 0x10;
+  big[19] = big[55] = 0x01; big[20] = big[56] = 0x10;
   check(! tspatial_stats_deserialize(big, big_size), true, "too many cells");
   free(big);
   /* The number of values in the histogram is the fourth of the counts */
-  memset(&small_bytes[59 + 3 * 8], 0, 8);
+  memset(&small_bytes[91 + 3 * 8], 0, 8);
   check(! tspatial_stats_deserialize(small_bytes, small_size), true,
     "no value in the histogram");
   free(small_bytes); free(cellpoint);
@@ -341,7 +341,7 @@ main(void)
   uint8 *partial_bytes = geo_stats_serialize(partial, &partial_size);
   const uint8 numbers[24] = {0, 0, 0, 0, 0, 0, 0x08, 0x40, /* 3.0 */
     0, 0, 0, 0, 0, 0, 0x08, 0x40, 0, 0, 0, 0, 0, 0, 0, 0x40 /* 2.0 */};
-  check(memcmp(&partial_bytes[59], numbers, 24) == 0, false,
+  check(memcmp(&partial_bytes[91], numbers, 24) == 0, false,
     "empty geometries are counted");
   /* The box of a geometry is not geodetic */
   partial_bytes[11] = 1;

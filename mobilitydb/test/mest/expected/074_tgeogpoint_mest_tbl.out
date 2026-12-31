@@ -701,7 +701,7 @@ RESET enable_sort;
 DROP INDEX tbl_tgeogpoint_idx_rtree_seg;
 -------------------------------------------------------------------------------
 CREATE INDEX tbl_tgeogpoint_idx_rtree_tile ON tbl_tgeogpoint_idx
-  USING mgist(temp tgeogpoint_mrtree_tilesplit_ops);
+  USING mgist(temp tgeogpoint_mrtree_tilesplit_ops(xsize = 10));
 SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
@@ -2105,7 +2105,7 @@ RESET enable_sort;
 DROP INDEX tbl_tgeogpoint_idx_quadtree_seg;
 -------------------------------------------------------------------------------
 CREATE INDEX tbl_tgeogpoint_idx_quadtree_tile ON tbl_tgeogpoint_idx
-  USING mspgist(temp tgeogpoint_mquadtree_tilesplit_ops);
+  USING mspgist(temp tgeogpoint_mquadtree_tilesplit_ops(xsize = 10));
 SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
@@ -3509,7 +3509,7 @@ RESET enable_sort;
 DROP INDEX tbl_tgeogpoint_idx_kdtree_seg;
 -------------------------------------------------------------------------------
 CREATE INDEX tbl_tgeogpoint_idx_kdtree_tile ON tbl_tgeogpoint_idx
-  USING mspgist(temp tgeogpoint_mkdtree_tilesplit_ops);
+  USING mspgist(temp tgeogpoint_mkdtree_tilesplit_ops(xsize = 10));
 SET enable_seqscan = off;
 SET enable_hashjoin = off;
 SET enable_mergejoin = off;
@@ -4467,7 +4467,7 @@ SELECT op, no_idx FROM test_tgeogpoint_mest ORDER BY op;
  #>> tgeogpoint          | 122938
  #>> tstzspan            | 218220
  #>> tstzspanset         | 125690
- %&& stbox               | 113
+ %&& stbox               | 112
  && stbox                | 443
  && stbox x              | 189404
  && tgeogpoint           | 101
@@ -4477,7 +4477,7 @@ SELECT op, no_idx FROM test_tgeogpoint_mest ORDER BY op;
  &<# tgeogpoint          | 139514
  &<# tstzspan            | 254192
  &<# tstzspanset         | 136763
- &<| stbox               | 238857
+ &<| stbox               | 238220
  &<| stbox x             | 202743
  &<| tgeogpoint          | 150538
  -|- stbox               | 16
@@ -4489,15 +4489,15 @@ SELECT op, no_idx FROM test_tgeogpoint_mest ORDER BY op;
  <<# tgeogpoint          | 139454
  <<# tstzspan            | 253603
  <<# tstzspanset         | 135637
- <<| stbox               | 90798
+ <<| stbox               | 90958
  <<| stbox x             | 87077
  <<| tgeogpoint          | 41567
- <@ stbox                | 113
+ <@ stbox                | 112
  <@ stbox x              | 28586
  <@ tgeogpoint           | 36
  <@ tstzspan             | 567
  <@ tstzspanset          | 1094
- ?&& stbox               | 361
+ ?&& stbox               | 359
  @> stbox                | 47
  @> stbox x              | 72724
  @> tgeogpoint           | 29
@@ -4507,10 +4507,10 @@ SELECT op, no_idx FROM test_tgeogpoint_mest ORDER BY op;
  stbox && tgeogpoint     | 443
  stbox -|- tgeogpoint    | 16
  stbox <<# tgeogpoint    | 211670
- stbox <<| tgeogpoint    | 54030
+ stbox <<| tgeogpoint    | 54133
  stbox <@ tgeogpoint     | 47
- stbox @> tgeogpoint     | 113
- stbox |>> tgeogpoint    | 90798
+ stbox @> tgeogpoint     | 112
+ stbox |>> tgeogpoint    | 90958
  stbox ~= tgeogpoint     | 15
  tstzspan #>> tgeogpoint | 253603
  tstzspan && tgeogpoint  | 677
@@ -4519,13 +4519,13 @@ SELECT op, no_idx FROM test_tgeogpoint_mest ORDER BY op;
  tstzspan <@ tgeogpoint  | 69
  tstzspan @> tgeogpoint  | 567
  tstzspan ~= tgeogpoint  | 12
- |&> stbox               | 204107
+ |&> stbox               | 203424
  |&> stbox x             | 175443
  |&> tgeogpoint          | 130604
  |=| geography           | 0.000000,0.000000,0.000000,0.000000,0.000000,5.209160,5.286165,18.360374,22.179674,43.912359,62.694944,73.072016,93.024994,93.519427,106.552691,171.806957,229.122844,256.129120,285.866831,307.160902,332.576636,553.511274,594.982489,792.606927,6787.19306,8487.61717,12258.2657,16480.2535,17095.6181,21007.1636
  |=| stbox               | 0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,38224.7192,155468.452,261872.204,1415459.54,2572972.02
  |=| tgeogpoint          | 0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,79793.6253,148761.455,312807.208,372097.414,380768.415,487789.077,513311.336,514920.788,564319.703,606940.318,645526.178,759875.050,829269.328,1415459.54,2572972.02
- |>> stbox               | 54030
+ |>> stbox               | 54133
  |>> stbox x             | 50857
  |>> tgeogpoint          | 22581
  ~= stbox                | 15

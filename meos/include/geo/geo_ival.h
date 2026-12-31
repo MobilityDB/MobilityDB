@@ -293,4 +293,37 @@ ival_hull(Ival a, Ival b)
   return r;
 }
 
+/* The two directions of a turn U, V, W in intervals, d1 = V - U and
+ * d2 = W - V, with c = d1 x d2 times the sign of the turn, their squared
+ * lengths, their lengths, d1 . d2 and den = |d1| |d2| + d1 . d2 (#ival_turn) */
+typedef struct
+{
+  Ival d1x, d1y, d2x, d2y, c, q1, q2, l1, l2, dot, den;
+} IvalTurn;
+
+/* The intervals of the turn U, V, W of sign @p turn, den read as
+ * (d1 x d2)^2 / (|d1| |d2| - d1 . d2) where d1 . d2 is negative,
+ * (|d1| |d2|)^2 being (d1 . d2)^2 + (d1 x d2)^2, so that a sharp turn does
+ * not cancel the two */
+static inline void
+ival_turn(double ux, double uy, double vx, double vy, double wx, double wy,
+  int turn, IvalTurn *t)
+{
+  t->d1x = ival_sub(ival(vx), ival(ux));
+  t->d1y = ival_sub(ival(vy), ival(uy));
+  t->d2x = ival_sub(ival(wx), ival(vx));
+  t->d2y = ival_sub(ival(wy), ival(vy));
+  Ival c = ival_cross(t->d1x, t->d1y, t->d2x, t->d2y);
+  t->c = (turn > 0) ? c : ival_neg(c);
+  t->q1 = ival_dot(t->d1x, t->d1y, t->d1x, t->d1y);
+  t->q2 = ival_dot(t->d2x, t->d2y, t->d2x, t->d2y);
+  t->l1 = ival_sqrt(t->q1);
+  t->l2 = ival_sqrt(t->q2);
+  t->dot = ival_dot(t->d1x, t->d1y, t->d2x, t->d2y);
+  Ival p = ival_mul(t->l1, t->l2);
+  t->den = (t->dot.hi < 0.0) ? ival_div(ival_mul(c, c), ival_sub(p, t->dot)) :
+    ival_add(p, t->dot);
+  return;
+}
+
 #endif /* __GEO_IVAL_H__ */

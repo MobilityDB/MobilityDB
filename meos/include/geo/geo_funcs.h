@@ -148,7 +148,69 @@ typedef struct
   const ExactArc *arc;           /**< The input arc whose offset ends at the
                                       point, NULL for a point where a tangent
                                       touches a circle @nullable */
+  const struct ExactMitre *mitre; /**< The mitre join whose corner the point
+                                      is, NULL for a point where a tangent
+                                      touches a circle: the other members
+                                      are then those of the point where the
+                                      offset the corner ends or starts
+                                      touches the circle about the vertex,
+                                      which fix its line (#ExactMitre)
+                                      @nullable */
 } TangentPoint;
+
+/* The x of the centre of the circle a point where a tangent touches a
+ * circle lies on: the first circle's for @p k 0, the second's for 1, as
+ * #arr_circle_xival reads the centre of an arc */
+static inline double
+tangent_point_xcentre(const TangentPoint *tp)
+{
+  return tp->k ? tp->c2x : tp->c1x;
+}
+
+/* The y of the centre of the circle a tangent point lies on
+ * (#tangent_point_xcentre) */
+static inline double
+tangent_point_ycentre(const TangentPoint *tp)
+{
+  return tp->k ? tp->c2y : tp->c1y;
+}
+
+/* How the corner of a mitre join is cut (#ExactMitre). The predicate of
+ * #mitre_corner_kind keeps 2 for a sign it does not tell (#dyadic_pred_run),
+ * which no kind takes */
+typedef enum
+{
+  MITRE_POINT = 0,   /**< The crossing of the two offsets */
+  MITRE_CUT = 1,     /**< The two points where the line square to the
+                          bisector at the limit times the distance from the
+                          vertex cuts the two offsets */
+  MITRE_BEVEL = 3    /**< The chord between the two offsets, where the cut
+                          falls behind it, as GEOS writes it */
+} MitreKind;
+
+/**
+ * @brief The corner of a mitre join where a ring turns away from its
+ * offsets at a vertex V, the corner piece reaching the crossing of the two
+ * offsets while it lies within the limit times the distance r of V, and
+ * else cut by the line square to the bisector at that distance from V, as
+ * GEOS cuts it
+ * @details With d1 = V - A and d2 = C - V the edges arriving from A and
+ * leaving to C, of lengths rho1 and rho2, and their offsets on the right
+ * through V + r n1 and V + r n2, n = (dy, -dx) / rho, the crossing is
+ * V + r (n1 + n2) / (1 + n1 . n2), and the cut meets the first offset past
+ * V + r n1 by s = r (L R - rho1 rho2 - d1 . d2) / (d1 x d2) along it and the
+ * second before V + r n2 by as much, R = sqrt(2 rho1 rho2 (rho1 rho2 +
+ * d1 . d2)), L the limit: R / (rho1 rho2) is |n1 + n2| (#mitre_corner_kind)
+ */
+typedef struct ExactMitre
+{
+  const TangentPoint *in;   /**< The point where the offset of the edge
+                                 arriving touches the circle about V */
+  const TangentPoint *out;  /**< The point where the offset of the edge
+                                 leaving touches it */
+  double limit;             /**< The limit */
+  MitreKind kind;           /**< How the corner is cut */
+} ExactMitre;
 
 /* The numbers of a tower of square roots Q(sqrt h_1)(sqrt h_2) ... (the
  * section of geo_funcs.c that computes in it): a number of k roots is
@@ -543,6 +605,8 @@ extern void union_pieces_motion_periods(const double *c0, const double *c1,
   Edge *const *pieces, int count, int64 D, TimestampTz lower,
   MeosArray *periods);
 extern void arc_edge_input_circle(Edge *e);
+extern void edge_disk_circle(const double *p, double r, Edge *c,
+  EdgeExt *ext);
 extern bool relate_members_apart_within(const LWGEOM *geom,
   int64 budget);
 extern int offset_x_cmp(double x, double o, double p);
@@ -1314,16 +1378,16 @@ extern bool point_motion_dwithin_at_exact(const double *a0,
 /* Their geodetic twins, two geography point segments on the sphere or on the
  * spheroid of semi-axes a and b (tpoint_spatialfuncs.c) */
 extern bool geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
-  const POINT2D *b0, const POINT2D *b1, double dist, double a, double b,
-  int64 D, int64 n, bool *result);
+  const POINT2D *b0, const POINT2D *b1, const double *z, double dist,
+  double a, double b, int64 D, int64 n, bool *result);
 extern bool geog_segm_within_position(const POINT2D *p0,
   const POINT2D *p1, const POINT2D *q, double dist, double a, double b);
 extern bool geog_segms_beyond(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double a, double b);
 extern int geog_motion_dwithin_crossings_exact(const POINT2D *a0,
-  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
-  double a, double b, int64 D, bool *in0, int64 *dated, bool *after,
-  int maxcross);
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, const double *z,
+  double dist, double a, double b, int64 D, bool *in0, int64 *dated,
+  bool *after, int maxcross);
 /* Their precise tier (geo_trig.c) */
 extern int geog_motion_dwithin_at_wide(const POINT2D *a0, const POINT2D *a1,
   const POINT2D *b0, const POINT2D *b1, double dist, double radius, int64 D,
@@ -1334,6 +1398,15 @@ extern int geog_spheroid_dwithin_at_wide(const POINT2D *a0,
   const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
   double a, double b, int64 D, int64 n, int64 D1, int64 n1, double slack,
   double start);
+extern int geog_height_dwithin_at_exact(const POINT4D *a0, const POINT4D *a1,
+  const POINT4D *b0, const POINT4D *b1, double dist, double slack2, double a,
+  double b, int64 D, int64 n, int64 D1, int64 n1);
+extern int geog_motion_edge_height_sign(const POINT4D *p0, const POINT4D *p1,
+  const POINT4D *a, const POINT4D *b, int64 D, int64 n);
+extern int geog_motion_segm_height_period(const POINT4D *p0,
+  const POINT4D *p1, const double *v0, const double *v1, const POINT4D *a,
+  const POINT4D *b, const double *va, const double *vb, int64 D,
+  TimestampTz lower, bool on, int64 *lo, int64 *hi);
 extern bool geog_arc_z_range(double zlo, double zhi, double t, double *lo,
   double *hi);
 extern int64 spheroid_sqrt_coef(int j);
@@ -1371,12 +1444,12 @@ extern int geog_segm_edge_sign_at_wide(const POINT2D *p0, const POINT2D *p1,
 /* A geography point segment against an edge of a geography
  * (tpoint_spatialfuncs.c) */
 extern bool geog_motion_segm_dwithin_at_exact(const POINT2D *p0,
-  const POINT2D *p1, const POINT2D *a, const POINT2D *b, double dist,
-  double sa, double sb, int64 D, int64 n, bool *result);
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, const double *z,
+  double dist, double sa, double sb, int64 D, int64 n, bool *result);
 extern int geog_motion_segm_dwithin_crossings_exact(const POINT2D *p0,
-  const POINT2D *p1, const POINT2D *a, const POINT2D *b, double dist,
-  double sa, double sb, int64 D, bool *in0, int64 *dated, bool *after,
-  int maxcross);
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, const double *z,
+  double dist, double sa, double sb, int64 D, bool *in0, int64 *dated,
+  bool *after, int maxcross);
 extern bool geog_motion_segm_circle_bracket(const POINT2D *p0,
   const POINT2D *p1, const POINT2D *a, const POINT2D *b, int64 D, int64 *lo,
   int64 *hi);
@@ -1673,15 +1746,17 @@ towerseg_vertex_spoke(const Edge *e, int end, int *at, double *vx,
     return false;
   *at = (b->r1 == 0.0) ? 1 : 0;
   const TangentPoint *v = *at ? b : a, *o = *at ? a : b;
-  *vx = v->k ? v->c2x : v->c1x;
-  *vy = v->k ? v->c2y : v->c1y;
+  *vx = tangent_point_xcentre(v);
+  *vy = tangent_point_ycentre(v);
   return o->r1 > 0.0 && o->side != 0 &&
-    (o->k ? o->c2x : o->c1x) == *vx && (o->k ? o->c2y : o->c1y) == *vy;
+    tangent_point_xcentre(o) == *vx && tangent_point_ycentre(o) == *vy;
 }
 
 extern bool tangent_ends_place(const TangentPoint *from,
   const TangentPoint *to, double pf[6], double pt[6]);
 extern void tangent_point_place(const TangentPoint *tp, double p[6]);
+extern int mitre_corner_kind(const TangentPoint *in, const TangentPoint *out,
+  double limit);
 extern void edges_add_placed_segment(MeosArray *edges,
   const TangentPoint *from, const TangentPoint *to, const double pf[6],
   const double pt[6], EdgeExt *store);
@@ -1963,6 +2038,9 @@ extern GSERIALIZED **geo_extract_elements(const GSERIALIZED *gs, int *count);
 extern GSERIALIZED *geo_serialize(const LWGEOM *geom);
 extern GSERIALIZED *geo_force2d_intl(const GSERIALIZED *gs);
 extern GSERIALIZED *geo_force3d_intl(const GSERIALIZED *gs, double zvalue);
+extern GSERIALIZED *geo_drop_measure_intl(const GSERIALIZED *gs);
+extern GSERIALIZED *geo_force_measure_intl(const GSERIALIZED *gs,
+  double mvalue);
 extern bool circle_type(const GSERIALIZED *gs);
 extern LWGEOM *lwcircle_make(double x, double y, double radius,
   int32_t srid);
@@ -3121,10 +3199,13 @@ extern int geodetic_side(const POINT2D *a, const POINT2D *b,
   const POINT2D *c, const double *va, const double *vb, const double *vc);
 extern int geodetic_order_sign(const POINT2D *a, const POINT2D *b,
   const POINT2D *c);
+extern int geodetic_edges_meet(const POINT4D *a0, const POINT4D *a1,
+  const POINT4D *b0, const POINT4D *b1);
 extern bool geodetic_middle_on_circle(const POINT2D *a, const POINT2D *b,
   const POINT2D *c, const POINT2D *d);
 extern bool geodetic_motion_on_circle(const POINT2D *a, const POINT2D *b,
   const POINT2D *c, bool lat, const double *d, int64 n, int64 D);
+extern bool geogpointsegm_height_mirrored(const POINT4D *p);
 extern bool lonlat_same_position(const POINT2D *a, const POINT2D *b,
   bool antipode);
 

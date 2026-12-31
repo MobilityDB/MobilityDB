@@ -39,6 +39,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <meos.h>
 #include <meos_geo.h>
 
@@ -217,6 +218,217 @@ is_defined(int k, char dim)
   return ! (GEODETIC(k) && dim == 'x') && ! (dim == 't' && k >= NUM_TSPATIAL);
 }
 
+static double
+random_double(double max)
+{
+  return max * ((double) rand() / (double) RAND_MAX);
+}
+
+/* Boxes whose widths are up to a number of units out of 100 in X and in Y, as
+ * polygons of two dimensions, or as lines of three. The positions in Y and in Z
+ * are one of a number of levels, or any when it is 0 */
+typedef struct
+{
+  double width, height;
+  int ylevels, zlevels;
+  bool hasz;
+} Wide;
+
+static double
+random_level(int levels)
+{
+  return levels ? (rand() % levels) * 100.0 / levels : random_double(100);
+}
+
+static void
+make_wide_boxes(const Wide *wide, void **values)
+{
+  char str[256];
+  for (int i = 0; i < COUNT; i++)
+  {
+    double x = random_double(100), y = random_level(wide->ylevels),
+      z = random_level(wide->zlevels), w = random_double(wide->width),
+      h = random_double(wide->height),
+      l = wide->zlevels ? 0.0 : random_double(wide->width);
+    if (wide->hasz)
+      snprintf(str, sizeof(str), "Linestring(%f %f %f,%f %f %f)", x, y, z,
+        x + w, y + h, z + l);
+    else
+      snprintf(str, sizeof(str), "Polygon((%f %f,%f %f,%f %f,%f %f,%f %f))",
+        x, y, x + w, y, x + w, y + h, x, y + h, x, y);
+    values[i] = geom_in(str, -1);
+  }
+}
+
+/* Statistics read from the bytes of others where a number replaces the average
+ * width of the boxes in each dimension, NULL when they are refused */
+static NDStats *
+replace_widths(const NDStats *stats, int ndims, double width)
+{
+  /* The bytes of the statistics without a histogram end where those of the
+   * dimensions begin: a number of cells, two bounds, the width, and the
+   * fraction of the boxes without width */
+  GSERIALIZED *empty = geom_in("Point empty", -1);
+  NDStats *none = geo_stats_make((const GSERIALIZED **) &empty, 1, 10);
+  size_t start, size;
+  free(geo_stats_serialize(none, &start));
+  uint8 *bytes = geo_stats_serialize(stats, &size);
+  uint64_t bits;
+  memcpy(&bits, &width, sizeof(bits));
+  for (int d = 0; d < ndims; d++)
+    for (int j = 0; j < 8; j++)
+      bytes[start + d * 36 + 20 + j] = (uint8) (bits >> (8 * j));
+  NDStats *result = geo_stats_deserialize(bytes, size);
+  free(empty); geo_stats_free(none); free(bytes);
+  return result;
+}
+
+/* Joins of boxes by the && operator, whose estimate depends on their widths */
+static void
+test_wide_joins(void)
+{
+  static const Wide joins[][2] = {
+    {{40, 40, 0, 0, false}, {40, 40, 0, 0, false}},
+    {{20, 20, 0, 0, false}, {20, 20, 0, 0, false}},
+    {{4, 4, 0, 0, false}, {4, 4, 0, 0, false}},
+    {{40, 10, 0, 0, false}, {30, 15, 0, 0, false}},
+    {{0, 0, 0, 0, false}, {40, 40, 0, 0, false}},
+    {{40, 40, 0, 0, false}, {0, 0, 0, 0, false}},
+    {{40, 40, 0, 0, true}, {40, 40, 0, 0, true}},
+    {{20, 20, 0, 0, true}, {40, 40, 0, 0, false}},
+    {{40, 40, 0, 0, false}, {20, 20, 0, 0, true}},
+    /* The boxes are wide in X on one side and in Y on the other one */
+    {{40, 0, 0, 0, false}, {0, 40, 0, 0, false}},
+    /* The boxes have no width in Z or in Y, and few positions in it, which the
+     * histogram does not tell from any other positions in a cell */
+    {{40, 40, 0, 3, true}, {40, 40, 0, 3, true}},
+    {{40, 0, 5, 0, false}, {40, 0, 5, 0, false}}};
+  char what[160];
+  double worst = 1.0;
+  srand(1);
+  for (int t = 0; t < (int) (sizeof(joins) / sizeof(joins[0])); t++)
+  {
+    void **values[2];
+    STBox **vboxes[2];
+    NDStats *stats[2];
+    for (int a = 0; a < 2; a++)
+    {
+      values[a] = malloc(sizeof(void *) * COUNT);
+      vboxes[a] = malloc(sizeof(STBox *) * COUNT);
+      make_wide_boxes(&joins[t][a], values[a]);
+      for (int i = 0; i < COUNT; i++)
+        vboxes[a][i] = geo_to_stbox(values[a][i]);
+      stats[a] = geo_stats_make((const GSERIALIZED **) values[a], COUNT, 100);
+    }
+    int actual = 0;
+    for (int i = 0; i < COUNT; i++)
+      for (int j = 0; j < COUNT; j++)
+        actual += overlaps_stbox_stbox(vboxes[0][i], vboxes[1][j]);
+    double fraction = (double) actual / ((double) COUNT * COUNT);
+    double selec = geo_stats_joinsel(stats[0], OVERLAPS_OP, stats[1]);
+    double ratio = selec / fraction;
+    if (! joins[t][0].ylevels && ! joins[t][0].zlevels)
+      worst = fmax(worst, fmax(ratio, 1.0 / ratio));
+    snprintf(what, sizeof(what), "join %d of wide boxes: %g for %g", t, selec,
+      fraction);
+    printf("  %s\n", what);
+    bool levels = joins[t][0].ylevels || joins[t][0].zlevels;
+    check(ratio > 0.8 && ratio < (levels ? 6.0 : 1.25), false, what);
+    double back = geo_stats_joinsel(stats[1], OVERLAPS_OP, stats[0]);
+    check(fabs(selec - back) < 1e-9, false, "a join in the other order");
+
+    /* Without the widths of one side a pair counts by its part in a cell */
+    int ndims = joins[t][0].hasz ? 3 : 2;
+    NDStats *unknown = replace_widths(stats[0], ndims, -1.0);
+    check(unknown, false, "statistics without the widths");
+    if (unknown && t == 0)
+      check(geo_stats_joinsel(unknown, OVERLAPS_OP, stats[1]) < fraction / 4,
+        false, "a join without the widths");
+    check(! replace_widths(stats[0], ndims, -2.0), true, "a negative width");
+    check(! replace_widths(stats[0], ndims, NAN), true, "a width not a number");
+    geo_stats_free(unknown);
+    for (int a = 0; a < 2; a++)
+    {
+      for (int i = 0; i < COUNT; i++)
+      {
+        free(values[a][i]); free(vboxes[a][i]);
+      }
+      free(values[a]); free(vboxes[a]); geo_stats_free(stats[a]);
+    }
+  }
+  printf("largest ratio of a join of wide boxes %.3f\n", worst);
+}
+
+/* A narrow box among points repeated at a few positions, which meet since they
+ * are equal, does not change the estimate of their join */
+static void
+test_repeated_points(void)
+{
+  void *values[COUNT];
+  double selec[2];
+  for (int a = 0; a < 2; a++)
+  {
+    for (int i = 0; i < COUNT; i++)
+    {
+      char str[64];
+      int stop = i % 10;
+      if (a && i == 0)
+        snprintf(str, sizeof(str), "Linestring(0 0,0.001 0.001)");
+      else
+        snprintf(str, sizeof(str), "Point(%d %d)", stop * 10, stop * 7 % 10);
+      values[i] = geom_in(str, -1);
+    }
+    NDStats *stats = geo_stats_make((const GSERIALIZED **) values, COUNT, 100);
+    selec[a] = geo_stats_joinsel(stats, OVERLAPS_OP, stats);
+    geo_stats_free(stats);
+    for (int i = 0; i < COUNT; i++)
+      free(values[i]);
+  }
+  check(fabs(selec[0] - 0.1) < 0.01 && fabs(selec[1] - 0.1) < 0.01, false,
+    "a join of repeated points");
+}
+
+/* Lines along one row, whose position in Y several cells of the histogram have
+ * since the lines are evenly spaced in X, and lines whose extent in X is
+ * negligible for the cells of the other side */
+static void
+test_equal_positions(void)
+{
+  void *values[COUNT];
+  NDStats *stats[3];
+  for (int a = 0; a < 3; a++)
+  {
+    for (int i = 0; i < COUNT; i++)
+    {
+      char str[128];
+      if (a == 0)
+        snprintf(str, sizeof(str), "Linestring(%d 50,%d 50)", i % 50,
+          i % 50 + 1);
+      else
+      {
+        double x = a == 1 ? random_double(1e-12) : random_double(2e6) - 1e6;
+        snprintf(str, sizeof(str), "Linestring(%.17g 50,%.17g 50)", x,
+          x + (a == 1 ? 1e-12 : 5e4));
+      }
+      values[i] = geom_in(str, -1);
+    }
+    stats[a] = geo_stats_make((const GSERIALIZED **) values, COUNT, 100);
+    for (int i = 0; i < COUNT; i++)
+      free(values[i]);
+  }
+  /* A line meets those of its position and the next ones, which touch it */
+  double selec = geo_stats_joinsel(stats[0], OVERLAPS_OP, stats[0]);
+  check(selec > 0.02 && selec < 0.08, false, "a join of lines along a row");
+  for (int a = 0; a < 2; a++)
+  {
+    selec = geo_stats_joinsel(stats[1 + a], OVERLAPS_OP, stats[2 - a]);
+    check(selec > 0.015 && selec < 0.035, false,
+      "a join with a negligible extent");
+  }
+  for (int a = 0; a < 3; a++)
+    geo_stats_free(stats[a]);
+}
+
 int
 main(void)
 {
@@ -385,6 +597,10 @@ main(void)
       free(values[a]); free(vboxes[a]);
     }
   }
+
+  test_wide_joins();
+  test_repeated_points();
+  test_equal_positions();
 
   /* Statistics without a histogram give a default estimate */
   GSERIALIZED *empty = geom_in("Point empty", -1);

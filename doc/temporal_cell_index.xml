@@ -593,7 +593,7 @@ SELECT (tbigint '42@2001-01-01')::tquadbin;
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
 </programlisting>
 				<para>The conversions follow the rule of <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
-				<para>The cast of a QUADBIN cell answers a point of the Web-Mercator plane the grid is defined on, while the cast of an S2 cell answers a geodetic one; each grid declares the single cast its own definition calls for. H3 declares both, so it is the one grid where the caller chooses between the geodetic and the SRID-4326 planar representation.</para>
+				<para>Each grid declares both conversions. The two points have the same longitude and latitude in SRID 4326, one geodetic and the other planar.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT asText((th3index '831c02fffffffff@2001-01-01')::tgeogpoint, 6);
 -- POINT(-144.523991 49.716503)@2001-01-01
@@ -604,6 +604,39 @@ SELECT asText((tquadbin '48a6227affffffff@2001-01-01')::tgeompoint, 6);
 SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 -- POINT(4.222019 50.936164)@2001-01-01
 </programlisting>
+			</listitem>
+
+			<listitem xml:id="tcell_tgeometry">
+				<indexterm significance="normal"><primary><varname>::</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tgeometry</varname></primary></indexterm>
+				<indexterm significance="normal"><primary><varname>tgeography</varname></primary></indexterm>
+				<para>Cast a temporal cell to the temporal geography or geometry of the cell polygons</para>
+				<programlisting role="syntax" xml:space="preserve">
+{th3index,tquadbin,ts2cell}::{tgeography,tgeometry}
+{tgeography,tgeometry}({th3index,tquadbin,ts2cell}) → {tgeography,tgeometry}
+</programlisting>
+				<para>The value at each instant is the polygon that <link linkend="tcell_cell_to_boundary"><varname>cellToBoundary</varname></link> returns, and the interpolation is step, since the value stays in a cell until it enters the next one. The cast to the type <varname>cellToBoundary</varname> does not return follows the rule of <link linkend="geo_geog_convert"><varname>geomset::geogset</varname></link>.</para>
+				<para>As a geometry, the vertices of an H3 or S2 cell are joined by straight segments in longitude and latitude, and a cell that crosses the 180° meridian has vertices on both sides of the plane. The geography is the shape of the cell in both cases. A QUADBIN cell is the opposite case: its sides follow meridians and parallels, so the geometry is the shape of the cell, while the geography joins the vertices by great circles, and the cells of resolutions 0 and 1, whose sides span 180° or more, have none.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT asText((tquadbin '48a6227affffffff@2001-01-01')::tgeometry, 3);
+/* POLYGON((4.219 50.736,4.57 50.736,4.57 50.958,4.219 50.958,
+   4.219 50.736))@2001-01-01 */
+SELECT ST_NumGeometries(traversedArea((th3index '[831c02fffffffff@2001-01-01,
+  8a2a1072b59ffff@2001-01-02]')::tgeometry));
+-- 2
+</programlisting>
+				<para>The cells a trip crosses are drawn on a map in the color of the time it enters them. The cast of a temporal cell to a temporal geometry, followed by the <link linkend="tgeo_geometry">cast to a geometry</link>, answers the polygon of each cell with that time in the M coordinate, in every grid. <xref linkend="figcellstime"/> shows the result of the query below, using the QGIS expression of <xref linkend="figshipdate"/> with the times of this trip. A cell the trip enters twice has two polygons, of which the map shows the last.</para>
+				<programlisting language="sql" xml:space="preserve">
+SELECT th3index(Trip, 7)::tgeometry::geometry, tquadbin(Trip, 13)::tgeometry::geometry,
+  ts2cell(Trip, 12)::tgeometry::geometry
+FROM Ships;
+</programlisting>
+				<figure xml:id="figcellstime" floatstyle="[htbp]">
+					<title>The cells a tanker crosses on its way around the island of Rügen in the three grids, colored by the time it enters each of them, in the M coordinate, using a color ramp in QGIS, with its trajectory in red. The area is that of a cell of the grid at this latitude. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.</title>
+					<mediaobject>
+						<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/cellstime.png"/></imageobject>
+					</mediaobject>
+				</figure>
 			</listitem>
 
 			<listitem xml:id="raquet_to_stbox">
@@ -1600,13 +1633,13 @@ SELECT ST_NPoints(getValue(cellToBoundary(ts2cell '47c3c@2001-01-01'))::geometry
 stbox(tcell) &#8594; stbox
 expandSpace(tcell,float) &#8594; stbox
 </programlisting>
-				<para>The box is the envelope of the cell boundaries, geodetic for an H3 or S2 cell and planar for a QUADBIN cell, together with the trajectory's time period, so it is the key both index operator classes of the indexing section store.</para>
+				<para>The value is in metres for an H3 or S2 cell and in the units of the coordinates for a QUADBIN cell. The box is the envelope of the cell boundaries, geodetic for an H3 or S2 cell and planar for a QUADBIN cell, together with the trajectory's time period, so it is the key both index operator classes of the indexing section store.</para>
 				<programlisting language="sql" xml:space="preserve">
 SELECT round(stbox(th3index '871fa44a8ffffff@2001-01-01'), 6);
 /* SRID=4326;GEODSTBOX XT(((4.280027,50.79295),(4.314775,50.815648)),
    [2001-01-01, 2001-01-01]) */
-SELECT round(expandSpace(th3index '871fa44a8ffffff@2001-01-01', 1), 6);
-/* SRID=4326;GEODSTBOX XT(((3.280027,49.79295),(5.314775,51.815648)),
+SELECT round(expandSpace(th3index '871fa44a8ffffff@2001-01-01', 1000), 6);
+/* SRID=4326;GEODSTBOX XT(((4.265713,50.783907),(4.329089,50.824691)),
    [2001-01-01, 2001-01-01]) */
 SELECT round(stbox(tquadbin '48a6227affffffff@2001-01-01'), 6);
 /* SRID=4326;STBOX XT(((4.21875,50.736455),(4.570313,50.958427)),
@@ -1617,8 +1650,8 @@ SELECT round(expandSpace(tquadbin '48a6227affffffff@2001-01-01', 1), 6);
 SELECT round(stbox(ts2cell '47c3c@2001-01-01'), 6);
 /* SRID=4326;GEODSTBOX XT(((3.780069,50.590023),(4.676786,51.283168)),
    [2001-01-01, 2001-01-01]) */
-SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1), 6);
-/* SRID=4326;GEODSTBOX XT(((2.780069,49.590023),(5.676786,52.283168)),
+SELECT round(expandSpace(ts2cell '47c3c@2001-01-01', 1000), 6);
+/* SRID=4326;GEODSTBOX XT(((3.76561,50.580979),(4.691245,51.292212)),
    [2001-01-01, 2001-01-01]) */
 </programlisting>
 			</listitem>
@@ -1952,7 +1985,7 @@ SELECT tIntersects(ts2cell '47c3c@2001-01-01', ts2cell '47c3c@2001-01-01');
 cell {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} cell → boolean
 tcell {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} tcell → boolean
 </programlisting>
-			<para>The functions backing these operators are <varname>eq</varname>, <varname>ne</varname>, <varname>lt</varname>, <varname>le</varname>, <varname>ge</varname> and <varname>gt</varname>, together with <varname>cmp({cell,tcell},{cell,tcell}) → integer</varname>, which returns -1, 0, or 1. The operators over <varname>h3index</varname> are those of the <varname>h3</varname> extension, which the functions answer as.</para>
+			<para>The functions backing these operators are <varname>eq</varname>, <varname>ne</varname>, <varname>lt</varname>, <varname>le</varname>, <varname>ge</varname> and <varname>gt</varname>, together with <varname>cmp</varname>, which returns the integer -1, 0, or 1. The operators over <varname>h3index</varname> are those of the <varname>h3</varname> extension, which the functions answer as.</para>
 			<programlisting language="sql" xml:space="preserve">
 SELECT cmp(h3index '831c02fffffffff', h3index '8a2a1072b59ffff');
 -- -1
@@ -2111,6 +2144,24 @@ SELECT merge(temp) FROM (VALUES (ts2cell '47c3c@2001-01-01')) AS t(temp);
 </programlisting>
 			</listitem>
 		</itemizedlist>
+
+		<para>Aggregating the cells rather than the time gives the density of the traffic. Function <link linkend="tcell_getValues"><varname>getValues</varname></link> returns each cell a trajectory passes through once, so grouping the cells of all the trajectories counts the moving objects per cell, however often each of them returns to it. The following query counts the aircraft per H3 cell, where table <varname>Flights</varname> has one row per aircraft and column <varname>Trip</varname> is its temporal point.</para>
+		<programlisting language="sql" xml:space="preserve">
+SELECT cell, count(*) AS aircraft
+FROM Flights, unnest(getValues(th3index(Trip, 5))) AS cell
+GROUP BY cell ORDER BY aircraft DESC LIMIT 3;
+-- 851fb55bfffffff | 778
+-- 851fb42ffffffff | 749
+-- 85194adbfffffff | 713
+</programlisting>
+		<para>Function <link linkend="tcell_cell_to_boundary"><varname>cellToBoundary</varname></link> gives the polygon that draws each cell, as in <xref linkend="figaircraftpercell"/>.</para>
+
+		<figure xml:id="figaircraftpercell" floatstyle="[htbp]">
+			<title>The number of aircraft per H3 cell of resolution 5 over Europe on 1 March 2026, from 9,761 aircraft. The darkest cells surround large airports, and the lines between them are the routes the aircraft share. Positions from The OpenSky Network, https://opensky-network.org; country boundaries from the world map of QGIS; basemap © OpenStreetMap contributors.</title>
+			<mediaobject>
+				<imageobject><imagedata format="PNG" width="100%" scalefit="1" fileref="images/aircraftpercell.png"/></imageobject>
+			</mediaobject>
+		</figure>
 	</sect1>
 	<sect1 xml:id="tcell_indexing">
 		<title>Indexing</title>
@@ -2750,8 +2801,9 @@ WHERE block IN (SELECT unnest(getValues(tquadbin(traj, 8)))::bigint);
 
 		<para>A raster function takes the name of its PostGIS raster counterpart with the <varname>ST_</varname> prefix removed, and the names and defaults of its arguments. One signature answers each operation, so a PostGIS form that only fixes an argument of another is written through that other form. A name the SQL standard reserves takes the type as a prefix, so <varname>ST_Value</varname> is <varname>rasterValue</varname>, and the Well-Known Binary functions take the names every MobilityDB type takes.</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 2"?>
 			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="3*"/>
+				<colspec colnum="2" colname="col2" colwidth="2*"/>
 				<thead>
 					<row>
 						<entry>PostGIS raster</entry>

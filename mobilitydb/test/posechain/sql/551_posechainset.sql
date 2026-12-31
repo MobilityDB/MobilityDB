@@ -144,3 +144,11 @@ SELECT asEWKT(posechain 'PoseChain(Pose(Point(1 0), 0))' * posechainset '{"PoseC
 SELECT posechainset '{"SRID=3812;PoseChain(Pose(Point(0 0), 0))"}' @> posechain 'SRID=4326;PoseChain(Pose(Point(0 0), 0))';
 
 -------------------------------------------------------------------------------
+-- Conversion of a set into the geometry and the geography collecting its values
+-------------------------------------------------------------------------------
+
+SELECT ST_AsText(posechainset '{"PoseChain(Pose(Point(0 0), 0), Pose(Point(10 0), 0))", "PoseChain(Pose(Point(1 0), 0))"}'::geometry);
+SELECT ST_AsEWKT(geometry(posechainset '{"SRID=3812;PoseChain(Pose(Point(1 2 3), 1, 0, 0, 0))"}'));
+SELECT ST_AsEWKT(geography(posechainset '{"SRID=4326;PoseChain(GeodPose(Point(8 47 0), 1, 0, 0, 0))"}'));
+
+-------------------------------------------------------------------------------

@@ -1576,6 +1576,71 @@ SELECT array_agg(ST_AsText((dp).geom)) FROM (SELECT ST_DumpPoints(trajectory(tge
  {"POINT(1 1)","POINT(2 2)"}
 (1 row)
 
+-------------------------------------------------------------------------------
+-- twCentroid
+-------------------------------------------------------------------------------
+SELECT ST_AsText(twCentroid(tgeompoint '[Point(0 0)@2001-01-01, Point(2 0)@2001-01-02]'), 6);
+ st_astext  
+------------
+ POINT(1 0)
+(1 row)
+
+-- The centroid of a temporal geography point is on the sphere: across the
+-- antimeridian, over a pole, with an instant, a step, a gap and a height
+SELECT ST_AsText(twCentroid(tgeogpoint 'Point(1 1)@2001-01-01'));
+ st_astext  
+------------
+ POINT(1 1)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(170 0)@2001-01-01, Point(-160 0)@2001-01-02]'), 6);
+   st_astext   
+---------------
+ POINT(-175 0)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(0 80)@2001-01-01, Point(180 60)@2001-01-02]'), 6);
+   st_astext   
+---------------
+ POINT(180 80)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '{Point(170 0)@2001-01-01, Point(-160 0)@2001-01-02}'), 6);
+   st_astext   
+---------------
+ POINT(-175 0)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint 'Interp=Step;[Point(10 0)@2001-01-01, Point(20 0)@2001-01-03, Point(90 0)@2001-01-05]'), 6);
+  st_astext  
+-------------
+ POINT(15 0)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '{[Point(10 0)@2001-01-01, Point(10 0)@2001-01-02], [Point(20 0)@2001-01-03, Point(20 0)@2001-01-04]}'), 6);
+  st_astext  
+-------------
+ POINT(15 0)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '{[Point(10 0)@2001-01-01], [Point(20 0)@2001-01-03]}'), 6);
+  st_astext  
+-------------
+ POINT(15 0)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(10 0 100)@2001-01-02, Point Z(10 0 100)@2001-01-03]'), 6);
+        st_astext        
+-------------------------
+ POINT Z (7.501588 0 75)
+(1 row)
+
+SELECT ST_AsText(twCentroid(tgeogpoint '[Point(4.35 50.85)@2001-01-01, Point(4.35 50.85)@2001-01-05]'));
+     st_astext     
+-------------------
+ POINT(4.35 50.85)
+(1 row)
+
 --------------------------------------------------------
 -- 2D
 SELECT round(length(tgeompoint 'Point(1 1)@2001-01-01'), 6);
@@ -1871,15 +1936,15 @@ SELECT round(cumulativeLength(tgeogpoint '{Point(1.5 1.5 1.5)@2001-01-01, Point(
 (1 row)
 
 SELECT round(cumulativeLength(tgeogpoint '[Point(1.5 1.5 1.5)@2001-01-01, Point(2.5 2.5 2.5)@2001-01-02, Point(1.5 1.5 1.5)@2001-01-03]'), 6);
-                                    round                                     
-------------------------------------------------------------------------------
- [0@Mon Jan 01 00:00:00 2001 PST, 313711.325313@Wed Jan 03 00:00:00 2001 PST]
+                                    round                                    
+-----------------------------------------------------------------------------
+ [0@Mon Jan 01 00:00:00 2001 PST, 313711.32532@Wed Jan 03 00:00:00 2001 PST]
 (1 row)
 
 SELECT round(cumulativeLength(tgeogpoint '{[Point(1.5 1.5 1.5)@2001-01-01, Point(2.5 2.5 2.5)@2001-01-02, Point(1.5 1.5 1.5)@2001-01-03],[Point(3.5 3.5 3.5)@2001-01-04, Point(3.5 3.5 3.5)@2001-01-05]}'), 6);
-                                                                                  round                                                                                   
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {[0@Mon Jan 01 00:00:00 2001 PST, 313711.325313@Wed Jan 03 00:00:00 2001 PST], [313711.325313@Thu Jan 04 00:00:00 2001 PST, 313711.325313@Fri Jan 05 00:00:00 2001 PST]}
+                                                                                 round                                                                                 
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {[0@Mon Jan 01 00:00:00 2001 PST, 313711.32532@Wed Jan 03 00:00:00 2001 PST], [313711.32532@Thu Jan 04 00:00:00 2001 PST, 313711.32532@Fri Jan 05 00:00:00 2001 PST]}
 (1 row)
 
 SELECT round(cumulativeLength(tgeogpoint 'Interp=Step;[Point(1.5 1.5 1.5)@2001-01-01, Point(2.5 2.5 2.5)@2001-01-02, Point(1.5 1.5 1.5)@2001-01-03]'), 6);

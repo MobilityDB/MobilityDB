@@ -754,3 +754,22 @@ SELECT getTime(atGeometry(tgeogpoint '[Point(0 0)@2001-01-01, Point(10 0)@2001-0
 SELECT whenTrue(tCovers(geography 'Polygon((4 -87,-19 -89,4 -90,26 -89,4 -87))', tgeogpoint '[Point(60 -90)@2001-01-01, Point(60 -80)@2001-01-02]'));
 SELECT whenTrue(tTouches(tgeogpoint '[Point(170 0)@2001-01-01, Point(180 0)@2001-01-02]', geography 'Polygon((-180 -1,-170 -1,-170 1,-180 1,-180 -1))'));
 SELECT eTouches(tgeogpoint '[Point(170 0)@2001-01-01, Point(180 0)@2001-01-02]', geography 'Polygon((-180 -1,-170 -1,-170 1,-180 1,-180 -1))');
+
+-------------------------------------------------------------------------------
+-- The height of a geography enters the temporal relationships
+-- Rising by 100 meters a day at one place
+SELECT tDwithin(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]', geography 'Point Z(0 0 500)', 100);
+SELECT tDwithin(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]', geography 'Point Z(0 0 2000)', 1000);
+SELECT tDwithin(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]', geography 'Point Z(0 0 2000)', 999);
+SELECT tDwithin(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]', tgeogpoint '[Point Z(0 0 1000)@2001-01-01, Point Z(0 0 0)@2001-01-11]', 200);
+SELECT tDwithin(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]', geography 'Linestring Z(0 0 300,0 0.01 300)', 100);
+SELECT tIntersects(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]', geography 'Linestring Z(0 0 300,0 0.01 300)');
+-- Above a route, and through it
+SELECT tIntersects(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', geography 'Linestring Z(0 -1 300,0 1 300)');
+SELECT tDwithin(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', geography 'Linestring Z(0 -1 300,0 1 300)', 199);
+SELECT tIntersects(tgeogpoint '[Point Z(-1 0 0)@2001-01-01, Point Z(1 0 100)@2001-01-11]', tgeogpoint '[Point Z(0 -1 100)@2001-01-01, Point Z(0 1 0)@2001-01-11]');
+SELECT tIntersects(tgeogpoint '[Point Z(-1 0 0)@2001-01-01, Point Z(1 0 100)@2001-01-11]', geography 'Linestring Z(0 -1 100,0 1 0)');
+-- A line with heights at a distance of a quarter of the earth
+SELECT tDwithin(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', geography 'Linestring Z(0 -1 300,0 1 300)', 9600000);
+
+-------------------------------------------------------------------------------

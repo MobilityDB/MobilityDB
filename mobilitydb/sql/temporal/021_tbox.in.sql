@@ -55,6 +55,11 @@ CREATE FUNCTION tbox_send(tbox)
   AS 'MODULE_PATHNAME', 'Tbox_send'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE FUNCTION tbox_analyze(internal)
+  RETURNS boolean
+  AS 'MODULE_PATHNAME', 'Tbox_analyze'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
 CREATE TYPE tbox (
   internallength = 56,
   input = tbox_in,
@@ -62,7 +67,8 @@ CREATE TYPE tbox (
   receive = tbox_recv,
   send = tbox_send,
   storage = plain,
-  alignment = double
+  alignment = double,
+  analyze = tbox_analyze
 );
 
 -- Input/output in WKB and HexWKB representation

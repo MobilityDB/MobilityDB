@@ -926,7 +926,7 @@ SELECT op, no_idx FROM test_th3index_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  &<# th3index          | 116546
  &<# tstzspan          | 177299
  &<# tstzspanset       | 98450
- &<| stbox             | 209704
+ &<| stbox             | 209617
  &<| stbox x           | 188162
  &<| th3index          | 132746
  -|- stbox             | 20
@@ -938,10 +938,10 @@ SELECT op, no_idx FROM test_th3index_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  <<# th3index          | 116491
  <<# tstzspan          | 176623
  <<# tstzspanset       | 97229
- <<| stbox             | 54424
+ <<| stbox             | 54445
  <<| stbox x           | 52628
  <<| th3index          | 22716
- <@ stbox              | 258
+ <@ stbox              | 256
  <@ stbox x            | 62869
  <@ th3index           | 43
  <@ tstzspan           | 661
@@ -956,10 +956,10 @@ SELECT op, no_idx FROM test_th3index_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  stbox && th3index     | 583
  stbox -|- th3index    | 20
  stbox <<# th3index    | 273196
- stbox <<| th3index    | 51441
+ stbox <<| th3index    | 51461
  stbox <@ th3index     | 45
- stbox @> th3index     | 258
- stbox |>> th3index    | 54424
+ stbox @> th3index     | 256
+ stbox |>> th3index    | 54445
  stbox ~= th3index     | 15
  tstzspan #>> th3index | 176623
  tstzspan && th3index  | 723
@@ -968,10 +968,10 @@ SELECT op, no_idx FROM test_th3index_idx WHERE op NOT LIKE '%|=|%' ORDER BY op;
  tstzspan <@ th3index  | 41
  tstzspan @> th3index  | 661
  tstzspan ~= th3index  | 14
- |&> stbox             | 216972
+ |&> stbox             | 216877
  |&> stbox x           | 184471
  |&> th3index          | 142679
- |>> stbox             | 51441
+ |>> stbox             | 51461
  |>> stbox x           | 46461
  |>> th3index          | 23228
  ~= stbox              | 15

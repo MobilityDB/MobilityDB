@@ -52,6 +52,7 @@
 #include "temporal/temporal.h"
 #include "temporal/skiplist.h"          /* PG_RETURN_SKIPLIST_P macro */
 #include "pg_temporal/skiplist.h"       /* INPUT_AGG_TRANS_STATE etc. */
+#include "pg_temporal/temporal.h"
 
 /* Internal MEOS combine functions reused by the tNumPoints / tDensity
  * aggregates. */
@@ -83,7 +84,8 @@ Tpc_extent_transfn(PG_FUNCTION_ARGS)
    * expanded in a copy */
   if (state && ! AggCheckCallContext(fcinfo, NULL))
     state = tpcbox_copy(state);
-  const Temporal *temp = PG_ARGISNULL(1) ? NULL : PG_GETARG_TEMPORAL_P(1);
+  const Temporal *temp = PG_ARGISNULL(1) ? NULL :
+    temporal_slice(PG_GETARG_DATUM(1));
   TPCBox *result = tpc_extent_transfn(state, temp);
   if (! result)
     PG_RETURN_NULL();

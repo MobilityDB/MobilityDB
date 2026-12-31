@@ -395,6 +395,279 @@ interpolate_point4d_spheroid(const POINT4D *p1, const POINT4D *p2,
 }
 
 /*****************************************************************************
+ * Fractions of the length of a geography line
+ *****************************************************************************/
+
+/**
+ * @brief Return the distance between two positions of a geography on the earth
+ * model, with the height when there is one, as #geog_length measures an edge
+ */
+static double
+geog_position_dist(const POINT4D *p1, const POINT4D *p2, bool hasz,
+  const SPHEROID *s)
+{
+  GEOGRAPHIC_POINT g1, g2;
+  geographic_point_init(p1->x, p1->y, &g1);
+  geographic_point_init(p2->x, p2->y, &g2);
+  double result = (s->a == s->b) ? s->radius * sphere_distance(&g1, &g2) :
+    spheroid_distance(&g1, &g2, s);
+  return hasz ? hypot(result, p2->z - p1->z) : result;
+}
+
+/**
+ * @brief Return the distance between two positions with heights on the earth
+ * model (#geog_position_dist)
+ */
+double
+geog_position_height_dist(const POINT4D *p1, const POINT4D *p2,
+  const SPHEROID *s)
+{
+  return geog_position_dist(p1, p2, true, s);
+}
+
+/**
+ * @brief Return the share in [0,1] of the length of a geography edge that is
+ * before a position of it, and the position in the last argument
+ * @details The position is on the great circle of the edge, as every position
+ * of a geography edge is, where #interpolate_point4d_spheroid places it. The
+ * great circle is not the geodesic of the spheroid, so the distances from the
+ * position to the two ends add up to slightly more than the distance between
+ * the ends. The share is thus that of the first distance in the sum of both,
+ * which is the same whatever the direction in which the edge is traversed.
+ * @param[in] p1,p2 Ends of the edge
+ * @param[in] hasz True when the edge has a height
+ * @param[in] s Earth model
+ * @param[in] ratio Share in [0,1] of the angle of the edge
+ * @param[out] p Position
+ */
+static double
+geog_edge_share(const POINT4D *p1, const POINT4D *p2, bool hasz,
+  const SPHEROID *s, double ratio, POINT4D *p)
+{
+  if (ratio <= 0.0 || ratio >= 1.0)
+  {
+    *p = (ratio <= 0.0) ? *p1 : *p2;
+    return (ratio <= 0.0) ? 0.0 : 1.0;
+  }
+  interpolate_point4d_spheroid(p1, p2, p, NULL, ratio);
+  double before = geog_position_dist(p1, p, hasz, s);
+  double after = geog_position_dist(p, p2, hasz, s);
+  return (before + after == 0.0) ? 0.0 : before / (before + after);
+}
+
+/**
+ * @brief Return the lengths of the edges of a geography line, and their sum in
+ * the last argument
+ */
+static double *
+geog_ptarray_lengths(const POINTARRAY *pa, const SPHEROID *s, double *total)
+{
+  assert(pa->npoints > 1);
+  bool hasz = (bool) FLAGS_GET_Z(pa->flags);
+  double *result = palloc(sizeof(double) * (pa->npoints - 1));
+  POINT4D p1, p2;
+  *total = 0.0;
+  getPoint4d_p(pa, 0, &p1);
+  for (uint32_t i = 0; i < pa->npoints - 1; i++)
+  {
+    getPoint4d_p(pa, i + 1, &p2);
+    result[i] = geog_position_dist(&p1, &p2, hasz, s);
+    *total += result[i];
+    p1 = p2;
+  }
+  return result;
+}
+
+/**
+ * @brief Return in the last argument the position of a geography line that a
+ * length from its start reaches
+ * @details The share of the length of an edge (#geog_edge_share) differs from
+ * the share of its angle by the flattening of the earth model alone, so the
+ * correction of the angle by the remaining share converges in a few steps. Each
+ * step moves one bound of the interval that holds the angle to the angle tried,
+ * and a correction leaving the interval, as for an edge joining almost opposite
+ * positions, where the rate varies, gives way to its middle. The search ends
+ * when a step reaches the longitude and latitude of the step before, or when the
+ * interval holds no other number.
+ * @param[in] pa Points of the line, at least two
+ * @param[in] lengths Lengths of its edges (#geog_ptarray_lengths)
+ * @param[in] s Earth model
+ * @param[in] target Length from the start of the line
+ * @param[in,out] edge Edge from which the search starts and edge reached, so
+ * increasing lengths traverse the line once
+ * @param[in,out] start Length of the line before the edge
+ * @param[out] p Position
+ */
+static void
+geog_ptarray_at_length(const POINTARRAY *pa, const double *lengths,
+  const SPHEROID *s, double target, uint32_t *edge, double *start, POINT4D *p)
+{
+  bool hasz = (bool) FLAGS_GET_Z(pa->flags);
+  uint32_t i = *edge;
+  while (i < pa->npoints - 2 && target > *start + lengths[i])
+    *start += lengths[i++];
+  *edge = i;
+  POINT4D p1, p2;
+  getPoint4d_p(pa, i, &p1);
+  getPoint4d_p(pa, i + 1, &p2);
+  double part = target - *start;
+  if (part <= 0.0 || part >= lengths[i])
+  {
+    *p = (part <= 0.0) ? p1 : p2;
+    return;
+  }
+  double share = part / lengths[i];
+  double ratio = share, lower = 0.0, upper = 1.0;
+  POINT4D last = p1;
+  while (true)
+  {
+    double diff = geog_edge_share(&p1, &p2, hasz, s, ratio, p) - share;
+    double next = ratio - diff;
+    if (next == ratio || (p->x == last.x && p->y == last.y))
+      break;
+    last = *p;
+    if (diff > 0.0)
+      upper = ratio;
+    else
+      lower = ratio;
+    if (next <= lower || next >= upper)
+      next = (lower + upper) / 2.0;
+    if (next <= lower || next >= upper)
+      break;
+    ratio = next;
+  }
+  return;
+}
+
+/**
+ * @brief Return the points of a geography line at a fraction of its length, or
+ * at every multiple of the fraction, as #lwline_interpolate_points does for a
+ * geometry line
+ */
+POINTARRAY *
+geog_ptarray_interpolate_points(const POINTARRAY *pa, double fraction,
+  const SPHEROID *s, bool repeat)
+{
+  char hasz = (char) FLAGS_GET_Z(pa->flags);
+  char hasm = (char) FLAGS_GET_M(pa->flags);
+  if (pa->npoints == 0)
+    return ptarray_construct_empty(hasz, hasm, 0);
+  POINT4D p;
+  /* An end of the line is answered as it is */
+  if (fraction == 0.0 || fraction == 1.0 || pa->npoints == 1)
+  {
+    POINTARRAY *result = ptarray_construct(hasz, hasm, 1);
+    getPoint4d_p(pa, (fraction == 0.0) ? 0 : pa->npoints - 1, &p);
+    ptarray_set_point4d(result, 0, &p);
+    return result;
+  }
+  double total;
+  double *lengths = geog_ptarray_lengths(pa, s, &total);
+  uint32_t count = repeat ? (uint32_t) floor(1 / fraction) : 1;
+  POINTARRAY *result = ptarray_construct(hasz, hasm, count);
+  uint32_t edge = 0;
+  double start = 0.0;
+  for (uint32_t i = 0; i < count; i++)
+  {
+    geog_ptarray_at_length(pa, lengths, s, total * (fraction * (i + 1)),
+      &edge, &start, &p);
+    ptarray_set_point4d(result, i, &p);
+  }
+  pfree(lengths);
+  return result;
+}
+
+/**
+ * @brief Return the points of a geography line between two fractions of its
+ * length, as #ptarray_substring does for a geometry line
+ */
+POINTARRAY *
+geog_ptarray_substring(const POINTARRAY *pa, double from, double to,
+  const SPHEROID *s)
+{
+  POINTARRAY *result = ptarray_construct_empty((char) FLAGS_GET_Z(pa->flags),
+    (char) FLAGS_GET_M(pa->flags), pa->npoints);
+  POINT4D p, last;
+  if (pa->npoints < 2)
+  {
+    if (pa->npoints == 1)
+    {
+      getPoint4d_p(pa, 0, &p);
+      ptarray_append_point(result, &p, LW_FALSE);
+    }
+    return result;
+  }
+  double total;
+  double *lengths = geog_ptarray_lengths(pa, s, &total);
+  uint32_t edge = 0;
+  double start = 0.0;
+  geog_ptarray_at_length(pa, lengths, s, total * from, &edge, &start, &p);
+  uint32_t first = edge;
+  geog_ptarray_at_length(pa, lengths, s, total * to, &edge, &start, &last);
+  ptarray_append_point(result, &p, LW_FALSE);
+  for (uint32_t i = first + 1; i <= edge; i++)
+  {
+    getPoint4d_p(pa, i, &p);
+    ptarray_append_point(result, &p, LW_FALSE);
+  }
+  ptarray_append_point(result, &last, LW_FALSE);
+  pfree(lengths);
+  return result;
+}
+
+/**
+ * @brief Return the fraction of the length of a geography line at which it
+ * comes closest to a point, as #ptarray_locate_point does for a geometry line
+ * @details The closest position is the one on the sphere
+ * (#closest_point_on_segment_sphere), as for the shortest line between two
+ * geographies, and the lengths are measured on the earth model.
+ */
+double
+geog_ptarray_locate_point(const POINTARRAY *pa, const POINT4D *p,
+  const SPHEROID *s)
+{
+  if (pa->npoints < 2)
+    return 0.0;
+  double total, part = 0.0, mindist = DBL_MAX, ratio = 0.0;
+  uint32_t edge = 0;
+  POINT4D p1, p2, closest;
+  getPoint4d_p(pa, 0, &p1);
+  for (uint32_t i = 0; i < pa->npoints - 1; i++)
+  {
+    double dist, r = 0.0;
+    getPoint4d_p(pa, i + 1, &p2);
+    GEOGRAPHIC_POINT g1, g2, g;
+    geographic_point_init(p1.x, p1.y, &g1);
+    geographic_point_init(p2.x, p2.y, &g2);
+    /* The edge is a single position on the surface, which two longitudes state
+     * on the antimeridian and at a pole */
+    if (sphere_distance(&g1, &g2) == 0.0)
+    {
+      geographic_point_init(p->x, p->y, &g);
+      dist = sphere_distance(&g1, &g);
+    }
+    else
+      r = (double) closest_point_on_segment_sphere(p, &p1, &p2, NULL, &dist);
+    if (dist < mindist)
+    {
+      mindist = dist;
+      ratio = r;
+      edge = i;
+    }
+    p1 = p2;
+  }
+  double *lengths = geog_ptarray_lengths(pa, s, &total);
+  for (uint32_t i = 0; i < edge; i++)
+    part += lengths[i];
+  getPoint4d_p(pa, edge, &p1);
+  getPoint4d_p(pa, edge + 1, &p2);
+  part += lengths[edge] * geog_edge_share(&p1, &p2,
+    (bool) FLAGS_GET_Z(pa->flags), s, ratio, &closest);
+  pfree(lengths);
+  return (total == 0.0) ? 0.0 : Min(part / total, 1.0);
+}
+
+/*****************************************************************************
  * Functions specializing the PostGIS functions ST_LineInterpolatePoint and
  * ST_LineLocatePoint
  *****************************************************************************/
@@ -869,6 +1142,19 @@ geogpointsegm_meridian_mirrored(const POINT4D *p, bool hasz)
   if (fabs(d0) == 360.0 || fabs(d1) == 360.0)
     return false;
   return (d0 > 0.0 && d1 < 0.0) || (d0 < 0.0 && d1 > 0.0);
+}
+
+/**
+ * @brief Return true if the second of two geography point segments with
+ * heights is the mirror of the first, across the equator
+ * (#geogpointsegm_mirrored) or the plane of a meridian
+ * (#geogpointsegm_meridian_mirrored), and the first crosses it
+ */
+bool
+geogpointsegm_height_mirrored(const POINT4D *p)
+{
+  return geogpointsegm_mirrored(p, true) ||
+    geogpointsegm_meridian_mirrored(p, true);
 }
 
 /**
@@ -3190,7 +3476,24 @@ typedef struct
                            the sphere */
   SpheroidState st;   /**< State of the grid */
   bool sphere;        /**< True where the semi-axes are equal */
+  const double *z;    /**< Heights of the four ends, linear over the segment,
+                           NULL where they do not enter the distance */
 } GeogDWithinSurface;
+
+/* Set what the kernels of the heights read of a surface of semi-axis @p a */
+static void
+geog_height_surface(GeogDWithinSurface *sf, double a)
+{
+  /* No distance on the surface bounds the one with the heights */
+  sf->sg.g.all = false;
+  if (! sf->sphere)
+    return;
+  sf->sg.a = sf->sg.b = sf->sg.rlo = sf->sg.rhi = a;
+  sf->sg.om = (bd_mag_up(sf->sg.g.om[0]) + bd_mag_up(sf->sg.g.om[1])) *
+    (1.0 + 8.0 * DBL_EPSILON);
+  sf->sg.nodes = SPHEROID_MAX_NODES;
+  return;
+}
 
 /**
  * @brief Set the surface and the grid of two geography point segments over a
@@ -3200,8 +3503,8 @@ typedef struct
  */
 static bool
 geog_dwithin_surface_set(GeogDWithinSurface *sf, const POINT2D *a0,
-  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, double dist,
-  double a, double b, int64 D)
+  const POINT2D *a1, const POINT2D *b0, const POINT2D *b1, const double *z,
+  double dist, double a, double b, int64 D)
 {
   /* The pairs of doubles hold the microseconds below 2^62 (#ddb_set_int64) */
   if (D >= INT64CONST(1) << 62 ||
@@ -3226,7 +3529,305 @@ geog_dwithin_surface_set(GeogDWithinSurface *sf, const POINT2D *a0,
   }
   else
     spheroid_set(&sf->sg, a, b, dist, &sf->st);
+  /* Equal heights at both ends are equal over the segment, and leave the
+   * distance on the surface */
+  sf->z = (z && (z[0] != z[2] || z[1] != z[3])) ? z : NULL;
+  if (sf->z)
+    geog_height_surface(sf, a);
   return true;
+}
+
+/*
+ * The heights in the within test. Two positions of heights apart by h(f),
+ * linear over the segment, are within the distance d where their distance s on
+ * the surface satisfies s^2 <= L2(f), L2 = d^2 - h(f)^2, as two moving discs
+ * are where |w|^2 <= L^2 for the sum L of their radii and the distance
+ * (#point_motion_dwithin_coeffs): what moves enters the limit, and no root of
+ * a sum of squares is read. The walk reads G = s^2 - L2.
+ */
+
+/**
+ * @brief Return the limit L2 = d^2 - h^2 of the square of the distance on the
+ * surface at a fraction ball, and set in @p slope its derivative with respect
+ * to the fraction where it is not NULL
+ */
+static BoundedDouble
+geog_height_limit2(const GeogDWithinSurface *sf, BoundedDouble f,
+  BoundedDouble *slope)
+{
+  const double *z = sf->z;
+  BoundedDouble h0 = bd_sub(bd_const(z[0]), bd_const(z[2])),
+    h1 = bd_sub(bd_const(z[1]), bd_const(z[3])), dh = bd_sub(h1, h0),
+    h = bd_add(h0, bd_mul(f, dh)), d = bd_const(sf->sg.g.dist);
+  if (slope)
+    *slope = bd_mul(bd_const(-2.0), bd_mul(h, dh));
+  return bd_mul(bd_sub(d, h), bd_add(d, h));
+}
+
+/**
+ * @brief Return an enclosure of the square of the distance on the surface of
+ * two positions the square of whose chord is within @p reach of @p c2, and set
+ * in @p tlo and @p thi their least and greatest angles
+ * @details The angle of the chord c is 2 atan2(c, sqrt(4 - c^2)), and the
+ * distance the angle times a radius between the least and the greatest radii
+ * of curvature, one on the sphere
+ */
+static BoundedDouble
+geog_height_dist2(const SpheroidGrid *sg, BoundedDouble c2, double reach,
+  double *tlo, double *thi)
+{
+  const double end[2] = { (bd_low(c2) - reach) * (1.0 - BD_U) - DBL_MIN,
+    (bd_high(c2) + reach) * BD_INFLATE };
+  double t[2] = { 0.0, M_PI * BD_INFLATE };
+  for (int k = 0; k < 2; k++)
+  {
+    if (! (end[k] > 0.0 && end[k] < 4.0))
+      continue;
+    BoundedDouble c = bd_const(end[k]), x = bd_mul(bd_const(2.0),
+      bd_atan2(bd_sqrt(c), bd_sqrt(bd_sub(bd_const(4.0), c))));
+    if (bd_valid(x))
+      t[k] = k ? bd_high(x) : Max(bd_low(x), 0.0);
+  }
+  *tlo = t[0];
+  *thi = t[1];
+  double lo = sg->rlo * t[0] * (1.0 - 4.0 * DBL_EPSILON),
+    hi = sg->rhi * t[1] * BD_INFLATE;
+  BoundedDouble r = bd_of_range(lo * lo * (1.0 - 4.0 * DBL_EPSILON),
+    hi * hi * BD_INFLATE);
+  r.e = (r.e + 2.0 * BD_U * r.v) * BD_INFLATE;
+  return r;
+}
+
+/**
+ * @brief Return 1 or 0 where the two segments of a surface, with heights, are
+ * within the distance at the microsecond @p n, or not, decided exactly, -1
+ * where no precision decides it (#geog_dwithin_surface_sign)
+ */
+static int
+geog_height_sign(const GeogDWithinSurface *sf, int64 n)
+{
+  const SpheroidGrid *sg = &sf->sg;
+  const GeogDWithinGrid *g = &sg->g;
+  BoundedDouble f = geog_dwithin_grid_frac(g, n), P[2][3], V[2][3], s;
+  geog_dwithin_grid_pos2(g, f, false, P, V);
+  BoundedDouble lim = geog_height_limit2(sf, f, NULL);
+  double tlo, thi;
+  int side = bd_reach_side(geog_height_dist2(sg,
+    geog_dwithin_chord2_pts(P[0], P[1]), 0.0, &tlo, &thi), 0.0, lim, lim);
+  if (side >= 0)
+    return side;
+  if (! sf->sphere && spheroid_distance_bounded(sg, P[0], V[0], P[1], V[1],
+      false, &s, NULL, NULL))
+  {
+    side = bd_reach_side(bd_mul(s, s), 0.0, lim, lim);
+    if (side >= 0)
+      return side;
+  }
+  POINT4D p[4];
+  for (int k = 0; k < 4; k++)
+    p[k] = (POINT4D) { g->ends[k]->x, g->ends[k]->y, sf->z[k], 0.0 };
+  int w = geog_height_dwithin_at_exact(&p[0], &p[1], &p[2], &p[3], g->dist,
+    0.0, sg->a, sf->sphere ? sg->a : sg->b, g->D, n, g->D, n);
+  return (w == 2) ? -1 : w;
+}
+
+/* Keep in @p r the closer of two enclosures */
+static inline void
+geog_height_closer(BoundedDouble a, BoundedDouble *r)
+{
+  if (isfinite(a.v) && isfinite(a.e) && a.e < r->e)
+    *r = a;
+  return;
+}
+
+/* The angle below which #geog_height_short is read, about 6 km */
+#define SPHEROID_SHORT 1e-3
+
+/**
+ * @brief Set the position in space @p X of a point of the ellipsoid given its
+ * normal @p P and the velocity @p V of the normal, which turns at a constant
+ * speed on a great circle, the velocity @p Y of the position and, where it is
+ * not NULL, its acceleration @p Z, and return a bound of the length of @p Y
+ * @details For E = diag(a^2, a^2, b^2), w^2 = n . E n and r = n' . E n / w^2,
+ * X = E n / w, X' = E n' / w - r X and, as n'' = - |n'|^2 n,
+ * X'' = (3 r^2 - n' . E n' / w^2) X - 2 r E n' / w
+ */
+static double
+geog_height_space(const SpheroidGrid *sg, const BoundedDouble *P,
+  const BoundedDouble *V, BoundedDouble *X, BoundedDouble *Y, BoundedDouble *Z)
+{
+  BoundedDouble a2 = bd_mul(bd_const(sg->a), bd_const(sg->a)),
+    b2 = bd_mul(bd_const(sg->b), bd_const(sg->b)),
+    N[3] = { bd_mul(a2, P[0]), bd_mul(a2, P[1]), bd_mul(b2, P[2]) },
+    M[3] = { bd_mul(a2, V[0]), bd_mul(a2, V[1]), bd_mul(b2, V[2]) },
+    w2 = bd_dot3(P, N), w = bd_sqrt(w2), r = bd_div(bd_dot3(V, N), w2);
+  double v2 = 0.0;
+  for (int i = 0; i < 3; i++)
+  {
+    X[i] = bd_div(N[i], w);
+    M[i] = bd_div(M[i], w);
+    Y[i] = bd_sub(M[i], bd_mul(X[i], r));
+    v2 += bd_mag_up(Y[i]) * bd_mag_up(Y[i]);
+  }
+  if (Z)
+  {
+    BoundedDouble t = bd_sub(bd_mul(bd_const(3.0), bd_mul(r, r)),
+        bd_div(bd_dot3(V, M), w)), r2 = bd_mul(bd_const(2.0), r);
+    for (int i = 0; i < 3; i++)
+      Z[i] = bd_sub(bd_mul(t, X[i]), bd_mul(r2, M[i]));
+  }
+  return sqrt(v2) * BD_INFLATE;
+}
+
+/**
+ * @brief Set closer enclosures of the square of a short distance on the
+ * spheroid and of its derivative from the chord of the two positions
+ * @details The curvature of a geodesic is at most k = 1 / Rlo, so that its
+ * length s is at most that of the arc of curvature k on its chord L (Schur),
+ * L <= s <= L (1 + k^2 L^2 / 12) for k L below 1. Its normal is that of the
+ * surface, which turns by at most k along it and is perpendicular to the
+ * velocity X' at an end, so that the chord vector less s times the tangent
+ * there, the double integral of the curvature along the normals, has a dot
+ * product with X' of at most |X'| k^2 s^3 / 6. Hence s s' is the dot product
+ * of the chord vector and the difference of the velocities within
+ * (|X1'| + |X2'|) k^2 s^3 / 6
+ */
+static void
+geog_height_short(const SpheroidGrid *sg, BoundedDouble P[2][3],
+  BoundedDouble V[2][3], BoundedDouble *s2, BoundedDouble *slope)
+{
+  BoundedDouble X[2][3], Y[2][3], dx[3], dy[3];
+  double speed = 0.0;
+  for (int k = 0; k < 2; k++)
+    speed += geog_height_space(sg, P[k], V[k], X[k], Y[k], NULL);
+  bd_sub3(X[1], X[0], dx);
+  bd_sub3(Y[1], Y[0], dy);
+  BoundedDouble L2 = bd_dot3(dx, dx),
+    r = bd_mul(bd_const(2.0), bd_dot3(dx, dy));
+  double k = 1.0 / sg->rlo * BD_INFLATE, top = bd_mag_up(L2) * BD_INFLATE,
+    kl = k * k * top;
+  /* (1 + x / 12)^2 <= 1 + x / 5 for x below 1 */
+  if (! (kl < 1.0))
+    return;
+  L2.e = (L2.e + top * kl / 5.0) * BD_INFLATE;
+  r.e = (r.e + speed * kl * sqrt(top) * (1.0 + kl) / 3.0) * BD_INFLATE;
+  geog_height_closer(L2, s2);
+  geog_height_closer(r, slope);
+  return;
+}
+
+/**
+ * @brief Set in @p slope an enclosure of the derivative of the square of the
+ * distance on the surface over balls of two positions and of their velocities
+ * @details On the sphere of radius R the square is R^2 t^2 for the angle t of
+ * the chord c, whose derivative is R^2 (t / sin t) (c^2)', the factor
+ * t / sin t increasing from 1. On the spheroid it is 2 s s', with the
+ * enclosures of #spheroid_distance_bounded, set in @p s2 too. Where neither is
+ * enclosed, as at half a turn or where the two pass one another, |s'| is at
+ * most the sum @p om of the angular speeds times the greatest radius
+ */
+static void
+geog_height_slope(const GeogDWithinSurface *sf, BoundedDouble P[2][3],
+  BoundedDouble V[2][3], double om, double tlo, double thi, bool enclose,
+  BoundedDouble *s2, BoundedDouble *slope)
+{
+  const SpheroidGrid *sg = &sf->sg;
+  double most = 2.0 * sg->rhi * thi * om * sg->rhi * BD_INFLATE;
+  *slope = (BoundedDouble) { 0.0, most * BD_INFLATE };
+  BoundedDouble r, s, ds;
+  if (! sf->sphere && thi < SPHEROID_SHORT)
+    geog_height_short(sg, P, V, s2, slope);
+  if (sf->sphere ? thi > 3.0 : ! enclose)
+    return;
+  if (sf->sphere)
+  {
+    BoundedDouble dp[3], dv[3], q[2] = { bd_const(1.0), bd_const(1.0) };
+    geog_dwithin_grid_diff_pv(P, V, dp, dv);
+    const double t[2] = { tlo, thi };
+    for (int k = 0; k < 2; k++)
+      if (t[k] > 1e-3)
+      {
+        BoundedDouble sn, cs;
+        bd_sincos_rad(bd_const(t[k]), &sn, &cs);
+        q[k] = bd_div(bd_const(t[k]), sn);
+      }
+      else if (k)
+        /* t / sin t <= 1 + t^2 / 5 */
+        q[k] = bd_const(1.0 + t[k] * t[k] / 5.0);
+    if (! bd_valid(q[0]) || ! bd_valid(q[1]))
+      return;
+    BoundedDouble R2 = bd_mul(bd_const(sg->a), bd_const(sg->a));
+    r = bd_mul(bd_mul(R2, bd_of_range(bd_low(q[0]) * (1.0 - DBL_EPSILON),
+      bd_high(q[1]) * BD_INFLATE)), bd_mul(bd_const(2.0), bd_dot3(dp, dv)));
+  }
+  else
+  {
+    if (! spheroid_distance_bounded(sg, P[0], V[0], P[1], V[1], true, &s, &ds,
+        NULL))
+      return;
+    geog_height_closer(bd_mul(s, s), s2);
+    r = bd_mul(bd_const(2.0), bd_mul(s, ds));
+  }
+  geog_height_closer(r, slope);
+  return;
+}
+
+/**
+ * @brief Return what the node of the within walk (#dwithin_walk) of a surface
+ * reads of the microseconds [@p a, @p b] where the heights enter the distance
+ * @details The twin of #geog_dwithin_node on G = s^2 - L2. No crossing lies in
+ * the interval where the enclosures of s^2 and of L2 over it lie apart, nor
+ * where G at the middle lies farther from zero than its derivative moves it
+ * over half the interval; at most one where the derivative keeps its sign.
+ * Elsewhere the interval splits at its middle
+ */
+static DWithinNode
+geog_height_node(const GeogDWithinSurface *sf, int64 a, int64 m, int64 b,
+  bool cross, double *est, int *side)
+{
+  const SpheroidGrid *sg = &sf->sg;
+  const GeogDWithinGrid *g = &sg->g;
+  BoundedDouble dp[3], dv[3], P[2][3], V[2][3], PI[2][3], VI[2][3], dlim;
+  BoundedDouble fm = geog_dwithin_grid_frac(g, m),
+    fI = geog_dwithin_grid_frac_range(g, a, b);
+  geog_dwithin_grid_pos2(g, fm, true, P, V);
+  geog_dwithin_grid_diff_pv(P, V, dp, dv);
+  BoundedDouble c2 = geog_dwithin_chord2(dp),
+    lim = geog_height_limit2(sf, fI, &dlim);
+  double hw, Vb, Rb, tlo, thi, mlo, mhi;
+  double reach = geog_dwithin_grid_reach(g, dp, dv, a, m, b, &hw, &Vb, &Rb);
+  BoundedDouble s2 = geog_height_dist2(sg, c2, reach, &tlo, &thi), slope;
+  if (bd_reach_side(s2, 0.0, lim, lim) >= 0)
+    return DWITHIN_NODE_NONE;
+  BoundedDouble s2m = geog_height_dist2(sg, c2, 0.0, &mlo, &mhi), s;
+  /* The enclosure of the geodesic is read where #geog_dwithin_node reads it */
+  bool enclose = ! sf->sphere &&
+    sg->om * sg->rhi * hw < 0.05 * sg->a * mlo;
+  BoundedDouble s2I = s2;
+  geog_dwithin_grid_pos2(g, fI, true, PI, VI);
+  geog_height_slope(sf, PI, VI, sg->om, tlo, thi, enclose, &s2I, &slope);
+  if (enclose && bd_reach_side(s2I, 0.0, lim, lim) >= 0)
+    return DWITHIN_NODE_NONE;
+  BoundedDouble dG = bd_sub(slope, dlim);
+  bool one = bd_pos(dG) || bd_neg_certain(dG);
+  if (one && ! cross)
+    return DWITHIN_NODE_NONE;
+  if (! sf->sphere && spheroid_distance_bounded(sg, P[0], V[0], P[1], V[1],
+      true, &s, NULL, NULL))
+    s2m = bd_mul(s, s);
+  BoundedDouble limm = geog_height_limit2(sf, fm, NULL);
+  if (one)
+  {
+    double x = (double) m - (s2m.v - limm.v) / dG.v * (double) g->D;
+    *est = isfinite(x) ? fmin(fmax(x, (double) a), (double) b) : (double) m;
+    return DWITHIN_NODE_ONE;
+  }
+  if (bd_reach_side(s2m, bd_mag_up(dG) * hw * BD_INFLATE, limm, limm) >= 0)
+    return DWITHIN_NODE_NONE;
+  *side = bd_reach_side(s2m, 0.0, limm, limm);
+  if (*side < 0)
+    *side = geog_height_sign(sf, m);
+  return (*side < 0) ? DWITHIN_NODE_FAIL : DWITHIN_NODE_SPLIT;
 }
 
 /**
@@ -3252,6 +3853,8 @@ geog_dwithin_surface_sign(const GeogDWithinSurface *sf, int64 n)
 {
   const SpheroidGrid *sg = &sf->sg;
   const GeogDWithinGrid *g = &sg->g;
+  if (sf->z)
+    return geog_height_sign(sf, n);
   if (g->all)
     return 1;
   BoundedDouble f = geog_dwithin_grid_frac(g, n), P[2][3], V[2][3];
@@ -3479,6 +4082,8 @@ geog_dwithin_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
   double *est, int *side)
 {
   const GeogDWithinSurface *sf = (const GeogDWithinSurface *) ctx;
+  if (sf->z)
+    return geog_height_node(sf, a, m, b, cross, est, side);
   const SpheroidGrid *sg = &sf->sg;
   const int64 D = sg->g.D;
   /* The chord only filters, so that it takes the cheaper sines on both
@@ -3598,6 +4203,8 @@ geog_dwithin_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
  * #bd_atan2), no position being constructed
  * @param[in] a0,a1 Ends of the first segment, longitude and latitude
  * @param[in] b0,b1 Ends of the second segment
+ * @param[in] z Heights of the four ends, in the order of the ends, which
+ * enter the distance, or NULL
  * @param[in] dist Distance in the units of the semi-axes, positive
  * @param[in] a,b Semi-axes of the ellipsoid, equal for a sphere
  * @param[in] D Duration of the segment in microseconds
@@ -3608,12 +4215,12 @@ geog_dwithin_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
  */
 bool
 geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
-  const POINT2D *b0, const POINT2D *b1, double dist, double a, double b,
-  int64 D, int64 n, bool *result)
+  const POINT2D *b0, const POINT2D *b1, const double *z, double dist,
+  double a, double b, int64 D, int64 n, bool *result)
 {
   assert(D > 0); assert(0 <= n && n <= D); assert(dist > 0.0);
   GeogDWithinSurface sf;
-  if (! geog_dwithin_surface_set(&sf, a0, a1, b0, b1, dist, a, b, D))
+  if (! geog_dwithin_surface_set(&sf, a0, a1, b0, b1, z, dist, a, b, D))
     return false;
   int sign = geog_dwithin_surface_sign(&sf, n);
   if (sign < 0)
@@ -3643,6 +4250,8 @@ geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
  * distance (#geog_dwithin_grid_vertex)
  * @param[in] a0,a1 Ends of the first segment, longitude and latitude
  * @param[in] b0,b1 Ends of the second segment
+ * @param[in] z Heights of the four ends, in the order of the ends, which
+ * enter the distance, or NULL
  * @param[in] dist Distance in the units of the semi-axes, positive
  * @param[in] a,b Semi-axes of the ellipsoid, equal for a sphere
  * @param[in] D Duration of the segment in microseconds
@@ -3654,12 +4263,13 @@ geog_motion_dwithin_at_exact(const POINT2D *a0, const POINT2D *a1,
  */
 int
 geog_motion_dwithin_crossings_exact(const POINT2D *a0, const POINT2D *a1,
-  const POINT2D *b0, const POINT2D *b1, double dist, double a, double b,
-  int64 D, bool *in0, int64 *dated, bool *after, int maxcross)
+  const POINT2D *b0, const POINT2D *b1, const double *z, double dist,
+  double a, double b, int64 D, bool *in0, int64 *dated, bool *after,
+  int maxcross)
 {
   assert(D > 0); assert(dist > 0.0);
   GeogDWithinSurface sf;
-  if (! geog_dwithin_surface_set(&sf, a0, a1, b0, b1, dist, a, b, D))
+  if (! geog_dwithin_surface_set(&sf, a0, a1, b0, b1, z, dist, a, b, D))
     return -1;
   int s0 = geog_dwithin_surface_sign(&sf, 0),
     s1 = geog_dwithin_surface_sign(&sf, D);
@@ -3671,15 +4281,16 @@ geog_motion_dwithin_crossings_exact(const POINT2D *a0, const POINT2D *a1,
   if (g->all)
     return 0;
   DWithinWalker w = { &sf, &geog_dwithin_node, &geog_dwithin_within_sign,
-    sf.sphere ? NULL : &sf.sg.nodes };
+    (sf.sphere && ! sf.z) ? NULL : &sf.sg.nodes };
   /* A segment and a point at rest on the sphere: the distance, a function
    * of the chord, is monotone on each side of the one extremum of the chord
    * (#geog_dwithin_grid_vertex), so that each side holds at most one
    * crossing, and the walk reads the bracket of the extremum alone, as
    * #dwithin_quadratic_period splits a planar segment at its vertex. The
    * geodesic distance on the spheroid is no function of the chord, so that
-   * the extremum of the chord bounds none of its crossings there */
-  if (sf.sphere)
+   * the extremum of the chord bounds none of its crossings there, and the
+   * heights move the distance too */
+  if (sf.sphere && ! sf.z)
   {
     int64 lo, hi;
     if (g->rest[0] != g->rest[1] && geog_dwithin_grid_vertex(g, &lo, &hi))
@@ -3865,9 +4476,9 @@ geog_dwithin_edge_set(GeogDWithinEdge *ed, const POINT2D *p0,
   const POINT2D *p1, const POINT2D *a, const POINT2D *b, double dist,
   double sa, double sb, int64 D)
 {
-  if (! geog_dwithin_surface_set(&ed->end[0], p0, p1, a, a, dist, sa, sb,
+  if (! geog_dwithin_surface_set(&ed->end[0], p0, p1, a, a, NULL, dist, sa, sb,
         D) ||
-      ! geog_dwithin_surface_set(&ed->end[1], p0, p1, b, b, dist, sa, sb,
+      ! geog_dwithin_surface_set(&ed->end[1], p0, p1, b, b, NULL, dist, sa, sb,
         D) || lonlat_same_position(a, b, true))
     return false;
   ed->a = a;
@@ -3878,7 +4489,7 @@ geog_dwithin_edge_set(GeogDWithinEdge *ed, const POINT2D *p0,
   GeogArcBounds arc;
   bd_geogsegm_arc(a->x, a->y, b->x, b->y, &arc);
   if (! ed->end[0].sphere &&
-      ! geog_dwithin_surface_set(&ed->edge, p0, p1, a, b, dist, sa, sb, D))
+      ! geog_dwithin_surface_set(&ed->edge, p0, p1, a, b, NULL, dist, sa, sb, D))
     return false;
   BoundedDouble N[3], M[3];
   bd_geogedge_normal(a, &arc, N);
@@ -4531,6 +5142,555 @@ geog_dwithin_edge_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
   return (*side < 0) ? DWITHIN_NODE_FAIL : DWITHIN_NODE_SPLIT;
 }
 
+/*
+ * The heights in the within test of a segment and an edge. At a fraction f of
+ * the segment the square of the distance to the point w of the edge is
+ * G(f, w) = s^2 + h^2, s their distance on the surface and h the difference of
+ * their heights, linear in f and in w, and F(f) is its least value over the
+ * edge.
+ *
+ * G is convex in w below a quarter turn. For the distance s to the points of
+ * an edge at the angle t, s'' is at least
+ * cot(s / Rlo) / Rlo (Rlo^2 - s'^2) - 2 Rhi e'^2 (#spheroid_edge_nearest), so
+ * that (s^2)'' / 2 = s'^2 + s s'' is at least
+ * K = Rlo^2 x cot x - 2 s Rhi e'^2 for x = s / Rlo, as x cot x is at most 1.
+ * With om the angle of the edge and dz its rise, G'' / 2 is at least
+ * mu = K om^2 + dz^2, whence F is at least G(w) - G'(w)^2 / (4 mu) for every
+ * w, and G(w) at an end from which G increases.
+ *
+ * The derivative of F is that of G with respect to f at the nearest point,
+ * which the walk encloses over the points it may be.
+ */
+
+/* A lower bound of (s^2)'' / 2 with respect to the angle of an edge where the
+ * distance s is at most @p s, not positive where none is known */
+static double
+geog_height_convex(const GeogDWithinSurface *sf, double s)
+{
+  const SpheroidGrid *sg = &sf->sg;
+  double x = s / sg->rlo * (1.0 + 0x1p-40);
+  if (! (x < 1.55))
+    return -1.0;
+  double r = sg->rlo * sg->rlo * ((x < 1e-4) ? 1.0 - x * x : x / tan(x)) *
+    (1.0 - 0x1p-40);
+  if (! sf->sphere)
+    r -= 2.0 * s * sg->rhi * bd_mag_up(sg->ep2) * (1.0 + 0x1p-40);
+  return r;
+}
+
+/* The height of the point @p w of an edge */
+static BoundedDouble
+geog_height_edge_z(const GeogDWithinSurface *sf, BoundedDouble w)
+{
+  BoundedDouble za = bd_const(sf->z[2]);
+  return bd_add(za, bd_mul(w, bd_sub(bd_const(sf->z[3]), za)));
+}
+
+/**
+ * @brief Set the square @p s2 of the distance on the surface between the
+ * positions @p P and those of the points @p w of an edge, and its derivative
+ * @p slope along the edge, or with the motion of velocity @p V where it is not
+ * NULL
+ */
+static void
+geog_height_edge_pair(const GeogDWithinSurface *sf, const BoundedDouble *P,
+  const BoundedDouble *V, BoundedDouble w, BoundedDouble *s2,
+  BoundedDouble *slope)
+{
+  const GeogDWithinGrid *g = &sf->sg.g;
+  const BoundedDouble zero = bd_const(0.0);
+  BoundedDouble PP[2][3], VV[2][3];
+  geog_dwithin_grid_pos_by(g, 1, w, false, PP[1], VV[1]);
+  for (int i = 0; i < 3; i++)
+  {
+    PP[0][i] = P[i];
+    VV[0][i] = V ? V[i] : zero;
+    if (V)
+      VV[1][i] = zero;
+  }
+  double tlo, thi;
+  *s2 = geog_height_dist2(&sf->sg, geog_dwithin_chord2_pts(PP[0], PP[1]), 0.0,
+    &tlo, &thi);
+  BoundedDouble s2g = *s2;
+  geog_height_slope(sf, PP, VV, bd_mag_up(g->om[V ? 0 : 1]), tlo, thi, true,
+    &s2g, slope);
+  if (bd_valid(s2g) && s2g.e < s2->e)
+    *s2 = s2g;
+  return;
+}
+
+/**
+ * @brief Set the point of an edge next to the nearest one to a position with
+ * the height @p zp, and bounds of the least square of the distance
+ * @details Newton's method on the convex G from the point nearest on the unit
+ * sphere, whose angle and the least difference of heights bound the least
+ * square wherever the point lies. The bounds and the slack of @p nearest are
+ * those of squares of the distance, -1 its point where none is read
+ */
+static void
+geog_height_edge_nearest(const GeogDWithinSurface *sf, const BoundedDouble *P,
+  BoundedDouble zp, SpheroidEdgeNearest *nearest)
+{
+  const SpheroidGrid *sg = &sf->sg;
+  const GeogDWithinGrid *g = &sg->g;
+  const int64 M = SPHEROID_EDGE_FRAC;
+  const double up = 1.0 + 0x1p-40, down = 1.0 - 0x1p-40;
+  double om = g->om[1].v;
+  BoundedDouble dz = bd_sub(bd_const(sf->z[3]), bd_const(sf->z[2]));
+  double t = 0.0, last = 0.0;
+  if (! g->rest[1])
+  {
+    t = atan2(bd_dot3(P, g->C[1]).v, bd_dot3(P, g->A[1]).v) / om;
+    if (t < 0.0 || t > 1.0)
+    {
+      BoundedDouble B[3], V[3];
+      geog_dwithin_grid_pos_by(g, 1, bd_const(1.0), false, B, V);
+      t = (bd_dot3(P, g->A[1]).v >= bd_dot3(P, B).v) ? 0.0 : 1.0;
+    }
+  }
+  int64 c = llrint(t * (double) M);
+  nearest->m = -1;
+  nearest->slack = nearest->hi = DBL_MAX;
+  /* The least of each term alone */
+  double zlo = Min(sf->z[2], sf->z[3]), zhi = Max(sf->z[2], sf->z[3]),
+    hmin = Max(0.0, Max(zlo - bd_high(zp), bd_low(zp) - zhi)) * down;
+  for (int i = 0; i < SPHEROID_EDGE_STEPS; i++)
+  {
+    BoundedDouble w = bd_const((double) c / (double) M), s2, ds2,
+      h = bd_sub(zp, geog_height_edge_z(sf, w));
+    geog_height_edge_pair(sf, P, NULL, w, &s2, &ds2);
+    BoundedDouble G = bd_add(s2, bd_mul(h, h)),
+      g1 = bd_sub(ds2, bd_mul(bd_const(2.0), bd_mul(h, dz)));
+    if (i == 0)
+    {
+      /* The angle at which the point read is taken errs by the errors of the
+       * direction of the edge and of the position */
+      double tlo, thi, err = 1e-14;
+      BoundedDouble Q[3], V[3];
+      for (int k = 0; k < 3; k++)
+        err += 4.0 * (g->C[1][k].e + g->A[1][k].e + P[k].e);
+      geog_dwithin_grid_pos_by(g, 1, w, false, Q, V);
+      geog_height_dist2(sg, geog_dwithin_chord2_pts(P, Q), 0.0, &tlo, &thi);
+      double smin = Max(0.0, tlo - err) * sg->rlo * down;
+      nearest->lo = (smin * smin + hmin * hmin) * down;
+    }
+    if (! isfinite(G.v) || ! isfinite(G.e) || ! isfinite(g1.v) ||
+        ! isfinite(g1.e))
+      break;
+    nearest->hi = Min(nearest->hi, bd_high(G) * up);
+    /* No nearer point lies farther on the surface than this one is away */
+    double k = geog_height_convex(sf, sqrt(Max(bd_high(G), 0.0)) * up),
+      mu = (k * om * om + dz.v * dz.v) * down;
+    if (! (k > 0.0) || ! (mu > 0.0))
+      break;
+    double most = bd_mag_up(g1) * up,
+      slack = ((c == 0 && bd_low(g1) >= 0.0) ||
+        (c == M && bd_high(g1) <= 0.0)) ? 0.0 : most * most / (4.0 * mu) * up;
+    nearest->lo = Max(nearest->lo,
+      (bd_low(G) - slack) * (1.0 - 4.0 * DBL_EPSILON));
+    if (nearest->m < 0 || slack < nearest->slack)
+    {
+      nearest->m = c;
+      nearest->slack = slack;
+    }
+    /* The step reads the second derivative on a sphere */
+    double s = sqrt(Max(s2.v, 0.0)), x = s / sg->a,
+      sl = (s > 0.0 && om > 0.0) ? ds2.v / (2.0 * s * om * sg->a) : 0.0;
+    sl = Min(sl * sl, 1.0);
+    double half = ((x > 1e-4 ? x / tan(x) : 1.0) * (1.0 - sl) + sl) * om * om *
+      sg->a * sg->a + dz.v * dz.v;
+    int64 nc = llrint(Max(0.0, Min(1.0, (double) c / (double) M -
+      g1.v / (2.0 * Max(half, mu)))) * (double) M);
+    double step = fabs((double) (nc - c));
+    if (slack == 0.0 || nc == c || (i > 2 && step >= last) ||
+        fabs(g1.v) <= 2.0 * g1.e)
+      break;
+    last = step;
+    c = nc;
+  }
+  return;
+}
+
+/* The square of the distance from the segment at the microsecond @p n to the
+ * point @p c of an edge, enclosed on pairs of doubles */
+static bool
+geog_height_edge_dd(const GeogDWithinSurface *sf, int64 n, int64 c, bool wide,
+  DDBound *G)
+{
+  const SpheroidGrid *sg = &sf->sg;
+  const GeogDWithinGrid *g = &sg->g;
+  const double *z = sf->z;
+  DDBound s, D, m, f;
+  if (! geog_spheroid_distance_at(g->ends[0], g->ends[1], g->ends[2],
+        g->ends[3], sg->a, sf->sphere ? sg->a : sg->b, g->D, n,
+        SPHEROID_EDGE_FRAC, c, wide, &s) ||
+      ! ddb_set_int64(g->D, &D) || ! ddb_set_int64(n, &m) ||
+      ! ddb_div(m, D, &f))
+    return false;
+  /* The fraction of the edge is a double */
+  DDBound w = ddb_of_double((double) c / (double) SPHEROID_EDGE_FRAC),
+    zp = ddb_add(ddb_of_double(z[0]), ddb_mul(f,
+      ddb_sub(ddb_of_double(z[1]), ddb_of_double(z[0])))),
+    zq = ddb_add(ddb_of_double(z[2]), ddb_mul(w,
+      ddb_sub(ddb_of_double(z[3]), ddb_of_double(z[2])))),
+    h = ddb_sub(zp, zq);
+  *G = ddb_add(ddb_mul(s, s), ddb_mul(h, h));
+  return true;
+}
+
+/**
+ * @brief Move the point of an edge next to the nearest one closer to it, on
+ * the precise tiers, and bound its excess again
+ * @details The twin of #spheroid_edge_refine on the convex square G: the
+ * differences l and r of its values at c - h, c and c + h bound its derivative
+ * at c between l / h and r / h, whence the excess at c is at most
+ * max(|l|, |r|)^2 / (4 mu h^2). Where G increases from the start, the excess
+ * there is at most the second difference r - l, G lying above the line of the
+ * next two points, and none where l exceeds what the derivative varies by over
+ * h, G'' / 2 being at most (Rhi^2 + 2 s Rhi e'^2) om^2 + dz^2; likewise at the
+ * end
+ * @param[in] sf Segment and edge
+ * @param[in] n Microsecond
+ * @param[in] wide True to read the distances past the pairs of doubles where
+ * these do not hold them closely (#geog_spheroid_distance_at)
+ * @param[in,out] nearest Point and slack, the least slack read being kept
+ */
+static void
+geog_height_edge_refine(const GeogDWithinSurface *sf, int64 n, bool wide,
+  SpheroidEdgeNearest *nearest)
+{
+  const SpheroidGrid *sg = &sf->sg;
+  const GeogDWithinGrid *g = &sg->g;
+  const int64 M = SPHEROID_EDGE_FRAC;
+  const double up = 1.0 + 0x1p-40, down = 1.0 - 0x1p-40;
+  double om = g->om[1].v, dz = sf->z[3] - sf->z[2];
+  int64 c = nearest->m;
+  for (int i = 0; i < SPHEROID_REFINE_STEPS; i++)
+  {
+    DDBound G[3];
+    if (! geog_height_edge_dd(sf, n, c, wide, &G[1]))
+      return;
+    double s = sqrt(ddb_mag_up(G[1])) * up,
+      most = ((sg->rhi * sg->rhi + (sf->sphere ? 0.0 :
+        2.0 * s * sg->rhi * bd_mag_up(sg->ep2))) * om * om + dz * dz) * up;
+    /* The step where the bound e of G weighs as much as its curvature */
+    double y = sqrt((G[1].e + 0x1p-96 * s * s) / most);
+    int64 h = Max(llrint(Min(y, 0.125) * (double) M), 1),
+      p = Max(h, Min(M - h, c));
+    for (int k = 0; k < 3; k++)
+      if (! geog_height_edge_dd(sf, n, p + (k - 1) * h, wide, &G[k]))
+        return;
+    double hw = (double) h / (double) M,
+      kc = geog_height_convex(sf, sqrt(ddb_mag_up(G[1])) * up),
+      mu = (kc * om * om + dz * dz) * down;
+    if (! (kc > 0.0) || ! (mu > 0.0))
+      return;
+    DDBound l = ddb_sub(G[1], G[0]), r = ddb_sub(G[2], G[1]);
+    double turn = most * hw * hw * up,
+      slope = Max(ddb_mag_up(l), ddb_mag_up(r)),
+      exc = slope * slope / (4.0 * mu * hw * hw) * up;
+    int64 q = p;
+    if (p == h && l.hi * down - l.e > 0.0)
+    {
+      q = 0;
+      exc = (l.hi * down - l.e > turn) ? 0.0 : ddb_mag_up(ddb_sub(r, l));
+    }
+    else if (p == M - h && - r.hi * down - r.e > 0.0)
+    {
+      q = M;
+      exc = (- r.hi * down - r.e > turn) ? 0.0 : ddb_mag_up(ddb_sub(r, l));
+    }
+    if (exc < nearest->slack)
+    {
+      nearest->m = q;
+      nearest->slack = exc;
+    }
+    if (q != p)
+      return;
+    /* The least of the parabola of the three */
+    double bend = r.hi - l.hi;
+    if (! (bend > 0.0))
+      return;
+    int64 nc = llrint(Max(0.0, Min((double) M, (double) p -
+      (r.hi + l.hi) / (2.0 * bend) * (double) h)));
+    if (nc == p)
+      return;
+    c = nc;
+  }
+  return;
+}
+
+/**
+ * @brief Return 1 or 0 where a segment is within the distance of an edge, with
+ * heights, at the microsecond @p n, or not, decided exactly, -1 where no
+ * precision decides it
+ * @details It is within where the point read is (#geog_height_edge_nearest),
+ * and beyond where the square of the distance to that point passes the one of
+ * the distance by more than its excess (#geog_height_dwithin_at_exact), at a
+ * point brought closer to the nearest one where they leave it open
+ * (#geog_height_edge_refine). On a level edge that holds the position the
+ * heights alone decide
+ */
+static int
+geog_height_edge_sign(const GeogDWithinSurface *sf, int64 n)
+{
+  const SpheroidGrid *sg = &sf->sg;
+  const GeogDWithinGrid *g = &sg->g;
+  BoundedDouble f = geog_dwithin_grid_frac(g, n), P[3], V[3],
+    z0 = bd_const(sf->z[0]), d = bd_const(g->dist), d2 = bd_mul(d, d),
+    zp = bd_add(z0, bd_mul(f, bd_sub(bd_const(sf->z[1]), z0)));
+  geog_dwithin_grid_pos_by(g, 0, f, false, P, V);
+  SpheroidEdgeNearest nearest;
+  geog_height_edge_nearest(sf, P, zp, &nearest);
+  if (nearest.hi <= bd_low(d2))
+    return 1;
+  if (nearest.lo > bd_high(d2))
+    return 0;
+  if (nearest.m < 0)
+    return -1;
+  POINT4D p[4];
+  for (int k = 0; k < 4; k++)
+    p[k] = (POINT4D) { g->ends[k]->x, g->ends[k]->y, sf->z[k], 0.0 };
+  const double b = sf->sphere ? sg->a : sg->b;
+  int w;
+  for (int k = 0; k < 3; k++)
+  {
+    /* The point the bounded doubles state, then those of the precise tiers */
+    double slack = nearest.slack;
+    if (k > 0)
+      geog_height_edge_refine(sf, n, k == 2, &nearest);
+    if (k > 0 && nearest.slack == slack)
+      continue;
+    w = geog_height_dwithin_at_exact(&p[0], &p[1], &p[2], &p[3], g->dist, 0.0,
+      sg->a, b, g->D, n, SPHEROID_EDGE_FRAC, nearest.m);
+    if (w == 1 || (w == 0 && nearest.slack == 0.0))
+      return w;
+    if (geog_height_dwithin_at_exact(&p[0], &p[1], &p[2], &p[3], g->dist,
+        nearest.slack, sg->a, b, g->D, n, SPHEROID_EDGE_FRAC, nearest.m) == 0)
+      return 0;
+  }
+  if (p[2].z == p[3].z && ! g->rest[1] && geog_motion_segm_side_at(g->ends[0],
+      g->ends[1], g->ends[2], g->ends[3], g->D, n) == 0 &&
+      nearest.m > 0 && nearest.m < SPHEROID_EDGE_FRAC)
+  {
+    /* The position is one of the edge, its nearest point */
+    POINT4D q[2] = { p[0], p[1] };
+    q[0].z = q[1].z = p[2].z;
+    w = geog_height_dwithin_at_exact(&p[0], &p[1], &q[0], &q[1], g->dist, 0.0,
+      sg->a, b, g->D, n, g->D, n);
+    if (w != 2)
+      return w;
+  }
+  return -1;
+}
+
+/* The within sign of a segment and an edge with heights at a microsecond
+ * (#geog_height_edge_sign) */
+static int
+geog_height_edge_within_sign(const void *ctx, int64 n)
+{
+  return geog_dwithin_sign_within(geog_height_edge_sign(
+    (const GeogDWithinSurface *) ctx, n));
+}
+
+/**
+ * @brief Set in @p dF an enclosure of the derivative of the least square of
+ * the distance of a segment to an edge close to it over an interval where the
+ * nearest point is no end of the edge, and return false where none is proved
+ * @details A segment that runs along an edge moves far while its distance to
+ * the edge hardly changes, so that its position and that of the nearest point
+ * are not enclosed apart. For the point w(f) = w0 + v (f - fm) of the edge,
+ * which moves along with the segment, the difference of the positions in space
+ * is D = X0(f) - X1(w(f)), with D' = X0' - v X1' and D'' = X0'' - v^2 X1'',
+ * and the one of the heights is h, linear, each enclosed from its value at the
+ * middle fm. The derivative of G along the edge at w(f), - 2 g for
+ * g = D . X1' + h dz, tells the nearest point w(f) + u by |u| <= |g| / mu.
+ * There the derivative of G along the edge is 0, so that the one of F is that
+ * of G along (1, v), twice D* . D*' + h* h' for the differences
+ * D* = D - u X1', D*' = D' - v u X1'' and h* = h - u dz, the values of X1' and
+ * X1'' being those between the two points. The chords replace the geodesics
+ * within the bound of #geog_height_short
+ */
+static bool
+geog_height_edge_along(const GeogDWithinSurface *sf, const BoundedDouble *P,
+  const BoundedDouble *V, const BoundedDouble *PI, const BoundedDouble *VI,
+  BoundedDouble h, BoundedDouble dzp, double w0, double hw, BoundedDouble *dF)
+{
+  const SpheroidGrid *sg = &sf->sg;
+  const GeogDWithinGrid *g = &sg->g;
+  const double up = 1.0 + 0x1p-40, down = 1.0 - 0x1p-40,
+    k = 1.0 / sg->rlo * BD_INFLATE;
+  BoundedDouble dz = bd_sub(bd_const(sf->z[3]), bd_const(sf->z[2])),
+    dt = { 0.0, hw }, X0[3], Y0[3], X1[3], Y1[3], Q[3], U[3], X[3], ZI[3],
+    YJ[3], ZJ[3];
+  geog_height_space(sg, P, V, X0, Y0, NULL);
+  geog_dwithin_grid_pos_by(g, 1, bd_const(w0), false, Q, U);
+  geog_height_space(sg, Q, U, X1, Y1, NULL);
+  double vd = bd_dot3(Y0, Y1).v + dzp.v * dz.v,
+    vn = bd_dot3(Y1, Y1).v + dz.v * dz.v, v = vd / vn;
+  if (! isfinite(v))
+    return false;
+  /* The points w(f) */
+  double span = fabs(v) * hw * up;
+  if (! (w0 - span > 0.0 && w0 + span < 1.0))
+    return false;
+  double speed = geog_height_space(sg, PI, VI, X, YJ, ZI);
+  geog_dwithin_grid_pos_by(g, 1, (BoundedDouble) { w0, span }, true, Q, U);
+  double speed1 = geog_height_space(sg, Q, U, X, YJ, ZJ);
+  BoundedDouble bv = bd_const(v), v2 = bd_mul(bv, bv), D0[3], E0[3], D[3],
+    E[3], A[3], dh = bd_sub(dzp, bd_mul(bv, dz)),
+    hI = bd_add(h, bd_mul(dt, dh));
+  for (int i = 0; i < 3; i++)
+  {
+    D0[i] = bd_sub(X0[i], X1[i]);
+    E0[i] = bd_sub(Y0[i], bd_mul(bv, Y1[i]));
+    A[i] = bd_sub(ZI[i], bd_mul(v2, ZJ[i]));
+    E[i] = bd_add(E0[i], bd_mul(dt, A[i]));
+    D[i] = bd_add(D0[i], bd_mul(dt, E[i]));
+  }
+  double L = sqrt(bd_mag_up(bd_dot3(D, D))) * up, top = bd_mag_up(hI);
+  if (! (k * L < SPHEROID_SHORT))
+    return false;
+  /* s <= L (1 + k^2 L^2 / 12) */
+  double s = L * (1.0 + SPHEROID_SHORT * SPHEROID_SHORT),
+    kc = geog_height_convex(sf, sqrt(s * s + top * top) * up),
+    om = g->om[1].v, mu = (kc * om * om + dz.v * dz.v) * down;
+  if (! (kc > 0.0) || ! (mu > 0.0))
+    return false;
+  BoundedDouble slope = bd_add(bd_add(bd_dot3(D0, Y1), bd_mul(h, dz)),
+    bd_mul(dt, bd_add(bd_add(bd_dot3(E, YJ), bd_mul(bv, bd_dot3(D, ZJ))),
+      bd_mul(dh, dz))));
+  double reach = (bd_mag_up(slope) + speed1 * k * k * s * s * s / 6.0 * up) /
+    mu * up;
+  if (! (w0 - span - reach > 0.0 && w0 + span + reach < 1.0))
+    return false;
+  /* From the points w(f) to the nearest ones */
+  geog_dwithin_grid_pos_by(g, 1, (BoundedDouble) { w0, (span + reach) * up },
+    true, Q, U);
+  speed1 = geog_height_space(sg, Q, U, X, YJ, ZJ);
+  BoundedDouble u = { 0.0, reach }, F[3];
+  for (int i = 0; i < 3; i++)
+    F[i] = bd_sub(D[i], bd_mul(u, YJ[i]));
+  double L1 = sqrt(bd_mag_up(bd_dot3(F, F))) * up;
+  if (! (k * L1 < SPHEROID_SHORT))
+    return false;
+  BoundedDouble r = bd_add(bd_dot3(D0, E0), bd_mul(h, dh));
+  r = bd_add(r, bd_mul(dt, bd_add(bd_add(bd_dot3(E, E), bd_dot3(D, A)),
+    bd_mul(dh, dh))));
+  r = bd_sub(r, bd_mul(u, bd_add(bd_dot3(YJ, E), bd_mul(dz, dh))));
+  r = bd_sub(r, bd_mul(bd_mul(bv, u), bd_dot3(ZJ, F)));
+  r.e = (r.e + (speed + fabs(v) * speed1) * k * k * L1 * L1 * L1 / 6.0 *
+    (1.0 + SPHEROID_SHORT)) * up;
+  *dF = bd_mul(bd_const(2.0), r);
+  return isfinite(dF->v) && isfinite(dF->e);
+}
+
+/**
+ * @brief Return what the node of the within walk (#dwithin_walk) of a segment
+ * against an edge, with heights, reads of the microseconds [@p a, @p b]
+ * @details The distance moves by at most the speed of the segment in space
+ * over the interval, which leaves no crossing where it stays clear of the
+ * limit. Otherwise the derivative of G along the edge at the point nearest at
+ * the middle, over the interval, bounds where the nearest points of the
+ * interval lie, and the derivative of G with the motion over these points that
+ * of F: none lies in the interval where it keeps its sign and the ends agree
+ * or where F at the middle stays clear by it, one where it keeps its sign and
+ * they do not. For a segment that runs along the edge the derivative is read
+ * along with it (#geog_height_edge_along)
+ */
+static DWithinNode
+geog_height_edge_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
+  double *est, int *side)
+{
+  const GeogDWithinSurface *sf = (const GeogDWithinSurface *) ctx;
+  const SpheroidGrid *sg = &sf->sg;
+  const GeogDWithinGrid *g = &sg->g;
+  const double up = 1.0 + 0x1p-40, down = 1.0 - 0x1p-40;
+  BoundedDouble fm = geog_dwithin_grid_frac(g, m),
+    fI = geog_dwithin_grid_frac_range(g, a, b), P[3], V[3],
+    z0 = bd_const(sf->z[0]), dzp = bd_sub(bd_const(sf->z[1]), z0),
+    zm = bd_add(z0, bd_mul(fm, dzp)), zI = bd_add(z0, bd_mul(fI, dzp)),
+    d = bd_const(g->dist), d2 = bd_mul(d, d);
+  geog_dwithin_grid_pos_by(g, 0, fm, false, P, V);
+  SpheroidEdgeNearest nearest;
+  geog_height_edge_nearest(sf, P, zm, &nearest);
+  double hw = ((double) Max(m - a, b - m) / (double) g->D) * up,
+    speed = bd_mag_up(g->om[0]) * sg->rhi * up, rise = bd_mag_up(dzp),
+    move = sqrt(speed * speed + rise * rise) * hw * up;
+  if (sqrt(Max(nearest.lo, 0.0)) * down - move > g->dist * up)
+    return DWITHIN_NODE_NONE;
+  double beyond = sqrt(Max(nearest.hi, 0.0)) * up + move;
+  if (beyond < g->dist * down)
+    return DWITHIN_NODE_NONE;
+  if (nearest.m >= 0)
+  {
+    double w0 = (double) nearest.m / (double) SPHEROID_EDGE_FRAC;
+    BoundedDouble PI[3], VI[3], s2, ds2, w = bd_const(w0),
+      dz = bd_sub(bd_const(sf->z[3]), bd_const(sf->z[2])),
+      h = bd_sub(zI, geog_height_edge_z(sf, w));
+    geog_dwithin_grid_pos_by(g, 0, fI, true, PI, VI);
+    geog_height_edge_pair(sf, PI, NULL, w, &s2, &ds2);
+    BoundedDouble g1 = bd_sub(ds2, bd_mul(bd_const(2.0), bd_mul(h, dz)));
+    /* The distance to the point read over the interval */
+    BoundedDouble h0 = bd_sub(zm, geog_height_edge_z(sf, w)), Gm, unused;
+    geog_height_edge_pair(sf, P, NULL, w, &Gm, &unused);
+    Gm = bd_add(Gm, bd_mul(h0, h0));
+    double k = geog_height_convex(sf, sqrt(Max(bd_high(Gm), 0.0)) * up + move),
+      om = g->om[1].v, mu = (k * om * om + dz.v * dz.v) * down;
+    if (k > 0.0 && mu > 0.0 && isfinite(g1.v) && isfinite(g1.e))
+    {
+      double wlo = w0 - Max(bd_high(g1), 0.0) / (2.0 * mu) * up,
+        whi = w0 + Max(- bd_low(g1), 0.0) / (2.0 * mu) * up;
+      wlo = Max(0.0, wlo * down);
+      whi = Min(1.0, whi * up);
+      BoundedDouble wI = (wlo < whi) ? bd_of_range(wlo, whi) : w;
+      wI.e += 2.0 * DBL_EPSILON;
+      geog_height_edge_pair(sf, PI, VI, wI, &s2, &ds2);
+      BoundedDouble dF = bd_add(ds2, bd_mul(bd_const(2.0),
+        bd_mul(bd_sub(zI, geog_height_edge_z(sf, wI)), dzp))), along;
+      if (geog_height_edge_along(sf, P, V, PI, VI, h0, dzp, w0, hw, &along))
+        geog_height_closer(along, &dF);
+      if (bd_pos(dF) || bd_neg_certain(dF))
+      {
+        if (! cross)
+          return DWITHIN_NODE_NONE;
+        double x = (double) m - (Gm.v - d2.v) / dF.v * (double) g->D;
+        *est = isfinite(x) ? fmin(fmax(x, (double) a), (double) b) :
+          (double) m;
+        return DWITHIN_NODE_ONE;
+      }
+      double reach = bd_mag_up(dF) * hw * up;
+      if (isfinite(reach) && (nearest.hi + reach < bd_low(d2) * down ||
+          nearest.lo - reach > bd_high(d2) * up))
+        return DWITHIN_NODE_NONE;
+    }
+  }
+  *side = (nearest.hi <= bd_low(d2)) ? 1 : ((nearest.lo > bd_high(d2)) ? 0 :
+    geog_height_edge_sign(sf, m));
+  return (*side < 0) ? DWITHIN_NODE_FAIL : DWITHIN_NODE_SPLIT;
+}
+
+/* Set a segment and an edge with heights over @p D microseconds */
+static bool
+geog_height_edge_set(GeogDWithinSurface *sf, const POINT2D *p0,
+  const POINT2D *p1, const POINT2D *a, const POINT2D *b, const double *z,
+  double dist, double sa, double sb, int64 D)
+{
+  if (! geog_dwithin_surface_set(sf, p0, p1, a, b, NULL, dist, sa, sb, D))
+    return false;
+  sf->z = z;
+  geog_height_surface(sf, sa);
+  return true;
+}
+
+/* Whether the heights of a segment and of an edge enter their distance, not
+ * where the four are one */
+static inline bool
+geog_edge_heights(const double *z)
+{
+  return z && (z[0] != z[1] || z[0] != z[2] || z[0] != z[3]);
+}
+
 /**
  * @brief Return true where a geography point segment is within a distance of
  * an edge at the microsecond @p n of a segment of @p D
@@ -4540,13 +5700,23 @@ geog_dwithin_edge_node(const void *ctx, int64 a, int64 m, int64 b, bool cross,
  */
 bool
 geog_motion_segm_dwithin_at_exact(const POINT2D *p0, const POINT2D *p1,
-  const POINT2D *a, const POINT2D *b, double dist, double sa, double sb,
-  int64 D, int64 n, bool *result)
+  const POINT2D *a, const POINT2D *b, const double *z, double dist,
+  double sa, double sb, int64 D, int64 n, bool *result)
 {
   assert(D > 0); assert(0 <= n && n <= D); assert(dist > 0.0);
-  if (lonlat_same_position(a, b, false))
-    return geog_motion_dwithin_at_exact(p0, p1, a, a, dist, sa, sb, D, n,
+  if (! geog_edge_heights(z))
+    z = NULL;
+  if (lonlat_same_position(a, b, false) && (! z || z[2] == z[3]))
+    return geog_motion_dwithin_at_exact(p0, p1, a, a, z, dist, sa, sb, D, n,
       result);
+  if (z)
+  {
+    GeogDWithinSurface sf;
+    int w = geog_height_edge_set(&sf, p0, p1, a, b, z, dist, sa, sb, D) ?
+      geog_height_edge_sign(&sf, n) : -1;
+    *result = (w == 1);
+    return w >= 0;
+  }
   GeogDWithinEdge ed;
   if (! geog_dwithin_edge_set(&ed, p0, p1, a, b, dist, sa, sb, D))
     return false;
@@ -4568,8 +5738,11 @@ geog_motion_segm_dwithin_at_exact(const POINT2D *p0, const POINT2D *p1,
  * position at rest
  * @param[in] p0,p1 Ends of the segment, longitude and latitude
  * @param[in] a,b Ends of the edge
+ * @param[in] z Heights of the four ends, in the order of the ends, which
+ * enter the distance, or NULL
  * @param[in] dist Distance in the units of the semi-axes, positive, below
- * 1.5 b^2 / a where they differ (#spheroid_edge_nearest)
+ * 1.5 b^2 / a where they differ (#spheroid_edge_nearest) or where the heights
+ * enter it (#geog_height_edge_nearest)
  * @param[in] sa,sb Semi-axes, equal for a sphere
  * @param[in] D Duration of the segment in microseconds
  * @param[out] in0 Whether the two are within the distance at the start
@@ -4580,13 +5753,33 @@ geog_motion_segm_dwithin_at_exact(const POINT2D *p0, const POINT2D *p1,
  */
 int
 geog_motion_segm_dwithin_crossings_exact(const POINT2D *p0, const POINT2D *p1,
-  const POINT2D *a, const POINT2D *b, double dist, double sa, double sb,
-  int64 D, bool *in0, int64 *dated, bool *after, int maxcross)
+  const POINT2D *a, const POINT2D *b, const double *z, double dist,
+  double sa, double sb, int64 D, bool *in0, int64 *dated, bool *after,
+  int maxcross)
 {
   assert(D > 0); assert(dist > 0.0);
-  if (lonlat_same_position(a, b, false))
-    return geog_motion_dwithin_crossings_exact(p0, p1, a, a, dist, sa, sb,
+  if (! geog_edge_heights(z))
+    z = NULL;
+  if (lonlat_same_position(a, b, false) && (! z || z[2] == z[3]))
+    return geog_motion_dwithin_crossings_exact(p0, p1, a, a, z, dist, sa, sb,
       D, in0, dated, after, maxcross);
+  if (z)
+  {
+    GeogDWithinSurface sf;
+    if (! geog_height_edge_set(&sf, p0, p1, a, b, z, dist, sa, sb, D))
+      return -1;
+    int w0 = geog_height_edge_sign(&sf, 0), w1 = geog_height_edge_sign(&sf, D),
+      ncross = 0;
+    if (w0 < 0 || w1 < 0)
+      return -1;
+    *in0 = (w0 == 1);
+    if (sf.sg.g.rest[0] && z[0] == z[1])
+      return 0;
+    DWithinWalker wz = { &sf, &geog_height_edge_node,
+      &geog_height_edge_within_sign, &sf.sg.nodes };
+    return dwithin_walk(&wz, 0, D, w0 == 1, w1 == 1, dated, after, &ncross,
+      maxcross) ? ncross : -1;
+  }
   GeogDWithinEdge ed;
   if (! geog_dwithin_edge_set(&ed, p0, p1, a, b, dist, sa, sb, D))
     return -1;
@@ -5168,6 +6361,157 @@ geog_motion_segm_meet_period(const POINT2D *p0, const POINT2D *p1,
     *lo = n;
     *hi = n - 1;
   }
+  return 1;
+}
+
+/* The height of a segment above the edge on whose great circle it lies
+ * (#geog_motion_edge_height_sign) */
+typedef struct
+{
+  const POINT4D *p0, *p1, *a, *b;
+  int64 D;
+  bool undecided;    /**< Whether a sign read is not decided */
+} GeogEdgeHeight;
+
+/* Its sign at a microsecond or a half after it (#LinearSignFn) */
+static int
+geog_edge_height_half(const void *ctx, int64 m, double half)
+{
+  GeogEdgeHeight *eh = (GeogEdgeHeight *) ctx;
+  int sign = geog_motion_edge_height_sign(eh->p0, eh->p1, eh->a, eh->b,
+    2 * eh->D, 2 * m + (half == 0.5 ? 1 : 0));
+  if (sign == 2)
+  {
+    eh->undecided = true;
+    return 0;
+  }
+  return sign;
+}
+
+/* The height of a segment at rest above a level edge, and its sign outside of
+ * the vertical edge that ends there */
+typedef struct
+{
+  const POINT4D *p0, *p1, *a, *b;
+  int64 D;
+  int out;
+} GeogEdgeOutside;
+
+/* 1 where the segment is outside at a microsecond, -1 or 0 elsewhere
+ * (#GridSignFn) */
+static int
+geog_edge_outside_sign(const void *ctx, int64 n)
+{
+  const GeogEdgeOutside *eo = ctx;
+  int sign = geog_motion_edge_height_sign(eo->p0, eo->p1, eo->a, eo->b, eo->D,
+    n);
+  return (sign == 2) ? GRID_SIGN_UNDECIDED : eo->out * sign;
+}
+
+/* Narrow the period of a segment at rest on a vertical edge to the whole
+ * microseconds it spends between the two heights of the edge */
+static int
+geog_motion_vertical_period(const POINT4D *p0, const POINT4D *p1,
+  const POINT4D *a, const POINT4D *b, int64 D, int64 *lo, int64 *hi)
+{
+  *lo = 0;
+  *hi = D;
+  const double z[2] = { Min(a->z, b->z), Max(a->z, b->z) };
+  for (int k = 0; k < 2; k++)
+  {
+    /* The height above a level edge, and its sign outside of the vertical one,
+     * below the least height or above the greatest one */
+    POINT4D e0 = *a, e1 = *a;
+    e0.z = e1.z = z[k];
+    int out = k ? 1 : -1,
+      s0 = geog_motion_edge_height_sign(p0, p1, &e0, &e1, D, 0),
+      s1 = geog_motion_edge_height_sign(p0, p1, &e0, &e1, D, D);
+    if (s0 == out && s1 == out)
+      return 0;
+    if (s0 != out && s1 != out)
+      continue;
+    /* The one change of that sign, dated as every within form dates one */
+    GeogEdgeOutside eo = { p0, p1, &e0, &e1, D, out };
+    int64 n;
+    if (! grid_sign_within(&eo, &geog_edge_outside_sign, 0, D,
+        (double) D * ((z[k] - p0->z) / (p1->z - p0->z)), s0 == out, &n))
+      return -1;
+    if (s0 == out)
+      *lo = Max(*lo, n);
+    else
+      *hi = Min(*hi, n);
+  }
+  return (*lo <= *hi) ? 1 : 0;
+}
+
+/**
+ * @brief Narrow the period [@p lo, @p hi] at which a geography point segment
+ * lies on an edge (#geog_motion_segm_meet_period) to the one at which it is at
+ * its height too, and return 1, 0 where it never is, -1 where it is undecided
+ * @details The heights of the two are linear with the angle, so that a segment
+ * meets an edge in space where the path it follows does
+ * (#geodetic_edges_meet). It does so at the instant at which it crosses the
+ * edge or, on the great circle of the edge, at the microsecond nearest to the
+ * change of the sign of the height above the edge, read over the whole
+ * segment since that height is linear, unless the two keep one height. A
+ * vertical edge is met by a segment at rest there at the whole microseconds
+ * spent between its two heights
+ * @param[in] p0,p1 Ends of the segment, with their heights
+ * @param[in] v0,v1 Their unit vectors (#lonlat_vector_bounded)
+ * @param[in] a,b Ends of the edge, with their heights
+ * @param[in] va,vb Their unit vectors
+ * @param[in] D Duration of the segment in microseconds
+ * @param[in] lower Timestamp of the start of the segment
+ * @param[in] on True where the segment lies on the edge over the period, false
+ * where no microsecond states it, as for a stretch shorter than one
+ * @param[in,out] lo,hi Period
+ */
+int
+geog_motion_segm_height_period(const POINT4D *p0, const POINT4D *p1,
+  const double *v0, const double *v1, const POINT4D *a, const POINT4D *b,
+  const double *va, const double *vb, int64 D, TimestampTz lower, bool on,
+  int64 *lo, int64 *hi)
+{
+  POINT2D q0 = { p0->x, p0->y }, q1 = { p1->x, p1->y }, qa = { a->x, a->y },
+    qb = { b->x, b->y };
+  bool vertical = lonlat_same_position(&qa, &qb, false), along = false;
+  if (! vertical)
+  {
+    int s0 = geodetic_side(&qa, &qb, &q0, va, vb, v0),
+      s1 = (s0 == 0) ? geodetic_side(&qa, &qb, &q1, va, vb, v1) : s0;
+    if (s0 == 2 || s1 == 2)
+      return -1;
+    along = (s0 == 0 && s1 == 0);
+  }
+  if (! on && ! along)
+    return 0;
+  if (vertical && lonlat_same_position(&q0, &q1, false))
+    return geog_motion_vertical_period(p0, p1, a, b, D, lo, hi);
+  int meet = geodetic_edges_meet(p0, p1, a, b);
+  if (meet != 1)
+    return (meet == 2) ? -1 : 0;
+  if (! along)
+    return 1;
+  GeogEdgeHeight eh = { p0, p1, a, b, D, false };
+  int s0 = geog_edge_height_half(&eh, 0, 0.0),
+    s1 = geog_edge_height_half(&eh, D, 0.0);
+  if (eh.undecided)
+    return -1;
+  if (s0 == 0 && s1 == 0)
+    return on ? 1 : 0;
+  if (s0 == 0 || s1 == 0)
+  {
+    *lo = *hi = (s0 == 0) ? 0 : D;
+    return 1;
+  }
+  if (s0 == s1)
+    return -1;
+  TimestampTz t;
+  (void) linear_crossing_nearest(&geog_edge_height_half, &eh, s0, s1,
+    (double) D / 2.0, -1.0, lower, lower + D, &t);
+  if (eh.undecided)
+    return -1;
+  *lo = *hi = t - lower;
   return 1;
 }
 
@@ -5864,6 +7208,16 @@ point_meas_to_lwpoint(Datum point, Datum meas)
 }
 
 /**
+ * @brief Return the M coordinate that states a timestamp, its Unix time, that
+ * is, the number of seconds since '1970-01-01'
+ */
+double
+timestamptz_to_measure(TimestampTz t)
+{
+  return ((double) t / 1e6) + DELTA_UNIX_POSTGRES_EPOCH;
+}
+
+/**
  * @brief Return a geometry/geography with M measure from the temporal
  * point instant and optionally a temporal float (iterator function)
  * @param[in] inst Temporal point
@@ -5873,14 +7227,8 @@ point_meas_to_lwpoint(Datum point, Datum meas)
 static LWGEOM *
 tpointinst_to_geomeas_iter(const TInstant *inst, const TInstant *meas)
 {
-  Datum m;
-  if (meas)
-    m = tinstant_value_p(meas);
-  else
-  {
-    double epoch = ((double) inst->t / 1e6) + DELTA_UNIX_POSTGRES_EPOCH;
-    m = Float8GetDatum(epoch);
-  }
+  Datum m = meas ? tinstant_value_p(meas) :
+    Float8GetDatum(timestamptz_to_measure(inst->t));
   return point_meas_to_lwpoint(tinstant_value_p(inst), m);
 }
 
@@ -7651,9 +8999,90 @@ tpointseq_twcentroid_iter(const TSequence *seq, bool hasz, interpType interp,
 }
 
 /**
+ * @brief Return the time-weighed centroid of the sequences of a temporal
+ * geography point
+ * @details The centroid is the direction of the mean of the positions on the
+ * unit sphere, as #geog_centroid answers it, each weighed by the time spent at
+ * it. Between two instants the point moves along a great circle at a constant
+ * angular speed, so the mean over an arc of angle `w` is its middle position
+ * times `sin(w/2) / (w/2)`. Only the time weighs the positions, so the answer
+ * depends on no earth model. The height is the mean height over time. The
+ * positions count equally when no time elapses, as #tnumberseqset_twavg states
+ * for a number.
+ */
+static GSERIALIZED *
+tgeogpointseqarr_twcentroid(const TSequence **sequences, int count)
+{
+  assert(count > 0);
+  const TSequence *seq = sequences[0];
+  int32_t srid = tspatial_srid((Temporal *) seq);
+  bool hasz = MEOS_FLAGS_GET_Z(seq->flags);
+  interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
+  double duration = 0.0;
+  if (interp != DISCRETE)
+    for (int i = 0; i < count; i++)
+      duration += (double) (DatumGetTimestampTz(sequences[i]->period.upper) -
+        DatumGetTimestampTz(sequences[i]->period.lower));
+  double x = 0.0, y = 0.0, z = 0.0, height = 0.0, weight = 0.0;
+  bool moves = false;
+  POINT4D first;
+  datum_point4d(tinstant_value_p(TSEQUENCE_INST_N(seq, 0)), &first);
+  for (int i = 0; i < count; i++)
+  {
+    seq = sequences[i];
+    for (int j = 0; j < seq->count; j++)
+    {
+      const TInstant *inst = TSEQUENCE_INST_N(seq, j);
+      POINT4D p;
+      datum_point4d(tinstant_value_p(inst), &p);
+      double time = 1.0, arc = 1.0;
+      if (duration > 0.0)
+      {
+        /* A value lasts until the next instant, so the last one has no time */
+        if (j == seq->count - 1)
+          break;
+        const TInstant *next = TSEQUENCE_INST_N(seq, j + 1);
+        time = (double) (next->t - inst->t);
+        if (interp == LINEAR)
+        {
+          POINT4D p1 = p, p2;
+          GEOGRAPHIC_POINT g1, g2;
+          datum_point4d(tinstant_value_p(next), &p2);
+          geographic_point_init(p1.x, p1.y, &g1);
+          geographic_point_init(p2.x, p2.y, &g2);
+          double half = sphere_distance(&g1, &g2) / 2.0;
+          if (half > 0.0)
+          {
+            interpolate_point4d_spheroid(&p1, &p2, &p, NULL, 0.5);
+            arc = sin(half) / half;
+          }
+          else
+            p.z = (p1.z + p2.z) / 2.0;
+        }
+      }
+      if (p.x != first.x || p.y != first.y)
+        moves = true;
+      GEOGRAPHIC_POINT g;
+      POINT3D q;
+      geographic_point_init(p.x, p.y, &g);
+      geog2cart(&g, &q);
+      x += q.x * arc * time;
+      y += q.y * arc * time;
+      z += q.z * arc * time;
+      height += p.z * time;
+      weight += time;
+    }
+  }
+  /* A point that stays at one position has it as centroid, as it is stated */
+  double lon = moves ? rad2deg(atan2(y, x)) : first.x;
+  double lat = moves ? rad2deg(atan2(z, hypot(x, y))) : first.y;
+  return geopoint_make(lon, lat, hasz ? height / weight : 0.0, hasz, true,
+    srid);
+}
+
+/**
  * @ingroup meos_internal_geo_accessor
- * @brief Return the time-weighed centroid of a temporal geometry point
- * sequence
+ * @brief Return the time-weighed centroid of a temporal point sequence
  * @param[in] seq Temporal sequence
  * @csqlfn #Tpoint_twcentroid()
  */
@@ -7661,6 +9090,8 @@ GSERIALIZED *
 tpointseq_twcentroid(const TSequence *seq)
 {
   assert(seq); assert(tpoint_type(seq->temptype));
+  if (MEOS_FLAGS_GET_GEODETIC(seq->flags))
+    return tgeogpointseqarr_twcentroid(&seq, 1);
   int32_t srid = tspatial_srid((Temporal *) seq);
   bool hasz = MEOS_FLAGS_GET_Z(seq->flags);
   interpType interp = MEOS_FLAGS_GET_INTERP(seq->flags);
@@ -7678,8 +9109,7 @@ tpointseq_twcentroid(const TSequence *seq)
 
 /**
  * @ingroup meos_internal_geo_accessor
- * @brief Return the time-weighed centroid of a temporal geometry point
- * sequence set
+ * @brief Return the time-weighed centroid of a temporal point sequence set
  * @param[in] ss Temporal sequence set
  * @csqlfn #Tpoint_twcentroid()
  */
@@ -7687,6 +9117,13 @@ GSERIALIZED *
 tpointseqset_twcentroid(const TSequenceSet *ss)
 {
   assert(ss); assert(tpoint_type(ss->temptype));
+  if (MEOS_FLAGS_GET_GEODETIC(ss->flags))
+  {
+    const TSequence **sequences = tsequenceset_sequences_p(ss);
+    GSERIALIZED *result = tgeogpointseqarr_twcentroid(sequences, ss->count);
+    pfree(sequences);
+    return result;
+  }
   int32_t srid = tspatial_srid((Temporal *) ss);
   bool hasz = MEOS_FLAGS_GET_Z(ss->flags);
   interpType interp = MEOS_FLAGS_GET_INTERP(ss->flags);
@@ -7714,7 +9151,7 @@ tpointseqset_twcentroid(const TSequenceSet *ss)
 
 /**
  * @ingroup meos_geo_accessor
- * @brief Return the time-weighed centroid of a temporal geometry point
+ * @brief Return the time-weighed centroid of a temporal point
  * @param[in] temp Temporal point
  * @errval NULL
  * @csqlfn #Tpoint_twcentroid()

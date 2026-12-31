@@ -947,7 +947,7 @@ SELECT op, no_idx FROM test_tgeogpoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  #>> tgeogpoint          | 122938
  #>> tstzspan            | 218220
  #>> tstzspanset         | 125690
- %&& stbox               | 113
+ %&& stbox               | 112
  && stbox                | 443
  && stbox x              | 189404
  && tgeogpoint           | 101
@@ -957,7 +957,7 @@ SELECT op, no_idx FROM test_tgeogpoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  &<# tgeogpoint          | 139514
  &<# tstzspan            | 254192
  &<# tstzspanset         | 136763
- &<| stbox               | 238857
+ &<| stbox               | 238220
  &<| stbox x             | 202743
  &<| tgeogpoint          | 150538
  -|- stbox               | 16
@@ -969,15 +969,15 @@ SELECT op, no_idx FROM test_tgeogpoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  <<# tgeogpoint          | 139454
  <<# tstzspan            | 253603
  <<# tstzspanset         | 135637
- <<| stbox               | 90798
+ <<| stbox               | 90958
  <<| stbox x             | 87077
  <<| tgeogpoint          | 41567
- <@ stbox                | 113
+ <@ stbox                | 112
  <@ stbox x              | 28586
  <@ tgeogpoint           | 36
  <@ tstzspan             | 567
  <@ tstzspanset          | 1094
- ?&& stbox               | 361
+ ?&& stbox               | 359
  @> stbox                | 47
  @> stbox x              | 72724
  @> tgeogpoint           | 29
@@ -987,10 +987,10 @@ SELECT op, no_idx FROM test_tgeogpoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  stbox && tgeogpoint     | 443
  stbox -|- tgeogpoint    | 16
  stbox <<# tgeogpoint    | 211670
- stbox <<| tgeogpoint    | 54030
+ stbox <<| tgeogpoint    | 54133
  stbox <@ tgeogpoint     | 47
- stbox @> tgeogpoint     | 113
- stbox |>> tgeogpoint    | 90798
+ stbox @> tgeogpoint     | 112
+ stbox |>> tgeogpoint    | 90958
  stbox ~= tgeogpoint     | 15
  tstzspan #>> tgeogpoint | 253603
  tstzspan && tgeogpoint  | 677
@@ -999,10 +999,10 @@ SELECT op, no_idx FROM test_tgeogpoint_idx WHERE op NOT LIKE '%|=|%' ORDER BY op
  tstzspan <@ tgeogpoint  | 69
  tstzspan @> tgeogpoint  | 567
  tstzspan ~= tgeogpoint  | 12
- |&> stbox               | 204107
+ |&> stbox               | 203424
  |&> stbox x             | 175443
  |&> tgeogpoint          | 130604
- |>> stbox               | 54030
+ |>> stbox               | 54133
  |>> stbox x             | 50857
  |>> tgeogpoint          | 22581
  ~= stbox                | 15
