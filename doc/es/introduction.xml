@@ -546,8 +546,10 @@ pg_restore -d mydb --section=post-data mydb.dump
 			La primera restauración muestra además lo que se debe reescribir, antes de mover ningún dato: indica un error para cada vista que llama a una función que la versión 1.3 no tiene y crea todo lo demás. La restauración no lee el cuerpo de una función escrita en SQL o PL/pgSQL, y un error en él aparece al llamar a la función. La siguiente tabla da las funciones de la versión 1.2 a las que llaman las consultas, las vistas y las funciones, y lo que las reemplaza.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 1 3"?>
 			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="3*"/>
+				<colspec colnum="2" colname="col2" colwidth="4*"/>
+				<colspec colnum="3" colname="col3" colwidth="5*"/>
 				<thead>
 					<row>
 						<entry>Versión 1.2</entry>
