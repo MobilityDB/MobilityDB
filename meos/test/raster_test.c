@@ -2097,6 +2097,31 @@ int main(void)
   assert(vc[1].value == 7.0 && vc[1].count == 0 && vc[1].percent == 0.0);
   meos_free(vc);
 
+  /* The form for one value answers the count and the share of its row */
+  meos_errno_reset();
+  printf("raster_value_count_value(counts, 2): %u, "
+    "raster_value_percent_value(counts, 2): %g\n",
+    raster_value_count_value(counts, 1, true, 2.0, 0.0),
+    raster_value_percent_value(counts, 1, true, 2.0, 0.0));
+  assert(raster_value_count_value(counts, 1, true, 2.0, 0.0) == 4);
+  assert(raster_value_percent_value(counts, 1, true, 2.0, 0.0) == 0.5);
+  assert(raster_value_count_value(counts, 1, true, 7.0, 0.0) == 0);
+  assert(raster_value_percent_value(counts, 1, true, 7.0, 0.0) == 0.0);
+  assert(meos_errno() == 0);
+  assert(raster_value_count_value(counts, 2, true, 2.0, 0.0) == UINT32_MAX);
+  assert(meos_errno() != 0);
+  meos_errno_reset();
+  assert(raster_value_percent_value(NULL, 1, true, 2.0, 0.0) == -1.0);
+  assert(meos_errno() != 0);
+  meos_errno_reset();
+  /* A value or a rounding that is not finite is refused */
+  assert(raster_value_count_value(counts, 1, true, NAN, 0.0) == UINT32_MAX);
+  assert(meos_errno() != 0);
+  meos_errno_reset();
+  assert(raster_value_percent_value(counts, 1, true, 2.0, INFINITY) == -1.0);
+  assert(meos_errno() != 0);
+  meos_errno_reset();
+
   /* A band stating that every pixel is nodata answers no row where nodata is
    * excluded, and the nodata value over every pixel otherwise */
   Raster *allnodata = raster_from_hexwkb(raster_all_nodata);
@@ -2104,6 +2129,9 @@ int main(void)
   meos_errno_reset();
   vc = raster_value_count(allnodata, 1, true, NULL, 0, 0.0, &nvc);
   assert(vc == NULL && nvc == 0);
+  assert(meos_errno() == 0);
+  assert(raster_value_count_value(allnodata, 1, false, -9999.0, 0.0) == 4);
+  assert(raster_value_percent_value(allnodata, 1, false, -9999.0, 0.0) == 1.0);
   assert(meos_errno() == 0);
   vc = raster_value_count(allnodata, 1, false, NULL, 0, 0.0, &nvc);
   assert(vc != NULL && nvc == 1);
@@ -2117,6 +2145,8 @@ int main(void)
   meos_errno_reset();
   assert(raster_value_count(counts, 2, true, NULL, 0, 0.0, &nvc) == NULL);
   assert(raster_value_count(counts, 1, true, NULL, 2, 0.0, &nvc) == NULL);
+  const double notfinite[] = {1.0, NAN};
+  assert(raster_value_count(counts, 1, true, notfinite, 2, 0.0, &nvc) == NULL);
   assert(raster_value_count(NULL, 1, true, NULL, 0, 0.0, &nvc) == NULL);
   assert(raster_value_count(counts, 1, true, NULL, 0, 0.0, NULL) == NULL);
   assert(meos_errno() != 0);

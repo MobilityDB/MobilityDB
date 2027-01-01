@@ -746,6 +746,14 @@ TRGEO_CONFIG = dict(
         "aintersects_trgeometry_geo": {0: "trgeo_stepseq1"},
         "aintersects_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
         "atouches_trgeometry_geo": {0: "trgeo_stepseq1"},
+        "econtains_trgeometry_geo": {0: "trgeo_stepseq1"},
+        "acontains_trgeometry_geo": {0: "trgeo_stepseq1"},
+        "econtains_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
+        "acontains_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
+        "ecovers_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
+        "acovers_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
+        "etouches_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
+        "atouches_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
         # char * string constructors. The WKT is hand-written in the parser
         # format; the MFJSON is pasted verbatim from temporal_as_mfjson() on a
         # canned trgeometry, not guessed.

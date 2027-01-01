@@ -345,6 +345,24 @@ cbuffer_union_transfn(Set *state, const Cbuffer *cb)
 
 /**
  * @ingroup meos_cbuffer_set_dist
+ * @brief Return the distance between a circular buffer set and a circular
+ * buffer, as #distance_set_geo does for a geo set
+ * @param[in] s Set
+ * @param[in] cb Value
+ * @errval -1.0
+ * @csqlfn #Distance_set_value(), #Distance_value_set()
+ */
+double
+distance_set_cbuffer(const Set *s, const Cbuffer *cb)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_cbufferset_cbuffer(s, cb))
+    return -1.0;
+  return DatumGetFloat8(distance_set_value(s, PointerGetDatum(cb)));
+}
+
+/**
+ * @ingroup meos_cbuffer_set_dist
  * @brief Return the distance between two circular buffer sets, as
  * #distance_geoset_geoset does for two geo sets
  * @param[in] s1,s2 Sets

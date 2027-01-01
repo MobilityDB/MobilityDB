@@ -267,6 +267,7 @@ extern Set *union_set_pose(const Set *s, const Pose *pose);
 
 /* Distance functions */
 
+extern double distance_set_pose(const Set *s, const Pose *pose);
 extern double distance_poseset_poseset(const Set *s1, const Set *s2);
 
 /*===========================================================================*
@@ -568,6 +569,7 @@ extern Set *union_set_posechain(const Set *s, const PoseChain *pc);
 
 /* Distance functions */
 
+extern double distance_set_posechain(const Set *s, const PoseChain *pc);
 extern double distance_posechainset_posechainset(const Set *s1, const Set *s2);
 
 /******************************************************************************

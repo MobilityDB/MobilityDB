@@ -344,6 +344,23 @@ posechain_union_transfn(Set *state, const PoseChain *pc)
 
 /**
  * @ingroup meos_posechain_set_dist
+ * @brief Return the distance between a pose chain set and a pose chain, as
+ * #distance_set_geo does for a geo set
+ * @param[in] s Set
+ * @param[in] pc Value
+ * @errval -1.0
+ * @csqlfn #Distance_set_value(), #Distance_value_set()
+ */
+double
+distance_set_posechain(const Set *s, const PoseChain *pc)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_POSECHAINSET(s, -1.0); VALIDATE_NOT_NULL(pc, -1.0);
+  return DatumGetFloat8(distance_set_value(s, PointerGetDatum(pc)));
+}
+
+/**
+ * @ingroup meos_posechain_set_dist
  * @brief Return the distance between two pose chain sets, as
  * #distance_geoset_geoset does for two geo sets
  * @param[in] s1,s2 Sets

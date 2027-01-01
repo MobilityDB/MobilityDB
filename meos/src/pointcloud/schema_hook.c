@@ -878,7 +878,7 @@ meos_pc_schema_clear(void)
  * @ingroup meos_pointcloud_schema_cache
  * @brief Return the cached SRID for a pcid, a miss being an error
  * @details The SRID is extracted from the PCSCHEMA at registration time so
- * callers (e.g. spatial_srid in tspatial_srid.c) do not need the full PCSCHEMA
+ * callers (e.g. pcpatch_srid in pcpatch.c) do not need the full PCSCHEMA
  * struct definition.
  * @sqlfn pointCloudSchemaSRID()
  * @errval SRID_INVALID

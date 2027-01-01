@@ -329,6 +329,68 @@ ea_contains_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, bool eve
     &ea_contains_tgeo_geo, TGEOREL_CONTAINS, ever);
 }
 
+/**
+ * @ingroup meos_rgeo_rel_ever
+ * @brief Return 1 if a temporal rigid geometry ever contains a geometry, 0 if
+ * not, and -1 on error
+ * @param[in] temp Temporal rigid geometry
+ * @param[in] gs Geometry
+ * @note The relationship holds at an instant where it holds for the body
+ * placed at the pose of that instant
+ * @csqlfn #Econtains_trgeometry_geo()
+ */
+int
+econtains_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  return ea_contains_trgeometry_geo(temp, gs, EVER);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_ever
+ * @brief Return 1 if a temporal rigid geometry always contains a geometry, 0 if
+ * not, and -1 on error
+ * @param[in] temp Temporal rigid geometry
+ * @param[in] gs Geometry
+ * @note The relationship holds at an instant where it holds for the body
+ * placed at the pose of that instant
+ * @csqlfn #Acontains_trgeometry_geo()
+ */
+int
+acontains_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  return ea_contains_trgeometry_geo(temp, gs, ALWAYS);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_ever
+ * @brief Return 1 if a temporal rigid geometry ever contains another one, 0
+ * if not, and -1 on error or if they share no instant
+ * @param[in] temp1,temp2 Temporal rigid geometries
+ * @note The relationship holds at an instant where it holds for the bodies
+ * placed at the poses of that instant
+ * @csqlfn #Econtains_trgeometry_trgeometry()
+ */
+int
+econtains_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
+{
+  return ea_contains_trgeometry_trgeometry(temp1, temp2, EVER);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_ever
+ * @brief Return 1 if a temporal rigid geometry always contains another one, 0
+ * if not, and -1 on error or if they share no instant
+ * @param[in] temp1,temp2 Temporal rigid geometries
+ * @note The relationship holds at an instant where it holds for the bodies
+ * placed at the poses of that instant
+ * @csqlfn #Acontains_trgeometry_trgeometry()
+ */
+int
+acontains_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
+{
+  return ea_contains_trgeometry_trgeometry(temp1, temp2, ALWAYS);
+}
+
 /*****************************************************************************
  * Ever/always covers
  *****************************************************************************/
@@ -457,6 +519,36 @@ ea_covers_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2, bo
     ever);
 }
 
+/**
+ * @ingroup meos_rgeo_rel_ever
+ * @brief Return 1 if a temporal rigid geometry ever covers another one, 0
+ * if not, and -1 on error or if they share no instant
+ * @param[in] temp1,temp2 Temporal rigid geometries
+ * @note The relationship holds at an instant where it holds for the bodies
+ * placed at the poses of that instant
+ * @csqlfn #Ecovers_trgeometry_trgeometry()
+ */
+int
+ecovers_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
+{
+  return ea_covers_trgeometry_trgeometry(temp1, temp2, EVER);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_ever
+ * @brief Return 1 if a temporal rigid geometry always covers another one, 0
+ * if not, and -1 on error or if they share no instant
+ * @param[in] temp1,temp2 Temporal rigid geometries
+ * @note The relationship holds at an instant where it holds for the bodies
+ * placed at the poses of that instant
+ * @csqlfn #Acovers_trgeometry_trgeometry()
+ */
+int
+acovers_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
+{
+  return ea_covers_trgeometry_trgeometry(temp1, temp2, ALWAYS);
+}
+
 /*****************************************************************************
  * Ever/always disjoint
  *****************************************************************************/
@@ -507,7 +599,7 @@ ea_disjoint_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, bool eve
  * disjoint, 0 if not, and -1 on error
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
- * @csqlfn #Edisjoint_trgeometry_geo()
+ * @csqlfn #Edisjoint_trgeometry_geo() #Edisjoint_geo_trgeometry()
  */
 int
 edisjoint_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -522,7 +614,7 @@ edisjoint_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
  * @note aDisjoint(a, b) is equivalent to NOT eIntersects(a, b)
- * @csqlfn #Adisjoint_trgeometry_geo()
+ * @csqlfn #Adisjoint_trgeometry_geo() #Adisjoint_geo_trgeometry()
  */
 int
 adisjoint_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -641,7 +733,7 @@ ea_intersects_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, bool e
  * 0 if not, and -1 on error
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
- * @csqlfn #Eintersects_trgeometry_geo()
+ * @csqlfn #Eintersects_trgeometry_geo() #Eintersects_geo_trgeometry()
  */
 int
 eintersects_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -656,7 +748,7 @@ eintersects_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
  * @note aIntersects(trgeo, gs) is equivalent to NOT eDisjoint(trgeo, gs)
- * @csqlfn #Aintersects_trgeometry_geo()
+ * @csqlfn #Aintersects_trgeometry_geo() #Aintersects_geo_trgeometry()
  */
 int
 aintersects_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -734,7 +826,7 @@ aintersects_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
  * if not, and -1 on error
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
- * @csqlfn #Etouches_trgeometry_geo()
+ * @csqlfn #Etouches_trgeometry_geo() #Etouches_geo_trgeometry()
  */
 int
 etouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -749,7 +841,7 @@ etouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
  * 0 if not, and -1 on error
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
- * @csqlfn #Atouches_trgeometry_geo()
+ * @csqlfn #Atouches_trgeometry_geo() #Atouches_geo_trgeometry()
  */
 int
 atouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -797,6 +889,36 @@ ea_touches_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2, b
   return ea_spatialrel_trgeometry_trgeometry(temp1, temp2,
     &ea_touches_tgeo_tgeo, TGEOREL_TOUCHES,
     ever);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_ever
+ * @brief Return 1 if two temporal rigid geometries ever touch, 0 if not,
+ * and -1 on error or if they share no instant
+ * @param[in] temp1,temp2 Temporal rigid geometries
+ * @note The relationship holds at an instant where it holds for the bodies
+ * placed at the poses of that instant
+ * @csqlfn #Etouches_trgeometry_trgeometry()
+ */
+int
+etouches_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
+{
+  return ea_touches_trgeometry_trgeometry(temp1, temp2, EVER);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_ever
+ * @brief Return 1 if two temporal rigid geometries always touch, 0 if not,
+ * and -1 on error or if they share no instant
+ * @param[in] temp1,temp2 Temporal rigid geometries
+ * @note The relationship holds at an instant where it holds for the bodies
+ * placed at the poses of that instant
+ * @csqlfn #Atouches_trgeometry_trgeometry()
+ */
+int
+atouches_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
+{
+  return ea_touches_trgeometry_trgeometry(temp1, temp2, ALWAYS);
 }
 
 /*****************************************************************************

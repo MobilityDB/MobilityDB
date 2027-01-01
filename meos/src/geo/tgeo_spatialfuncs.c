@@ -505,8 +505,7 @@ pcpoint_flags(const Pcpoint *pt)
 static int16
 pcpatch_flags(const Pcpatch *pa)
 {
-  int32_t srid = meos_pc_schema_srid(pcpatch_get_pcid(pa));
-  TPCBox *box = pcpatch_srid_to_tpcbox(pa, srid);
+  TPCBox *box = pcpatch_srid_to_tpcbox(pa, pcpatch_srid(pa));
   if (! box)
   {
     meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
