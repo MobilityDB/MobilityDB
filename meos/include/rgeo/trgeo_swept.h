@@ -41,6 +41,10 @@
 
 /*****************************************************************************/
 
+extern const LWGEOM *swept_unread(const LWGEOM *geom);
+extern bool swept_reads(const GSERIALIZED *gs);
+extern bool swept_dwithin_meets(const Temporal *temp1, const Temporal *temp2,
+  const GSERIALIZED *gs, double dist);
 extern int ea_sweptrel_trgeometry_geo(const Temporal *temp,
   const GSERIALIZED *gs, tgeoRel rel, bool invert, bool ever);
 extern int ea_sweptrel_trgeometry_trgeometry(const Temporal *temp1,
