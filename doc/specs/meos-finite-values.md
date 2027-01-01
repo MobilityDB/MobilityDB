@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v1.3.1 |
+| Version | v1.3.2 |
 | Scope | The numbers, timestamps and dates a MEOS or MobilityDB value holds, the answer to an operation whose result exceeds them, and the class of the error it raises |
 | Reference | `meos/include/base/meos_ensure.h` (`ensure_finite`, `ensure_finite_result`), `meos/include/temporal/temporal.h` (`ensure_finite_timestamptz`, `ensure_finite_date`), `meos/src/geo/geo_funcs.c` (`ensure_finite_geo`), `mobilitydb/src/temporal/meos_handlers.c` (`meos_errcode_sqlstate`) |
 | Reference, intervals | `meos/src/temporal/temporal.c` (`ensure_finite_interval`) |
@@ -131,7 +131,9 @@ raster along a trajectory therefore has no instant where the trajectory
 crosses such a pixel, and the statistics of a band (`summaryStats` and
 `summaryStatsAgg`) are those of its other pixels: a band holding NaN, 2, 4,
 8, 16 and -0 counts five pixels summing to 30, and a band whose every pixel
-is NaN has no statistics.
+is NaN has no statistics. A value searched in a band (`valueCount` and
+`valuePercent`) is an input as any other: a NaN or an infinity is refused,
+alone or in an array.
 
 ### 3.4 Statistics of a column
 

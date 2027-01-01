@@ -4415,26 +4415,22 @@ Raster_value_percent(PG_FUNCTION_ARGS)
 static Datum
 Raster_value_count_one(FunctionCallInfo fcinfo, bool percent)
 {
-  int band, nsearch, count = 0;
+  int band, nsearch;
   bool exclude_nodata;
   double *searchvalues, roundto;
   if (! value_count_args(fcinfo, true, &band, &exclude_nodata, &searchvalues,
       &nsearch, &roundto))
     PG_RETURN_NULL();
-  Raster *rast = (Raster *) PG_DETOAST_DATUM(PG_GETARG_DATUM(0));
-  ValueCount *rows = raster_value_count(rast, band, exclude_nodata,
-    searchvalues, nsearch, roundto, &count);
+  double searchvalue = searchvalues[0];
   pfree(searchvalues);
+  Raster *rast = (Raster *) PG_DETOAST_DATUM(PG_GETARG_DATUM(0));
+  Datum result = percent ?
+    Float8GetDatum(raster_value_percent_value(rast, band, exclude_nodata,
+      searchvalue, roundto)) :
+    Int32GetDatum(raster_value_count_value(rast, band, exclude_nodata,
+      searchvalue, roundto));
   PG_FREE_IF_COPY(rast, 0);
-  /* A band answering no row holds the value in no pixel */
-  ValueCount row = {0.0, 0, 0.0};
-  if (rows && count > 0)
-    row = rows[0];
-  if (rows)
-    pfree(rows);
-  if (percent)
-    PG_RETURN_FLOAT8(row.percent);
-  PG_RETURN_INT32(row.count);
+  PG_RETURN_DATUM(result);
 }
 
 PGDLLEXPORT Datum Raster_value_count_value(PG_FUNCTION_ARGS);
