@@ -2283,7 +2283,7 @@ SELECT numInstants(atTpcboxFine(tpcpatchSeq(ARRAY[ tpcpatch(pcpatch(pcpoint(1, 1
 atGeometry(tpcpatch,geometry) → tpcpatch
 minusGeometry(tpcpatch,geometry) → tpcpatch
 </programlisting>
-					<para>Z se ignora. El llamador debe garantizar la compatibilidad de SRID entre el esquema del parche y la geometría.</para>
+					<para>Z se ignora. La geometría debe tener el SRID que indica el esquema del parche, y de lo contrario se genera un error, como para <varname>eIntersects(tpcpatch,geometry)</varname>.</para>
 					<programlisting language="sql" xml:space="preserve">
 -- The polygon boundary touches the point (3 3) of the patch at 2001-01-02, so that patch
 -- survives both the at and the minus side.

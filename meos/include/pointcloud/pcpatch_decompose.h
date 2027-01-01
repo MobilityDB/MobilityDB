@@ -87,19 +87,10 @@ extern Pcpatch *pcpatch_filter_per_point(const Pcpatch *pa,
  * need the filtered output.
  *
  * @return @c true if at least one point matched, @c false if none did
- *         or the schema cannot be resolved.
+ * @errval false
  */
 extern bool pcpatch_any_point_matches(const Pcpatch *pa,
   pcpatch_pointpred_fn pred, void *extra);
-
-/**
- * @brief Restrict a temporal point cloud patch to the points a predicate
- *   selects, or to the other ones, an instant outside @p period, when given,
- *   having no point the predicate selects and a NULL @p pred selecting every
- *   point.
- */
-extern Temporal *tpcpatch_restrict_points(const Temporal *temp,
-  const Span *period, pcpatch_pointpred_fn pred, void *extra, bool atfunc);
 
 /*****************************************************************************
  * Built-in predicates
@@ -136,9 +127,8 @@ extern bool pcpoint_in_tpcbox(const PCPOINT *pt, void *extra);
  *
  * @param pt    pcpoint under test.
  * @param extra Pointer to a @c GSERIALIZED * (the clipping geometry).
- *              Its SRID is used when constructing the per-point probe;
- *              MobilityDB-side wrappers should validate SRID
- *              compatibility with the patch schema before calling.
+ *              Its SRID is used when constructing the per-point probe.
+ *              The caller ensures that it is the SRID of the patch.
  */
 extern bool pcpoint_intersects_geometry(const PCPOINT *pt, void *extra);
 

@@ -229,6 +229,7 @@ extern Set *union_set_cbuffer(const Set *s, const Cbuffer *cb);
 
 /* Distance functions */
 
+extern double distance_set_cbuffer(const Set *s, const Cbuffer *cb);
 extern double distance_cbufferset_cbufferset(const Set *s1, const Set *s2);
 
 /*===========================================================================*

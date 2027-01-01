@@ -869,6 +869,8 @@ SELECT mobilitydbVersion();
 -- MobilityDB 1.4.0
 </programlisting>
 
+			<para>Every function of MobilityDB a user calls is stated by the MEOS catalog, from which the other engines and the bindings are generated. The functions it leaves out serve PostgreSQL itself: the two-argument procedures of the operators, whose names end in <varname>Opr</varname>, as <varname>tDistanceOpr</varname> for the operator <varname>&lt;-&gt;</varname>; the functions of the planner, of the statistics, of the indexes and of the type modifiers; the triggers; the estimates <varname>spanSel</varname> and <varname>spanJoinSel</varname> over the statistics of a table; the constructors of the geometric types of PostgreSQL, as <varname>point(float, float)</varname>; the function <varname>createTrip</varname> of the BerlinMOD data generator; and <varname>transformGK</varname>, the projection of Secondo. A portable query calls <varname>tDistance</varname>, not <varname>tDistanceOpr</varname>.</para>
+
 		</sect2>
 
 		<sect2 xml:id="portable_sql_engine_mobilityduck">
