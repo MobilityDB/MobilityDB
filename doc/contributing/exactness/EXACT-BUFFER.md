@@ -188,21 +188,32 @@ items).
   answer of a polygon, so it stays a draft and rewrites nothing of `fa099fb800`; it lands with a
   way to answer what it cannot prove, a boundary that touches itself first.
 - **The buffer of a surface by a distance its rounding hides**, branch
-  `fix/buffer-polygon-under-rounding`, not on GitHub, holds that decision for every geometry holding
-  a surface: declined unless the distance exceeds 40 eps of the largest coordinate plus the
-  distance, 32 eps being the most an arc bulges that is written as its chord and the rest the
-  rounding of the points the bulge is read on. At 32 eps alone, a triangle with a thin tip had its
-  tip cut off at 32.0056 eps. CGAL agrees with 2 898 of 2 898 answers at 41 to 100000 eps and with
-  1 779 of 1 779 on thin tips at 40.02 to 45 eps, where 7 of 322 at 4 eps cross the input; the 72
-  polygons narrower than an ulp decline and the 1 199 natural areas read the same, at the same cost.
-  The rule is stated in section 8.1 of `doc/specs/meos-exact-geometry.md` and in the manual entry of
-  `buffer`. The bound is that of a round join: the chord of a bevel join may pass a narrow tip by
-  less than the rounding at any distance, and is answered. The branch is stacked on the next one,
-  without which it declines distances `tDwithin` answers.
-- **`tDwithin` where one argument alone has Z**, branch `fix/tdwithin-one-with-z`, not on GitHub:
-  the distance is the one in 2D, and is solved per edge as for two arguments without Z, where it
-  was read off a buffer. Of up to 6 000 random pairs all read the 2D answer, where 1 060 did not,
-  156 of them with no answer.
+  `fix/buffer-polygon-under-rounding`, not on GitHub, holds that decision for every geometry
+  holding a surface, asked at the scale the buffer is taken at: declined unless the distance
+  exceeds 40 eps of the largest coordinate plus the distance, 32 eps being the most an arc bulges
+  that is written as its chord and the rest the rounding of the points the bulge is read on. At 32
+  eps alone, a triangle with a thin tip had its tip cut off at 32.0056 eps. CGAL agrees with 2 898
+  of 2 898 answers at 41 to 100000 eps and with 1 779 of 1 779 on thin tips at 40.02 to 45 eps,
+  where 7 of 322 at 4 eps cross the input; the 72 polygons narrower than an ulp decline and the
+  1 199 natural areas read the same, at the same cost. The rule is stated in section 8.1 of
+  `doc/specs/meos-exact-geometry.md` and in the manual entry of `buffer`. The bound is that of a
+  round join: the chord of a bevel join may pass a narrow tip by less than the rounding at any
+  distance, and is answered. The branch is stacked on the next one, without which it declines
+  distances `tDwithin` answers.
+- **`tDwithin` where one argument alone has Z**: MobilityDB #4495 (branch
+  `fix/tdwithin-one-with-z`): the distance is the one in 2D, and is solved per edge as for two
+  arguments without Z, where it was read off a buffer. Of up to 6 000 random pairs all read the 2D
+  answer, where 1 060 did not, 156 of them with no answer. CGAL agrees with 2 000 of 2 000 answers
+  half way along a segment, and with 1 706 without the change.
+- **A geometry scaled before its buffer** (MobilityDB #4490, merged as `2091040b08`) is brought to
+  a largest coordinate of 1, where a shape small beside its distance to the origin falls under the
+  absolute tolerance the bevel and the mitre joins read: past 2^40 it loses its joins, or all of an
+  erosion, with no error. Branch `fix/buffer-scale-far-shape`, not on GitHub, brings it to 2^40 from
+  below 1 and to 2^100 from beyond it. 1 000 random shapes keep their area at each of ten scales
+  from 2^-300 to 2^300, 10 000 of 10 000, where 20 had another and 50 were declined.
+- **The crossings of arcs of one curve**, branch `perf/arc-crossing-placement`, not on GitHub: the
+  exact bisection of a coordinate starts from its quotient read in pairs of doubles. The line buffer
+  of a circle drawn as ten arcs takes 0.28 seconds where it took 9.2.
 - **The arcs whose circle the doubles do not hold**, branch `fix/arc-middle-far-centre`, not on
   GitHub: an arc nearly straight, one whose ends nearly meet and one whose products underflow read
   their circle exactly, and the middle of a written offset is read off its chord and sagitta where
@@ -228,8 +239,10 @@ items).
   distance, and a zero distance answers the surface itself. Alone, without the two branches
   beneath, it erodes a disc drawn as one nearly closed arc to a wrong area with no error.
 - **Left by these**, not started: a nearly closed arc at coordinates near 1e8 buffered by exactly
-  its radius may come out larger by one disc, in 3 of 8 000; a circle of 200 arcs about the origin
-  takes over half a minute to buffer; a curve ring that crosses itself beside its rightmost point is
+  its radius may come out larger by one disc, in 3 of 8 000; a mitre join of a line or a triangle
+  leaves the corner out, `LINESTRING(0 0,10 0,10 10)` by 1 having the area 42.14 for 40 + π, and a
+  polygon does not; a square cap with a bevel join fills the hole of a ring whose ends stand about
+  1e-12 apart or more; a curve ring that crosses itself beside its rightmost point is
   read with the other sense and not refused; the mitre cut of a tip narrower than about 1e-8 falls
   short of its limit; a polygon running back along itself may write a ring 1e-15 wide that is not
   simple.
