@@ -302,4 +302,4 @@ native answer runs at a kernel speed of 1.8 to 2.0 for the point location, 1.9 f
 
 `fix/tagged-argument-names` rewrites `6e22d6c736`, whose `@param` entry of `meos_initialize_timezone` names the argument `name` as the installed header does, and whose message of `check_nullable_params.py` states that an entry names its argument as the header does (the owner, 2026-12-30: "approve"); its state is #3928's, row D9.27.
 
-`fix/overlay-line-arc-nodes` rewrites `939a9d1a86`, nine lines of the expected output of `078_tpoint_clipping`, and rewrites `e37f4d941c`, six lines of `geo_arrange.c` (the owner, 2026-12-31: "approve rewrites"); it is open as MobilityDB #4491, and its state is that of the rows GO70, GO73 and GO75 of #3287.
+`fix/overlay-line-arc-nodes` rewrites `939a9d1a86`, nine lines of the expected output of `078_tpoint_clipping`, and rewrites `e37f4d941c`, six lines of `geo_arrange.c` (the owner, 2026-12-31: "approve rewrites"); it is MERGED as MobilityDB #4491 (`f269514e77`), and its state is that of the rows GO70, GO73 and GO75 of #3287.
