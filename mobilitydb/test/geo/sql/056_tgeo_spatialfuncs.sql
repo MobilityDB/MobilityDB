@@ -390,6 +390,9 @@ SELECT ST_AsText(traversedArea(tgeometry 'Point(1 1 1)@2001-01-01'));
 SELECT array_agg(ST_AsText((dp).geom)) FROM (SELECT ST_DumpPoints(traversedArea(tgeometry '{Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03}'))) AS t(dp);
 SELECT ST_AsText(traversedArea(tgeometry '[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03]'));
 SELECT ST_AsText(traversedArea(tgeometry '{[Point(1 1 1)@2001-01-01, Point(2 2 2)@2001-01-02, Point(1 1 1)@2001-01-03],[Point(3 3 3)@2001-01-04, Point(3 3 3)@2001-01-05]}'));
+-- Two discs a rounding step apart cover the area of one
+SELECT round(ST_Area(traversedArea(tgeometry '{Curvepolygon(Circularstring(-8 -3,4 -3,-8 -3))@2001-01-01,
+  Curvepolygon(Circularstring(-8.000000000000005 -2.9999999999999996,4.000000000000003 -2.9999999999999996,-8.000000000000005 -2.9999999999999996))@2001-01-02}', true))::numeric, 6);
 SELECT ST_AsText(traversedArea(tgeography 'Point(1.5 1.5 1.5)@2001-01-01'));
 -- PostGIS 3.3 changed the output of MULTIPOINT
 -- SELECT ST_AsText(traversedArea(tgeography '{Point(1.5 1.5 1.5)@2001-01-01, Point(2.5 2.5 2.5)@2001-01-02, Point(1.5 1.5 1.5)@2001-01-03}'));
