@@ -920,7 +920,7 @@ npoint_set(int64 rid, double pos, Npoint *np)
   memset(np, 0, sizeof(Npoint));
   /* Fill in the network point */
   np->rid = rid;
-  np->pos = pos;
+  np->pos = double_zero_canon(pos);
   return;
 }
 
@@ -964,8 +964,8 @@ nsegment_set(int64 rid, double pos1, double pos2, Nsegment *ns)
   assert(pos1 >= 0 && pos1 <= 1 && pos2 >= 0 && pos2 <= 1);
 
   ns->rid = rid;
-  ns->pos1 = Min(pos1, pos2);
-  ns->pos2 = Max(pos1, pos2);
+  ns->pos1 = double_zero_canon(Min(pos1, pos2));
+  ns->pos2 = double_zero_canon(Max(pos1, pos2));
   return;
 }
 

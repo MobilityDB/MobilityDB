@@ -657,11 +657,14 @@ tpcbox_srid_make(bool hasx, bool hasz, bool hast, bool geodetic,
   MEOS_FLAGS_SET_GEODETIC(result->flags, geodetic);
   if (hasx)
   {
-    result->xmin = xmin; result->xmax = xmax;
-    result->ymin = ymin; result->ymax = ymax;
+    result->xmin = double_zero_canon(xmin);
+    result->xmax = double_zero_canon(xmax);
+    result->ymin = double_zero_canon(ymin);
+    result->ymax = double_zero_canon(ymax);
     if (hasz)
     {
-      result->zmin = zmin; result->zmax = zmax;
+      result->zmin = double_zero_canon(zmin);
+      result->zmax = double_zero_canon(zmax);
     }
   }
   if (hast && period)

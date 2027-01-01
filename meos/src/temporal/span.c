@@ -656,8 +656,8 @@ span_set(Datum lower, Datum upper, bool lower_inc, bool upper_inc,
   /* Note: zero-fill is required here, just as in heap tuples */
   memset(s, 0, sizeof(Span));
   /* Fill in the span */
-  s->lower = lower;
-  s->upper = upper;
+  s->lower = datum_zero_canon(lower, basetype);
+  s->upper = datum_zero_canon(upper, basetype);
   s->lower_inc = lower_inc;
   s->upper_inc = upper_inc;
   s->spantype = spantype;

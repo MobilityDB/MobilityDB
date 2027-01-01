@@ -21257,4 +21257,62 @@ SELECT extent(temp) FROM tbl_tbool_toast;
 (1 row)
 
 DROP TABLE tbl_tbool_toast;
+-- A zero is stored as 0, never as -0, whether it is read from a text or is the
+-- answer of a function of PostgreSQL or of MobilityDB, so that two equal values
+-- are one value to what reads their bytes
+SELECT tfloat '-0@2001-01-01', floatspan '[-0, 1]', floatset '{-0, 1}',
+  tbox 'TBOXFLOAT X([-0, 1])';
+             tfloat             | floatspan | floatset |        tbox         
+--------------------------------+-----------+----------+---------------------
+ 0@Mon Jan 01 00:00:00 2001 PST | [0, 1]    | {0, 1}   | TBOXFLOAT X([0, 1])
+(1 row)
+
+SELECT tfloat(float '-0', timestamptz '2001-01-01'), span(float '-0', 1.0),
+  set(ARRAY[float '-0', 1.0]);
+             tfloat             |  span  |  set   
+--------------------------------+--------+--------
+ 0@Mon Jan 01 00:00:00 2001 PST | [0, 1) | {0, 1}
+(1 row)
+
+SELECT tfloat '[-1@2001-01-01, 1@2001-01-02]' * float '0',
+  round(tfloat '-0.3@2001-01-01', 0);
+                             ?column?                             |             round              
+------------------------------------------------------------------+--------------------------------
+ [0@Mon Jan 01 00:00:00 2001 PST, 0@Tue Jan 02 00:00:00 2001 PST] | 0@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT COUNT(DISTINCT t) FROM (VALUES (tfloat '-0@2001-01-01'),
+  (tfloat '0@2001-01-01')) v(t);
+ count 
+-------
+     1
+(1 row)
+
+SELECT t, COUNT(*) FROM (VALUES (tfloat '-0@2001-01-01'),
+  (tfloat '0@2001-01-01')) v(t) GROUP BY t;
+               t                | count 
+--------------------------------+-------
+ 0@Mon Jan 01 00:00:00 2001 PST |     2
+(1 row)
+
+SELECT bool_and(temporal_send(t) = temporal_send(tfloat '0@2001-01-01'))
+FROM (VALUES (tfloat '-0@2001-01-01'),
+  (tfloat(float '-0', timestamptz '2001-01-01')),
+  (tfloat '-1@2001-01-01' * float '0')) v(t);
+ bool_and 
+----------
+ t
+(1 row)
+
+CREATE TEMP TABLE tbl_tfloat_zero(t tfloat PRIMARY KEY);
+INSERT INTO tbl_tfloat_zero VALUES (tfloat '0@2001-01-01');
+INSERT INTO tbl_tfloat_zero VALUES (tfloat '-0@2001-01-01')
+  ON CONFLICT DO NOTHING;
+SELECT COUNT(*) FROM tbl_tfloat_zero;
+ count 
+-------
+     1
+(1 row)
+
+DROP TABLE tbl_tfloat_zero;
 -------------------------------------------------------------------------------

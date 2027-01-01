@@ -207,6 +207,63 @@ meos_pc_point_ensure_finite(const PCPOINT *pcpt)
 }
 
 /**
+ * @brief Write in place every dimension -0.0 of a pcpoint as 0.0, as
+ * #geo_zero_canon writes the coordinates of a geometry
+ * @details A float and a double dimension alone store a zero of negative sign.
+ * A point whose schema is not known, or states more bytes than the point
+ * holds, is left as it is, without the error of #pcpoint_schema: the
+ * comparison and the hash of a point, which read it here, ask nothing of its
+ * schema
+ * @param[in,out] pt Point, which the caller owns
+ */
+void
+pcpoint_zero_canon(Pcpoint *pt)
+{
+  assert(pt);
+  const PCSCHEMA *schema = meos_pc_schema_lookup(pt->pcid);
+  if (! schema || offsetof(Pcpoint, data) + schema->size > VARSIZE(pt))
+    return;
+  for (uint32_t i = 0; i < schema->ndims; i++)
+  {
+    const PCDIMENSION *dim = schema->dims[i];
+    uint8_t *ptr = pt->data + dim->byteoffset;
+    if ((dim->interpretation == PC_FLOAT || dim->interpretation == PC_DOUBLE) &&
+        pc_double_from_ptr(ptr, dim->interpretation) == 0.0)
+      memset(ptr, 0, dim->size);
+  }
+  return;
+}
+
+/**
+ * @brief Return the point whose stored bytes are compared and hashed: the
+ * argument, or a copy holding 0.0 where the argument holds -0.0
+ * (#pcpoint_zero_canon)
+ * @details A point of pgPointCloud keeps the sign of its zeros, while the
+ * point a MEOS value stores has none, and the two are equal. The sign bit
+ * alone is set in a -0.0, whose bytes hold 0x80 and zeros, so that a point
+ * without a byte 0x80 is read as it is
+ * @param[in] pt Point
+ * @note The caller frees the result when it is not the argument
+ */
+static const Pcpoint *
+pcpoint_zero_read(const Pcpoint *pt)
+{
+  assert(pt);
+  if (! memchr(pt->data, 0x80,
+      pcpoint_meaningful_size(pt) - offsetof(Pcpoint, data)))
+    return pt;
+  Pcpoint *result = pcpoint_copy(pt);
+  pcpoint_zero_canon(result);
+  /* A byte 0x80 of another number leaves the point as it is */
+  if (memcmp(result, pt, pcpoint_meaningful_size(pt)) == 0)
+  {
+    pfree(result);
+    return pt;
+  }
+  return result;
+}
+
+/**
  * @brief Return a pcpoint from its pgPointCloud Well-Known Binary (WKB)
  * representation, as pgPointCloud's @c pc_point_from_hexwkb reads it
  * @details The header and the size are tested here, so that an invalid WKB
@@ -262,6 +319,7 @@ pcpoint_wkb_read(const uint8_t *wkb, size_t size, int errcode)
   /* Zero the struct-tail padding, as #pcpoint_make does */
   size_t meaningful = pcpoint_meaningful_size(result);
   memset(((uint8_t *) result) + meaningful, 0, VARSIZE(result) - meaningful);
+  pcpoint_zero_canon(result);
   return result;
 }
 
@@ -619,6 +677,7 @@ pcpoint_make(uint32 pcid, const double *values, int count)
    * the comparison and the hash read (see the file header) */
   size_t meaningful = pcpoint_meaningful_size(result);
   memset(((uint8_t *) result) + meaningful, 0, VARSIZE(result) - meaningful);
+  pcpoint_zero_canon(result);
   return result;
 }
 
@@ -700,8 +759,12 @@ pcpoint_hash(const Pcpoint *pt)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt, UINT32_MAX);
-  return hash_any((const unsigned char *) pt,
-    (int) pcpoint_meaningful_size(pt));
+  const Pcpoint *read = pcpoint_zero_read(pt);
+  uint32 result = hash_any((const unsigned char *) read,
+    (int) pcpoint_meaningful_size(read));
+  if (read != pt)
+    pfree((void *) read);
+  return result;
 }
 
 /**
@@ -715,8 +778,12 @@ pcpoint_hash_extended(const Pcpoint *pt, uint64 seed)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt, UINT64_MAX);
-  return hash_any_extended((const unsigned char *) pt,
-    (int) pcpoint_meaningful_size(pt), seed);
+  const Pcpoint *read = pcpoint_zero_read(pt);
+  uint64 result = hash_any_extended((const unsigned char *) read,
+    (int) pcpoint_meaningful_size(read), seed);
+  if (read != pt)
+    pfree((void *) read);
+  return result;
 }
 
 /*****************************************************************************
@@ -818,6 +885,13 @@ size_t
 pcpoint_sortkey_size(const Pcpoint *pt)
 {
   assert(pt);
+  const Pcpoint *read = pcpoint_zero_read(pt);
+  if (read != pt)
+  {
+    size_t result = pcpoint_sortkey_size(read);
+    pfree((void *) read);
+    return result;
+  }
   return pointcloud_sortkey_size((const uint8_t *) pt + PC_BYTES_OFFSET,
     pcpoint_meaningful_size(pt) - PC_BYTES_OFFSET);
 }
@@ -833,6 +907,13 @@ uint8_t *
 pcpoint_sortkey_put(const Pcpoint *pt, uint8_t *out)
 {
   assert(pt); assert(out);
+  const Pcpoint *read = pcpoint_zero_read(pt);
+  if (read != pt)
+  {
+    uint8_t *result = pcpoint_sortkey_put(read, out);
+    pfree((void *) read);
+    return result;
+  }
   return pointcloud_sortkey_put(pcpoint_get_pcid(pt),
     (const uint8_t *) pt + PC_BYTES_OFFSET,
     pcpoint_meaningful_size(pt) - PC_BYTES_OFFSET, out);
@@ -841,7 +922,7 @@ pcpoint_sortkey_put(const Pcpoint *pt, uint8_t *out)
 /**
  * @ingroup meos_pointcloud_base_comp
  * @brief Compare two pcpoints, first by their pcid as a number, then by the
- * bytes stored after it
+ * bytes stored after it, a zero of either sign being 0
  * @return -1 / 0 / 1
  * @errval INT_MAX
  * @note Reads only the meaningful bytes, pgPointCloud's struct-tail padding
@@ -854,6 +935,17 @@ pcpoint_cmp(const Pcpoint *pt1, const Pcpoint *pt2)
 {
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(pt1, INT_MAX); VALIDATE_NOT_NULL(pt2, INT_MAX);
+  const Pcpoint *read1 = pcpoint_zero_read(pt1);
+  const Pcpoint *read2 = pcpoint_zero_read(pt2);
+  if (read1 != pt1 || read2 != pt2)
+  {
+    int result = pcpoint_cmp(read1, read2);
+    if (read1 != pt1)
+      pfree((void *) read1);
+    if (read2 != pt2)
+      pfree((void *) read2);
+    return result;
+  }
   return pointcloud_bytes_cmp(pcpoint_get_pcid(pt1),
     (const uint8_t *) pt1 + PC_BYTES_OFFSET,
     pcpoint_meaningful_size(pt1) - PC_BYTES_OFFSET, pcpoint_get_pcid(pt2),
