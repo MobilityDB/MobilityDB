@@ -13574,12 +13574,12 @@ tower_dd_sqrt(DDBound h)
 }
 
 /* A number of k roots of a tower as a pair of doubles and a bound on its
- * error, in the arithmetic of a context whose values are such pairs */
+ * error (#dx_pair) */
 static DDBound
 tower_dd_k(const DyadicCtx *ctx, const Tower *t, const DyadicX *x, int k)
 {
   if (k == 0)
-    return x[0].d;
+    return ctx->dd ? x[0].d : dx_pair(ctx, x[0]);
   int half = 1 << (k - 1);
   DDBound a = tower_dd_k(ctx, t, x, k - 1);
   if (tower_zero_k(ctx, x + half, k - 1))
@@ -13620,6 +13620,7 @@ tower_norm_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x, int k,
 }
 
 /* The sign of a number of k roots: of its filter where the bound tells it,
+ * in doubles and then in pairs of them, whatever arithmetic holds the number,
  * and otherwise of a + b sqrt(h) from the signs of a, b, h and
  * a^2 - b^2 h, each a number of the roots below */
 static int
@@ -13639,6 +13640,12 @@ tower_sign_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x, int k)
     s = arcseg_f_sign(tower_filter_k(ctx, t, x, k));
     if (s != 2)
       return s;
+    if (! ctx->filter)
+    {
+      s = ddb_sign(tower_dd_k(ctx, t, x, k));
+      if (s != 0)
+        return s;
+    }
   }
   int half = 1 << (k - 1);
   int sa = tower_sign_k(ctx, t, x, k - 1);
@@ -13658,13 +13665,66 @@ tower_sign_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x, int k)
   return sa * tower_sign_k(ctx, t, aa, k - 1);
 }
 
-/* A number of k roots of one tower read in another, its root i the root
- * map[i] there: its coefficient m moves to the product of the roots map[i]
- * over the bits i of m */
-static void
-tower_map(DyadicCtx *ctx, const DyadicX *x, int k, const int *map, int depth,
-  DyadicX *out)
+/* A number of k roots read in tower @p t where two of its roots are one root
+ * there, as the two lengths of a mitre corner between edges of one length
+ * are (#tower_point_mitre): the product of the two is then the number under
+ * that root (#tower_map) */
+static pg_noinline void
+tower_map_shared(DyadicCtx *ctx, const Tower *t, const DyadicX *x, int k,
+  const int *map, int depth, DyadicX *out)
 {
+  DyadicX sum[TOWER_SIZE];
+  for (int m = 0; m < (1 << depth); m++)
+    sum[m] = dx_val(ctx, 0.0);
+  for (int m = 0; m < (1 << k); m++)
+  {
+    DyadicX term[TOWER_SIZE], h[TOWER_SIZE];
+    /* A root taken twice leaves none */
+    int mm = 0;
+    for (int i = 0; i < k; i++)
+      if (m & (1 << i))
+        mm ^= 1 << map[i];
+    for (int l = 0; l < (1 << depth); l++)
+      term[l] = (l == mm) ? x[m] : dx_val(ctx, 0.0);
+    int seen = 0;
+    for (int i = 0; i < k; i++)
+    {
+      if (! (m & (1 << i)))
+        continue;
+      if (seen & (1 << map[i]))
+      {
+        /* The root a second time: times the number under it, one of the
+         * roots before it */
+        for (int l = 0; l < (1 << depth); l++)
+          h[l] = (l < (1 << map[i])) ? t->h[map[i]].c[l] : dx_val(ctx, 0.0);
+        tower_mul_k(ctx, t, term, h, depth, term);
+      }
+      seen ^= 1 << map[i];
+    }
+    for (int l = 0; l < (1 << depth); l++)
+      sum[l] = dx_add(ctx, sum[l], term[l]);
+  }
+  memcpy(out, sum, sizeof(DyadicX) * (1 << depth));
+  return;
+}
+
+/* A number of k roots of one tower read in another, @p t, its root i the
+ * root map[i] there: its coefficient m moves to the product of the roots
+ * map[i] over the bits i of m */
+static void
+tower_map(DyadicCtx *ctx, const Tower *t, const DyadicX *x, int k,
+  const int *map, int depth, DyadicX *out)
+{
+  int all = 0;
+  for (int i = 0; i < k; i++)
+  {
+    if (all & (1 << map[i]))
+    {
+      tower_map_shared(ctx, t, x, k, map, depth, out);
+      return;
+    }
+    all |= 1 << map[i];
+  }
   DyadicX tmp[TOWER_SIZE];
   for (int m = 0; m < (1 << depth); m++)
     tmp[m] = dx_val(ctx, 0.0);
@@ -13727,11 +13787,11 @@ tangent_same_pair(const TangentPoint *a, const TangentPoint *b)
 static bool
 tower_merge(DyadicCtx *ctx, Tower *t, const Tower *t2, int *map)
 {
-  static const int ident[TOWER_MAXDEPTH] = {0, 1, 2, 3};
+  static const int ident[TOWER_MAXDEPTH] = {0, 1, 2, 3, 4, 5};
   for (int i = 0; i < t2->depth; i++)
   {
     DyadicX h[TOWER_SIZE];
-    tower_map(ctx, t2->h[i].c, i, map, t->depth, h);
+    tower_map(ctx, t, t2->h[i].c, i, map, t->depth, h);
     int j = 0;
     for (; j < t->depth; j++)
     {
@@ -13739,7 +13799,7 @@ tower_merge(DyadicCtx *ctx, Tower *t, const Tower *t2, int *map)
       if (t->key[j] && t2->key[i] && tangent_same_pair(t->key[j], t2->key[i]))
         break;
       DyadicX hj[TOWER_SIZE];
-      tower_map(ctx, t->h[j].c, j, ident, t->depth, hj);
+      tower_map(ctx, t, t->h[j].c, j, ident, t->depth, hj);
       if (tower_same_k(ctx, h, hj, t->depth))
         break;
     }
@@ -14103,7 +14163,8 @@ tower_point_radial(DyadicCtx *ctx, const TangentPoint *tp, double ox,
  * the points #trapezoid_make constructs by angles, Ta for side 1. A point
  * past it along the line of the centres (#TangentPoint, member along), of
  * two circles of one radius, adds along rk sqrt(E) d, sqrt(E) being |d|.
- * The tower has the one root sqrt(E)
+ * The tower has the one root sqrt(E), and none for the point of a circle of
+ * radius zero, which is its centre
  */
 static void tower_point_mitre(DyadicCtx *ctx, const TangentPoint *tp,
   double ox, double oy, TowerPoint *out);
@@ -14122,6 +14183,12 @@ tower_point_tangent(DyadicCtx *ctx, const TangentPoint *tp, double ox,
   if (tp->mitre)
   {
     tower_point_mitre(ctx, tp, ox, oy, out);
+    return;
+  }
+  if ((tp->k ? tp->r2 : tp->r1) == 0.0)
+  {
+    tower_point_xy(ctx, tangent_point_xcentre(tp), tangent_point_ycentre(tp),
+      ox, oy, out);
     return;
   }
   DyadicX dx = dx_diff(ctx, tp->c2x, tp->c1x);
@@ -14714,9 +14781,9 @@ tower_points_read(DyadicCtx *ctx, const TowerPoint *const *pts, int n,
   for (int i = 0; i < n; i++)
   {
     int k = pts[i]->t.depth;
-    tower_map(ctx, pts[i]->x.c, k, map[i], t->depth, xyw[i][0]);
-    tower_map(ctx, pts[i]->y.c, k, map[i], t->depth, xyw[i][1]);
-    tower_map(ctx, pts[i]->w.c, k, map[i], t->depth, xyw[i][2]);
+    tower_map(ctx, t, pts[i]->x.c, k, map[i], t->depth, xyw[i][0]);
+    tower_map(ctx, t, pts[i]->y.c, k, map[i], t->depth, xyw[i][1]);
+    tower_map(ctx, t, pts[i]->w.c, k, map[i], t->depth, xyw[i][2]);
   }
   return true;
 }
@@ -14860,14 +14927,74 @@ tower_point_line_circle(DyadicCtx *ctx, const TowerPoint *p0,
   return disc;
 }
 
+/* The homogeneous coordinates of a point as pairs of doubles with bounds on
+ * their errors, read in the tower of the point alone (#tower_dd_k,
+ * #tower_filter_k) */
+static void
+tower_point_dd(const DyadicCtx *ctx, const TowerPoint *p, DDBound v[3])
+{
+  const DyadicX *x[3] = {p->x.c, p->y.c, p->w.c};
+  for (int i = 0; i < 3; i++)
+  {
+    if (! ctx->filter)
+    {
+      v[i] = tower_dd_k(ctx, &p->t, x[i], p->t.depth);
+      continue;
+    }
+    ArcsegFilter f = tower_filter_k(ctx, &p->t, x[i], p->t.depth);
+    v[i].hi = f.v; v[i].lo = 0.0; v[i].e = f.e;
+  }
+  return;
+}
+
+/* x w' - x' w of two points, the difference of a coordinate of each times
+ * both their w */
+static inline DDBound
+ddb_homogeneous_diff(DDBound x1, DDBound w1, DDBound x2, DDBound w2)
+{
+  return ddb_sub(ddb_mul(x1, w2), ddb_mul(x2, w1));
+}
+
+/* The sign of a bounded number times those of the w of n points, 0 where the
+ * bounds do not tell it */
+static inline int
+tower_dd_sign(DDBound s, DDBound (*v)[3], int n)
+{
+  int r = ddb_sign(s);
+  for (int i = 0; i < n && r != 0; i++)
+    r *= ddb_sign(v[i][2]);
+  return r;
+}
+
+/* The sign #tower_orient answers, each point read in its own tower
+ * (#tower_point_dd), so that the points may hold any number of roots
+ * together; 0 where the bounds do not tell it */
+static int
+tower_orient_dd(const DyadicCtx *ctx, const TowerPoint *const pts[3])
+{
+  DDBound v[3][3], n[3];
+  for (int i = 0; i < 3; i++)
+    tower_point_dd(ctx, pts[i], v[i]);
+  ddb_cross3(v[1], v[2], n);
+  return tower_dd_sign(ddb_dot3(v[0], n), v, 3);
+}
+
 /* The sign of the orientation of three points, 1 where they turn
  * counterclockwise: the determinant of their homogeneous coordinates times
- * the signs of their w; 2 where it is not told */
+ * the signs of their w; 2 where it is not told. In doubles and in pairs of
+ * them each point is first read by itself (#tower_orient_dd), and the tower
+ * of all three is built for what that leaves */
 static int
 tower_orient(DyadicCtx *ctx, const TowerPoint *p, const TowerPoint *q,
   const TowerPoint *r)
 {
   const TowerPoint *pts[3] = {p, q, r};
+  if (ctx->filter || ctx->dd)
+  {
+    int s = tower_orient_dd(ctx, pts);
+    if (s != 0)
+      return dyadic_ctx_unsafe(ctx) ? 2 : s;
+  }
   DyadicX c[3][3][TOWER_SIZE];
   Tower t;
   if (! tower_points_read(ctx, pts, 3, &t, c))
@@ -14950,8 +15077,9 @@ mitre_corner_round(const TangentPoint *tp, double *x, double *y)
 
 /* A corner of a mitre join less an origin O in intervals, the formulas of
  * #mitre_corner_round on the turn at its vertex (#ival_turn), whose bounds
- * round outward (#Ival), V - O a difference of doubles; false where a
- * divisor is not told from zero or an interval is not finite */
+ * round outward (#Ival), V - O a difference of doubles; false where an
+ * interval is not finite. A turn not told from straight leaves the cut
+ * between the end of its offset and the crossing of the two */
 static bool
 mitre_corner_ival(const TangentPoint *tp, double ox, double oy, Ival *ix,
   Ival *iy)
@@ -14977,6 +15105,11 @@ mitre_corner_ival(const TangentPoint *tp, double ox, double oy, Ival *ix,
       t.den)));
     Ival s = ival_div(ival_mul(r, ival_sub(ival_mul(ival(mt->limit), rt),
       t.den)), t.c);
+    /* Between the end of the offset and the crossing of the two, as
+     * #mitre_corner_round holds it */
+    Ival top = ival_div(ival_mul(r, t.c), t.den);
+    s.lo = ival_fmax(s.lo, 0.0);
+    s.hi = ival_fmin(s.hi, ival_fmax(top.hi, 0.0));
     if (tp->k == 1)
     {
       *ix = ival_add(vx, ival_div(ival_dot(r, s, t.d1y, t.d1x), t.l1));
@@ -15170,12 +15303,34 @@ meet_tower_build(DyadicCtx *ctx, const MeetPoint *m, double ox, double oy,
   }
 }
 
-/* The sign of (B - A) . (D - C), the points of one tower question */
+/* The sign #tower_dot answers, each point read in its own tower, as
+ * #tower_orient_dd reads three; 0 where the bounds do not tell it */
+static int
+tower_dot_dd(const DyadicCtx *ctx, const TowerPoint *const pts[4])
+{
+  DDBound v[4][3], s = ddb_of_double(0.0);
+  for (int i = 0; i < 4; i++)
+    tower_point_dd(ctx, pts[i], v[i]);
+  for (int j = 0; j < 2; j++)
+    s = ddb_add(s, ddb_mul(
+      ddb_homogeneous_diff(v[1][j], v[1][2], v[0][j], v[0][2]),
+      ddb_homogeneous_diff(v[3][j], v[3][2], v[2][j], v[2][2])));
+  return tower_dd_sign(s, v, 4);
+}
+
+/* The sign of (B - A) . (D - C), the points of one tower question, each read
+ * by itself first as those of #tower_orient are */
 static int
 tower_dot(DyadicCtx *ctx, const TowerPoint *a, const TowerPoint *b,
   const TowerPoint *c, const TowerPoint *d)
 {
   const TowerPoint *pts[4] = {a, b, c, d};
+  if (ctx->filter || ctx->dd)
+  {
+    int r = tower_dot_dd(ctx, pts);
+    if (r != 0)
+      return dyadic_ctx_unsafe(ctx) ? 2 : r;
+  }
   DyadicX v[4][3][TOWER_SIZE];
   Tower t;
   if (! tower_points_read(ctx, pts, 4, &t, v))
@@ -15229,13 +15384,15 @@ tower_same_point(DyadicCtx *ctx, const TowerPoint *a, const TowerPoint *b)
 
 /* Where a point of the line of a segment stands along it: 0 at its start,
  * 1 at its end, -1 strictly between them, -2 beyond them, 2 where it is not
- * told */
+ * told. The line is given by two points in the order of the ends @p p0 and
+ * @p p1 (#towerseg_line_ends), so that each question holds the roots of one
+ * end alone */
 static int
-tower_on_segment(DyadicCtx *ctx, const TowerPoint *p0, const TowerPoint *p1,
-  const TowerPoint *x)
+tower_on_segment(DyadicCtx *ctx, const TowerPoint *l0, const TowerPoint *l1,
+  const TowerPoint *p0, const TowerPoint *p1, const TowerPoint *x)
 {
-  int s0 = tower_dot(ctx, p0, x, p0, p1);
-  int s1 = tower_dot(ctx, p1, x, p1, p0);
+  int s0 = tower_dot(ctx, p0, x, l0, l1);
+  int s1 = tower_dot(ctx, p1, x, l1, l0);
   if (s0 == 2 || s1 == 2)
     return 2;
   if (s0 == 0)
@@ -19533,6 +19690,8 @@ towerseg_end_meet(MeetPoint *m, const Edge *e, int end)
   return;
 }
 
+static inline int towerseg_end_within(int s0, int s1);
+
 /* Two segments between tangent points */
 static int
 towerseg_meet_segs(DyadicCtx *ctx, const Edge *p, const Edge *q,
@@ -19563,10 +19722,10 @@ towerseg_meet_segs(DyadicCtx *ctx, const Edge *p, const Edge *q,
   {
     /* On one line: they run along each other unless at most an end of each
      * meets */
-    int a = tower_on_segment(ctx, &pe[0], &pe[1], &qe[0]);
-    int b = tower_on_segment(ctx, &pe[0], &pe[1], &qe[1]);
-    int c = tower_on_segment(ctx, &qe[0], &qe[1], &pe[0]);
-    int d = tower_on_segment(ctx, &qe[0], &qe[1], &pe[1]);
+    int a = tower_on_segment(ctx, &pl[0], &pl[1], &pe[0], &pe[1], &qe[0]);
+    int b = tower_on_segment(ctx, &pl[0], &pl[1], &pe[0], &pe[1], &qe[1]);
+    int c = tower_on_segment(ctx, &ql[0], &ql[1], &qe[0], &qe[1], &pe[0]);
+    int d = tower_on_segment(ctx, &ql[0], &ql[1], &qe[0], &qe[1], &pe[1]);
     if (a == 2 || b == 2 || c == 2 || d == 2)
       return -2;
     if (a == -1 || b == -1 || c == -1 || d == -1 ||
@@ -19592,11 +19751,9 @@ towerseg_meet_segs(DyadicCtx *ctx, const Edge *p, const Edge *q,
   {
     if (o[j] != 0)
       continue;
-    const TowerPoint *x = (j < 2) ? &qe[j] : &pe[j - 2];
-    int at = (j < 2) ? tower_on_segment(ctx, &pe[0], &pe[1], x) :
-      tower_on_segment(ctx, &qe[0], &qe[1], x);
-    if (at == 2)
-      return -2;
+    /* The point of both lines, told by the sides of the ends of the other */
+    int at = (j < 2) ? towerseg_end_within(o[2], o[3]) :
+      towerseg_end_within(o[0], o[1]);
     if (at == -2)
       continue;
     /* An end of each at one point is found from both */
@@ -19649,7 +19806,7 @@ towerseg_meet_circle(DyadicCtx *ctx, const Edge *p, const Edge *q,
   int n = 0;
   for (int r = 0; r < (disc == 0 ? 1 : 2); r++)
   {
-    int at = tower_on_segment(ctx, &pe[0], &pe[1], &y[r]);
+    int at = tower_on_segment(ctx, &pl[0], &pl[1], &pe[0], &pe[1], &y[r]);
     if (at == 2)
       return -2;
     if (at == -2)
@@ -19704,12 +19861,426 @@ towerseg_ends_filter(const Edge *p, const Edge *q, double ox, double oy,
     towerseg_end_filter(q, true, ox, oy, &ex[3], &ey[3]);
 }
 
+/**
+ * @brief Return the sense the common tangent of one pair of circles of one
+ * radius runs in against that of another: 1 or -1 where the segments between
+ * their centres are parallel, 0 where they are not, decided exactly
+ * (#walk_turn_sign)
+ */
+int
+tangent_sense(const TangentPoint *a, const TangentPoint *b)
+{
+  /* One segment, and that segment run the other way */
+  if (a->c1x == b->c1x && a->c1y == b->c1y && a->c2x == b->c2x &&
+      a->c2y == b->c2y)
+    return 1;
+  if (a->c1x == b->c2x && a->c1y == b->c2y && a->c2x == b->c1x &&
+      a->c2y == b->c1y)
+    return -1;
+  const double a1[2] = {a->c1x, a->c1y}, a2[2] = {a->c2x, a->c2y};
+  const double b1[2] = {b->c1x, b->c1y}, b2[2] = {b->c2x, b->c2y};
+  const double *in[3] = {a1, a1, a2}, *out[3] = {b1, b1, b2};
+  int dot;
+  walk_turn_sign(in, 0, out, 0, &dot);
+  return dot;
+}
+
+/* The sense in which the common tangent of a pair of circles of one radius,
+ * @p a, turned a quarter runs along that of another, @p b: 1 where a quarter
+ * counterclockwise turns the segment between the centres of the first into
+ * the direction of that of the second, -1 where a quarter clockwise does, 0
+ * where the two are not square to each other, decided exactly
+ * (#point_segment_dot_sign_inputs, #cross_product_sign) */
+static int
+tangent_square(const TangentPoint *a, const TangentPoint *b)
+{
+  const double a1[2] = {a->c1x, a->c1y}, a2[2] = {a->c2x, a->c2y};
+  const double b1[2] = {b->c1x, b->c1y}, b2[2] = {b->c2x, b->c2y};
+  if (point_segment_dot_sign_inputs(a2, a1, b1, b2, 2) != 0)
+    return 0;
+  return cross_product_sign(a->c1x, a->c1y, a->c2x, a->c2y, b->c1x, b->c1y,
+    b->c2x, b->c2y);
+}
+
+/* The axis a segment between tangent points runs along, where it is one the
+ * input doubles hold: the edge @p t is a point of the offset of, for an
+ * offset, or with @p normal that edge turned a quarter counterclockwise, for
+ * a segment from a vertex along the normal of an edge
+ * (#towerseg_vertex_spoke) and for one across the two offsets of an edge at
+ * its end, as a flat cap runs; @p sense is 1 where the segment runs along
+ * the axis and -1 where against it. False for any other segment */
+static bool
+towerseg_axis(const Edge *e, const TangentPoint **t, bool *normal, int *sense)
+{
+  int s, at;
+  double vx, vy;
+  const TangentPoint *a = e->ext->from, *b = e->ext->to;
+  if (! a || ! b)
+    return false;
+  if (towerseg_offset(e, &s))
+  {
+    /* An offset runs from its first circle to its second, which the corners
+     * of its mitre joins stand past */
+    *t = a;
+    *normal = false;
+    *sense = (a->k == 0) ? 1 : -1;
+    return true;
+  }
+  *normal = true;
+  if (towerseg_vertex_spoke(e, -1, &at, &vx, &vy))
+  {
+    *t = at ? a : b;
+    *sense = (at ? -1 : 1) * (*t)->side;
+    return true;
+  }
+  if (! tangents_one_circle(a, b) || a->side == 0 || b->side == 0 ||
+      a->side != - tangent_sense(a, b) * b->side)
+    return false;
+  *t = a;
+  *sense = - a->side;
+  return true;
+}
+
+/* A line a meeting lies on: that of an offset, which the tangent point t
+ * names, or the normal at a vertex V of the edge t is a point of the offset
+ * of (#towerseg_axis) */
+typedef struct
+{
+  const TangentPoint *t;
+  bool normal;
+} TangentLine;
+
+/* The lines a meeting lies on by its construction, two at most: the tangent
+ * of a tangent point, the two offsets of the corner of a mitre join, that of
+ * the end of its cut, and the lines of the segments that cross there, or of
+ * the one that crosses a circle */
+static int
+meet_tangent_lines(const MeetPoint *m, TangentLine out[2])
+{
+  int n = 0;
+  if (m->kind == MEET_TANGENT)
+  {
+    const TangentPoint *x = m->tp;
+    if (x->mitre)
+    {
+      const ExactMitre *mt = x->mitre;
+      if (mt->kind == MITRE_POINT || x->k == 1)
+        out[n++] = (TangentLine) {mt->in, false};
+      if (mt->kind == MITRE_POINT || x->k != 1)
+        out[n++] = (TangentLine) {mt->out, false};
+    }
+    else if (! x->arc && x->r1 == x->r2 && x->r1 != 0.0)
+      out[n++] = (TangentLine) {x, false};
+    return n;
+  }
+  if (m->kind != MEET_LINES && m->kind != MEET_LINECIRCLE)
+    return 0;
+  const Edge *on[2] = {m->p, m->q};
+  for (int i = 0; i < 2; i++)
+  {
+    const TangentPoint *t;
+    bool normal;
+    int sense;
+    if (on[i] && ! on[i]->ext->centred &&
+        towerseg_axis(on[i], &t, &normal, &sense))
+      out[n++] = (TangentLine) {t, normal};
+  }
+  return n;
+}
+
+/* Where a meeting stands along an axis, the unit vector u of the segment
+ * between the centres of the circles of @p t or, with @p normal, u turned a
+ * quarter counterclockwise: at C . axis + @p sigma r, C the doubles @p c and
+ * r the radius of those circles, where a tangent point, or a line it lies on
+ * (#meet_tangent_lines), is parallel or square to the axis; false for any
+ * other. The point of a tangent is its centre moved by r times its unit
+ * vector v, along it, and v turned, to its side (#TangentPoint): v is u times
+ * #tangent_sense or u turned times #tangent_square */
+static bool
+meet_axis_place(const TangentPoint *t, bool normal, const MeetPoint *m,
+  double c[2], int *sigma)
+{
+  *sigma = 0;
+  if (m->kind == MEET_VERTEX)
+  {
+    c[0] = m->x; c[1] = m->y;
+    return true;
+  }
+  if (m->kind == MEET_TANGENT && ! m->tp->mitre && ! m->tp->arc)
+  {
+    const TangentPoint *x = m->tp;
+    c[0] = tangent_point_xcentre(x); c[1] = tangent_point_ycentre(x);
+    if ((x->k ? x->r2 : x->r1) == 0.0)
+      return true;
+    if (x->r1 != x->r2 || x->r1 != t->r1)
+      return false;
+    int s = tangent_sense(t, x);
+    if (s != 0)
+    {
+      *sigma = s * (normal ? x->side : x->along);
+      return true;
+    }
+    s = tangent_square(t, x);
+    *sigma = normal ? s * x->along : - s * x->side;
+    return s != 0;
+  }
+  TangentLine on[2];
+  int n = meet_tangent_lines(m, on);
+  for (int i = 0; i < n; i++)
+  {
+    /* The offset is square to its axis turned, a normal to its axis */
+    const TangentPoint *x = on[i].t;
+    bool along = on[i].normal != normal;
+    int s = along ? tangent_sense(t, x) : tangent_square(t, x);
+    if (s == 0 || (! on[i].normal && (x->r1 != x->r2 || x->r1 != t->r1)))
+      continue;
+    c[0] = tangent_point_xcentre(x); c[1] = tangent_point_ycentre(x);
+    *sigma = on[i].normal ? 0 : (normal ? s * x->side : - s * x->side);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * @brief Set @p x to two doubles whose sum is the x of a meeting, exactly:
+ * its place along the x axis (#meet_axis_place), a centre and the radius
+ * with a sign or zero, as for every point of the offset of an edge running
+ * along y, the ends and the corner of a mitre join there among them
+ * @return False where no two doubles are known to hold it
+ */
+bool
+meet_point_x_sum(const MeetPoint *m, double x[2])
+{
+  assert(m);
+  TangentLine on[2];
+  double r = 0.0;
+  if (m->kind == MEET_TANGENT && ! m->tp->mitre)
+    r = m->tp->r1;
+  else if (meet_tangent_lines(m, on) > 0)
+    r = on[0].t->r1;
+  const TangentPoint axis = {0.0, 0.0, r, 1.0, 0.0, r, 0, 0, 0, NULL, NULL};
+  double c[2];
+  int sigma;
+  if (! meet_axis_place(&axis, false, m, c, &sigma))
+    return false;
+  x[0] = c[0];
+  x[1] = sigma * r;
+  return true;
+}
+
+/* The sign of the place of a meeting along an axis (#meet_axis_place) less
+ * that of another: two differences add up, that of the doubles, the sign of
+ * a cross or a dot product of differences of them (#cross_product_sign,
+ * #point_segment_dot_sign_inputs), and that of the radii; 2 where they oppose
+ * each other or a place is not told */
+static int
+meets_axis_cmp(const TangentPoint *t, bool normal, const MeetPoint *a,
+  const MeetPoint *b)
+{
+  double ca[2], cb[2];
+  int sa, sb;
+  if (t->r1 != t->r2 || ! meet_axis_place(t, normal, a, ca, &sa) ||
+      ! meet_axis_place(t, normal, b, cb, &sb))
+    return 2;
+  int r = (sa > sb) - (sa < sb);
+  const double c1[2] = {t->c1x, t->c1y}, c2[2] = {t->c2x, t->c2y};
+  int d = normal ?
+    cross_product_sign(t->c1x, t->c1y, t->c2x, t->c2y, cb[0], cb[1], ca[0],
+      ca[1]) :
+    point_segment_dot_sign_inputs(ca, cb, c1, c2, 2);
+  return (r == 0 || d == r) ? d : ((d == 0) ? r : 2);
+}
+
+/* Whether two meetings, one of them a tangent point, are one point where the
+ * input doubles tell it: standing at one place along two axes square to each
+ * other they are one, at two places along either two (#meets_axis_cmp); and
+ * about one centre the points of two tangents that are not parallel are two.
+ * 1 or 0, 2 where they do not tell */
+static int
+meets_same_axis(const MeetPoint *a, const MeetPoint *b)
+{
+  if (a->kind != MEET_TANGENT && b->kind != MEET_TANGENT)
+    return 2;
+  const TangentPoint *p = (a->kind == MEET_TANGENT) ? a->tp : b->tp;
+  const TangentPoint *q = (b->kind == MEET_TANGENT) ? b->tp : a->tp;
+  if (p->arc || q->arc)
+    return 2;
+  const TangentPoint *t = p->mitre ? p->mitre->in : p;
+  int c = meets_axis_cmp(t, false, a, b);
+  if (abs(c) == 1)
+    return 0;
+  int n = meets_axis_cmp(t, true, a, b);
+  if (abs(n) == 1)
+    return 0;
+  if (c == 0 && n == 0)
+    return 1;
+  if (p != q && tangents_one_circle(p, q) && tangent_sense(p, q) == 0)
+    return 0;
+  return 2;
+}
+
+/* The end of a segment between tangent points a meeting is, 0 or 1, where
+ * the input doubles tell it is one of them (#meets_same_axis), or -1 */
+static int
+towerseg_end_at(const Edge *e, const MeetPoint *m)
+{
+  MeetPoint end;
+  memset(&end, 0, sizeof(MeetPoint));
+  for (int i = 0; i < 2; i++)
+  {
+    towerseg_end_meet(&end, e, i);
+    if (meets_same_axis(m, &end) == 1)
+      return i;
+  }
+  return -1;
+}
+
+/* The side of the line of a segment between tangent points an end of another
+ * stands on where the input doubles tell it: the place of the end
+ * (#meets_axis_cmp) across the axis the segment runs along (#towerseg_axis),
+ * or none where the end is one of its own (#meets_same_axis).
+ * As #tower_orient answers it, 2 where they do not tell */
+static int
+towerseg_end_side(const Edge *l, const Edge *e, int end)
+{
+  const TangentPoint *t;
+  bool normal;
+  int sense;
+  if (! e->ext->from || ! l->ext->from)
+    return 2;
+  MeetPoint x, on;
+  memset(&x, 0, sizeof(MeetPoint));
+  towerseg_end_meet(&x, e, end);
+  /* An end of the segment itself, as the chord of a bevel join holds an end of
+   * the offsets of both its edges */
+  if (! towerseg_axis(l, &t, &normal, &sense))
+    return (towerseg_end_at(l, &x) >= 0) ? 0 : 2;
+  memset(&on, 0, sizeof(MeetPoint));
+  /* A point of the line: where the tangent of an offset touches the circle,
+   * or the centre a normal passes through */
+  TangentPoint touch = *t;
+  touch.along = 0;
+  touch.mitre = NULL;
+  on.kind = normal ? MEET_VERTEX : MEET_TANGENT;
+  on.tp = &touch;
+  on.x = tangent_point_xcentre(t); on.y = tangent_point_ycentre(t);
+  int c = meets_axis_cmp(t, ! normal, &x, &on);
+  return (c == 2) ? 2 : (normal ? - sense : sense) * c;
+}
+
+/* The sign of the cross product of two vectors (#cross_product_sign) */
+static inline int
+double_vec_cross(DoubleVec u, DoubleVec v)
+{
+  return cross_product_sign(u.ax, u.ay, u.bx, u.by, v.ax, v.ay, v.bx, v.by);
+}
+
+/* Whether a meeting is where a tangent of a centred arc touches it, the
+ * radius there then the normal of the tangent to its side */
+static inline bool
+meet_touches_arc(const Edge *e, const MeetPoint *m)
+{
+  const TangentPoint *x = m->tp;
+  return ! e->ext->offset && m->kind == MEET_TANGENT && ! x->mitre &&
+    ! x->arc && ! x->along && x->r1 == x->r2 && x->r1 == e->ext->radius &&
+    x->r1 != 0.0 && x->side != 0 &&
+    tangent_point_xcentre(x) == e->ext->cx &&
+    tangent_point_ycentre(x) == e->ext->cy;
+}
+
+/* Where the end of a segment lying on the line of another stands along it,
+ * the two not on one line, by the sides @p s0 and @p s1 of the first the two
+ * ends of the other stand on: -1 strictly within it, 0 or 1 at that end of
+ * it, -2 outside, as #tower_on_segment answers it */
+static inline int
+towerseg_end_within(int s0, int s1)
+{
+  return (s0 * s1 < 0) ? -1 : ((s0 == 0) ? 0 : ((s1 == 0) ? 1 : -2));
+}
+
+/* The order of an end of one segment and an end of another along the one line
+ * both lie on, in the sense of the axis @p t and @p normal name
+ * (#towerseg_axis): -1, 0 or 1, 2 where it is not told. By their places along
+ * it (#meets_axis_cmp), or read off the doubles with a bound on their error
+ * (#towerseg_end_filter) */
+static int
+towerseg_line_order(const TangentPoint *t, bool normal, const Edge *p, int i,
+  const Edge *q, int j)
+{
+  MeetPoint a, b;
+  memset(&a, 0, sizeof(MeetPoint));
+  memset(&b, 0, sizeof(MeetPoint));
+  towerseg_end_meet(&a, p, i);
+  towerseg_end_meet(&b, q, j);
+  int c = meets_axis_cmp(t, normal, &a, &b);
+  if (c != 2)
+    return c;
+  const TangentPoint *o = i ? p->ext->to : p->ext->from;
+  double ox = tangent_point_xcentre(o), oy = tangent_point_ycentre(o);
+  ArcsegFilter fx[2], fy[2];
+  if (! towerseg_end_filter(p, i, ox, oy, &fx[0], &fy[0]) ||
+      ! towerseg_end_filter(q, j, ox, oy, &fx[1], &fy[1]))
+    return 2;
+  DoubleVec v = tangent_axis_vec(t, normal, 1);
+  return arcseg_f_sign(arcseg_f_dot(arcseg_f_diff(v.bx, v.ax),
+    arcseg_f_diff(v.by, v.ay), arcseg_f_sub(fx[0], fx[1]),
+    arcseg_f_sub(fy[0], fy[1])));
+}
+
+/* How two segments lying on one line meet, as the offsets of the steps of a
+ * track recorded on a grid and the normals at its vertices do. They run along
+ * each other unless they are apart or an end of each is one point, told by
+ * the order of their ends along the line (#towerseg_line_order) as
+ * #towerseg_meet_segs tells it in its tower; -3 where the axis of the line or
+ * an order is not told, which #towerseg_meet_segs decides */
+static int
+towerseg_meet_line(const Edge *p, const Edge *q, TowerMeet *out)
+{
+  const TangentPoint *t;
+  bool normal;
+  int sense;
+  if (! towerseg_axis(p, &t, &normal, &sense) &&
+      ! towerseg_axis(q, &t, &normal, &sense))
+    return -3;
+  /* The order of end i of the first and end j of the second */
+  int o[2][2];
+  for (int i = 0; i < 2; i++)
+    for (int j = 0; j < 2; j++)
+    {
+      o[i][j] = towerseg_line_order(t, normal, p, i, q, j);
+      if (o[i][j] == 2)
+        return -3;
+    }
+  /* An end of either strictly within the other, or both ends of each at
+   * those of the other */
+  if (o[0][0] * o[1][0] < 0 || o[0][1] * o[1][1] < 0 ||
+      o[0][0] * o[0][1] < 0 || o[1][0] * o[1][1] < 0)
+    return -1;
+  int n = 0;
+  for (int j = 0; j < 2; j++)
+    for (int i = 0; i < 2; i++)
+    {
+      if (o[i][j] != 0)
+        continue;
+      if (n == 1)
+        return -1;
+      memset(&out[0], 0, sizeof(TowerMeet));
+      towerseg_end_meet(&out[0].m, q, j);
+      out[0].end_p = i;
+      out[0].end_q = j;
+      n = 1;
+    }
+  return n;
+}
+
 /* How two segments between tangent points meet where the doubles decide the
- * four orientations of the ends of each against the other: none where one
- * lies wholly on a side of the other, one crossing interior to both where
- * each separates the ends of the other, as #towerseg_meet_segs answers them;
- * -3 where an orientation is not told, or an end of either lies on the
- * other, which #towerseg_meet_segs decides */
+ * four orientations of the ends of each against the other, with a bound on
+ * their error or by the construction of the ends (#towerseg_end_side): none
+ * where one lies wholly on a side of the other, one crossing interior to
+ * both where each separates the ends of the other, and an end of one on the
+ * other, as #towerseg_meet_segs answers them, and by the order of their ends
+ * where the two lie on one line (#towerseg_meet_line); -3 where an
+ * orientation is not told, which #towerseg_meet_segs decides */
 static int
 towerseg_meet_filter(const Edge *p, const Edge *q, TowerMeet *out)
 {
@@ -19723,28 +20294,57 @@ towerseg_meet_filter(const Edge *p, const Edge *q, TowerMeet *out)
   meet_point_origin(&start, &ox, &oy);
   if (! towerseg_ends_filter(p, q, ox, oy, ex, ey))
     return -3;
-  const int o[4] = {
+  int o[4] = {
     filter_orient(ex[0], ey[0], ex[1], ey[1], ex[2], ey[2]),
     filter_orient(ex[0], ey[0], ex[1], ey[1], ex[3], ey[3]),
     filter_orient(ex[2], ey[2], ex[3], ey[3], ex[0], ey[0]),
     filter_orient(ex[2], ey[2], ex[3], ey[3], ex[1], ey[1])};
-  if (o[0] == 2 || o[1] == 2 || o[2] == 2 || o[3] == 2)
-    return -3;
+  /* A side of the other told for both ends of one */
+  if ((o[0] == o[1] && abs(o[0]) == 1) || (o[2] == o[3] && abs(o[2]) == 1))
+    return 0;
+  for (int j = 0; j < 4; j++)
+    if (o[j] == 2)
+    {
+      o[j] = (j < 2) ? towerseg_end_side(p, q, j) :
+        towerseg_end_side(q, p, j - 2);
+      if (o[j] == 2)
+        return -3;
+    }
+  if ((o[0] == 0 && o[1] == 0) || (o[2] == 0 && o[3] == 0))
+    return towerseg_meet_line(p, q, out);
   if (o[0] == o[1] || o[2] == o[3])
     return 0;
-  towerseg_crossing_meet(&out[0], p, q, o[1]);
-  return 1;
+  if (o[0] * o[1] < 0 && o[2] * o[3] < 0)
+  {
+    towerseg_crossing_meet(&out[0], p, q, o[1]);
+    return 1;
+  }
+  /* The one point of both lines is an end of either */
+  for (int j = 0; j < 4; j++)
+  {
+    if (o[j] != 0)
+      continue;
+    int at = (j < 2) ? towerseg_end_within(o[2], o[3]) :
+      towerseg_end_within(o[0], o[1]);
+    if (at == -2)
+      return 0;
+    memset(&out[0], 0, sizeof(TowerMeet));
+    towerseg_end_meet(&out[0].m, (j < 2) ? q : p, j % 2);
+    out[0].end_p = (j < 2) ? at : j - 2;
+    out[0].end_q = (j < 2) ? j : at;
+    return 1;
+  }
+  return 0;
 }
 
 /* How two segments between tangent points meet where each runs from a vertex
  * of the input, the point of the circle of radius zero about it, which its
  * doubles hold (#TangentPoint), to where the offset of an edge from or to
  * that vertex touches the circle about it (#towerseg_vertex_spoke): each
- * runs along the normal of its edge,
- * so at one vertex of both they meet there alone unless the two edges are
- * parallel, as #towerseg_meet_segs answers it. -3 where the segments are not
- * of this form, or the edges are parallel, which #towerseg_meet_segs
- * decides */
+ * runs along the normal of its edge, so at one vertex of both they meet there
+ * alone unless they run to one side of two parallel edges, along each other,
+ * as #towerseg_meet_segs answers it. -3 where the segments are not of this
+ * form, which #towerseg_meet_segs decides */
 static int
 towerseg_meet_vertex(const Edge *p, const Edge *q, TowerMeet *out)
 {
@@ -19758,10 +20358,10 @@ towerseg_meet_vertex(const Edge *p, const Edge *q, TowerMeet *out)
       return -3;
     o[i] = at[i] ? e[i]->ext->from : e[i]->ext->to;
   }
-  if (vx[0] != vx[1] || vy[0] != vy[1] ||
-      cross_product_sign(o[0]->c1x, o[0]->c1y, o[0]->c2x, o[0]->c2y,
-        o[1]->c1x, o[1]->c1y, o[1]->c2x, o[1]->c2y) == 0)
+  if (vx[0] != vx[1] || vy[0] != vy[1])
     return -3;
+  if (o[0]->side == tangent_sense(o[0], o[1]) * o[1]->side)
+    return -1;
   memset(&out[0], 0, sizeof(TowerMeet));
   towerseg_end_meet(&out[0].m, q, at[1]);
   out[0].end_p = at[0];
@@ -19799,16 +20399,17 @@ int
 towerseg_meet(const Edge *p, const Edge *q, TowerMeet out[2])
 {
   assert(p); assert(q); assert(out);
-  /* Two segments whose four orientations the doubles decide are apart or
-   * cross within both, as #towerseg_meet_segs reads the signs, and two
-   * segments from one vertex along the normals of their edges meet there */
+  /* Two segments whose four orientations the doubles decide are apart,
+   * cross within both or meet at an end of either, as #towerseg_meet_segs
+   * reads the signs, or lie on one line, and two segments from one vertex
+   * along the normals of their edges meet there */
   if (! q->ext->centred)
   {
     int n = towerseg_meet_filter(p, q, out);
-    if (n >= 0)
+    if (n != -3)
       return n;
     n = towerseg_meet_vertex(p, q, out);
-    if (n >= 0)
+    if (n != -3)
       return n;
   }
   TowersegMeetArg arg = {p, q, out};
@@ -19910,6 +20511,113 @@ meets_order_tower_pred(DyadicCtx *ctx, const void *arg)
   return (s > 0) ? -1 : ((s < 0) ? 1 : 0);
 }
 
+/* Whether two tangents of circles of one radius are one line, decided
+ * exactly: parallel, their centres on one line, on one side of it */
+static bool
+tangent_same_line(const TangentPoint *a, const TangentPoint *b)
+{
+  return a->r1 == a->r2 && b->r1 == b->r2 && a->r1 == b->r1 &&
+    a->side == tangent_sense(a, b) * b->side &&
+    cross_product_sign(a->c1x, a->c1y, a->c2x, a->c2y, a->c1x, a->c1y,
+      b->c1x, b->c1y) == 0;
+}
+
+/**
+ * @brief Return whether two segments between tangent points lie on one line
+ * where the input doubles tell it: 1 or 0, 2 where they do not
+ * @details Two segments whose lines run along axes the doubles hold
+ * (#towerseg_axis), as the offsets of two edges and the normals at their
+ * ends do, lie on one line exactly where the axes are parallel and an end of
+ * the one is on the line of the other (#towerseg_end_side). Two segments of
+ * the same two ends, as the chords of two joins of one turn are, lie on one
+ */
+int
+towerseg_same_line(const Edge *p, const Edge *q)
+{
+  assert(p); assert(q);
+  const TangentPoint *t[2];
+  bool normal[2];
+  int sense[2];
+  MeetPoint a, b;
+  memset(&a, 0, sizeof(MeetPoint));
+  memset(&b, 0, sizeof(MeetPoint));
+  if (! towerseg_axis(p, &t[0], &normal[0], &sense[0]) ||
+      ! towerseg_axis(q, &t[1], &normal[1], &sense[1]))
+  {
+    if (! p->ext->from || ! q->ext->from)
+      return 2;
+    towerseg_end_meet(&a, p, 0);
+    int at = towerseg_end_at(q, &a);
+    if (at < 0)
+      return 2;
+    towerseg_end_meet(&a, p, 1);
+    towerseg_end_meet(&b, q, 1 - at);
+    return (meets_same_axis(&a, &b) == 1) ? 1 : 2;
+  }
+  int s = (normal[0] == normal[1]) ? tangent_sense(t[0], t[1]) :
+    tangent_square(t[0], t[1]);
+  if (s == 0)
+    return 0;
+  int c = towerseg_end_side(p, q, 0);
+  return (c == 2) ? 2 : (c == 0);
+}
+
+/* The order of two meetings along a segment between tangent points or
+ * around a centred arc where the input doubles tell it, as
+ * #meets_order_tower answers it: by their places along the axis the segment
+ * runs along (#towerseg_axis, #meets_axis_cmp), or as the one point where an
+ * offset not parallel to it crosses it (#tangent_same_line), along any other
+ * segment as the two ends of it (#towerseg_end_at), and around an
+ * arc by the radii of two points tangents touch it at (#meet_touches_arc); 2
+ * where they do not tell */
+static int
+meets_order_axis(const Edge *e, bool ccw, const MeetPoint *a,
+  const MeetPoint *b)
+{
+  if (e->ext->centred)
+  {
+    if (! meet_touches_arc(e, a) || ! meet_touches_arc(e, b))
+      return 2;
+    /* From the point furthest along -x in the sense the circle turns, as
+     * #meets_order_tower_pred reads the two radii */
+    DoubleVec r[2] = {tangent_axis_vec(a->tp, true, a->tp->side),
+      tangent_axis_vec(b->tp, true, b->tp->side)};
+    int cls[2], turn = ccw ? 1 : -1;
+    for (int i = 0; i < 2; i++)
+    {
+      int sx, sy;
+      double_vec_signs(r[i], &sx, &sy);
+      int side = - sy * turn;
+      cls[i] = (side == 0) ? ((sx < 0) ? 0 : 1) : ((side > 0) ? 0 : 1);
+    }
+    if (cls[0] != cls[1])
+      return (cls[0] < cls[1]) ? -1 : 1;
+    return - double_vec_cross(r[0], r[1]) * turn;
+  }
+  const TangentPoint *t;
+  bool normal;
+  int sense;
+  if (! towerseg_axis(e, &t, &normal, &sense))
+  {
+    int ea = e->ext->from ? towerseg_end_at(e, a) : -1;
+    int eb = (ea < 0) ? -1 : towerseg_end_at(e, b);
+    return (eb < 0) ? 2 : ea - eb;
+  }
+  int c = meets_axis_cmp(t, normal, a, b);
+  if (c != 2)
+    return sense * c;
+  TangentLine la[2], lb[2];
+  int na = meet_tangent_lines(a, la), nb = meet_tangent_lines(b, lb);
+  for (int i = 0; i < na; i++)
+    for (int j = 0; j < nb; j++)
+      if (! la[i].normal && ! lb[j].normal &&
+          tangent_same_line(la[i].t, lb[j].t) &&
+          (normal ? tangent_square(t, la[i].t) :
+            tangent_sense(t, la[i].t)) == 0)
+        return 0;
+  return 2;
+}
+
 /**
  * @brief Return the order of two meetings along a segment between tangent
  * points or around a centred arc, decided exactly
@@ -19925,6 +20633,9 @@ meets_order_tower(const Edge *e, bool ccw, const MeetPoint *a,
   const MeetPoint *b)
 {
   assert(e); assert(a); assert(b);
+  int c = meets_order_axis(e, ccw, a, b);
+  if (c != 2)
+    return c;
   TowerOrderArg arg = {e, ccw, a, b};
   return dyadic_pred_run(meets_order_tower_pred, &arg);
 }
@@ -20191,18 +20902,48 @@ typedef struct
   const MeetPoint *a, *b;
 } TowerXArg;
 
+/* The meeting whose x is that of a meeting: the corner of a mitre join on
+ * the offset of a vertical edge (#meet_tangent_lines) stands where the offset
+ * touches the circle about the vertex, as every point of that offset, which
+ * holds none of the roots of the corner */
+static MeetPoint
+meet_point_of_x(const MeetPoint *m)
+{
+  MeetPoint r = *m;
+  if (m->kind != MEET_TANGENT || ! m->tp->mitre)
+    return r;
+  TangentLine on[2];
+  int n = meet_tangent_lines(m, on);
+  for (int i = 0; i < n; i++)
+    if (on[i].t->c1x == on[i].t->c2x)
+      r.tp = on[i].t;
+  return r;
+}
+
 static int
 meets_x_cmp_pred(DyadicCtx *ctx, const void *arg)
 {
   const TowerXArg *o = arg;
   TowerPoint pa, pb;
   double ox = o->a->x, oy = o->a->y;
-  if (meet_tower_build(ctx, o->a, ox, oy, &pa) != 1 ||
-      meet_tower_build(ctx, o->b, ox, oy, &pb) != 1)
+  const MeetPoint xa = meet_point_of_x(o->a), xb = meet_point_of_x(o->b);
+  if (meet_tower_build(ctx, &xa, ox, oy, &pa) != 1 ||
+      meet_tower_build(ctx, &xb, ox, oy, &pb) != 1)
     return 2;
   /* Xa wb - Xb wa, read in the tower of both, as #meets_order_tower reads
-   * the cross product of two radii */
+   * the cross product of two radii, and first each in its own, as
+   * #tower_orient_dd reads three points */
   const TowerPoint *pts[2] = {&pa, &pb};
+  if (ctx->filter || ctx->dd)
+  {
+    DDBound b[2][3];
+    tower_point_dd(ctx, &pa, b[0]);
+    tower_point_dd(ctx, &pb, b[1]);
+    int r = tower_dd_sign(ddb_homogeneous_diff(b[0][0], b[0][2], b[1][0],
+      b[1][2]), b, 2);
+    if (r != 0)
+      return dyadic_ctx_unsafe(ctx) ? 2 : r;
+  }
   DyadicX v[2][3][TOWER_SIZE];
   Tower t;
   if (! tower_points_read(ctx, pts, 2, &t, v))
@@ -20629,14 +21370,15 @@ tangent_point_box(const TangentPoint *tp, double x, double y, double box[4])
   return true;
 }
 
-/* Whether a segment between tangent points lies on the offset of the
- * segment between the centres of one pair of circles of one radius, the
- * common tangent of both its ends, the side @p s of C1 -> C2 */
+/* Whether a segment between tangent points lies on the line of the offset of
+ * the segment between the centres of one pair of circles of one radius, the
+ * common tangent of both its ends, the side @p s of C1 -> C2, which an end
+ * past its circle under a square cap keeps */
 static inline bool
 towerseg_offset(const Edge *e, int *s)
 {
   const TangentPoint *a = e->ext->from, *b = e->ext->to;
-  if (! a || ! b || a->along || b->along || a->r1 != a->r2 ||
+  if (! a || ! b || a->r1 != a->r2 ||
       a->side != b->side || a->k == b->k ||
       a->c1x != b->c1x || a->c1y != b->c1y || a->c2x != b->c2x ||
       a->c2y != b->c2y || a->r1 != b->r1)
@@ -21053,8 +21795,8 @@ towerseg_end_filter(const Edge *e, bool end, double ox, double oy,
  * the points of the circle about V where the tangents of d1 and d2 touch
  * it, V + r u1 and V + r u2 with u = s rot(d) / |d|, the line
  * (u1 + u2) . (X - V) = r (1 + u1 . u2), multiplied through by |d1| |d2|;
- * for the segment from such a point to V, the point of the circle of radius
- * zero about V, d . (X - V) = 0 (#towerseg_vertex_spoke); for the cut of a
+ * for a segment along the normal of an edge at its end V, from V or across
+ * both its offsets, d . (X - V) = 0 (#towerseg_axis); for the cut of a
  * mitre join, square to the bisector at the limit L times r from V, the line
  * n . (X - V) = L r |n| along the normal n = u1 + u2 of that chord. False for
  * any other segment */
@@ -21065,10 +21807,21 @@ towerseg_line_filter(const Edge *e, double ox, double oy, ArcsegFilter *nx,
   const TangentPoint *a = e->ext->from, *b = e->ext->to;
   if (! a || ! b || a->r1 != a->r2 || b->r1 != b->r2)
     return false;
-  int s;
-  if (towerseg_offset(e, &s))
+  const TangentPoint *t;
+  bool normal;
+  int sense;
+  if (towerseg_axis(e, &t, &normal, &sense))
   {
-    filter_offset_line(a, s, ox, oy, nx, ny, h);
+    if (! normal)
+    {
+      filter_offset_line(t, t->side, ox, oy, nx, ny, h);
+      return true;
+    }
+    /* Along the normal at the vertex */
+    *nx = arcseg_f_diff(t->c2x, t->c1x);
+    *ny = arcseg_f_diff(t->c2y, t->c1y);
+    *h = arcseg_f_dot(*nx, *ny, arcseg_f_diff(tangent_point_xcentre(t), ox),
+      arcseg_f_diff(tangent_point_ycentre(t), oy));
     return true;
   }
   /* A corner of a mitre join keeps the line of its offset, and two of one
@@ -21098,15 +21851,6 @@ towerseg_line_filter(const Edge *e, double ox, double oy, ArcsegFilter *nx,
   ArcsegFilter d1y = arcseg_f_diff(a->c2y, a->c1y);
   ArcsegFilter d2x = arcseg_f_diff(b->c2x, b->c1x);
   ArcsegFilter d2y = arcseg_f_diff(b->c2y, b->c1y);
-  int at;
-  if (towerseg_vertex_spoke(e, -1, &at, &vx, &vy))
-  {
-    /* Along the normal of the point of the circle of the distance */
-    *nx = at ? d1x : d2x;
-    *ny = at ? d1y : d2y;
-    *h = arcseg_f_dot(*nx, *ny, wx, wy);
-    return true;
-  }
   if (a->r1 == 0.0 || a->r1 != b->r1)
     return false;
   /* The chord of the corner about V (#filter_corner_normal) */
@@ -21346,6 +22090,9 @@ meets_same_point(const MeetPoint *a, const MeetPoint *b)
       a->tp->mitre == b->tp->mitre)
     return (a->tp->mitre->kind == MITRE_POINT || a->tp->k == b->tp->k) ?
       1 : 0;
+  int c = meets_same_axis(a, b);
+  if (c != 2)
+    return c;
   TowerSameArg arg = {a, b};
   return dyadic_pred_run(meets_same_point_pred, &arg);
 }
@@ -21526,6 +22273,163 @@ edges_turn_cmp_meet_pred(DyadicCtx *ctx, const void *arg)
   return 2;
 }
 
+/* The direction an edge leaves a meeting in where the input doubles hold it,
+ * as #edges_turn_cmp_meet_pred reads it: the positive x axis for no edge,
+ * the axis a segment between tangent points runs along (#towerseg_axis), and
+ * the tangent of a centred arc where it touches it (#meet_touches_arc); false
+ * for any other */
+static bool
+edge_meet_vec(const Edge *e, bool ccw, bool out, const MeetPoint *at,
+  DoubleVec *v)
+{
+  if (! e)
+  {
+    *v = (DoubleVec) {0.0, 0.0, 1.0, 0.0};
+    return true;
+  }
+  if (e->etype == EDGE_POLYARC || e->etype == EDGE_LINEARC)
+  {
+    if (! e->ext->centred || ! meet_touches_arc(e, at))
+      return false;
+    /* The radius, the edge turned a quarter to its side, turned again */
+    *v = tangent_axis_vec(at->tp, false,
+      (ccw == out) ? - at->tp->side : at->tp->side);
+    return true;
+  }
+  const TangentPoint *t;
+  bool normal;
+  int sense;
+  if (! e->ext->from || ! towerseg_axis(e, &t, &normal, &sense))
+    return false;
+  *v = tangent_axis_vec(t, normal, out ? sense : - sense);
+  return true;
+}
+
+/* The direction the chord between the points where two tangents touch one
+ * circle leaves its first end in, times a positive factor, in doubles with a
+ * bound on their error: with d1 and d2 the unit vectors of the two tangents,
+ * each times its side, the chord is the difference d2 - d1 turned a quarter
+ * counterclockwise, which is the sum d1 + d2 turned against the sense d1
+ * turns to d2 in, read where the two run alike, as at a vertex the walk turns
+ * little at, where the difference holds no digit. False for any other segment
+ * and where the two are parallel */
+static bool
+towerseg_chord_vec(const Edge *e, ArcsegFilter d[2])
+{
+  const TangentPoint *a = e->ext->from, *b = e->ext->to;
+  if (! a || ! b || ! tangents_one_circle(a, b) || a->side == 0 ||
+      b->side == 0)
+    return false;
+  int turn = cross_product_sign(a->c1x, a->c1y, a->c2x, a->c2y, b->c1x,
+    b->c1y, b->c2x, b->c2y) * a->side * b->side;
+  if (turn == 0)
+    return false;
+  ArcsegFilter ax = arcseg_f_diff(a->c2x, a->c1x);
+  ArcsegFilter ay = arcseg_f_diff(a->c2y, a->c1y);
+  ArcsegFilter bx = arcseg_f_diff(b->c2x, b->c1x);
+  ArcsegFilter by = arcseg_f_diff(b->c2y, b->c1y);
+  bool alike = arcseg_f_sign(arcseg_f_scale(arcseg_f_dot(ax, ay, bx, by),
+    (double) (a->side * b->side))) == 1;
+  /* d1 + d2, or d1 - d2, turned a quarter counterclockwise */
+  ArcsegFilter nx, ny, den;
+  filter_corner_normal(ax, ay, a->side, bx, by, alike ? b->side : - b->side,
+    &nx, &ny, &den);
+  d[0] = arcseg_f_scale(alike ? ny : nx, alike ? (double) - turn : -1.0);
+  d[1] = arcseg_f_scale(alike ? nx : ny, alike ? (double) turn : -1.0);
+  return true;
+}
+
+/* The order of two edges leaving a meeting as #edges_turn_cmp_axis answers
+ * it, where one or both are chords (#towerseg_chord_vec), 2 where the doubles
+ * do not tell it */
+static int
+edges_turn_cmp_chord(const Edge *const e[2], const bool ccw[2],
+  const bool out[2], const MeetPoint *at)
+{
+  ArcsegFilter d[2][2];
+  int h[2];
+  for (int i = 0; i < 2; i++)
+  {
+    DoubleVec v;
+    int sx, sy;
+    if (edge_meet_vec(e[i], ccw[i], out[i], at, &v))
+    {
+      d[i][0] = arcseg_f_diff(v.bx, v.ax);
+      d[i][1] = arcseg_f_diff(v.by, v.ay);
+      double_vec_signs(v, &sx, &sy);
+    }
+    else if (e[i]->etype != EDGE_POLYARC && e[i]->etype != EDGE_LINEARC &&
+      towerseg_chord_vec(e[i], d[i]))
+    {
+      if (! out[i])
+      {
+        d[i][0] = arcseg_f_scale(d[i][0], -1.0);
+        d[i][1] = arcseg_f_scale(d[i][1], -1.0);
+      }
+      sy = arcseg_f_sign(d[i][1]);
+      if (sy == 2)
+        return 2;
+      sx = 0;
+    }
+    else
+      return 2;
+    h[i] = edge_direction_half_plane(sx, sy);
+    if (h[i] == 2)
+      return 2;
+  }
+  if (h[0] != h[1])
+    return (h[0] < h[1]) ? -1 : 1;
+  int s = arcseg_f_sign(arcseg_f_cross(d[0][0], d[0][1], d[1][0], d[1][1]));
+  return (s == 2) ? 2 : - s;
+}
+
+/**
+ * @brief Return how two edges leaving a meeting are ordered
+ * counterclockwise from the positive x axis, as #edges_turn_cmp_meet orders
+ * them, where the input doubles hold the direction of each
+ * (#edge_meet_vec) or tell it of a chord (#edges_turn_cmp_chord), 2 where
+ * they do not
+ * @param[in] e1,e2 Edges, or NULL for the positive x axis
+ * @param[in] ccw1,ccw2 True where an arc runs counterclockwise
+ * @param[in] out1,out2 True where the edge starts there, false where it ends
+ * @param[in] at The meeting, or a vertex of both edges
+ */
+int
+edges_turn_cmp_axis(const Edge *e1, bool ccw1, bool out1, const Edge *e2,
+  bool ccw2, bool out2, const MeetPoint *at)
+{
+  assert(at);
+  DoubleVec v[2];
+  if (! edge_meet_vec(e1, ccw1, out1, at, &v[0]) ||
+      ! edge_meet_vec(e2, ccw2, out2, at, &v[1]))
+  {
+    const Edge *const e[2] = {e1, e2};
+    const bool ccw[2] = {ccw1, ccw2}, out[2] = {out1, out2};
+    return edges_turn_cmp_chord(e, ccw, out, at);
+  }
+  int h[2];
+  for (int i = 0; i < 2; i++)
+  {
+    int sx, sy;
+    double_vec_signs(v[i], &sx, &sy);
+    h[i] = edge_direction_half_plane(sx, sy);
+  }
+  if (h[0] == 2 || h[1] == 2)
+    return 2;
+  if (h[0] != h[1])
+    return (h[0] < h[1]) ? -1 : 1;
+  int s = double_vec_cross(v[0], v[1]);
+  if (s != 0)
+    return (s > 0) ? -1 : 1;
+  /* An arc and a segment along its tangent, by the side the arc bends to
+   * (#edges_turn_cmp_meet_pred) */
+  bool arc1 = e1 && e1->ext->centred, arc2 = e2 && e2->ext->centred;
+  if (! e1 || ! e2 || arc1 == arc2)
+    return 2;
+  return ((arc1 ? arc_bends_left(ccw1, out1) : arc_bends_left(ccw2, out2)) ==
+    arc1) ? 1 : -1;
+}
+
 /**
  * @brief Return how two edges leaving a meeting are ordered
  * counterclockwise from the positive x axis, decided exactly: the
@@ -21543,6 +22447,9 @@ edges_turn_cmp_meet(const Edge *e1, bool ccw1, bool out1, const Edge *e2,
   bool ccw2, bool out2, const MeetPoint *at)
 {
   assert(at);
+  int c = edges_turn_cmp_axis(e1, ccw1, out1, e2, ccw2, out2, at);
+  if (c != 2)
+    return c;
   TowerTurnArg arg = {e1, e2, ccw1, out1, ccw2, out2, at};
   return dyadic_pred_run(edges_turn_cmp_meet_pred, &arg);
 }

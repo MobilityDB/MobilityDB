@@ -118,8 +118,9 @@ main(void)
     assert(buf != NULL);
     double area = geo_area(buf, false);
     printf("area of a shape far from the origin: %.15g\n", area);
-    /* The line ends in half discs, written as arcs */
-    assert(fabs(area - moved[i].area) < 1e-5 * moved[i].area);
+    /* The line ends in half discs, written as arcs whose middles round to the
+     * doubles of 2^45, 2^-7 apart, which moves the area by up to 0.3 */
+    assert(fabs(area - moved[i].area) < 3e-5 * moved[i].area);
     meos_free(geo); meos_free(buf);
   }
 

@@ -29,7 +29,8 @@
 
 /**
  * @file
- * @brief The mitre-join buffer of polygons by their exact offset curves
+ * @brief The mitre-join buffer of polygons and lines by their exact offset
+ * curves
  * @details The buffer of a polygon with mitre joins is the polygon, the
  * rectangle each edge sweeps away from it by the distance and, at each
  * vertex turning away from it, the corner the two offsets make up to their
@@ -58,7 +59,10 @@
  * computed with 80 digits.
  *
  * A point just within the cut of a corner past the limit lies in the
- * buffer.
+ * buffer. The buffer of a line is the strips of its segments, the corners on
+ * the outer side of its turns and its caps, of a closed form where it turns
+ * at a right angle, and its corner between two edges of one length is where
+ * the tangent of half the turn puts it.
  *
  * To compile and run:
  * @code
@@ -127,6 +131,38 @@ main(void)
   buffer_area_is("an axis-aligned square",
     "Polygon((0 0,10 0,10 10,0 10,0 0))", "join=mitre mitre_limit=0.5",
     142.0);
+  /* A line turning once: two strips of area 20 sharing a unit square, the
+   * unit square of its corner, the limit 1.2 cutting the same triangle from
+   * it, and a strip of area 2 past each end under square caps */
+  buffer_area_is("a line turning once", "Linestring(0 0,10 0,10 10)",
+    "endcap=flat join=mitre", 40.0);
+  buffer_area_is("a line turning once", "Linestring(0 0,10 0,10 10)",
+    "endcap=flat join=mitre mitre_limit=1.2", 40.0 - h * h);
+  buffer_area_is("a line turning once", "Linestring(0 0,10 0,10 10)",
+    "endcap=square join=mitre", 44.0);
+
+  /* The corner between two edges of length sqrt(29) lies at half that
+   * length from their vertex, at x = 1 - sqrt(29) / 2, -1.69: a point on
+   * each side of it */
+  static const struct {const char *wkt; bool in;} corner[] = {
+    {"Point(-1.69 2)", true}, {"Point(-1.70 2)", false}};
+  GSERIALIZED *line = geom_in("Linestring(6 0,1 2,6 4,1 0,2 5)", -1);
+  assert(line != NULL);
+  meos_errno_reset();
+  GSERIALIZED *lbuf = geom_buffer(line, 1.0, "endcap=square join=mitre");
+  assert(lbuf != NULL);
+  assert(meos_errno() == 0);
+  for (int i = 0; i < 2; i++)
+  {
+    GSERIALIZED *p = geom_in(corner[i].wkt, -1);
+    assert(p != NULL);
+    bool within = geom_contains(lbuf, p);
+    printf("geom_buffer(a line with edges of one length, 1, join=mitre) "
+      "contains %s: %d\n", corner[i].wkt, within);
+    assert(within == corner[i].in);
+    free(p);
+  }
+  free(line); free(lbuf);
 
   /* A thin tip, cut 5 past its vertex however thin it is */
   buffer_area_is("a triangle of height 1e-4",
