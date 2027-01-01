@@ -882,7 +882,7 @@ distevents_settle(DistEvents *events, double reach, const double *axy, int na,
  *****************************************************************************/
 
 /* Result of #walk_settle_local() when the origin is inside the line of the
- * edge of its feature */
+ * edge of its feature, or its feature is no vertex of the difference */
 #define WALK_INNER  1
 /* Result of #walk_settle() when the origin is inside the difference */
 #define WALK_INSIDE 2
@@ -891,7 +891,7 @@ distevents_settle(DistEvents *events, double reach, const double *axy, int na,
  * @brief Set @p cf to the feature whose region has the origin just after
  * @p t, with steps to neighbor features
  * @return #DISTWALK_OK, #WALK_INNER if the origin is inside the line of the
- * edge @p cf, or #DISTWALK_CYCLE
+ * edge @p cf or @p cf is no vertex of the difference, or #DISTWALK_CYCLE
  */
 static int
 walk_settle_local(const DistWalk *w, double t, DistPair *cf)
@@ -924,6 +924,11 @@ walk_settle_local(const DistWalk *w, double t, DistPair *cf)
         *cf = next;
       else if (onprev)
         *cf = prev;
+      /* Where an edge of A passes a parallel one of B, the vertex between the
+       * two is no vertex of the difference any more, and the edge that
+       * starts at it is not one either */
+      else if (! walk_valid(w, &next, t))
+        return WALK_INNER;
       else
         return DISTWALK_OK;
       continue;
@@ -1033,9 +1038,10 @@ walk_scan(const DistWalk *w, double t, DistPair *cf)
  * @brief Set @p cf to the feature whose region has the origin just after
  * @p t
  * @details The walk steps to neighbor features.  A scan is necessary when
- * there is no feature yet, and when the origin is inside the line of the
- * edge of its feature: then the origin is inside the difference, or its
- * closest feature is not a neighbor.
+ * there is no feature yet, when the origin is inside the line of the edge of
+ * its feature, and when its feature is no vertex of the difference any more:
+ * then the origin is inside the difference, or its closest feature is not a
+ * neighbor.
  * @return #DISTWALK_OK, #WALK_INSIDE if the origin is inside the difference,
  * or #DISTWALK_CYCLE
  */
@@ -1205,13 +1211,15 @@ walk_next(const DistWalk *w, const DistPair *cf, double t, double *tnext,
  * examines each edge feature, which costs one root isolation for each pair
  * of features while the bodies overlap.  trgeo_distance.txt describes a
  * witness that can reduce this cost.
+ * @param[in] both True to return the first time at which the origin crosses
+ * an edge in either direction
  * @param[out] found False if the origin stays inside until the end of the
  * segment
  * @return #DISTWALK_OK or #DISTWALK_SOLVE
  */
 static int
-walk_exit(const DistWalk *w, double t, double *texit, DistPair *edge,
-  bool *found)
+walk_exit(const DistWalk *w, double t, bool both, double *texit,
+  DistPair *edge, bool *found)
 {
   *found = false;
   *texit = 1.0;
@@ -1236,7 +1244,7 @@ walk_exit(const DistWalk *w, double t, double *texit, DistPair *edge,
         walk_edge_n(w, &e, &f);
         for (int k = 0; k < n; k++)
         {
-          if (dirs[k] < 0)
+          if (dirs[k] < 0 && ! both)
             continue;
           double s = distfun_eval(&f, roots[k]);
           if (s >= -w->ftol && s <= len * len + w->ftol &&
@@ -1397,7 +1405,8 @@ distwalk_segm(const DistSegm *seg, const DistRefPoly *ra,
   DistPair cur = *cf;
   cur.i %= w.n;
   cur.j %= w.m;
-  bool inside = false;
+  bool inside = false, entry = false, unsettled = false;
+  DistPair crossed = cur;
   int rc;
 
   /* The limit stops a walk that does not advance.  It grows with the number
@@ -1410,10 +1419,17 @@ distwalk_segm(const DistSegm *seg, const DistRefPoly *ra,
     if (! inside)
     {
       rc = walk_settle(&w, t, &cur);
-      if (rc == WALK_INSIDE)
+      /* The origin crosses the line of the edge in, thus it is inside where
+       * the edge is still the feature: a term of its function beside the
+       * tolerance can then give #distfun_sign_after() the other sign */
+      unsettled = (entry && rc == DISTWALK_CYCLE);
+      if (rc == WALK_INSIDE || unsettled || (entry && rc == DISTWALK_OK &&
+          cur.kind == crossed.kind && cur.i == crossed.i &&
+          cur.j == crossed.j))
         inside = true;
       else if (rc != DISTWALK_OK)
         return rc;
+      entry = false;
     }
 
     if (inside)
@@ -1421,9 +1437,24 @@ distwalk_segm(const DistSegm *seg, const DistRefPoly *ra,
       distevents_add(events, t, 0.0);
       double texit;
       bool found;
-      rc = walk_exit(&w, t, &texit, &cur, &found);
+      rc = walk_exit(&w, t, false, &texit, &cur, &found);
       if (rc != DISTWALK_OK)
         return rc;
+      /* No edge is crossed before the first crossing in either direction,
+       * thus one time before it decides whether the origin is inside after an
+       * entry at which the features around it do not */
+      if (unsettled)
+      {
+        DistPair any;
+        double tcross;
+        bool crosses;
+        rc = walk_exit(&w, t, true, &tcross, &any, &crosses);
+        if (rc != DISTWALK_OK)
+          return rc;
+        if (walk_scan(&w, t + 0.5 * (tcross - t), &any) != WALK_INSIDE)
+          return DISTWALK_CYCLE;
+        unsettled = false;
+      }
       if (! found)
       {
         distevents_add_piece(events, t, 1.0, NULL, 0.0);
@@ -1467,8 +1498,16 @@ distwalk_segm(const DistSegm *seg, const DistRefPoly *ra,
 
     if (tentry < tnext)
     {
+      /* The origin is on the line of an edge.  At an end of the edge, it can
+       * leave the difference across the other edge of that end at the same
+       * time, as where a vertex of a body that turns touches the other body,
+       * so the features just after the time tell whether it is inside */
+      distevents_add(events, tentry, 0.0);
+      inside = (tentry <= t);
+      entry = ! inside;
       t = tentry;
-      inside = true;
+      crossed = cur;
+      cur.kind = DISTPAIR_NONE;
       continue;
     }
     /* An edge whose function is zero on the interval is a contact that slides
