@@ -231,7 +231,9 @@ binding's object layer defines the writer, then how many types it defines the re
 the types whose reader MobilityDB's SQL declares; the next column lists the type support functions
 it defines under their C name, which the portable names replace. Rebuilt by `tools/io_matrix.py`
 (MobilityDB #3516, #3559, #4004) at MobilityDB `fa74e12d74` and MEOS-API `206056479e`, over each repository's default branch at the
-commit the table names, with the object-layer roots:
+commit the table names; the rows of JMEOS, MobilitySpark, MobilityFlink, MobilityKafka, MobilityDuck and
+PyMEOS at MobilityDB `77b76df30f`, the JVM surfaces generated from the catalog of MEOS-API `73b45a5a`.
+The object-layer roots:
 
 ```
 io_matrix.py \
@@ -261,13 +263,17 @@ names are MEOS's C names by design.
 
 | Binding | commit | Text | EWKT | Binary | EWKB | HexWKB | HexEWKB | MFJSON | C-named type support functions |
 |---|---|---|---|---|---|---|---|---|---|
-| JMEOS | `ec4b910b27` | yes / 0 of 58 | yes / 0 of 32 | **no** / 0 of 59 | yes / 1 of 32 | yes / 50 of 59 | yes / 1 of 32 | yes / 6 of 20 | none |
+| JMEOS | `fe6e133e4a` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
+| MobilitySpark SQL | `a44bf4c87b` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
+| MobilityFlink SQL | `9182df8ad0` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
+| MobilityFlink facades | `9182df8ad0` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
+| MobilityKafka facades | `224f368491` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
 | GoMEOS | `e11391eebe` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
 | MEOS.NET | `f9b9042ff0` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
 | meos-rs | `2e3c04b57c` | **no** / 0 of 58 | yes / 0 of 32 | **no** / 0 of 59 | **no** / 0 of 32 | yes / 12 of 59 | **no** / 0 of 32 | yes / 4 of 20 | none |
 | MEOS.js | `c0bb4cfb91` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
-| MobilityDuck | `d7f03e090f` | yes / 58 of 58 | yes / 30 of 32 | yes / 56 of 59 | yes / 31 of 32 | yes / 58 of 59 | yes / 31 of 32 | yes / 20 of 20 | none |
+| MobilityDuck | `681a125d64` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
 | MobilityNebula | `505fd0dbcb` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
-| PyMEOS | `cece99600f` | yes / 56 of 58 | yes / 10 of 32 | **no** / 0 of 59 | yes / 11 of 32 | yes / 57 of 59 | yes / 11 of 32 | yes / 20 of 20 | none |
+| PyMEOS | `4a78c1e4f6` | yes / 58 of 58 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 59 of 59 | yes / 32 of 32 | yes / 20 of 20 | none |
 | PyMEOS-CFFI | `d5ad8064de` | **no** / 1 of 58 | **no** / 0 of 32 | **no** / 0 of 59 | **no** / 0 of 32 | **no** / 11 of 59 | **no** / 0 of 32 | **no** / 20 of 20 | 71: `bigintset_in`, `bigintspan_in`, `bigintspanset_in`, `cbuffer_in`, `cbuffer_out`, `cbufferset_in`, ... |
 | MobilityAPI | `1164b7873f` | **no** / 0 of 58 | **no** / 0 of 32 | yes / 0 of 59 | **no** / 0 of 32 | yes / 1 of 59 | **no** / 0 of 32 | yes / 20 of 20 | none |
