@@ -3990,6 +3990,125 @@ raster_reclass(const Raster *rast, int band, const char *expr,
  *****************************************************************************/
 
 /**
+ * @brief Return in the last arguments the number of pixels of a raster band
+ * holding each value, as #raster_value_count answers it
+ * @param[in] rast Raster
+ * @param[in] band Number of the band, starting at 1
+ * @param[in] exclude_nodata True to leave the nodata pixels out
+ * @param[in] searchvalues Values to count, or NULL to count every value
+ * @param[in] nsearch Number of search values
+ * @param[in] roundto Multiple the values are rounded to, 0 for none
+ * @param[out] rows Value counts, NULL when there is none
+ * @param[out] count Number of value counts
+ * @return True when the values are counted, also where no row is answered
+ * @errval false
+ */
+static bool
+raster_value_count_rows(const Raster *rast, int band, bool exclude_nodata,
+  const double *searchvalues, int nsearch, double roundto, ValueCount **rows,
+  int *count)
+{
+  assert(rast); assert(rows); assert(count);
+  *rows = NULL;
+  *count = 0;
+  if (nsearch < 0 || (nsearch > 0 && ! searchvalues))
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "The search values of a value count are not stated");
+    return false;
+  }
+  for (int i = 0; i < nsearch; i++)
+  {
+    if (! ensure_finite(searchvalues[i]))
+      return false;
+  }
+
+  /* The pixels are read, so the subject is deserialized in full */
+  rt_raster raster = rt_raster_deserialize((void *) rast, 0);
+  if (! raster)
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "Could not deserialize raster");
+    return false;
+  }
+  /* A band the raster does not have is an error, as it is for every other
+   * accessor of this family, rather than the NULL PostGIS answers */
+  int numbands = (int) rt_raster_get_num_bands(raster);
+  if (band < 1 || band > numbands)
+  {
+    raster_destroy(raster);
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "The raster has no band %d, it has %d", band, numbands);
+    return false;
+  }
+  rt_band rtband = rt_raster_get_band(raster, (uint32_t) (band - 1));
+  if (! rtband)
+  {
+    raster_destroy(raster);
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "Could not read band %d of the raster", band);
+    return false;
+  }
+
+  /* A band stating that every pixel is nodata is answered here: rt_core
+   * warns and leaves the count unset where nodata is excluded, and writes the
+   * share of the first search value alone where it is not */
+  if (rt_band_get_hasnodata_flag(rtband) &&
+      rt_band_get_isnodata_flag(rtband))
+  {
+    ValueCount *result = NULL;
+    if (! exclude_nodata)
+    {
+      double nodataval;
+      rt_band_get_nodata(rtband, &nodataval);
+      uint32_t npixels = (uint32_t) (rt_band_get_width(rtband) *
+        rt_band_get_height(rtband));
+      int n = nsearch > 0 ? nsearch : 1;
+      result = palloc(sizeof(ValueCount) * n);
+      for (int i = 0; i < n; i++)
+      {
+        result[i].value = nsearch > 0 ? searchvalues[i] : nodataval;
+        bool match = nsearch == 0 || searchvalues[i] == nodataval;
+        result[i].count = match ? npixels : 0;
+        result[i].percent = match ? 1.0 : 0.0;
+      }
+      *count = n;
+    }
+    raster_destroy(raster);
+    *rows = result;
+    return true;
+  }
+
+  uint32_t nrows = 0;
+  rt_valuecount vcnts = rt_band_get_value_count(rtband,
+    exclude_nodata ? 1 : 0, (double *) searchvalues, (uint32_t) nsearch,
+    roundto, NULL, &nrows);
+  raster_destroy(raster);
+  if (! vcnts && nrows > 0)
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "Could not count the values of band %d of the raster", band);
+    return false;
+  }
+  ValueCount *result = NULL;
+  if (nrows > 0)
+  {
+    result = palloc(sizeof(ValueCount) * nrows);
+    for (uint32_t i = 0; i < nrows; i++)
+    {
+      result[i].value = vcnts[i].value;
+      result[i].count = vcnts[i].count;
+      result[i].percent = vcnts[i].percent;
+    }
+  }
+  if (vcnts)
+    rtdealloc(vcnts);
+  *count = (int) nrows;
+  *rows = result;
+  return true;
+}
+
+/**
  * @ingroup meos_raster_base_accessor
  * @brief Return the number of pixels of a raster band holding each value
  * @details The histogram of PostGIS's `ST_ValueCount` and `ST_ValuePercent`,
@@ -4021,97 +4140,99 @@ raster_value_count(const Raster *rast, int band, bool exclude_nodata,
   *count = 0;
   /* Ensure the validity of the arguments */
   VALIDATE_NOT_NULL(rast, NULL);
-  *count = 0;
   if (! ensure_finite(roundto))
     return NULL;
-  if (nsearch < 0 || (nsearch > 0 && ! searchvalues))
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "The search values of a value count are not stated");
+  ValueCount *result;
+  if (! raster_value_count_rows(rast, band, exclude_nodata, searchvalues,
+      nsearch, roundto, &result, count))
     return NULL;
-  }
-
-  /* The pixels are read, so the subject is deserialized in full */
-  rt_raster raster = rt_raster_deserialize((void *) rast, 0);
-  if (! raster)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "Could not deserialize raster");
-    return NULL;
-  }
-  /* A band the raster does not have is an error, as it is for every other
-   * accessor of this family, rather than the NULL PostGIS answers */
-  int numbands = (int) rt_raster_get_num_bands(raster);
-  if (band < 1 || band > numbands)
-  {
-    raster_destroy(raster);
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "The raster has no band %d, it has %d", band, numbands);
-    return NULL;
-  }
-  rt_band rtband = rt_raster_get_band(raster, (uint32_t) (band - 1));
-  if (! rtband)
-  {
-    raster_destroy(raster);
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "Could not read band %d of the raster", band);
-    return NULL;
-  }
-
-  /* A band stating that every pixel is nodata is answered here: rt_core
-   * warns and leaves the count unset where nodata is excluded, and writes the
-   * share of the first search value alone where it is not */
-  if (rt_band_get_hasnodata_flag(rtband) &&
-      rt_band_get_isnodata_flag(rtband))
-  {
-    ValueCount *result = NULL;
-    if (! exclude_nodata)
-    {
-      double nodataval;
-      rt_band_get_nodata(rtband, &nodataval);
-      uint32_t npixels = (uint32_t) (rt_band_get_width(rtband) *
-        rt_band_get_height(rtband));
-      int n = nsearch > 0 ? nsearch : 1;
-      result = palloc(sizeof(ValueCount) * n);
-      for (int i = 0; i < n; i++)
-      {
-        result[i].value = nsearch > 0 ? searchvalues[i] : nodataval;
-        bool match = nsearch == 0 || searchvalues[i] == nodataval;
-        result[i].count = match ? npixels : 0;
-        result[i].percent = match ? 1.0 : 0.0;
-      }
-      *count = n;
-    }
-    raster_destroy(raster);
-    return result;
-  }
-
-  uint32_t nrows = 0;
-  rt_valuecount vcnts = rt_band_get_value_count(rtband,
-    exclude_nodata ? 1 : 0, (double *) searchvalues, (uint32_t) nsearch,
-    roundto, NULL, &nrows);
-  raster_destroy(raster);
-  if (! vcnts && nrows > 0)
-  {
-    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
-      "Could not count the values of band %d of the raster", band);
-    return NULL;
-  }
-  ValueCount *result = NULL;
-  if (nrows > 0)
-  {
-    result = palloc(sizeof(ValueCount) * nrows);
-    for (uint32_t i = 0; i < nrows; i++)
-    {
-      result[i].value = vcnts[i].value;
-      result[i].count = vcnts[i].count;
-      result[i].percent = vcnts[i].percent;
-    }
-  }
-  if (vcnts)
-    rtdealloc(vcnts);
-  *count = (int) nrows;
   return result;
+}
+
+/**
+ * @brief Return in the last argument the count and the share of the pixels of
+ * a raster band holding a value
+ * @param[in] rast Raster
+ * @param[in] band Number of the band, starting at 1
+ * @param[in] exclude_nodata True to leave the nodata pixels out
+ * @param[in] searchvalue Value to count
+ * @param[in] roundto Multiple the values are rounded to, 0 for none
+ * @param[out] row Value count, zero where the band answers no row, since it
+ * then holds the value in no pixel
+ * @errval false
+ */
+static bool
+raster_value_count_row(const Raster *rast, int band, bool exclude_nodata,
+  double searchvalue, double roundto, ValueCount *row)
+{
+  assert(rast); assert(row);
+  *row = (ValueCount) {searchvalue, 0, 0.0};
+  ValueCount *rows;
+  int count;
+  if (! raster_value_count_rows(rast, band, exclude_nodata, &searchvalue, 1,
+      roundto, &rows, &count))
+    return false;
+  if (rows)
+  {
+    *row = rows[0];
+    pfree(rows);
+  }
+  return true;
+}
+
+/**
+ * @ingroup meos_raster_base_accessor
+ * @brief Return the number of pixels of a raster band holding a value
+ * @param[in] rast Raster
+ * @param[in] band Number of the band, starting at 1
+ * @param[in] exclude_nodata True to leave the nodata pixels out
+ * @param[in] searchvalue Value to count
+ * @param[in] roundto Multiple the values are rounded to, 0 for none
+ * @errval UINT32_MAX
+ * @csqlfn #Raster_value_count_value()
+ */
+uint32
+raster_value_count_value(const Raster *rast, int band, bool exclude_nodata,
+  double searchvalue, double roundto)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rast, UINT32_MAX);
+  if (! ensure_finite(searchvalue) || ! ensure_finite(roundto))
+    return UINT32_MAX;
+  ValueCount row;
+  if (! raster_value_count_row(rast, band, exclude_nodata, searchvalue,
+      roundto, &row))
+    return UINT32_MAX;
+  return row.count;
+}
+
+/**
+ * @ingroup meos_raster_base_accessor
+ * @brief Return the share of the pixels of a raster band holding a value
+ * @details A share is never negative: it is between 0 and 1, and is NaN where
+ * no pixel is read, as #raster_value_count states it. It is 0 for a band whose
+ * every pixel is nodata, as the band itself states it, where nodata is excluded
+ * @param[in] rast Raster
+ * @param[in] band Number of the band, starting at 1
+ * @param[in] exclude_nodata True to leave the nodata pixels out
+ * @param[in] searchvalue Value to count
+ * @param[in] roundto Multiple the values are rounded to, 0 for none
+ * @errval -1.0
+ * @csqlfn #Raster_value_percent_value()
+ */
+double
+raster_value_percent_value(const Raster *rast, int band, bool exclude_nodata,
+  double searchvalue, double roundto)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(rast, -1.0);
+  if (! ensure_finite(searchvalue) || ! ensure_finite(roundto))
+    return -1.0;
+  ValueCount row;
+  if (! raster_value_count_row(rast, band, exclude_nodata, searchvalue,
+      roundto, &row))
+    return -1.0;
+  return row.percent;
 }
 
 /*****************************************************************************

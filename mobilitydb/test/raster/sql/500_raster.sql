@@ -2888,6 +2888,17 @@ FROM rast;
 SELECT * FROM valueCount(ST_AddBand(ST_MakeEmptyRaster(2, 2, 0.0, 2.0, 1.0,
   -1.0, 0.0, 0.0, 4326), '32BF'::text, 1.0::float8, NULL::float8), 2);
 
+-- A search value is a finite number, alone and in an array.
+SELECT valueCount(ST_AddBand(ST_MakeEmptyRaster(2, 2, 0.0, 2.0, 1.0,
+  -1.0, 0.0, 0.0, 4326), '32BF'::text, 1.0::float8, NULL::float8),
+  float 'NaN');
+SELECT valuePercent(ST_AddBand(ST_MakeEmptyRaster(2, 2, 0.0, 2.0, 1.0,
+  -1.0, 0.0, 0.0, 4326), '32BF'::text, 1.0::float8, NULL::float8),
+  float 'Infinity');
+SELECT * FROM valueCount(ST_AddBand(ST_MakeEmptyRaster(2, 2, 0.0, 2.0, 1.0,
+  -1.0, 0.0, 0.0, 4326), '32BF'::text, 1.0::float8, NULL::float8),
+  ARRAY[1, 'NaN']::float[]);
+
 -------------------------------------------------------------------------------
 -- Alignment of rasters
 -------------------------------------------------------------------------------
