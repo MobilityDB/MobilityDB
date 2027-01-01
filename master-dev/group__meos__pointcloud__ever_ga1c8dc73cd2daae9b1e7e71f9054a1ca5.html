@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: TpcpatchPointsState::n</title>
+<title>MobilityDB: eintersects_tpcpatch_geo</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="structTpcpatchPointsState.html">TpcpatchPointsState</a></li>  </ul>
+<li class="navelem"><a class="el" href="group__meos__pointcloud__ever.html">Ever and always comparison functions</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,25 +79,48 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtab"><a class="navtab" href="structTpcpatchPointsState_a6928fcce937b5890a919e7b2304a44fe.html#a6928fcce937b5890a919e7b2304a44fe">i</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="structTpcpatchPointsState_acc3c456811ea146c046e1771575beeef.html#acc3c456811ea146c046e1771575beeef">n</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="structTpcpatchPointsState_a714247f92da3ea5fe2c783609c9d17f4.html#a714247f92da3ea5fe2c783609c9d17f4">pts</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="structTpcpatchPointsState_a7f365282eee4d3e359d829c6946929aa.html#a7f365282eee4d3e359d829c6946929aa">ts</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__pointcloud__ever_ga1c8dc73cd2daae9b1e7e71f9054a1ca5.html#ga1c8dc73cd2daae9b1e7e71f9054a1ca5">eintersects_tpcpatch_geo</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__pointcloud__ever_ga6f59bec1d2f11791a744e5dae529ad0e.html#ga6f59bec1d2f11791a744e5dae529ad0e">eintersects_tpcpoint_geo</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="acc3c456811ea146c046e1771575beeef" name="acc3c456811ea146c046e1771575beeef"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#acc3c456811ea146c046e1771575beeef">&#9670;&#160;</a></span>n</h2>
+<a id="ga1c8dc73cd2daae9b1e7e71f9054a1ca5" name="ga1c8dc73cd2daae9b1e7e71f9054a1ca5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga1c8dc73cd2daae9b1e7e71f9054a1ca5">&#9670;&#160;</a></span>eintersects_tpcpatch_geo()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">int TpcpatchPointsState::n</td>
+          <td class="memname">bool eintersects_tpcpatch_geo </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structTemporal.html">Temporal</a> *&#160;</td>
+          <td class="paramname"><em>temp</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> *&#160;</td>
+          <td class="paramname"><em>gs</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
 </div><div class="memdoc">
+
+<p>Return true if a point of a temporal point cloud patch ever intersects a geometry. </p>
+<p >The points are read in the order of their instants until one intersects the geometry, by their position in 2D as <a class="el" href="group__meos__pointcloud__restrict_ga41ee71e5845610e55aa62fd51ed64e11.html#ga41ee71e5845610e55aa62fd51ed64e11" title="Return a temporal point cloud patch restricted to the points whose position in 2D intersects a geomet...">tpcpatch_at_geometry</a> reads it </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> point cloud patch </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geometry </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>On error return false </dd></dl>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__pointcloud__temp_ga3f8f80c476071c8797dfb82214a0a006.html#ga3f8f80c476071c8797dfb82214a0a006" title="Return true iff at least one point in any of the tpcpatch&#39;s instants intersects the geometry.">Eintersects_tpcpatch_geo()</a> </dd></dl>
 
 </div>
 </div>

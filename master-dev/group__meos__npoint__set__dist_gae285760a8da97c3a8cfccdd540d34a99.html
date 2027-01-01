@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: TpcpatchPointsState::ts</title>
+<title>MobilityDB: distance_set_npoint</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -70,7 +70,7 @@ $(function() {
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><a class="el" href="structTpcpatchPointsState.html">TpcpatchPointsState</a></li>  </ul>
+<li class="navelem"><a class="el" href="group__meos__npoint__set__dist.html">Distance functions</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div class="contents">
@@ -79,25 +79,48 @@ $(function() {
    <td valign="top">
       <div class="navtab">
         <table>
-          <tr><td class="navtab"><a class="navtab" href="structTpcpatchPointsState_a6928fcce937b5890a919e7b2304a44fe.html#a6928fcce937b5890a919e7b2304a44fe">i</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="structTpcpatchPointsState_acc3c456811ea146c046e1771575beeef.html#acc3c456811ea146c046e1771575beeef">n</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="structTpcpatchPointsState_a714247f92da3ea5fe2c783609c9d17f4.html#a714247f92da3ea5fe2c783609c9d17f4">pts</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="structTpcpatchPointsState_a7f365282eee4d3e359d829c6946929aa.html#a7f365282eee4d3e359d829c6946929aa">ts</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="group__meos__npoint__set__dist_ga167ce96f2478255f678c8c378059aedb.html#ga167ce96f2478255f678c8c378059aedb">distance_npointset_npointset</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="group__meos__npoint__set__dist_gae285760a8da97c3a8cfccdd540d34a99.html#gae285760a8da97c3a8cfccdd540d34a99">distance_set_npoint</a></td></tr>
         </table>
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a7f365282eee4d3e359d829c6946929aa" name="a7f365282eee4d3e359d829c6946929aa"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7f365282eee4d3e359d829c6946929aa">&#9670;&#160;</a></span>ts</h2>
+<a id="gae285760a8da97c3a8cfccdd540d34a99" name="gae285760a8da97c3a8cfccdd540d34a99"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gae285760a8da97c3a8cfccdd540d34a99">&#9670;&#160;</a></span>distance_set_npoint()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">TimestampTz* TpcpatchPointsState::ts</td>
+          <td class="memname">double distance_set_npoint </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structSet.html">Set</a> *&#160;</td>
+          <td class="paramname"><em>s</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structNpoint.html">Npoint</a> *&#160;</td>
+          <td class="paramname"><em>np</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
 </div><div class="memdoc">
+
+<p>Return the distance between a network point set and a network point, as <a class="el" href="group__meos__geo__set__dist_gaa7c6df2e66f4d4a2e4d72a6eb9ae4c2e.html#gaa7c6df2e66f4d4a2e4d72a6eb9ae4c2e" title="Return the distance between a geo set and a geometry/geography, as distance_set_float does for a floa...">distance_set_geo</a> does for a geo set. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">s</td><td><a class="el" href="structSet.html" title="Structure to represent sets of values.">Set</a> </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">np</td><td>Value </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>On error return -1.0 </dd></dl>
+<dl class="section user"><dt>C-SQL Function:</dt><dd><a class="el" href="group__mobilitydb__setspan__dist_gabb3ad59abbfcac31e0b6c082a8b6963e.html#gabb3ad59abbfcac31e0b6c082a8b6963e" title="Return the distance between a set and a value.">Distance_set_value()</a>, <a class="el" href="group__mobilitydb__setspan__dist_ga49b9068d4c263b68a0784ebd7ac5e776.html#ga49b9068d4c263b68a0784ebd7ac5e776" title="Return the distance between a value and a set.">Distance_value_set()</a> </dd></dl>
 
 </div>
 </div>

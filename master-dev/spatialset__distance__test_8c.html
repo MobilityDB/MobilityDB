@@ -81,7 +81,7 @@ $(function() {
 </div><!--header-->
 <div class="contents">
 
-<p>A program that tests the distance between two spatial sets of the circular buffer, network point, pose and pose chain families.  
+<p>A program that tests the distance between two spatial sets, and between a spatial set and a value, of the circular buffer, network point, pose and pose chain families.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;assert.h&gt;</code><br />
 <code>#include &lt;float.h&gt;</code><br />
@@ -107,7 +107,7 @@ Functions</h2></td></tr>
 <tr class="separator:a840291bc02cba5474a4cb46a9b9566fe"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p >A program that tests the distance between two spatial sets of the circular buffer, network point, pose and pose chain families. </p>
+<div class="textblock"><p >A program that tests the distance between two spatial sets, and between a spatial set and a value, of the circular buffer, network point, pose and pose chain families. </p>
 <p >Each family answers the distance between the boxes of its two sets, as distance_geoset_geoset answers it for two geo sets: two circular buffers of radius 1 centred 5 apart are 3 apart, two poses at (0, 0) and (3, 4) are 5 apart, and a set is 0 from itself. A NULL set, a set of another type and two sets of different SRIDs are refused. The routes of the network points come from the ways file the environment variable MEOS_WAYS_CSV names, by default the one of meos/examples, read from meos/test.</p>
 <p >The program can be built as follows </p><div class="fragment"><div class="line">gcc -Wall -g -<a class="code hl_variable" href="meos_2src_2s2cell_2s2cell_8c_a4c9521189df41a29b4ae85fcd605d30c.html#a4c9521189df41a29b4ae85fcd605d30c">I</a>/usr/local/<a class="code hl_function" href="mobilitydb_2datagen_2CMakeLists_8txt_a6e1b934a889b7b6fe98de44d12f49c56.html#a6e1b934a889b7b6fe98de44d12f49c56">include</a> -o spatialset_distance_test spatialset_distance_test.c -<a class="code hl_variable" href="trgeo__distance_8txt_a912268ab84e9ca487721bed51b5372aa.html#a912268ab84e9ca487721bed51b5372aa">L</a>/usr/local/lib -lmeos -lm</div>
 <div class="ttc" id="ameos_2src_2s2cell_2s2cell_8c_a4c9521189df41a29b4ae85fcd605d30c_html_a4c9521189df41a29b4ae85fcd605d30c"><div class="ttname"><a href="meos_2src_2s2cell_2s2cell_8c_a4c9521189df41a29b4ae85fcd605d30c.html#a4c9521189df41a29b4ae85fcd605d30c">I</a></div><div class="ttdeci">uint32_t I</div><div class="ttdef"><b>Definition:</b> s2cell.c:686</div></div>

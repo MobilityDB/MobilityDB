@@ -84,7 +84,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="pcpatch__decompose_8h_ab1d146a1cee3f0053daaf6e622f324c6.html#ab1d146a1cee3f0053daaf6e622f324c6">pcpatch_pointpred_fn</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pcpatch__decompose_8h_a6ca7d2564e5cb54037c471a207cfc196.html#a6ca7d2564e5cb54037c471a207cfc196">pcpoint_in_tpcbox</a></td></tr>
           <tr><td class="navtabHL"><a class="navtab" href="pcpatch__decompose_8h_add58706a87aa42558ebc0cd5752ff8d9.html#add58706a87aa42558ebc0cd5752ff8d9">pcpoint_intersects_geometry</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="pcpatch__decompose_8h_a0cc8dcc4b2ad6d8fce600854c2694c10.html#a0cc8dcc4b2ad6d8fce600854c2694c10">tpcpatch_restrict_points</a></td></tr>
         </table>
       </div>
    </td>
@@ -119,7 +118,7 @@ $(function() {
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">pt</td><td>pcpoint under test. </td></tr>
-    <tr><td class="paramname">extra</td><td>Pointer to a <code><a class="el" href="structGSERIALIZED.html">GSERIALIZED</a></code> * (the clipping geometry). Its SRID is used when constructing the per-point probe; MobilityDB-side wrappers should validate SRID compatibility with the patch schema before calling.</td></tr>
+    <tr><td class="paramname">extra</td><td>Pointer to a <code><a class="el" href="structGSERIALIZED.html">GSERIALIZED</a></code> * (the clipping geometry). Its SRID is used when constructing the per-point probe. The caller ensures that it is the SRID of the patch.</td></tr>
   </table>
   </dd>
 </dl>

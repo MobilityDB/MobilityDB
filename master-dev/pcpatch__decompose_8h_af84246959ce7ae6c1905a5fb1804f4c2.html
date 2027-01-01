@@ -84,7 +84,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="pcpatch__decompose_8h_ab1d146a1cee3f0053daaf6e622f324c6.html#ab1d146a1cee3f0053daaf6e622f324c6">pcpatch_pointpred_fn</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pcpatch__decompose_8h_a6ca7d2564e5cb54037c471a207cfc196.html#a6ca7d2564e5cb54037c471a207cfc196">pcpoint_in_tpcbox</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="pcpatch__decompose_8h_add58706a87aa42558ebc0cd5752ff8d9.html#add58706a87aa42558ebc0cd5752ff8d9">pcpoint_intersects_geometry</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="pcpatch__decompose_8h_a0cc8dcc4b2ad6d8fce600854c2694c10.html#a0cc8dcc4b2ad6d8fce600854c2694c10">tpcpatch_restrict_points</a></td></tr>
         </table>
       </div>
    </td>
@@ -123,7 +122,9 @@ $(function() {
 
 <p>Test whether at least one point of <code>pa</code> satisfies <code>pred</code>. </p>
 <p >Walks the patch's points in order and returns <code>true</code> on the first match — no patch rebuild, no allocations beyond the temporary decompression. Useful for ever / any-style predicates that don't need the filtered output.</p>
-<dl class="section return"><dt>Returns</dt><dd><code>true</code> if at least one point matched, <code>false</code> if none did or the schema cannot be resolved.</dd></dl>
+<dl class="section return"><dt>Returns</dt><dd><code>true</code> if at least one point matched, <code>false</code> if none did </dd>
+<dd>
+On error return false</dd></dl>
 <p>See <a class="el" href="pcpatch__decompose_8h_af84246959ce7ae6c1905a5fb1804f4c2.html#af84246959ce7ae6c1905a5fb1804f4c2">pcpatch_any_point_matches</a> in <code><a class="el" href="pcpatch__decompose_8h.html" title="Per-point decomposition primitive for pcpatch.">pcpatch_decompose.h</a></code> for the full contract. </p>
 
 </div>
