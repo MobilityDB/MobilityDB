@@ -111,6 +111,9 @@ extern ArrangeStatus arrange_wound_boundary(const MeosArray *edges,
   MeosArray ***rings, uint32_t *nrings);
 extern ArrangeStatus arrange_wound_surfaces(const MeosArray *edges,
   MeosArray ***rings, uint32_t *nrings, int32_t **owner);
+extern ArrangeStatus arrange_weighted_surfaces(const MeosArray *edges,
+  const int32_t *weights, int outside, MeosArray ***rings, uint32_t *nrings,
+  int32_t **owner);
 extern ArrangeStatus arrange_union_surfaces(const MeosArray *edges,
   const uint32_t *soff, uint32_t nsurf, MeosArray ***rings, uint32_t *nrings,
   int32_t **owner);

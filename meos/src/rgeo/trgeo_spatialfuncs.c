@@ -1531,9 +1531,8 @@ trgeometry_segm_cross(const POINT2D *p1, const POINT2D *p2, const POINT2D *p3,
 /**
  * @brief Append the triangle @p a @p b @p c as a counter-clockwise polygon,
  * nothing for three collinear points
- * @details A triangle goes into the union as the polygon it draws, as
- * #buffer_triangle_as_poly writes one, the readers of a collection taking no
- * other surface type alike
+ * @details A triangle goes into the union as the polygon it draws, the
+ * readers of a collection taking no other surface type alike
  */
 static void
 trgeometry_triangle_append(int32_t srid, const POINT2D *a, const POINT2D *b,
