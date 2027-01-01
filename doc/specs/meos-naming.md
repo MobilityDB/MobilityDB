@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v1.0.0 |
+| Version | v1.1.0 |
 | Scope | How every name of the MobilityDB ecosystem is spelled and chosen: the MEOS C functions, the MobilityDB C wrappers and their doxygen tags, the SQL functions of MobilityDB and of the SQL engines built on MEOS, the casts and the functions with an additional parameter, the readers and writers, the aggregates, the errors and enumerations, the type names, the programming-language bindings, and how a name is deprecated and renamed |
 | Reference | `meos/include` (the public MEOS names, `meos/include/meos.h` and the family headers beside it), `meos/src/temporal/meos_catalog.c` (`MEOS_TYPE_NAMES`), `mobilitydb/src` (the wrappers and their `@sqlfn`, `@sqlop`, `@altsqlfn`, `@sqlaggfn` tags), `mobilitydb/sql` (the SQL names), the `ALIASES` of the Doxygen configuration (the tags), `doc/portable_sql.xml` and `doc/es/portable_sql.xml` (chapter 18 of the manual, the users' statement of this document), `tools/scripts`, `tools/codegen/portable_aliases/generate.py` |
 
@@ -250,8 +250,8 @@ A MEOS function with a wrapper carries `@csqlfn` and never `@sqlfn`. A MEOS
 function carries `@sqlfn` directly only when MobilityDB has no wrapper for it,
 because its SQL function is declared by a host extension or by another engine
 (`meos_pc_schema_register_dims` carries `@sqlfn pointCloudSchemaRegister()`).
-A wrapper only PostgreSQL needs (type input and output, index support,
-selectivity) carries no `@csqlfn`. A typed MEOS function whose SQL
+A wrapper only PostgreSQL needs (index and planner support, selectivity, type
+modifiers, `ANALYZE`) carries no `@csqlfn` (section 5.6). A typed MEOS function whose SQL
 function is answered by a generic wrapper cites that wrapper, so it takes the
 SQL name of its siblings: `tfloat_at_value` carries
 `@csqlfn #Temporal_at_value()`. An operation the generic function answers
@@ -299,6 +299,34 @@ A struct field whose SQL name differs from its C name states it with
 it. The dimensions of `PCDimensionSpec` are `dim_no`, `dim_name`,
 `interpretation`, `dim_scale`, `dim_offset`, `active` and `description` in
 SQL.
+
+### 5.6 SQL functions the catalog leaves out
+
+Every SQL function of MobilityDB a user calls is stated by the catalog, from
+which the engines and the bindings are generated. A SQL function is left out only when it
+falls in one of the following classes, which its declaration tells:
+
+| Class | Why no engine or binding needs it | Functions |
+|---|---|---|
+| The procedure of an operator | `CREATE OPERATOR` takes a procedure of exactly two arguments; the function it answers for is in the catalog, and the operator with it (section 5.4) | the `<function>Opr`, as `tDistanceOpr` |
+| A function PostgreSQL calls by itself | it serves the planner, the statistics, the indexes or the type modifiers of PostgreSQL, which names it in `CREATE TYPE`, `CREATE OPERATOR`, an operator class or a `SUPPORT` clause | the selectivity of an operator, the support of an index or of the planner, the `ANALYZE` function of a type, the input and output of its modifier |
+| A trigger or a step of `CREATE EXTENSION` | it acts on a table or on a cache of the PostgreSQL server | `pointCloudFormatsSync`, `pointCloudFormatsInsert`, `fill_oid_cache` |
+| An estimate of the PostgreSQL planner | it takes a table and reads the statistics `ANALYZE` keeps of it in `pg_statistic` | `spanSel` and `spanJoinSel` over a table |
+| A constructor of a type of PostgreSQL | the type is no MEOS type | `point`, `line`, `lseg`, `box`, `circle`, `path` and `polygon` answering the PostgreSQL types of those names |
+| The version of the extension | each engine and binding answers its own (section 10.3) | `mobilitydbVersion`, `mobilitydbFullVersion` |
+| A tool of a benchmark | it builds the data of BerlinMOD, or reproduces the projection of Secondo to compare the two systems | `createTrip`, `transformGK` |
+| An internal function | it exposes a step of an algorithm to the tests of MobilityDB; its name begins with an underscore | `_trgeometry_geom_clip_polygon`, `_trgeometry_geom_clip_polygon_posed` |
+| A deprecated name | section 15 keeps it in MobilityDB for one release | the functions of the `*_deprecated` files |
+
+The input and output functions of a type and the steps of an aggregate are in the
+catalog, as what MEOS reads and writes a type with (section 9) and as the steps
+of the aggregate (section 11).
+
+A function outside these classes that the catalog does not state is a gap. It is
+closed in MobilityDB, by a MEOS function and its `@csqlfn` tag, or in the reader
+of MEOS-API, never by a list of exceptions. A name is not enough to leave a
+function out: `point(cbuffer)` answers a geometry from a MEOS value and is in
+the catalog, whereas `point(float, float)` answers a PostgreSQL `point`.
 
 ## 6. SQL names
 

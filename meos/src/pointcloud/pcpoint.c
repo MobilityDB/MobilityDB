@@ -672,6 +672,21 @@ pcpoint_get_pcid(const Pcpoint *pt)
 }
 
 /**
+ * @ingroup meos_pointcloud_base_srid
+ * @brief Return the SRID of a pcpoint, the one the schema of its pcid states
+ * @param[in] pt Point cloud point
+ * @errval SRID_INVALID
+ * @csqlfn #Pcpoint_srid()
+ */
+int32
+pcpoint_srid(const Pcpoint *pt)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(pt, SRID_INVALID);
+  return meos_pc_schema_srid(pt->pcid);
+}
+
+/**
  * @ingroup meos_pointcloud_base_comp
  * @brief Return the 32-bit hash of a pcpoint
  * @note Hashes only the meaningful-prefix bytes — pgpointcloud's

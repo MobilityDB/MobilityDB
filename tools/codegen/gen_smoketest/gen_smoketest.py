@@ -746,6 +746,14 @@ TRGEO_CONFIG = dict(
         "aintersects_trgeometry_geo": {0: "trgeo_stepseq1"},
         "aintersects_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
         "atouches_trgeometry_geo": {0: "trgeo_stepseq1"},
+        "econtains_trgeometry_geo": {0: "trgeo_stepseq1"},
+        "acontains_trgeometry_geo": {0: "trgeo_stepseq1"},
+        "econtains_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
+        "acontains_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
+        "ecovers_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
+        "acovers_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
+        "etouches_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
+        "atouches_trgeometry_trgeometry": {0: "trgeo_stepseq1", 1: "trgeo_stepseq1"},
         # char * string constructors. The WKT is hand-written in the parser
         # format; the MFJSON is pasted verbatim from temporal_as_mfjson() on a
         # canned trgeometry, not guessed.
@@ -2197,9 +2205,9 @@ TGEOMETRY_CONFIG = dict(
     printf("geo_stats_deserialize: %s\\n", stats_read ? "OK" : "NULL");
     double *stats_values = NULL;
     int stats_count = 0;
-    STBox *stats_cells = tspatial_stats_histogram(stats_read, &stats_values,
+    STBox *stats_cells = geo_stats_histogram(stats_read, &stats_values,
       &stats_count);
-    printf("tspatial_stats_histogram: %s n=%d\\n", stats_cells ? "OK" : "NULL",
+    printf("geo_stats_histogram: %s n=%d\\n", stats_cells ? "OK" : "NULL",
       stats_count);
     if (stats_cells) free(stats_cells);
     if (stats_values) free(stats_values);

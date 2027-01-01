@@ -40,6 +40,7 @@ set(RGEO_SOURCES
   trgeo_spatialfuncs.c
   trgeo_tile.c
   trgeo_spatialrels.c
+  trgeo_swept.c
   trgeo_utils.c
   )
 

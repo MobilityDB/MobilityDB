@@ -412,6 +412,12 @@ typedef struct SpanStats SpanStats;
 typedef struct TemporalStats TemporalStats;
 
 /**
+ * Structure for the state of the aggregates building the statistics of spans,
+ * of temporal values, and of spatial values
+ */
+typedef struct StatsState StatsState;
+
+/**
  * Structure for the state of the reachability filter of a stream of reports
  */
 typedef struct ReachabilityState ReachabilityState;
@@ -1358,12 +1364,17 @@ extern Set *timestamptz_union_transfn(Set *state, TimestampTz t);
 
 extern Span *span_stats_bounds(const SpanStats *stats, int *count);
 extern SpanStats *span_stats_deserialize(const uint8 *bytes, size_t size);
+extern SpanStats *span_stats_finalfn(const StatsState *state);
 extern void span_stats_free(SpanStats *stats);
 extern double span_stats_joinsel(const SpanStats *stats1, MeosOper oper, const SpanStats *stats2);
 extern double *span_stats_lengths(const SpanStats *stats, int *count);
 extern SpanStats *span_stats_make(const Span *spans, int count, int nbins);
 extern double span_stats_sel(const SpanStats *stats, MeosOper oper, const Span *s);
 extern uint8 *span_stats_serialize(const SpanStats *stats, size_t *size_out);
+extern StatsState *span_stats_transfn(StatsState *state, const Span *s, int nbins);
+extern StatsState *stats_combinefn(StatsState *state1, const StatsState *state2);
+extern StatsState *statsstate_deserialize(const uint8 *bytes, size_t size);
+extern uint8 *statsstate_serialize(const StatsState *state, size_t *size_out);
 
 /*****************************************************************************
  * Bin functions for span and spanset types
@@ -2353,12 +2364,14 @@ extern SkipList *ttext_tmin_transfn(SkipList *state, const Temporal *temp);
  *****************************************************************************/
 
 extern TemporalStats *temporal_stats_deserialize(const uint8 *bytes, size_t size);
+extern TemporalStats *temporal_stats_finalfn(const StatsState *state);
 extern void temporal_stats_free(TemporalStats *stats);
 extern double temporal_stats_joinsel(const TemporalStats *stats1, MeosOper oper, const TemporalStats *stats2);
 extern TemporalStats *temporal_stats_make(Temporal **temparr, int count, int nbins);
 extern double temporal_stats_sel(const TemporalStats *stats, MeosOper oper, const TBox *bbox);
 extern uint8 *temporal_stats_serialize(const TemporalStats *stats, size_t *size_out);
 extern SpanStats *temporal_stats_time(const TemporalStats *stats);
+extern StatsState *temporal_stats_transfn(StatsState *state, const Temporal *temp, int nbins);
 extern SpanStats *temporal_stats_value(const TemporalStats *stats);
 
 /*****************************************************************************

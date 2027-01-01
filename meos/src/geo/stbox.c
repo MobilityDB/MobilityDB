@@ -1319,8 +1319,7 @@ spatial_set_stbox(Datum d, MeosType basetype, STBox *result)
     case T_PCPATCH:
     {
       const Pcpatch *pa = DatumGetPcpatchP(d);
-      TPCBox *box = pcpatch_srid_to_tpcbox(pa,
-        meos_pc_schema_srid(pcpatch_get_pcid(pa)));
+      TPCBox *box = pcpatch_srid_to_tpcbox(pa, pcpatch_srid(pa));
       if (! box)
         return false;
       tpcbox_set_stbox(box, result);
@@ -2010,9 +2009,6 @@ stbox_get_space(const STBox *bbox)
   return result;
 }
 
-/* The two doubles nearest pi */
-static const Ival IVAL_PI = {0x1.921fb54442d18p+1, 0x1.921fb54442d19p+1};
-
 /**
  * @brief Return the difference of longitude, in degrees, that a distance
  * reaches from a latitude, or 360 when it reaches a pole
@@ -2030,7 +2026,7 @@ static double
 lonlat_reach(double lat, Ival delta)
 {
   Ival colat = ival_div(ival_mul(ival_sub(ival(90.0), ival(fabs(lat))),
-    IVAL_PI), ival(180.0));
+    ival_pi()), ival(180.0));
   if (delta.hi >= colat.lo)
     return 360.0;
   double num = sin(delta.hi), den = sin(colat.lo);
@@ -2038,7 +2034,7 @@ lonlat_reach(double lat, Ival delta)
   if (ratio >= 1.0)
     return 360.0;
   double reach = asin(ratio);
-  return ival_div(ival_mul(ival_out(reach, reach), ival(180.0)), IVAL_PI).hi;
+  return ival_div(ival_mul(ival_out(reach, reach), ival(180.0)), ival_pi()).hi;
 }
 
 /**
@@ -2084,7 +2080,7 @@ geodstbox_expand_space(const STBox *bbox, double d, STBox *result)
   }
   Ival radius = ival_div(ival_mul(ival(s.b), ival(s.b)), ival(s.a));
   Ival delta = ival_div(ival(fabs(d)), radius);
-  Ival dlat = ival_div(ival_mul(delta, ival(180.0)), IVAL_PI);
+  Ival dlat = ival_div(ival_mul(delta, ival(180.0)), ival_pi());
   bool all = bbox->xmin <= -180.0 && bbox->xmax >= 180.0;
 
   if (d < 0)

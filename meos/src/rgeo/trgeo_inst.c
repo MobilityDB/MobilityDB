@@ -203,6 +203,7 @@ trgeoinst_make1(const GSERIALIZED *geom, const Pose *pose, TimestampTz t)
  * @param geom Reference geometry
  * @param pose Pose
  * @param t Timestamp
+ * @csqlfn #Trgeometry_inst_constructor()
  */
 TInstant *
 trgeometryinst_make(const GSERIALIZED *geom, const Pose *pose, TimestampTz t)

@@ -1916,6 +1916,33 @@ span_families:
   - group:
     - {stmt: "CREATE AGGREGATE spansetUnion({ss}) (\n  SFUNC = spansetUnionTransition,\n  STYPE = internal,\n  COMBINEFUNC = spansetUnionCombine,\n  FINALFUNC = spansetUnionFinal,\n  FINALFUNC_EXTRA,\n  FINALFUNC_MODIFY = READ_WRITE,\n  SERIALFUNC = spansetUnionSerialize,\n  DESERIALFUNC = spansetUnionDeserialize,\n  PARALLEL = safe\n);"}
   - lit: "\n/*****************************************************************************/\n"
+- family: span_stats
+  file: mobilitydb/sql/temporal/016_span_stats.in.sql
+  reference: true
+  begin: "/******************************************************************************\n * Aggregate functions\n"
+  order: [int, bigint, float, date, tstz]
+  insts:
+    int: {sp: intspan}
+    bigint: {sp: bigintspan}
+    float: {sp: floatspan}
+    date: {sp: datespan}
+    tstz: {sp: tstzspan}
+  blocks:
+  - lit: "/******************************************************************************\n * Aggregate functions\n ******************************************************************************/\n\nCREATE FUNCTION statsCombine(internal, internal)\n  RETURNS internal\n  AS 'MODULE_PATHNAME', 'Stats_combinefn'\n  LANGUAGE C IMMUTABLE PARALLEL SAFE;\nCREATE FUNCTION statsSerialize(internal)\n  RETURNS bytea\n  AS 'MODULE_PATHNAME', 'Statsstate_serialize'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;\nCREATE FUNCTION statsDeserialize(bytea, internal)\n  RETURNS internal\n  AS 'MODULE_PATHNAME', 'Statsstate_deserialize'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;\n\n-- The functions are not strict\n"
+  - group:
+    - {stmt: "CREATE FUNCTION spanStatsTransition(internal, {sp})\n  RETURNS internal\n  AS 'MODULE_PATHNAME', 'Span_stats_transfn'\n  LANGUAGE C IMMUTABLE PARALLEL SAFE;"}
+    - {stmt: "CREATE FUNCTION spanStatsTransition(internal, {sp}, integer)\n  RETURNS internal\n  AS 'MODULE_PATHNAME', 'Span_stats_transfn'\n  LANGUAGE C IMMUTABLE PARALLEL SAFE;"}
+  - lit: "\nCREATE FUNCTION spanStatsFinal(internal)\n  RETURNS bytea\n  AS 'MODULE_PATHNAME', 'Span_stats_finalfn'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;\n\n"
+  - group:
+    - {stmt: "CREATE AGGREGATE spanStats({sp}) (\n  SFUNC = spanStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = spanStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);"}
+    - {stmt: "CREATE AGGREGATE spanStats({sp}, integer) (\n  SFUNC = spanStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = spanStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);"}
+  - lit: "\n/******************************************************************************\n * Accessor and selectivity functions\n ******************************************************************************/\n\n"
+  - group:
+    - {stmt: "CREATE FUNCTION {sp}StatsBounds(bytea)\n  RETURNS {sp}[]\n  AS 'MODULE_PATHNAME', 'Span_stats_bounds'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;"}
+  - lit: "CREATE FUNCTION spanStatsLengths(bytea)\n  RETURNS float[]\n  AS 'MODULE_PATHNAME', 'Span_stats_lengths'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;\n\n"
+  - group:
+    - {stmt: "CREATE FUNCTION spanStatsSel(bytea, text, {sp})\n  RETURNS float\n  AS 'MODULE_PATHNAME', 'Span_stats_sel'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;"}
+  - lit: "\nCREATE FUNCTION spanStatsJoinsel(bytea, text, bytea)\n  RETURNS float\n  AS 'MODULE_PATHNAME', 'Span_stats_joinsel'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;\n\n/*****************************************************************************/\n"
 - family: set_gist
   file: mobilitydb/sql/temporal/013_set_gist.in.sql
   reference: true

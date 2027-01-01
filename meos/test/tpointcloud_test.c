@@ -119,6 +119,55 @@ int main(void)
   Temporal *tpcpatch2 = temporal_in(tpcpatch_out, T_TPCPATCH);
   assert(tpcpatch2 != NULL && temporal_eq(tpcpatch, tpcpatch2));
 
+  /* The SRID of a point and of a patch is the one of the schema, and the
+   * points of a temporal patch are returned with their timestamps */
+  Pcpatch *patch1 = pcpatch_from_hexwkb("01010000000000000002000000640000006400000"
+    "064000000C8000000C8000000C8000000");
+  assert(patch1 != NULL);
+  Pcpoint *pt1 = pcpatch_point_n(patch1, 1);
+  assert(pt1 != NULL);
+  assert(pcpatch_srid(patch1) == 0 && pcpoint_srid(pt1) == 0);
+  assert(meos_errno() == 0);
+  assert(pcpoint_srid(NULL) == SRID_INVALID && meos_errno() != 0);
+  meos_errno_reset();
+  int npatchpts;
+  TimestampTz *patchtimes;
+  Pcpoint **patchpts = tpcpatch_points(tpcpatch, &patchtimes, &npatchpts);
+  assert(patchpts != NULL && patchtimes != NULL && npatchpts == 2);
+  assert(pcpoint_eq(patchpts[0], pt1) && ! pcpoint_eq(patchpts[1], pt1));
+  assert(patchtimes[0] == temporal_start_timestamptz(tpcpatch) &&
+    patchtimes[1] == patchtimes[0]);
+  printf("tpcpatch_points: %d points\n", npatchpts);
+  for (int i = 0; i < npatchpts; i++)
+    free(patchpts[i]);
+  free(patchpts); free(patchtimes); free(pt1); free(patch1);
+  assert(tpcpatch_points(tpcpoint, &patchtimes, &npatchpts) == NULL);
+  assert(patchtimes == NULL && npatchpts == 0 && meos_errno() != 0);
+  meos_errno_reset();
+
+  /* A patch is restricted to the points that intersect a geometry of its
+   * SRID, and a geometry of another SRID is refused */
+  GSERIALIZED *unit = geom_in("Polygon((0 0,1.5 0,1.5 1.5,0 1.5,0 0))", -1);
+  GSERIALIZED *unit4326 =
+    geom_in("SRID=4326;Polygon((0 0,1.5 0,1.5 1.5,0 1.5,0 0))", -1);
+  Temporal *patchat = tpcpatch_at_geometry(tpcpatch, unit);
+  Temporal *patchminus = tpcpatch_minus_geometry(tpcpatch, unit);
+  assert(patchat != NULL && tpcpatch_num_points(patchat) == 1);
+  assert(patchminus != NULL && tpcpatch_num_points(patchminus) == 1);
+  assert(eintersects_tpcpatch_geo(tpcpatch, unit));
+  assert(! eintersects_tpcpatch_geo(patchminus, unit));
+  assert(meos_errno() == 0);
+  assert(tpcpatch_at_geometry(tpcpatch, unit4326) == NULL);
+  assert(meos_errno() != 0);
+  meos_errno_reset();
+  assert(tpcpatch_minus_geometry(tpcpatch, unit4326) == NULL);
+  assert(meos_errno() != 0);
+  meos_errno_reset();
+  assert(! eintersects_tpcpatch_geo(tpcpatch, unit4326));
+  assert(meos_errno() != 0);
+  meos_errno_reset();
+  free(patchat); free(patchminus); free(unit); free(unit4326);
+
   /* The position of a temporal point cloud point is compared with a geometry
    * over every instant, as its temporal geometry point answers it, and a
    * value of another temporal type is refused with an error */
