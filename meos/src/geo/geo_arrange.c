@@ -169,6 +169,24 @@ arr_circle_radius(const Edge *e)
   return fabs(hypot(e->ext->sx - e->ext->cx, e->ext->sy - e->ext->cy) + e->ext->side * e->ext->radius);
 }
 
+/* The x of the point of the circle of an offset furthest along -x, rounded:
+ * cx - rho for its radius rho (#arr_circle_radius), read off the nearest end
+ * of the input arc where that end lies left of the centre, at the height v
+ * from it. The end stands v^2 / (R + sqrt(R^2 - v^2)) right of the leftmost
+ * point of the input circle, which keeps its digits where the centre lies as
+ * far as the arc is straight and cx - rho does not */
+static inline double
+arr_offset_origin_x(const Edge *e, double rho)
+{
+  const EdgeExt *x = e->ext;
+  bool first = fabs(x->sy - x->cy) <= fabs(x->ey - x->cy);
+  double px = first ? x->sx : x->ex, py = first ? x->sy : x->ey;
+  double u = x->cx - px, v = py - x->cy, r = hypot(u, v);
+  if (! (u > 0.0 && fabs(v) < u && r + x->side * x->radius > 0.0))
+    return x->cx - rho;
+  return (px - v * (v / (r + u))) - x->side * x->radius;
+}
+
 /* The x of the centre of the circle of a centred arc as an interval
  * (#arr_circle_ivals) */
 static inline Ival
@@ -5966,6 +5984,31 @@ arr_label_all(Arr *a, uint32_t *outer_piece)
   return st;
 }
 
+/* Write the middle of an arc of less than half a turn off its chord, where its
+ * radius passes the magnitudes of the coordinates of its ends: the centre plus
+ * the radius (#arr_piece_write) then rounds by more than they do, up to losing
+ * the middle of an arc nearly straight, whose centre lies as far as 1e16 times
+ * its chord. The middle lies off that of the chord by the sagitta, on its
+ * right where the arc turns counterclockwise. False where the radius is no
+ * larger, or the ends are one point */
+static inline bool
+arr_middle_off_chord(ArrangePiece *out, double er, bool ccw)
+{
+  if (er <= fabs(out->x1) + fabs(out->y1) + fabs(out->x2) + fabs(out->y2))
+    return false;
+  double cx = out->x2 - out->x1, cy = out->y2 - out->y1;
+  double half = 0.5 * hypot(cx, cy);
+  if (! (half > 0.0 && half < er))
+    return false;
+  /* The sagitta over the chord, each factor of the root within the doubles */
+  double f = 0.5 * half / (er + sqrt(er - half) * sqrt(er + half));
+  if (! ccw)
+    f = - f;
+  out->mx = 0.5 * (out->x1 + out->x2) + f * cy;
+  out->my = 0.5 * (out->y1 + out->y2) - f * cx;
+  return true;
+}
+
 /* The piece of an edge between two nodes, in the direction it is walked:
  * its ends and, for an arc, a middle (#ArrangePiece) */
 static pg_attribute_always_inline void
@@ -6010,6 +6053,7 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
   double cx = out->x2 - out->x1, cy = out->y2 - out->y1;
   double clen = hypot(cx, cy);
   double dx, dy;
+  bool written = false;
   if (4.0 * clen >= er)
   {
     dx = (ccw ? cy : - cy) / clen;
@@ -6034,15 +6078,28 @@ arr_piece_write(const Arr *a, const ArrPiece *p, ArrangePiece *out)
     }
     double k = (whole > 0) ? -1.0 : 1.0;
     dx = k * sx / len; dy = k * sy / len;
+    /* The circle about an input vertex has its centre among the coordinates,
+     * the one of an arc of three points or of the offset of one as far as the
+     * arc is straight */
+    written = whole < 0 && (! e->ext->centred || e->ext->offset) &&
+      arr_middle_off_chord(out, er, ccw);
   }
-  out->mx = e->ext->cx + er * dx;
-  out->my = e->ext->cy + er * dy;
+  if (! written)
+  {
+    out->mx = e->ext->cx + er * dx;
+    out->my = e->ext->cy + er * dy;
+  }
+  /* The products of an arc smaller than 2^-400 underflow: every factor is
+   * read scaled, which takes nothing off its doubles */
+  double scale = (clen < 0x1p-400) ? 0x1p500 : 1.0;
+  cx *= scale; cy *= scale; clen *= scale;
+  double sag = fabs(cx * ((out->my - out->y1) * scale) -
+    cy * ((out->mx - out->x1) * scale));
+  double unit = DBL_EPSILON * ((fabs(out->x1) + fabs(out->y1) +
+    fabs(out->x2) + fabs(out->y2)) * scale);
   /* An arc whose middle the rounding of its written points puts on their
    * chord is written as the chord: three such points fix no circle, and the
    * region moves by less than their rounding */
-  double sag = fabs(cx * (out->my - out->y1) - cy * (out->mx - out->x1));
-  double unit = DBL_EPSILON * (fabs(out->x1) + fabs(out->y1) +
-    fabs(out->x2) + fabs(out->y2));
   if (clen > 0.0 && sag <= 8.0 * unit * clen)
   {
     out->arc = false;
@@ -10703,7 +10760,7 @@ arr_wound_tangent_surfaces(const MeosArray *edges, int sense,
         /* A whole circle starts at its point furthest along -x, rounded
          * once, as #edges_add_circle places it */
         double rho = arr_circle_radius(s);
-        circ[ncirc].x1 = circ[ncirc].x2 = sx->cx - rho;
+        circ[ncirc].x1 = circ[ncirc].x2 = arr_offset_origin_x(s, rho);
         circ[ncirc].y1 = circ[ncirc].y2 = sx->cy;
         cx->theta0 = cx->theta1 = M_PI;
       }
