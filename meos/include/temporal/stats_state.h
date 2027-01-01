@@ -43,6 +43,10 @@
 
 /*****************************************************************************/
 
+/* Number of bins when the query states none, the one of ANALYZE in the default
+ * configuration of PostgreSQL */
+#define STATS_DEFAULT_NBINS 100
+
 /**
  * @brief Structure to represent the state of the aggregates building the
  * statistics of values, the same for every type of statistics

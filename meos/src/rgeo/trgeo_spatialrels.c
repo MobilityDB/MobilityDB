@@ -984,6 +984,10 @@ ea_dwithin_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, double di
       ! ensure_trgeometry_not_linear_3d(temp) ||
       ! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8))
     return -1;
+  /* Two geometries are within a distance of 0 where they meet */
+  if (swept_dwithin_meets(temp, NULL, gs, dist))
+    return ea_sweptrel_trgeometry_geo(temp, gs, TGEOREL_INTERSECTS, false,
+      ever);
   /* The ever semantics stops at the first distance within the bound, in
    * three dimensions read on the distance at each instant */
   if (ever && ! MEOS_FLAGS_GET_Z(temp->flags))
@@ -1062,6 +1066,10 @@ ea_dwithin_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2,
       ! ensure_trgeometry_not_linear_3d(temp2) ||
       ! ensure_not_negative_datum(Float8GetDatum(dist), T_FLOAT8))
     return -1;
+  /* See #ea_dwithin_trgeometry_geo */
+  if (swept_dwithin_meets(temp1, temp2, NULL, dist))
+    return ea_sweptrel_trgeometry_trgeometry(temp1, temp2, TGEOREL_INTERSECTS,
+      ever);
   /* The ever semantics stops at the first distance within the bound, in
    * three dimensions read on the distance at each instant */
   if (ever && ! MEOS_FLAGS_GET_Z(temp1->flags))

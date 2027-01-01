@@ -42,6 +42,7 @@
 /* MEOS */
 #include <meos.h>
 #include <meos_internal.h>
+#include "temporal/stats_state.h"
 #include "temporal/tbox.h"
 #include "temporal/temporal.h"
 #include "temporal/type_util.h"
@@ -67,12 +68,15 @@ Temporal_stats_transfn(PG_FUNCTION_ARGS)
   MemoryContext context = get_aggregation_context(fcinfo);
   StatsState *state = PG_ARGISNULL(0) ? NULL :
     (StatsState *) PG_GETARG_POINTER(0);
+  int nbins = STATS_DEFAULT_NBINS;
+  if (PG_NARGS() > 2 && ! PG_ARGISNULL(2))
+    nbins = PG_GETARG_INT32(2);
   /* A NULL is not counted */
   if (! PG_ARGISNULL(1))
   {
     Temporal *value = PG_GETARG_TEMPORAL_P(1);
     MemoryContext oldcontext = MemoryContextSwitchTo(context);
-    state = temporal_stats_transfn(state, value, stats_nbins(fcinfo, 2));
+    state = temporal_stats_transfn(state, value, nbins);
     MemoryContextSwitchTo(oldcontext);
     PG_FREE_IF_COPY(value, 1);
   }

@@ -868,8 +868,9 @@ int main(void)
   }
 
   /* A region with holes restricts a body in step interpolation by its
-   * placements, the hole read as outside, and is refused for a body in linear
-   * interpolation */
+   * placements, the hole read as outside, and a body in linear interpolation
+   * by its motion: it is inside the hole from 38.4 to 57.6 hours on, and
+   * touches the region at these two instants */
   {
     const char *step = "Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));"
       "[Pose(Point(0 0),0)@2001-01-01, Pose(Point(2.5 0),0)@2001-01-03, "
@@ -887,13 +888,17 @@ int main(void)
     int err_lin = meos_errno();
     SpanSet *ss = at ? temporal_time(at) : NULL;
     int count = ss ? spanset_num_spans(ss) : -1;
-    if (! at || err_step != 0 || count != 2 || at_lin || err_lin == 0)
+    SpanSet *ss_lin = at_lin ? temporal_time(at_lin) : NULL;
+    SpanSet *ss_true = tstzspanset_in("{[2001-01-01, 2001-01-02 14:24:00], "
+      "[2001-01-03 09:36:00, 2001-01-05]}");
+    if (! at || err_step != 0 || count != 2 || ! ss_lin || err_lin != 0 ||
+        ! spanset_eq(ss_lin, ss_true))
     {
       printf("FAILED: a region with holes is not read by the restriction of "
-        "a body in step interpolation, or is answered for one in linear "
-        "interpolation\n");
+        "a body in step or in linear interpolation\n");
       result = 1;
     }
+    meos_free(ss_lin); meos_free(ss_true);
     meos_free(tstep); meos_free(tlin); meos_free(region); meos_free(at); meos_free(at_lin); meos_free(ss);
     meos_errno_reset();
   }

@@ -58,13 +58,9 @@ plus translation of a fixed reference.
 - **Same-SRID requirement.** The reference geometry and the temporal pose share
   an SRID; the constructor rejects a mismatch with the standard MEOS
   `ensure_same_srid` error. The materialised geometry inherits that SRID.
-- **Centroid-based spatial-restriction semantics.** `atGeometry`,
-  `minusGeometry`, `atStbox` and `minusStbox` test the centroid of the
-  materialised shape against the region, not the materialised shape itself. A
-  `trgeometry` whose centroid lies outside a region while its body extends into
-  the region is *excluded*. This mirrors the underlying `tpose` semantics (a pose
-  is a point) and is a deliberate choice; a workload needing whole-shape
-  containment materialises to `tgeometry` first.
+- **Spatial restriction by the body.** `atGeometry`, `minusGeometry`, `atStbox`
+  and `minusStbox` keep the times at which the body, the reference geometry
+  placed by the pose, meets the region, or the other times.
 
 ## Numerical characteristics
 
@@ -113,14 +109,6 @@ segment uses the full mark budget. A workload needing sharper precision on a
 specific operator pre-processes the input poses to denser instants rather than
 relying on tighter recursion.
 
-**Centroid-based spatial restriction.** `atGeometry(trgeometry, geometry)` tests
-the pose centroid against the region rather than the materialised shape, so a
-long ship whose stern sits in a harbour while its bow has crossed the boundary
-counts as inside for as long as its centroid is inside. A workload needing
-whole-shape semantics converts via `trgeometry::tgeometry` before applying the
-spatial restriction; that conversion materialises one polygon per instant and is
-correspondingly more expensive.
-
 ## Ever within a distance
 
 `eDwithin(trgeometry, trgeometry, d)` answers whether the minimum of the temporal
@@ -156,12 +144,12 @@ the poses at the end of the previous one in the same segments. The
 always semantics `aDwithin` still needs the maximum of the distance, and computes
 it in full.
 
-## Contains, covers and touches in linear motion
+## Topological relationships in linear motion
 
-`tContains`, `tCovers` and `tTouches`, and their ever and always forms, read the
-motion of a 2D body in linear interpolation against a geometry at rest or
-another body (`trgeo_swept.c`). `tIntersects` and `tDisjoint` read the temporal
-distance instead, which says nothing once the two interiors meet.
+`tContains`, `tCovers`, `tTouches`, `tIntersects` and `tDisjoint`, and their ever
+and always forms, read the motion of a 2D body in linear interpolation against a
+geometry at rest or another body (`trgeo_swept.c`). `tDwithin` at a distance of 0
+is `tIntersects`, and `atGeometry` and `atStbox` keep the times at which it holds.
 
 **Events.** Within a segment a body is at `v(t) = R(th0 + om t) u + C0 + (C1 - C0) t`.
 The relationship of two bodies can change only when a vertex of one is on an edge
@@ -195,8 +183,13 @@ enclosure. It is claimed only where one of these proofs holds:
 The contact of a body that turns about a fixed centre grazes an edge where
 `K^2 = C^2 + S^2`, and its time is then a root of the derivative. A function
 with a factor `t - t0`, that of a vertex at the centre of its body, has the exact
-time `t0`. A zero that none of these proves raises an error, which takes two
-contacts that coincide, or one that grazes, while the body both moves and turns.
+time `t0`. At an exact time a zero may be of order 2 or 3: each derivative is a
+polynomial in `2 pi`, which a whole turn of a step brings in, whose coefficients
+are functions of the same family, and it is zero where each of them is. The first
+derivative that is not zero over an interval which that time bounds leaves the
+function no other zero there. A zero that none of these proves raises an error,
+which takes two contacts that coincide, or one that grazes, while the body both
+moves and turns.
 
 **The relationship at a time.** An edge of one body is read against the region of
 the other: a proper crossing meets the interior, the boundary and the exterior,
@@ -205,6 +198,17 @@ located by its middle. A region covers a polygon where no edge of the region
 meets the interior of the polygon and one interior point of the polygon is in the
 region. Two regions touch where their boundaries meet and no edge, and no such
 point, is in the interior of the other.
+
+Two bodies intersect where two of their edges meet, or else where a vertex of one
+is in a region of the other. They are closed and move continuously, so the times
+at which they intersect are closed: they intersect at an event where they do just
+before or just after it, and only an event between two stretches apart is read by
+itself. Two events inside a segment that no precision separates are then read as
+one where the answer changes there, and raise the error where it does not, since
+the bodies may be apart or meet between the two. The ever form stops at the
+first vertex that crosses the line of an edge between the two ends of the edge. A
+collection is read whole, its points, lines and polygons being parts of one
+body, and a vertex is located in each polygon alone since two may overlap.
 
 **Times.** An event is dated to the nearest microsecond, decided at the same
 precisions. Events at one microsecond give one answer, the one that differs from
