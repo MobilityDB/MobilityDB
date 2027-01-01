@@ -29,8 +29,9 @@
 
 /**
  * @file
- * @brief A program that tests the distance between two spatial sets of the
- * circular buffer, network point, pose and pose chain families
+ * @brief A program that tests the distance between two spatial sets, and
+ * between a spatial set and a value, of the circular buffer, network point,
+ * pose and pose chain families
  * @details Each family answers the distance between the boxes of its two sets,
  * as distance_geoset_geoset answers it for two geo sets: two circular buffers
  * of radius 1 centred 5 apart are 3 apart, two poses at (0, 0) and (3, 4) are
@@ -121,6 +122,42 @@ int main(void)
   double dnp = distance_npointset_npointset(np1, np3);
   printf("distance_npointset_npointset: %g, errno %d\n", dnp, meos_errno());
   assert(dnp >= 0.0 && dnp < DBL_MAX && meos_errno() == 0);
+
+  /* A set and a value are measured as the set and the set of that value */
+  Cbuffer *cbv = cbuffer_in("Cbuffer(Point(0 0), 1)");
+  Cbuffer *cbv3857 = cbuffer_in("SRID=3857;Cbuffer(Point(0 0), 1)");
+  Npoint *npv = npoint_in("Npoint(1, 0.5)");
+  Npoint *npv2 = npoint_in("Npoint(2, 0.3)");
+  Pose *pv = pose_in("Pose(Point(0 0), 0)");
+  Pose *pv3857 = pose_in("SRID=3857;Pose(Point(0 0), 0)");
+  PoseChain *pcv = posechain_in("PoseChain(Pose(Point(0 0), 0))");
+  PoseChain *pcv3857 = posechain_in("SRID=3857;PoseChain(Pose(Point(0 0), 0))");
+  assert(cbv && cbv3857 && npv && npv2 && pv && pv3857 && pcv && pcv3857);
+  DISTANCE("distance_set_cbuffer", distance_set_cbuffer(cb2, cbv), 3.0);
+  DISTANCE("distance_set_npoint(shared)", distance_set_npoint(np2, npv), 0.0);
+  DISTANCE("distance_set_npoint", distance_set_npoint(np1, npv2), dnp);
+  DISTANCE("distance_set_pose", distance_set_pose(p2, pv), 5.0);
+  DISTANCE("distance_set_posechain", distance_set_posechain(pc2, pcv), 5.0);
+  REFUSED("distance_set_cbuffer(NULL)",
+    distance_set_cbuffer(cb1, NULL) == -1.0, MEOS_ERR_INVALID_ARG);
+  REFUSED("distance_set_cbuffer(poseset)",
+    distance_set_cbuffer(p1, cbv) == -1.0, MEOS_ERR_INVALID_ARG_TYPE);
+  REFUSED("distance_set_cbuffer(mixed SRID)",
+    distance_set_cbuffer(cb1, cbv3857) == -1.0, MEOS_ERR_INVALID_ARG_VALUE);
+  REFUSED("distance_set_npoint(NULL)",
+    distance_set_npoint(NULL, npv) == -1.0, MEOS_ERR_INVALID_ARG);
+  REFUSED("distance_set_npoint(cbufferset)",
+    distance_set_npoint(cb1, npv) == -1.0, MEOS_ERR_INVALID_ARG_TYPE);
+  REFUSED("distance_set_pose(posechainset)",
+    distance_set_pose(pc1, pv) == -1.0, MEOS_ERR_INVALID_ARG_TYPE);
+  REFUSED("distance_set_pose(mixed SRID)",
+    distance_set_pose(p1, pv3857) == -1.0, MEOS_ERR_INVALID_ARG_VALUE);
+  REFUSED("distance_set_posechain(poseset)",
+    distance_set_posechain(p1, pcv) == -1.0, MEOS_ERR_INVALID_ARG_TYPE);
+  REFUSED("distance_set_posechain(mixed SRID)",
+    distance_set_posechain(pc1, pcv3857) == -1.0, MEOS_ERR_INVALID_ARG_VALUE);
+  meos_free(cbv); meos_free(cbv3857); meos_free(npv); meos_free(npv2);
+  meos_free(pv); meos_free(pv3857); meos_free(pcv); meos_free(pcv3857);
 
   /* A NULL set, a set of another type and two SRIDs are refused */
   REFUSED("distance_cbufferset_cbufferset(NULL)",
