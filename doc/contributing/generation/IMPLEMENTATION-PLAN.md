@@ -262,7 +262,7 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 | JM6 | The SQL and facade runtimes `codegen_jvm.py` generates release every value they free through `GeneratedFunctions.release`, which takes the value's release out of the cleaner's registry and runs it, so the cleaner finds nothing to release a second time | MERGED as JMEOS #262 (`6cb64c7dc1`) |
 | JM7 | A method of the object model that takes a list keeps the texts it builds, or the objects of the list, alive in a `finally` block until the call returns, so `Raster.asTIFF` with a creation option reads live texts inside `raster_as_tiff` | MERGED as JMEOS #264 (`8fc93144e6`) |
 | SF1 | The 238 to 248 signatures whose SQL arity differs from their C parameters, read one by one against the catalog: a catalog statement or a shape of `codegen_jvm.py` | READ at JMEOS `07163b3c5d`: all 238 are the final or the deserialize function of an aggregate, which no query calls, so none is a gap. MEOS-API #353 (merged as `45b9ef25`) states `aggregateSupport` on each signature an aggregate is built from; JMEOS #306 (merged as `e2968c4df0`), by which `codegen_jvm.py` leaves those signatures out, and `tools/sql-surface-gaps.txt` holds one entry, `tpoint_as_mvtgeom` |
-| SF2 | The 3 aggregates whose state has no serialize function | open |
+| SF2 | The 3 aggregates whose state has no serialize function, `reachabilityFilterAgg` over `tgeompoint`, `tgeogpoint` and `tfloat`. The aggregate states no combine, so each engine keeps the rows of a group, and a state rebuilt from its rows needs no bytes: no function of MEOS is missing | TAKEN by the Bindings session: JMEOS branch `gen/aggregate-of-its-rows`, by which `codegen_jvm.py` carries such an aggregate by its rows; over the catalog of MobilityDB `467571cc44` both engines hold the 356 aggregates of the catalog, none left out. The tests of Spark and Flink, over the rows and the answers of `076_tpoint_analytics`, follow in each engine |
 | SF3 | A call that leaves a geometry or a geography argument to its SQL default, the space origin 'Point(0 0 0)' of the boxes, splits and tiles, answers in Spark and Flink: 78 overloads over 8 functions | Merged: JMEOS #307 (`ad287fa2a3`) |
 | SF4 | An array element MEOS writes as the value standing for NULL (`arrayShape.nullElement`, MEOS-API #358) answers NULL in Spark and Flink: the noise point of `clusterDBSCAN`, read as -1 without it | Merged: JMEOS #309 (`5b5315507`) |
 | SP1 | MobilitySpark runs `codegen_jvm.py` with `--gaps`, as JMEOS's CI does | MERGED as MobilitySpark #108 (`07d3833f4c`): the pom passes `--gaps tools/sql-surface-gaps.txt`, the ledger CI copies from JMEOS, so a function the SQL surface drops unlisted fails the build |
@@ -361,7 +361,7 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 | JS2 | The package exports the generated temporal classes: the 4706 hand lines of `core/types/` leave | MERGED as MEOS.js #79 (`d83856967f`): the generated classes are the main export and `core/types/` is gone; the binding census reads 0 hand lines on MEOS.js main `68e998e1` |
 | JS3 | The 144 object-layer deferrals, 10 raster arguments and 2 name collisions; why the object layer shrinks by about 2000 lines on the catalog of master | MEOS.js main defers 2 members over the catalog of MobilityDB `8285428169`, both name collisions: `Jsonb.contained`, as `jsonb_contained` is a method where every other family's containment of two values of the class is an operator function (`contained_span_span`), and `TJsonb.insert`, as `tjsonb_insert` takes the `ooName` of the inherited `Temporal.insert`. Each is a name of the MEOS API, the owner's to decide. MEOS.js #150, MERGED as `07e476fb5c`, calls the in-memory indexes with the box of their own type over the catalog of MobilityDB `166624ddeb`: 3 deferred, the two collisions and `PCSchema.get`, as `meos_pc_schema` answers a value MEOS keeps; the flat function answers it. MEOS.js #152, MERGED as `dba09cbc70`, refuses arrays of one count that differ in length, as MEOS.NET does. MEOS.js #154, MERGED as `a4232e7a4d`, takes null for an array MEOS takes as NULL (`shape.nullable`), as GoMEOS takes `nil`. MEOS.js #155, MERGED as `ebd96614c5`, answers the records the object model states (`IndexNeighbor`, `BoundingCircle`) and gives `MeosArray` its `createIndexResult` and `id`. MEOS.js #156, MERGED as `21ebc561da`, reads the geodetic flag of the header and answers each geometry and geography in its class. MEOS.js #159, MERGED as `d258629740`, over the catalog of MobilityDB `04e44bb26a` and MEOS-API `d02b00f945`, takes the operators `contained_jsonb_jsonb` and `contains_jsonb_jsonb` (MobilityDB #4324) and the method `tjsonbInsert` (MEOS-API #357): 1 deferred, `PCSchema.get`, as MEOS keeps the value |
 | RS1 | Both 1.4 FFI designs complete, green and comparable on the same surface (#6 resolved against `main`, the bindgen design carried to the same point), for the owner and the maintainer to choose | MERGED as meos-rs #6 (`dc7e7f9ec7`): the maintainer chose bindgen over the installed MEOS headers, keeping the names the catalog lists |
-| RS2 | The object layer generated from the catalog's object model, over the FFI chosen | open as meos-rs #32 (draft, `e1c07daaf`, CI 5 of 5 green), which holds the heads of #26, #23, #33, #34, #31, #35, #15 and #20: merged in that order into `main` they meet no conflict and give the tree of #32, for its maintainer; the binding census reads 14164 hand lines on meos-rs main `862b69ce`, the ones it replaces |
+| RS2 | The object layer generated from the catalog's object model, over the FFI chosen | not work of this plan: its maintainer's, as meos-rs #32 (draft, `e1c07daaf`, CI 5 of 5 green), which holds the heads of #26, #23, #33, #34, #31, #35, #15 and #20: merged in that order into `main` they meet no conflict and give the tree of #32, for its maintainer; the binding census reads 14164 hand lines on meos-rs main `862b69ce`, the ones it replaces |
 
 ## Part VII — every binding
 
@@ -370,7 +370,7 @@ from each repository's last CI run on its default branch, the catalog of Mobilit
 | X1 | Every binding regenerates from MobilityDB master on a schedule and opens a pull request on drift, through MEOS-API's refresh-binding action (MEOS-API #304, merged): the action derives the catalog at master, stages it at the recipe's CATALOG_DEST, runs its GEN_CMD, rewrites its MobilityDB pin to the catalog's sourceCommit by ADVANCE_PIN when the binding pins one, and opens the pull request adding GEN_PATHS; a binding's workflow sets up its toolchain and calls it. A forward of a deprecated SQL alias to PostgreSQL-only C is no function of the catalog (MEOS-API #305), and the SQL objects MobilityDB marks deprecated stay out of it (MEOS-API #306), so no binding projects the 1.3 names. JMEOS, MobilitySpark, MobilityFlink and MobilityKafka commit no generated surface (their builds generate into the build tree from the catalog at master), so a refresh has no pull request to open: their X1 is a daily `schedule` trigger on `maven.yml`, which already derives at master. PyMEOS's recipe states DEPENDS=PyMEOS-CFFI: the action builds that sibling from its own recipe against the same libmeos and catalog before PyMEOS regenerates its RASTER classes over it (MEOS-API #309), and dispatches the recipe's CHECKS on a refresh pull request pushed with GITHUB_TOKEN (MEOS-API #308). Open: meos-rs (a submodule pin, ADVANCE_PIN moves the gitlink, after meos-rs #22 and #23) | done for twelve bindings, each scheduled or dispatched run green on 2026-12-02: GoMEOS #76, MEOS.NET #90, MEOS.js #87, MobilityAPI #115 (new); MobilityDuck #604, MobilityNebula #295 and #296 (clang-format 22), PyMEOS-CFFI #85 (moved onto the action); JMEOS #263, MobilitySpark #112, MobilityFlink #113, MobilityKafka #48 (schedule on `maven.yml`); PyMEOS #130 (RASTER classes regenerated and checked against classgen.py) and #131 (run 46980984857: PyMEOS-CFFI built through DEPENDS, no drift); open: meos-rs |
 | X2 | A drift check fails rather than reports, so a committed snapshot cannot fall behind MEOS until the build breaks, as MEOS.NET's and MEOS.js's did on 2026-11-20 | done for every binding that commits a generated surface, each check failing the build when the committed surface is not what the generator writes over the catalog: GoMEOS #80 (`5a2dbde43e`), MEOS.NET #94 (`1fb26a6ece`, and #95 `bdb8a51686` running the checks of a refresh pull request), MEOS.js #92 (`cb98f42802`), PyMEOS-CFFI #87 (`ca30b1e441`), MobilityDuck #608 (`a1404a8e94`, against the catalog of its pin, after #607 `47d7c2f2db` advances the pin). Already failing: PyMEOS (`test_committed_matches_generator` of `tests/test_oo_codegen_coverage.py`, run by `test.yml`), MobilityAPI (`go.yml`, `git diff --quiet` on `catalog_gen.go` and `mathops_meos_gen.go`), MobilityNebula (`pr_code.yml`, `git diff --exit-code` on `nes-plugins/MEOS`), meos-rs (`rust.yml` job `ffi-drift`, `git diff --exit-code` and `sys/check_drift.py`). JMEOS, MobilitySpark, MobilityFlink and MobilityKafka commit no generated surface |
 | X3 | `tools/count_loc.sh` of `MobilityDB/.github` runs with each pull request of this plan, and the organization's page `profile/lines-of-code.md`, the one copy of the counts, states its result | MobilityDB/.github #20 holds the script and the page counted on 2026-11-23 |
-| X4 | Every method of the object model is named after the canonical SQL name of its function, as chapter 18 of the manual (`doc/portable_sql.xml`) states it: `atGeometry`, `douglasPeuckerSimplify`, `stbox`, `timeSpan`, not the names derived from the C name (`atGeom`, `simplifyDp`, `toStbox`, `toTstzspan`). Several functions of one class under one SQL name carry the value-type suffix of MEOS-API #255 (`valueTimeTilesFloat`), the same in every language. A binding only re-cases the name in its language's convention: `atGeometry` in Java and JavaScript, `at_geometry` in Python, `AtGeometry` in .NET and Go (the owner, 2026-11-23: one name in the object model, "as you recommend go") | the catalog of master `844cef8be5`: of the 1995 methods with a SQL name, 1025 are named otherwise |
+| X4 | Every method of the object model is named after the canonical SQL name of its function, as chapter 18 of the manual (`doc/portable_sql.xml`) states it: `atGeometry`, `douglasPeuckerSimplify`, `stbox`, `timeSpan`, not the names derived from the C name (`atGeom`, `simplifyDp`, `toStbox`, `toTstzspan`). Several functions of one class under one SQL name carry the value-type suffix of MEOS-API #255 (`valueTimeTilesFloat`), the same in every language. A binding only re-cases the name in its language's convention: `atGeometry` in Java and JavaScript, `at_geometry` in Python, `AtGeometry` in .NET and Go (the owner, 2026-11-23: one name in the object model, "as you recommend go") | over the catalog of MobilityDB `467571cc44`, of the 1907 methods of the object model whose public function has a SQL name, 807 are named otherwise: most are a constructor (`make`), a conversion (`toStbox` for `stbox`) or the accessor of a value (`values` for `getValues`). X4.2 holds the work |
 | X4.1 | Each public MEOS function backs one SQL function, so that it carries one SQL name: the shift and the scale of the number and date sets, spans, span sets and boxes are split as those of the timestamptz types and the temporal numbers are (`intspan_shift`, `intspan_scale`, `intspan_shift_scale`; `tintbox_shift_value` …), 15 functions becoming 45, the owner approving the names on 2026-11-23 | done: MobilityDB #3931, merged as `014ed83590`; a probe of 1433 cases answers identically with the former functions and the new ones. MEOS-API #287 moves the box scope `meta/type-scope.json` declares from the three former box functions to the nine new ones, without which they carry no SQL signature and MobilityDuck #576 registers no `shiftScaleValue` over `tbox` |
 | X4.2 | MEOS-API derives each method's name from its function's `sqlfn`, the #255 suffix resolving the 41 names several functions share in a class, a function with no SQL name keeping the name derived from its C name; an aggregate taking its `altSqlName`, else its `sqlName` (`mergeAgg` beside the function `merge`), as every generator reads aggregates already, while a function's `altSqlName` (`round` as `floatRound`) serves only the engines owning the bare name and leaves the method its canonical name; JMEOS, PyMEOS, MEOS.NET, MEOS.js and GoMEOS regenerate, PyMEOS keeping a renamed method's former name as a deprecated alias for one release | in progress, one family per PR: the temporal, ever and always operators MERGED (MEOS-API #313, its refreshes JMEOS #268, MEOS.js #108, MEOS.NET #103, GoMEOS #90, PyMEOS #137); the restrictions MERGED, MEOS-API #347 (`0e984d6895`): 35 restrictions of the public API take the one SQL name their function deploys, under 11 renames (`atGeom` to `atGeometry`, `valueAtTimestamptz` to `valueAtTimestamp`, `atPose` to `atValue`), on the catalog of MobilityDB `7a7d538319`; the bindings regenerate after it, their hand code calling the new names: MEOS.js #134, GoMEOS #109, PyMEOS #189 and MEOS.NET #121 MERGED |
 | X5 | A release of the ecosystem is a tag of MobilityDB, and every binding builds, tests and publishes its release from that tag: the tag is the one statement of the MobilityDB commit a release binds, no binding naming the commit itself. Every mechanism a binding uses reads a tag as it reads a branch: the action `provision-meos` of MEOS-API (`mobilitydb-ref`, "SHA or branch"), `tools/refresh-binding.sh` of MEOS-API (`--mdb-ref`, or `MDB_REF` in the binding's `tools/refresh.conf`) and `git clone --branch` in a Dockerfile. A release ships only when every binding's release passes on the tag (the owner, 2026-11-27: "go with the tag North Star"; all fourteen bindings, the tag on `5093da48f5`) | decided: the first tag is `v1.4.0-beta1` on `5093da48f5`, spelled as MobilityDB spells its pre-releases (`v1.1.0-beta1`, `v1.3.0rc1`), the owner creating it |
@@ -460,58 +460,30 @@ the document in one order:
 
 ## Finishing the campaign
 
-Assessed 2026-11-23 over the open rows of this plan: about 40 tasks of Parts II to VII, and D9.14
-to D9.17 of Part I. The rows fall into three tiers of very different size, taken in this order.
+Read over the rows of this plan on 2027-01-02. No line that the catalog can state is written by hand
+in any binding but meos-rs (the table of the [index](00-INDEX.md)). What is open, in the order it is
+taken:
 
-**Tier 1, plumbing: about a week, about fifteen small pull requests, no design risk.**
-
-- CF1, NET1 and JS1 are done; D9.17 has its MobilityDB fix, #3929, and closes with #575.
-- JS4: the WebAssembly build of MEOS.js never reads a cached MobilityDB.
-- X1: the daily refresh that opens a pull request on drift, done for twelve bindings; meos-rs
-  remains.
-- X2: drift checks that fail instead of reporting.
-- X5 to X8: a release of every binding from one tag of MobilityDB, through `provision-meos` and
-  `refresh-binding.sh` alone, each binding with a release job.
-- X3: `tools/count_loc.sh` of `MobilityDB/.github` with each pull request of this plan.
-- SP1, CF4, GO4, JM4 and NET3: documentation and dead code.
-
-**Tier 2, the remaining functions: two to three weeks, a catalog statement and then a generator
-shape.**
-
-- D9.15: the 137 casts of MobilityDuck, once the catalog states each cast MobilityDB declares with
-  `CREATE CAST`.
-- D9.14: the 55 type registrations of MobilityDuck outside `src/generated`, in the same way.
-- JM2 and CF3: exceptions, enums and errors from the catalog's `errorCode` enum and its structs,
-  which the catalog already holds; generator work only.
-- N2, N3 and SF1: the signature of N2, and about 300 signatures whose SQL arity differs
-  from their C arity, each read against the catalog, the fixes falling into a few patterns.
-- N1: an interval and a date type in NebulaStream, the one task of the tier inside an engine.
-
-**Tier 3, the object layers: months, and nearly all the effort left.**
-
-- PY1: PyMEOS, 139 classes, 31749 lines.
-- JM1: JMEOS, 65 files, 24760 lines.
-- RS2: meos-rs, 11078 lines.
-- GO1 and GO2: GoMEOS, 7597 lines.
-- JS2: MEOS.js, 4706 lines.
-
-MEOS.NET already generates its whole object layer from the catalog's object model, with 60 lines
-written by hand, so each of these ports `tools/objectgen.py` to another language rather than
-designing anew. The cost is in each binding's published names and its tests, family by family;
-PyMEOS is the largest and has the widest use.
-
-**Order.** Tiers 1 and 2 close the function surface of every binding and make a drift fail, in about
-a month. The object layers follow one binding at a time, the smallest first: MEOS.js, GoMEOS,
-JMEOS, PyMEOS, so the method matures before the binding most users call.
+1. **SF2**: the last three aggregates of Spark and Flink.
+2. **N4**: the functions answering rows or several columns in NebulaStream, the one task inside an
+   engine.
+3. **X4.2**: the methods named otherwise than the SQL function they call, one family per pull request,
+   PyMEOS keeping a former name one release as a deprecated alias.
+4. **N6**: one generated test per signature in every engine, whose answer MobilityDB computes.
+5. **B8**: MEOS.js and MobilityNebula read against the generation rule.
+6. **PG1 to PG3**: the PostgreSQL layer, one small family first; what PG1 shows decides the size of
+   the other two.
+7. **JL1 to JL9**: MEOS.jl, whose steps run beside the others.
 
 **What is not work of this plan.**
 
 - Generic code written by hand is the end state, not a gap: the 9 generic files of MobilityNebula,
-  the lifecycle of MEOS.NET, and most of the 20254 lines of MobilityDuck (D9.16), its executors
-  and its R-tree and SP-tree index modules. D9.16 closes by listing what is generic and moving
-  the rest to the generator.
-- RS1, the choice between the two FFI designs of meos-rs, is the owner's and the maintainer's
-  decision; RS2 follows it.
+  and in MobilityDuck the index modules, the raster boundary and data cube, the Parquet footer and
+  the collation binding (D9.16).
+- meos-rs: RS2, X6.2 and B26 are its maintainer's, in meos-rs #32 and the pull requests it holds.
+- The release: X5 and X8 state how a tag of MobilityDB releases every binding, and the release waits
+  until the pending pull requests of every repository are settled, by the owner's word.
+- X6.4, the names of public parameters that are keywords of a language, waits for the owner's word.
 
 ## Acceptance of the whole
 
