@@ -869,6 +869,8 @@ SELECT mobilitydbVersion();
 -- MobilityDB 1.4.0
 </programlisting>
 
+			<para>El catálogo de MEOS, a partir del cual se generan los demás motores y las vinculaciones, contiene toda función de MobilityDB que llama un usuario. Las funciones que excluye sirven al propio PostgreSQL: los procedimientos de dos argumentos de los operadores, cuyos nombres terminan en <varname>Opr</varname>, como <varname>tDistanceOpr</varname> para el operador <varname>&lt;-&gt;</varname>; las funciones del planificador, de las estadísticas, de los índices y de los modificadores de tipo; los disparadores; las estimaciones <varname>spanSel</varname> y <varname>spanJoinSel</varname> sobre las estadísticas de una tabla; los constructores de los tipos geométricos de PostgreSQL, como <varname>point(float, float)</varname>; la función <varname>createTrip</varname> del generador de datos BerlinMOD; y <varname>transformGK</varname>, la proyección de Secondo. Una consulta portable llama a <varname>tDistance</varname>, no a <varname>tDistanceOpr</varname>.</para>
+
 		</sect2>
 
 		<sect2 xml:id="portable_sql_engine_mobilityduck">
