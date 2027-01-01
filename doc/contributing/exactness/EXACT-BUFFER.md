@@ -201,17 +201,19 @@ items).
   round join: the chord of a bevel join may pass a narrow tip by less than the rounding at any
   distance, and is answered. The branch is stacked on the next one, without which it declines
   distances `tDwithin` answers.
-- **`tDwithin` where one argument alone has Z**: MobilityDB #4495 (branch
-  `fix/tdwithin-one-with-z`): the distance is the one in 2D, and is solved per edge as for two
-  arguments without Z, where it was read off a buffer. Of up to 6 000 random pairs all read the 2D
-  answer, where 1 060 did not, 156 of them with no answer. CGAL agrees with 2 000 of 2 000 answers
-  half way along a segment, and with 1 706 without the change.
+- **`tDwithin` where one argument alone has Z**: MobilityDB #4495, merged as `828a30a918`: the
+  distance is the one in 2D, and is solved per edge as for two arguments without Z, where it was
+  read off a buffer. Of up to 6 000 random pairs all read the 2D answer, where 1 060 did not, 156
+  of them with no answer. CGAL agrees with 2 000 of 2 000 answers half way along a segment, and
+  with 1 706 without the change.
 - **A geometry scaled before its buffer** (MobilityDB #4490, merged as `2091040b08`) is brought to
   a largest coordinate of 1, where a shape small beside its distance to the origin falls under the
-  absolute tolerance the bevel and the mitre joins read: past 2^40 it loses its joins, or all of an
-  erosion, with no error. Branch `fix/buffer-scale-far-shape`, not on GitHub, brings it to 2^40 from
-  below 1 and to 2^100 from beyond it. 1 000 random shapes keep their area at each of ten scales
-  from 2^-300 to 2^300, 10 000 of 10 000, where 20 had another and 50 were declined.
+  absolute tolerance the bevel and the mitre joins read: past 2^40 it loses its joins, or all of
+  an erosion, with no error. MobilityDB #4497 (branch `fix/buffer-scale-far-shape`) brings it to
+  2^40 from below 1 and to 2^100 from beyond it. 1 000 random shapes keep their area at each of
+  ten scales from 2^-300 to 2^300, 10 000 of 10 000, where 20 had another and 50 were declined.
+  CGAL agrees with 67 260 of 67 260 points asked against the bevel buffers of lines up to 2^48
+  from the origin, and with 58 387 without the change.
 - **The crossings of arcs of one curve**, branch `perf/arc-crossing-placement`, not on GitHub: the
   exact bisection of a coordinate starts from its quotient read in pairs of doubles. The line buffer
   of a circle drawn as ten arcs takes 0.28 seconds where it took 9.2.
@@ -239,14 +241,20 @@ items).
   TIN, a polyhedral surface and a collection holding a surface raise an error for a negative
   distance, and a zero distance answers the surface itself. Alone, without the two branches
   beneath, it erodes a disc drawn as one nearly closed arc to a wrong area with no error.
+- **Square caps with bevel or mitre joins on the older path**: the outline of a line or a curve
+  leaves out the two sides of the cap, so `LINESTRING(0 0,10 0)` by 1 reads the area 0 for 24 and
+  a ring whose ends stand 1e-11 apart loses its hole. Branch `fix/buffer-square-cap-joins`, not on
+  GitHub, draws them (`buffer_add_cap`). 53 760 of 53 760 points asked against random lines with
+  flat and square caps read the closed form, where 11 124 did not. Step 23a answers the same lines
+  on the arrangement and takes what the older path still reads wrongly under bevel joins: a
+  segment shorter than the distance (`LINESTRING(106 150,62 148,69 160)` by 32) and a line running
+  back along itself (`LINESTRING(0 0,10 0,2 0)` by 1, 14.2 for 20 under flat caps).
 - **Left by these**, not started: a nearly closed arc at coordinates near 1e8 buffered by exactly
-  its radius may come out larger by one disc, in 3 of 8 000; a mitre join of a line or a triangle
-  leaves the corner out, `LINESTRING(0 0,10 0,10 10)` by 1 having the area 42.14 for 40 + π, and a
-  polygon does not; a square cap with a bevel join fills the hole of a ring whose ends stand about
-  1e-12 apart or more; a curve ring that crosses itself beside its rightmost point is
-  read with the other sense and not refused; the mitre cut of a tip narrower than about 1e-8 falls
-  short of its limit; a polygon running back along itself may write a ring 1e-15 wide that is not
-  simple.
+  its radius may come out larger by one disc, in 3 of 8 000; a mitre join of a triangle leaves the
+  corner out, as that of a line does (step 23a), and a polygon does not; a curve ring that crosses
+  itself beside its rightmost point is read with the other sense and not refused; the mitre cut of
+  a tip narrower than about 1e-8 falls short of its limit; a polygon running back along itself may
+  write a ring 1e-15 wide that is not simple.
 - **The union a relationship reads for a collection** of areal members not shown apart
   (`relate_union_edges`) cuts an edge of one member only where an edge of another meets it,
   MobilityDB #3829 (merged as `9601c1c7da`): master cut a curve polygon's edge where an adjacent arc of the same
