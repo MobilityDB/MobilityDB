@@ -243,8 +243,8 @@ items).
   beneath, it erodes a disc drawn as one nearly closed arc to a wrong area with no error.
 - **Square caps with bevel or mitre joins on the older path**: the outline of a line or a curve
   leaves out the two sides of the cap, so `LINESTRING(0 0,10 0)` by 1 reads the area 0 for 24 and
-  a ring whose ends stand 1e-11 apart loses its hole. Branch `fix/buffer-square-cap-joins`, not on
-  GitHub, draws them (`buffer_add_cap`). 53 760 of 53 760 points asked against random lines with
+  a ring whose ends stand 1e-11 apart loses its hole. MobilityDB #4503
+  (branch `fix/buffer-square-cap-joins`) draws them (`buffer_add_cap`), every speed cell at parity. 53 760 of 53 760 points asked against random lines with
   flat and square caps read the closed form, where 11 124 did not. It lands before step 23a. Step
   23a answers the same lines on the arrangement and takes what the older path still reads wrongly
   under bevel joins: a segment shorter than the distance (`LINESTRING(106 150,62 148,69 160)` by
@@ -265,8 +265,8 @@ items).
   its radius may come out larger by one disc, in 3 of 8 000; a mitre join of a triangle leaves the
   corner out, as that of a line does (step 23a), and a polygon does not; a curve ring that crosses
   itself beside its rightmost point is read with the other sense and not refused; the crossing
-  of the cuts of two thin tips is off by 4e-5 of the distance where they are 3e-12 high; a polygon running back along itself may
-  write a ring 1e-15 wide that is not simple.
+  of the cuts of two thin tips is off by 4e-5 of the distance where they are 3e-12 high; a
+  polygon running back along itself may write a ring 1e-15 wide that is not simple.
 - **The union a relationship reads for a collection** of areal members not shown apart
   (`relate_union_edges`) cuts an edge of one member only where an edge of another meets it,
   MobilityDB #3829 (merged as `9601c1c7da`): master cut a curve polygon's edge where an adjacent arc of the same
