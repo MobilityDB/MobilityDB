@@ -228,8 +228,8 @@ items).
 - **The box of a tiny arc**: MobilityDB #4486, merged as `61388c7c48`. The box stored with a round
   buffer holds an arc smaller than about 1e-54, the squares its radius is read from being under the
   smallest normal double.
-- **The arc whose ends nearly meet**, two branches, the second stacked on the first. MobilityDB
-  #4506 (branch `fix/buffer-nearly-closed-arc`): an arc whose two ends the middle point sees under an acute
+- **The arc whose ends nearly meet**, two changes. MobilityDB #4506, merged as
+  `a38ad5dbc9`: an arc whose two ends the middle point sees under an acute
   angle, decided exactly, makes the whole turn its sweep rounds to nothing, where its buffer was
   empty. `fix/buffer-nearly-closed-ring`, not on GitHub: a piece of the ring written from one point back to it is
   kept where it passes half a turn, and the offset of an arc carries the bound its centre is known
@@ -252,12 +252,12 @@ items).
   under bevel joins: a segment shorter than the distance (`LINESTRING(106 150,62 148,69 160)` by
   32) and a line running back along itself (`LINESTRING(0 0,10 0,2 0)` by 1, 14.2 for 20 under
   flat caps).
-- **The corner of a mitre join of a polygon**, branch `fix/buffer-mitre-thin-tip`, not on GitHub:
+- **The corner of a mitre join of a polygon**, MobilityDB #4512 (branch `fix/buffer-mitre-thin-tip`):
   the corner is read off the cross product of its two edges, where the sum it was read off cancels
   about a tip whose edges nearly turn back and at a nearly straight vertex cut at a limit near 1.
   Of 2 800 triangles with a tip 1e-1 to 1e-14 high, each has the area of its closed form to 1e-14,
   where 1 882 are off by more than 1e-9 without it, by up to 1.8 million times. CGAL agrees with
-  992 490 of 992 490 answers under the limits 5, 1.5 and 1.
+  992 490 of 992 490 answers under the limits 5, 1.5 and 1, every speed cell at parity.
 - **The older mitre route** (`buffer_add_mitre_join`) notches the corner it should fill, with no
   error: every erosion of a polygon that turns inward (`POLYGON((0 0,4 0,4 2,2 2,2 4,0 4,0 0))` by
   -0.3 reads 7.65 for 7.56), and a growth the arrangement leaves open
