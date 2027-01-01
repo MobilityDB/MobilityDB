@@ -642,10 +642,9 @@ point, `eIntersects`/`eDwithin` through C wrappers with index support
 (`index_support`) and the others in pure SQL (§6, `320_tnpoint_spatialrels`).
 
 `rgeo_t_rels` (**rgeo**, `trgeo_spatialrels.c`) is a further `temporal` entry beside
-`rgeo_t_dwithin`: the temporal disjoint and intersects of the temporal rigid geometries, in
-the three directions. A temporal rigid geometry therefore answers `tDisjoint`, `tIntersects`
-and `tDwithin` natively, and only `tContains`, `tCovers` and `tTouches` convert it to
-tgeometry (`172_trgeo_tempspatialrels`).
+`rgeo_t_dwithin`: the temporal contains, covers, disjoint, intersects and touches of the
+temporal rigid geometries, in the three directions. A temporal rigid geometry therefore
+answers every temporal relationship natively (`172_trgeo_tempspatialrels`).
 
 ## 4. `Temporal<T>` chapter — section-by-section
 
@@ -1115,7 +1114,7 @@ Reading the table:
   generated in the **geo**, **cbuffer** and **rgeo** files (`tgeo_spatialrels.c`,
   `tcbuffer_spatialrels.c`, `trgeo_spatialrels.c`: contains/covers/disjoint/
   intersects/touches/dwithin), and so is the C temporal one (`tspatial_tempspatialrels.c`,
-  `tcbuffer_tempspatialrels.c`, the tDwithin of `trgeo_spatialrels.c`) but five
+  `tcbuffer_tempspatialrels.c`, `trgeo_spatialrels.c`) but five
   tDwithin bodies; pose's native C spatial-rel wrapper is still hand (memory
   `spatialrel-wrapper-surface-is-inherited-generate-it`) — npoint needs no native
   kernel, its ever/always relationships cast-delegate to the temporal geometry
