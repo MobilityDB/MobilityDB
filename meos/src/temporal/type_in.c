@@ -4084,7 +4084,7 @@ tbox_from_hexwkb(const char *hexwkb)
  * @param[in] wkb WKB string
  * @param[in] size Size of the string
  * @errval NULL
- * @csqlfn #Temporal_recv(), #Temporal_from_wkb(), #Trgeometry_recv()
+ * @csqlfn #Temporal_recv(), #Temporal_from_wkb()
  */
 Temporal *
 temporal_from_wkb(const uint8 *wkb, size_t size)

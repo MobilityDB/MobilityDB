@@ -835,7 +835,7 @@ Canonical PG functions **every** temporal type must have, plus `CREATE TYPE`:
 |---|---|---|---|
 | `<temp>_in` | `(cstring, oid, integer) → <temp>` | `Temporal_in` / **`T<fam>_in`** (spatial ones apply typmod/SRID checks) | per-type name |
 | `temporal_out` | `(<temp>) → cstring` | `Temporal_out` / **`Trgeometry_out`** | overloaded name |
-| `<temp>_recv` | `(internal, oid, integer) → <temp>` | `Temporal_recv` / **`Trgeometry_recv`** | per-type name |
+| `<temp>_recv` | `(internal, oid, integer) → <temp>` | `Temporal_recv` | per-type name |
 | `temporal_send` | `(<temp>) → bytea` | `Temporal_send` / **`Trgeometry_send`** | overloaded name |
 | `temporal_typmod_in`/`_out`, `temporal_analyze` | shared | generic | **emit once** |
 | `CREATE TYPE <temp>` | fixed skeleton | — | per-type |
