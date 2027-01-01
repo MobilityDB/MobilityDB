@@ -236,14 +236,6 @@ if(DOC_HTML OR DOC_PDF OR DOC_EPUB OR DOC_ALL)
         ${LIBXSLT_XSLTPROC_EXECUTABLE} --output ${CMAKE_CURRENT_BINARY_DIR}${locale}/index.html
           # Include the customized docbook.css
           --stringparam html.stylesheet docbook.css
-          # Make section numbers to include the chapter number. This assumes chapter numbering is turned on
-          --stringparam section.autolabel 1 --stringparam section.label.includes.component.label 1
-          # Generated text for chapters, sections, figures... is only the number and not the tile
-          --stringparam xref.with.number.and.title 0
-          # Placement for the legend for figures is after
-          --stringparam formal.title.placement "figure after table after"
-          # Allow controlling individual cell borders
-          --stringparam table.borders.with.css 1
           --xinclude ${CMAKE_CURRENT_BINARY_DIR}/html.xsl ${CMAKE_CURRENT_SOURCE_DIR}${locale}/mobilitydb-manual.xml
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
         COMMENT "Generating the ${lang_str} user's documentation in HTML format" VERBATIM

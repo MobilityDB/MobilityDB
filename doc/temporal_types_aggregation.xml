@@ -359,6 +359,8 @@ WHERE eIntersects(T.Trip, R.Geom);
 			<para>MobilityDB defines 23 classes of Boolean operators (such as <varname>=</varname>, <varname>&lt;</varname>, <varname>&amp;&amp;</varname>, <varname>&lt;&lt;</varname>, etc.), each of which can have as left or right arguments a PostgreSQL type (such as <varname>integer</varname>, <varname>timestamptz</varname>, etc.) or a MobilityDB type (such as <varname>tstzspan</varname>, <varname>tint</varname>, etc.). As a consequence, there is a very high number of operators with different arguments to be considered for the selectivity functions. The approach taken was to group these combinations into classes corresponding to the value and time dimensions. The classes correspond to the type of statistics collected as explained in the previous section.</para>
 
 			<para>MobilityDB estimates both restriction and join selectivity for time, span, and temporal types.</para>
+
+			<para>MobilityDB also gives the planner the number of rows that the function <link linkend="ttype_occurrences"><varname>occurrences</varname></link> returns. The number is exact when all the arguments of the function are constant. When the origins are read from a column and the period is constant, the number is estimated from the statistics of the columns of the origins and of the temporal values. Otherwise, the planner uses its default number of rows. The number of rows influences the plan of a query, for example, the order of its joins, but never its result.</para>
 		</sect2>
 	</sect1>
 </chapter>

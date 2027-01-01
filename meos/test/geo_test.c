@@ -3023,10 +3023,10 @@ int main(void)
   printf("two mirrored discs elevated by the angle: %s\n", dscwkt);
   assert(strcmp(dscwkt,
     "CURVEPOLYGON Z (COMPOUNDCURVE Z ("
-    "CIRCULARSTRING Z (3.5 1.3229 0.2301,1.2929 1.8708 0.615,0 0 1),"
-    "CIRCULARSTRING Z (0 0 1,1.2929 -1.8708 0.615,3.5 -1.3229 0.2301),"
     "CIRCULARSTRING Z (3.5 -1.3229 0.2301,5.7071 -1.8708 0.615,7 0 1),"
-    "CIRCULARSTRING Z (7 0 1,5.7071 1.8708 0.615,3.5 1.3229 0.2301)))") == 0);
+    "CIRCULARSTRING Z (7 0 1,5.7071 1.8708 0.615,3.5 1.3229 0.2301),"
+    "CIRCULARSTRING Z (3.5 1.3229 0.2301,1.2929 1.8708 0.615,0 0 1),"
+    "CIRCULARSTRING Z (0 0 1,1.2929 -1.8708 0.615,3.5 -1.3229 0.2301)))") == 0);
   meos_free(dsc1); meos_free(dsc2); meos_free(dscu); meos_free(dscwkt);
   meos_errno_reset();
 
@@ -3664,18 +3664,18 @@ int main(void)
   const char *awayw = "POLYGON((100 100,101 100,101 101,100 101,100 100))";
   const char *ov_exp[] = {
     /* the lens the two discs share */
-    "CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(3 3.732051,2.267949 3,2 2),"
+    "CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(4 2,3.732051 3,3 3.732051),"
+      "CIRCULARSTRING(3 3.732051,2.267949 3,2 2),"
       "CIRCULARSTRING(2 2,2.267949 1,3 0.267949),"
-      "CIRCULARSTRING(3 0.267949,3.732051 1,4 2),"
-      "CIRCULARSTRING(4 2,3.732051 3,3 3.732051)))",
+      "CIRCULARSTRING(3 0.267949,3.732051 1,4 2)))",
     /* the first disc with that lens taken out of it */
-    "CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(0 2,1 0.267949,3 0.267949),"
+    "CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(3 3.732051,1 3.732051,0 2),"
+      "CIRCULARSTRING(0 2,1 0.267949,3 0.267949),"
       "CIRCULARSTRING(3 0.267949,2.267949 1,2 2),"
-      "CIRCULARSTRING(2 2,2.267949 3,3 3.732051),"
-      "CIRCULARSTRING(3 3.732051,1 3.732051,0 2)))",
+      "CIRCULARSTRING(2 2,2.267949 3,3 3.732051)))",
     /* a disc inside a disc: the intersection is the inner one ... */
-    "CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(1 2,2 1,3 2),"
-      "CIRCULARSTRING(3 2,2 3,1 2)))",
+    "CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(3 2,2 3,1 2),"
+      "CIRCULARSTRING(1 2,2 1,3 2)))",
     /* ... and the difference is the outer one carrying it as a HOLE */
     "CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(0 2,2 0,4 2),"
       "CIRCULARSTRING(4 2,2 4,0 2)),"
