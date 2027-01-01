@@ -231,15 +231,18 @@ items).
 - **The arc whose ends nearly meet**, two changes. MobilityDB #4506, merged as
   `a38ad5dbc9`: an arc whose two ends the middle point sees under an acute
   angle, decided exactly, makes the whole turn its sweep rounds to nothing, where its buffer was
-  empty. `fix/buffer-nearly-closed-ring`, not on GitHub: a piece of the ring written from one point back to it is
-  kept where it passes half a turn, and the offset of an arc carries the bound its centre is known
-  with. Of 6 000 arcs whose ends are 1 to 100 roundings apart, 2 075 buffers are off their closed
+  empty. Branch `fix/buffer-nearly-closed-ring`, its pull request opened with this record: a piece of
+  the ring written from one point back to it is kept where it passes half a turn, and the offset of
+  an arc carries the bound its centre is known with; no line of a merged task is rewritten, CGAL
+  agrees on its 13 witnesses and every speed cell of the buffer is at parity. Of 6 000 arcs whose ends are 1 to 100 roundings apart, 2 075 buffers are off their closed
   form 4πRr by more than 1e-6 on master, 249 with the arcs above, 37 with the first branch and none
   with both.
 - **A negative distance of a curve polygon or a multisurface**, branch
   `fix/buffer-negative-curve-surfaces` stacked on the two above, not on GitHub: eroded with round
-  joins as step 22 erodes a polygon, where the answer was an empty surface with no error. CGAL
-  agrees with 14 529 of 14 529 answers and 9 more are declined. A mitre or bevel join, a triangle, a
+  joins as step 22 erodes a polygon, where the answer was an empty surface with no error, by a
+  function of its own (`buffer_round_curve_erosion`) beside that of step 22, which stays as merged.
+  CGAL agrees with 14 529 of 14 529 answers, 9 more being declined, and with 1 346 of 1 346 for
+  multisurfaces holding a polygon beside a curve polygon. A mitre or bevel join, a triangle, a
   TIN, a polyhedral surface and a collection holding a surface raise an error for a negative
   distance, and a zero distance answers the surface itself. Alone, without the two branches
   beneath, it erodes a disc drawn as one nearly closed arc to a wrong area with no error.
@@ -252,8 +255,8 @@ items).
   under bevel joins: a segment shorter than the distance (`LINESTRING(106 150,62 148,69 160)` by
   32) and a line running back along itself (`LINESTRING(0 0,10 0,2 0)` by 1, 14.2 for 20 under
   flat caps).
-- **The corner of a mitre join of a polygon**, MobilityDB #4512 (branch `fix/buffer-mitre-thin-tip`):
-  the corner is read off the cross product of its two edges, where the sum it was read off cancels
+- **The corner of a mitre join of a polygon**, MobilityDB #4512, merged as
+  `62411c4d8d`: the corner is read off the cross product of its two edges, where the sum it was read off cancels
   about a tip whose edges nearly turn back and at a nearly straight vertex cut at a limit near 1.
   Of 2 800 triangles with a tip 1e-1 to 1e-14 high, each has the area of its closed form to 1e-14,
   where 1 882 are off by more than 1e-9 without it, by up to 1.8 million times. CGAL agrees with
