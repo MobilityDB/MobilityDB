@@ -35,7 +35,8 @@ var searchData=
   ['box_5fspan_32',['BOX_SPAN',['../sptree__load__test_8c_a7d34132f9e9a2074d95356db19f88307.html#a7d34132f9e9a2074d95356db19f88307',1,'sptree_load_test.c']]],
   ['buffer_5fframe_5fmin_5fpieces_33',['BUFFER_FRAME_MIN_PIECES',['../geo__buffer_8c_a2a7fb3291a748654c3ee5cfadadb289d.html#a2a7fb3291a748654c3ee5cfadadb289d',1,'geo_buffer.c']]],
   ['buffer_5flocator_5findex_5fmin_5fpairs_34',['BUFFER_LOCATOR_INDEX_MIN_PAIRS',['../geo__buffer_8c_adeb17d341c68dd0a66dc944c91bedb1c.html#adeb17d341c68dd0a66dc944c91bedb1c',1,'geo_buffer.c']]],
-  ['buffer_5fmitre_5fon_5fsegments_35',['BUFFER_MITRE_ON_SEGMENTS',['../geo__buffer_8c_ac45c0e1ea2117e802572ac52344abd74.html#ac45c0e1ea2117e802572ac52344abd74',1,'geo_buffer.c']]],
-  ['buffer_5fnode_5fcell_5ftolerances_36',['BUFFER_NODE_CELL_TOLERANCES',['../geo__buffer_8c_a1fff5e005a27f78258346bc1a209471b.html#a1fff5e005a27f78258346bc1a209471b',1,'geo_buffer.c']]],
-  ['buffer_5fsweep_5fmin_5fpairs_37',['BUFFER_SWEEP_MIN_PAIRS',['../geo__buffer_8c_a286760cc5bba8627dd8efb4c36241b31.html#a286760cc5bba8627dd8efb4c36241b31',1,'geo_buffer.c']]]
+  ['buffer_5fmitre_5flimit_35',['BUFFER_MITRE_LIMIT',['../geo__buffer_8c_a9473f383f95999cbeef05ab665701fde.html#a9473f383f95999cbeef05ab665701fde',1,'geo_buffer.c']]],
+  ['buffer_5fmitre_5fon_5fsegments_36',['BUFFER_MITRE_ON_SEGMENTS',['../geo__buffer_8c_ac45c0e1ea2117e802572ac52344abd74.html#ac45c0e1ea2117e802572ac52344abd74',1,'geo_buffer.c']]],
+  ['buffer_5fnode_5fcell_5ftolerances_37',['BUFFER_NODE_CELL_TOLERANCES',['../geo__buffer_8c_a1fff5e005a27f78258346bc1a209471b.html#a1fff5e005a27f78258346bc1a209471b',1,'geo_buffer.c']]],
+  ['buffer_5fsweep_5fmin_5fpairs_38',['BUFFER_SWEEP_MIN_PAIRS',['../geo__buffer_8c_a286760cc5bba8627dd8efb4c36241b31.html#a286760cc5bba8627dd8efb4c36241b31',1,'geo_buffer.c']]]
 ];
