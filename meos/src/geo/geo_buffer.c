@@ -557,6 +557,42 @@ buffer_add_round_cap(LWCOMPOUND *curve, int32_t srid, POINT2D center,
 }
 
 /**
+ * @brief Add the cap at a free end of a line or a curve, as
+ * #buffer_add_round_cap adds the round one
+ * @details A flat cap is the segment between the two offsets. A square cap
+ * goes on past the end by the distance, so its boundary is three segments: out
+ * along one side, across, and back along the other.
+ * @param[in,out] curve Curve to add the cap to
+ * @param[in] srid SRID of the curve
+ * @param[in] center End the cap is about
+ * @param[in] p1,p2 Offsets of the end the cap goes from and to
+ * @param[in] dx,dy Unit direction pointing out of the line at the end
+ * @param[in] radius Distance
+ * @param[in] cap_style Cap style
+ */
+static void
+buffer_add_cap(LWCOMPOUND *curve, int32_t srid, POINT2D center, POINT2D p1,
+  POINT2D p2, double dx, double dy, double radius, EndCapStyle cap_style)
+{
+  assert(curve);
+  if (cap_style == ENDCAP_ROUND)
+  {
+    buffer_add_round_cap(curve, srid, center, p1, p2, radius, false);
+    return;
+  }
+  if (cap_style == ENDCAP_SQUARE)
+  {
+    POINT2D c1 = { p1.x + dx * radius, p1.y + dy * radius };
+    POINT2D c2 = { p2.x + dx * radius, p2.y + dy * radius };
+    buffer_add_segment(curve, srid, p1, c1);
+    buffer_add_segment(curve, srid, c1, c2);
+    buffer_add_segment(curve, srid, c2, p2);
+    return;
+  }
+  buffer_add_segment(curve, srid, p1, p2);
+}
+
+/**
  * @brief Return the points of a piece of a compound curve
  */
 static POINTARRAY *
@@ -7315,39 +7351,17 @@ meos_buffer_curve(const LWGEOM *geom, double radius, JoinStyle join_style,
 
   /* The cap at the far end, then the offset of the reversed curve, then the
    * cap at the near end */
-  if (cap_style == ENDCAP_ROUND)
-    buffer_add_round_cap(ring, srid, far_end, left_last, right_first, radius,
-      false);
-  else
-  {
-    POINT2D l = left_last, r = right_first;
-    if (cap_style == ENDCAP_SQUARE)
-    {
-      double length = hypot(end_dx, end_dy);
-      l.x += end_dx / length * radius; l.y += end_dy / length * radius;
-      r.x += end_dx / length * radius; r.y += end_dy / length * radius;
-    }
-    buffer_add_segment(ring, srid, l, r);
-  }
+  double length = hypot(end_dx, end_dy);
+  buffer_add_cap(ring, srid, far_end, left_last, right_first, end_dx / length,
+    end_dy / length, radius, cap_style);
   for (uint32_t i = 0; i < back_curve->ngeoms; i++)
     lwcompound_add_lwgeom(ring, back_curve->geoms[i]);
   /* The pieces belong to the ring now, so only the shell is released */
   lwfree(back_curve->geoms);
   lwfree(back_curve);
-  if (cap_style == ENDCAP_ROUND)
-    buffer_add_round_cap(ring, srid, near_end, right_last, left_first, radius,
-      false);
-  else
-  {
-    POINT2D l = left_first, r = right_last;
-    if (cap_style == ENDCAP_SQUARE)
-    {
-      double length = hypot(start_dx, start_dy);
-      l.x -= start_dx / length * radius; l.y -= start_dy / length * radius;
-      r.x -= start_dx / length * radius; r.y -= start_dy / length * radius;
-    }
-    buffer_add_segment(ring, srid, r, l);
-  }
+  length = hypot(start_dx, start_dy);
+  buffer_add_cap(ring, srid, near_end, right_last, left_first,
+    - start_dx / length, - start_dy / length, radius, cap_style);
 
   LWCURVEPOLY *curvepoly = lwcurvepoly_construct_empty(srid, 0, 0);
   buffer_curvepoly_add_ring(curvepoly, ring);
@@ -8704,24 +8718,8 @@ meos_buffer_line_offset(const LWLINE *line, double radius,
   buffer_add_segment(ring, srid, cursor, left[npoints - 1]);
 
   /* End cap */
-  if (cap_style == ENDCAP_ROUND)
-  {
-    buffer_add_round_cap(ring, srid, points[npoints - 1], left[npoints - 1],
-      right[npoints - 1], radius, false);
-  }
-  else
-  {
-    POINT2D l = left[npoints - 1];
-    POINT2D r = right[npoints - 1];
-    if (cap_style == ENDCAP_SQUARE)
-    {
-      l.x += dx[npoints - 2] * radius;
-      l.y += dy[npoints - 2] * radius;
-      r.x += dx[npoints - 2] * radius;
-      r.y += dy[npoints - 2] * radius;
-    }
-    buffer_add_segment(ring, srid, l, r);
-  }
+  buffer_add_cap(ring, srid, points[npoints - 1], left[npoints - 1],
+    right[npoints - 1], dx[npoints - 2], dy[npoints - 2], radius, cap_style);
 
   /* Right side, walked backwards, where the outer side of a turn is the
    * other one */
@@ -8749,24 +8747,8 @@ meos_buffer_line_offset(const LWLINE *line, double radius,
   buffer_add_segment(ring, srid, cursor, right[0]);
 
   /* Start cap */
-  if (cap_style == ENDCAP_ROUND)
-  {
-    buffer_add_round_cap(ring, srid, points[0], right[0], left[0], radius,
-      false);
-  }
-  else
-  {
-    POINT2D r = right[0];
-    POINT2D l = left[0];
-    if (cap_style == ENDCAP_SQUARE)
-    {
-      r.x -= dx[0] * radius;
-      r.y -= dy[0] * radius;
-      l.x -= dx[0] * radius;
-      l.y -= dy[0] * radius;
-    }
-    buffer_add_segment(ring, srid, r, l);
-  }
+  buffer_add_cap(ring, srid, points[0], right[0], left[0], - dx[0], - dy[0],
+    radius, cap_style);
 
   /* A CURVEPOLYGON can directly contain the compound curve */
   LWCURVEPOLY *curvepoly = lwcurvepoly_construct_empty(srid, 0, 0);
