@@ -454,6 +454,8 @@
 
 		<para>The transition function takes the state and a value, and has one version per type of value, as the aggregate has: <varname>tMinTransition</varname> takes a <varname>tint</varname>, a <varname>tbigint</varname>, a <varname>tfloat</varname> or a <varname>ttext</varname>. The combine and final functions take only states, and a state knows the type of the values it holds, so each is one function per aggregate: <varname>tMinCombine</varname> combines the states of the temporal minimum of every type of value. In PostgreSQL, where a final function declares the type it returns, the final function is declared once per type of value with <varname>FINALFUNC_EXTRA</varname>, as <varname>tMinFinal(internal, tint)</varname> returning a <varname>tint</varname>, all its versions running the same code. In Spark and Flink each aggregate is one object, which chooses its transition function from the type of the value.</para>
 
+		<para>The four aggregates of the statistics share one combine function, <varname>statsCombine</varname>.</para>
+
 		<para>The following table lists every aggregate and its functions; a dash (—) marks a step the aggregate does not have.</para>
 
 		<informaltable frame="all" colsep="1" rowsep="1">
@@ -493,6 +495,10 @@
 						<row><entry>Raster</entry><entry>rasterUnionTransition</entry><entry>rasterUnionCombine</entry><entry>rasterUnionFinal</entry></row>
 						<row><entry></entry><entry>sameAlignmentTransition</entry><entry>sameAlignmentCombine</entry><entry>sameAlignmentFinal</entry></row>
 						<row><entry></entry><entry>summaryStatsAggTransition</entry><entry>summaryStatsAggCombine</entry><entry>summaryStatsAggFinal</entry></row>
+						<row><entry>Statistics</entry><entry>spanStatsTransition</entry><entry>statsCombine</entry><entry>spanStatsFinal</entry></row>
+						<row><entry></entry><entry>temporalStatsTransition</entry><entry>statsCombine</entry><entry>temporalStatsFinal</entry></row>
+						<row><entry></entry><entry>tspatialStatsTransition</entry><entry>statsCombine</entry><entry>tspatialStatsFinal</entry></row>
+						<row><entry></entry><entry>geoStatsTransition</entry><entry>statsCombine</entry><entry>geoStatsFinal</entry></row>
 				</tbody>
 			</tgroup>
 		</informaltable>
@@ -771,13 +777,13 @@ WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
 			</informaltable>
 			<para>The functions <varname>jsonbSet</varname> and <varname>jsonbSetLax</varname> take the prefix <varname>pg</varname> of PostgreSQL, which provides them, since Spark and Flink, ignoring the case of a name, would read <varname>jsonbSet</varname> as <varname>jsonbset</varname>, the conversion of a <type>textset</type> into a <type>jsonbset</type>.</para>
 
-			<para>The names a raster and a raquet share take the prefix of their type too, even where the engine defines no such name: both travel as WKB, so an engine holding one function per name cannot tell a raster given to <varname>width</varname> from a raquet.</para>
+			<para>The names a raster and a raquet share take the prefix of their type too, even where the engine defines no such name, as in <varname>rasterWidth</varname> and <varname>raquetWidth</varname>.</para>
 		</sect2>
 
 		<sect2 xml:id="portable_sql_porting_io">
 			<title>Reading and Writing Values</title>
 
-			<para>PostgreSQL reads and writes a value through the four functions its type declares, and calls them for you: a typed literal, a cast from text and a text <literal>COPY</literal> go through the input function, the text a client displays through the output function, and a binary <literal>COPY</literal> or a driver in binary mode through the receive and send functions. Spark and Flink call none of them. A value travels between them as its Well-Known Binary (WKB) bytes, and each conversion is a function the query calls, each with its inverse, as the following table shows.</para>
+			<para>PostgreSQL reads and writes a value through the four functions its type declares, and calls them for you: a typed literal, a cast from text and a text <literal>COPY</literal> go through the input function, the text a client displays through the output function, and a binary <literal>COPY</literal> or a driver in binary mode through the receive and send functions. Spark and Flink call none of them. In both engines each MobilityDB type is a type of its own, as in PostgreSQL, so <varname>maxValue</varname> returns an integer for a <type>tint</type> and a floating-point number for a <type>tfloat</type>. A value is written to a file or passed to another engine as text or as Well-Known Binary (WKB), and each conversion is a function the query calls, each with its inverse, as the following table shows.</para>
 
 			<informaltable frame="all" colsep="1" rowsep="1">
 				<tgroup cols="3" align="left" colsep="1" rowsep="1">
@@ -862,6 +868,8 @@ SELECT meosVersion();
 SELECT mobilitydbVersion();
 -- MobilityDB 1.4.0
 </programlisting>
+
+			<para>Every function of MobilityDB a user calls is stated by the MEOS catalog, from which the other engines and the bindings are generated. The functions it leaves out serve PostgreSQL itself: the two-argument procedures of the operators, whose names end in <varname>Opr</varname>, as <varname>tDistanceOpr</varname> for the operator <varname>&lt;-&gt;</varname>; the functions of the planner, of the statistics, of the indexes and of the type modifiers; the triggers; the estimates <varname>spanSel</varname> and <varname>spanJoinSel</varname> over the statistics of a table; the constructors of the geometric types of PostgreSQL, as <varname>point(float, float)</varname>; the function <varname>createTrip</varname> of the BerlinMOD data generator; and <varname>transformGK</varname>, the projection of Secondo. A portable query calls <varname>tDistance</varname>, not <varname>tDistanceOpr</varname>.</para>
 
 		</sect2>
 

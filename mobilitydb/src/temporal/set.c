@@ -86,7 +86,7 @@ Set_from_text(PG_FUNCTION_ARGS)
 {
   text *txt = PG_GETARG_TEXT_P(0);
   char *str = text_to_cstring(txt);
-  Set *result = set_in(str, oid_meostype(get_fn_expr_rettype(fcinfo->flinfo)));
+  Set *result = set_in(str, oid_meostype(fcinfo_rettype(fcinfo)));
   pfree(str);
   PG_FREE_IF_COPY(txt, 0);
   PG_RETURN_SET_P(result);
@@ -121,6 +121,8 @@ Set_recv(PG_FUNCTION_ARGS)
 {
   StringInfo buf = (StringInfo) PG_GETARG_POINTER(0);
   Set *result = set_from_wkb((uint8_t *) buf->data, buf->len);
+  /* The second argument of a receive function is the type received */
+  ensure_wkb_type(result->settype, PG_GETARG_OID(1));
   /* Set cursor to the end of buffer (so the backend is happy) */
   buf->cursor = buf->len;
   PG_RETURN_SET_P(result);
@@ -186,6 +188,7 @@ Set_from_wkb(PG_FUNCTION_ARGS)
   bytea *bytea_wkb = PG_GETARG_BYTEA_P(0);
   uint8_t *wkb = (uint8_t *) VARDATA(bytea_wkb);
   Set *result = set_from_wkb(wkb, VARSIZE(bytea_wkb) - VARHDRSZ);
+  ensure_wkb_type(result->settype, fcinfo_rettype(fcinfo));
   PG_FREE_IF_COPY(bytea_wkb, 0);
   PG_RETURN_SET_P(result);
 }
@@ -204,6 +207,7 @@ Set_from_hexwkb(PG_FUNCTION_ARGS)
   text *hexwkb_text = PG_GETARG_TEXT_P(0);
   char *hexwkb = text_to_cstring(hexwkb_text);
   Set *result = set_from_hexwkb(hexwkb);
+  ensure_wkb_type(result->settype, fcinfo_rettype(fcinfo));
   pfree(hexwkb);
   PG_FREE_IF_COPY(hexwkb_text, 0);
   PG_RETURN_SET_P(result);
@@ -223,8 +227,8 @@ Set_as_wkb(PG_FUNCTION_ARGS)
 {
   /* Ensure that the value is detoasted if necessary */
   Set *s = PG_GETARG_SET_P(0);
-  MeosType settype = oid_meostype(get_fn_expr_argtype(fcinfo->flinfo, 0));
-  bytea *result = Datum_as_wkb(fcinfo, PointerGetDatum(s), settype, false);
+  bytea *result = Datum_as_wkb(fcinfo, PointerGetDatum(s), s->settype,
+    false);
   PG_FREE_IF_COPY(s, 0);
   PG_RETURN_BYTEA_P(result);
 }
@@ -242,8 +246,8 @@ Set_as_hexwkb(PG_FUNCTION_ARGS)
 {
   /* Ensure that the value is detoasted if necessary */
   Set *s = PG_GETARG_SET_P(0);
-  MeosType settype = oid_meostype(get_fn_expr_argtype(fcinfo->flinfo, 0));
-  text *result = Datum_as_hexwkb(fcinfo, PointerGetDatum(s), settype, false);
+  text *result = Datum_as_hexwkb(fcinfo, PointerGetDatum(s), s->settype,
+    false);
   PG_FREE_IF_COPY(s, 0);
   PG_RETURN_TEXT_P(result);
 }
@@ -264,7 +268,7 @@ Datum
 Set_constructor(PG_FUNCTION_ARGS)
 {
   ArrayType *array = PG_GETARG_ARRAYTYPE_P(0);
-  MeosType settype = oid_meostype(get_fn_expr_rettype(fcinfo->flinfo));
+  MeosType settype = oid_meostype(fcinfo_rettype(fcinfo));
   MeosType basetype = settype_basetype(settype);
   int count;
   Datum *values = datumarr_extract(array, &count);

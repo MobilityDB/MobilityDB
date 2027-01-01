@@ -1535,6 +1535,32 @@
 				</listitem>
 			</itemizedlist>
 		</sect2>
+		<sect2>
+			<title>Statistics and Selectivity</title>
+			<sect3>
+				<title>Statistics of a Query</title>
+				<itemizedlist>
+					<listitem>
+						<para><link linkend="stats_agg"><varname>spanStats</varname>, <varname>temporalStats</varname>, <varname>tspatialStats</varname>, <varname>geoStats</varname></link>: Compute the statistics of the spans, temporal values, spatiotemporal values, or geometries or geographies</para>
+					</listitem>
+					<listitem>
+						<para><link linkend="stats_sel"><varname>spanStatsSel</varname>, <varname>temporalStatsSel</varname>, <varname>tspatialStatsSel</varname>, <varname>geoStatsSel</varname></link>: Return the fraction of the values that satisfy an operator with a constant</para>
+					</listitem>
+					<listitem>
+						<para><link linkend="stats_joinsel"><varname>spanStatsJoinsel</varname>, <varname>temporalStatsJoinsel</varname>, <varname>tspatialStatsJoinsel</varname>, <varname>geoStatsJoinsel</varname></link>: Return the fraction of the pairs of values of two columns that satisfy an operator</para>
+					</listitem>
+					<listitem>
+						<para><link linkend="span_stats_bounds"><varname>intspanStatsBounds</varname>, <varname>bigintspanStatsBounds</varname>, <varname>floatspanStatsBounds</varname>, <varname>datespanStatsBounds</varname>, <varname>tstzspanStatsBounds</varname>, <varname>spanStatsLengths</varname></link>: Return the histogram of the bounds or the histogram of the lengths of the statistics of spans</para>
+					</listitem>
+					<listitem>
+						<para><link linkend="temporal_stats_time"><varname>temporalStatsTime</varname>, <varname>temporalStatsValue</varname></link>: Return the statistics of the time or of the value of the statistics of temporal values</para>
+					</listitem>
+					<listitem>
+						<para><link linkend="tspatial_stats_histogram"><varname>tspatialStatsHistogram</varname>, <varname>geoStatsHistogram</varname></link>: Return the cells of the histogram of the statistics of spatiotemporal values, or of geometries or geographies, each one as its box and its value &SRF;</para>
+					</listitem>
+				</itemizedlist>
+			</sect3>
+		</sect2>
 	</sect1>
 
 	<sect1>

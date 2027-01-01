@@ -62,7 +62,6 @@
 #if POINTCLOUD
   #include "pointcloud/pcpoint.h"
   #include "pointcloud/pcpatch.h"
-  #include "pointcloud/meos_schema_hook.h"
 #endif
 #if POSE
   #include <meos_pose.h>
@@ -123,14 +122,10 @@ spatial_srid(Datum d, MeosType basetype)
       return SRID_DEFAULT;
 #endif
 #if POINTCLOUD
-    case T_PCPOINT: {
-      const Pcpoint *pt = DatumGetPcpointP(d);
-      return meos_pc_schema_srid(pcpoint_get_pcid(pt));
-    }
-    case T_PCPATCH: {
-      const Pcpatch *pa = DatumGetPcpatchP(d);
-      return meos_pc_schema_srid(pcpatch_get_pcid(pa));
-    }
+    case T_PCPOINT:
+      return pcpoint_srid(DatumGetPcpointP(d));
+    case T_PCPATCH:
+      return pcpatch_srid(DatumGetPcpatchP(d));
 #endif
 #if QUADBIN
     case T_QUADBIN:

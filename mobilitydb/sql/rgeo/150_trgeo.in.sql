@@ -50,7 +50,7 @@ CREATE FUNCTION trgeometry_out(trgeometry)
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION trgeometry_recv(internal)
   RETURNS trgeometry
-  AS 'MODULE_PATHNAME', 'Trgeometry_recv'
+  AS 'MODULE_PATHNAME', 'Temporal_recv'
   LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 CREATE FUNCTION trgeometry_send(trgeometry)
   RETURNS bytea

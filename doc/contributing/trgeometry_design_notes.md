@@ -156,6 +156,63 @@ the poses at the end of the previous one in the same segments. The
 always semantics `aDwithin` still needs the maximum of the distance, and computes
 it in full.
 
+## Contains, covers and touches in linear motion
+
+`tContains`, `tCovers` and `tTouches`, and their ever and always forms, read the
+motion of a 2D body in linear interpolation against a geometry at rest or
+another body (`trgeo_swept.c`). `tIntersects` and `tDisjoint` read the temporal
+distance instead, which says nothing once the two interiors meet.
+
+**Events.** Within a segment a body is at `v(t) = R(th0 + om t) u + C0 + (C1 - C0) t`.
+The relationship of two bodies can change only when a vertex of one is on an edge
+of the other. These times are the events. The relationship is read at each event
+and once between every two, and an instant of the value is read as a motion at
+rest. The ever and always forms stop at the first answer that decides them.
+
+**One family of functions.** For an edge `ab`, an origin `o` on it and a vertex
+`v` of the other body, the cross product `(b - a) x (v - o)` and the dot product
+`(b - a) . (v - o)` are linear in 1, `t`, and the cosine and the sine of the two
+angles, each also times `t`, and of their difference: 12 coefficients that the
+input doubles give exactly. An angle that is 0 throughout the segment, and two
+angles that are equal throughout it, join their terms.
+
+**Signs.** Every sign is read on enclosures, in doubles and then at 128, 256 and
+512 bits, so a sign that is returned is proven. A zero is never read from an
+enclosure. It is claimed only where one of these proofs holds:
+
+- at an exact time `n / d`, where the coefficients of the distinct angles all
+  vanish, since the exponentials of distinct algebraic numbers are linearly
+  independent (Lindemann and Weierstrass). A step of more than a half turn adds a
+  part of a whole turn to its angle, which is a number of quarter turns at the
+  quarters of the segment and is left apart elsewhere;
+- at the root of a proportional function;
+- where no angle varies, at the root of a function that is linear in `t`, by a
+  product of two functions that vanishes as a polynomial in the exponentials;
+- where the centres are at rest to one another, at the root of a function
+  `K + C cos a + S sin a`. Two of them vanish together at one rational point,
+  which an angle has where it is on the unit circle.
+
+The contact of a body that turns about a fixed centre grazes an edge where
+`K^2 = C^2 + S^2`, and its time is then a root of the derivative. A function
+with a factor `t - t0`, that of a vertex at the centre of its body, has the exact
+time `t0`. A zero that none of these proves raises an error, which takes two
+contacts that coincide, or one that grazes, while the body both moves and turns.
+
+**The relationship at a time.** An edge of one body is read against the region of
+the other: a proper crossing meets the interior, the boundary and the exterior,
+and otherwise the vertices of the region on the edge cut it into stretches, each
+located by its middle. A region covers a polygon where no edge of the region
+meets the interior of the polygon and one interior point of the polygon is in the
+region. Two regions touch where their boundaries meet and no edge, and no such
+point, is in the interior of the other.
+
+**Times.** An event is dated to the nearest microsecond, decided at the same
+precisions. Events at one microsecond give one answer, the one that differs from
+the two sides where there is one, and an instant of the value keeps its own.
+
+The judge is `cgal_trgeo_swept` of the oracle kit, which decides the same
+relationships with the exact Boolean operations of CGAL and reads no MEOS code.
+
 ## Durability and storage
 
 The on-disk representation is the reference `GSERIALIZED` followed by the

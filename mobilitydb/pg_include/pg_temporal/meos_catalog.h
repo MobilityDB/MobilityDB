@@ -37,6 +37,7 @@
 
 /* PostgreSQL */
 #include <postgres.h>
+#include <fmgr.h>
 /* MEOS */
 #include <meos.h>
 #include "temporal/meos_catalog.h"
@@ -48,6 +49,8 @@
 extern Oid meostype_oid(MeosType type);
 extern Oid meosoper_oid(MeosOper op, MeosType l, MeosType r);
 extern MeosType oid_meostype(Oid typid);
+extern Oid fcinfo_rettype(FunctionCallInfo fcinfo);
+extern void ensure_wkb_type(MeosType type, Oid typid);
 extern MeosOper oid_meosoper(Oid operOid, MeosType *l, MeosType *r);
 
 extern bool range_basetype(MeosType type);

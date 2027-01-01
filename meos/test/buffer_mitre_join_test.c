@@ -47,6 +47,16 @@
  * open as the square of side less twice the distance and two squares
  * apart, a buffer of two surfaces.
  *
+ * A thin triangle of base 1 and height h has a tip whose two edges nearly
+ * turn back on each other, cut at 5 times the distance past it: the area
+ * tends to that of the rectangle from -1 to 6 by -1 to 1 as h tends to 0,
+ * and is computed below with 60 digits.
+ *
+ * The vertex of a pentagon 4 by 3 that turns by 1.4e-12 is cut at the
+ * distance itself under the limit 1. The two ends of the cut written in the
+ * wrong order make the outline double back, which its perimeter tells,
+ * computed with 80 digits.
+ *
  * A point just within the cut of a corner past the limit lies in the
  * buffer.
  *
@@ -117,6 +127,31 @@ main(void)
   buffer_area_is("an axis-aligned square",
     "Polygon((0 0,10 0,10 10,0 10,0 0))", "join=mitre mitre_limit=0.5",
     142.0);
+
+  /* A thin tip, cut 5 past its vertex however thin it is */
+  buffer_area_is("a triangle of height 1e-4",
+    "Polygon((0 0,1 0,0 1e-4,0 0))", "join=mitre", 13.99895002250325);
+  buffer_area_is("a triangle of height 1e-6",
+    "Polygon((0 0,1 0,0 1e-6,0 0))", "join=mitre", 13.999989500002251);
+  buffer_area_is("a triangle of height 1e-8",
+    "Polygon((0 0,1 0,0 1e-8,0 0))", "join=mitre", 13.999999895);
+  buffer_area_is("a triangle of height 1e-12",
+    "Polygon((0 0,1 0,0 1e-12,0 0))", "join=mitre", 13.9999999999895);
+
+  /* A nearly straight vertex cut at the distance itself */
+  GSERIALIZED *bent = geom_in("Polygon((0 0,"
+    "3.9997087465981536 -0.04826947675527972,"
+    "4.035910854164613 2.9515120831933355,"
+    "1.0433390381249097 2.9876271817839593,"
+    "0.03620210756645979 2.999781559948615,0 0))", -1);
+  assert(bent != NULL);
+  GSERIALIZED *cut = geom_buffer(bent, 1.0, "join=mitre mitre_limit=1.0");
+  assert(cut != NULL);
+  double perimeter = geom_perimeter(cut);
+  printf("perimeter of the buffer of a pentagon with a nearly straight vertex: "
+    "%.17g, with 80 digits 20.627416997969274\n", perimeter);
+  assert(fabs(perimeter - 20.627416997969274) <= 1e-12 * perimeter);
+  free(bent); free(cut);
 
   /* A point just within the cut of a corner past the limit 5, buffered by
    * 0.05 */

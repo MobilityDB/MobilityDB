@@ -1010,12 +1010,13 @@ pcpatch_points(const Pcpatch *pa, int *count)
 
   PCPATCH *patch = MEOS_PC_PATCH_DESERIALIZE((const SERIALIZED_PATCH *) pa,
     schema);
-  if (! patch)
-    return NULL;
-  PCPOINTLIST *pl = pc_pointlist_from_patch(patch);
+  PCPOINTLIST *pl = patch ? pc_pointlist_from_patch(patch) : NULL;
   if (! pl)
   {
-    pc_patch_free(patch);
+    if (patch)
+      pc_patch_free(patch);
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "Could not read the points of the point cloud patch");
     return NULL;
   }
 
@@ -1028,6 +1029,21 @@ pcpatch_points(const Pcpatch *pa, int *count)
   pc_pointlist_free(pl);
   pc_patch_free(patch);
   return result;
+}
+
+/**
+ * @ingroup meos_pointcloud_base_srid
+ * @brief Return the SRID of a pcpatch, the one the schema of its pcid states
+ * @param[in] pa Point cloud patch
+ * @errval SRID_INVALID
+ * @csqlfn #Pcpatch_srid()
+ */
+int32
+pcpatch_srid(const Pcpatch *pa)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(pa, SRID_INVALID);
+  return meos_pc_schema_srid(pa->pcid);
 }
 
 /**

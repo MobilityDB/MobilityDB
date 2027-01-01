@@ -325,6 +325,10 @@ extern BandStats *raster_summary_stats(const Raster *rast, int band,
 extern ValueCount *raster_value_count(const Raster *rast, int band,
   bool exclude_nodata, const double *searchvalues, int nsearch, double roundto,
   int *count);
+extern uint32 raster_value_count_value(const Raster *rast, int band,
+  bool exclude_nodata, double searchvalue, double roundto);
+extern double raster_value_percent_value(const Raster *rast, int band,
+  bool exclude_nodata, double searchvalue, double roundto);
 extern Raster *raster_set_values(const Raster *rast, int band, int x, int y,
   int width, int height, const double *values, const bool *nodata,
   const bool *noset, int nosetwidth, int nosetheight, int count,

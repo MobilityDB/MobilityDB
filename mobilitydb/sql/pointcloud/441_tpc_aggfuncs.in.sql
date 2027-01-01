@@ -389,3 +389,116 @@ CREATE AGGREGATE appendSequence(tpcpatch) (
 );
 
 /*****************************************************************************/
+
+-- Statistics of the values
+-- The functions are not strict
+CREATE FUNCTION temporalStatsTransition(internal, tpcpoint)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tpcpoint, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tpcpatch)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tpcpatch, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+
+CREATE AGGREGATE temporalStats(tpcpoint) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tpcpoint, integer) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tpcpatch) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tpcpatch, integer) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+
+-- The functions are not strict
+CREATE FUNCTION tspatialStatsTransition(internal, tpcpoint)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION tspatialStatsTransition(internal, tpcpoint, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION tspatialStatsTransition(internal, tpcpatch)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION tspatialStatsTransition(internal, tpcpatch, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+
+CREATE AGGREGATE tspatialStats(tpcpoint) (
+  SFUNC = tspatialStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = tspatialStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE tspatialStats(tpcpoint, integer) (
+  SFUNC = tspatialStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = tspatialStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE tspatialStats(tpcpatch) (
+  SFUNC = tspatialStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = tspatialStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE tspatialStats(tpcpatch, integer) (
+  SFUNC = tspatialStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = tspatialStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+
+/*****************************************************************************/

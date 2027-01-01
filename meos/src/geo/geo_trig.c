@@ -1226,7 +1226,7 @@ wide_sign_raised_from(DyadicWideArena *ar, WideSignAt at, const void *arg,
   for (int K = kfirst; K <= kmax && result == 2; K *= step)
   {
     DyadicWideMark mark = dyadic_wide_arena_mark(ar);
-    result = at(ar, (2 * K + 192) / 32, K, arg);
+    result = at(ar, WIDE_INTERVAL_LIMBS(K), K, arg);
     dyadic_wide_arena_release(ar, mark);
   }
   return result;
@@ -1662,13 +1662,6 @@ geodetic_arc_fraction_cmp(const double *p0, const double *p1,
  * sign asked lies clear of 0, as #geodetic_arc_fraction_cmp raises it.
  *****************************************************************************/
 
-/* An interval of exact values, lo <= hi */
-typedef struct
-{
-  DyadicWide *lo;
-  DyadicWide *hi;
-} WideInterval;
-
 /**
  * @brief Return the value sign * v * 2^-K of a fixed-point integer of @p L
  * 32-bit limbs, exactly
@@ -1709,21 +1702,6 @@ fix_of_wide(const DyadicWide *a, int K, bool up, uint32_t *v, int L)
   return sign;
 }
 
-/* The interval of one exact value */
-static WideInterval
-wide_interval_point(DyadicWide *a)
-{
-  WideInterval r = { a, a };
-  return r;
-}
-
-/* The interval of one double */
-static inline WideInterval
-wide_interval_of_double(DyadicWideArena *ar, double x)
-{
-  return wide_interval_point(dyadic_wide_of_double(ar, x));
-}
-
 /* The interval of one integer */
 static inline WideInterval
 wide_interval_of_int64(DyadicWideArena *ar, int64 k)
@@ -1732,7 +1710,7 @@ wide_interval_of_int64(DyadicWideArena *ar, int64 k)
 }
 
 /* The sum of two intervals, exactly */
-static WideInterval
+WideInterval
 wide_interval_add(DyadicWideArena *ar, WideInterval a, WideInterval b)
 {
   WideInterval r = { dyadic_wide_add(ar, a.lo, b.lo),
@@ -1741,7 +1719,7 @@ wide_interval_add(DyadicWideArena *ar, WideInterval a, WideInterval b)
 }
 
 /* The difference of two intervals, exactly */
-static WideInterval
+WideInterval
 wide_interval_sub(DyadicWideArena *ar, WideInterval a, WideInterval b)
 {
   WideInterval r = { dyadic_wide_sub(ar, a.lo, b.hi),
@@ -1754,7 +1732,7 @@ wide_interval_sub(DyadicWideArena *ar, WideInterval a, WideInterval b)
  * the products of their ends; the square of an interval, @p a and @p b the
  * same, is not negative
  */
-static WideInterval
+WideInterval
 wide_interval_mul(DyadicWideArena *ar, WideInterval a, WideInterval b)
 {
   DyadicWide *p[4] = { dyadic_wide_mul(ar, a.lo, b.lo),
@@ -1774,7 +1752,7 @@ wide_interval_mul(DyadicWideArena *ar, WideInterval a, WideInterval b)
 }
 
 /* The cross product a.x b.y - a.y b.x of two vectors of intervals */
-static WideInterval
+WideInterval
 wide_interval_cross(DyadicWideArena *ar, WideInterval ax, WideInterval ay,
   WideInterval bx, WideInterval by)
 {
@@ -1783,12 +1761,22 @@ wide_interval_cross(DyadicWideArena *ar, WideInterval ax, WideInterval ay,
 }
 
 /* The dot product a.x b.x + a.y b.y of two vectors of intervals */
-static WideInterval
+WideInterval
 wide_interval_dot2(DyadicWideArena *ar, WideInterval ax, WideInterval ay,
   WideInterval bx, WideInterval by)
 {
   return wide_interval_add(ar, wide_interval_mul(ar, ax, bx),
     wide_interval_mul(ar, ay, by));
+}
+
+/* The vector u turned by the angle of cosine c and sine s */
+void
+wide_interval_rotate(DyadicWideArena *ar, WideInterval c, WideInterval s,
+  WideInterval ux, WideInterval uy, WideInterval *x, WideInterval *y)
+{
+  *x = wide_interval_cross(ar, c, s, uy, ux);
+  *y = wide_interval_dot2(ar, s, c, ux, uy);
+  return;
 }
 
 /* The cross product of two vectors of three intervals */
@@ -1811,7 +1799,7 @@ wide_interval_dot3(DyadicWideArena *ar, const WideInterval *u,
 }
 
 /* The sign of an interval, 2 where it holds 0 */
-static int
+int
 wide_interval_sign(WideInterval a)
 {
   if (wide_sign(a.lo) > 0)
@@ -3097,7 +3085,7 @@ typedef struct
 } RigidPlaced;
 
 /* The interval of the opposites of the values of an interval */
-static WideInterval
+WideInterval
 wide_interval_neg(DyadicWideArena *ar, WideInterval a)
 {
   WideInterval r = { dyadic_wide_neg(ar, a.hi), dyadic_wide_neg(ar, a.lo) };
@@ -3179,7 +3167,7 @@ atan2_linear_form_sign(int n, const DyadicWide *const *s,
 
 /* The interval of pi at the scale 2^-S read at the scale 2^-K: pi itself
  * where S = K, pi / 2 where S = K - 1, 2 pi where S = K + 1 */
-static WideInterval
+WideInterval
 wide_interval_pi(DyadicWideArena *ar, int L, int S, int K)
 {
   uint32_t *lo = palloc(L * sizeof(uint32_t));
@@ -3200,7 +3188,7 @@ wide_interval_pi(DyadicWideArena *ar, int L, int S, int K)
  * encloses its sine and cosine; the quadrant k mod 4 turns them back
  * @return False where the width or the reduction does not allow it
  */
-static bool
+bool
 wide_interval_sincos_rad(DyadicWideArena *ar, WideInterval x, int L, int K,
   WideInterval *s, WideInterval *c)
 {
@@ -3266,11 +3254,30 @@ angle_step_turns(double a0, double a1)
 }
 
 /**
+ * @brief Return the step from the angle @p a0 to the angle @p a1 in radians
+ * that #posesegm_interpolate takes, the exact difference of the two, less or
+ * plus 2 pi enclosed (#angle_step_turns)
+ */
+WideInterval
+wide_interval_angle_step(DyadicWideArena *ar, double a0, double a1, int L,
+  int K)
+{
+  WideInterval result = wide_interval_point(dyadic_wide_sub(ar,
+    dyadic_wide_of_double(ar, a1), dyadic_wide_of_double(ar, a0)));
+  int turn = angle_step_turns(a0, a1);
+  if (turn == 0)
+    return result;
+  /* 2 pi at the scale 2^-K is pi at the scale 2^-(K + 1) */
+  WideInterval twopi = wide_interval_pi(ar, L, K + 1, K);
+  return (turn > 0) ? wide_interval_add(ar, result, twopi) :
+    wide_interval_sub(ar, result, twopi);
+}
+
+/**
  * @brief Set the motion of a body from its poses @p pose0 and @p pose1,
  * x, y and the angle in radians, or at rest where they are NULL
- * @details The turn is the one of #posesegm_interpolate, decided on the
- * exact difference of the angles (#angle_step_turns), and read exactly: the
- * difference of the two angles, less or plus 2 pi enclosed
+ * @details The turn is the one of #posesegm_interpolate
+ * (#wide_interval_angle_step)
  */
 static void
 rigid_motion_set(DyadicWideArena *ar, const double *pose0,
@@ -3288,21 +3295,9 @@ rigid_motion_set(DyadicWideArena *ar, const double *pose0,
   wide_diff_from(ar, pose1, xy0, dxy, 2);
   m->dx = wide_interval_point(dxy[0]);
   m->dy = wide_interval_point(dxy[1]);
-  DyadicWide *t0 = dyadic_wide_of_double(ar, pose0[2]);
-  m->th0 = wide_interval_point(t0);
-  double delta = pose1[2] - pose0[2];
-  if (delta == 0.0)
-    return;
-  m->om = wide_interval_point(dyadic_wide_sub(ar,
-    dyadic_wide_of_double(ar, pose1[2]), t0));
-  int turn = angle_step_turns(pose0[2], pose1[2]);
-  if (turn != 0)
-  {
-    /* 2 pi at the scale 2^-K is pi at the scale 2^-(K + 1) */
-    WideInterval twopi = wide_interval_pi(ar, L, K + 1, K);
-    m->om = (turn > 0) ? wide_interval_add(ar, m->om, twopi) :
-      wide_interval_sub(ar, m->om, twopi);
-  }
+  m->th0 = wide_interval_of_double(ar, pose0[2]);
+  if (pose1[2] != pose0[2])
+    m->om = wide_interval_angle_step(ar, pose0[2], pose1[2], L, K);
   return;
 }
 
@@ -3335,10 +3330,8 @@ rigid_place(DyadicWideArena *ar, const RigidMotion *m, const double *xy,
     WideInterval ux = wide_interval_of_double(ar, xy[2 * i]);
     WideInterval uy = wide_interval_of_double(ar, xy[2 * i + 1]);
     /* R(th) u */
-    WideInterval rx = wide_interval_sub(ar, wide_interval_mul(ar, c, ux),
-      wide_interval_mul(ar, s, uy));
-    WideInterval ry = wide_interval_add(ar, wide_interval_mul(ar, s, ux),
-      wide_interval_mul(ar, c, uy));
+    WideInterval rx, ry;
+    wide_interval_rotate(ar, c, s, ux, uy, &rx, &ry);
     p[i].x = wide_interval_add(ar, cx, rx);
     p[i].y = wide_interval_add(ar, cy, ry);
     /* C1 - C0 + om R(th + pi / 2) u */
@@ -3767,7 +3760,7 @@ rigid_convex_distance(const double *axy, int na, const double *apose0,
       K *= 2)
   {
     DyadicWideMark mark = dyadic_wide_arena_mark(ar);
-    int L = (2 * K + 192) / 32;
+    int L = WIDE_INTERVAL_LIMBS(K);
     WideInterval tt = wide_interval_of_double(ar, t);
     RigidPlaced *p[2];
     bool ok = true;
@@ -3986,7 +3979,7 @@ geog_ends_on_equator(const POINT2D *a0, const POINT2D *a1, const POINT2D *b0,
  * otherwise, each magnitude rounded in the direction that moves its bound
  * outward; a negative divisor is the opposite of a positive one
  */
-static bool
+bool
 wide_interval_div(DyadicWideArena *ar, WideInterval n, WideInterval d, int L,
   int K, WideInterval *r)
 {
@@ -4033,7 +4026,7 @@ wide_interval_div(DyadicWideArena *ar, WideInterval n, WideInterval d, int L,
  * #wide_interval_sqrt reads them, so that a product of products keeps the
  * limbs of the scale; false where it does not fit them
  */
-static bool
+bool
 wide_interval_round(DyadicWideArena *ar, WideInterval *a, int L, int K)
 {
   uint32_t *v = palloc(L * sizeof(uint32_t));
@@ -6075,7 +6068,7 @@ degree_angle_enclose(DegreeAngle *p, int bits)
   /* The divisions by pi shift by K bits, so the limbs hold twice K, as the
    * enclosures of #geodetic_arc_fraction_cmp size them */
   int K = ((bits + 31) / 32) * 32 + 32;
-  int L = (2 * K + 192) / 32;
+  int L = WIDE_INTERVAL_LIMBS(K);
   uint32_t *tlo = palloc(L * sizeof(uint32_t));
   uint32_t *thi = palloc(L * sizeof(uint32_t));
   uint32_t *plo = palloc(L * sizeof(uint32_t));
@@ -6733,7 +6726,7 @@ gnomonic_face_point_nearest(const GnomonicFacePoint *p, double *lon,
          bits *= 2)
     {
       int K = ((bits + 31) / 32) * 32 + 32;
-      int L = (2 * K + 192) / 32;
+      int L = WIDE_INTERVAL_LIMBS(K);
       uint32_t *tlo = palloc(L * sizeof(uint32_t));
       uint32_t *thi = palloc(L * sizeof(uint32_t));
       a.sign = gnomonic_angle_enclose(&ge, a.lat, L, K, tlo, thi);

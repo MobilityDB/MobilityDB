@@ -454,6 +454,8 @@
 
 		<para>La función de transición toma el estado y un valor, y tiene una versión por tipo de valor, como el agregado: <varname>tMinTransition</varname> toma un <varname>tint</varname>, un <varname>tbigint</varname>, un <varname>tfloat</varname> o un <varname>ttext</varname>. Las funciones de combinación y final toman solo estados, y un estado conoce el tipo de los valores que contiene, por lo que cada una es una sola función por agregado: <varname>tMinCombine</varname> combina los estados del mínimo temporal de todos los tipos de valor. En PostgreSQL, donde una función final declara el tipo que devuelve, la función final se declara una vez por tipo de valor con <varname>FINALFUNC_EXTRA</varname>, como <varname>tMinFinal(internal, tint)</varname> que devuelve un <varname>tint</varname>, y todas sus versiones ejecutan el mismo código. En Spark y Flink cada agregado es un solo objeto, que elige su función de transición según el tipo del valor.</para>
 
+		<para>Los cuatro agregados de las estadísticas comparten una función de combinación, <varname>statsCombine</varname>.</para>
+
 		<para>La tabla siguiente lista todos los agregados y sus funciones; un guion (—) marca un paso que el agregado no tiene.</para>
 
 		<informaltable frame="all" colsep="1" rowsep="1">
@@ -493,6 +495,10 @@
 						<row><entry>Ráster</entry><entry>rasterUnionTransition</entry><entry>rasterUnionCombine</entry><entry>rasterUnionFinal</entry></row>
 						<row><entry></entry><entry>sameAlignmentTransition</entry><entry>sameAlignmentCombine</entry><entry>sameAlignmentFinal</entry></row>
 						<row><entry></entry><entry>summaryStatsAggTransition</entry><entry>summaryStatsAggCombine</entry><entry>summaryStatsAggFinal</entry></row>
+						<row><entry>Estadísticas</entry><entry>spanStatsTransition</entry><entry>statsCombine</entry><entry>spanStatsFinal</entry></row>
+						<row><entry></entry><entry>temporalStatsTransition</entry><entry>statsCombine</entry><entry>temporalStatsFinal</entry></row>
+						<row><entry></entry><entry>tspatialStatsTransition</entry><entry>statsCombine</entry><entry>tspatialStatsFinal</entry></row>
+						<row><entry></entry><entry>geoStatsTransition</entry><entry>statsCombine</entry><entry>geoStatsFinal</entry></row>
 				</tbody>
 			</tgroup>
 		</informaltable>
@@ -771,13 +777,13 @@ WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
 			</informaltable>
 			<para>Las funciones <varname>jsonbSet</varname> y <varname>jsonbSetLax</varname> toman el prefijo <varname>pg</varname> de PostgreSQL, que las proporciona, ya que Spark y Flink, que ignoran las mayúsculas de un nombre, leerían <varname>jsonbSet</varname> como <varname>jsonbset</varname>, la conversión de un <type>textset</type> en un <type>jsonbset</type>.</para>
 
-			<para>Los nombres que comparten un raster y un raquet también toman el prefijo de su tipo, aunque el motor no defina ese nombre: ambos viajan como WKB, por lo que un motor con una sola función por nombre no distingue un raster dado a <varname>width</varname> de un raquet.</para>
+			<para>Los nombres que comparten un raster y un raquet también toman el prefijo de su tipo, aunque el motor no defina ese nombre, como en <varname>rasterWidth</varname> y <varname>raquetWidth</varname>.</para>
 		</sect2>
 
 		<sect2 xml:id="portable_sql_porting_io">
 			<title>Lectura y escritura de valores</title>
 
-			<para>PostgreSQL lee y escribe un valor mediante las cuatro funciones que declara su tipo, y las llama por usted: un literal tipado, una conversión desde texto y un <literal>COPY</literal> de texto pasan por la función de entrada, el texto que muestra un cliente por la función de salida, y un <literal>COPY</literal> binario o un controlador en modo binario por las funciones de recepción y envío. Spark y Flink no llaman a ninguna de ellas. Un valor viaja entre ellos como sus bytes Well-Known Binary (WKB), y cada conversión es una función que la consulta llama, cada una con su inversa, como muestra la tabla siguiente.</para>
+			<para>PostgreSQL lee y escribe un valor mediante las cuatro funciones que declara su tipo, y las llama por usted: un literal tipado, una conversión desde texto y un <literal>COPY</literal> de texto pasan por la función de entrada, el texto que muestra un cliente por la función de salida, y un <literal>COPY</literal> binario o un controlador en modo binario por las funciones de recepción y envío. Spark y Flink no llaman a ninguna de ellas. En ambos motores cada tipo de MobilityDB es un tipo propio, como en PostgreSQL, de modo que <varname>maxValue</varname> devuelve un entero para un <type>tint</type> y un número de coma flotante para un <type>tfloat</type>. Un valor se escribe en un archivo o se pasa a otro motor como texto o como Well-Known Binary (WKB), y cada conversión es una función que la consulta llama, cada una con su inversa, como muestra la tabla siguiente.</para>
 
 			<informaltable frame="all" colsep="1" rowsep="1">
 				<tgroup cols="3" align="left" colsep="1" rowsep="1">
@@ -862,6 +868,8 @@ SELECT meosVersion();
 SELECT mobilitydbVersion();
 -- MobilityDB 1.4.0
 </programlisting>
+
+			<para>El catálogo de MEOS, a partir del cual se generan los demás motores y las vinculaciones, contiene toda función de MobilityDB que llama un usuario. Las funciones que excluye sirven al propio PostgreSQL: los procedimientos de dos argumentos de los operadores, cuyos nombres terminan en <varname>Opr</varname>, como <varname>tDistanceOpr</varname> para el operador <varname>&lt;-&gt;</varname>; las funciones del planificador, de las estadísticas, de los índices y de los modificadores de tipo; los disparadores; las estimaciones <varname>spanSel</varname> y <varname>spanJoinSel</varname> sobre las estadísticas de una tabla; los constructores de los tipos geométricos de PostgreSQL, como <varname>point(float, float)</varname>; la función <varname>createTrip</varname> del generador de datos BerlinMOD; y <varname>transformGK</varname>, la proyección de Secondo. Una consulta portable llama a <varname>tDistance</varname>, no a <varname>tDistanceOpr</varname>.</para>
 
 		</sect2>
 

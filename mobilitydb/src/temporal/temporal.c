@@ -451,6 +451,8 @@ Temporal_recv(PG_FUNCTION_ARGS)
 {
   StringInfo buf = (StringInfo) PG_GETARG_POINTER(0);
   Temporal *result = temporal_from_wkb((uint8_t *) buf->data, buf->len);
+  /* The second argument of a receive function is the type received */
+  ensure_wkb_type(result->temptype, PG_GETARG_OID(1));
   /* Set cursor to the end of buffer (so the backend is happy) */
   buf->cursor = buf->len;
   PG_RETURN_TEMPORAL_P(result);
@@ -508,7 +510,7 @@ Tinstant_constructor(PG_FUNCTION_ARGS)
 {
   Datum value = PG_GETARG_ANYDATUM(0);
   TimestampTz t = PG_GETARG_TIMESTAMPTZ(1);
-  MeosType temptype = oid_meostype(get_fn_expr_rettype(fcinfo->flinfo));
+  MeosType temptype = oid_meostype(fcinfo_rettype(fcinfo));
   PG_RETURN_TINSTANT_P(tinstant_make(value, temptype, t));
 }
 
@@ -523,7 +525,7 @@ Datum
 Tsequence_constructor(PG_FUNCTION_ARGS)
 {
   ArrayType *array = PG_GETARG_ARRAYTYPE_P(0);
-  MeosType temptype = oid_meostype(get_fn_expr_rettype(fcinfo->flinfo));
+  MeosType temptype = oid_meostype(fcinfo_rettype(fcinfo));
   interpType interp = temptype_supports_linear(temptype) ? LINEAR : STEP;
   if (PG_NARGS() > 1 && ! PG_ARGISNULL(1))
     interp = input_interp_string(fcinfo, 1);
@@ -578,7 +580,7 @@ Tsequenceset_constructor_gaps(PG_FUNCTION_ARGS)
   ArrayType *array = PG_GETARG_ARRAYTYPE_P(0);
   double maxdist = -1.0;
   Interval *maxt = NULL;
-  MeosType temptype = oid_meostype(get_fn_expr_rettype(fcinfo->flinfo));
+  MeosType temptype = oid_meostype(fcinfo_rettype(fcinfo));
   interpType interp = temptype_supports_linear(temptype) ? LINEAR : STEP;
   if (PG_NARGS() > 1 && ! PG_ARGISNULL(1))
     maxt = PG_GETARG_INTERVAL_P(1);
@@ -612,7 +614,7 @@ Tsequence_from_base_tstzset(PG_FUNCTION_ARGS)
 {
   Datum value = PG_GETARG_ANYDATUM(0);
   Set *s = PG_GETARG_SET_P(1);
-  MeosType temptype = oid_meostype(get_fn_expr_rettype(fcinfo->flinfo));
+  MeosType temptype = oid_meostype(fcinfo_rettype(fcinfo));
   TSequence *result = tsequence_from_base_tstzset(value, temptype, s);
   PG_FREE_IF_COPY(s, 1);
   PG_RETURN_TSEQUENCE_P(result);
@@ -630,7 +632,7 @@ Tsequence_from_base_tstzspan(PG_FUNCTION_ARGS)
 {
   Datum value = PG_GETARG_ANYDATUM(0);
   Span *s = PG_GETARG_SPAN_P(1);
-  MeosType temptype = oid_meostype(get_fn_expr_rettype(fcinfo->flinfo));
+  MeosType temptype = oid_meostype(fcinfo_rettype(fcinfo));
   interpType interp = temptype_supports_linear(temptype) ? LINEAR : STEP;
   if (PG_NARGS() > 2 && !PG_ARGISNULL(2))
     interp = input_interp_string(fcinfo, 2);
@@ -651,7 +653,7 @@ Tsequenceset_from_base_tstzspanset(PG_FUNCTION_ARGS)
 {
   Datum value = PG_GETARG_ANYDATUM(0);
   SpanSet *ss = PG_GETARG_SPANSET_P(1);
-  MeosType temptype = oid_meostype(get_fn_expr_rettype(fcinfo->flinfo));
+  MeosType temptype = oid_meostype(fcinfo_rettype(fcinfo));
   interpType interp = temptype_supports_linear(temptype) ? LINEAR : STEP;
   if (PG_NARGS() > 2 && !PG_ARGISNULL(2))
     interp = input_interp_string(fcinfo, 2);
@@ -683,7 +685,7 @@ Temporal_from_text(PG_FUNCTION_ARGS)
   char *wkt = pg_text_to_cstring(wkt_text);
   /* Copy the pointer since it will be advanced during parsing */
   const char *wkt_ptr = wkt;
-  Oid temptypid = get_fn_expr_rettype(fcinfo->flinfo);
+  Oid temptypid = fcinfo_rettype(fcinfo);
   Temporal *result = temporal_in(wkt_ptr, oid_meostype(temptypid));
   pfree(wkt);
   PG_FREE_IF_COPY(wkt_text, 0);

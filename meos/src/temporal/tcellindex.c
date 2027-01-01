@@ -609,7 +609,7 @@ tcellindex_restrict_stbox(const Temporal *temp, const STBox *box,
  * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains its upper borders
  * @errval NULL
- * @csqlfn #Tquadbin_at_stbox()
+ * @csqlfn #Tquadbin_at_stbox(), #Th3index_at_stbox(), #Ts2cell_at_stbox()
  */
 Temporal *
 tcellindex_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
@@ -626,7 +626,8 @@ tcellindex_at_stbox(const Temporal *temp, const STBox *bbox, bool border_inc)
  * @param[in] bbox Spatiotemporal box
  * @param[in] border_inc True when the box contains its upper borders
  * @errval NULL
- * @csqlfn #Tquadbin_minus_stbox()
+ * @csqlfn #Tquadbin_minus_stbox(), #Th3index_minus_stbox(),
+ *   #Ts2cell_minus_stbox()
  */
 Temporal *
 tcellindex_minus_stbox(const Temporal *temp, const STBox *bbox,
@@ -669,7 +670,8 @@ eaoverlaps_tcellindex_stbox(const Temporal *temp, const STBox *box,
  * @param[in] temp Temporal cell
  * @param[in] bbox Spatiotemporal box
  * @errval -1
- * @csqlfn #Ever_overlaps_tquadbin_stbox()
+ * @csqlfn #Ever_overlaps_tquadbin_stbox(), #Ever_overlaps_th3index_stbox(),
+ *   #Ever_overlaps_ts2cell_stbox()
  */
 int
 ever_overlaps_tcellindex_stbox(const Temporal *temp, const STBox *bbox)
@@ -684,7 +686,8 @@ ever_overlaps_tcellindex_stbox(const Temporal *temp, const STBox *bbox)
  * @param[in] temp Temporal cell
  * @param[in] bbox Spatiotemporal box
  * @errval -1
- * @csqlfn #Always_overlaps_tquadbin_stbox()
+ * @csqlfn #Always_overlaps_tquadbin_stbox(),
+ *   #Always_overlaps_th3index_stbox(), #Always_overlaps_ts2cell_stbox()
  */
 int
 always_overlaps_tcellindex_stbox(const Temporal *temp, const STBox *bbox)
@@ -700,7 +703,8 @@ always_overlaps_tcellindex_stbox(const Temporal *temp, const STBox *bbox)
  * @param[in] bbox Spatiotemporal box
  * @param[in] temp Temporal cell
  * @errval -1
- * @csqlfn #Ever_overlaps_stbox_tquadbin()
+ * @csqlfn #Ever_overlaps_stbox_tquadbin(), #Ever_overlaps_stbox_th3index(),
+ *   #Ever_overlaps_stbox_ts2cell()
  */
 int
 ever_overlaps_stbox_tcellindex(const STBox *bbox, const Temporal *temp)
@@ -716,7 +720,8 @@ ever_overlaps_stbox_tcellindex(const STBox *bbox, const Temporal *temp)
  * @param[in] bbox Spatiotemporal box
  * @param[in] temp Temporal cell
  * @errval -1
- * @csqlfn #Always_overlaps_stbox_tquadbin()
+ * @csqlfn #Always_overlaps_stbox_tquadbin(),
+ *   #Always_overlaps_stbox_th3index(), #Always_overlaps_stbox_ts2cell()
  */
 int
 always_overlaps_stbox_tcellindex(const STBox *bbox, const Temporal *temp)

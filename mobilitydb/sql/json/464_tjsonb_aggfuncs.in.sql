@@ -183,3 +183,35 @@ CREATE AGGREGATE appendSequence(tjsonb) (
 );
 
 /*****************************************************************************/
+
+-- Statistics of the values
+-- The functions are not strict
+CREATE FUNCTION temporalStatsTransition(internal, tjsonb)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tjsonb, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+
+CREATE AGGREGATE temporalStats(tjsonb) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tjsonb, integer) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+
+/*****************************************************************************/

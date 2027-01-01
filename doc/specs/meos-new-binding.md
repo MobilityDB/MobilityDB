@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v1.0.0 |
+| Version | v1.1.0 |
 | Scope | How a binding of MEOS for a programming language is built: what the language needs, what the generator reads, the steps and the test that ends each of them |
 | Reference | The MEOS catalog `meos-idl.json` of [MEOS-API](https://github.com/MobilityDB/MEOS-API) (`run.py`, `provision-meos.sh`, `refresh-binding.sh`), `meos/include/meos.h` (`meos_initialize`, `meos_initialize_error_handler`, `meos_errno`, `meos_errno_reset`, `meos_set_spatial_ref_sys_csv`) |
 
@@ -89,6 +89,12 @@ calls MEOS.js.
 | The errors | `objectModel.errors`, the exception of each code |
 | Text and binary | `typeEncodings`, the readers and the writers of each type |
 | The types of the language | `bindingScope` of `typeEncodings`: `host` for a type converted to one of the language, `none` for a type without a class |
+
+Every SQL function of MobilityDB a user calls is in the catalog. The ones it
+leaves out serve PostgreSQL alone, as the procedure of an operator, a trigger or
+an estimate of the planner. [The naming specification](meos-naming.md) gives
+their classes in section 5.6. A binding neither binds them nor lists them as
+gaps.
 
 ## 6. The steps
 

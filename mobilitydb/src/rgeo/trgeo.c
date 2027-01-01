@@ -119,24 +119,6 @@ Trgeometry_out(PG_FUNCTION_ARGS)
   PG_RETURN_CSTRING(result);
 }
 
-PGDLLEXPORT Datum Trgeometry_recv(PG_FUNCTION_ARGS);
-PG_FUNCTION_INFO_V1(Trgeometry_recv);
-/**
- * @ingroup mobilitydb_rgeo_inout
- * @brief Return a temporal rigid geometry from its Well-Known Binary (WKB)
- * representation
- * @sqlfn trgeometry_recv()
- */
-Datum
-Trgeometry_recv(PG_FUNCTION_ARGS)
-{
-  StringInfo buf = (StringInfo) PG_GETARG_POINTER(0);
-  Temporal *result = temporal_from_wkb((uint8_t *) buf->data, buf->len);
-  /* Set cursor to the end of buffer (so the backend is happy) */
-  buf->cursor = buf->len;
-  PG_RETURN_TEMPORAL_P(result);
-}
-
 PGDLLEXPORT Datum Trgeometry_send(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(Trgeometry_send);
 /**
@@ -187,7 +169,7 @@ Datum
 Trgeometry_from_ewkt(PG_FUNCTION_ARGS)
 {
   text *wkt_text = PG_GETARG_TEXT_P(0);
-  Oid temptypid = get_fn_expr_rettype(fcinfo->flinfo);
+  Oid temptypid = fcinfo_rettype(fcinfo);
   char *wkt = text_to_cstring(wkt_text);
   /* Copy the pointer since it will be advanced during parsing */
   const char *wkt_ptr = wkt;

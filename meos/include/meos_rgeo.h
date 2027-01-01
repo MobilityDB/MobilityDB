@@ -195,12 +195,21 @@ extern TInstant *nai_trgeometry_trgeometry(const Temporal *temp1, const Temporal
 extern GSERIALIZED *shortestline_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
 extern GSERIALIZED *shortestline_trgeometry_tpoint(const Temporal *temp1, const Temporal *temp2);
 extern GSERIALIZED *shortestline_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
+extern Temporal *tcontains_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
+extern Temporal *tcontains_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
+extern Temporal *tcontains_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
+extern Temporal *tcovers_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
+extern Temporal *tcovers_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
+extern Temporal *tcovers_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
 extern Temporal *tdisjoint_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
 extern Temporal *tdisjoint_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
 extern Temporal *tdisjoint_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
 extern Temporal *tintersects_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
 extern Temporal *tintersects_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
 extern Temporal *tintersects_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
+extern Temporal *ttouches_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
+extern Temporal *ttouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
+extern Temporal *ttouches_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
 extern Temporal *tdwithin_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp, double dist);
 extern Temporal *tdwithin_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, double dist);
 extern Temporal *tdwithin_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2, double dist);
@@ -238,16 +247,16 @@ extern Temporal *tne_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
 
 extern int econtains_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
 extern int acontains_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
-// extern int econtains_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
-// extern int acontains_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
-// extern int econtains_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
-// extern int acontains_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
+extern int econtains_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
+extern int acontains_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
+extern int econtains_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
+extern int acontains_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
 extern int ecovers_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
 extern int acovers_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
 extern int ecovers_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
 extern int acovers_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
-// extern int ecovers_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
-// extern int acovers_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
+extern int ecovers_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
+extern int acovers_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
 // extern int edisjoint_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
 // extern int adisjoint_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
 extern int edisjoint_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
@@ -260,8 +269,8 @@ extern int aintersects_trgeometry_geo(const Temporal *temp, const GSERIALIZED *g
 // extern int atouches_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp);
 extern int etouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
 extern int atouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs);
-// extern int etouches_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
-// extern int atouches_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
+extern int etouches_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
+extern int atouches_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2);
 // extern int edwithin_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp,
 //   double dist);
 // extern int adwithin_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp,

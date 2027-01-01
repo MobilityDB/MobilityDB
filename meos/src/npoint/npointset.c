@@ -368,6 +368,24 @@ npoint_union_transfn(Set *state, const Npoint *np)
 
 /**
  * @ingroup meos_npoint_set_dist
+ * @brief Return the distance between a network point set and a network point,
+ * as #distance_set_geo does for a geo set
+ * @param[in] s Set
+ * @param[in] np Value
+ * @errval -1.0
+ * @csqlfn #Distance_set_value(), #Distance_value_set()
+ */
+double
+distance_set_npoint(const Set *s, const Npoint *np)
+{
+  /* Ensure the validity of the arguments */
+  if (! ensure_valid_set_npoint(s, np))
+    return -1.0;
+  return DatumGetFloat8(distance_set_value(s, PointerGetDatum(np)));
+}
+
+/**
+ * @ingroup meos_npoint_set_dist
  * @brief Return the distance between two network point sets, as
  * #distance_geoset_geoset does for two geo sets
  * @param[in] s1,s2 Sets

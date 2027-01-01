@@ -52,6 +52,7 @@
 
 /* PostgreSQL */
 #include <postgres.h>
+#include <funcapi.h>
 #include <miscadmin.h> /* For CHECK_FOR_INTERRUPTS */
 #include <access/genam.h>
 #include <access/heapam.h>
@@ -368,6 +369,42 @@ oid_meostype(Oid typid)
     return T_UNKNOWN;
   else
     return entry->type;
+}
+
+/**
+ * @brief Return the Oid of the type a function returns
+ * @details The type is the one the expression calling the function states or,
+ * for a call without an expression, such as one through the fast-path interface
+ * of libpq, the one its declaration states.
+ * @param[in] fcinfo Catalog information about the external function
+ */
+Oid
+fcinfo_rettype(FunctionCallInfo fcinfo)
+{
+  /* The expression states the type without a search of the catalog */
+  Oid result = get_fn_expr_rettype(fcinfo->flinfo);
+  if (! OidIsValid(result))
+    get_call_result_type(fcinfo, &result, NULL);
+  return result;
+}
+
+/**
+ * @brief Ensure that a value read from its Well-Known Binary (WKB)
+ * representation has the type the function reading it returns
+ * @details The WKB of a set, a span, a span set, and a temporal value states
+ * the type of the value, and the same function reads those of every type.
+ * @param[in] type Type of the value
+ * @param[in] typid Oid of the type the function returns
+ */
+void
+ensure_wkb_type(MeosType type, Oid typid)
+{
+  MeosType expected = oid_meostype(typid);
+  if (type != expected)
+    meos_error(ERROR, MEOS_ERR_WKB_INPUT,
+      "Invalid type in WKB string: %s, expected %s", meostype_name(type),
+      meostype_name(expected));
+  return;
 }
 
 /*****************************************************************************/

@@ -814,6 +814,59 @@ int main(void)
     }
   }
 
+  /* The temporal contains, covers and touches of a square that goes through a
+   * region in linear motion, the region being given as a geometry and as a
+   * body at rest: inside it from a quarter to five eighths of the day, and
+   * touching it when it reaches it and when it leaves it */
+  {
+    Temporal *body = trgeometry_in("Polygon((0 0,1 0,1 1,0 1,0 0));"
+      "[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]");
+    Temporal *still = trgeometry_in("Polygon((0 -1,4 -1,4 2,0 2,0 -1));"
+      "[Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),0)@2001-01-02]");
+    GSERIALIZED *region = geom_in("Polygon((0 -1,4 -1,4 2,0 2,0 -1))", -1);
+    Temporal *inside = tbool_in("{[f@2001-01-01, t@2001-01-01 06:00:00, "
+      "t@2001-01-01 15:00:00], (f@2001-01-01 15:00:00, f@2001-01-02]}");
+    Temporal *never = tbool_in("[f@2001-01-01, f@2001-01-02]");
+    Temporal *reach = tbool_in("{[f@2001-01-01, t@2001-01-01 03:00:00], "
+      "(f@2001-01-01 03:00:00, t@2001-01-01 18:00:00], "
+      "(f@2001-01-01 18:00:00, f@2001-01-02]}");
+    Temporal *rels[] = {
+      tcontains_geo_trgeometry(region, body), inside,
+      tcontains_trgeometry_geo(body, region), never,
+      tcontains_trgeometry_trgeometry(still, body), inside,
+      tcovers_geo_trgeometry(region, body), inside,
+      tcovers_trgeometry_geo(body, region), never,
+      tcovers_trgeometry_trgeometry(still, body), inside,
+      ttouches_geo_trgeometry(region, body), reach,
+      ttouches_trgeometry_geo(body, region), reach,
+      ttouches_trgeometry_trgeometry(still, body), reach };
+    for (int i = 0; i < 18; i += 2)
+    {
+      if (! rels[i] || ! temporal_eq(rels[i], rels[i + 1]))
+      {
+        printf("FAILED: temporal relationship %d of a body in linear "
+          "motion\n", i / 2);
+        result = 1;
+      }
+      meos_free(rels[i]);
+    }
+    if (ecovers_geo_trgeometry(region, body) != 1 ||
+        acovers_geo_trgeometry(region, body) != 0 ||
+        econtains_geo_trgeometry(region, body) != 1 ||
+        acontains_geo_trgeometry(region, body) != 0 ||
+        ecovers_trgeometry_geo(body, region) != 0 ||
+        etouches_trgeometry_geo(body, region) != 1 ||
+        atouches_trgeometry_geo(body, region) != 0 || meos_errno() != 0)
+    {
+      printf("FAILED: an ever or always relationship of a body in linear "
+        "motion\n");
+      result = 1;
+    }
+    meos_free(body); meos_free(still); meos_free(region);
+    meos_free(inside); meos_free(never); meos_free(reach);
+    meos_errno_reset();
+  }
+
   /* A region with holes restricts a body in step interpolation by its
    * placements, the hole read as outside, and is refused for a body in linear
    * interpolation */

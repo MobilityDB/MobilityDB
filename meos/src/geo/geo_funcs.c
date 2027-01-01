@@ -566,6 +566,7 @@ geom_every_part_bounds_area(const LWGEOM *geom)
 }
 
 static bool relate_arc_ends_defined(const Edge *e);
+static void exact_arc_edge_circle(const Edge *e, ExactArc *arc);
 static void arc_circle_nearest(const Edge *e, double *cx, double *cy,
   double *radius);
 static inline bool filter_div(ArcsegFilter a, ArcsegFilter b,
@@ -742,6 +743,20 @@ emit_arc_edge(const POINT2D *pa, const POINT2D *pb, const POINT2D *pc,
   e.ext->theta1 = angles ? atan2(e.y2 - e.ext->cy, e.x2 - e.ext->cx) : 0.0;
   /* Traversal orientation: the turn of (start, mid, end) */
   e.ext->ccw = (turn > 0);
+  /* The angles of two ends nearer to each other than an angle resolves are
+   * one, or in the other order, and tell no turn from a whole one. An arc of
+   * more than half a turn is seen from its middle point under an acute angle
+   * (#point_segment_dot_sign_inputs): its turn is then whole, short of it by
+   * the rounding of the angles */
+  if (angles &&
+      arc_span_sweep(e.ext->theta0, e.ext->theta1, e.ext->ccw) < 1.0)
+  {
+    const double s[2] = {pa->x, pa->y}, m[2] = {pb->x, pb->y},
+      end[2] = {pc->x, pc->y};
+    if (point_segment_dot_sign_inputs(m, s, end, m, 2) > 0)
+      e.ext->theta1 = e.ext->theta0 +
+        (e.ext->ccw ? - 4.0 : 4.0) * DBL_EPSILON;
+  }
   e.dx = e.dy = e.length = 0;
   e.etype = arc_etype;
   arc_set_bbox(&e);
@@ -14895,17 +14910,35 @@ mitre_corner_round(const TangentPoint *tp, double *x, double *y)
   double dx = first ? d1x : d2x, dy = first ? d1y : d2y;
   double rho = first ? rho1 : rho2;
   double p = rho1 * rho2, t = d1x * d2x + d1y * d2y;
-  if (mt->kind == MITRE_POINT)
+  if (mt->kind == MITRE_POINT && t >= 0.0)
   {
     /* V + r (n1 + n2) / (1 + n1 . n2) */
     *x = vx + r * (d2y * rho1 + d1y * rho2) / (p + t);
     *y = vy - r * (d2x * rho1 + d1x * rho2) / (p + t);
     return;
   }
-  /* The cut: past the end of the first offset by s along it, before the
-   * start of the second by as much */
-  double cr = d1x * d2y - d1y * d2x;
-  double s = r * (mt->limit * sqrt(2.0 * p * (p + t)) - p - t) / cr;
+  /* The corner lies past the end of the first offset by s along it, before
+   * the start of the second by as much. Where the edges turn back p + t is
+   * cr^2 / (p - t), as #ival_turn reads it, so that a thin tip does not
+   * cancel the two: the crossing is then at s = r (p - t) / cr and the cut
+   * is not divided by cr */
+  double cr = cross_product_exact(in->c1x, in->c1y, in->c2x, in->c2y,
+    on->c1x, on->c1y, on->c2x, on->c2y);
+  double s;
+  if (mt->kind == MITRE_POINT)
+    s = r * (p - t) / cr;
+  else if (t < 0.0)
+    s = r * (copysign(mt->limit * sqrt(2.0 * p / (p - t)), cr) -
+      cr / (p - t));
+  else
+  {
+    /* With h half the angle the edges turn by, the cut is at
+     * s = r (limit - cos h) / sin h, where 1 - cos h is taken from sin h, so
+     * that a limit near 1 at a nearly straight vertex does not cancel */
+    double cos_h = sqrt((p + t) / (2.0 * p));
+    double sin_h = cr / p / (2.0 * cos_h);
+    s = r * ((mt->limit - 1.0) / sin_h + sin_h / (1.0 + cos_h));
+  }
   if (! first)
     s = - s;
   *x = vx + (r * dy + s * dx) / rho;
@@ -15533,6 +15566,10 @@ point_arc_within_pred(DyadicCtx *ctx, const void *varg)
   return point_arc_within_ask(ctx, varg, &s);
 }
 
+/* The bound on the error of the circle of an arc in doubles, in roundings of
+ * the largest coordinate of its points, up to which it is read as it is */
+#define ARC_CIRCLE_TOLD 128.0
+
 /**
  * @brief Set the circle of an arc in doubles, with a bound on its error, and a
  * box holding the arc
@@ -15590,12 +15627,24 @@ exact_arc_bound(ExactArc *arc, double box[4])
     ed.ext->ex = arc->s[0]; ed.ext->ey = arc->s[1];
   }
   double c[3], ce[3];
+  bool told = false;
   if (turns && big <= ARC_FILTER_MAX && arc_circle_doubles(&ed, c, ce))
   {
     arc->cx = c[0]; arc->cy = c[1]; arc->r = c[2];
     /* The centre moves the circle by at most the sum of the bounds of its
      * coordinates, and the radius by its own bound */
     err = (ce[0] + ce[1] + ce[2]) * (1.0 + 0x1p-50);
+    told = err <= ARC_CIRCLE_TOLD * DBL_EPSILON * big;
+  }
+  if (! told && turns && big <= ARC_FILTER_MAX)
+  {
+    /* The doubles are not known to hold the circle to the rounding of the
+     * points of the arc, as of an arc nearly straight, one whose ends nearly
+     * meet, or one whose products underflow: it is read exactly
+     * (#arc_circle_nearest) */
+    arc_circle_nearest(&ed, &ed.ext->cx, &ed.ext->cy, &ed.ext->radius);
+    exact_arc_edge_circle(&ed, arc);
+    err = arc->err;
   }
   if (! (big <= ARC_FILTER_MAX && arc->r >= ARC_FILTER_MIN &&
          arc->r <= ARC_FILTER_MAX && err >= 0.0))
@@ -21737,6 +21786,14 @@ edges_add_offset_arc(MeosArray *edges, bool ccw, const TangentPoint *from,
   e->ext->diameter = arc->half;
   e->ext->cx = arc->cx;
   e->ext->cy = arc->cy;
+  /* The arc carries no circle where no bound holds the one in doubles, as of
+   * an arc nearly straight: the middle of a piece is still read off it, its
+   * ends and its box never (#tangent_point_round) */
+  if (arc->err < 0.0)
+  {
+    double radius;
+    arc_circle_nearest(e, &e->ext->cx, &e->ext->cy, &radius);
+  }
   double rho = fabs(arc->r + from->side * from->r1);
   tangent_point_round(from, &e->x1, &e->y1);
   tangent_point_round(to, &e->x2, &e->y2);
@@ -41580,14 +41637,17 @@ gs_coords_magnitude(uint32_t type UNUSED, const double *coords,
 }
 
 /**
- * @brief Return the largest magnitude of the X, Y and Z coordinates of a
- * geometry, read in place as #geo_walk_has_non_finite reads them
- * (#gs_walk_coords)
+ * @brief Return the largest magnitude of the X, Y and, where asked, Z
+ * coordinates of a geometry, read in place as #geo_walk_has_non_finite reads
+ * them (#gs_walk_coords)
+ * @param[in] gs Geometry
+ * @param[in] hasz True where the geometry has Z and it is read
  */
-static pg_noinline double
-geo_walk_magnitude(const GSERIALIZED *gs)
+pg_noinline double
+geo_walk_magnitude(const GSERIALIZED *gs, bool hasz)
 {
-  GsMagnitude mag = {(bool) G2FLAGS_GET_Z(gs->gflags), 0.0};
+  assert(gs); assert(! hasz || G2FLAGS_GET_Z(gs->gflags));
+  GsMagnitude mag = {hasz, 0.0};
   size_t size;
   gs_walk_coords(gs_geometry_ptr(gs), (uint32_t) G2FLAGS_NDIMS(gs->gflags),
     &gs_coords_magnitude, &mag, &size);
@@ -41614,11 +41674,12 @@ double
 geo_magnitude(const GSERIALIZED *gs)
 {
   assert(gs);
+  bool hasz = (bool) G2FLAGS_GET_Z(gs->gflags);
   /* A point is told in place (#geo_point_npoints), its emptiness with it,
    * and walked at once */
   uint32_t npoints;
   if (geo_point_npoints(gs, &npoints))
-    return geo_walk_magnitude(gs);
+    return geo_walk_magnitude(gs, hasz);
   if (gserialized_is_empty(gs))
     return 0.0;
   switch (gserialized_get_type(gs))
@@ -41630,7 +41691,7 @@ geo_magnitude(const GSERIALIZED *gs)
     case MULTISURFACETYPE:
     case POLYHEDRALSURFACETYPE:
     case COLLECTIONTYPE:
-      return geo_walk_magnitude(gs);
+      return geo_walk_magnitude(gs, hasz);
     default:
       break;
   }
@@ -41644,7 +41705,7 @@ geo_magnitude(const GSERIALIZED *gs)
     result = Max(result, Max(fabs(box.zmin), fabs(box.zmax)));
   if (result < FLT_MAX && result >= FLT_MIN)
     return result;
-  return geo_walk_magnitude(gs);
+  return geo_walk_magnitude(gs, hasz);
 }
 
 /**
