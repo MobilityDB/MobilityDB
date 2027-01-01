@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| Version | v1.1.0 |
+| Version | v1.2.0 |
 | Scope | How every name of the MobilityDB ecosystem is spelled and chosen: the MEOS C functions, the MobilityDB C wrappers and their doxygen tags, the SQL functions of MobilityDB and of the SQL engines built on MEOS, the casts and the functions with an additional parameter, the readers and writers, the aggregates, the errors and enumerations, the type names, the programming-language bindings, and how a name is deprecated and renamed |
 | Reference | `meos/include` (the public MEOS names, `meos/include/meos.h` and the family headers beside it), `meos/src/temporal/meos_catalog.c` (`MEOS_TYPE_NAMES`), `mobilitydb/src` (the wrappers and their `@sqlfn`, `@sqlop`, `@altsqlfn`, `@sqlaggfn` tags), `mobilitydb/sql` (the SQL names), the `ALIASES` of the Doxygen configuration (the tags), `doc/portable_sql.xml` and `doc/es/portable_sql.xml` (chapter 18 of the manual, the users' statement of this document), `tools/scripts`, `tools/codegen/portable_aliases/generate.py` |
 
@@ -662,7 +662,7 @@ argument; Spark and Flink carry one name set. The rules of the prefix are:
   keeps one spelling across classes;
 - `trgeometry` takes `geo`; geometry and geography share `geo`;
 - the names a raster and a raquet share take their type even where the
-  engine defines no such name, since both travel as WKB;
+  engine defines no such name (`rasterWidth`, `raquetWidth`);
 - a function PostgreSQL provides takes `pg` where its name differs from
   another name only in case (`pgJsonbSet` beside the cast `jsonbset`); a cast
   function keeps its type name;
@@ -690,6 +690,27 @@ catalog's `altSqlName` where it states one and the SQL name otherwise. Each engi
 `meosFullVersion`, never another engine's. A function only one engine has
 keeps its own name in that engine (`temporalFooter`,
 `pointCloudSchemaRegister` in MobilityDuck).
+
+### 10.4 The types of Spark and Flink
+
+Spark and Flink carry a MEOS value in the same way. Each SQL type of MobilityDB
+is one type of the engine, a user-defined type in Spark and a `RAW` type in
+Flink, never a type of bytes or of text that every MobilityDB type shares. Two
+rules follow:
+
+- a name is registered once, and the types of the arguments choose the overload
+  and its result type while the engine plans the query, so `maxValue` answers an
+  integer for a `tint` and a double for a `tfloat`, and a call over types that no
+  overload takes is refused before a row is read;
+- both types hold the same bytes, read from the catalog: the memory image of the
+  value where `typeEncodings` states one for its C type (`image`), and otherwise
+  the form its codec writes, the WKB of a cell or the text of a `box2d`. A
+  pointer to the memory of MEOS never crosses the engine.
+
+These bytes belong to the engine that runs the query. A value leaves it for a
+file, another engine or a program through a writer of section 9, and enters
+through a reader. One generator writes the two surfaces, from the same overloads,
+so the two engines have the same functions over the same types.
 
 ## 11. Aggregates
 

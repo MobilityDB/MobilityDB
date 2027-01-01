@@ -777,13 +777,13 @@ WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
 			</informaltable>
 			<para>Las funciones <varname>jsonbSet</varname> y <varname>jsonbSetLax</varname> toman el prefijo <varname>pg</varname> de PostgreSQL, que las proporciona, ya que Spark y Flink, que ignoran las mayúsculas de un nombre, leerían <varname>jsonbSet</varname> como <varname>jsonbset</varname>, la conversión de un <type>textset</type> en un <type>jsonbset</type>.</para>
 
-			<para>Los nombres que comparten un raster y un raquet también toman el prefijo de su tipo, aunque el motor no defina ese nombre: ambos viajan como WKB, por lo que un motor con una sola función por nombre no distingue un raster dado a <varname>width</varname> de un raquet.</para>
+			<para>Los nombres que comparten un raster y un raquet también toman el prefijo de su tipo, aunque el motor no defina ese nombre, como en <varname>rasterWidth</varname> y <varname>raquetWidth</varname>.</para>
 		</sect2>
 
 		<sect2 xml:id="portable_sql_porting_io">
 			<title>Lectura y escritura de valores</title>
 
-			<para>PostgreSQL lee y escribe un valor mediante las cuatro funciones que declara su tipo, y las llama por usted: un literal tipado, una conversión desde texto y un <literal>COPY</literal> de texto pasan por la función de entrada, el texto que muestra un cliente por la función de salida, y un <literal>COPY</literal> binario o un controlador en modo binario por las funciones de recepción y envío. Spark y Flink no llaman a ninguna de ellas. Un valor viaja entre ellos como sus bytes Well-Known Binary (WKB), y cada conversión es una función que la consulta llama, cada una con su inversa, como muestra la tabla siguiente.</para>
+			<para>PostgreSQL lee y escribe un valor mediante las cuatro funciones que declara su tipo, y las llama por usted: un literal tipado, una conversión desde texto y un <literal>COPY</literal> de texto pasan por la función de entrada, el texto que muestra un cliente por la función de salida, y un <literal>COPY</literal> binario o un controlador en modo binario por las funciones de recepción y envío. Spark y Flink no llaman a ninguna de ellas. En ambos motores cada tipo de MobilityDB es un tipo propio, como en PostgreSQL, de modo que <varname>maxValue</varname> devuelve un entero para un <type>tint</type> y un número de coma flotante para un <type>tfloat</type>. Un valor se escribe en un archivo o se pasa a otro motor como texto o como Well-Known Binary (WKB), y cada conversión es una función que la consulta llama, cada una con su inversa, como muestra la tabla siguiente.</para>
 
 			<informaltable frame="all" colsep="1" rowsep="1">
 				<tgroup cols="3" align="left" colsep="1" rowsep="1">

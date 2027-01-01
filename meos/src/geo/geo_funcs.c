@@ -14910,17 +14910,35 @@ mitre_corner_round(const TangentPoint *tp, double *x, double *y)
   double dx = first ? d1x : d2x, dy = first ? d1y : d2y;
   double rho = first ? rho1 : rho2;
   double p = rho1 * rho2, t = d1x * d2x + d1y * d2y;
-  if (mt->kind == MITRE_POINT)
+  if (mt->kind == MITRE_POINT && t >= 0.0)
   {
     /* V + r (n1 + n2) / (1 + n1 . n2) */
     *x = vx + r * (d2y * rho1 + d1y * rho2) / (p + t);
     *y = vy - r * (d2x * rho1 + d1x * rho2) / (p + t);
     return;
   }
-  /* The cut: past the end of the first offset by s along it, before the
-   * start of the second by as much */
-  double cr = d1x * d2y - d1y * d2x;
-  double s = r * (mt->limit * sqrt(2.0 * p * (p + t)) - p - t) / cr;
+  /* The corner lies past the end of the first offset by s along it, before
+   * the start of the second by as much. Where the edges turn back p + t is
+   * cr^2 / (p - t), as #ival_turn reads it, so that a thin tip does not
+   * cancel the two: the crossing is then at s = r (p - t) / cr and the cut
+   * is not divided by cr */
+  double cr = cross_product_exact(in->c1x, in->c1y, in->c2x, in->c2y,
+    on->c1x, on->c1y, on->c2x, on->c2y);
+  double s;
+  if (mt->kind == MITRE_POINT)
+    s = r * (p - t) / cr;
+  else if (t < 0.0)
+    s = r * (copysign(mt->limit * sqrt(2.0 * p / (p - t)), cr) -
+      cr / (p - t));
+  else
+  {
+    /* With h half the angle the edges turn by, the cut is at
+     * s = r (limit - cos h) / sin h, where 1 - cos h is taken from sin h, so
+     * that a limit near 1 at a nearly straight vertex does not cancel */
+    double cos_h = sqrt((p + t) / (2.0 * p));
+    double sin_h = cr / p / (2.0 * cos_h);
+    s = r * ((mt->limit - 1.0) / sin_h + sin_h / (1.0 + cos_h));
+  }
   if (! first)
     s = - s;
   *x = vx + (r * dy + s * dx) / rho;
