@@ -448,13 +448,13 @@ the document in one order:
 
 | Task | Step of the specification | State | What the step gives the specification |
 |---|---|---|---|
-| JL1 | 1. Library and catalog | open, MEOS.jl #1, which does steps 1 to 3: the library is called through the function layer, and an error of it is seen through the runtime; left: the test reading `meos_version`, with JL4 | a language can carry its own copy of a system library: Julia 1.10 has a `libcurl` that the PROJ and netCDF of Ubuntu cannot use, so MEOS loads only after the `libcurl` of the system |
-| JL2 | 2. Function layer | open, MEOS.jl #1: 5583 functions of 25 headers, 94 structs, 15 enums and 50 constants; the generator stops at a C type without a mapping, and none is left out | |
+| JL1 | 1. Library and catalog | open, MEOS.jl #1, which does steps 1 to 3: the library is called through the function layer, and an error of it is seen through the runtime; left: the test reading `meos_version`, with JL4 | a language can carry its own copy of a system library: Julia 1.10 has a `libcurl` and a `libssh2` that the PROJ and netCDF of Ubuntu cannot use, so MEOS loads only after those of the system |
+| JL2 | 2. Function layer | open, MEOS.jl #1: 5583 functions of 25 headers, 94 structs, 15 enums and 51 constants; the generator stops at a C type without a mapping, and none is left out | |
 | JL3 | 3. Runtime | open, MEOS.jl #1: a refused text raises the exception of its code, and 200 tasks on 4 threads read their own values and errors; left: the reference systems, which go with JL9 | |
 | JL4 | 4. Memory and answers | next | |
 | JL5 | 5. Object layer | after JL4 | |
 | JL6 | 6. Values of the language | after JL5 | |
-| JL7 | 7. Tests | after JL6; 185 tests of steps 1 to 3 are in MEOS.jl #1 | the largest `tbigint` a binding reads back is 9223372036854775806: MobilityDB #4516 |
+| JL7 | 7. Tests | after JL6; 185 tests of steps 1 to 3 are in MEOS.jl #1 | the largest `tbigint` a binding reads back is 9223372036854775806: MobilityDB #4516, merged |
 | JL8 | 8. Continuous integration | the comparison of the generated files, the tree check, the refusal of a skipped test and the daily refresh are in MEOS.jl #1; left: `check-test-outcome` of MEOS-API reads the test summary of Julia | |
 | JL9 | 9. Package and documents | after JL8: the library as a package of Julia, the registry, and Julia in the documents of MEOS-API | |
 
