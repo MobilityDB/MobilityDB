@@ -30,7 +30,7 @@
 /**
  * @file
  * @brief Relationships of temporal rigid geometries in linear motion:
- * `contains`, `covers` and `touches`, in the plane
+ * `contains`, `covers`, `touches` and `intersects`, in the plane
  * @details Between two instants a point u of a body is at
  *
  *   v(t) = C(t) + R(th(t)) u,  C(t) = C0 + (C1 - C0) t,  th(t) = th0 + om t
@@ -115,7 +115,8 @@ typedef struct
   int nedge;        /**< Number of edges */
   int *ea, *eb;     /**< Ends of each edge */
   int npart;        /**< Number of parts */
-  SweptPart *part;  /**< The parts, all of one dimension */
+  SweptPart *part;  /**< The parts, all of one dimension but those of a
+                         collection */
   int dim;          /**< Dimension of the parts */
 } SweptGeom;
 
@@ -202,30 +203,51 @@ swept_geom_free(SweptGeom *g)
 }
 
 /**
+ * @brief Return the first member of a geometry that `intersects` does not
+ * read, or NULL if it reads them all: points, lines and polygons, and their
+ * collections
+ */
+const LWGEOM *
+swept_unread(const LWGEOM *geom)
+{
+  if (geom_distance_straight_type(geom->type))
+    return NULL;
+  if (geom->type != COLLECTIONTYPE)
+    return geom;
+  const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
+  const LWGEOM *result = NULL;
+  for (uint32_t i = 0; i < coll->ngeoms && ! result; i++)
+    result = swept_unread(coll->geoms[i]);
+  return result;
+}
+
+/**
  * @brief Set a body from a geometry that is not empty
  * @param[in] inside True where a point strictly inside each polygon is read
+ * @param[in] mixed True where a collection is read, whose parts may have
+ * different dimensions and overlap
  * @return False, with an error, where its type is not a point, a line, a
- * polygon or a multi-geometry of one of them
+ * polygon, a multi-geometry of one of them or such a collection
  */
 static bool
-swept_geom_set(SweptGeom *g, const GSERIALIZED *gs, bool inside)
+swept_geom_set(SweptGeom *g, const GSERIALIZED *gs, bool inside, bool mixed)
 {
   memset(g, 0, sizeof(SweptGeom));
   LWGEOM *geom = lwgeom_from_gserialized(gs);
   if (! geom)
     return false;
-  uint32_t type = geom->type;
-  bool multi = (type == MULTIPOINTTYPE || type == MULTILINETYPE ||
-    type == MULTIPOLYGONTYPE);
-  if (! multi && type != POINTTYPE && type != LINETYPE && type != POLYGONTYPE)
+  const LWGEOM *unread = (geom->type == COLLECTIONTYPE && ! mixed) ? geom :
+    swept_unread(geom);
+  if (unread)
   {
     meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-      "Unsupported geometry type: %s", lwtype_name((uint8_t) type));
+      "Unsupported geometry type: %s", lwtype_name(unread->type));
     lwgeom_free(geom);
     return false;
   }
-  const LWCOLLECTION *coll = multi ? lwgeom_as_lwcollection(geom) : NULL;
-  int ngeoms = coll ? (int) coll->ngeoms : 1;
+  int ngeoms = geom_members(geom, 0, NULL);
+  const LWGEOM **members = palloc(sizeof(LWGEOM *) * Max(ngeoms, 1));
+  geom_members(geom, 0, members);
   int n = (int) lwgeom_count_vertices(geom);
   g->xy = palloc(sizeof(double) * 2 * (n + ngeoms));
   g->ea = palloc(sizeof(int) * Max(n, 1));
@@ -235,9 +257,7 @@ swept_geom_set(SweptGeom *g, const GSERIALIZED *gs, bool inside)
   bool result = true;
   for (int k = 0; k < ngeoms && result; k++)
   {
-    const LWGEOM *sub = coll ? coll->geoms[k] : geom;
-    if (lwgeom_is_empty(sub))
-      continue;
+    const LWGEOM *sub = members[k];
     SweptPart *p = &g->part[g->npart];
     p->e0 = g->nedge;
     p->v = g->nvert;
@@ -289,6 +309,7 @@ swept_geom_set(SweptGeom *g, const GSERIALIZED *gs, bool inside)
     g->dim = p->dim;
     g->npart++;
   }
+  pfree(members);
   lwgeom_free(geom);
   if (! result)
   {
@@ -351,6 +372,8 @@ swept_geom_set(SweptGeom *g, const GSERIALIZED *gs, bool inside)
 #define SWEPT_DEPTH 200
 /** Number of halvings after which a contact is tested for a graze */
 #define SWEPT_DEPTH_GRAZE 20
+/* Number of halvings of a cell that take the next precision */
+#define SWEPT_DEPTH_LEVEL 60
 /** Width of a cell of time below which it is read in exact values */
 #define SWEPT_CELL_WIDE 0x1p-36
 
@@ -385,6 +408,8 @@ typedef struct
   int level;                   /**< Number of precisions read */
   WideInterval tw[SWEPT_NLEVEL]; /**< Enclosure at each precision */
   WideInterval cw[SWEPT_NLEVEL][3], sw[SWEPT_NLEVEL][3];
+  void *twin;                  /**< Another time that no precision tells from
+                                    it and that is read as it @nullable */
   Ival *pos[2];                /**< Positions of the points of each body, x, y
                                     pairs, or NULL @nullable */
 } SweptTime;
@@ -421,6 +446,11 @@ typedef struct
   Ival *ends[2];               /**< Position of each vertex at the start and
                                     at the end, x and y at each, where no
                                     angle varies, NULL at rest @nullable */
+  bool close;                  /**< True where two events no precision tells
+                                    apart are read as one */
+  bool first;                  /**< True where the first contact is the answer,
+                                    for the ever form of `intersects` */
+  bool met;                    /**< True where one is found */
   bool contact[2];             /**< True where a vertex may be on the line of
                                     an edge at the start and at the end */
   SweptTime **ev;              /**< Times found */
@@ -520,6 +550,7 @@ swept_segm_set(SweptSegm *sg, const SweptGeom *g0, const Pose *p0,
     sg->omset[l] = false;
   sg->nev = 0;
   sg->contact[0] = sg->contact[1] = false;
+  sg->met = false;
   sg->failed = false;
   return;
 }
@@ -879,18 +910,6 @@ swept_coefs_wide(SweptSegm *sg, SweptFun *f, WideInterval *c)
  *****************************************************************************/
 
 /**
- * @brief Return the interval of doubles that holds one of exact values
- */
-static Ival
-swept_ival_of_wide(WideInterval a)
-{
-  double e0, e1;
-  double lo = dyadic_wide_approx_bound(a.lo, &e0);
-  double hi = dyadic_wide_approx_bound(a.hi, &e1);
-  return ival_out(lo - e0, hi + e1);
-}
-
-/**
  * @brief Return a new time, which the segment frees (#swept_segm_clear)
  */
 static SweptTime *
@@ -905,6 +924,8 @@ swept_time_new(void)
 static void
 swept_time_free(SweptTime *m)
 {
+  if (m->twin)
+    swept_time_free((SweptTime *) m->twin);
   for (int k = 0; k < 2; k++)
     if (m->pos[k])
       pfree(m->pos[k]);
@@ -936,7 +957,7 @@ static SweptTime *
 swept_time_wide(SweptSegm *sg, DyadicWide *t)
 {
   SweptTime *m = swept_time_new();
-  m->t = swept_ival_of_wide(wide_interval_point(t));
+  m->t = ival_of_wide_interval(wide_interval_point(t));
   m->n = t;
   m->d = dyadic_wide_of_int64(&sg->keep, 1);
   return m;
@@ -956,7 +977,7 @@ swept_time_ratio(SweptSegm *sg, DyadicWide *n, DyadicWide *d)
   SweptTime *m = swept_time_new();
   m->n = n;
   m->d = d;
-  m->t = swept_ival_of_wide(t);
+  m->t = ival_of_wide_interval(t);
   return m;
 }
 
@@ -967,6 +988,15 @@ static bool
 swept_time_end(const SweptTime *m)
 {
   return m->n && dyadic_wide_cmp(m->n, m->d) == 0;
+}
+
+/**
+ * @brief Return true where a time is the start or the end of the segment
+ */
+static bool
+swept_time_bound(const SweptTime *m)
+{
+  return m->n && (m->n->sign == 0 || swept_time_end(m));
 }
 
 /**
@@ -1454,6 +1484,17 @@ swept_inc_past(const SweptInc *q, Ival t, const Ival *c, const Ival *s)
 }
 
 /**
+ * @brief Return true where the vertex is between the two ends of the edge, or
+ * at one of them, over the given times
+ */
+static bool
+swept_inc_within(const SweptInc *q, Ival t, const Ival *c, const Ival *s)
+{
+  return q->along && swept_eval(q->pa.c, t, c, s).lo >= 0.0 &&
+    swept_eval(q->pb.c, t, c, s).hi <= 0.0;
+}
+
+/**
  * @brief Add the one root of the function of an incidence between two times,
  * where it has opposite signs, over which it is monotone
  */
@@ -1518,6 +1559,14 @@ swept_root_add(SweptSegm *sg, const SweptInc *q, const SweptTime *A, int sA,
     swept_time_free(m);
     return;
   }
+  /* The vertex changes side of the line of the edge while it is between the
+   * ends of the edge, so it is on the edge */
+  if (sg->first && ! q->graze && swept_inc_within(q, m->t, m->c, m->s))
+  {
+    sg->met = true;
+    swept_time_free(m);
+    return;
+  }
   m->g = palloc(sizeof(SweptFun));
   *m->g = q->f;
   m->f = m->g;
@@ -1530,29 +1579,91 @@ swept_root_add(SweptSegm *sg, const SweptInc *q, const SweptTime *A, int sA,
   return;
 }
 
+/** Order of the last derivative #swept_flat_end reads */
+#define SWEPT_NFLAT 3
+
 /**
- * @brief Return true where a function is zero at an exact time with its
- * derivative, while its second derivative is not zero over the times @p t,
- * which that time bounds: the function has no other zero in them
+ * @brief Add to @p d the exact coefficients of a part of the derivative of a
+ * function in t
+ * @details The step of an angle is the difference of its two values and, where
+ * it holds a whole turn, 2 pi more or less. The derivative is thus the one
+ * for that difference, plus 2 pi times the one for the turn alone
+ * @param[in] turn True for the part of the turns
+ */
+static void
+swept_deriv_exact(SweptSegm *sg, DyadicWide * const *c, bool turn,
+  DyadicWide **d)
+{
+  DyadicWideArena *ar = &sg->keep;
+  DyadicWide *w[3];
+  for (int k = 0; k < 2; k++)
+    w[k] = turn ? dyadic_wide_of_int64(ar, sg->turn[k] > 0 ? 1 :
+        (sg->turn[k] < 0 ? -1 : 0)) :
+      dyadic_wide_sub(ar, dyadic_wide_of_double(ar, sg->th1[k]),
+        dyadic_wide_of_double(ar, sg->th0[k]));
+  w[2] = dyadic_wide_sub(ar, w[1], w[0]);
+  if (! turn)
+    d[SWEPT_ONE] = dyadic_wide_add(ar, d[SWEPT_ONE], c[SWEPT_T]);
+  for (int k = 0; k < 2; k++)
+  {
+    /* (a0 + a1 t) cos + (a2 + a3 t) sin */
+    DyadicWide * const *a = &c[SWEPT_ANG(k)];
+    DyadicWide **r = &d[SWEPT_ANG(k)];
+    r[0] = dyadic_wide_add(ar, r[0], dyadic_wide_mul(ar, w[k], a[2]));
+    r[1] = dyadic_wide_add(ar, r[1], dyadic_wide_mul(ar, w[k], a[3]));
+    r[2] = dyadic_wide_sub(ar, r[2], dyadic_wide_mul(ar, w[k], a[0]));
+    r[3] = dyadic_wide_sub(ar, r[3], dyadic_wide_mul(ar, w[k], a[1]));
+    if (turn)
+      continue;
+    r[0] = dyadic_wide_add(ar, r[0], a[1]);
+    r[2] = dyadic_wide_add(ar, r[2], a[3]);
+  }
+  d[SWEPT_PC] = dyadic_wide_add(ar, d[SWEPT_PC],
+    dyadic_wide_mul(ar, w[2], c[SWEPT_PS]));
+  d[SWEPT_PS] = dyadic_wide_sub(ar, d[SWEPT_PS],
+    dyadic_wide_mul(ar, w[2], c[SWEPT_PC]));
+  return;
+}
+
+/**
+ * @brief Return true where the derivatives of a function of an order below
+ * @p order are zero at an exact time at which the function is, while the one
+ * of that order is not zero over times that this one bounds: the function has
+ * no other zero in them
+ * @details Each derivative is a polynomial in 2 pi whose coefficients are
+ * functions of exact coefficients, so it is zero where each of them is
  */
 static bool
-swept_flat_end(SweptSegm *sg, SweptFun *f, const SweptTime *m, int second)
+swept_flat_end(SweptSegm *sg, SweptFun *f, const SweptTime *m, int order)
 {
-  /* The derivative has exact coefficients where no step of an angle holds a
-   * whole turn */
-  if (second == 0 || sg->turn[0] != 0 || sg->turn[1] != 0)
+  assert(order <= SWEPT_NFLAT);
+  if (order == 0)
     return false;
   swept_fun_wide(sg, f);
-  swept_om(sg, 0);
-  SweptFun d;
-  memset(&d, 0, sizeof(SweptFun));
-  d.wide = true;
-  WideInterval c[SWEPT_NCOEF], dc[SWEPT_NCOEF];
-  swept_coefs_wide(sg, f, c);
-  swept_deriv_wide(sg, &sg->keep, c, 0, dc);
-  for (int i = 0; i < SWEPT_NCOEF; i++)
-    d.w[i] = dc[i].lo;
-  return swept_zero_at(sg, &d, m);
+  /* The coefficient of each power of 2 pi */
+  SweptFun part[SWEPT_NFLAT];
+  memset(part, 0, sizeof(part));
+  part[0] = *f;
+  bool turn = (sg->turn[0] != 0 || sg->turn[1] != 0);
+  for (int i = 1; i < order; i++)
+  {
+    for (int j = turn ? i : 0; j >= 0; j--)
+    {
+      SweptFun d;
+      memset(&d, 0, sizeof(SweptFun));
+      d.wide = true;
+      for (int k = 0; k < SWEPT_NCOEF; k++)
+        d.w[k] = dyadic_wide_zero(&sg->keep);
+      if (j < i)
+        swept_deriv_exact(sg, part[j].w, false, d.w);
+      if (j > 0)
+        swept_deriv_exact(sg, part[j - 1].w, true, d.w);
+      if (! swept_zero_at(sg, &d, m))
+        return false;
+      part[j] = d;
+    }
+  }
+  return true;
 }
 
 /**
@@ -1582,8 +1693,8 @@ swept_grazes(SweptSegm *sg, SweptFun *f, SweptFun *g)
   }
   g->w[SWEPT_COS[k]] = dyadic_wide_signed(ar, S, 1);
   g->w[SWEPT_SIN[k]] = dyadic_wide_signed(ar, C, -1);
-  g->c[SWEPT_COS[k]] = swept_ival_of_wide(wide_interval_point(g->w[SWEPT_COS[k]]));
-  g->c[SWEPT_SIN[k]] = swept_ival_of_wide(wide_interval_point(g->w[SWEPT_SIN[k]]));
+  g->c[SWEPT_COS[k]] = ival_of_wide_interval(wide_interval_point(g->w[SWEPT_COS[k]]));
+  g->c[SWEPT_SIN[k]] = ival_of_wide_interval(wide_interval_point(g->w[SWEPT_SIN[k]]));
   g->wide = true;
   return true;
 }
@@ -1597,19 +1708,20 @@ swept_grazes(SweptSegm *sg, SweptFun *f, SweptFun *g)
  * @brief Read the function of an incidence over a cell of time
  * @details It is enclosed by its value and its derivative at the middle of
  * the cell and its second derivative over the cell
- * @param[out] second Sign of the second derivative over the cell, 0 where it
- * is not proven
+ * @param[in] depth Number of halvings that gave the cell
+ * @param[out] order Order of the first derivative from the second on that is
+ * proven not to be zero over the cell, 0 for none up to #SWEPT_NFLAT
  */
 static int
 swept_cell(SweptSegm *sg, SweptInc *q, const SweptTime *A, const SweptTime *B,
-  int *second)
+  int depth, int *order)
 {
   Ival T = { A->t.lo, B->t.hi };
   double mid = 0.5 * (T.lo + T.hi);
   Ival h = ival_sub(T, ival(mid));
   Ival c[3], s[3], cm[3], sm[3], d[SWEPT_NCOEF], dd[SWEPT_NCOEF];
   swept_cs(sg, T, c, s);
-  *second = 0;
+  *order = 0;
   if (swept_inc_past(q, T, c, s))
     return SWEPT_CELL_NONE;
   swept_cs(sg, ival(mid), cm, sm);
@@ -1618,8 +1730,8 @@ swept_cell(SweptSegm *sg, SweptInc *q, const SweptTime *A, const SweptTime *B,
   Ival v = swept_eval(q->f.c, ival(mid), cm, sm);
   Ival v1 = swept_eval(d, ival(mid), cm, sm);
   Ival v2 = swept_eval(dd, T, c, s);
-  int sign = ival_sign(v2);
-  *second = (sign == 2) ? 0 : sign;
+  if (v2.lo > 0.0 || v2.hi < 0.0)
+    *order = 2;
   Ival slope = ival_add(v1, ival_mul(v2, h));
   Ival value = ival_add(v, ival_mul(ival_hull(v1, slope), h));
   if (value.lo > 0.0 || value.hi < 0.0)
@@ -1630,7 +1742,7 @@ swept_cell(SweptSegm *sg, SweptInc *q, const SweptTime *A, const SweptTime *B,
     return SWEPT_CELL_OPEN;
 
   /* The same in exact values */
-  int l = (T.hi - T.lo > 0x1p-100) ? 0 : 1;
+  int l = Min(depth / SWEPT_DEPTH_LEVEL, SWEPT_NLEVEL - 1);
   if (! swept_time_level(sg, (SweptTime *) A, l) ||
       ! swept_time_level(sg, (SweptTime *) B, l))
     return SWEPT_CELL_OPEN;
@@ -1655,8 +1767,15 @@ swept_cell(SweptSegm *sg, SweptInc *q, const SweptTime *A, const SweptTime *B,
       wh));
     /* The slope over the cell holds its value at the middle */
     WideInterval uv = wide_interval_add(ar, u, wide_interval_mul(ar, us, wh));
-    sign = wide_interval_sign(u2);
-    *second = (sign == 2) ? 0 : sign;
+    if (wide_interval_sign(u2) != 2)
+      *order = 2;
+    else if (depth > SWEPT_DEPTH_GRAZE)
+    {
+      WideInterval f3[SWEPT_NCOEF];
+      swept_deriv_wide(sg, ar, f2, l, f3);
+      *order = (wide_interval_sign(swept_eval_wide(ar, f3, wt, wc, ws)) != 2) ?
+        3 : 0;
+    }
     if (wide_interval_sign(uv) != 2)
       result = SWEPT_CELL_NONE;
     else if (wide_interval_sign(us) != 2)
@@ -1680,8 +1799,8 @@ static bool
 swept_isolate(SweptSegm *sg, SweptInc *q, SweptTime *A, int sA, SweptTime *B,
   int sB, int depth, bool *graze)
 {
-  int second;
-  int cell = swept_cell(sg, q, A, B, &second);
+  int order;
+  int cell = swept_cell(sg, q, A, B, depth, &order);
   if (cell == SWEPT_CELL_NONE)
     return true;
   if (cell == SWEPT_CELL_MONO)
@@ -1699,10 +1818,10 @@ swept_isolate(SweptSegm *sg, SweptInc *q, SweptTime *A, int sA, SweptTime *B,
       return true;
     }
   }
-  /* An end at which the function and its derivative are zero */
-  if (depth > SWEPT_DEPTH_GRAZE && second != 0 &&
-      ((sA == 0 && swept_flat_end(sg, &q->f, A, second)) ||
-       (sB == 0 && swept_flat_end(sg, &q->f, B, second))))
+  /* An end at which the function and its first derivatives are zero */
+  if (depth > SWEPT_DEPTH_GRAZE && order != 0 &&
+      ((sA == 0 && swept_flat_end(sg, &q->f, A, order)) ||
+       (sB == 0 && swept_flat_end(sg, &q->f, B, order))))
     return true;
   if (depth > SWEPT_DEPTH)
   {
@@ -1879,6 +1998,13 @@ swept_inc_events(SweptSegm *sg, SweptInc *q, SweptTime *A, SweptTime *B,
     swept_inc_along(sg, q);
     if (swept_inc_past(q, m->t, m->c, m->s))
     {
+      swept_time_free(m);
+      return true;
+    }
+    /* See #swept_root_add */
+    if (sg->first && swept_inc_within(q, m->t, m->c, m->s))
+    {
+      sg->met = true;
       swept_time_free(m);
       return true;
     }
@@ -2167,14 +2293,14 @@ swept_segm_events(SweptSegm *sg)
   }
   fix[nfix++] = swept_time_double(sg, 1.0);
 
-  bool result = true;
-  for (int x = 0; x < 2 && result; x++)
+  bool result = true, undecided = false;
+  for (int x = 0; x < 2 && result && ! sg->met; x++)
   {
     const SweptGeom *g = sg->g[x], *o = sg->g[1 - x];
     const bool *eact = (x == 1) ? sg->active : NULL;
     const int *vlist = (x == 0 && sg->active) ? sg->vlist : NULL;
     int nv = vlist ? sg->nvlist : o->nvert;
-    for (int e = 0; e < g->nedge && result; e++)
+    for (int e = 0; e < g->nedge && result && ! sg->met; e++)
     {
       if (eact && ! eact[e])
         continue;
@@ -2184,7 +2310,7 @@ swept_segm_events(SweptSegm *sg)
       const double *pb = swept_path(sg, x, g->eb[e], bb);
       double box[4] = { Min(pa[0], pb[0]), Min(pa[1], pb[1]),
         Max(pa[2], pb[2]), Max(pa[3], pb[3]) };
-      for (int j = 0; j < nv && result; j++)
+      for (int j = 0; j < nv && result && ! sg->met; j++)
       {
         int v = vlist ? vlist[j] : j;
         const double *pv = swept_path(sg, 1 - x, v, bv);
@@ -2209,24 +2335,47 @@ swept_segm_events(SweptSegm *sg)
           result = swept_inc_events(sg, &q, fix[i], fix[i + 1],
             (i == 0) ? &sg->contact[0] : NULL,
             (i == nfix - 2) ? &sg->contact[1] : NULL);
+        /* A contact found later answers the ever form all the same */
+        if (! result && sg->first)
+        {
+          undecided = result = true;
+          sg->failed = false;
+        }
       }
     }
   }
   for (int i = 0; i < nfix; i++)
     swept_event_add(sg, fix[i]);
-  if (! result)
+  if (sg->met)
+    return true;
+  if (! result || undecided)
+  {
+    sg->failed = true;
     return false;
+  }
   /* In order, each once */
   int n = 0;
   for (int i = 0; i < sg->nev; i++)
   {
     SweptTime *m = sg->ev[i];
     int lo = 0, hi = n;
-    bool found = false;
-    while (lo < hi && ! found)
+    bool found = false, twin = false;
+    while (lo < hi && ! found && ! twin)
     {
       int mid = (lo + hi) / 2;
       int r = swept_time_cmp(sg, m, sg->ev[mid]);
+      SweptTime *o = sg->ev[mid];
+      if (r == 2 && sg->close && m->level == SWEPT_NLEVEL &&
+          o->level == SWEPT_NLEVEL && ! swept_time_bound(m) &&
+          ! swept_time_bound(o) && ! o->twin)
+      {
+        /* Two times in one interval of the last precision inside the segment
+         * are one where the answer changes there (#swept_segm_read) */
+        o->twin = m;
+        sg->failed = false;
+        twin = true;
+        continue;
+      }
       if (r == 2)
       {
         /* The times from i on are kept for #swept_segm_clear */
@@ -2242,6 +2391,8 @@ swept_segm_events(SweptSegm *sg)
       else
         lo = mid + 1;
     }
+    if (twin)
+      continue;
     if (found)
     {
       swept_time_free(m);
@@ -2253,6 +2404,17 @@ swept_segm_events(SweptSegm *sg)
     n++;
   }
   sg->nev = n;
+  /* A time read as another one lies between the same two times as it */
+  for (int i = 0; i < n; i++)
+  {
+    SweptTime *m = (SweptTime *) sg->ev[i]->twin;
+    if (m && ((i > 0 && swept_time_cmp(sg, sg->ev[i - 1], m) != -1) ||
+        (i + 1 < n && swept_time_cmp(sg, m, sg->ev[i + 1]) != -1)))
+    {
+      sg->failed = true;
+      return false;
+    }
+  }
   return true;
 }
 
@@ -2502,6 +2664,12 @@ swept_side(SweptSegm *sg, SweptTime *m, int x, int a, int b, int o, int v,
 static inline int
 swept_height(SweptSegm *sg, SweptTime *m, int y, int v, int ray, Ival h)
 {
+  if (sg->still[y])
+  {
+    double q = sg->g[y]->xy[2 * v + (ray == 0)];
+    int side = (q > h.hi) - (q < h.lo);
+    return (ray == 0) ? side : - side;
+  }
   Ival qx, qy;
   swept_pos(sg, m, y, v, &qx, &qy);
   /* The product of (0, 1) and a vector is the opposite of its x */
@@ -2757,12 +2925,15 @@ done:
  * body lies in, at a time
  */
 static int
-swept_scan_vertex(SweptSegm *sg, SweptTime *m, int y, int v)
+swept_scan_vertex(SweptSegm *sg, SweptTime *m, int y, int e0, int e1, int v)
 {
   const SweptGeom *g = sg->g[y];
-  for (int e = 0; e < g->nedge; e++)
+  const bool *act = (y == 1) ? sg->active : NULL;
+  for (int e = e0; e < e1; e++)
   {
-    if (swept_edges_apart(sg, m, 1 - y, v, v, g->ea[e], g->eb[e]))
+    /* The vertex is on no edge that its body does not reach */
+    if ((act && ! act[e]) ||
+        swept_edges_apart(sg, m, 1 - y, v, v, g->ea[e], g->eb[e]))
       continue;
     int s = swept_side(sg, m, y, g->ea[e], g->eb[e], g->ea[e], v, false);
     if (s == 2)
@@ -2776,7 +2947,7 @@ swept_scan_vertex(SweptSegm *sg, SweptTime *m, int y, int v)
     if (on == 1)
       return SWEPT_BDY;
   }
-  return swept_locate(sg, m, y, 0, g->nedge, swept_pt(1 - y, v));
+  return swept_locate(sg, m, y, e0, e1, swept_pt(1 - y, v));
 }
 
 /**
@@ -2795,7 +2966,7 @@ swept_scan_lower(SweptSegm *sg, SweptTime *m, int y, int stop)
     const SweptPart *p = &g->part[k];
     if (p->dim == 0 || p->e0 == p->e1)
     {
-      bits |= swept_scan_vertex(sg, m, y, p->v);
+      bits |= swept_scan_vertex(sg, m, y, 0, sg->g[y]->nedge, p->v);
       continue;
     }
     for (int e = p->e0; e < p->e1 && ! (bits & (stop | SWEPT_FAIL)); e++)
@@ -2886,6 +3057,96 @@ swept_touches_area(SweptSegm *sg, SweptTime *m)
 }
 
 /**
+ * @brief Return 1 if an edge of each of the two bodies meet at a time, 0 if
+ * not, and 2 where it is not decided
+ */
+static int
+swept_edges_meet(SweptSegm *sg, SweptTime *m, int e, int f)
+{
+  const SweptGeom *g = sg->g[0], *o = sg->g[1];
+  int c = g->ea[e], d = g->eb[e], a = o->ea[f], b = o->eb[f];
+  if (swept_edges_apart(sg, m, 0, c, d, a, b))
+    return 0;
+  int s[4];
+  const int v[4] = { c, d, a, b };
+  s[0] = swept_side(sg, m, 1, a, b, a, c, false);
+  s[1] = swept_side(sg, m, 1, a, b, a, d, false);
+  if (s[0] != 2 && s[0] == s[1] && s[0] != 0)
+    return 0;
+  s[2] = swept_side(sg, m, 0, c, d, c, a, false);
+  s[3] = swept_side(sg, m, 0, c, d, c, b, false);
+  if (s[2] != 2 && s[2] == s[3] && s[2] != 0)
+    return 0;
+  bool undecided = false;
+  for (int i = 0; i < 4; i++)
+  {
+    if (s[i] == 2)
+      undecided = true;
+    if (s[i] != 0)
+      continue;
+    /* The vertex is on the line of the other edge */
+    bool inner;
+    int on = (i < 2) ? swept_on_edge(sg, m, 1, a, b, v[i], &inner) :
+      swept_on_edge(sg, m, 0, c, d, v[i], &inner);
+    if (on == 1)
+      return 1;
+    if (on == 2)
+      undecided = true;
+  }
+  if (undecided)
+    return 2;
+  /* Each edge has its ends strictly on the two sides of the other, or a
+   * vertex on the line of the other edge and not on it */
+  return (s[0] * s[1] < 0 && s[2] * s[3] < 0) ? 1 : 0;
+}
+
+/**
+ * @brief Return 1 if the two bodies meet at a time, 0 if not, and 2 where it
+ * is not decided
+ * @details They meet where two of their edges do, or else where a part of one
+ * is inside a region of the other, which one of its vertices tells. One proven
+ * contact answers it, whatever the others are.
+ */
+static int
+swept_meets(SweptSegm *sg, SweptTime *m)
+{
+  const SweptGeom *g = sg->g[0], *o = sg->g[1];
+  bool undecided = false;
+  for (int f = 0; f < o->nedge; f++)
+  {
+    if (sg->active && ! sg->active[f])
+      continue;
+    for (int e = 0; e < g->nedge; e++)
+    {
+      int r = swept_edges_meet(sg, m, e, f);
+      if (r == 1)
+        return 1;
+      if (r == 2)
+        undecided = true;
+    }
+  }
+  for (int x = 0; x < 2; x++)
+  {
+    /* The polygons of a collection may overlap, so each is read alone */
+    const SweptGeom *r = sg->g[1 - x];
+    for (int j = 0; j < r->npart; j++)
+    {
+      const SweptPart *p = &r->part[j];
+      for (int k = 0; k < sg->g[x]->npart && p->dim == 2; k++)
+      {
+        int in = swept_scan_vertex(sg, m, 1 - x, p->e0, p->e1,
+          sg->g[x]->part[k].v);
+        if (in == SWEPT_INT || in == SWEPT_BDY)
+          return 1;
+        if (in == SWEPT_FAIL)
+          undecided = true;
+      }
+    }
+  }
+  return undecided ? 2 : 0;
+}
+
+/**
  * @brief Return 1 if a relationship holds at a time, 0 if not, and 2 where it
  * is not decided
  * @param[in] x For `contains` and `covers`, the body that contains or covers
@@ -2894,6 +3155,14 @@ swept_touches_area(SweptSegm *sg, SweptTime *m)
 static int
 swept_rel(SweptSegm *sg, SweptTime *m, tgeoRel rel, int x)
 {
+  if (rel == TGEOREL_INTERSECTS)
+  {
+    /* A test left undecided undoes neither the contact of another pair of
+     * edges nor the tests that prove its own pair apart */
+    int r = swept_meets(sg, m);
+    sg->failed = (r == 2);
+    return r;
+  }
   if (rel == TGEOREL_TOUCHES)
   {
     bool area = (sg->g[0]->dim == 2);
@@ -3074,6 +3343,24 @@ swept_date(SweptSegm *sg, SweptTime *m, TimestampTz lower, TimestampTz upper)
 }
 
 /**
+ * @brief Add the answer at an event of a segment, at its nearest microsecond
+ * @return False, with an error, where the event is not dated
+ */
+static bool
+swept_runs_event(SweptRuns *runs, SweptSegm *sg, SweptTime *m,
+  TimestampTz lower, TimestampTz upper, bool value)
+{
+  TimestampTz t = swept_date(sg, m, lower, upper);
+  if (sg->failed)
+  {
+    swept_error();
+    return false;
+  }
+  swept_runs_add(runs, t, value);
+  return true;
+}
+
+/**
  * @brief Read the relationship over the interior of a segment
  * @details Where no vertex is on the line of an edge at an end, or is so far
  * apart from it that it reaches none, the relationship there is the one next
@@ -3094,23 +3381,23 @@ swept_segm_read(SweptCtx *ctx, TimestampTz lower, TimestampTz upper,
     swept_error();
     return false;
   }
-  bool value;
+  if (sg->met)
+  {
+    *last = ctx->value = ctx->done = true;
+    return true;
+  }
+  /* The bodies are closed and move continuously, so the times at which they
+   * meet are closed: they meet at an event where they do just before or just
+   * after it */
+  bool closed = (ctx->rel == TGEOREL_INTERSECTS), before = false, value;
   for (int i = 0; i + 1 < sg->nev && ! ctx->done; i++)
   {
-    if (i > 0)
+    if (i > 0 && ! closed)
     {
       if (! swept_read(ctx, sg->ev[i], &value))
         return false;
-      if (runs)
-      {
-        TimestampTz t = swept_date(sg, sg->ev[i], lower, upper);
-        if (sg->failed)
-        {
-          swept_error();
-          return false;
-        }
-        swept_runs_add(runs, t, value);
-      }
+      if (runs && ! swept_runs_event(runs, sg, sg->ev[i], lower, upper, value))
+        return false;
       if (ctx->done)
         break;
     }
@@ -3129,6 +3416,22 @@ swept_segm_read(SweptCtx *ctx, TimestampTz lower, TimestampTz upper,
       if (! ok)
         return false;
     }
+    if (i > 0 && closed && ! ctx->done)
+    {
+      bool at = before || value;
+      if (! at && ! swept_read(ctx, sg->ev[i], &at))
+        return false;
+      /* Between two times read as one the bodies may be apart while they meet
+       * before and after, or meet while they are apart before and after */
+      if (sg->ev[i]->twin && before == value && at == value)
+      {
+        swept_error();
+        return false;
+      }
+      if (runs && ! swept_runs_event(runs, sg, sg->ev[i], lower, upper, at))
+        return false;
+    }
+    before = value;
     *last = value;
     if (runs)
       runs->after[runs->count - 1] = value;
@@ -3331,6 +3634,8 @@ swept_temporal(SweptCtx *ctx, const Temporal *temp1, const Temporal *temp2,
   SweptSegm *sg = palloc(sizeof(SweptSegm));
   memset(sg, 0, offsetof(SweptSegm, keep));
   ctx->sg = sg;
+  sg->close = (ctx->rel == TGEOREL_INTERSECTS);
+  sg->first = (sg->close && ctx->mode == SWEPT_EVER);
   ctx->done = false;
   ctx->value = (ctx->mode == SWEPT_ALWAYS);
   dyadic_wide_arena_init(&sg->keep);
@@ -3428,10 +3733,11 @@ swept_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
   ctx.mode = mode;
   /* A region covers a polygon by a point inside it, and two regions that
    * touch are told from one inside the other by a point inside each */
-  bool touches = (rel == TGEOREL_TOUCHES);
-  if (! swept_geom_set(&ctx.g[0], trgeometry_geom_p(temp), touches || invert))
+  bool touches = (rel == TGEOREL_TOUCHES), meets = (rel == TGEOREL_INTERSECTS);
+  if (! swept_geom_set(&ctx.g[0], trgeometry_geom_p(temp),
+      touches || (invert && ! meets), false))
     return -1;
-  if (! swept_geom_set(&ctx.g[1], gs, touches || ! invert))
+  if (! swept_geom_set(&ctx.g[1], gs, touches || (! invert && ! meets), meets))
   {
     swept_geom_free(&ctx.g[0]);
     return -1;
@@ -3463,9 +3769,10 @@ swept_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2,
   int result = -1;
   /* See #swept_trgeometry_geo */
   if (swept_geom_set(&ctx.g[0], trgeometry_geom_p(temp1),
-      rel == TGEOREL_TOUCHES))
+      rel == TGEOREL_TOUCHES, false))
   {
-    if (swept_geom_set(&ctx.g[1], trgeometry_geom_p(temp2), true))
+    if (swept_geom_set(&ctx.g[1], trgeometry_geom_p(temp2),
+        rel != TGEOREL_INTERSECTS, false))
     {
       result = swept_temporal(&ctx, sync1, sync2, tresult);
       swept_geom_free(&ctx.g[1]);
@@ -3477,6 +3784,43 @@ swept_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2,
 }
 
 /*****************************************************************************/
+
+/**
+ * @brief Return true if `intersects` reads a geometry, without an error
+ */
+bool
+swept_reads(const GSERIALIZED *gs)
+{
+  if (geom_distance_straight_type(gserialized_get_type(gs)))
+    return true;
+  LWGEOM *geom = lwgeom_from_gserialized(gs);
+  bool result = geom && ! swept_unread(geom);
+  if (geom)
+    lwgeom_free(geom);
+  return result;
+}
+
+/**
+ * @brief Return true if the times at which two operands are within a distance
+ * are those at which they meet and the analysis reads them: the distance is
+ * 0, and one of them moves linearly in the plane
+ * @param[in] temp1 Temporal rigid geometry
+ * @param[in] temp2 Temporal rigid geometry, or NULL for a geometry @nullable
+ * @param[in] gs Geometry, or NULL for a temporal rigid geometry @nullable
+ * @param[in] dist Distance
+ */
+bool
+swept_dwithin_meets(const Temporal *temp1, const Temporal *temp2,
+  const GSERIALIZED *gs, double dist)
+{
+  if (dist != 0.0 || MEOS_FLAGS_GET_Z(temp1->flags))
+    return false;
+  if (temp2)
+    return MEOS_FLAGS_LINEAR_INTERP(temp1->flags) ||
+      MEOS_FLAGS_LINEAR_INTERP(temp2->flags);
+  return MEOS_FLAGS_LINEAR_INTERP(temp1->flags) &&
+    ! gserialized_is_empty(gs) && swept_reads(gs);
+}
 
 /**
  * @brief Return 1 if a temporal rigid geometry in linear motion and a geometry

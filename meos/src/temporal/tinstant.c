@@ -382,10 +382,16 @@ ensure_valid_tinstant_value(Datum value, MeosType temptype)
  * @param[in] value Value
  * @param[in] temptype Temporal type
  * @param[in] t Timestamp
+ * @note A value passed by reference is missing when the function computing it
+ * raised an error under an error handler that returns. The answer is then
+ * NULL, as #tfunc_tinstant answers, and the error number keeps the code that
+ * function raised
  */
 TInstant *
 tinstant_make(Datum value, MeosType temptype, TimestampTz t)
 {
+  if (unlikely(! value) && ! basetype_byvalue(temptype_basetype(temptype)))
+    return NULL;
   /* Ensure the validity of the arguments */
   if (! ensure_valid_tinstant_value(value, temptype) ||
       ! ensure_finite_timestamptz(t))

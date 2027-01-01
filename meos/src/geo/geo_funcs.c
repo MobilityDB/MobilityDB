@@ -39058,37 +39058,34 @@ linear_union_type(uint8_t type)
 }
 
 /**
- * @brief Collect the components of a geometry that carry no collection of
- * their own, in the order the geometry gives them
- * @details A multipoint, a multiline and a multicurve contribute their members;
- * a compound curve does NOT, its pieces being one curve rather than several
- * @return False where a component is of a type the linear union does not answer
+ * @brief Return the number of geometries that are neither a collection nor
+ * empty in a geometry, and add them to an array in the order the geometry
+ * gives them
+ * @details A multi-geometry and a collection contribute their members; a
+ * compound curve, a curve polygon and a surface made of patches do NOT, their
+ * pieces being one geometry rather than several
+ * @param[in] geom Geometry
+ * @param[in] n Number of them in the array
+ * @param[out] members Array, or NULL to count them @nullable
  */
-static bool
-linear_union_collect(const LWGEOM *geom, const LWGEOM ***comps, int *ncomp,
-  int *maxcomp)
+int
+geom_members(const LWGEOM *geom, int n, const LWGEOM **members)
 {
   if (! geom || lwgeom_is_empty(geom))
-    return true;
+    return n;
   uint8_t type = geom->type;
   if (type == MULTIPOINTTYPE || type == MULTILINETYPE ||
-      type == MULTICURVETYPE || type == COLLECTIONTYPE)
+      type == MULTIPOLYGONTYPE || type == MULTICURVETYPE ||
+      type == MULTISURFACETYPE || type == COLLECTIONTYPE)
   {
     const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
     for (uint32_t i = 0; i < coll->ngeoms; i++)
-      if (! linear_union_collect(coll->geoms[i], comps, ncomp, maxcomp))
-        return false;
-    return true;
+      n = geom_members(coll->geoms[i], n, members);
+    return n;
   }
-  if (! linear_union_type(type))
-    return false;
-  if (*ncomp == *maxcomp)
-  {
-    *maxcomp *= 2;
-    *comps = repalloc(*comps, sizeof(LWGEOM *) * (*maxcomp));
-  }
-  (*comps)[(*ncomp)++] = geom;
-  return true;
+  if (members)
+    members[n] = geom;
+  return n + 1;
 }
 
 /**
@@ -39742,13 +39739,17 @@ meos_linear_union(const LWGEOM *geom)
   if (! linear_union_type(geom->type) && geom->type != COLLECTIONTYPE)
     return NULL;
 
-  int maxcomp = 8, ncomp = 0;
-  const LWGEOM **comps = palloc(sizeof(LWGEOM *) * maxcomp);
-  if (! linear_union_collect(geom, &comps, &ncomp, &maxcomp) || ncomp == 0)
-  {
-    pfree(comps);
+  int ncomp = geom_members(geom, 0, NULL);
+  if (ncomp == 0)
     return NULL;
-  }
+  const LWGEOM **comps = palloc(sizeof(LWGEOM *) * ncomp);
+  geom_members(geom, 0, comps);
+  for (int i = 0; i < ncomp; i++)
+    if (! linear_union_type(comps[i]->type))
+    {
+      pfree(comps);
+      return NULL;
+    }
   /* A single component is its own union, except a line of straight segments,
    * which may walk a stretch of itself twice and is dissolved below like the
    * lines of several components */

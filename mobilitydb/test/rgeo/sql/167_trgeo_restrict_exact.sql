@@ -158,10 +158,11 @@ SELECT asText(atStbox(
   stbox 'STBOX X((1, -1), (3, 1))'), 6);
 
 -------------------------------------------------------------------------------
--- Honest NOT_IMPLEMENTED: the M1 clip ignores polygon holes, so a target
--- carrying an interior ring raises an error rather than treating it as solid.
+-- A region with a hole: the body is out of the region while it is inside the
+-- hole without touching its border.
 -------------------------------------------------------------------------------
 
+-- The body reaches the region below the hole at each time
 SELECT atGeometry(
   trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(4 0), 0.0)@2001-01-05]',
   geometry 'Polygon((0 -2,6 -2,6 2,0 2,0 -2),(2 -1,4 -1,4 1,2 1,2 -1))');
@@ -169,6 +170,74 @@ SELECT atGeometry(
 SELECT minusGeometry(
   trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0), 0.0)@2001-01-01, Pose(Point(4 0), 0.0)@2001-01-05]',
   geometry 'Polygon((0 -2,6 -2,6 2,0 2,0 -2),(2 -1,4 -1,4 1,2 1,2 -1))');
+
+-- A body of side 0.5 is in the hole for x between 2 and 3.5
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((0 0,0.5 0,0.5 0.5,0 0.5,0 0));[Pose(Point(0 0.25),0)@2001-01-01, Pose(Point(8 0.25),0)@2001-01-09]',
+  geometry 'Polygon((0 -2,6 -2,6 2,0 2,0 -2),(2 -1,4 -1,4 1,2 1,2 -1))'));
+SELECT getTime(minusGeometry(
+  trgeometry 'Polygon((0 0,0.5 0,0.5 0.5,0 0.5,0 0));[Pose(Point(0 0.25),0)@2001-01-01, Pose(Point(8 0.25),0)@2001-01-09]',
+  geometry 'Polygon((0 -2,6 -2,6 2,0 2,0 -2),(2 -1,4 -1,4 1,2 1,2 -1))'));
+-- A bar longer than the side of the hole that turns about its centre by a
+-- quarter turn, from one diagonal to the other
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((-1.2 -0.1,1.2 -0.1,1.2 0.1,-1.2 0.1,-1.2 -0.1));[Pose(Point(3 0),0.7853981633974483)@2001-01-01, Pose(Point(3 0),2.356194490192345)@2001-01-02]',
+  geometry 'Polygon((0 -2,6 -2,6 2,0 2,0 -2),(2 -1,4 -1,4 1,2 1,2 -1))'));
+-- A body with a hole of its own, which holds a point
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((0 0,4 0,4 4,0 4,0 0),(1 1,3 1,3 3,1 3,1 1));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(-8 0),0)@2001-01-09]',
+  geometry 'Point(2 2)'));
+-- The members of a collection
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-11]',
+  geometry 'GeometryCollection(Point(3 0.5),Linestring(5 -1,5 2),Polygon((7 0,8 0,8 1,7 1,7 0)),Point empty)'));
+SELECT eIntersects(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-11]',
+  geometry 'GeometryCollection(Point(3 5),Linestring(5 -1,5 2))');
+SELECT aIntersects(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-03]',
+  geometry 'GeometryCollection(Point(0.5 0.5),Polygon((1 0,8 0,8 1,1 1,1 0)))');
+SELECT aIntersects(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-03]',
+  geometry 'GeometryCollection(Point(0.5 0.5),Polygon((2 0,8 0,8 1,2 1,2 0)))');
+-- A collection is read whole, as a multi-geometry is: the body leaves one line
+-- a nanosecond before it reaches the next, and two polygons overlap
+SELECT aIntersects(body, geometry 'GeometryCollection(Linestring(0.5 0.25,0.5 0.75),Linestring(1.500000001 0.25,1.500000001 0.75))'),
+  aIntersects(body, geometry 'MultiLinestring((0.5 0.25,0.5 0.75),(1.500000001 0.25,1.500000001 0.75))'),
+  eDisjoint(body, geometry 'GeometryCollection(Linestring(0.5 0.25,0.5 0.75),Linestring(1.500000001 0.25,1.500000001 0.75))'),
+  aIntersects(body, geometry 'GeometryCollection(Point(5 5),GeometryCollection(Polygon((-3 -3,4 -3,4 4,-3 4,-3 -3)),Point empty),Polygon((-2 -2,5 -2,5 5,-2 5,-2 -2)))')
+FROM (SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01 00:00:00, Pose(Point(1 0),0)@2001-01-01 00:00:01]') t(body);
+SELECT tIntersects(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01 00:00:00, Pose(Point(1 0),0)@2001-01-01 00:00:01]',
+  geometry 'GeometryCollection(Linestring(0.5 0.25,0.5 0.75),Linestring(1.500000001 0.25,1.500000001 0.75))');
+
+-------------------------------------------------------------------------------
+-- A contact beside an instant of the value, dated to its nearest microsecond
+-------------------------------------------------------------------------------
+
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((0 -1,2 -1,2 0,0 0,0 -1));[Pose(Point(-2 1),0)@2001-01-01, Pose(Point(0 0),0)@2001-01-01 00:09:21.419329, Pose(Point(-1 2),0)@2001-01-01 00:09:21.505728]',
+  geometry 'Polygon((1 0,3 0,3 1,1 1,1 0))'));
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((-2 -1,-1 -2,2 -1,2 0,-1 0,-2 0,-2 -1));[Pose(Point(2 -2),0)@2001-01-01, Pose(Point(-1 2),0)@2001-01-01 00:00:00.086399, Pose(Point(2 0),0)@2001-01-01 00:00:01.086399]',
+  geometry 'Polygon((0 1,1 0,4 1,4 2,1 2,0 2,0 1))'));
+
+-------------------------------------------------------------------------------
+-- A corner of a body that moves and turns stays on a line to the second order,
+-- where the step holds a whole turn, and to the third
+-------------------------------------------------------------------------------
+
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((-3 -6,3 -6,3 3,-3 3,-3 -6));[Pose(Point(1 2),-2)@2001-01-01, Pose(Point(-1 2),2)@2001-01-02]',
+  geometry 'Polygon((-1 -2,0 -1,1 -2,1 -1,2 1,-1 2,-2 1,-1 -2))'));
+SELECT getTime(atGeometry(
+  trgeometry 'Polygon((-2 0,1 -1,2 0,1 2,-1 2,-2 0),(-0.4 -0.4,0 -0.4,0 0.4,-0.4 0.4,-0.4 -0.4));[Pose(Point(1 2),-1)@2001-01-01, Pose(Point(1 -2),1)@2001-01-02]',
+  geometry 'Polygon((-5 0,10 -10,10 5,5 5,0 10,-5 5,-10 5,-5 0),(-2 0,4 0,4 2,-2 2,-2 0))'));
+
+-- A region with curves, which a value in linear interpolation does not read
+SELECT atGeometry(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(8 0),0)@2001-01-09]',
+  geometry 'Curvepolygon(Circularstring(0 0,3 3,6 0,3 -3,0 0))');
+SELECT minusGeometry(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(8 0),0)@2001-01-09]',
+  geometry 'GeometryCollection(Point(3 0.5),Circularstring(5 0,6 1,7 0))');
 
 -------------------------------------------------------------------------------
 -- A successful restriction returns a well-formed temporal rigid geometry that

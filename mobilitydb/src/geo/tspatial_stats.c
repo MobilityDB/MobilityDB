@@ -46,6 +46,7 @@
 #include <meos.h>
 #include <meos_geo.h>
 #include <meos_internal.h>
+#include "temporal/stats_state.h"
 #include "temporal/temporal.h"
 #include "temporal/type_util.h"
 #include "geo/stbox.h"
@@ -74,12 +75,15 @@ Tspatial_stats_transfn(PG_FUNCTION_ARGS)
   MemoryContext context = get_aggregation_context(fcinfo);
   StatsState *state = PG_ARGISNULL(0) ? NULL :
     (StatsState *) PG_GETARG_POINTER(0);
+  int nbins = STATS_DEFAULT_NBINS;
+  if (PG_NARGS() > 2 && ! PG_ARGISNULL(2))
+    nbins = PG_GETARG_INT32(2);
   /* A NULL is not counted */
   if (! PG_ARGISNULL(1))
   {
     Temporal *temp = PG_GETARG_TEMPORAL_P(1);
     MemoryContext oldcontext = MemoryContextSwitchTo(context);
-    state = tspatial_stats_transfn(state, temp, stats_nbins(fcinfo, 2));
+    state = tspatial_stats_transfn(state, temp, nbins);
     MemoryContextSwitchTo(oldcontext);
     PG_FREE_IF_COPY(temp, 1);
   }
@@ -125,12 +129,15 @@ Geo_stats_transfn(PG_FUNCTION_ARGS)
   MemoryContext context = get_aggregation_context(fcinfo);
   StatsState *state = PG_ARGISNULL(0) ? NULL :
     (StatsState *) PG_GETARG_POINTER(0);
+  int nbins = STATS_DEFAULT_NBINS;
+  if (PG_NARGS() > 2 && ! PG_ARGISNULL(2))
+    nbins = PG_GETARG_INT32(2);
   /* A NULL is not counted */
   if (! PG_ARGISNULL(1))
   {
     GSERIALIZED *gs = PG_GETARG_GSERIALIZED_P(1);
     MemoryContext oldcontext = MemoryContextSwitchTo(context);
-    state = geo_stats_transfn(state, gs, stats_nbins(fcinfo, 2));
+    state = geo_stats_transfn(state, gs, nbins);
     MemoryContextSwitchTo(oldcontext);
     PG_FREE_IF_COPY(gs, 1);
   }

@@ -42,10 +42,6 @@
 /* MEOS */
 #include <meos.h>
 
-/* Number of bins when the query states none, the one of ANALYZE in the default
- * configuration of PostgreSQL */
-#define STATS_DEFAULT_NBINS 100
-
 /* Statistics stored in the argument of a function */
 #define PG_GETARG_STATS(result, i, deserialize) \
   do { \
@@ -58,7 +54,6 @@
 /*****************************************************************************/
 
 extern MeosOper input_meosoper(FunctionCallInfo fcinfo, int argno);
-extern int stats_nbins(FunctionCallInfo fcinfo, int argno);
 
 /*****************************************************************************/
 
