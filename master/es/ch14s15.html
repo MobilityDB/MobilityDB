@@ -1,12 +1,12 @@
 <html><head><meta charset="UTF-8"><title>14.15. Relaciones espaciotemporales</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="ch14.html" title="Capítulo 14. Geometrías rígidas temporales"><link rel="prev" href="ch14s14.html" title="14.14. Relaciones siempre y alguna vez"><link rel="next" href="ch14s16.html" title="14.16. Comparaciones"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">14.15. Relaciones espaciotemporales</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s14.html">Anterior</a> </td><th width="60%" align="center">Capítulo 14. Geometrías rígidas temporales</th><td width="20%" align="right"> <a accesskey="n" href="ch14s16.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_spatiotemp_rels"></a>14.15. Relaciones espaciotemporales</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_tContains"></a>
-				<a class="indexterm" name="id12991"></a>
-				<a class="indexterm" name="id12994"></a>
-				<a class="indexterm" name="id12997"></a>
-				<a class="indexterm" name="id13000"></a>
-				<a class="indexterm" name="id13003"></a>
-				<a class="indexterm" name="id13006"></a>
+				<a class="indexterm" name="id12992"></a>
+				<a class="indexterm" name="id12995"></a>
+				<a class="indexterm" name="id12998"></a>
+				<a class="indexterm" name="id13001"></a>
+				<a class="indexterm" name="id13004"></a>
+				<a class="indexterm" name="id13007"></a>
 				<p>Relaciones espaciotemporales</p>
 				<pre class="programlisting syntax">
 tContains({geometry,trgeometry},{geometry,trgeometry}) → tbool
@@ -16,12 +16,21 @@ tDwithin({geometry,trgeometry},{geometry,trgeometry},float) → tbool
 tIntersects({geometry,trgeometry},{geometry,trgeometry}) → tbool
 tTouches({geometry,trgeometry},{geometry,trgeometry}) → tbool
 </pre>
-				<p>Las relaciones <span class="emphasis"><em>temporales</em></span> calculan la relación topológica o de distancia en cada instante y dan como resultado un <code class="varname">tbool</code>. Una geometría rígida cubre un área, por lo que todas las relaciones se declaran en ambas direcciones y entre dos geometrías rígidas temporales. Salvo <code class="varname">tDwithin</code>, calculan la relación de la geometría temporal que sitúa la geometría de referencia en la pose de cada instante y la mantiene hasta el siguiente. Una geometría rígida temporal con interpolación lineal se mueve y gira entre sus instantes, lo que ninguna geometría temporal expresa: <code class="varname">tIntersects</code> y <code class="varname">tDisjoint</code> responden entonces como <code class="varname">tDwithin</code> a una distancia de 0, por lo que necesitan lo que necesita la distancia, y las demás relaciones, y la conversión a <code class="varname">tgeometry</code>, generan un error para ella. Para un valor en tres dimensiones, <code class="varname">tIntersects</code> y <code class="varname">tDisjoint</code> leen Z, y <code class="varname">tContains</code>, <code class="varname">tCovers</code> y <code class="varname">tTouches</code> aún no se admiten.</p>
+				<p>Las relaciones <span class="emphasis"><em>temporales</em></span> calculan la relación topológica o de distancia en cada instante y dan como resultado un <code class="varname">tbool</code>. Una geometría rígida cubre un área, por lo que todas las relaciones se declaran en ambas direcciones y entre dos geometrías rígidas temporales. Salvo <code class="varname">tDwithin</code>, calculan la relación de la geometría temporal que sitúa la geometría de referencia en la pose de cada instante y la mantiene hasta el siguiente. Una geometría rígida temporal con interpolación lineal se mueve y gira entre sus instantes, lo que ninguna geometría temporal expresa: <code class="varname">tIntersects</code> y <code class="varname">tDisjoint</code> responden entonces como <code class="varname">tDwithin</code> a una distancia de 0, por lo que necesitan lo que necesita la distancia, y la conversión a <code class="varname">tgeometry</code> genera un error para ella. <code class="varname">tContains</code>, <code class="varname">tCovers</code> y <code class="varname">tTouches</code> calculan los momentos en que un vértice de un cuerpo alcanza un borde del otro. La relación no cambia entre dos momentos consecutivos, por lo que la responden en cada uno de ellos y entre cada dos, de manera exacta, para un cuerpo de cualquier forma, con agujeros incluidos, en dos dimensiones. La otra geometría es un punto, una línea o un polígono, o varios de uno de ellos; una geometría con arcos y una colección generan un error. El resultado cambia en el microsegundo más cercano a cada momento. También se genera un error cuando el cuerpo gira y no puede demostrarse que dos contactos que dependen de funciones distintas del tiempo ocurren en un mismo momento. Para un valor en tres dimensiones, <code class="varname">tIntersects</code> y <code class="varname">tDisjoint</code> leen Z, y <code class="varname">tContains</code>, <code class="varname">tCovers</code> y <code class="varname">tTouches</code> aún no se admiten.</p>
 				<pre class="programlisting">
 SELECT tIntersects(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(3 3),0)@2001-01-03]',
   geometry 'Polygon((0 0,0 2,2 2,2 0,0 0))');
 -- [t@2001-01-01, f@2001-01-03]
+</pre>
+				<p>En el ejemplo siguiente, un cuerpo en forma de U se mueve sobre un punto, que está entre sus dos brazos de las 03:00 a las 21:00.</p>
+				<pre class="programlisting">
+SELECT tCovers(trgeometry 'Polygon((0 0,5 0,5 3,4 3,4 1,1 1,1 3,0 3,0 0));
+  [Pose(Point(0 0),0)@2001-01-01, Pose(Point(-4 0),0)@2001-01-02]',
+  geometry 'Point(0.5 2)');
+-- {[t@2001-01-01 00:00:00, t@2001-01-01 03:00:00],
+--  (f@2001-01-01 03:00:00, f@2001-01-01 21:00:00),
+--  [t@2001-01-01 21:00:00, t@2001-01-02 00:00:00]}
 </pre>
 				<p><code class="varname">tDwithin</code> utiliza la distancia temporal de <a class="xref" href="ch14s11.html" title="14.11. Operaciones de distancia">Sección 14.11</a>, con los mismos requisitos sobre las geometrías. Su resultado cambia en los instantes exactos en los que la distancia cruza la distancia dada. En el ejemplo, un cuadrado gira un cuarto de vuelta junto a un punto. Está a menos de 1.7 del punto desde las 07:26:20 hasta las 16:33:39.</p>
 				<pre class="programlisting">

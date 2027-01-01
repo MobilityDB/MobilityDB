@@ -3,7 +3,7 @@
 		<p>A continuación se ilustran las funciones de agregación para celdas temporales.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tCount"></a>
-				<a class="indexterm" name="id15901"></a>
+				<a class="indexterm" name="id15907"></a>
 				<p>Conteo temporal</p>
 				<pre class="programlisting syntax">
 tCount(tcell) → {tintSeq,tintSeqSet}
@@ -17,7 +17,7 @@ SELECT tCount(temp) FROM (VALUES (ts2cell '47c3c@2001-01-01')) AS t(temp);
 -- {1@2001-01-01}
 </pre>
 			</li><li class="listitem"><a name="tcell_wCount"></a>
-				<a class="indexterm" name="id15908"></a>
+				<a class="indexterm" name="id15914"></a>
 				<p>Conteo de ventana</p>
 				<pre class="programlisting syntax">
 wCount(tcell) → {tintSeq,tintSeqSet}
@@ -34,9 +34,9 @@ SELECT wCount(temp, interval '1 day') FROM (VALUES
 -- {[1@2001-01-01, 1@2001-01-02]}
 </pre>
 			</li><li class="listitem"><a name="tcell_agg_twins"></a>
-				<a class="indexterm" name="id15915"></a>
-				<a class="indexterm" name="id15918"></a>
 				<a class="indexterm" name="id15921"></a>
+				<a class="indexterm" name="id15924"></a>
+				<a class="indexterm" name="id15927"></a>
 				<p>Agregar un conjunto de celdas temporales fusionándolas, o ensamblándolas en una secuencia o en un conjunto de secuencias</p>
 				<pre class="programlisting syntax">
 merge(tcell) → tcell

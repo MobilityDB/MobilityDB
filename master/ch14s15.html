@@ -1,12 +1,12 @@
 <html><head><meta charset="UTF-8"><title>14.15. Spatiotemporal Relationships</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch14.html" title="Chapter 14. Temporal Rigid Geometries"><link rel="prev" href="ch14s14.html" title="14.14. Ever and Always Relationships"><link rel="next" href="ch14s16.html" title="14.16. Comparisons"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">14.15. Spatiotemporal Relationships</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch14s14.html">Prev</a> </td><th width="60%" align="center">Chapter 14. Temporal Rigid Geometries</th><td width="20%" align="right"> <a accesskey="n" href="ch14s16.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="trgeometry_spatiotemp_rels"></a>14.15. Spatiotemporal Relationships</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_tContains"></a>
-				<a class="indexterm" name="id13566"></a>
-				<a class="indexterm" name="id13569"></a>
-				<a class="indexterm" name="id13572"></a>
-				<a class="indexterm" name="id13575"></a>
-				<a class="indexterm" name="id13578"></a>
-				<a class="indexterm" name="id13581"></a>
+				<a class="indexterm" name="id13567"></a>
+				<a class="indexterm" name="id13570"></a>
+				<a class="indexterm" name="id13573"></a>
+				<a class="indexterm" name="id13576"></a>
+				<a class="indexterm" name="id13579"></a>
+				<a class="indexterm" name="id13582"></a>
 				<p>Spatiotemporal relationships</p>
 				<pre class="programlisting syntax">
 tContains({geometry,trgeometry},{geometry,trgeometry}) → tbool
@@ -16,12 +16,21 @@ tDwithin({geometry,trgeometry},{geometry,trgeometry},float) → tbool
 tIntersects({geometry,trgeometry},{geometry,trgeometry}) → tbool
 tTouches({geometry,trgeometry},{geometry,trgeometry}) → tbool
 </pre>
-				<p>The <span class="emphasis"><em>temporal</em></span> relationships compute the topological or distance relationship at each instant and result in a <code class="varname">tbool</code>. A rigid geometry covers an area, so every relationship is declared in both directions and between two temporal rigid geometries. Except <code class="varname">tDwithin</code>, they compute the relationship of the temporal geometry that places the reference geometry at the pose of each instant and keeps it until the next one. A temporal rigid geometry with linear interpolation moves and turns between its instants, which no temporal geometry states: <code class="varname">tIntersects</code> and <code class="varname">tDisjoint</code> then answer as <code class="varname">tDwithin</code> at a distance of 0, so they need what the distance needs, and the other relationships, and the cast to <code class="varname">tgeometry</code>, raise an error for it. For a value in three dimensions, <code class="varname">tIntersects</code> and <code class="varname">tDisjoint</code> read Z, and <code class="varname">tContains</code>, <code class="varname">tCovers</code> and <code class="varname">tTouches</code> are not yet supported.</p>
+				<p>The <span class="emphasis"><em>temporal</em></span> relationships compute the topological or distance relationship at each instant and result in a <code class="varname">tbool</code>. A rigid geometry covers an area, so every relationship is declared in both directions and between two temporal rigid geometries. Except <code class="varname">tDwithin</code>, they compute the relationship of the temporal geometry that places the reference geometry at the pose of each instant and keeps it until the next one. A temporal rigid geometry with linear interpolation moves and turns between its instants, which no temporal geometry states: <code class="varname">tIntersects</code> and <code class="varname">tDisjoint</code> then answer as <code class="varname">tDwithin</code> at a distance of 0, so they need what the distance needs, and the cast to <code class="varname">tgeometry</code> raises an error for it. <code class="varname">tContains</code>, <code class="varname">tCovers</code> and <code class="varname">tTouches</code> compute the times at which a corner of one body reaches an edge of the other. The relationship does not change between two consecutive times, so they answer it at each of them and between every two, exactly, for a body of any shape, holes included, in two dimensions. The other geometry is a point, a line or a polygon, or several of one of them; a geometry with arcs and a collection raise an error. The result changes at the microsecond nearest to each time. An error is also raised where the body turns and two contacts that depend on different functions of the time cannot be proven to happen at one time. For a value in three dimensions, <code class="varname">tIntersects</code> and <code class="varname">tDisjoint</code> read Z, and <code class="varname">tContains</code>, <code class="varname">tCovers</code> and <code class="varname">tTouches</code> are not yet supported.</p>
 				<pre class="programlisting">
 SELECT tIntersects(trgeometry 'Interp=Step;Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(3 3),0)@2001-01-03]',
   geometry 'Polygon((0 0,0 2,2 2,2 0,0 0))');
 -- [t@2001-01-01, f@2001-01-03]
+</pre>
+				<p>In the next example, a U-shaped body moves over a point, which is between its two arms from 03:00 to 21:00.</p>
+				<pre class="programlisting">
+SELECT tCovers(trgeometry 'Polygon((0 0,5 0,5 3,4 3,4 1,1 1,1 3,0 3,0 0));
+  [Pose(Point(0 0),0)@2001-01-01, Pose(Point(-4 0),0)@2001-01-02]',
+  geometry 'Point(0.5 2)');
+-- {[t@2001-01-01 00:00:00, t@2001-01-01 03:00:00],
+--  (f@2001-01-01 03:00:00, f@2001-01-01 21:00:00),
+--  [t@2001-01-01 21:00:00, t@2001-01-02 00:00:00]}
 </pre>
 				<p><code class="varname">tDwithin</code> uses the temporal distance of <a class="xref" href="ch14s11.html" title="14.11. Distance Operations">Section 14.11</a>, with the same requirements on the geometries. Its result changes at the exact times at which the distance crosses the given distance. In the example, a square turns a quarter turn next to a point. It is within 1.7 of the point from 07:26:20 to 16:33:39.</p>
 				<pre class="programlisting">
