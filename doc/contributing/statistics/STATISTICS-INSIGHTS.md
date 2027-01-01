@@ -29,6 +29,8 @@ into the specification `doc/specs/meos-statistics.md`, and the plan closes with 
 | The histogram of the bounds is read by one SQL function per type of span, `tstzspanStatsBounds(stats)`, `intspanStatsBounds(stats)`, and so on; statistics of another type are an error | The statistics are a `bytea`, from which PostgreSQL cannot tell the type of the result; the functions reading a `bytea` are named so, as `tstzspanFromBinary` | 2027-01-01 | ST13 |
 | The state takes at most the values whose boxes fit in 1 GB, and one value more is an error | PostgreSQL limits a block of memory to 1 GB. The limit is 44.7 million spans, 22.4 million temporal numbers, or 13.4 million spatial values; a larger table is read through a sample, as `ANALYZE` does | 2027-01-01 | ST13 |
 | A spatial value that is not finite counts as a value without a box | The histogram leaves such a box out, and the bytes of a state hold finite numbers only, so one process and parallel workers give the same statistics | 2027-01-01 | ST13 |
+| The histogram of the statistics of geometries and geographies is read by `geo_stats_histogram` in MEOS and `geoStatsHistogram(stats)` in SQL | The other functions of these statistics have names of their own, and `tspatialStatsHistogram` refuses them | 2027-01-01 | ST13 |
+| The check that the bytes a function reads are of the type it returns comes from the catalog, for `tstzspanStatsBounds` and `intspanFromBinary` alike | The catalog records the type each SQL function returns, so the generators write the same check in every engine, and MEOS needs no other function; PostgreSQL checks in its wrapper | 2027-01-01 | ST13 |
 | MobilitySpark estimates a filter with a rule of its optimizer, and the statistics of a table are kept in its table properties | The prototype of section 3 changes the plan, where a data source reporting statistics does not. The properties stay with the table and need no other file | 2027-01-01 | ST12 |
 
 ## 2. The alternatives left out
@@ -105,7 +107,5 @@ changes no estimate.
 
 - DuckDB applies a fixed selectivity to a filter calling a function, and has no hook for another.
 - The rule of Spark has an effect only when the cost-based optimizer is on.
-- SQL does not read the histogram of the statistics of geometries: `tspatialStatsHistogram` reads
-  those of spatiotemporal values, and the function of geometries has no name decided.
 - A column whose values give no spatial histogram keeps no other statistic from
   `tspatial_compute_stats` and `spatialset_compute_stats`.
