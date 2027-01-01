@@ -255,6 +255,7 @@ extern Set *union_set_npoint(const Set *s, const Npoint *np);
 
 /* Distance functions */
 
+extern double distance_set_npoint(const Set *s, const Npoint *np);
 extern double distance_npointset_npointset(const Set *s1, const Set *s2);
 
 /*===========================================================================*
