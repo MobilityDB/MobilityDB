@@ -8,7 +8,7 @@
 
 # Query statistics in MEOS
 
-[The implementation plan](IMPLEMENTATION-PLAN.md)
+[The implementation plan](IMPLEMENTATION-PLAN.md) | [The insights](STATISTICS-INSIGHTS.md): the decisions, their reasons and the measurements
 
 The statistics that estimate how many rows a query keeps are computed in MEOS, from values any
 host hands it, and every host reads them through the bindings generated from the MEOS catalog.
