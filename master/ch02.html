@@ -285,7 +285,7 @@ settypeFromBinary(bytea) → set
 spantypeFromBinary(bytea) → span
 spansettypeFromBinary(bytea) → spanset
 </pre>
-				<p>There is one function per set or span (set) type, the name of the function has as prefix the name of the type</p>
+				<p>There is one function per set or span (set) type, the name of the function has as prefix the name of the type and reads the values of that type only.</p>
 				<pre class="programlisting">
 SELECT datesetFromBinary('\x01050001020000006e01000070010000');
 -- {2001-01-01, 2001-01-03}

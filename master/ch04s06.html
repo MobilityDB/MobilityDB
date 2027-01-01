@@ -278,7 +278,7 @@ SELECT asText(tgeometryFromMFJSON(text '{"type":"MovingGeometry",
 ttypeFromBinary(bytea) → ttype
 ttypeFromHexWKB(text) → ttype
 </pre>
-				<p>There is one function per temporal type, the name of the function has as prefix the name of the type, which is <code class="varname">tbool</code> or <code class="varname">tint</code> in the examples below.</p>
+				<p>There is one function per temporal type, the name of the function has as prefix the name of the type, which is <code class="varname">tbool</code> or <code class="varname">tint</code> in the examples below. A function reads the values of its type only.</p>
 				<pre class="programlisting">
 SELECT tboolFromBinary('\x011a000101009c57d3c11c0000');
 -- t@2001-01-01
