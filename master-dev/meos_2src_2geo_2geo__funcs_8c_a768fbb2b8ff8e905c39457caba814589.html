@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: linear_union_collect</title>
+<title>MobilityDB: geom_members</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -407,6 +407,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ac611242c7cb2e5344500615fdda1c9fc.html#ac611242c7cb2e5344500615fdda1c9fc">geom_extract_edges</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a94ea82fc593e565b37d1a662cc9171a6.html#a94ea82fc593e565b37d1a662cc9171a6">geom_extract_edges_iter</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_af7a831d35f65b65edf0f848205c25c9a.html#af7a831d35f65b65edf0f848205c25c9a">geom_line_ends_iter</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a768fbb2b8ff8e905c39457caba814589.html#a768fbb2b8ff8e905c39457caba814589">geom_members</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a03083f96286b5e8dc6e8cb3455d049a3.html#a03083f96286b5e8dc6e8cb3455d049a3">geom_meos_coverage</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a5a2c14d3ecdde8d9f5a0a283c56025bd.html#a5a2c14d3ecdde8d9f5a0a283c56025bd">geom_ordinates_at</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__geo__base__spatial_gaa9d084c3fa8cf531fef5aa4f18c39ae0.html#gaa9d084c3fa8cf531fef5aa4f18c39ae0">geom_oriented_envelope</a></td></tr>
@@ -510,7 +511,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a59eb9547031b19553f2f4cf8845d6a1a.html#a59eb9547031b19553f2f4cf8845d6a1a">LINEAR_SUM_MAX_TERMS</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a3b0c93b6b2b99f6173a7db4fd23343b5.html#a3b0c93b6b2b99f6173a7db4fd23343b5">linear_sums_nonpositive_meet_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a850e4076687a4877575f53ba9bb3197e.html#a850e4076687a4877575f53ba9bb3197e">linear_union_chain_all</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a08978d08fd0db65a588f57eb66997129.html#a08978d08fd0db65a588f57eb66997129">linear_union_collect</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aa0fbd4db43ab2f41250fd87e5f99ab29.html#aa0fbd4db43ab2f41250fd87e5f99ab29">linear_union_cover</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ad969646782b535cee5d596b5bbdb828b.html#ad969646782b535cee5d596b5bbdb828b">linear_union_covers</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a944d81139195196ffa4793ac9ded1b9b.html#a944d81139195196ffa4793ac9ded1b9b">linear_union_dissolve_edges</a></td></tr>
@@ -1291,17 +1291,14 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a08978d08fd0db65a588f57eb66997129" name="a08978d08fd0db65a588f57eb66997129"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a08978d08fd0db65a588f57eb66997129">&#9670;&#160;</a></span>linear_union_collect()</h2>
+<a id="a768fbb2b8ff8e905c39457caba814589" name="a768fbb2b8ff8e905c39457caba814589"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a768fbb2b8ff8e905c39457caba814589">&#9670;&#160;</a></span>geom_members()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static bool linear_union_collect </td>
+          <td class="memname">int geom_members </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structLWGEOM.html">LWGEOM</a> *&#160;</td>
           <td class="paramname"><em>geom</em>, </td>
@@ -1309,20 +1306,14 @@ $(function() {
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const <a class="el" href="structLWGEOM.html">LWGEOM</a> ***&#160;</td>
-          <td class="paramname"><em>comps</em>, </td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>n</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>ncomp</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int *&#160;</td>
-          <td class="paramname"><em>maxcomp</em>&#160;</td>
+          <td class="paramtype">const <a class="el" href="structLWGEOM.html">LWGEOM</a> **&#160;</td>
+          <td class="paramname"><em>members</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -1330,15 +1321,17 @@ $(function() {
           <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
-<p>Collect the components of a geometry that carry no collection of their own, in the order the geometry gives them. </p>
-<p >A multipoint, a multiline and a multicurve contribute their members; a compound curve does NOT, its pieces being one curve rather than several </p><dl class="section return"><dt>Returns</dt><dd>False where a component is of a type the linear union does not answer </dd></dl>
+<p>Return the number of geometries that are neither a collection nor empty in a geometry, and add them to an array in the order the geometry gives them. </p>
+<p >A multi-geometry and a collection contribute their members; a compound curve, a curve polygon and a surface made of patches do NOT, their pieces being one geometry rather than several </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">geom</td><td>Geometry </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">n</td><td>Number of them in the array </td></tr>
+    <tr><td class="paramdir">[out]</td><td class="paramname">members</td><td>Array, or NULL to count them (accepts <code>NULL</code>) </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>

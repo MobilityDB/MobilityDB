@@ -136,7 +136,6 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2rgeo_2trgeo__spatialfuncs_8c_aeac1fdbbd11b3619cf42e442f313d674.html#aeac1fdbbd11b3619cf42e442f313d674">trgeometry_turn_sweep</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2rgeo_2trgeo__spatialfuncs_8c_a7822805f6cbf8f5f9919fa992df69ccc.html#a7822805f6cbf8f5f9919fa992df69ccc">trgeometry_turn_sweep_halves</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="group__meos__rgeo__accessor_ga4d830623ee644429203a361e27f7442f.html#ga4d830623ee644429203a361e27f7442f">trgeometry_twcentroid</a></td></tr>
-          <tr><td class="navtab"><a class="navtab" href="meos_2src_2rgeo_2trgeo__spatialfuncs_8c_abd34001f9dabbdf900e113295be20cdb.html#abd34001f9dabbdf900e113295be20cdb">trgeometry_walk_reads</a></td></tr>
         </table>
       </div>
    </td>
@@ -200,9 +199,8 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Compute the timestamps at which a trgeometry body overlaps a target geometry, returning a tstzspanset (or NULL if no overlap) </p>
-<p >Iterates the trgeometry instants. Each linear segment is required to be a pure translation; any rotating segment raises FEATURE_NOT_SUPPORTED. The caller has already rejected holey targets.</p>
 <dl class="section return"><dt>Returns</dt><dd>The overlap spanset, NULL when the body never overlaps the target </dd></dl>
-<dl class="section note"><dt>Note</dt><dd>A rotating segment raises through the MEOS error handler and sets <code>*err</code>, which is what tells an error apart from an absent overlap </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>An operand that is not read raises through the MEOS error handler and sets <code>*err</code>, which is what tells an error apart from an absent overlap </dd></dl>
 <dl class="section return"><dt>Returns</dt><dd>On error return NULL </dd></dl>
 
 </div>

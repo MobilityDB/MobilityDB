@@ -119,7 +119,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return a temporal rigid geometry restricted to (the complement of) a geometry. </p>
-<p >The restriction is exact on the body extent for pure-translation trgeometries, and a value in step or discrete interpolation is restricted by its placements, holes of the target included. A target with holes for a value in linear interpolation raises a FEATURE_NOT_SUPPORTED error. </p><dl class="params"><dt>Parameters</dt><dd>
+<p >A value is in the geometry where its body intersects it, at each time between two poses in linear interpolation, turning or not, and at each placement in step or discrete interpolation. Holes of the body and of the geometry are read as outside them. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">temp</td><td><a class="el" href="structTemporal.html" title="Structure to represent the common structure of temporal values of any temporal subtype.">Temporal</a> rigid geometry </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geometry </td></tr>
