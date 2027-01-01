@@ -322,6 +322,10 @@ typedef struct
   int side;                      /**< For an offset, 1 where its radius is
                                       that of the input arc plus the
                                       distance, -1 where minus it */
+  double err;                    /**< For an offset, a bound on how far each
+                                      of (cx,cy) lies from the centre of the
+                                      input arc, an infinity where there is
+                                      none (#edges_add_offset_arc) */
   const TangentPoint *from, *to; /**< For a segment whose ends are points
                                       where tangents touch circles, which no
                                       double holds, those points, (x1,y1) and
