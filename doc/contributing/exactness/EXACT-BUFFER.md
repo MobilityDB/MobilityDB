@@ -219,8 +219,8 @@ items).
   the exact bisection of a coordinate starts from its quotient read in pairs of doubles. The line
   buffer of a circle drawn as ten arcs takes 0.18 to 0.63 seconds on a loaded machine, where it
   takes 7.1 to 9.2 without the change. CGAL agrees with every answer of 13 corpora.
-- **The arcs whose circle the doubles do not hold**, MobilityDB #4505
-  (branch `fix/arc-middle-far-centre`): an arc nearly straight, one whose ends nearly meet and one whose products underflow read
+- **The arcs whose circle the doubles do not hold**, MobilityDB #4505,
+  merged as `17cf73d606`: an arc nearly straight, one whose ends nearly meet and one whose products underflow read
   their circle exactly, and the middle of a written offset is read off its chord and sagitta where
   the centre lies far. On 1 020 arcs whose middle point stands from one rounding to a tenth of the
   chord off it, the area and the perimeter of the written ring, read at 60 digits, are right on
@@ -228,10 +228,10 @@ items).
 - **The box of a tiny arc**: MobilityDB #4486, merged as `61388c7c48`. The box stored with a round
   buffer holds an arc smaller than about 1e-54, the squares its radius is read from being under the
   smallest normal double.
-- **The arc whose ends nearly meet**, two branches stacked on `fix/arc-middle-far-centre`, not on
-  GitHub. `fix/buffer-nearly-closed-arc`: an arc whose two ends the middle point sees under an acute
+- **The arc whose ends nearly meet**, two branches, the second stacked on the first. MobilityDB
+  #4506 (branch `fix/buffer-nearly-closed-arc`): an arc whose two ends the middle point sees under an acute
   angle, decided exactly, makes the whole turn its sweep rounds to nothing, where its buffer was
-  empty. `fix/buffer-nearly-closed-ring`: a piece of the ring written from one point back to it is
+  empty. `fix/buffer-nearly-closed-ring`, not on GitHub: a piece of the ring written from one point back to it is
   kept where it passes half a turn, and the offset of an arc carries the bound its centre is known
   with. Of 6 000 arcs whose ends are 1 to 100 roundings apart, 2 075 buffers are off their closed
   form 4πRr by more than 1e-6 on master, 249 with the arcs above, 37 with the first branch and none
