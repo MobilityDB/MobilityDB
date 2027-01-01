@@ -104,7 +104,7 @@ Temporal_from_mfjson(PG_FUNCTION_ARGS)
 {
   text *mfjson_txt = PG_GETARG_TEXT_P(0);
   char *mfjson = text_to_cstring(mfjson_txt);
-  MeosType temptype = oid_meostype(get_fn_expr_rettype(fcinfo->flinfo));
+  MeosType temptype = oid_meostype(fcinfo_rettype(fcinfo));
   Temporal *result = temporal_from_mfjson(mfjson, temptype);
   pfree(mfjson);
   PG_FREE_IF_COPY(mfjson_txt, 0);

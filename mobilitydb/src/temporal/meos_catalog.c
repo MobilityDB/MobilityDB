@@ -373,16 +373,18 @@ oid_meostype(Oid typid)
 
 /**
  * @brief Return the Oid of the type a function returns
- * @details The type is the one the declaration of the function states, so that
- * it is known too for a call without an expression, such as one through the
- * fast-path interface of libpq.
+ * @details The type is the one the expression calling the function states or,
+ * for a call without an expression, such as one through the fast-path interface
+ * of libpq, the one its declaration states.
  * @param[in] fcinfo Catalog information about the external function
  */
 Oid
 fcinfo_rettype(FunctionCallInfo fcinfo)
 {
-  Oid result;
-  get_call_result_type(fcinfo, &result, NULL);
+  /* The expression states the type without a search of the catalog */
+  Oid result = get_fn_expr_rettype(fcinfo->flinfo);
+  if (! OidIsValid(result))
+    get_call_result_type(fcinfo, &result, NULL);
   return result;
 }
 
