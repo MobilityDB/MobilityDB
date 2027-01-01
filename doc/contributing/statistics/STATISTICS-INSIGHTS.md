@@ -31,6 +31,7 @@ into the specification `doc/specs/meos-statistics.md`, and the plan closes with 
 | A spatial value that is not finite counts as a value without a box | The histogram leaves such a box out, and the bytes of a state hold finite numbers only, so one process and parallel workers give the same statistics | 2027-01-01 | ST13 |
 | The histogram of the statistics of geometries and geographies is read by `geo_stats_histogram` in MEOS and `geoStatsHistogram(stats)` in SQL | The other functions of these statistics have names of their own, and `tspatialStatsHistogram` refuses them | 2027-01-01 | ST13 |
 | The check that the bytes a function reads are of the type it returns comes from the catalog, for `tstzspanStatsBounds` and `intspanFromBinary` alike | The catalog records the type each SQL function returns, so the generators write the same check in every engine, and MEOS needs no other function; PostgreSQL checks in its wrapper | 2027-01-01 | ST13 |
+| In PostgreSQL the type a function returns is read from the expression calling it, and from its declaration when there is none | A call through the fast-path interface of libpq has no expression. A search of the catalog at every call makes `tint(value, time)` 20% slower; with the expression read first the difference is 2% | 2027-01-01 | #4500 and after it |
 | MobilitySpark estimates a filter with a rule of its optimizer, and the statistics of a table are kept in its table properties | The prototype of section 3 changes the plan, where a data source reporting statistics does not. The properties stay with the table and need no other file | 2027-01-01 | ST12 |
 
 ## 2. The alternatives left out
@@ -101,7 +102,7 @@ changes no estimate.
 | A join of a column with Z and one without is estimated on dimensions only one has | #4433 |
 | A position operator does not count the part of a cell that satisfies it | #4438 |
 | A join on a position operator is not estimated on the dimension it compares | #4439 |
-| A function reading the binary form of a span, set, span set or temporal value does not check its type: `intspanFromBinary` of the bytes of a `tstzspan` returns an `intspan` holding timestamps | To do |
+| A function reading the binary form of a span, set, span set or temporal value does not check its type: `intspanFromBinary` of the bytes of a `tstzspan` returns an `intspan` holding timestamps | #4500 |
 
 ## 5. What stays limited
 
