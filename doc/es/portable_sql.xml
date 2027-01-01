@@ -180,7 +180,7 @@
 				<tbody>
 					<row><entry>Distancia</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>tDistance</varname></primary></indexterm>tDistance(a, b)</entry></row>
 					<row><entry></entry><entry>|=|</entry><entry><indexterm significance="normal"><primary><varname>nearestApproachDistance</varname></primary></indexterm>nearestApproachDistance(a, b)</entry></row>
-					<row><entry>Distancia (base / set / span / span set)</entry><entry>&lt;-&gt;</entry><entry>distance / setDistance / spanDistance / spansetDistance (a, b)</entry></row>
+					<row><entry>Distancia (base / set / span / span set)</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>distance</varname></primary></indexterm><indexterm significance="normal"><primary><varname>setDistance</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanDistance</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetDistance</varname></primary></indexterm>distance / setDistance / spanDistance / spansetDistance (a, b)</entry></row>
 					<row><entry>Distancia de rejilla (índice de celda)</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>tGridDistance</varname></primary></indexterm>tGridDistance(a, b)</entry></row>
 				</tbody>
 			</tgroup>
@@ -740,6 +740,8 @@ WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
 						<row><entry>transform</entry><entry>los conjuntos y tipos temporales de geometría y geografía, trgeometry</entry><entry>geoTransform</entry></row>
 						<row><entry>transformPipeline</entry><entry>geometría y geografía, sus conjuntos y tipos temporales, trgeometry</entry><entry>geoTransformPipeline</entry></row>
 						<row><entry></entry><entry>cbuffer, cbufferset, tcbuffer; pose, poseset, tpose; posechain, posechainset, tposechain; stbox; raster</entry><entry>cbufferTransform, poseTransform, posechainTransform, stboxTransform, rasterTransform, y el …TransformPipeline de cada uno</entry></row>
+						<row><entry>transform</entry><entry>pcpoint, pcpointset, tpcpoint; pcpatch, pcpatchset, tpcpatch; tpcbox</entry><entry>pcpointTransform; pcpatchTransform; tpcboxTransform</entry></row>
+						<row><entry>force2D</entry><entry>tpose; trgeometry</entry><entry>poseForce2D; geoForce2D</entry></row>
 						<row><entry>translate, affine, rotate, rotateX, rotateY, rotateZ, scale, transscale</entry><entry>geometry, tgeompoint, tgeometry</entry><entry>geoTranslate, geoAffine, geoRotate, geoRotateX, geoRotateY, geoRotateZ, geoScale, geoTransscale</entry></row>
 						<row><entry>translate, rotate, rotateX, rotateY, rotateZ</entry><entry>tcbuffer; tpose; tposechain</entry><entry>cbufferTranslate, cbufferRotate, cbufferRotateZ; poseTranslate, poseRotate, poseRotateX, poseRotateY, poseRotateZ; lo mismo para posechain (posechainTranslate, …)</entry></row>
 						<row><entry></entry><entry>trgeometry</entry><entry>geoTranslate, geoRotate, geoRotateX, geoRotateY, geoRotateZ</entry></row>
