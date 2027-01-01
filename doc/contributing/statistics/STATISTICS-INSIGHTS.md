@@ -103,6 +103,8 @@ changes no estimate.
 | A position operator does not count the part of a cell that satisfies it | #4438 |
 | A join on a position operator is not estimated on the dimension it compares | #4439 |
 | A function reading the binary form of a span, set, span set or temporal value does not check its type: `intspanFromBinary` of the bytes of a `tstzspan` returns an `intspan` holding timestamps | #4500 |
+| The functions reading a text, the constructors of sets, spans and temporal values, and those returning the bounds of the statistics read the type they return from the calling expression alone, which a call through the fast-path interface does not have | #4509 |
+| The default number of bins of the aggregates is read by a helper of the extension, where the catalog cannot see it | #4514 |
 
 ## 5. What stays limited
 
