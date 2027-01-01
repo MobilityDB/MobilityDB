@@ -263,6 +263,39 @@ FROM (SELECT buffer(geometry 'Linestring(229387.691 4983.68,229387.567 4983.68,
   229387.815 4984.904,229387.691 4984.348,229387.815 4984.904,
   229387.815 4984.348,229387.691 4984.348,229387.815 4984.348)', 1,
   'join=mitre mitre_limit=1.2') AS b) t;
+-- The offset of an arc, the cap about its end and the offset of a line touch
+-- at 0 1.25, where the arc's and the cap's end: the region goes on above the arc
+SELECT covers(b, geometry 'Point(0.02781527551588209 1.2496133304673553)'),
+  covers(b, geometry 'Point(0.25 1.26)'),
+  covers(b, geometry 'Point(-0.3 1.3)')
+FROM (SELECT buffer(geometry 'Compoundcurve(Circularstring(0 1.5,0.75 1.25,1 1),
+  (1 1,0.75 1,-0.5 1))', 0.25) AS b) t;
+-- The offset of an arc and the cap of a line touch at the point of both
+-- furthest along -x, where each of the two circles starts
+SELECT covers(b, geometry 'Point(-0.24 1.25)'),
+  covers(b, geometry 'Point(-0.26 1.25)'),
+  covers(b, geometry 'Point(-0.76 1.25)')
+FROM (SELECT buffer(geometry 'Multicurve(Compoundcurve((0 1.25,1 2)),
+  Circularstring(0 0.25,-0.25 2,1.5 2.25))', 0.25) AS b) t;
+-- The offsets of two arcs and the join of a third pass through one point, 4 15
+SELECT covers(b, geometry 'Point(4 14.9)'), covers(b, geometry 'Point(4 15.1)'),
+  covers(b, geometry 'Point(3 2)')
+FROM (SELECT buffer(geometry 'Multicurve(Circularstring(-4 14,0 12,0 6),
+  Compoundcurve(Circularstring(8 2,4 10,0 2),Circularstring(0 2,4 4,4 10)))',
+  5) AS b) t;
+-- Two arcs crossing in a figure of two symmetries, whose buffer has a hole
+-- between them, the middles of its sides at the height of the tops of circles
+SELECT covers(b, geometry 'Point(6 3.25)'), covers(b, geometry 'Point(6 4)')
+FROM (SELECT buffer(geometry 'Multicurve(Circularstring(3 4,11 8,3 12),
+  Circularstring(1 0,9 4,9 -4))', 0.5) AS b) t;
+-- An arc whose ends nearly meet, 2e-16 apart, and one whose offset inwards
+-- starts and ends at points written alike: each buffer is the ring about it
+SELECT round(area(b)::numeric, 6), covers(b, geometry 'Point(0.5 1)')
+FROM (SELECT buffer(geometry 'Circularstring(0 0,1 2,2e-16 -1e-16)', 1) AS b) t;
+SELECT round(area(b)::numeric, 6), covers(b, geometry 'Point(1.5 -0.6)')
+FROM (SELECT buffer(geometry 'Circularstring(0.15787456893494323
+  -0.6089094533173258,0.9895035266297343 0.6151068566980811,0.15787456893494323
+  -0.6089094533173254)', 1) AS b) t;
 -- A join or an end cap the parameters do not name is refused
 SELECT buffer(geometry 'Linestring(0 0,10 0,10 10)', 1, 'join=pointy');
 SELECT buffer(geometry 'Linestring(0 0,10 0,10 10)', 1, 'endcap=pointy');
