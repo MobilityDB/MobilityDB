@@ -25,6 +25,8 @@ into the specification `doc/specs/meos-statistics.md`, and the plan closes with 
 | In SQL the statistics are a `bytea` holding the portable bytes, whose kind is checked when they are read | No new SQL type, and the same bytes in every engine | 2027-01-01 | ST13 |
 | An estimator of SQL takes the operator as text, `spanStatsSel(stats, '&&', period)` | The user writes the operator as in a query; `meosoper_from_string` reads it | 2027-01-01 | ST13 |
 | The state of the aggregates is in MEOS, one opaque type `StatsState` for the four families, with a transition and a final function per family and one combine, serialize and deserialize function | The aggregate model is the same in every binding and is read from the catalog. A state kept in the PostgreSQL extension leaves DuckDB and Spark without the aggregate | 2027-01-01 | ST13 |
+| The state of the aggregates keeps the box of each value, not the value, in a single block of memory | The statistics are computed from the boxes alone, so long trajectories take little memory; a single block is freed as any other value, without a function of its own | 2027-01-01 | ST13 |
+| The histogram of the bounds is read by one SQL function per type of span, `tstzspanStatsBounds(stats)`, `intspanStatsBounds(stats)`, and so on; statistics of another type are an error | The statistics are a `bytea`, from which PostgreSQL cannot tell the type of the result; the functions reading a `bytea` are named so, as `tstzspanFromBinary` | 2027-01-01 | ST13 |
 | MobilitySpark estimates a filter with a rule of its optimizer, and the statistics of a table are kept in its table properties | The prototype of section 3 changes the plan, where a data source reporting statistics does not. The properties stay with the table and need no other file | 2027-01-01 | ST12 |
 
 ## 2. The alternatives left out
@@ -33,6 +35,7 @@ into the specification `doc/specs/meos-statistics.md`, and the plan closes with 
 |---|---|
 | A text form of the statistics | None is needed |
 | Reading `pg_statistic` by table and column from SQL | Its slots belong to the version of PostgreSQL, and `pg_stats` shows them |
+| `spanStatsBounds(stats)` returning an array of text | The user casts every result, and the type is not checked |
 | A MobilitySpark data source reporting its statistics | `ANALYZE TABLE` already gives the exact number of rows of a table, and a filter calling a function is still planned with every row |
 | Files beside the data for the statistics of Spark | They cover data outside the catalog of Spark, and can be lost or out of date |
 | A row count in the bindings without a planner (PyMEOS, GoMEOS, MEOS.js, MEOS.NET) | They answer the rows with their number |

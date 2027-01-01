@@ -110,7 +110,7 @@ spatiotemporal filters.
    without histograms. A reader refuses an unknown magic or a newer version. No text form: none is needed, and
    `<family>_stats_out` is its name when one is.
 4. **SQL access.** MobilityDB offers the statistics computed over any query, as every binding
-   does: an aggregate building them (`spanStats`), the accessors (`spanStatsBounds`) and the
+   does: an aggregate building them (`spanStats`), the accessors (`tstzspanStatsBounds`, one per type of span) and the
    estimators (`spanStatsSel`), with their temporal and spatial siblings, under the names of
    ruling 2 in the dialect of the SQL surface. The statistics are a `bytea` holding the bytes of
    ruling 3, and an operator is named by its text, as in `spanStatsSel(stats, '&&', period)`
