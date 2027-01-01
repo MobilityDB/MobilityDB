@@ -47,6 +47,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 /* PostgreSQL */
 #include <postgres.h>
 #include <meos_error.h>
@@ -508,6 +509,30 @@ angle_normalize(double a)
 }
 
 /**
+ * @brief Return a hash of the coordinates of a point, read as the bits they
+ * are, so that equal points have one hash
+ * @details The two zeroes are one coordinate whose bits differ by the sign,
+ * so the negative one is hashed as the positive. The bits are what is
+ * corrected: the two doubles compare equal already, so a comparison between
+ * them can express nothing
+ */
+static inline uint32_t
+point_coords_hash(double x, double y)
+{
+  uint64 hx, hy;
+  memcpy(&hx, &x, sizeof(uint64));
+  memcpy(&hy, &y, sizeof(uint64));
+  if (hx == UINT64CONST(0x8000000000000000)) hx = 0;
+  if (hy == UINT64CONST(0x8000000000000000)) hy = 0;
+  uint64 h = hx * UINT64CONST(0x9E3779B97F4A7C15) ^
+    hy * UINT64CONST(0xC2B2AE3D27D4EB4F);
+  h ^= h >> 29;
+  h *= UINT64CONST(0xBF58476D1CE4E5B9);
+  h ^= h >> 32;
+  return (uint32_t) h;
+}
+
+/**
  * @brief Return the side of its chord from (sx,sy) to (ex,ey) an arc bulges
  * to, decided exactly: 1 on the left, -1 on the right
  * @details An arc given by three points bulges to the side its middle stands
@@ -563,7 +588,7 @@ exact_arc_chord_side(const ExactArc *arc)
 extern LWGEOM *meos_oriented_envelope(const LWGEOM *geom);
 extern LWGEOM *meos_areal_union(const LWGEOM *geom);
 extern bool areal_add_weighted_edges(const LWGEOM *geom, int32_t unit,
-  const MeosArray *known, MeosArray *edges, MeosArray *weights,
+  bool flat, const MeosArray *known, MeosArray *edges, MeosArray *weights,
   int32_t *members);
 extern void edges_add_half_circles(MeosArray *edges, const POINT2D *a,
   const POINT2D *m);

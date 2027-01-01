@@ -310,9 +310,7 @@ jsonb_from_cstring(char *js, int len, bool unique_keys, Node *escontext)
   }
 
   /* after parsing, the item member has the composed jsonb structure */
-  Jsonb *result = JsonbValueToJsonb(state.res);
-  /* Free accumulated list of elements to free after a JSON parsing */
-  json_reset_tofree();
+  Jsonb *result = jsonb_from_state(state.res);
   freeJsonLexContext(&lex);
   return result;
 }
@@ -743,7 +741,7 @@ pg_jsonb_make(text **keys_vals, int count)
   }
 
   state.res = meos_pushJsonbValue(&state.parseState, WJB_END_OBJECT, NULL);
-  Jsonb *result = JsonbValueToJsonb(state.res);
+  Jsonb *result = jsonb_from_state(state.res);
 
   /* Clean up and return */
   for (int i = 0; i < count; ++i)
@@ -820,7 +818,7 @@ pg_jsonb_make_two_arg(text **keys, text **values, int count)
   }
 
   state.res = meos_pushJsonbValue(&state.parseState, WJB_END_OBJECT, NULL);
-  Jsonb *result = JsonbValueToJsonb(state.res);
+  Jsonb *result = jsonb_from_state(state.res);
   for (int i = 0; i < count; ++i)
   {
     pfree(keys_str[i]);

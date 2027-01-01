@@ -8662,12 +8662,12 @@ union_collection_make(LWGEOM **geoms, uint32_t ngeoms, int32_t srid)
  * @brief Return whether the union reads a member as the surfaces it lists
  * @details A multi-surface stands for its faces, and the union of an array is
  * the union of what its members stand for, so such a member is given to the
- * arms face by face: the boundary walk of #meos_areal_union() reads a
- * collection whose components are single surfaces, and a member that is itself
- * a collection of surfaces is not one. A TIN and a polyhedral surface are
- * collections of faces too, with Z or without: each face is read on the plane,
- * where the faces of a surface in space need not bound one region between them
- * but each bounds its own, as #geom_unary_union() reads them
+ * arms face by face: #meos_areal_union() reads a collection whose components
+ * are single surfaces, and a member that is itself a collection of surfaces is
+ * not one. A TIN and a polyhedral surface are collections of faces too, with Z
+ * or without: each face is read on the plane, where the faces of a surface in
+ * space need not bound one region between them but each bounds its own, as
+ * #geom_unary_union() reads them
  */
 static bool
 union_member_is_faces(const LWGEOM *geom)
@@ -8788,7 +8788,7 @@ union_member_pieces(GSERIALIZED **gsarr, int count, uint32_t *npieces)
  * @param[in] gsarr Array of geometries
  * @param[in] count Number of elements in the array
  * @return The union, or @p NULL where a member is not a surface or the
- * boundary overlay does not cover the topology of a pair, which leaves the
+ * arrangement of the boundaries leaves the union unanswered, which leaves the
  * caller to answer it another way
  */
 static GSERIALIZED *

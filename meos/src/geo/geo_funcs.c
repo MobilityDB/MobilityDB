@@ -12175,6 +12175,18 @@ typedef struct
   int sigma;
 } ArcsegRootDdb;
 
+/* The value @p q and the derivative @p u of the quadratic of a segment meeting
+ * an arc at the position @p t, on two doubles */
+static void
+arcseg_quadratic_ddb(const ArcsegRootDdb *r, DDBound t, DDBound *q,
+  DDBound *u)
+{
+  DDBound at = ddb_mul(r->qa, t);
+  *q = ddb_add(ddb_mul(ddb_add(at, r->qb), t), r->qc);
+  *u = ddb_add(r->qb, ddb_add(at, at));
+  return;
+}
+
 /* The side of the root @p sigma against the upper midpoint of the double of
  * bit pattern @p bits, the sign #arcseg_root_side reads, on two doubles: the
  * midpoint `c + gu / 2`, gu the gap to the next double, is held exactly by
@@ -12192,9 +12204,8 @@ arcseg_root_side_ddb(uint64 bits, void *arg)
   if (! isfinite(c) || double_upper_midpoint(c, gu, m) != 0)
     return 2;
   const DDBound mid = {m[0], m[1], 0.0};
-  DDBound am = ddb_mul(r->qa, mid);
-  DDBound q = ddb_add(ddb_mul(ddb_add(am, r->qb), mid), r->qc);
-  DDBound u = ddb_add(r->qb, ddb_add(am, am));
+  DDBound q, u;
+  arcseg_quadratic_ddb(r, mid, &q, &u);
   /* ddb_sign reads 0 where its bound cannot tell */
   int sa = ddb_sign(r->qa), su = ddb_sign(u), sq = ddb_sign(q);
   if (sa == 0 || su == 0 || sq == 0)
@@ -12204,31 +12215,25 @@ arcseg_root_side_ddb(uint64 bits, void *arg)
 
 /* The double nearest the root @p sigma of the quadratic of a segment meeting
  * an arc (#arcsegm_meet_exact), searched from @p guess on two doubles
- * (#arcseg_root_side_ddb), else exactly; false where the arithmetic of
- * #DyadicWide cannot hold its polynomials */
+ * (#arcseg_root_side_ddb), else exactly; @p rd holds the quadratic on two
+ * doubles. False where the arithmetic of #DyadicWide cannot hold its
+ * polynomials */
 static bool
 arcseg_root_nearest(double ax, double ay, double bx, double by,
-  const Edge *arc, int sigma, double guess, double *result)
+  const Edge *arc, ArcsegRootDdb *rd, double guess, double *result)
 {
   /* The search on two doubles first, a few sides from the guess; the
    * expansions where a side it asks is not told */
   if (isfinite(guess) && guess >= 0.0)
   {
-    ArcsegRootDdb rd;
-    DDBound h1, h0;
-    arcseg_polynomials_ddb(ax, ay, bx, by, arc, &rd.qa, &rd.qb, &rd.qc, &h1,
-      &h0);
-    rd.sigma = sigma;
     /* One Newton step on two doubles brings the guess within a few doubles
      * of the root, which the search then places */
-    const DDBound g = ddb_of_double(guess);
-    DDBound ag = ddb_mul(rd.qa, g);
-    DDBound qg = ddb_add(ddb_mul(ddb_add(ag, rd.qb), g), rd.qc);
-    DDBound ug = ddb_add(rd.qb, ddb_add(ag, ag));
+    DDBound qg, ug;
+    arcseg_quadratic_ddb(rd, ddb_of_double(guess), &qg, &ug);
     double step = (qg.hi + qg.lo) / (ug.hi + ug.lo);
     if (isfinite(step) && guess - step >= 0.0)
       guess -= step;
-    if (nearest_double_search_from(guess, &arcseg_root_side_ddb, &rd,
+    if (nearest_double_search_from(guess, &arcseg_root_side_ddb, rd,
           NEAREST_FILTER_BUDGET, result))
       return true;
   }
@@ -12240,12 +12245,110 @@ arcseg_root_nearest(double ax, double ay, double bx, double by,
   bool ok = ! arena.unsafe;
   if (ok)
   {
-    ArcsegRoot r = {qa.w, qb.w, qc.w, sigma};
+    ArcsegRoot r = {qa.w, qb.w, qc.w, rd->sigma};
     *result = nearest_double_exact(isfinite(guess) ? guess : 0.5,
       &arcseg_root_side, &r);
   }
   arcseg_arena_free(&arena);
   return ok;
+}
+
+/* The ordinates `a + t (b - a)` of a root of the quadratic of a segment
+ * meeting an arc, @p t the double nearest the root, each to its nearest
+ * double, on two doubles; false where their bound does not tell one. The root
+ * is `t + e` with `|e|` within the gap of the doubles at t, and
+ * `Q(t) + e (Q'(t) + qa e) = 0` states e with its bound */
+static bool
+arcseg_root_ordinates_ddb(const double *a, const double *b,
+  const ArcsegRootDdb *rd, double t, double *p)
+{
+  const DDBound g = ddb_of_double(t);
+  DDBound q, u, e;
+  arcseg_quadratic_ddb(rd, g, &q, &u);
+  const DDBound gap = {0.0, 0.0, fabs(t) * DBL_EPSILON + DBL_MIN};
+  u = ddb_add(u, ddb_mul(rd->qa, gap));
+  /* The derivative at a root has the sign of sigma, and #ddb_div divides by a
+   * positive value */
+  if (rd->sigma < 0)
+  {
+    q = ddb_neg(q);
+    u = ddb_neg(u);
+  }
+  if (! ddb_div(q, u, &e))
+    return false;
+  for (int i = 0; i < 2; i++)
+  {
+    if (a[i] == b[i])
+    {
+      p[i] = a[i];
+      continue;
+    }
+    DDBound o = ddb_mul(arcseg_d_diff(b[i], a[i]), ddb_sub(g, e));
+    if (! ddb_nearest_double(ddb_add(ddb_of_double(a[i]), o), &p[i]))
+      return false;
+  }
+  return true;
+}
+
+/* The point of the segment AB at the root @p sigma of the quadratic of its
+ * meeting with an arc (#arcsegm_meet_exact), each ordinate the double nearest
+ * its exact value, as #linesegm_crossing_exact sets the crossing of two
+ * segments; @p guess approximates the root. The ordinate `x = a + r t`, r the
+ * direction of the segment, is the root of
+ * `qa (x - a)^2 + qb r (x - a) + qc r^2`, on the side @p sigma takes with the
+ * sign of r, so #arcseg_root_side reads it as it reads t. False where the
+ * arithmetic of #DyadicWide cannot hold the polynomials */
+static bool
+arcseg_root_point(double ax, double ay, double bx, double by,
+  const Edge *arc, int sigma, double guess, double *x, double *y)
+{
+  const double a[2] = {ax, ay}, b[2] = {bx, by};
+  double p[2], t;
+  ArcsegRootDdb rd;
+  DDBound d1, d0;
+  arcseg_polynomials_ddb(ax, ay, bx, by, arc, &rd.qa, &rd.qb, &rd.qc, &d1,
+    &d0);
+  rd.sigma = sigma;
+  if (! arcseg_root_nearest(ax, ay, bx, by, arc, &rd, guess, &t))
+    return false;
+  if (! arcseg_root_ordinates_ddb(a, b, &rd, t, p))
+  {
+    ArcsegArena arena;
+    arcseg_arena_init(&arena, true);
+    ArcsegExact qa, qb, qc, h1, h0;
+    arcseg_polynomials_exact(&arena, ax, ay, bx, by, arc, &qa, &qb, &qc, &h1,
+      &h0);
+    if (arena.unsafe)
+    {
+      arcseg_arena_free(&arena);
+      return false;
+    }
+    DyadicWideArena *ar = arena.warena;
+    DyadicWide *wa[2], *wr[2];
+    wide_vec_of_double(ar, a, wa, 2);
+    wide_diff_from(ar, b, wa, wr, 2);
+    for (int i = 0; i < 2; i++)
+    {
+      p[i] = a[i];
+      if (wr[i]->sign == 0)
+        continue;
+      const DyadicWide *br = dyadic_wide_mul(ar, qb.w, wr[i]);
+      const DyadicWide *aa = dyadic_wide_mul(ar, qa.w, wa[i]);
+      /* qa x^2 + (qb r - 2 qa a) x + (qa a - qb r) a + qc r^2 */
+      ArcsegRoot r = {qa.w,
+        dyadic_wide_sub(ar, br, dyadic_wide_add(ar, aa, aa)),
+        dyadic_wide_add(ar,
+          dyadic_wide_mul(ar, dyadic_wide_sub(ar, aa, br), wa[i]),
+          dyadic_wide_mul(ar, dyadic_wide_mul(ar, qc.w, wr[i]), wr[i])),
+        sigma * wr[i]->sign};
+      p[i] = nearest_double_exact(a[i] + t * (b[i] - a[i]),
+        &arcseg_root_side, &r);
+    }
+    arcseg_arena_free(&arena);
+  }
+  *x = p[0];
+  *y = p[1];
+  return true;
 }
 
 /* The arc #arcsegm_meet_exact answers for @p arc: the second half of a
@@ -12438,12 +12541,12 @@ arcsegm_meet_exact(double ax, double ay, double bx, double by,
 /**
  * @brief Return the point where a straight segment meets a circular arc
  * @details A meeting at an end of either is that end, exactly; one interior
- * to both is at the double nearest its root along the segment
- * (#arcseg_root_nearest), so two meetings a double holds apart are held
- * apart however near a touch they lie, carried along the segment, which is
- * rounded once more. The root is read where the arithmetic of #DyadicWide
- * holds the quadratic, which it does for every finite input
- * #arcsegm_meet_exact answers; elsewhere the approximation it carries
+ * to both has each coordinate the double nearest its exact value
+ * (#arcseg_root_point), so it lies on the arc and on the segment within the
+ * rounding of its own coordinates, however long the segment is. The root is
+ * read where the arithmetic of #DyadicWide holds the quadratic, which it does
+ * for every finite input #arcsegm_meet_exact answers; elsewhere the
+ * approximation it carries
  * @param[in] ax,ay,bx,by Start and end of the segment
  * @param[in] arc Arc edge
  * @param[in] m A meeting #arcsegm_meet_exact returns for them
@@ -12473,12 +12576,12 @@ arcsegm_meet_point(double ax, double ay, double bx, double by,
     {
       Edge half;
       EdgeExt halfext;
-      double t;
-      if (! arcseg_root_nearest(ax, ay, bx, by,
-            arcseg_answered_arc(arc, &half, &halfext), m->sigma, m->t, &t))
-        t = m->t;
-      *x = ax + t * (bx - ax);
-      *y = ay + t * (by - ay);
+      if (! arcseg_root_point(ax, ay, bx, by,
+            arcseg_answered_arc(arc, &half, &halfext), m->sigma, m->t, x, y))
+      {
+        *x = ax + m->t * (bx - ax);
+        *y = ay + m->t * (by - ay);
+      }
       return false;
     }
   }
@@ -33372,9 +33475,9 @@ relate_area_area_arrange(const LWGEOM *g1, const LWGEOM *g2,
   MeosArray *weights = meos_array_create(sizeof(int32_t));
   int32_t members[2] = {0, 0};
   int8_t c[3][3];
-  bool result = areal_add_weighted_edges(g1, 1, known1, edges, weights,
+  bool result = areal_add_weighted_edges(g1, 1, false, known1, edges, weights,
       &members[0]) &&
-    areal_add_weighted_edges(g2, ARR_SECOND, known2, edges, weights,
+    areal_add_weighted_edges(g2, ARR_SECOND, false, known2, edges, weights,
       &members[1]) &&
     members[0] > 0 && members[1] > 0 && members[0] < INT16_MAX &&
     members[1] < INT16_MAX &&
@@ -33424,8 +33527,8 @@ relate_linear_area_arrange(const LWGEOM *line_geom, const LWGEOM *area_geom,
   int32_t members = 0;
   int8_t c[3][3];
   bool result = nline > 0 &&
-    areal_add_weighted_edges(area_geom, ARR_SECOND, known2, edges, weights,
-      &members) && members > 0 && members < INT16_MAX &&
+    areal_add_weighted_edges(area_geom, ARR_SECOND, false, known2, edges,
+      weights, &members) && members > 0 && members < INT16_MAX &&
     arrange_relate_line_area(edges, nline, (const int32_t *) weights->elems,
       members, c) == ARR_ANSWERED;
   if (result)
@@ -35131,8 +35234,8 @@ relate_union_edges_arrange(const RelateComp *comps, int ncomp,
     LWGEOM *about = (ox == 0.0 && oy == 0.0) ? NULL :
       relate_geom_about(comps[c].geom, ox, oy);
     told = (about || (ox == 0.0 && oy == 0.0)) &&
-      areal_add_weighted_edges(about ? about : comps[c].geom, 1, NULL,
-        edges, weights, &members);
+      areal_add_weighted_edges(about ? about : comps[c].geom, 1, false,
+        NULL, edges, weights, &members);
     if (about)
       lwgeom_free(about);
   }
@@ -39128,27 +39231,13 @@ typedef struct
 
 /**
  * @brief Return the bucket a point chains from
- * @details The coordinates are read as the bit patterns they are, which is
- * what makes the lookup exact
+ * @details The coordinates are read as the bit patterns they are
+ * (#point_coords_hash), which is what makes the lookup exact
  */
 static uint32_t
 linear_end_bucket(const LinearEndIndex *ix, double x, double y)
 {
-  uint64_t hx, hy;
-  memcpy(&hx, &x, sizeof(uint64_t));
-  memcpy(&hy, &y, sizeof(uint64_t));
-  /* A zero carries a sign in its bits while #linear_union_same_point reads the
-   * two zeroes as ONE point, so the negative one is hashed as the positive.
-   * The bits are what is corrected: the two doubles compare equal already, so
-   * a comparison between them can express nothing */
-  if (hx == UINT64CONST(0x8000000000000000)) hx = 0;
-  if (hy == UINT64CONST(0x8000000000000000)) hy = 0;
-  uint64_t h = hx * UINT64CONST(0x9E3779B97F4A7C15) ^
-    hy * UINT64CONST(0xC2B2AE3D27D4EB4F);
-  h ^= h >> 29;
-  h *= UINT64CONST(0xBF58476D1CE4E5B9);
-  h ^= h >> 32;
-  return (uint32_t) (h & (uint64_t) (ix->nbuckets - 1));
+  return point_coords_hash(x, y) & (ix->nbuckets - 1);
 }
 
 /**

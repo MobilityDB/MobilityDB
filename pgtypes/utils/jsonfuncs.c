@@ -681,7 +681,7 @@ pg_jsonb_object_field(const Jsonb *jb, const text *key)
   JsonbValue vbuf;
   JsonbValue *v = getKeyJsonValueFromContainer(&((Jsonb *)jb)->root,
     VARDATA_ANY(key), VARSIZE_ANY_EXHDR(key), &vbuf);
-  return (! v) ?  NULL : JsonbValueToJsonb(v);
+  return (! v) ?  NULL : jsonb_from_state(v);
 }
 
 /**
@@ -786,7 +786,7 @@ pg_jsonb_array_element(const Jsonb *jb, int idx)
   JsonbValue *v = getIthJsonbValueFromContainer(&((Jsonb *) jb)->root, idx);
   if (! v)
     return NULL;
-  Jsonb *result = JsonbValueToJsonb(v);
+  Jsonb *result = jsonb_from_state(v);
   pfree(v);
   return result;
 }
@@ -1527,7 +1527,7 @@ pg_jsonb_get_element(Jsonb *jb, text **path_elems, int path_len, bool as_text)
   else
   {
     /* not text mode - just hand back the jsonb */
-    result = (void *) JsonbValueToJsonb(v);
+    result = (void *) jsonb_from_state(v);
   }
   pfree(v);
   return result;
@@ -1551,8 +1551,8 @@ jsonb_set_element(Jsonb *jb, Datum *path, int path_len, JsonbValue *newval)
     pfree(path_nulls);
     return PointerGetDatum(NULL);
   }
-  Jsonb *result = JsonbValueToJsonb(res);
-  pfree(res); pfree(path_nulls);
+  Jsonb *result = jsonb_from_state(res);
+  pfree(path_nulls);
   return PointerGetDatum(result);
 }
 
@@ -2282,7 +2282,7 @@ each_worker_jsonb(const Jsonb *jb, void ***values, int *count,
       else
       {
         /* Not in text mode, just return the Jsonb */
-        Jsonb *val = JsonbValueToJsonb(&v);
+        Jsonb *val = jsonb_from_state(&v);
         result_values[result_count++] = (void *) val;
       }
     }
@@ -2376,7 +2376,7 @@ elements_worker_jsonb(const Jsonb *jb, int *count, const char *funcname UNUSED,
       else
       {
         /* Not in text mode, just return the Jsonb */
-        result[result_count++] = (void *) JsonbValueToJsonb(&v);
+        result[result_count++] = (void *) jsonb_from_state(&v);
       }
     }
   }
@@ -2602,7 +2602,7 @@ pg_jsonb_strip_nulls(const Jsonb *jb, bool strip_in_arrays)
 
   Assert(res != NULL);
 
-  return JsonbValueToJsonb(res);
+  return jsonb_from_state(res);
 }
 
 /*****************************************************************************/
@@ -2670,7 +2670,7 @@ pg_jsonb_concat(const Jsonb *jb1, const Jsonb *jb2)
   JsonbValue *res = IteratorConcat(&it1, &it2, &state);
 
   Assert(res != NULL);
-  return JsonbValueToJsonb(res);
+  return jsonb_from_state(res);
 }
 
 /*****************************************************************************/
@@ -2726,7 +2726,7 @@ pg_jsonb_delete(const Jsonb *jb, const text *key)
 
   Assert(res != NULL);
 
-  return JsonbValueToJsonb(res);
+  return jsonb_from_state(res);
 }
 
 /*****************************************************************************/
@@ -2803,7 +2803,7 @@ pg_jsonb_delete_array(const Jsonb *jb, text **keys_elems, int keys_len)
   }
 
   assert(res != NULL);
-  return JsonbValueToJsonb(res);
+  return jsonb_from_state(res);
 }
 
 /*****************************************************************************/
@@ -2873,7 +2873,7 @@ pg_jsonb_delete_index(const Jsonb *jb, int idx)
   }
 
   assert(res != NULL);
-  return JsonbValueToJsonb(res);
+  return jsonb_from_state(res);
 }
 
 /*****************************************************************************/
@@ -2927,7 +2927,7 @@ pg_jsonb_set(const Jsonb *jb, text **path_elems, int path_len,
     iterator_free_chain(it);
     return NULL;
   }
-  return JsonbValueToJsonb(res);
+  return jsonb_from_state(res);
 }
 
 /**
@@ -3055,7 +3055,7 @@ pg_jsonb_delete_path(const Jsonb *jb, text **path_elems, int path_len)
     iterator_free_chain(it);
     return NULL;
   }
-  return JsonbValueToJsonb(res);
+  return jsonb_from_state(res);
 }
 
 /*****************************************************************************/
@@ -3109,7 +3109,7 @@ pg_jsonb_insert(const Jsonb *jb, text **path_elems, int path_len,
     iterator_free_chain(it);
     return NULL;
   }
-  return JsonbValueToJsonb(res);
+  return jsonb_from_state(res);
 }
 
 /*
@@ -3885,7 +3885,7 @@ transform_jsonb_string_values(Jsonb *jsonb, void *action_state,
 
   if (res->type == jbvArray)
     res->val.array.rawScalar = is_scalar;
-  return JsonbValueToJsonb(res);
+  return jsonb_from_state(res);
 }
 
 /*
