@@ -341,6 +341,26 @@ aggregate_families:
     - {sig: "appendSequenceFinal(ttext, ttext)", ret: "ttext", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(ttext) (\n  SFUNC = appendSequenceTransition,\n  STYPE = ttext,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, tbool)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, tbool, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tint)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tint, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tbigint)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tbigint, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tfloat)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tfloat, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, ttext)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, ttext, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsFinal(internal)", ret: "bytea", sym: "Temporal_stats_finalfn"}
+  - lit: "\nCREATE AGGREGATE temporalStats(tbool) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tbool, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tint) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tint, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tbigint) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tbigint, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tfloat) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tfloat, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(ttext) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(ttext, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "temporalStatsTime(bytea)", ret: "bytea", sym: "Temporal_stats_time"}
+    - {sig: "temporalStatsValue(bytea)", ret: "bytea", sym: "Temporal_stats_value"}
+    - {sig: "temporalStatsSel(bytea, text, tbox)", ret: "float", sym: "Temporal_stats_sel"}
+    - {sig: "temporalStatsJoinsel(bytea, text, bytea)", ret: "float", sym: "Temporal_stats_joinsel"}
+  - lit: "\n/*****************************************************************************/\n"
 - family: geo
   file: mobilitydb/sql/geo/068_tgeo_aggfuncs.in.sql
   reference: true
@@ -439,6 +459,34 @@ aggregate_families:
     - {sig: "appendSequenceFinal(tgeography, tgeography)", ret: "tgeography", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(tgeography) (\n  SFUNC = appendSequenceTransition,\n  STYPE = tgeography,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, tgeometry)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, tgeometry, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tgeography)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tgeography, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(tgeometry) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tgeometry, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tgeography) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tgeography, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "tspatialStatsTransition(internal, tgeometry)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "tspatialStatsTransition(internal, tgeometry, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+    - {sig: "tspatialStatsTransition(internal, tgeography)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+    - {sig: "tspatialStatsTransition(internal, tgeography, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+    - {sig: "tspatialStatsFinal(internal)", ret: "bytea", sym: "Tspatial_stats_finalfn"}
+  - lit: "\nCREATE AGGREGATE tspatialStats(tgeometry) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tgeometry, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tgeography) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tgeography, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "geoStatsTransition(internal, geometry)", ret: "internal", sym: "Geo_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "geoStatsTransition(internal, geometry, integer)", ret: "internal", sym: "Geo_stats_transfn", strict: false}
+    - {sig: "geoStatsTransition(internal, geography)", ret: "internal", sym: "Geo_stats_transfn", strict: false}
+    - {sig: "geoStatsTransition(internal, geography, integer)", ret: "internal", sym: "Geo_stats_transfn", strict: false}
+    - {sig: "geoStatsFinal(internal)", ret: "bytea", sym: "Geo_stats_finalfn"}
+  - lit: "\nCREATE AGGREGATE geoStats(geometry) (\n  SFUNC = geoStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = geoStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE geoStats(geometry, integer) (\n  SFUNC = geoStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = geoStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE geoStats(geography) (\n  SFUNC = geoStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = geoStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE geoStats(geography, integer) (\n  SFUNC = geoStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = geoStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "CREATE FUNCTION tspatialStatsHistogram(bytea)\n  RETURNS TABLE(cell stbox, value float)\n  AS 'MODULE_PATHNAME', 'Tspatial_stats_histogram'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;\nCREATE FUNCTION geoStatsHistogram(bytea)\n  RETURNS TABLE(cell stbox, value float)\n  AS 'MODULE_PATHNAME', 'Geo_stats_histogram'\n  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;\n"
+  - fns:
+    - {sig: "tspatialStatsSel(bytea, bytea, text, stbox)", ret: "float", sym: "Tspatial_stats_sel"}
+    - {sig: "tspatialStatsJoinsel(bytea, bytea, text, bytea, bytea)", ret: "float", sym: "Tspatial_stats_joinsel"}
+    - {sig: "geoStatsSel(bytea, text, stbox)", ret: "float", sym: "Geo_stats_sel"}
+    - {sig: "geoStatsJoinsel(bytea, text, bytea)", ret: "float", sym: "Geo_stats_joinsel"}
+  - lit: "\n/*****************************************************************************/\n"
 - family: tpoint
   file: mobilitydb/sql/geo/068_tpoint_aggfuncs.in.sql
   reference: true
@@ -545,6 +593,20 @@ aggregate_families:
     - {sig: "appendSequenceFinal(tgeogpoint, tgeogpoint)", ret: "tgeogpoint", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(tgeogpoint) (\n  SFUNC = appendSequenceTransition,\n  STYPE = tgeogpoint,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, tgeompoint)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, tgeompoint, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tgeogpoint)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tgeogpoint, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(tgeompoint) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tgeompoint, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tgeogpoint) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tgeogpoint, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "tspatialStatsTransition(internal, tgeompoint)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "tspatialStatsTransition(internal, tgeompoint, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+    - {sig: "tspatialStatsTransition(internal, tgeogpoint)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+    - {sig: "tspatialStatsTransition(internal, tgeogpoint, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE tspatialStats(tgeompoint) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tgeompoint, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tgeogpoint) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tgeogpoint, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "/*****************************************************************************/\n"
 - family: cbuffer
   file: mobilitydb/sql/cbuffer/211_tcbuffer_aggfuncs.in.sql
   reference: true
@@ -604,6 +666,16 @@ aggregate_families:
     - {sig: "appendSequenceFinal(tcbuffer, tcbuffer)", ret: "tcbuffer", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(tcbuffer) (\n  SFUNC = appendSequenceTransition,\n  STYPE = tcbuffer,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, tcbuffer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, tcbuffer, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(tcbuffer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tcbuffer, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "tspatialStatsTransition(internal, tcbuffer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "tspatialStatsTransition(internal, tcbuffer, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE tspatialStats(tcbuffer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tcbuffer, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "/*****************************************************************************/\n"
 - family: npoint
   file: mobilitydb/sql/npoint/314_tnpoint_aggfuncs.in.sql
   reference: true
@@ -670,6 +742,16 @@ aggregate_families:
     - {sig: "appendSequenceFinal(tnpoint, tnpoint)", ret: "tnpoint", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(tnpoint) (\n  SFUNC = appendSequenceTransition,\n  STYPE = tnpoint,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, tnpoint)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, tnpoint, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(tnpoint) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tnpoint, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "tspatialStatsTransition(internal, tnpoint)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "tspatialStatsTransition(internal, tnpoint, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE tspatialStats(tnpoint) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tnpoint, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "/*****************************************************************************/\n"
 - family: pose
   file: mobilitydb/sql/pose/111_tpose_aggfuncs.in.sql
   reference: true
@@ -729,6 +811,16 @@ aggregate_families:
     - {sig: "appendSequenceFinal(tpose, tpose)", ret: "tpose", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(tpose) (\n  SFUNC = appendSequenceTransition,\n  STYPE = tpose,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, tpose)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, tpose, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(tpose) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tpose, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "tspatialStatsTransition(internal, tpose)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "tspatialStatsTransition(internal, tpose, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE tspatialStats(tpose) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tpose, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "/*****************************************************************************/\n"
 
 - family: posechain
   file: mobilitydb/sql/posechain/561_tposechain_aggfuncs.in.sql
@@ -796,6 +888,16 @@ aggregate_families:
     - {sig: "appendSequenceFinal(tposechain, tposechain)", ret: "tposechain", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(tposechain) (\n  SFUNC = appendSequenceTransition,\n  STYPE = tposechain,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, tposechain)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, tposechain, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(tposechain) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tposechain, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "tspatialStatsTransition(internal, tposechain)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "tspatialStatsTransition(internal, tposechain, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE tspatialStats(tposechain) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tposechain, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "/*****************************************************************************/\n"
 
 - family: rgeo
   file: mobilitydb/sql/rgeo/168_trgeo_aggfuncs.in.sql
@@ -856,6 +958,16 @@ aggregate_families:
   - fns:
     - {sig: "extentTransition(stbox, trgeometry)", ret: "stbox", sym: "Tspatial_extent_transfn", strict: false}
   - lit: "\nCREATE AGGREGATE extent(trgeometry) (\n  SFUNC = extentTransition,\n  STYPE = stbox,\n  COMBINEFUNC = extentCombine,\n  PARALLEL = SAFE\n);\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, trgeometry)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, trgeometry, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(trgeometry) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(trgeometry, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "tspatialStatsTransition(internal, trgeometry)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "tspatialStatsTransition(internal, trgeometry, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE tspatialStats(trgeometry) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(trgeometry, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "/*****************************************************************************/\n"
 - family: json
   file: mobilitydb/sql/json/464_tjsonb_aggfuncs.in.sql
   reference: true
@@ -916,6 +1028,12 @@ aggregate_families:
     - {sig: "appendSequenceFinal(tjsonb, tjsonb)", ret: "tjsonb", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(tjsonb) (\n  SFUNC = appendSequenceTransition,\n  STYPE = tjsonb,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, tjsonb)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, tjsonb, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(tjsonb) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tjsonb, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "/*****************************************************************************/\n"
 - family: pointcloud
   file: mobilitydb/sql/pointcloud/441_tpc_aggfuncs.in.sql
   reference: true
@@ -1032,6 +1150,20 @@ aggregate_families:
     - {sig: "appendSequenceFinal(tpcpatch, tpcpatch)", ret: "tpcpatch", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(tpcpatch) (\n  SFUNC = appendSequenceTransition,\n  STYPE = tpcpatch,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, tpcpoint)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, tpcpoint, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tpcpatch)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+    - {sig: "temporalStatsTransition(internal, tpcpatch, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(tpcpoint) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tpcpoint, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tpcpatch) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tpcpatch, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "tspatialStatsTransition(internal, tpcpoint)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "tspatialStatsTransition(internal, tpcpoint, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+    - {sig: "tspatialStatsTransition(internal, tpcpatch)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+    - {sig: "tspatialStatsTransition(internal, tpcpatch, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE tspatialStats(tpcpoint) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tpcpoint, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tpcpatch) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tpcpatch, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "/*****************************************************************************/\n"
 
 - family: th3index
   file: mobilitydb/sql/h3/261_th3index_aggfuncs.in.sql
@@ -1093,6 +1225,16 @@ aggregate_families:
     - {sig: "appendSequenceFinal(th3index, th3index)", ret: "th3index", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(th3index) (\n  SFUNC = appendSequenceTransition,\n  STYPE = th3index,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, th3index)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, th3index, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(th3index) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(th3index, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "tspatialStatsTransition(internal, th3index)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "tspatialStatsTransition(internal, th3index, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE tspatialStats(th3index) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(th3index, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "/*****************************************************************************/\n"
 
 - family: quadbin
   file: mobilitydb/sql/quadbin/361_tquadbin_aggfuncs.in.sql
@@ -1154,6 +1296,16 @@ aggregate_families:
     - {sig: "appendSequenceFinal(tquadbin, tquadbin)", ret: "tquadbin", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(tquadbin) (\n  SFUNC = appendSequenceTransition,\n  STYPE = tquadbin,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, tquadbin)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, tquadbin, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(tquadbin) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(tquadbin, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "tspatialStatsTransition(internal, tquadbin)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "tspatialStatsTransition(internal, tquadbin, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE tspatialStats(tquadbin) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(tquadbin, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "/*****************************************************************************/\n"
 - family: ts2cell
   file: mobilitydb/sql/s2cell/611_ts2cell_aggfuncs.in.sql
   reference: true
@@ -1214,3 +1366,13 @@ aggregate_families:
     - {sig: "appendSequenceFinal(ts2cell, ts2cell)", ret: "ts2cell", sym: "Temporal_append_finalfn", strict: false}
   - lit: "CREATE AGGREGATE appendSequence(ts2cell) (\n  SFUNC = appendSequenceTransition,\n  STYPE = ts2cell,\n  FINALFUNC = appendSequenceFinal,\n  FINALFUNC_EXTRA,\n  PARALLEL = safe\n);"
   - lit: "\n\n/*****************************************************************************/\n"
+  - lit: "\n-- Statistics of the values\n"
+  - fns:
+    - {sig: "temporalStatsTransition(internal, ts2cell)", ret: "internal", sym: "Temporal_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "temporalStatsTransition(internal, ts2cell, integer)", ret: "internal", sym: "Temporal_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE temporalStats(ts2cell) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE temporalStats(ts2cell, integer) (\n  SFUNC = temporalStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = temporalStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - fns:
+    - {sig: "tspatialStatsTransition(internal, ts2cell)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false, pre: "-- The functions are not strict\n"}
+    - {sig: "tspatialStatsTransition(internal, ts2cell, integer)", ret: "internal", sym: "Tspatial_stats_transfn", strict: false}
+  - lit: "\nCREATE AGGREGATE tspatialStats(ts2cell) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\nCREATE AGGREGATE tspatialStats(ts2cell, integer) (\n  SFUNC = tspatialStatsTransition,\n  STYPE = internal,\n  COMBINEFUNC = statsCombine,\n  FINALFUNC = tspatialStatsFinal,\n  SERIALFUNC = statsSerialize,\n  DESERIALFUNC = statsDeserialize,\n  PARALLEL = safe\n);\n\n"
+  - lit: "/*****************************************************************************/\n"

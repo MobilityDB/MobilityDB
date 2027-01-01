@@ -85,6 +85,8 @@ struct SpanStats
 extern uint8_t *stats_put_header(uint8_t kind, MeosType type, uint8_t *pos);
 extern MeosType stats_get_header(const uint8 *bytes, size_t size, uint8_t kind,
   meos_wkb_parse_state *reader);
+extern bool stats_get_span(meos_wkb_parse_state *reader, MeosType spantype,
+  Span *result);
 extern size_t span_stats_size(const SpanStats *stats);
 extern uint8_t *span_stats_put(const SpanStats *stats, uint8_t *pos);
 extern SpanStats *span_stats_get(meos_wkb_parse_state *reader,

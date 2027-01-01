@@ -1,0 +1,227 @@
+-------------------------------------------------------------------------------
+-- Statistics of spans: the aggregate, the accessors, and the estimates
+-------------------------------------------------------------------------------
+-- The statistics of few spans hold one entry per span
+SELECT intspanStatsBounds(spanStats(s)), spanStatsLengths(spanStats(s))
+FROM (VALUES (intspan '[1, 3)'), ('[5, 6)'), ('[2, 10)')) t(s);
+      intspanstatsbounds       | spanstatslengths 
+-------------------------------+------------------
+ {"[1, 3)","[2, 6)","[5, 10)"} | {1,2,8}
+(1 row)
+
+SELECT bigintspanStatsBounds(spanStats(s)), spanStatsLengths(spanStats(s))
+FROM (VALUES (bigintspan '[1, 3)'), ('[5, 6)'), ('[2, 10)')) t(s);
+     bigintspanstatsbounds     | spanstatslengths 
+-------------------------------+------------------
+ {"[1, 3)","[2, 6)","[5, 10)"} | {1,2,8}
+(1 row)
+
+SELECT floatspanStatsBounds(spanStats(s)), spanStatsLengths(spanStats(s))
+FROM (VALUES (floatspan '[1, 3)'), ('(5, 6]'), ('[2, 10]')) t(s);
+     floatspanstatsbounds      | spanstatslengths 
+-------------------------------+------------------
+ {"[1, 3)","[2, 6]","(5, 10]"} | {1,2,8}
+(1 row)
+
+SELECT datespanStatsBounds(spanStats(s)), spanStatsLengths(spanStats(s))
+FROM (VALUES (datespan '[2001-01-01, 2001-01-03)'), ('[2001-01-05, 2001-01-06)'),
+  ('[2001-01-02, 2001-01-10)')) t(s);
+                                datespanstatsbounds                                 | spanstatslengths 
+------------------------------------------------------------------------------------+------------------
+ {"[01-01-2001, 01-03-2001)","[01-02-2001, 01-06-2001)","[01-05-2001, 01-10-2001)"} | {1,2,8}
+(1 row)
+
+SELECT tstzspanStatsBounds(spanStats(s)), spanStatsLengths(spanStats(s))
+FROM (VALUES (tstzspan '[2001-01-01, 2001-01-03]'), ('(2001-01-05, 2001-01-06)'),
+  ('[2001-01-02, 2001-01-10)')) t(s);
+                                                                                      tstzspanstatsbounds                                                                                       |   spanstatslengths    
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------
+ {"[Mon Jan 01 00:00:00 2001 PST, Wed Jan 03 00:00:00 2001 PST]","[Tue Jan 02 00:00:00 2001 PST, Sat Jan 06 00:00:00 2001 PST)","(Fri Jan 05 00:00:00 2001 PST, Wed Jan 10 00:00:00 2001 PST)"} | {86400,172800,691200}
+(1 row)
+
+-- The number of bins bounds the number of entries, and is 100 by default
+SELECT nbins, array_length(intspanStatsBounds(spanStats(s, nbins)), 1),
+  array_length(spanStatsLengths(spanStats(s, nbins)), 1)
+FROM (SELECT span(g, g + 1 + g % 7) FROM generate_series(1, 1000) g) t(s),
+  (VALUES (1), (10), (100), (5000), (NULL)) b(nbins)
+GROUP BY nbins ORDER BY nbins;
+ nbins | array_length | array_length 
+-------+--------------+--------------
+     1 |            2 |            2
+    10 |           11 |           11
+   100 |          101 |          101
+  5000 |         1000 |         1000
+       |          101 |          101
+(5 rows)
+
+SELECT spanStats(s) = spanStats(s, 100)
+FROM (SELECT span(g, g + 1 + g % 7) FROM generate_series(1, 1000) g) t(s);
+ ?column? 
+----------
+ t
+(1 row)
+
+-- NULL values are not counted
+SELECT spanStats(s) IS NULL FROM (VALUES (NULL::intspan), (NULL)) t(s);
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT spanStats(s) IS NULL FROM (VALUES (intspan '[1, 3)')) t(s) WHERE false;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT spanStats(s) = (SELECT spanStats(s) FROM (VALUES (intspan '[1, 3)'),
+  ('[5, 6)')) u(s))
+FROM (VALUES (intspan '[1, 3)'), (NULL), ('[5, 6)')) t(s);
+ ?column? 
+----------
+ t
+(1 row)
+
+-- The statistics of a single span have no histogram
+SELECT intspanStatsBounds(spanStats(s)), spanStatsLengths(spanStats(s)),
+  spanStatsSel(spanStats(s), '&&', intspan '[1, 3)') BETWEEN 0 AND 1
+FROM (VALUES (intspan '[1, 3)')) t(s);
+ intspanstatsbounds | spanstatslengths | ?column? 
+--------------------+------------------+----------
+                    |                  | t
+(1 row)
+
+-- The statistics in groups and in a window
+SELECT k, count(*), spanStats(s) = (SELECT spanStats(span(h, h + 5))
+  FROM generate_series(1, 300) h WHERE h % 3 = k) AS same
+FROM (SELECT g % 3, span(g, g + 5) FROM generate_series(1, 300) g) t(k, s)
+GROUP BY k ORDER BY k;
+ k | count | same 
+---+-------+------
+ 0 |   100 | t
+ 1 |   100 | t
+ 2 |   100 | t
+(3 rows)
+
+SELECT i, array_length(intspanStatsBounds(spanStats(s) OVER (ORDER BY i)), 1)
+FROM (SELECT g, span(g, g + 5) FROM generate_series(1, 5) g) t(i, s)
+ORDER BY i;
+ i | array_length 
+---+--------------
+ 1 |             
+ 2 |            2
+ 3 |            3
+ 4 |            4
+ 5 |            5
+(5 rows)
+
+-- The estimates are near to the number of spans an operator keeps
+CREATE TABLE tbl_span_stats AS
+SELECT span(t, t + interval '1 hour' * (1 + (g * 7919) % 720)) AS s
+FROM (SELECT g, timestamptz '2001-01-01' + interval '1 hour' * ((g * 3571) % 8760)
+  AS t FROM generate_series(1, 20000) g) x;
+SELECT o.op, o.kept, spanStatsSel(stats, o.op, c) * 20000 / o.kept
+  BETWEEN 0.8 AND 1.25 AS within_a_quarter
+FROM (SELECT tstzspan '[2001-04-01, 2001-04-15]') w(c),
+  LATERAL (SELECT spanStats(s) AS stats, count(*) FILTER (WHERE s && c) AS n1,
+    count(*) FILTER (WHERE s @> c) AS n2, count(*) FILTER (WHERE s <@ c) AS n3,
+    count(*) FILTER (WHERE s <<# c) AS n4, count(*) FILTER (WHERE s &<# c) AS n5,
+    count(*) FILTER (WHERE s #>> c) AS n6, count(*) FILTER (WHERE s #&> c) AS n7
+    FROM tbl_span_stats) t,
+  LATERAL (VALUES ('&&', n1), ('@>', n2), ('<@', n3), ('<<#', n4), ('&<#', n5),
+    ('#>>', n6), ('#&>', n7)) o(op, kept)
+ORDER BY o.op COLLATE "C";
+ op  | kept  | within_a_quarter 
+-----+-------+------------------
+ #&> | 15069 | t
+ #>> | 14302 | t
+ &&  |  1623 | t
+ &<# |  4896 | t
+ <<# |  4075 | t
+ <@  |   189 | t
+ @>  |   224 | t
+(7 rows)
+
+-- The estimate of a join
+WITH sample AS (SELECT s FROM tbl_span_stats ORDER BY md5(s::text) LIMIT 1000),
+  stats AS (SELECT spanStats(s) AS st FROM sample),
+  pairs AS (SELECT avg((a.s && b.s)::int) AS n1, avg((a.s <<# b.s)::int) AS n2
+    FROM sample a, sample b)
+SELECT j.op, abs(spanStatsJoinsel(st, j.op, st) - j.kept) <= 0.02
+  AS within_two_percent
+FROM stats, pairs, LATERAL (VALUES ('&&', n1), ('<<#', n2)) j(op, kept)
+ORDER BY j.op COLLATE "C";
+ op  | within_two_percent 
+-----+--------------------
+ &&  | t
+ <<# | t
+(2 rows)
+
+-- Parallel workers build the same statistics
+CREATE TEMP TABLE tbl_span_stats_serial AS
+SELECT spanStats(s) AS stats FROM tbl_span_stats;
+SET parallel_setup_cost = 0;
+SET parallel_tuple_cost = 0;
+SET min_parallel_table_scan_size = 0;
+SET max_parallel_workers_per_gather = 2;
+ALTER TABLE tbl_span_stats SET (parallel_workers = 2);
+EXPLAIN (COSTS OFF) SELECT spanStats(s) FROM tbl_span_stats;
+                      QUERY PLAN                       
+-------------------------------------------------------
+ Finalize Aggregate
+   ->  Gather
+         Workers Planned: 2
+         ->  Partial Aggregate
+               ->  Parallel Seq Scan on tbl_span_stats
+(5 rows)
+
+SELECT p.stats = q.stats FROM tbl_span_stats_serial q,
+  (SELECT spanStats(s) AS stats FROM tbl_span_stats) p;
+ ?column? 
+----------
+ t
+(1 row)
+
+RESET parallel_setup_cost;
+RESET parallel_tuple_cost;
+RESET min_parallel_table_scan_size;
+RESET max_parallel_workers_per_gather;
+DROP TABLE tbl_span_stats_serial;
+DROP TABLE tbl_span_stats;
+-- The examples of the manual
+WITH periods(p) AS (
+  SELECT span(t, t + interval '1 day')
+  FROM generate_series(timestamptz '2001-01-01', '2001-12-31', '1 day') t )
+SELECT round(spanStatsSel(spanStats(p), '&&',
+    tstzspan '[2001-02-01, 2001-03-01]')::numeric, 3) AS estimate,
+  round(avg((p && tstzspan '[2001-02-01, 2001-03-01]')::int), 3) AS fraction
+FROM periods;
+ estimate | fraction 
+----------+----------
+    0.080 |    0.079
+(1 row)
+
+WITH spans(s) AS (SELECT span(g, g + 1 + g % 5) FROM generate_series(1, 100) g)
+SELECT intspanStatsBounds(spanStats(s, 4)) AS bounds,
+  spanStatsLengths(spanStats(s, 4)) AS lengths
+FROM spans;
+                          bounds                          |   lengths   
+----------------------------------------------------------+-------------
+ {"[1, 3)","[25, 28)","[50, 53)","[75, 78)","[100, 104)"} | {1,2,3,4,5}
+(1 row)
+
+/* Errors */
+SELECT spanStats(s, 0) FROM (VALUES (intspan '[1, 3)')) t(s);
+ERROR:  The value must be strictly positive: 0
+SELECT tstzspanStatsBounds(spanStats(s))
+FROM (VALUES (intspan '[1, 3)'), ('[5, 6)')) t(s);
+ERROR:  The statistics must be of the same type: intspan, tstzspan
+SELECT spanStatsSel(spanStats(s), '&&', tstzspan '[2001-01-01, 2001-01-02]')
+FROM (VALUES (intspan '[1, 3)'), ('[5, 6)')) t(s);
+ERROR:  The span must be of type intspan
+SELECT spanStatsSel(spanStats(s), 'abc', intspan '[1, 3)')
+FROM (VALUES (intspan '[1, 3)'), ('[5, 6)')) t(s);
+ERROR:  Unknown operator: abc
+SELECT spanStatsLengths('\x0102');
+ERROR:  Invalid header of statistics
+-------------------------------------------------------------------------------

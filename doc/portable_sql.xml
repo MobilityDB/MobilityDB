@@ -454,6 +454,8 @@
 
 		<para>The transition function takes the state and a value, and has one version per type of value, as the aggregate has: <varname>tMinTransition</varname> takes a <varname>tint</varname>, a <varname>tbigint</varname>, a <varname>tfloat</varname> or a <varname>ttext</varname>. The combine and final functions take only states, and a state knows the type of the values it holds, so each is one function per aggregate: <varname>tMinCombine</varname> combines the states of the temporal minimum of every type of value. In PostgreSQL, where a final function declares the type it returns, the final function is declared once per type of value with <varname>FINALFUNC_EXTRA</varname>, as <varname>tMinFinal(internal, tint)</varname> returning a <varname>tint</varname>, all its versions running the same code. In Spark and Flink each aggregate is one object, which chooses its transition function from the type of the value.</para>
 
+		<para>The four aggregates of the statistics share one combine function, <varname>statsCombine</varname>.</para>
+
 		<para>The following table lists every aggregate and its functions; a dash (—) marks a step the aggregate does not have.</para>
 
 		<informaltable frame="all" colsep="1" rowsep="1">
@@ -493,6 +495,10 @@
 						<row><entry>Raster</entry><entry>rasterUnionTransition</entry><entry>rasterUnionCombine</entry><entry>rasterUnionFinal</entry></row>
 						<row><entry></entry><entry>sameAlignmentTransition</entry><entry>sameAlignmentCombine</entry><entry>sameAlignmentFinal</entry></row>
 						<row><entry></entry><entry>summaryStatsAggTransition</entry><entry>summaryStatsAggCombine</entry><entry>summaryStatsAggFinal</entry></row>
+						<row><entry>Statistics</entry><entry>spanStatsTransition</entry><entry>statsCombine</entry><entry>spanStatsFinal</entry></row>
+						<row><entry></entry><entry>temporalStatsTransition</entry><entry>statsCombine</entry><entry>temporalStatsFinal</entry></row>
+						<row><entry></entry><entry>tspatialStatsTransition</entry><entry>statsCombine</entry><entry>tspatialStatsFinal</entry></row>
+						<row><entry></entry><entry>geoStatsTransition</entry><entry>statsCombine</entry><entry>geoStatsFinal</entry></row>
 				</tbody>
 			</tgroup>
 		</informaltable>

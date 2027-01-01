@@ -1037,18 +1037,23 @@ extern STBox *tspatial_extent_transfn(STBox *state, const Temporal *temp);
 /* Statistics functions */
 
 extern NDStats *geo_stats_deserialize(const uint8 *bytes, size_t size);
+extern NDStats *geo_stats_finalfn(const StatsState *state);
 extern void geo_stats_free(NDStats *stats);
+extern STBox *geo_stats_histogram(const NDStats *stats, double **values, int *count);
 extern double geo_stats_joinsel(const NDStats *stats1, MeosOper oper, const NDStats *stats2);
 extern NDStats *geo_stats_make(const GSERIALIZED **geoarr, int count, int nbins);
 extern double geo_stats_sel(const NDStats *stats, MeosOper oper, const STBox *bbox);
 extern uint8 *geo_stats_serialize(const NDStats *stats, size_t *size_out);
+extern StatsState *geo_stats_transfn(StatsState *state, const GSERIALIZED *gs, int nbins);
 extern NDStats *tspatial_stats_deserialize(const uint8 *bytes, size_t size);
+extern NDStats *tspatial_stats_finalfn(const StatsState *state);
 extern void tspatial_stats_free(NDStats *stats);
 extern STBox *tspatial_stats_histogram(const NDStats *stats, double **values, int *count);
 extern double tspatial_stats_joinsel(const NDStats *space1, const TemporalStats *time1, MeosOper oper, const NDStats *space2, const TemporalStats *time2);
 extern NDStats *tspatial_stats_make(Temporal **temparr, int count, int nbins);
 extern double tspatial_stats_sel(const NDStats *space, const TemporalStats *time, MeosOper oper, const STBox *bbox);
 extern uint8 *tspatial_stats_serialize(const NDStats *stats, size_t *size_out);
+extern StatsState *tspatial_stats_transfn(StatsState *state, const Temporal *temp, int nbins);
 
 /* Tile functions */
 

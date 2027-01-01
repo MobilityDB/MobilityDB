@@ -212,6 +212,7 @@ tnumber_joinsel_dimensions(MeosOper oper, MeosType type1, MeosType type2,
  * @param[in] oper Operator
  * @param[in] bbox Constant box
  * @errval DBL_MAX
+ * @csqlfn #Temporal_stats_sel()
  */
 double
 temporal_stats_sel(const TemporalStats *stats, MeosOper oper, const TBox *bbox)
@@ -273,6 +274,7 @@ ensure_same_stats_type(MeosType type1, MeosType type2)
  * @param[in] oper Operator
  * @param[in] stats2 Statistics of the temporal values of the second column
  * @errval DBL_MAX
+ * @csqlfn #Temporal_stats_joinsel()
  */
 double
 temporal_stats_joinsel(const TemporalStats *stats1, MeosOper oper,
