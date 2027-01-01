@@ -448,11 +448,11 @@ the document in one order:
 
 | Task | Step of the specification | State | What the step gives the specification |
 |---|---|---|---|
-| JL1 | 1. Library and catalog | open, MEOS.jl #1, which does steps 1 to 3: the library is called through the function layer, and an error of it is seen through the runtime; left: the test reading `meos_version`, with JL4 | a language can carry its own copy of a system library: Julia 1.10 has a `libcurl` and a `libssh2` that the PROJ and netCDF of Ubuntu cannot use, so MEOS loads only after those of the system |
+| JL1 | 1. Library and catalog | open, MEOS.jl #1, which does steps 1 to 3: the library is called through the function layer, and an error of it is seen through the runtime; the test reading `meos_version` is in MEOS.jl #2 | a language can carry its own copy of a system library: Julia 1.10 has a `libcurl` and a `libssh2` that the PROJ and netCDF of Ubuntu cannot use, so MEOS loads only after those of the system |
 | JL2 | 2. Function layer | open, MEOS.jl #1: 5583 functions of 25 headers, 94 structs, 15 enums and 51 constants; the generator stops at a C type without a mapping, and none is left out | |
 | JL3 | 3. Runtime | open, MEOS.jl #1: a refused text raises the exception of its code, and 200 tasks on 4 threads read their own values and errors; left: the reference systems, which go with JL9 | |
-| JL4 | 4. Memory and answers | next | |
-| JL5 | 5. Object layer | after JL4 | |
+| JL4 | 4. Memory and answers | open, MEOS.jl #2, stacked on #1: a value is released when Julia collects it, an array and a text are those of Julia, and `nothing` stands for no answer; a million calls leave the memory where it was, and two mutants, one that releases nothing and one that hides the memory from the collector, fail the tests. Left: nine functions whose release the catalog does not state (`meos_array_create`, `index_result_create`, `meos_pc_schema_from_dims`, six on the states of the raster aggregates) | a garbage collector does not see the memory of MEOS, so releasing each value is not enough, and a block that a call frees is never a copy of the binding: MobilityDB #4518, merged |
+| JL5 | 5. Object layer | in work | |
 | JL6 | 6. Values of the language | after JL5 | |
 | JL7 | 7. Tests | after JL6; 185 tests of steps 1 to 3 are in MEOS.jl #1 | the largest `tbigint` a binding reads back is 9223372036854775806: MobilityDB #4516, merged |
 | JL8 | 8. Continuous integration | the comparison of the generated files, the tree check, the refusal of a skipped test and the daily refresh are in MEOS.jl #1; left: `check-test-outcome` of MEOS-API reads the test summary of Julia | |
