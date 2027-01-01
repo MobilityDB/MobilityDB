@@ -391,6 +391,16 @@ main(void)
     "MultiPolygon(((0 0,1 0,1 1,0 1,0 0)),((10 0,11 0,11 1,10 1,10 0)))",
     10.0 + 2.0 * pi);
 
+  /* An arc whose ends are one rounding apart turns once about its circle, and
+   * its buffer is the ring about it */
+  buffer_area_is("an arc of a whole turn but for a rounding",
+    "CircularString(0 0,1 2,2e-16 -1e-16)", 2.0 * sqrt(5.0) * pi);
+  buffer_area_is("the same arc walked the other way",
+    "CircularString(2e-16 -1e-16,1 2,0 0)", 2.0 * sqrt(5.0) * pi);
+  buffer_area_is("one whose middle stands beside its ends",
+    "CircularString(8 -30,85 -45,8 -30.000000000000004)",
+    4.0 * pi * hypot(77.0, 15.0) * hypot(77.0, 15.0) / (2.0 * 77.0));
+
   printf("buffer_round_join_test: every buffer a surface covering its "
     "polygon, of the area of its closed form\n");
   meos_finalize();

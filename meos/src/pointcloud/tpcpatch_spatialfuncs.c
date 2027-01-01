@@ -59,6 +59,7 @@
 #include "temporal/temporal.h"  /* Temporal, TInstant */
 #include "temporal/meos_catalog.h"  /* T_TGEOMETRY */
 #include "geo/geo_funcs.h"  /* geo_serialize */
+#include "geo/tgeo_spatialfuncs.h"  /* ensure_valid_tspatial_geo */
 #include "pointcloud/pcpatch.h" /* struct Pcpatch body (.pcid field) */
 #include "pointcloud/pcpatch_decompose.h"  /* pcpatch_filter_per_point */
 #include "temporal/type_util.h"  /* pfree_array */
@@ -685,7 +686,7 @@ tpcpatchseq_restrict_points(const TSequence *seq, const Span *period,
  * false when the other ones are
  * @return NULL when no instant keeps a point
  */
-Temporal *
+static Temporal *
 tpcpatch_restrict_points(const Temporal *temp, const Span *period,
   pcpatch_pointpred_fn pred, void *extra, bool atfunc)
 {
@@ -786,6 +787,158 @@ tpcpatch_minus_tpcbox_fine(const Temporal *temp, const TPCBox *bbox,
   bool border_inc)
 {
   return tpcpatch_restrict_tpcbox_fine(temp, bbox, border_inc, REST_MINUS);
+}
+
+/**
+ * @brief Return a temporal point cloud patch restricted to the points whose
+ * position in 2D intersects a geometry, or to the other ones
+ * @param[in] temp Temporal point cloud patch
+ * @param[in] gs Geometry
+ * @param[in] atfunc True when the points intersecting the geometry are kept,
+ * false when the other ones are
+ * @errval NULL
+ */
+static Temporal *
+tpcpatch_restrict_geometry(const Temporal *temp, const GSERIALIZED *gs,
+  bool atfunc)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TPCPATCH(temp, NULL);
+  if (! ensure_valid_tspatial_geo(temp, gs))
+    return NULL;
+  return tpcpatch_restrict_points(temp, NULL, pcpoint_intersects_geometry,
+    (void *) gs, atfunc);
+}
+
+/**
+ * @ingroup meos_pointcloud_restrict
+ * @brief Return a temporal point cloud patch restricted to the points whose
+ * position in 2D intersects a geometry
+ * @param[in] temp Temporal point cloud patch
+ * @param[in] gs Geometry
+ * @errval NULL
+ * @csqlfn #Tpcpatch_at_geometry()
+ */
+Temporal *
+tpcpatch_at_geometry(const Temporal *temp, const GSERIALIZED *gs)
+{
+  return tpcpatch_restrict_geometry(temp, gs, REST_AT);
+}
+
+/**
+ * @ingroup meos_pointcloud_restrict
+ * @brief Return a temporal point cloud patch restricted to the points whose
+ * position in 2D does not intersect a geometry
+ * @param[in] temp Temporal point cloud patch
+ * @param[in] gs Geometry
+ * @errval NULL
+ * @csqlfn #Tpcpatch_minus_geometry()
+ */
+Temporal *
+tpcpatch_minus_geometry(const Temporal *temp, const GSERIALIZED *gs)
+{
+  return tpcpatch_restrict_geometry(temp, gs, REST_MINUS);
+}
+
+/*****************************************************************************
+ * Spatial relationships
+ *****************************************************************************/
+
+/**
+ * @ingroup meos_pointcloud_ever
+ * @brief Return true if a point of a temporal point cloud patch ever
+ * intersects a geometry
+ * @details The points are read in the order of their instants until one
+ * intersects the geometry, by their position in 2D as #tpcpatch_at_geometry
+ * reads it
+ * @param[in] temp Temporal point cloud patch
+ * @param[in] gs Geometry
+ * @errval false
+ * @csqlfn #Eintersects_tpcpatch_geo()
+ */
+bool
+eintersects_tpcpatch_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TPCPATCH(temp, false);
+  if (! ensure_valid_tspatial_geo(temp, gs))
+    return false;
+  int ninsts;
+  const TInstant **insts = temporal_insts_p(temp, &ninsts);
+  bool result = false;
+  for (int i = 0; i < ninsts && ! result; i++)
+    result = pcpatch_any_point_matches(
+      (const Pcpatch *) DatumGetPointer(tinstant_value_p(insts[i])),
+      pcpoint_intersects_geometry, (void *) gs);
+  pfree(insts);
+  return result;
+}
+
+/*****************************************************************************
+ * Points
+ *****************************************************************************/
+
+/**
+ * @ingroup meos_pointcloud_accessor
+ * @brief Return the array of points of a temporal point cloud patch and the
+ * timestamp of each of them
+ * @details The points are returned in the order of their instants, and those
+ * of one instant in the order #pcpatch_points returns them
+ * @param[in] temp Temporal point cloud patch
+ * @param[out] times Array of the same length, the timestamp of each point
+ * @param[out] count Number of elements of the output arrays
+ * @errval NULL
+ * @csqlfn #Tpcpatch_points()
+ */
+Pcpoint **
+tpcpatch_points(const Temporal *temp, TimestampTz **times, int *count)
+{
+  /* The out parameters are defined even when a later check fails */
+  VALIDATE_NOT_NULL(times, NULL); VALIDATE_NOT_NULL(count, NULL);
+  *times = NULL;
+  *count = 0;
+  /* Ensure the validity of the arguments */
+  VALIDATE_TPCPATCH(temp, NULL);
+  int ninsts;
+  const TInstant **insts = temporal_insts_p(temp, &ninsts);
+  Pcpoint ***points = palloc(sizeof(Pcpoint **) * ninsts);
+  int *npoints = palloc(sizeof(int) * ninsts);
+  int nread = 0, total = 0;
+  while (nread < ninsts)
+  {
+    points[nread] = pcpatch_points(
+      (const Pcpatch *) DatumGetPointer(tinstant_value_p(insts[nread])),
+      &npoints[nread]);
+    if (! points[nread])
+      break;
+    total += npoints[nread++];
+  }
+
+  /* A patch whose points cannot be read leaves no answer */
+  Pcpoint **result = NULL;
+  if (nread == ninsts)
+  {
+    result = palloc(sizeof(Pcpoint *) * (total > 0 ? total : 1));
+    *times = palloc(sizeof(TimestampTz) * (total > 0 ? total : 1));
+  }
+  int k = 0;
+  for (int i = 0; i < nread; i++)
+  {
+    for (int j = 0; j < npoints[i]; j++)
+    {
+      if (! result)
+      {
+        pfree(points[i][j]);
+        continue;
+      }
+      result[k] = points[i][j];
+      (*times)[k++] = insts[i]->t;
+    }
+    pfree(points[i]);
+  }
+  pfree(points); pfree(npoints); pfree(insts);
+  *count = k;
+  return result;
 }
 
 /*****************************************************************************/

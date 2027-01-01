@@ -169,6 +169,7 @@ extern Pcpoint *pcpoint_copy(const Pcpoint *pt);
 /* Accessor */
 
 extern uint32 pcpoint_get_pcid(const Pcpoint *pt);
+extern int32 pcpoint_srid(const Pcpoint *pt);
 extern uint32 pcpoint_hash(const Pcpoint *pt);
 extern uint64 pcpoint_hash_extended(const Pcpoint *pt, uint64 seed);
 extern int pcpoint_mem_size(const Pcpoint *pt);
@@ -279,6 +280,7 @@ extern Pcpatch *pcpatch_copy(const Pcpatch *pa);
 /* Accessor */
 
 extern uint32 pcpatch_get_pcid(const Pcpatch *pa);
+extern int32 pcpatch_srid(const Pcpatch *pa);
 extern uint32 pcpatch_num_points(const Pcpatch *pa);
 extern Pcpoint *pcpatch_point_n(const Pcpatch *pa, int n);
 extern Pcpoint **pcpatch_points(const Pcpatch *pa, int *count);
@@ -595,10 +597,13 @@ extern Temporal *tpcpatch_at_tpcbox(const Temporal *temp, const TPCBox *bbox, bo
 extern Temporal *tpcpatch_minus_tpcbox(const Temporal *temp, const TPCBox *bbox, bool border_inc);
 extern Temporal *tpcpatch_at_tpcbox_fine(const Temporal *temp, const TPCBox *bbox, bool border_inc);
 extern Temporal *tpcpatch_minus_tpcbox_fine(const Temporal *temp, const TPCBox *bbox, bool border_inc);
+extern Temporal *tpcpatch_at_geometry(const Temporal *temp, const GSERIALIZED *gs);
+extern Temporal *tpcpatch_minus_geometry(const Temporal *temp, const GSERIALIZED *gs);
 extern uint32 tpcpatch_pcid(const Temporal *temp);
 extern uint32 tpcpatch_start_num_points(const Temporal *temp);
 extern uint32 tpcpatch_end_num_points(const Temporal *temp);
 extern int64 tpcpatch_num_points(const Temporal *temp);
+extern Pcpoint **tpcpatch_points(const Temporal *temp, TimestampTz **times, int *count);
 extern GSERIALIZED *tpcpatch_swath(const Temporal *temp, const Interval *maxt);
 
 /*****************************************************************************
@@ -835,10 +840,12 @@ extern SkipList *tpcpatch_tdensity_transfn(SkipList *state, const Temporal *temp
 extern SkipList *tpcpatch_tnum_points_transfn(SkipList *state, const Temporal *temp);
 
 /*****************************************************************************
- * tpcpoint spatial predicates
+ * tpcpoint and tpcpatch spatial predicates
  *****************************************************************************/
 
 extern bool eintersects_tpcpoint_geo(const Temporal *temp,
+  const GSERIALIZED *gs);
+extern bool eintersects_tpcpatch_geo(const Temporal *temp,
   const GSERIALIZED *gs);
 extern double nad_tpcpoint_geo(const Temporal *temp, const GSERIALIZED *gs);
 
