@@ -50,6 +50,7 @@
 #include <meos_geo.h>
 #include <meos_internal_geo.h>
 #include "temporal/span_stats.h"
+#include "temporal/stats_state.h"
 #include "geo/geo_funcs.h"
 
 /* Number of the counts the histogram states before its cells */
@@ -182,6 +183,174 @@ geo_stats_make(const GSERIALIZED **geoarr, int count, int nbins)
 }
 
 /**
+ * @brief Return the state that takes one more spatial value, a new one when
+ * there is none
+ * @param[in] state Current aggregate state, may be NULL
+ * @param[in] type,srid,geodetic Type, SRID, and geodetic flag of the value
+ * @param[in] nbins Number of bins
+ */
+static StatsState *
+nd_stats_state(StatsState *state, MeosType type, int32_t srid, bool geodetic,
+  int nbins)
+{
+  if (! state)
+    return ensure_positive(nbins) ?
+      stats_state_make(STATS_KIND_SPATIAL, type, srid, geodetic, nbins, 0) :
+      NULL;
+  if (! ensure_stats_state(state, STATS_KIND_SPATIAL, type) ||
+      ! ensure_same_srid(state->srid, srid))
+    return NULL;
+  if (state->geodetic == geodetic)
+    return state;
+  meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+    "Operation on mixed planar and geodetic coordinates");
+  return NULL;
+}
+
+/**
+ * @brief Return the state with one more spatial value
+ * @details A box that is not finite is left out as the histogram leaves it
+ * out, and the value counts as one without a box.
+ * @param[in] state State
+ * @param[in] box Spatial box of the value, NULL for an empty geometry
+ */
+static StatsState *
+nd_stats_add(StatsState *state, const STBox *box)
+{
+  GBOX gbox;
+  if (box)
+    stbox_set_gbox(box, &gbox);
+  if (box && gbox_is_valid(&gbox))
+    *((STBox *) stats_state_add(&state)) = *box;
+  else
+    state->count++;
+  return state;
+}
+
+/**
+ * @brief Return the statistics of the spatial values of a state
+ * @param[in] state State
+ * @param[in] valid True when the type of the values is one of the function
+ * @errval NULL
+ */
+static NDStats *
+nd_stats_finalfn(const StatsState *state, bool valid)
+{
+  if (! ensure_stats_state_kind(state, STATS_KIND_SPATIAL))
+    return NULL;
+  if (! valid)
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_TYPE,
+      "Invalid type of the statistics of spatial values: %s",
+      meostype_name(state->type));
+    return NULL;
+  }
+  return nd_stats_make(STATS_STATE_BOXES(state), state->nboxes, state->count,
+    state->nbins, state->type, state->srid, state->geodetic);
+}
+
+/**
+ * @ingroup meos_geo_stats
+ * @brief Transition function of the aggregate building the statistics of
+ * spatiotemporal values
+ * @param[in,out] state Current aggregate state @nullable
+ * @param[in] temp Spatiotemporal value
+ * @param[in] nbins Number of bins of #tspatial_stats_make, read from the first
+ * value
+ * @return The state holding the value too, which is another one when the
+ * space of the first one is full, the first one being freed
+ * @errval NULL
+ * @csqlfn #Tspatial_stats_transfn()
+ * @csqlaggfn #tspatialStatsTransition()
+ */
+StatsState *
+tspatial_stats_transfn(StatsState *state, const Temporal *temp, int nbins)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_TSPATIAL(temp, NULL);
+  /* A value whose box cannot be computed raises its error and leaves the box
+   * without X */
+  STBox box;
+  memset(&box, 0, sizeof(STBox));
+  tspatial_set_stbox(temp, &box);
+  if (! MEOS_FLAGS_GET_X(box.flags))
+    return NULL;
+  state = nd_stats_state(state, temp->temptype, tspatial_srid(temp),
+    MEOS_FLAGS_GET_GEODETIC(box.flags), nbins);
+  if (! state)
+    return NULL;
+  return nd_stats_add(state, &box);
+}
+
+/**
+ * @ingroup meos_geo_stats
+ * @brief Final function of the aggregate building the statistics of
+ * spatiotemporal values
+ * @details The statistics are those #tspatial_stats_make returns for the array
+ * of the values.
+ * @param[in] state Current aggregate state
+ * @errval NULL
+ * @csqlfn #Tspatial_stats_finalfn()
+ */
+NDStats *
+tspatial_stats_finalfn(const StatsState *state)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(state, NULL);
+  return nd_stats_finalfn(state, tspatial_type(state->type));
+}
+
+/**
+ * @ingroup meos_geo_stats
+ * @brief Transition function of the aggregate building the statistics of
+ * geometries or geographies
+ * @param[in,out] state Current aggregate state @nullable
+ * @param[in] gs Geometry or geography
+ * @param[in] nbins Number of bins of #geo_stats_make, read from the first value
+ * @return The state holding the value too, which is another one when the
+ * space of the first one is full, the first one being freed
+ * @errval NULL
+ * @csqlfn #Geo_stats_transfn()
+ * @csqlaggfn #geoStatsTransition()
+ */
+StatsState *
+geo_stats_transfn(StatsState *state, const GSERIALIZED *gs, int nbins)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(gs, NULL);
+  bool empty = gserialized_is_empty(gs);
+  STBox box;
+  memset(&box, 0, sizeof(STBox));
+  /* A geometry that cannot be read raises its error */
+  if (! empty && ! geo_set_stbox(gs, &box))
+    return NULL;
+  bool geodetic = FLAGS_GET_GEODETIC(gs->gflags);
+  state = nd_stats_state(state, geodetic ? T_GEOGRAPHY : T_GEOMETRY,
+    gserialized_get_srid(gs), geodetic, nbins);
+  if (! state)
+    return NULL;
+  return nd_stats_add(state, empty ? NULL : &box);
+}
+
+/**
+ * @ingroup meos_geo_stats
+ * @brief Final function of the aggregate building the statistics of
+ * geometries or geographies
+ * @details The statistics are those #geo_stats_make returns for the array of
+ * the values.
+ * @param[in] state Current aggregate state
+ * @errval NULL
+ * @csqlfn #Geo_stats_finalfn()
+ */
+NDStats *
+geo_stats_finalfn(const StatsState *state)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(state, NULL);
+  return nd_stats_finalfn(state, geo_basetype(state->type));
+}
+
+/**
  * @ingroup meos_geo_stats
  * @brief Free the statistics of an array of spatiotemporal values
  * @param[in] stats Statistics @nullable @freed
@@ -215,8 +384,8 @@ geo_stats_free(NDStats *stats)
 
 /**
  * @ingroup meos_geo_stats
- * @brief Return the cells of the histogram of the statistics of spatial or
- * spatiotemporal values as an array of boxes
+ * @brief Return the cells of the histogram of the statistics of spatiotemporal
+ * values as an array of boxes
  * @details The box of a value that meets several cells is shared among them,
  * so the value of a cell is the number of boxes in it as a sum of shares. The
  * boxes in the histogram meet the union of its cells. A dimension in which all
@@ -226,6 +395,7 @@ geo_stats_free(NDStats *stats)
  * @param[out] count Number of elements in the output arrays, 0 when the
  * histogram has no box
  * @errval NULL
+ * @csqlfn #Tspatial_stats_histogram()
  */
 STBox *
 tspatial_stats_histogram(const NDStats *stats, double **values, int *count)
@@ -278,6 +448,24 @@ tspatial_stats_histogram(const NDStats *stats, double **values, int *count)
   } while (nd_increment(&all, ndims, at));
   *count = ncells;
   return result;
+}
+
+/**
+ * @ingroup meos_geo_stats
+ * @brief Return the cells of the histogram of the statistics of geometries or
+ * geographies as an array of boxes
+ * @details The cells are those #tspatial_stats_histogram states.
+ * @param[in] stats Statistics
+ * @param[out] values Values of the cells
+ * @param[out] count Number of elements in the output arrays, 0 when the
+ * histogram has no box
+ * @errval NULL
+ * @csqlfn #Geo_stats_histogram()
+ */
+STBox *
+geo_stats_histogram(const NDStats *stats, double **values, int *count)
+{
+  return tspatial_stats_histogram(stats, values, count);
 }
 
 /*****************************************************************************

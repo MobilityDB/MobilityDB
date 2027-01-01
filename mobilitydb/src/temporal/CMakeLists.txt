@@ -43,6 +43,7 @@ add_library(pg_temporal OBJECT
   span_spgist.c
   span_ops.c
   span_selfuncs.c
+  span_stats.c
   spanset.c
   spanset_ops.c
   tbool_ops.c
@@ -57,6 +58,7 @@ add_library(pg_temporal OBJECT
   temporal_mest.c
   temporal_posops.c
   temporal_selfuncs.c
+  temporal_stats.c
   temporal_supportfn.c
   temporal_tile.c
   temporal_waggfuncs.c

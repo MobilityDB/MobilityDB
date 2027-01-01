@@ -717,6 +717,7 @@ Two more reference chapters carry inherited surface:
 | chapter → `<sect1>` | prefix | generated? | notes |
 |---|---|---|---|
 | `temporal_types_aggregation.xml` → Aggregation | `temporal_`/`tnumber_` | ✓ **GEN** | `aggregates.sql.tmpl` + `aggregate_families`, **13 entries** all `reference: true`, `whole_file: true` (temporal, cbuffer, geo, json, npoint, pointcloud, pose, posechain, rgeo, tpoint, th3index, quadbin, ts2cell) — tCount/extent/tMin/tMax/tSum/tAvg/merge/appendInstant; `--gaps`: 20/20, full coverage. Every family declares an aggregate under its MobilityDB name alone, the cell index families included; DuckDB, Spark and Flink call the eleven whose name a function also holds `<name>Agg`, the `@altsqlfn` of their transition wrapper |
+| `temporal_types_aggregation.xml` → statistics of the values | `temporal_`/`tspatial_`/`geo_` | ✓ **GEN** | the same **13 entries** of `aggregate_families` — the aggregates of the statistics and the functions reading them: `temporalStats` in every family, `tspatialStats` in every spatiotemporal one, `geoStats` in geo |
 | → Indexing | (index) | ✓ **GEN** | GiST/SP-GiST via `gist/spgist.sql.tmpl` |
 | → Statistics and Selectivity | (selectivity) | ✗ HAND | |
 | `temporal_types_analytics.xml` → Simplification / Reduction / Similarity / Extended Kalman Filter / Splitting | `temporal_`/`tgeo_` | ✗ HAND | analytics; no template |
@@ -1446,7 +1447,7 @@ column names the `manifest.d/` key) · ✗ HAND = hand-maintained.
 | BBox Ops · Splitting | ✓ GEN (`spans`/`splitNSpans`/`splitEachNSpans` live in `003_span.in.sql`) | ✓ GEN | ✓ GEN | `span_families` (003/007 entries) |
 | Distance | ✓ GEN (metric sets only) — `--gaps` 11/16, missing `h3indexset`, `quadbinset`, `s2cellset`, `pcpointset`, `pcpatchset`; the denominator is `numset` ∪ `timeset` ∪ `spatialset`, and the spatial families answer through the `SpatialSet<T>` override of §9.1b | ✓ GEN | ✓ GEN | `manifest.d/distance_families.yaml` · `span_families` (005/009) |
 | Comparisons | ✓ GEN | ✓ GEN | ✓ GEN | `manifest.d/comparison_families.yaml` (`set` family entries) + `manifest.d/hash_families.yaml` · `span_families` (003/007) |
-| Aggregations | ✓ GEN — the `extent` aggregates over sets in `015_span_aggfuncs.in.sql`, `setUnion` in `001_set.in.sql`, and the per-family `setUnion` regions | ✓ GEN | ✓ GEN | `span_families` (015 entry + `set_aggregations` + the per-family `*set_setunion` entries) |
+| Aggregations | ✓ GEN — the `extent` aggregates over sets in `015_span_aggfuncs.in.sql`, `setUnion` in `001_set.in.sql`, and the per-family `setUnion` regions | ✓ GEN, with `spanStats` and the functions reading the statistics in `016_span_stats.in.sql` | ✓ GEN | `span_families` (015 and 016 entries + `set_aggregations` + the per-family `*set_setunion` entries) |
 | Indexing | ✓ GEN (span-basetype sets only, §9.2) | ✓ GEN | ✓ GEN | `span_families` (011/012/013 entries) |
 
 The `Set<T>` backlog is CLOSED: every section of `001_set.in.sql` and of the
@@ -1480,7 +1481,7 @@ whole body is generator-governed by a `span_families` entry:
 | class | type | ops | indexes | aggfuncs |
 |---|---|---|---|---|
 | `Set<T>` | `001_set` | `002_set_ops` (regions ✓ via the set axes) | `013_set_gist`·`013_set_spgist` ✓ | shares `015` ✓ |
-| `Span<T>` | `003_span` ✓ | `005_span_ops` ✓ | `011_span_gist`·`011_span_spgist` ✓ | `015_span_aggfuncs` ✓ |
+| `Span<T>` | `003_span` ✓ | `005_span_ops` ✓ | `011_span_gist`·`011_span_spgist` ✓ | `015_span_aggfuncs` ✓ · `016_span_stats` ✓ |
 | `SpanSet<T>` | `007_spanset` ✓ | `009_spanset_ops` ✓ | `012_spanset_gist`·`012_spanset_spgist` ✓ | shares `015` ✓ |
 
 plus the 10 per-family set files that instantiate `Set<T>` for the plug-in base
@@ -1511,7 +1512,7 @@ flags the per-surface set axes implement as deployment gates.
 
 One entry per template file (`003_span`, `005_span_ops`, `007_spanset`,
 `009_spanset_ops`, `011_span_gist`, `011_span_spgist`, `012_spanset_gist`,
-`012_spanset_spgist`, `015_span_aggfuncs`, `013_set_gist`, `013_set_spgist`), rendered by `render_spanfile()`
+`012_spanset_spgist`, `015_span_aggfuncs`, `016_span_stats`, `013_set_gist`, `013_set_spgist`), rendered by `render_spanfile()`
 (`generate.py`) over the entry's `blocks:`; the region is the whole file body
 from `begin:` to EOF.
 
