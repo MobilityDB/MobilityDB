@@ -11,426 +11,436 @@
 <chapter xmlns="http://docbook.org/ns/docbook"
   xmlns:xl="http://www.w3.org/1999/xlink"
   xml:id="portable_sql">
-	<title>Consultas portables y funciones de cada motor</title>
+	<title>Consultas portables y vinculaciones</title>
 
 	<para>MobilityDB se usa desde cinco motores SQL: PostgreSQL mediante MobilityDB mismo, DuckDB mediante MobilityDuck, Apache Spark mediante MobilitySpark, Apache Flink mediante MobilityFlink y NebulaStream mediante MobilityNebula. Los tipos y las funciones son los mismos en todos ellos, pero los operadores no: PostgreSQL permite a MobilityDB definir operadores como <literal>&amp;&amp;</literal> o <literal>&lt;&lt;#</literal>, mientras que los otros motores aceptan solo algunos de ellos o ninguno. DuckDB, por ejemplo, lee <literal>#</literal> como una referencia a una columna por su posición y <literal>?</literal> como un parámetro de una sentencia preparada, por lo que no acepta ningún operador que contenga uno de ellos.</para>
 
-	<para>Por esta razón todo operador es también una función, que ejecuta el mismo código y devuelve exactamente el mismo resultado, y una consulta escrita solo con funciones se ejecuta sin cambios en todos los motores. La superposición de cajas delimitadoras <literal>t1.trip &amp;&amp; t2.trip</literal>, por ejemplo, se escribe <literal>stboxOverlaps(t1.trip, t2.trip)</literal>, y la prueba de posición temporal <literal>p1.period &lt;&lt;# p2.period</literal> se escribe <literal>spanBefore(p1.period, p2.period)</literal>. Las secciones siguientes dan la función de cada operador, agrupadas como las agrupan los capítulos de cada tipo.</para>
+	<para>Por esta razón todo operador es también una función, que ejecuta el mismo código y devuelve exactamente el mismo resultado, y una consulta escrita solo con funciones se ejecuta sin cambios en todos los motores. La superposición de cajas delimitadoras <literal>t1.trip &amp;&amp; t2.trip</literal>, por ejemplo, se escribe <literal>stboxOverlaps(t1.trip, t2.trip)</literal>, y la prueba de posición temporal <literal>p1.period &lt;&lt;# p2.period</literal> se escribe <literal>spanBefore(p1.period, p2.period)</literal>.</para>
 
-	<para>El nombre de una función dice sobre qué opera. Una operación aritmética o de conjuntos toma el prefijo de la familia de su argumento: <varname>set</varname>, <varname>span</varname> o <varname>spanset</varname>, y <varname>t</varname> para un valor temporal, como en <varname>spanUnion</varname> o <varname>tAdd</varname>. Una prueba de posición toma el prefijo de lo que compara: <varname>set</varname>, <varname>span</varname> o <varname>spanset</varname>, o, para una caja o un valor temporal, el tipo de su caja delimitadora, <varname>tbox</varname>, <varname>stbox</varname> o <varname>tpcbox</varname>; un valor temporal booleano, de texto o JSONB se compara mediante el intervalo de tiempo que lo delimita, y toma por ello <varname>span</varname>. Estos nombres están además libres en todos los motores: <varname>left</varname> y <varname>right</varname> son funciones de Spark y Flink, por lo que las pruebas de posición se llaman <varname>spanLeft</varname> o <varname>stboxLeft</varname>, y una comparación «alguna vez» o «siempre» escribe su operación completa, como en <varname>eLessThan</varname>, porque <varname>eLt</varname> se leería como la función <varname>elt</varname> de Spark y Flink, que ignoran las mayúsculas de un nombre.</para>
+	<para>El capítulo va de lo que todos los motores comparten a lo que los diferencia. <xref linkend="portable_sql_names"/> dice cómo se nombra una función, <xref linkend="portable_sql_operators"/> da la función de cada operador, <xref linkend="portable_sql_aggregates"/> los agregados, y <xref linkend="portable_sql_calls"/> cómo se escribe una llamada y qué responde, igual en todos los motores. <xref linkend="portable_sql_host_values"/> indica quién proporciona las geometrías, las geografías y los rásteres de cada motor. <xref linkend="portable_sql_porting"/> describe los pocos cambios más que Spark y Flink piden, y <xref linkend="portable_sql_engines"/> da la versión de cada motor y las funciones que tiene propias. <xref linkend="portable_sql_bindings"/> cierra el capítulo con las vinculaciones a lenguajes de programación y con lo que necesita una vinculación a otro lenguaje.</para>
 
-	<para>Un nombre se escribe en camel case con minúscula inicial, sin guiones bajos, y ninguna consulta lo pone entre comillas: un motor que aceptaría un nombre solo entre comillas llama a la función por otro nombre (<xref linkend="portable_sql_porting_names"/>). Una función que responde una operación de PostGIS toma el nombre de PostGIS sin <literal>ST_</literal>, con su primera letra en minúscula, como <varname>buffer</varname>, <varname>convexHull</varname> o <varname>symDifference</varname>. Donde una palabra reservada prohíbe el nombre simple, el nombre toma el tipo o la clase de su argumento, y toda función de su familia lo toma también: <varname>geoUnion</varname>, pues <literal>union</literal> es reservada, va con <varname>setUnion</varname> y <varname>spanUnion</varname>. Los índices de celdas <varname>h3index</varname>, <varname>quadbin</varname> y <varname>s2cell</varname> comparten un nombre para una operación que todos tienen, en el vocabulario de la biblioteca H3, tanto sobre una celda como sobre una celda temporal: <varname>cellArea</varname>, <varname>cellToParent</varname>, <varname>cellToBoundary</varname>, <varname>getResolution</varname>, <varname>isValidCell</varname>, …; una operación que solo uno de ellos tiene lleva su nombre, como <varname>th3IsPentagon</varname> o <varname>quadbinCellToQuadkey</varname>.</para>
+	<sect1 xml:id="portable_sql_names">
+		<title>Nombres de las funciones</title>
 
-	<para>Algunas operaciones no tienen operador y se escriben de la misma manera en todas partes: las relaciones espaciales (<varname>eIntersects</varname>, <varname>aIntersects</varname>, <varname>eTouches</varname>, <varname>eDwithin</varname>, …), las restricciones (<varname>atTime</varname>, <varname>atGeometry</varname>, <varname>atValue</varname>, …) y la comparación de orden <varname>cmp(a, b)</varname>, que devuelve <literal>-1</literal>, <literal>0</literal> o <literal>1</literal>.</para>
+		<para>Un nombre se escribe en camel case con minúscula inicial, sin guiones bajos, y ninguna consulta lo pone entre comillas: un motor que aceptaría un nombre solo entre comillas llama a la función por otro nombre (<xref linkend="portable_sql_porting_names"/>). Una función que responde una operación de PostGIS toma el nombre de PostGIS sin <literal>ST_</literal>, con su primera letra en minúscula, como <varname>buffer</varname>, <varname>convexHull</varname> o <varname>symDifference</varname>. Donde una palabra reservada prohíbe el nombre simple, el nombre toma el tipo o la clase de su argumento, y toda función de su familia lo toma también: <varname>geoUnion</varname>, pues <literal>union</literal> es reservada, va con <varname>setUnion</varname> y <varname>spanUnion</varname>.</para>
 
-	<para>La primera letra de una comparación o de una relación espacial de un valor temporal dice cómo se lee su condición a lo largo del tiempo, igual en todos los motores: <varname>e</varname> se lee <emphasis>alguna vez</emphasis> (<emphasis>ever</emphasis>), <varname>a</varname> se lee <emphasis>siempre</emphasis> (<emphasis>always</emphasis>) y <varname>t</varname> se lee <emphasis>temporal</emphasis>. La letra <varname>t</varname> de una operación aritmética como <varname>tAdd</varname> es el prefijo de la familia de su argumento, dado más arriba, y no esta lectura.</para>
+		<para>El nombre de una función dice sobre qué opera. Una operación aritmética o de conjuntos toma el prefijo de la familia de su argumento: <varname>set</varname>, <varname>span</varname> o <varname>spanset</varname>, y <varname>t</varname> para un valor temporal, como en <varname>spanUnion</varname> o <varname>tAdd</varname>. Una prueba de posición toma el prefijo de lo que compara: <varname>set</varname>, <varname>span</varname> o <varname>spanset</varname>, o, para una caja o un valor temporal, el tipo de su caja delimitadora, <varname>tbox</varname>, <varname>stbox</varname> o <varname>tpcbox</varname>; un valor temporal booleano, de texto o JSONB se compara mediante el intervalo de tiempo que lo delimita, y toma por ello <varname>span</varname>. Estos nombres están además libres en todos los motores: <varname>left</varname> y <varname>right</varname> son funciones de Spark y Flink, por lo que las pruebas de posición se llaman <varname>spanLeft</varname> o <varname>stboxLeft</varname>, y una comparación «alguna vez» o «siempre» escribe su operación completa, como en <varname>eLessThan</varname>, porque <varname>eLt</varname> se leería como la función <varname>elt</varname> de Spark y Flink, que ignoran las mayúsculas de un nombre.</para>
 
-	<informaltable frame="all" colsep="1" rowsep="1">
-		<tgroup cols="4" align="left" colsep="1" rowsep="1">
-			<colspec colnum="1" colname="col1" colwidth="1*"/>
-			<colspec colnum="2" colname="col2" colwidth="1*"/>
-			<colspec colnum="3" colname="col3" colwidth="4*"/>
-			<colspec colnum="4" colname="col4" colwidth="4*"/>
-			<thead>
-				<row>
-					<entry>Prefijo</entry>
-					<entry>Se lee</entry>
-					<entry>Respuesta</entry>
-					<entry>Ejemplos</entry>
-				</row>
-			</thead>
-			<tbody>
-				<row><entry><varname>e</varname></entry><entry>alguna vez</entry><entry>Si la condición se cumple en algún instante</entry><entry><varname>eLessThan</varname>, <varname>eIntersects</varname>, <varname>eDwithin</varname></entry></row>
-				<row><entry><varname>a</varname></entry><entry>siempre</entry><entry>Si la condición se cumple en todo instante</entry><entry><varname>aEqual</varname>, <varname>aContains</varname>, <varname>aDwithin</varname></entry></row>
-				<row><entry><varname>t</varname></entry><entry>temporal</entry><entry>Un booleano temporal que dice, en cada instante, si la condición se cumple</entry><entry><varname>tEqual</varname>, <varname>tIntersects</varname>, <varname>tDwithin</varname></entry></row>
-			</tbody>
-		</tgroup>
-	</informaltable>
+		<para>Los índices de celdas <varname>h3index</varname>, <varname>quadbin</varname> y <varname>s2cell</varname> comparten un nombre para una operación que todos tienen, en el vocabulario de la biblioteca H3, tanto sobre una celda como sobre una celda temporal: <varname>cellArea</varname>, <varname>cellToParent</varname>, <varname>cellToBoundary</varname>, <varname>getResolution</varname>, <varname>isValidCell</varname>, …; una operación que solo uno de ellos tiene lleva su nombre, como <varname>th3IsPentagon</varname> o <varname>quadbinCellToQuadkey</varname>.</para>
 
-	<para>El capítulo tiene cuatro partes. Las secciones hasta <xref linkend="portable_sql_host_rasters"/> dan lo que todos los motores responden por igual: la función de cada operador, los agregados, las versiones, las conversiones y los parámetros adicionales, y los rásteres. <xref linkend="portable_sql_porting"/> describe los pocos cambios más que Spark y Flink piden además de las funciones. Las secciones siguientes dan las funciones propias de cada motor, una sección por motor, que comienza con la versión del motor, y <xref linkend="portable_sql_bindings"/> cierra el capítulo con los nombres que las vinculaciones a lenguajes de programación dan a las mismas funciones.</para>
-
-	<para>Entre las primeras, <xref linkend="portable_sql_host_geometries"/> indica quién proporciona las geometrías y geografías de cada motor y cómo las escribe una consulta.</para>
-
-	<sect1 xml:id="portable_sql_set_operations">
-		<title>Operaciones de conjuntos</title>
-
-		<para>La unión, la intersección y la diferencia de dos conjuntos, rangos o conjuntos de rangos, y la concatenación de dos conjuntos o de dos valores temporales.</para>
+		<para>La primera letra de una comparación o de una relación espacial de un valor temporal dice cómo se lee su condición a lo largo del tiempo, igual en todos los motores: <varname>e</varname> se lee <emphasis>alguna vez</emphasis> (<emphasis>ever</emphasis>), <varname>a</varname> se lee <emphasis>siempre</emphasis> (<emphasis>always</emphasis>) y <varname>t</varname> se lee <emphasis>temporal</emphasis>. La letra <varname>t</varname> de una operación aritmética como <varname>tAdd</varname> es el prefijo de la familia de su argumento, dado más arriba, y no esta lectura.</para>
 
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<tgroup cols="3" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="3*"/>
-				<colspec colnum="2" colname="col2" colwidth="1*"/>
-				<colspec colnum="3" colname="col3" colwidth="6*"/>
-				<thead>
-					<row>
-						<entry>Categoría</entry>
-						<entry>Operador</entry>
-						<entry>Función portable</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>Unión (set / span / span set)</entry><entry>+</entry><entry>setUnion / spanUnion / spansetUnion (a, b)</entry></row>
-					<row><entry>Intersección (set / span / span set)</entry><entry>*</entry><entry>setIntersection / spanIntersection / spansetIntersection (a, b)</entry></row>
-					<row><entry>Diferencia (set / span / span set)</entry><entry>-</entry><entry>setMinus / spanMinus / spansetMinus (a, b)</entry></row>
-					<row><entry>Concatenación (set / temporal)</entry><entry>||</entry><entry>setConcat / tConcat (a, b)</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
-	</sect1>
-
-	<sect1 xml:id="portable_sql_bbox_operations">
-		<title>Operaciones de cuadro delimitador</title>
-
-		<para>Estas operaciones comparan las cajas delimitadoras de sus argumentos: el rango de un conjunto o de un conjunto de rangos, o la caja de un valor temporal, <varname>tbox</varname>, <varname>stbox</varname> o <varname>tpcbox</varname>.</para>
-
-	<sect2 xml:id="portable_sql_bbox_operations_topological">
-		<title>Operaciones topológicas</title>
-
-		<para>Si dos cajas delimitadoras se superponen, se contienen una a otra, son adyacentes o son la misma. Las últimas filas prueban el intervalo de tiempo de un valor JSONB temporal y los identificadores de ruta de los puntos de red.</para>
-
-		<informaltable frame="all" colsep="1" rowsep="1">
-			<tgroup cols="3" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="3*"/>
-				<colspec colnum="2" colname="col2" colwidth="1*"/>
-				<colspec colnum="3" colname="col3" colwidth="6*"/>
-				<thead>
-					<row>
-						<entry>Categoría</entry>
-						<entry>Operador</entry>
-						<entry>Función portable</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>Cuadro delimitador</entry><entry>&amp;&amp;</entry><entry><indexterm significance="normal"><primary><varname>setOverlaps</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanOverlaps</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetOverlaps</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxOverlaps</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxOverlaps</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverlaps</varname></primary></indexterm>setOverlaps / spanOverlaps / spansetOverlaps / tboxOverlaps / stboxOverlaps / tpcboxOverlaps (a, b)</entry></row>
-					<row><entry></entry><entry>@&gt;</entry><entry><indexterm significance="normal"><primary><varname>setContains</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanContains</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetContains</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxContains</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxContains</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxContains</varname></primary></indexterm>setContains / spanContains / spansetContains / tboxContains / stboxContains / tpcboxContains (a, b)</entry></row>
-					<row><entry></entry><entry>&lt;@</entry><entry><indexterm significance="normal"><primary><varname>setContained</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanContained</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetContained</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxContained</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxContained</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxContained</varname></primary></indexterm>setContained / spanContained / spansetContained / tboxContained / stboxContained / tpcboxContained (a, b)</entry></row>
-					<row><entry></entry><entry>-|-</entry><entry><indexterm significance="normal"><primary><varname>spanAdjacent</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetAdjacent</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxAdjacent</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxAdjacent</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxAdjacent</varname></primary></indexterm>spanAdjacent / spansetAdjacent / tboxAdjacent / stboxAdjacent / tpcboxAdjacent (a, b)</entry></row>
-					<row><entry></entry><entry>~=</entry><entry><indexterm significance="normal"><primary><varname>spanSame</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxSame</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxSame</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxSame</varname></primary></indexterm>spanSame / tboxSame / stboxSame / tpcboxSame (a, b)</entry></row>
-					<row><entry>Rango de tiempo de un valor JSONB temporal</entry><entry>#@&gt;</entry><entry><indexterm significance="normal"><primary><varname>spanContains</varname></primary></indexterm>spanContains(a, b)</entry></row>
-					<row><entry></entry><entry>&lt;@#</entry><entry><indexterm significance="normal"><primary><varname>spanContained</varname></primary></indexterm>spanContained(a, b)</entry></row>
-					<row><entry>Valores de un valor JSONB temporal</entry><entry>@&gt;</entry><entry><indexterm significance="normal"><primary><varname>tjsonbContains</varname></primary></indexterm>tjsonbContains(a, b)</entry></row>
-					<row><entry></entry><entry>&lt;@</entry><entry><indexterm significance="normal"><primary><varname>tjsonbContained</varname></primary></indexterm>tjsonbContained(a, b)</entry></row>
-					<row><entry>Identificador de ruta (punto de red)</entry><entry>@=</entry><entry><indexterm significance="normal"><primary><varname>sameRid</varname></primary></indexterm>sameRid(a, b)</entry></row>
-					<row><entry></entry><entry>@?</entry><entry><indexterm significance="normal"><primary><varname>containsRid</varname></primary></indexterm>containsRid(a, b)</entry></row>
-					<row><entry></entry><entry>?@</entry><entry><indexterm significance="normal"><primary><varname>containedRid</varname></primary></indexterm>containedRid(a, b)</entry></row>
-					<row><entry></entry><entry>@@</entry><entry><indexterm significance="normal"><primary><varname>overlapsRid</varname></primary></indexterm>overlapsRid(a, b)</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
-	</sect2>
-
-	<sect2 xml:id="portable_sql_bbox_operations_position">
-		<title>Operaciones de posición</title>
-
-		<para>Si una caja delimitadora está estrictamente antes, después, a la izquierda, a la derecha, debajo, encima, delante o detrás de otra y, en las formas que empiezan por <varname>over</varname>, si no se extiende más allá de ella por ese lado.</para>
-
-		<informaltable frame="all" colsep="1" rowsep="1">
-			<tgroup cols="3" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="3*"/>
-				<colspec colnum="2" colname="col2" colwidth="1*"/>
-				<colspec colnum="3" colname="col3" colwidth="6*"/>
-				<thead>
-					<row>
-						<entry>Categoría</entry>
-						<entry>Operador</entry>
-						<entry>Función portable</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>Posición temporal</entry><entry>&lt;&lt;#</entry><entry><indexterm significance="normal"><primary><varname>setBefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanBefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetBefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxBefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxBefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxBefore</varname></primary></indexterm>setBefore / spanBefore / spansetBefore / tboxBefore / stboxBefore / tpcboxBefore (a, b)</entry></row>
-					<row><entry></entry><entry>#&gt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>setAfter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanAfter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetAfter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxAfter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxAfter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxAfter</varname></primary></indexterm>setAfter / spanAfter / spansetAfter / tboxAfter / stboxAfter / tpcboxAfter (a, b)</entry></row>
-					<row><entry></entry><entry>&amp;&lt;#</entry><entry><indexterm significance="normal"><primary><varname>setOverbefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanOverbefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetOverbefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxOverbefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxOverbefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverbefore</varname></primary></indexterm>setOverbefore / spanOverbefore / spansetOverbefore / tboxOverbefore / stboxOverbefore / tpcboxOverbefore (a, b)</entry></row>
-					<row><entry></entry><entry>#&amp;&gt;</entry><entry><indexterm significance="normal"><primary><varname>setOverafter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanOverafter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetOverafter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxOverafter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxOverafter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverafter</varname></primary></indexterm>setOverafter / spanOverafter / spansetOverafter / tboxOverafter / stboxOverafter / tpcboxOverafter (a, b)</entry></row>
-					<row><entry>Espacio, eje X</entry><entry>&lt;&lt;</entry><entry><indexterm significance="normal"><primary><varname>setLeft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanLeft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetLeft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxLeft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxLeft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxLeft</varname></primary></indexterm>setLeft / spanLeft / spansetLeft / tboxLeft / stboxLeft / tpcboxLeft (a, b)</entry></row>
-					<row><entry></entry><entry>&gt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>setRight</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanRight</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetRight</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxRight</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxRight</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxRight</varname></primary></indexterm>setRight / spanRight / spansetRight / tboxRight / stboxRight / tpcboxRight (a, b)</entry></row>
-					<row><entry></entry><entry>&amp;&lt;</entry><entry><indexterm significance="normal"><primary><varname>setOverleft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanOverleft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetOverleft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxOverleft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxOverleft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverleft</varname></primary></indexterm>setOverleft / spanOverleft / spansetOverleft / tboxOverleft / stboxOverleft / tpcboxOverleft (a, b)</entry></row>
-					<row><entry></entry><entry>&amp;&gt;</entry><entry><indexterm significance="normal"><primary><varname>setOverright</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanOverright</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetOverright</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxOverright</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxOverright</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverright</varname></primary></indexterm>setOverright / spanOverright / spansetOverright / tboxOverright / stboxOverright / tpcboxOverright (a, b)</entry></row>
-					<row><entry>Espacio, eje Y</entry><entry>&lt;&lt;|</entry><entry><indexterm significance="normal"><primary><varname>stboxBelow</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxBelow</varname></primary></indexterm>stboxBelow / tpcboxBelow (a, b)</entry></row>
-					<row><entry></entry><entry>|&gt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>stboxAbove</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxAbove</varname></primary></indexterm>stboxAbove / tpcboxAbove (a, b)</entry></row>
-					<row><entry></entry><entry>&amp;&lt;|</entry><entry><indexterm significance="normal"><primary><varname>stboxOverbelow</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverbelow</varname></primary></indexterm>stboxOverbelow / tpcboxOverbelow (a, b)</entry></row>
-					<row><entry></entry><entry>|&amp;&gt;</entry><entry><indexterm significance="normal"><primary><varname>stboxOverabove</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverabove</varname></primary></indexterm>stboxOverabove / tpcboxOverabove (a, b)</entry></row>
-					<row><entry>Espacio, eje Z</entry><entry>&lt;&lt;/</entry><entry><indexterm significance="normal"><primary><varname>stboxFront</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxFront</varname></primary></indexterm>stboxFront / tpcboxFront (a, b)</entry></row>
-					<row><entry></entry><entry>/&gt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>stboxBack</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxBack</varname></primary></indexterm>stboxBack / tpcboxBack (a, b)</entry></row>
-					<row><entry></entry><entry>&amp;&lt;/</entry><entry><indexterm significance="normal"><primary><varname>stboxOverfront</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverfront</varname></primary></indexterm>stboxOverfront / tpcboxOverfront (a, b)</entry></row>
-					<row><entry></entry><entry>/&amp;&gt;</entry><entry><indexterm significance="normal"><primary><varname>stboxOverback</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverback</varname></primary></indexterm>stboxOverback / tpcboxOverback (a, b)</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
-	</sect2>
-	</sect1>
-
-	<sect1 xml:id="portable_sql_distance">
-		<title>Operaciones de distancia</title>
-		<para>Los operandos de dimensiones distintas se leen en las dimensiones que ambos tienen, véase <xref linkend="tgeo_different_dimensions"/>.</para>
-
-		<para><varname>tDistance</varname> devuelve la distancia entre dos valores en cada instante, como un flotante temporal, y <varname>nearestApproachDistance</varname> la menor de estas distancias. <varname>distance</varname> y sus formas de conjunto, rango y conjunto de rangos devuelven la distancia entre dos valores, y <varname>tGridDistance</varname> la distancia en la cuadrícula entre dos celdas H3, QUADBIN o S2 temporales en cada instante, como un entero grande temporal.</para>
-
-		<informaltable frame="all" colsep="1" rowsep="1">
-			<tgroup cols="3" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="3*"/>
-				<colspec colnum="2" colname="col2" colwidth="1*"/>
-				<colspec colnum="3" colname="col3" colwidth="6*"/>
-				<thead>
-					<row>
-						<entry>Categoría</entry>
-						<entry>Operador</entry>
-						<entry>Función portable</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>Distancia</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>tDistance</varname></primary></indexterm>tDistance(a, b)</entry></row>
-					<row><entry></entry><entry>|=|</entry><entry><indexterm significance="normal"><primary><varname>nearestApproachDistance</varname></primary></indexterm>nearestApproachDistance(a, b)</entry></row>
-					<row><entry>Distancia (base / set / span / span set)</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>setDistance</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanDistance</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetDistance</varname></primary></indexterm><indexterm significance="normal"><primary><varname>distance</varname></primary></indexterm>distance / setDistance / spanDistance / spansetDistance (a, b)</entry></row>
-					<row><entry>Distancia de rejilla (índice de celda)</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>tGridDistance</varname></primary></indexterm>tGridDistance(a, b)</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
-	</sect1>
-
-	<sect1 xml:id="portable_sql_comparisons">
-		<title>Comparaciones</title>
-
-	<sect2 xml:id="portable_sql_comparisons_traditional">
-		<title>Comparaciones tradicionales</title>
-
-		<para>Las comparaciones de dos valores del mismo tipo. Con <varname>cmp</varname> ordenan valores, como lo hace un <literal>ORDER BY</literal>.</para>
-
-		<informaltable frame="all" colsep="1" rowsep="1">
-			<tgroup cols="2" align="left" colsep="1" rowsep="1">
+			<tgroup cols="4" align="left" colsep="1" rowsep="1">
 				<colspec colnum="1" colname="col1" colwidth="1*"/>
-				<colspec colnum="2" colname="col2" colwidth="6*"/>
-				<thead>
-					<row>
-						<entry>Operador</entry>
-						<entry>Función portable</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>=</entry><entry><indexterm significance="normal"><primary><varname>eq</varname></primary></indexterm>eq(a, b)</entry></row>
-					<row><entry>&lt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>ne</varname></primary></indexterm>ne(a, b)</entry></row>
-					<row><entry>&lt;</entry><entry><indexterm significance="normal"><primary><varname>lt</varname></primary></indexterm>lt(a, b)</entry></row>
-					<row><entry>&lt;=</entry><entry><indexterm significance="normal"><primary><varname>le</varname></primary></indexterm>le(a, b)</entry></row>
-					<row><entry>&gt;</entry><entry><indexterm significance="normal"><primary><varname>gt</varname></primary></indexterm>gt(a, b)</entry></row>
-					<row><entry>&gt;=</entry><entry><indexterm significance="normal"><primary><varname>ge</varname></primary></indexterm>ge(a, b)</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
-	</sect2>
-
-	<sect2 xml:id="portable_sql_comparisons_ever_always">
-		<title>Comparaciones alguna vez y siempre</title>
-
-		<para>Si un valor temporal es alguna vez, o siempre, igual a, distinto de, menor que o mayor que un valor u otro valor temporal.</para>
-
-		<informaltable frame="all" colsep="1" rowsep="1">
-			<tgroup cols="3" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="3*"/>
 				<colspec colnum="2" colname="col2" colwidth="1*"/>
-				<colspec colnum="3" colname="col3" colwidth="6*"/>
+				<colspec colnum="3" colname="col3" colwidth="4*"/>
+				<colspec colnum="4" colname="col4" colwidth="4*"/>
 				<thead>
 					<row>
-						<entry>Categoría</entry>
-						<entry>Operador</entry>
-						<entry>Función portable</entry>
+						<entry>Prefijo</entry>
+						<entry>Se lee</entry>
+						<entry>Respuesta</entry>
+						<entry>Ejemplos</entry>
 					</row>
 				</thead>
 				<tbody>
-					<row><entry>Comparación alguna vez</entry><entry>?=</entry><entry><indexterm significance="normal"><primary><varname>eEqual</varname></primary></indexterm>eEqual(a, b)</entry></row>
-					<row><entry></entry><entry>?&lt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>eNotEqual</varname></primary></indexterm>eNotEqual(a, b)</entry></row>
-					<row><entry></entry><entry>?&lt;</entry><entry><indexterm significance="normal"><primary><varname>eLessThan</varname></primary></indexterm>eLessThan(a, b)</entry></row>
-					<row><entry></entry><entry>?&lt;=</entry><entry><indexterm significance="normal"><primary><varname>eLessEqual</varname></primary></indexterm>eLessEqual(a, b)</entry></row>
-					<row><entry></entry><entry>?&gt;</entry><entry><indexterm significance="normal"><primary><varname>eGreaterThan</varname></primary></indexterm>eGreaterThan(a, b)</entry></row>
-					<row><entry></entry><entry>?&gt;=</entry><entry><indexterm significance="normal"><primary><varname>eGreaterEqual</varname></primary></indexterm>eGreaterEqual(a, b)</entry></row>
-					<row><entry></entry><entry>?&amp;&amp;</entry><entry><indexterm significance="normal"><primary><varname>eOverlaps</varname></primary></indexterm>eOverlaps(a, b)</entry></row>
-					<row><entry>Comparación siempre</entry><entry>%=</entry><entry><indexterm significance="normal"><primary><varname>aEqual</varname></primary></indexterm>aEqual(a, b)</entry></row>
-					<row><entry></entry><entry>%&lt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>aNotEqual</varname></primary></indexterm>aNotEqual(a, b)</entry></row>
-					<row><entry></entry><entry>%&lt;</entry><entry><indexterm significance="normal"><primary><varname>aLessThan</varname></primary></indexterm>aLessThan(a, b)</entry></row>
-					<row><entry></entry><entry>%&lt;=</entry><entry><indexterm significance="normal"><primary><varname>aLessEqual</varname></primary></indexterm>aLessEqual(a, b)</entry></row>
-					<row><entry></entry><entry>%&gt;</entry><entry><indexterm significance="normal"><primary><varname>aGreaterThan</varname></primary></indexterm>aGreaterThan(a, b)</entry></row>
-					<row><entry></entry><entry>%&gt;=</entry><entry><indexterm significance="normal"><primary><varname>aGreaterEqual</varname></primary></indexterm>aGreaterEqual(a, b)</entry></row>
-					<row><entry></entry><entry>%&amp;&amp;</entry><entry><indexterm significance="normal"><primary><varname>aOverlaps</varname></primary></indexterm>aOverlaps(a, b)</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
-	</sect2>
-
-	<sect2 xml:id="portable_sql_comparisons_temporal">
-		<title>Comparaciones temporales</title>
-
-		<para>La comparación de dos valores en cada instante, que devuelve un booleano temporal.</para>
-
-		<informaltable frame="all" colsep="1" rowsep="1">
-			<tgroup cols="2" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="1*"/>
-				<colspec colnum="2" colname="col2" colwidth="6*"/>
-				<thead>
-					<row>
-						<entry>Operador</entry>
-						<entry>Función portable</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>#=</entry><entry><indexterm significance="normal"><primary><varname>tEqual</varname></primary></indexterm>tEqual(a, b)</entry></row>
-					<row><entry>#&lt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>tNotEqual</varname></primary></indexterm>tNotEqual(a, b)</entry></row>
-					<row><entry>#&lt;</entry><entry><indexterm significance="normal"><primary><varname>tLessThan</varname></primary></indexterm>tLessThan(a, b)</entry></row>
-					<row><entry>#&lt;=</entry><entry><indexterm significance="normal"><primary><varname>tLessEqual</varname></primary></indexterm>tLessEqual(a, b)</entry></row>
-					<row><entry>#&gt;</entry><entry><indexterm significance="normal"><primary><varname>tGreaterThan</varname></primary></indexterm>tGreaterThan(a, b)</entry></row>
-					<row><entry>#&gt;=</entry><entry><indexterm significance="normal"><primary><varname>tGreaterEqual</varname></primary></indexterm>tGreaterEqual(a, b)</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
-	</sect2>
-	</sect1>
-
-	<sect1 xml:id="portable_sql_boolean">
-		<title>Operaciones booleanas</title>
-
-		<para>La conjunción, la disyunción y la negación de booleanos temporales en cada instante.</para>
-
-		<informaltable frame="all" colsep="1" rowsep="1">
-			<tgroup cols="2" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="1*"/>
-				<colspec colnum="2" colname="col2" colwidth="6*"/>
-				<thead>
-					<row>
-						<entry>Operador</entry>
-						<entry>Función portable</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>&amp;</entry><entry><indexterm significance="normal"><primary><varname>tAnd</varname></primary></indexterm>tAnd(a, b)</entry></row>
-					<row><entry>|</entry><entry><indexterm significance="normal"><primary><varname>tOr</varname></primary></indexterm>tOr(a, b)</entry></row>
-					<row><entry>~</entry><entry>tNot(a)</entry></row>
+					<row><entry><varname>e</varname></entry><entry>alguna vez</entry><entry>Si la condición se cumple en algún instante</entry><entry><varname>eLessThan</varname>, <varname>eIntersects</varname>, <varname>eDwithin</varname></entry></row>
+					<row><entry><varname>a</varname></entry><entry>siempre</entry><entry>Si la condición se cumple en todo instante</entry><entry><varname>aEqual</varname>, <varname>aContains</varname>, <varname>aDwithin</varname></entry></row>
+					<row><entry><varname>t</varname></entry><entry>temporal</entry><entry>Un booleano temporal que dice, en cada instante, si la condición se cumple</entry><entry><varname>tEqual</varname>, <varname>tIntersects</varname>, <varname>tDwithin</varname></entry></row>
 				</tbody>
 			</tgroup>
 		</informaltable>
 	</sect1>
 
-	<sect1 xml:id="portable_sql_mathematical">
-		<title>Operaciones matemáticas</title>
+	<sect1 xml:id="portable_sql_operators">
+		<title>Función de cada operador</title>
 
-		<para>La aritmética de números temporales en cada instante, y la de rásteres píxel a píxel.</para>
+		<para>Las secciones siguientes dan la función de cada operador, agrupadas como las agrupan los capítulos de cada tipo.</para>
 
-		<informaltable frame="all" colsep="1" rowsep="1">
-			<tgroup cols="2" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="1*"/>
-				<colspec colnum="2" colname="col2" colwidth="6*"/>
-				<thead>
-					<row>
-						<entry>Operador</entry>
-						<entry>Función portable</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>+</entry><entry><indexterm significance="normal"><primary><varname>tAdd</varname></primary></indexterm><indexterm significance="normal"><primary><varname>rasterAdd</varname></primary></indexterm>tAdd / rasterAdd (a, b)</entry></row>
-					<row><entry>-</entry><entry><indexterm significance="normal"><primary><varname>tSub</varname></primary></indexterm><indexterm significance="normal"><primary><varname>rasterSub</varname></primary></indexterm>tSub / rasterSub (a, b)</entry></row>
-					<row><entry>*</entry><entry><indexterm significance="normal"><primary><varname>tMul</varname></primary></indexterm><indexterm significance="normal"><primary><varname>rasterMul</varname></primary></indexterm>tMul / rasterMul (a, b)</entry></row>
-					<row><entry>/</entry><entry><indexterm significance="normal"><primary><varname>tDiv</varname></primary></indexterm><indexterm significance="normal"><primary><varname>rasterDiv</varname></primary></indexterm>tDiv / rasterDiv (a, b)</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
-	</sect1>
+		<para>Algunas operaciones no tienen operador y se escriben de la misma manera en todas partes: las relaciones espaciales (<varname>eIntersects</varname>, <varname>aIntersects</varname>, <varname>eTouches</varname>, <varname>eDwithin</varname>, …), las restricciones (<varname>atTime</varname>, <varname>atGeometry</varname>, <varname>atValue</varname>, …) y la comparación de orden <varname>cmp(a, b)</varname>, que devuelve <literal>-1</literal>, <literal>0</literal> o <literal>1</literal>.</para>
 
-	<sect1 xml:id="portable_sql_json">
-		<title>Operaciones JSON temporales</title>
+		<sect2 xml:id="portable_sql_set_operations">
+			<title>Operaciones de conjuntos</title>
 
-		<para>El acceso a los campos y elementos de los conjuntos JSONB y de los valores JSONB temporales, la existencia de claves, las consultas de rutas JSON y el borrado de una ruta. Cada función toma el prefijo del tipo de su primer argumento, <varname>jsonbset</varname> o <varname>tjsonb</varname>.</para>
+			<para>La unión, la intersección y la diferencia de dos conjuntos, rangos o conjuntos de rangos, y la concatenación de dos conjuntos o de dos valores temporales.</para>
 
-		<informaltable frame="all" colsep="1" rowsep="1">
-			<tgroup cols="3" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="3*"/>
-				<colspec colnum="2" colname="col2" colwidth="1*"/>
-				<colspec colnum="3" colname="col3" colwidth="6*"/>
-				<thead>
-					<row>
-						<entry>Categoría</entry>
-						<entry>Operador</entry>
-						<entry>Función portable</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>Acceso a campo / elemento JSON</entry><entry>-&gt;</entry><entry>jsonbsetObjectField / tjsonbObjectField / jsonbsetArrayElement / tjsonbArrayElement (a, b)</entry></row>
-					<row><entry></entry><entry>-&gt;&gt;</entry><entry>jsonbsetObjectFieldText / tjsonbObjectFieldText / jsonbsetArrayElementText / tjsonbArrayElementText (a, b)</entry></row>
-					<row><entry>Existencia de clave JSON</entry><entry>?</entry><entry>jsonbsetExists / tjsonbExists (a, b)</entry></row>
-					<row><entry></entry><entry>?&amp;</entry><entry>jsonbsetExistsAll / tjsonbExistsAll (a, b)</entry></row>
-					<row><entry></entry><entry>?|</entry><entry>jsonbsetExistsAny / tjsonbExistsAny (a, b)</entry></row>
-					<row><entry>Ruta JSON</entry><entry>@?</entry><entry>jsonbsetPathExists / tjsonbPathExists (a, b)</entry></row>
-					<row><entry></entry><entry>@@</entry><entry>jsonbsetPathMatch / tjsonbPathMatch (a, b)</entry></row>
-					<row><entry></entry><entry>#-</entry><entry>jsonbsetDeletePath / tjsonbDeletePath (a, b)</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
-	</sect1>
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="3" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="3*"/>
+					<colspec colnum="2" colname="col2" colwidth="1*"/>
+					<colspec colnum="3" colname="col3" colwidth="6*"/>
+					<thead>
+						<row>
+							<entry>Categoría</entry>
+							<entry>Operador</entry>
+							<entry>Función portable</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>Unión (set / span / span set)</entry><entry>+</entry><entry>setUnion / spanUnion / spansetUnion (a, b)</entry></row>
+						<row><entry>Intersección (set / span / span set)</entry><entry>*</entry><entry>setIntersection / spanIntersection / spansetIntersection (a, b)</entry></row>
+						<row><entry>Diferencia (set / span / span set)</entry><entry>-</entry><entry>setMinus / spanMinus / spansetMinus (a, b)</entry></row>
+						<row><entry>Concatenación (set / temporal)</entry><entry>||</entry><entry>setConcat / tConcat (a, b)</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect2>
 
-	<sect1 xml:id="portable_sql_host_base_values">
-		<title>Valores base provistos por el anfitrión</title>
+		<sect2 xml:id="portable_sql_bbox_operations">
+			<title>Operaciones de cuadro delimitador</title>
 
-		<para>Algunos tipos base de MobilityDB provienen de PostgreSQL mismo o de una extensión que MobilityDB requiere: <varname>jsonb</varname> y <varname>jsonpath</varname> de PostgreSQL, <varname>h3index</varname> de la extensión <varname>h3</varname>, y <varname>pcpoint</varname> y <varname>pcpatch</varname> de la extensión <varname>pointcloud</varname>. En PostgreSQL sus operadores y funciones conservan los nombres que les da quien los provee, y todos los motores, PostgreSQL incluido, los llaman también con los nombres de la tabla siguiente.</para>
+			<para>Estas operaciones comparan las cajas delimitadoras de sus argumentos: el rango de un conjunto o de un conjunto de rangos, o la caja de un valor temporal, <varname>tbox</varname>, <varname>stbox</varname> o <varname>tpcbox</varname>.</para>
 
-		<para>Sus valores se comparan con las funciones de <xref linkend="portable_sql_comparisons_traditional"/> y con <varname>cmp</varname>, y se resumen con <varname>hash</varname> y <varname>hashExtended</varname>, que Spark y Flink llaman <varname>jsonbHash</varname>, <varname>jsonbHashExtended</varname>, <varname>h3indexHash</varname> y <varname>h3indexHashExtended</varname>, pues estos motores nombran la función de resumen de cada tipo según el tipo. Un valor se lee de su texto con <varname>jsonbFromText</varname>, <varname>jsonpathFromText</varname> y <varname>h3indexFromText</varname>, y se escribe como texto con <varname>asText</varname>; en PostgreSQL un literal y una conversión desde o hacia <varname>text</varname> hacen lo mismo. Un <varname>pcpoint</varname> o un <varname>pcpatch</varname> se escribe como la forma hexadecimal de su Well-Known Binary, se lee con <varname>pcpointFromHexWKB</varname> y <varname>pcpatchFromHexWKB</varname> y se escribe con <varname>asHexWKB</varname>.</para>
+		<sect3 xml:id="portable_sql_bbox_operations_topological">
+			<title>Operaciones topológicas</title>
 
-		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 2"?>
-			<tgroup cols="2" align="left" colsep="1" rowsep="1">
-				<thead>
-					<row>
-						<entry>PostgreSQL</entry>
-						<entry>Función portable</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>jsonb '…', text::jsonb</entry><entry><indexterm significance="normal"><primary><varname>jsonbFromText</varname></primary></indexterm>jsonbFromText(a)</entry></row>
-					<row><entry>jsonb::text</entry><entry>asText(a)</entry></row>
-					<row><entry>jsonpath '…', text::jsonpath</entry><entry><indexterm significance="normal"><primary><varname>jsonpathFromText</varname></primary></indexterm>jsonpathFromText(a)</entry></row>
-					<row><entry>jsonpath::text</entry><entry>asText(a)</entry></row>
-					<row><entry>h3index '…', text::h3index</entry><entry><indexterm significance="normal"><primary><varname>h3indexFromText</varname></primary></indexterm>h3indexFromText(a)</entry></row>
-					<row><entry>h3index::text</entry><entry>asText(a)</entry></row>
-					<row><entry>pcpoint '…', text::pcpoint</entry><entry><indexterm significance="normal"><primary><varname>pcpointFromHexWKB</varname></primary></indexterm>pcpointFromHexWKB(a)</entry></row>
-					<row><entry>pcpoint::text</entry><entry>asHexWKB(a)</entry></row>
-					<row><entry>pcpatch '…', text::pcpatch</entry><entry><indexterm significance="normal"><primary><varname>pcpatchFromHexWKB</varname></primary></indexterm>pcpatchFromHexWKB(a)</entry></row>
-					<row><entry>pcpatch::text</entry><entry>asHexWKB(a)</entry></row>
-					<row><entry>jsonb -&gt; text</entry><entry><indexterm significance="normal"><primary><varname>jsonbObjectField</varname></primary></indexterm>jsonbObjectField(a, b)</entry></row>
-					<row><entry>jsonb -&gt; integer</entry><entry><indexterm significance="normal"><primary><varname>jsonbArrayElement</varname></primary></indexterm>jsonbArrayElement(a, b)</entry></row>
-					<row><entry>jsonb -&gt;&gt; text</entry><entry><indexterm significance="normal"><primary><varname>jsonbObjectFieldText</varname></primary></indexterm>jsonbObjectFieldText(a, b)</entry></row>
-					<row><entry>jsonb -&gt;&gt; integer</entry><entry><indexterm significance="normal"><primary><varname>jsonbArrayElementText</varname></primary></indexterm>jsonbArrayElementText(a, b)</entry></row>
-					<row><entry>jsonb #&gt; text[], jsonb_extract_path</entry><entry><indexterm significance="normal"><primary><varname>jsonbExtractPath</varname></primary></indexterm>jsonbExtractPath(a, b)</entry></row>
-					<row><entry>jsonb #&gt;&gt; text[], jsonb_extract_path_text</entry><entry><indexterm significance="normal"><primary><varname>jsonbExtractPathText</varname></primary></indexterm>jsonbExtractPathText(a, b)</entry></row>
-					<row><entry>jsonb ? text</entry><entry><indexterm significance="normal"><primary><varname>jsonbExists</varname></primary></indexterm>jsonbExists(a, b)</entry></row>
-					<row><entry>jsonb ?| text[]</entry><entry><indexterm significance="normal"><primary><varname>jsonbExistsAny</varname></primary></indexterm>jsonbExistsAny(a, b)</entry></row>
-					<row><entry>jsonb ?&amp; text[]</entry><entry><indexterm significance="normal"><primary><varname>jsonbExistsAll</varname></primary></indexterm>jsonbExistsAll(a, b)</entry></row>
-					<row><entry>jsonb @&gt; jsonb</entry><entry><indexterm significance="normal"><primary><varname>jsonbContains</varname></primary></indexterm>jsonbContains(a, b)</entry></row>
-					<row><entry>jsonb &lt;@ jsonb</entry><entry><indexterm significance="normal"><primary><varname>jsonbContained</varname></primary></indexterm>jsonbContained(a, b)</entry></row>
-					<row><entry>jsonb || jsonb</entry><entry><indexterm significance="normal"><primary><varname>jsonbConcat</varname></primary></indexterm>jsonbConcat(a, b)</entry></row>
-					<row><entry>jsonb - text</entry><entry><indexterm significance="normal"><primary><varname>jsonbDelete</varname></primary></indexterm>jsonbDelete(a, b)</entry></row>
-					<row><entry>jsonb - text[]</entry><entry><indexterm significance="normal"><primary><varname>jsonbDeleteArray</varname></primary></indexterm>jsonbDeleteArray(a, b)</entry></row>
-					<row><entry>jsonb - integer</entry><entry><indexterm significance="normal"><primary><varname>jsonbDeleteIndex</varname></primary></indexterm>jsonbDeleteIndex(a, b)</entry></row>
-					<row><entry>jsonb #- text[]</entry><entry><indexterm significance="normal"><primary><varname>jsonbDeletePath</varname></primary></indexterm>jsonbDeletePath(a, b)</entry></row>
-					<row><entry>jsonb @? jsonpath, jsonb_path_exists</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathExists</varname></primary></indexterm>jsonbPathExists(a, b)</entry></row>
-					<row><entry>jsonb_path_exists_tz</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathExistsTz</varname></primary></indexterm>jsonbPathExistsTz(a, b)</entry></row>
-					<row><entry>jsonb @@ jsonpath, jsonb_path_match</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathMatch</varname></primary></indexterm>jsonbPathMatch(a, b)</entry></row>
-					<row><entry>jsonb_path_match_tz</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathMatchTz</varname></primary></indexterm>jsonbPathMatchTz(a, b)</entry></row>
-					<row><entry>jsonb_path_query</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQuery</varname></primary></indexterm>jsonbPathQuery(a, b)</entry></row>
-					<row><entry>jsonb_path_query_tz</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQueryTz</varname></primary></indexterm>jsonbPathQueryTz(a, b)</entry></row>
-					<row><entry>jsonb_path_query_array</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQueryArray</varname></primary></indexterm>jsonbPathQueryArray(a, b)</entry></row>
-					<row><entry>jsonb_path_query_array_tz</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQueryArrayTz</varname></primary></indexterm>jsonbPathQueryArrayTz(a, b)</entry></row>
-					<row><entry>jsonb_path_query_first</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQueryFirst</varname></primary></indexterm>jsonbPathQueryFirst(a, b)</entry></row>
-					<row><entry>jsonb_path_query_first_tz</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQueryFirstTz</varname></primary></indexterm>jsonbPathQueryFirstTz(a, b)</entry></row>
-					<row><entry>jsonb_array_length</entry><entry><indexterm significance="normal"><primary><varname>jsonbArrayLength</varname></primary></indexterm>jsonbArrayLength(a)</entry></row>
-					<row><entry>jsonb_array_elements</entry><entry><indexterm significance="normal"><primary><varname>jsonbArrayElements</varname></primary></indexterm>jsonbArrayElements(a)</entry></row>
-					<row><entry>jsonb_array_elements_text</entry><entry><indexterm significance="normal"><primary><varname>jsonbArrayElementsText</varname></primary></indexterm>jsonbArrayElementsText(a)</entry></row>
-					<row><entry>jsonb_each</entry><entry><indexterm significance="normal"><primary><varname>jsonbEach</varname></primary></indexterm>jsonbEach(a)</entry></row>
-					<row><entry>jsonb_each_text</entry><entry><indexterm significance="normal"><primary><varname>jsonbEachText</varname></primary></indexterm>jsonbEachText(a)</entry></row>
-					<row><entry>jsonb_object_keys</entry><entry><indexterm significance="normal"><primary><varname>jsonbObjectKeys</varname></primary></indexterm>jsonbObjectKeys(a)</entry></row>
-					<row><entry>jsonb_insert</entry><entry><indexterm significance="normal"><primary><varname>jsonbInsert</varname></primary></indexterm>jsonbInsert(a, b, c)</entry></row>
-					<row><entry>jsonb_set</entry><entry><indexterm significance="normal"><primary><varname>jsonbSet</varname></primary></indexterm>jsonbSet(a, b, c)</entry></row>
-					<row><entry>jsonb_set_lax</entry><entry><indexterm significance="normal"><primary><varname>jsonbSetLax</varname></primary></indexterm>jsonbSetLax(a, b, c)</entry></row>
-					<row><entry>jsonb_pretty</entry><entry><indexterm significance="normal"><primary><varname>jsonbPretty</varname></primary></indexterm>jsonbPretty(a)</entry></row>
-					<row><entry>jsonb_strip_nulls</entry><entry><indexterm significance="normal"><primary><varname>jsonbStripNulls</varname></primary></indexterm>jsonbStripNulls(a)</entry></row>
-					<row><entry>PC_NumPoints(pcpatch)</entry><entry><indexterm significance="normal"><primary><varname>numPoints</varname></primary></indexterm>numPoints(a)</entry></row>
-					<row><entry>PC_PointN(pcpatch, integer)</entry><entry><indexterm significance="normal"><primary><varname>pointN</varname></primary></indexterm>pointN(a, b)</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
+			<para>Si dos cajas delimitadoras se superponen, se contienen una a otra, son adyacentes o son la misma. Las últimas filas prueban el intervalo de tiempo de un valor JSONB temporal y los identificadores de ruta de los puntos de red.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="3" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="3*"/>
+					<colspec colnum="2" colname="col2" colwidth="1*"/>
+					<colspec colnum="3" colname="col3" colwidth="6*"/>
+					<thead>
+						<row>
+							<entry>Categoría</entry>
+							<entry>Operador</entry>
+							<entry>Función portable</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>Cuadro delimitador</entry><entry>&amp;&amp;</entry><entry><indexterm significance="normal"><primary><varname>setOverlaps</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanOverlaps</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetOverlaps</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxOverlaps</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxOverlaps</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverlaps</varname></primary></indexterm>setOverlaps / spanOverlaps / spansetOverlaps / tboxOverlaps / stboxOverlaps / tpcboxOverlaps (a, b)</entry></row>
+						<row><entry></entry><entry>@&gt;</entry><entry><indexterm significance="normal"><primary><varname>setContains</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanContains</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetContains</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxContains</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxContains</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxContains</varname></primary></indexterm>setContains / spanContains / spansetContains / tboxContains / stboxContains / tpcboxContains (a, b)</entry></row>
+						<row><entry></entry><entry>&lt;@</entry><entry><indexterm significance="normal"><primary><varname>setContained</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanContained</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetContained</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxContained</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxContained</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxContained</varname></primary></indexterm>setContained / spanContained / spansetContained / tboxContained / stboxContained / tpcboxContained (a, b)</entry></row>
+						<row><entry></entry><entry>-|-</entry><entry><indexterm significance="normal"><primary><varname>spanAdjacent</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetAdjacent</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxAdjacent</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxAdjacent</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxAdjacent</varname></primary></indexterm>spanAdjacent / spansetAdjacent / tboxAdjacent / stboxAdjacent / tpcboxAdjacent (a, b)</entry></row>
+						<row><entry></entry><entry>~=</entry><entry><indexterm significance="normal"><primary><varname>spanSame</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxSame</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxSame</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxSame</varname></primary></indexterm>spanSame / tboxSame / stboxSame / tpcboxSame (a, b)</entry></row>
+						<row><entry>Rango de tiempo de un valor JSONB temporal</entry><entry>#@&gt;</entry><entry><indexterm significance="normal"><primary><varname>spanContains</varname></primary></indexterm>spanContains(a, b)</entry></row>
+						<row><entry></entry><entry>&lt;@#</entry><entry><indexterm significance="normal"><primary><varname>spanContained</varname></primary></indexterm>spanContained(a, b)</entry></row>
+						<row><entry>Valores de un valor JSONB temporal</entry><entry>@&gt;</entry><entry><indexterm significance="normal"><primary><varname>tjsonbContains</varname></primary></indexterm>tjsonbContains(a, b)</entry></row>
+						<row><entry></entry><entry>&lt;@</entry><entry><indexterm significance="normal"><primary><varname>tjsonbContained</varname></primary></indexterm>tjsonbContained(a, b)</entry></row>
+						<row><entry>Identificador de ruta (punto de red)</entry><entry>@=</entry><entry><indexterm significance="normal"><primary><varname>sameRid</varname></primary></indexterm>sameRid(a, b)</entry></row>
+						<row><entry></entry><entry>@?</entry><entry><indexterm significance="normal"><primary><varname>containsRid</varname></primary></indexterm>containsRid(a, b)</entry></row>
+						<row><entry></entry><entry>?@</entry><entry><indexterm significance="normal"><primary><varname>containedRid</varname></primary></indexterm>containedRid(a, b)</entry></row>
+						<row><entry></entry><entry>@@</entry><entry><indexterm significance="normal"><primary><varname>overlapsRid</varname></primary></indexterm>overlapsRid(a, b)</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect3>
+
+		<sect3 xml:id="portable_sql_bbox_operations_position">
+			<title>Operaciones de posición</title>
+
+			<para>Si una caja delimitadora está estrictamente antes, después, a la izquierda, a la derecha, debajo, encima, delante o detrás de otra y, en las formas que empiezan por <varname>over</varname>, si no se extiende más allá de ella por ese lado.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="3" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="3*"/>
+					<colspec colnum="2" colname="col2" colwidth="1*"/>
+					<colspec colnum="3" colname="col3" colwidth="6*"/>
+					<thead>
+						<row>
+							<entry>Categoría</entry>
+							<entry>Operador</entry>
+							<entry>Función portable</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>Posición temporal</entry><entry>&lt;&lt;#</entry><entry><indexterm significance="normal"><primary><varname>setBefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanBefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetBefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxBefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxBefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxBefore</varname></primary></indexterm>setBefore / spanBefore / spansetBefore / tboxBefore / stboxBefore / tpcboxBefore (a, b)</entry></row>
+						<row><entry></entry><entry>#&gt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>setAfter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanAfter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetAfter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxAfter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxAfter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxAfter</varname></primary></indexterm>setAfter / spanAfter / spansetAfter / tboxAfter / stboxAfter / tpcboxAfter (a, b)</entry></row>
+						<row><entry></entry><entry>&amp;&lt;#</entry><entry><indexterm significance="normal"><primary><varname>setOverbefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanOverbefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetOverbefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxOverbefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxOverbefore</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverbefore</varname></primary></indexterm>setOverbefore / spanOverbefore / spansetOverbefore / tboxOverbefore / stboxOverbefore / tpcboxOverbefore (a, b)</entry></row>
+						<row><entry></entry><entry>#&amp;&gt;</entry><entry><indexterm significance="normal"><primary><varname>setOverafter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanOverafter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetOverafter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxOverafter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxOverafter</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverafter</varname></primary></indexterm>setOverafter / spanOverafter / spansetOverafter / tboxOverafter / stboxOverafter / tpcboxOverafter (a, b)</entry></row>
+						<row><entry>Espacio, eje X</entry><entry>&lt;&lt;</entry><entry><indexterm significance="normal"><primary><varname>setLeft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanLeft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetLeft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxLeft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxLeft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxLeft</varname></primary></indexterm>setLeft / spanLeft / spansetLeft / tboxLeft / stboxLeft / tpcboxLeft (a, b)</entry></row>
+						<row><entry></entry><entry>&gt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>setRight</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanRight</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetRight</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxRight</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxRight</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxRight</varname></primary></indexterm>setRight / spanRight / spansetRight / tboxRight / stboxRight / tpcboxRight (a, b)</entry></row>
+						<row><entry></entry><entry>&amp;&lt;</entry><entry><indexterm significance="normal"><primary><varname>setOverleft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanOverleft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetOverleft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxOverleft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxOverleft</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverleft</varname></primary></indexterm>setOverleft / spanOverleft / spansetOverleft / tboxOverleft / stboxOverleft / tpcboxOverleft (a, b)</entry></row>
+						<row><entry></entry><entry>&amp;&gt;</entry><entry><indexterm significance="normal"><primary><varname>setOverright</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanOverright</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetOverright</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tboxOverright</varname></primary></indexterm><indexterm significance="normal"><primary><varname>stboxOverright</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverright</varname></primary></indexterm>setOverright / spanOverright / spansetOverright / tboxOverright / stboxOverright / tpcboxOverright (a, b)</entry></row>
+						<row><entry>Espacio, eje Y</entry><entry>&lt;&lt;|</entry><entry><indexterm significance="normal"><primary><varname>stboxBelow</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxBelow</varname></primary></indexterm>stboxBelow / tpcboxBelow (a, b)</entry></row>
+						<row><entry></entry><entry>|&gt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>stboxAbove</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxAbove</varname></primary></indexterm>stboxAbove / tpcboxAbove (a, b)</entry></row>
+						<row><entry></entry><entry>&amp;&lt;|</entry><entry><indexterm significance="normal"><primary><varname>stboxOverbelow</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverbelow</varname></primary></indexterm>stboxOverbelow / tpcboxOverbelow (a, b)</entry></row>
+						<row><entry></entry><entry>|&amp;&gt;</entry><entry><indexterm significance="normal"><primary><varname>stboxOverabove</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverabove</varname></primary></indexterm>stboxOverabove / tpcboxOverabove (a, b)</entry></row>
+						<row><entry>Espacio, eje Z</entry><entry>&lt;&lt;/</entry><entry><indexterm significance="normal"><primary><varname>stboxFront</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxFront</varname></primary></indexterm>stboxFront / tpcboxFront (a, b)</entry></row>
+						<row><entry></entry><entry>/&gt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>stboxBack</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxBack</varname></primary></indexterm>stboxBack / tpcboxBack (a, b)</entry></row>
+						<row><entry></entry><entry>&amp;&lt;/</entry><entry><indexterm significance="normal"><primary><varname>stboxOverfront</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverfront</varname></primary></indexterm>stboxOverfront / tpcboxOverfront (a, b)</entry></row>
+						<row><entry></entry><entry>/&amp;&gt;</entry><entry><indexterm significance="normal"><primary><varname>stboxOverback</varname></primary></indexterm><indexterm significance="normal"><primary><varname>tpcboxOverback</varname></primary></indexterm>stboxOverback / tpcboxOverback (a, b)</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect3>
+		</sect2>
+
+		<sect2 xml:id="portable_sql_distance">
+			<title>Operaciones de distancia</title>
+			<para>Los operandos de dimensiones distintas se leen en las dimensiones que ambos tienen, véase <xref linkend="tgeo_different_dimensions"/>.</para>
+
+			<para><varname>tDistance</varname> devuelve la distancia entre dos valores en cada instante, como un flotante temporal, y <varname>nearestApproachDistance</varname> la menor de estas distancias. <varname>distance</varname> y sus formas de conjunto, rango y conjunto de rangos devuelven la distancia entre dos valores, y <varname>tGridDistance</varname> la distancia en la cuadrícula entre dos celdas H3, QUADBIN o S2 temporales en cada instante, como un entero grande temporal.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="3" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="3*"/>
+					<colspec colnum="2" colname="col2" colwidth="1*"/>
+					<colspec colnum="3" colname="col3" colwidth="6*"/>
+					<thead>
+						<row>
+							<entry>Categoría</entry>
+							<entry>Operador</entry>
+							<entry>Función portable</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>Distancia</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>tDistance</varname></primary></indexterm>tDistance(a, b)</entry></row>
+						<row><entry></entry><entry>|=|</entry><entry><indexterm significance="normal"><primary><varname>nearestApproachDistance</varname></primary></indexterm>nearestApproachDistance(a, b)</entry></row>
+						<row><entry>Distancia (base / set / span / span set)</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>distance</varname></primary></indexterm><indexterm significance="normal"><primary><varname>setDistance</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spanDistance</varname></primary></indexterm><indexterm significance="normal"><primary><varname>spansetDistance</varname></primary></indexterm>distance / setDistance / spanDistance / spansetDistance (a, b)</entry></row>
+						<row><entry>Distancia de rejilla (índice de celda)</entry><entry>&lt;-&gt;</entry><entry><indexterm significance="normal"><primary><varname>tGridDistance</varname></primary></indexterm>tGridDistance(a, b)</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect2>
+
+		<sect2 xml:id="portable_sql_comparisons">
+			<title>Comparaciones</title>
+
+		<sect3 xml:id="portable_sql_comparisons_traditional">
+			<title>Comparaciones tradicionales</title>
+
+			<para>Las comparaciones de dos valores del mismo tipo. Con <varname>cmp</varname> ordenan valores, como lo hace un <literal>ORDER BY</literal>.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="2" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="1*"/>
+					<colspec colnum="2" colname="col2" colwidth="6*"/>
+					<thead>
+						<row>
+							<entry>Operador</entry>
+							<entry>Función portable</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>=</entry><entry><indexterm significance="normal"><primary><varname>eq</varname></primary></indexterm>eq(a, b)</entry></row>
+						<row><entry>&lt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>ne</varname></primary></indexterm>ne(a, b)</entry></row>
+						<row><entry>&lt;</entry><entry><indexterm significance="normal"><primary><varname>lt</varname></primary></indexterm>lt(a, b)</entry></row>
+						<row><entry>&lt;=</entry><entry><indexterm significance="normal"><primary><varname>le</varname></primary></indexterm>le(a, b)</entry></row>
+						<row><entry>&gt;</entry><entry><indexterm significance="normal"><primary><varname>gt</varname></primary></indexterm>gt(a, b)</entry></row>
+						<row><entry>&gt;=</entry><entry><indexterm significance="normal"><primary><varname>ge</varname></primary></indexterm>ge(a, b)</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect3>
+
+		<sect3 xml:id="portable_sql_comparisons_ever_always">
+			<title>Comparaciones alguna vez y siempre</title>
+
+			<para>Si un valor temporal es alguna vez, o siempre, igual a, distinto de, menor que o mayor que un valor u otro valor temporal.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="3" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="3*"/>
+					<colspec colnum="2" colname="col2" colwidth="1*"/>
+					<colspec colnum="3" colname="col3" colwidth="6*"/>
+					<thead>
+						<row>
+							<entry>Categoría</entry>
+							<entry>Operador</entry>
+							<entry>Función portable</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>Comparación alguna vez</entry><entry>?=</entry><entry><indexterm significance="normal"><primary><varname>eEqual</varname></primary></indexterm>eEqual(a, b)</entry></row>
+						<row><entry></entry><entry>?&lt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>eNotEqual</varname></primary></indexterm>eNotEqual(a, b)</entry></row>
+						<row><entry></entry><entry>?&lt;</entry><entry><indexterm significance="normal"><primary><varname>eLessThan</varname></primary></indexterm>eLessThan(a, b)</entry></row>
+						<row><entry></entry><entry>?&lt;=</entry><entry><indexterm significance="normal"><primary><varname>eLessEqual</varname></primary></indexterm>eLessEqual(a, b)</entry></row>
+						<row><entry></entry><entry>?&gt;</entry><entry><indexterm significance="normal"><primary><varname>eGreaterThan</varname></primary></indexterm>eGreaterThan(a, b)</entry></row>
+						<row><entry></entry><entry>?&gt;=</entry><entry><indexterm significance="normal"><primary><varname>eGreaterEqual</varname></primary></indexterm>eGreaterEqual(a, b)</entry></row>
+						<row><entry></entry><entry>?&amp;&amp;</entry><entry><indexterm significance="normal"><primary><varname>eOverlaps</varname></primary></indexterm>eOverlaps(a, b)</entry></row>
+						<row><entry>Comparación siempre</entry><entry>%=</entry><entry><indexterm significance="normal"><primary><varname>aEqual</varname></primary></indexterm>aEqual(a, b)</entry></row>
+						<row><entry></entry><entry>%&lt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>aNotEqual</varname></primary></indexterm>aNotEqual(a, b)</entry></row>
+						<row><entry></entry><entry>%&lt;</entry><entry><indexterm significance="normal"><primary><varname>aLessThan</varname></primary></indexterm>aLessThan(a, b)</entry></row>
+						<row><entry></entry><entry>%&lt;=</entry><entry><indexterm significance="normal"><primary><varname>aLessEqual</varname></primary></indexterm>aLessEqual(a, b)</entry></row>
+						<row><entry></entry><entry>%&gt;</entry><entry><indexterm significance="normal"><primary><varname>aGreaterThan</varname></primary></indexterm>aGreaterThan(a, b)</entry></row>
+						<row><entry></entry><entry>%&gt;=</entry><entry><indexterm significance="normal"><primary><varname>aGreaterEqual</varname></primary></indexterm>aGreaterEqual(a, b)</entry></row>
+						<row><entry></entry><entry>%&amp;&amp;</entry><entry><indexterm significance="normal"><primary><varname>aOverlaps</varname></primary></indexterm>aOverlaps(a, b)</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect3>
+
+		<sect3 xml:id="portable_sql_comparisons_temporal">
+			<title>Comparaciones temporales</title>
+
+			<para>La comparación de dos valores en cada instante, que devuelve un booleano temporal.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="2" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="1*"/>
+					<colspec colnum="2" colname="col2" colwidth="6*"/>
+					<thead>
+						<row>
+							<entry>Operador</entry>
+							<entry>Función portable</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>#=</entry><entry><indexterm significance="normal"><primary><varname>tEqual</varname></primary></indexterm>tEqual(a, b)</entry></row>
+						<row><entry>#&lt;&gt;</entry><entry><indexterm significance="normal"><primary><varname>tNotEqual</varname></primary></indexterm>tNotEqual(a, b)</entry></row>
+						<row><entry>#&lt;</entry><entry><indexterm significance="normal"><primary><varname>tLessThan</varname></primary></indexterm>tLessThan(a, b)</entry></row>
+						<row><entry>#&lt;=</entry><entry><indexterm significance="normal"><primary><varname>tLessEqual</varname></primary></indexterm>tLessEqual(a, b)</entry></row>
+						<row><entry>#&gt;</entry><entry><indexterm significance="normal"><primary><varname>tGreaterThan</varname></primary></indexterm>tGreaterThan(a, b)</entry></row>
+						<row><entry>#&gt;=</entry><entry><indexterm significance="normal"><primary><varname>tGreaterEqual</varname></primary></indexterm>tGreaterEqual(a, b)</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect3>
+		</sect2>
+
+		<sect2 xml:id="portable_sql_boolean">
+			<title>Operaciones booleanas</title>
+
+			<para>La conjunción, la disyunción y la negación de booleanos temporales en cada instante.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="2" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="1*"/>
+					<colspec colnum="2" colname="col2" colwidth="6*"/>
+					<thead>
+						<row>
+							<entry>Operador</entry>
+							<entry>Función portable</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>&amp;</entry><entry><indexterm significance="normal"><primary><varname>tAnd</varname></primary></indexterm>tAnd(a, b)</entry></row>
+						<row><entry>|</entry><entry><indexterm significance="normal"><primary><varname>tOr</varname></primary></indexterm>tOr(a, b)</entry></row>
+						<row><entry>~</entry><entry>tNot(a)</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect2>
+
+		<sect2 xml:id="portable_sql_mathematical">
+			<title>Operaciones matemáticas</title>
+
+			<para>La aritmética de números temporales en cada instante, y la de rásteres píxel a píxel.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="2" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="1*"/>
+					<colspec colnum="2" colname="col2" colwidth="6*"/>
+					<thead>
+						<row>
+							<entry>Operador</entry>
+							<entry>Función portable</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>+</entry><entry><indexterm significance="normal"><primary><varname>tAdd</varname></primary></indexterm><indexterm significance="normal"><primary><varname>rasterAdd</varname></primary></indexterm>tAdd / rasterAdd (a, b)</entry></row>
+						<row><entry>-</entry><entry><indexterm significance="normal"><primary><varname>tSub</varname></primary></indexterm><indexterm significance="normal"><primary><varname>rasterSub</varname></primary></indexterm>tSub / rasterSub (a, b)</entry></row>
+						<row><entry>*</entry><entry><indexterm significance="normal"><primary><varname>tMul</varname></primary></indexterm><indexterm significance="normal"><primary><varname>rasterMul</varname></primary></indexterm>tMul / rasterMul (a, b)</entry></row>
+						<row><entry>/</entry><entry><indexterm significance="normal"><primary><varname>tDiv</varname></primary></indexterm><indexterm significance="normal"><primary><varname>rasterDiv</varname></primary></indexterm>tDiv / rasterDiv (a, b)</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect2>
+
+		<sect2 xml:id="portable_sql_json">
+			<title>Operaciones JSON temporales</title>
+
+			<para>El acceso a los campos y elementos de los conjuntos JSONB y de los valores JSONB temporales, la existencia de claves, las consultas de rutas JSON y el borrado de una ruta. Cada función toma el prefijo del tipo de su primer argumento, <varname>jsonbset</varname> o <varname>tjsonb</varname>.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="3" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="3*"/>
+					<colspec colnum="2" colname="col2" colwidth="1*"/>
+					<colspec colnum="3" colname="col3" colwidth="6*"/>
+					<thead>
+						<row>
+							<entry>Categoría</entry>
+							<entry>Operador</entry>
+							<entry>Función portable</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>Acceso a campo / elemento JSON</entry><entry>-&gt;</entry><entry>jsonbsetObjectField / tjsonbObjectField / jsonbsetArrayElement / tjsonbArrayElement (a, b)</entry></row>
+						<row><entry></entry><entry>-&gt;&gt;</entry><entry>jsonbsetObjectFieldText / tjsonbObjectFieldText / jsonbsetArrayElementText / tjsonbArrayElementText (a, b)</entry></row>
+						<row><entry>Existencia de clave JSON</entry><entry>?</entry><entry>jsonbsetExists / tjsonbExists (a, b)</entry></row>
+						<row><entry></entry><entry>?&amp;</entry><entry>jsonbsetExistsAll / tjsonbExistsAll (a, b)</entry></row>
+						<row><entry></entry><entry>?|</entry><entry>jsonbsetExistsAny / tjsonbExistsAny (a, b)</entry></row>
+						<row><entry>Ruta JSON</entry><entry>@?</entry><entry>jsonbsetPathExists / tjsonbPathExists (a, b)</entry></row>
+						<row><entry></entry><entry>@@</entry><entry>jsonbsetPathMatch / tjsonbPathMatch (a, b)</entry></row>
+						<row><entry></entry><entry>#-</entry><entry>jsonbsetDeletePath / tjsonbDeletePath (a, b)</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect2>
+
+		<sect2 xml:id="portable_sql_host_base_values">
+			<title>Valores base provistos por el anfitrión</title>
+
+			<para>Algunos tipos base de MobilityDB provienen de PostgreSQL mismo o de una extensión que MobilityDB requiere: <varname>jsonb</varname> y <varname>jsonpath</varname> de PostgreSQL, <varname>h3index</varname> de la extensión <varname>h3</varname>, y <varname>pcpoint</varname> y <varname>pcpatch</varname> de la extensión <varname>pointcloud</varname>. En PostgreSQL sus operadores y funciones conservan los nombres que les da quien los provee, y todos los motores, PostgreSQL incluido, los llaman también con los nombres de la tabla siguiente.</para>
+
+			<para>Sus valores se comparan con las funciones de <xref linkend="portable_sql_comparisons_traditional"/> y con <varname>cmp</varname>, y se resumen con <varname>hash</varname> y <varname>hashExtended</varname>, que Spark y Flink llaman <varname>jsonbHash</varname>, <varname>jsonbHashExtended</varname>, <varname>h3indexHash</varname> y <varname>h3indexHashExtended</varname>, pues estos motores nombran la función de resumen de cada tipo según el tipo. Un valor se lee de su texto con <varname>jsonbFromText</varname>, <varname>jsonpathFromText</varname> y <varname>h3indexFromText</varname>, y se escribe como texto con <varname>asText</varname>; en PostgreSQL un literal y una conversión desde o hacia <varname>text</varname> hacen lo mismo. Un <varname>pcpoint</varname> o un <varname>pcpatch</varname> se escribe como la forma hexadecimal de su Well-Known Binary, se lee con <varname>pcpointFromHexWKB</varname> y <varname>pcpatchFromHexWKB</varname> y se escribe con <varname>asHexWKB</varname>.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<?dblatex table-width="autowidth.column: 1 2"?>
+				<tgroup cols="2" align="left" colsep="1" rowsep="1">
+					<thead>
+						<row>
+							<entry>PostgreSQL</entry>
+							<entry>Función portable</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>jsonb '…', text::jsonb</entry><entry><indexterm significance="normal"><primary><varname>jsonbFromText</varname></primary></indexterm>jsonbFromText(a)</entry></row>
+						<row><entry>jsonb::text</entry><entry>asText(a)</entry></row>
+						<row><entry>jsonpath '…', text::jsonpath</entry><entry><indexterm significance="normal"><primary><varname>jsonpathFromText</varname></primary></indexterm>jsonpathFromText(a)</entry></row>
+						<row><entry>jsonpath::text</entry><entry>asText(a)</entry></row>
+						<row><entry>h3index '…', text::h3index</entry><entry><indexterm significance="normal"><primary><varname>h3indexFromText</varname></primary></indexterm>h3indexFromText(a)</entry></row>
+						<row><entry>h3index::text</entry><entry>asText(a)</entry></row>
+						<row><entry>pcpoint '…', text::pcpoint</entry><entry><indexterm significance="normal"><primary><varname>pcpointFromHexWKB</varname></primary></indexterm>pcpointFromHexWKB(a)</entry></row>
+						<row><entry>pcpoint::text</entry><entry>asHexWKB(a)</entry></row>
+						<row><entry>pcpatch '…', text::pcpatch</entry><entry><indexterm significance="normal"><primary><varname>pcpatchFromHexWKB</varname></primary></indexterm>pcpatchFromHexWKB(a)</entry></row>
+						<row><entry>pcpatch::text</entry><entry>asHexWKB(a)</entry></row>
+						<row><entry>jsonb -&gt; text</entry><entry><indexterm significance="normal"><primary><varname>jsonbObjectField</varname></primary></indexterm>jsonbObjectField(a, b)</entry></row>
+						<row><entry>jsonb -&gt; integer</entry><entry><indexterm significance="normal"><primary><varname>jsonbArrayElement</varname></primary></indexterm>jsonbArrayElement(a, b)</entry></row>
+						<row><entry>jsonb -&gt;&gt; text</entry><entry><indexterm significance="normal"><primary><varname>jsonbObjectFieldText</varname></primary></indexterm>jsonbObjectFieldText(a, b)</entry></row>
+						<row><entry>jsonb -&gt;&gt; integer</entry><entry><indexterm significance="normal"><primary><varname>jsonbArrayElementText</varname></primary></indexterm>jsonbArrayElementText(a, b)</entry></row>
+						<row><entry>jsonb #&gt; text[], jsonb_extract_path</entry><entry><indexterm significance="normal"><primary><varname>jsonbExtractPath</varname></primary></indexterm>jsonbExtractPath(a, b)</entry></row>
+						<row><entry>jsonb #&gt;&gt; text[], jsonb_extract_path_text</entry><entry><indexterm significance="normal"><primary><varname>jsonbExtractPathText</varname></primary></indexterm>jsonbExtractPathText(a, b)</entry></row>
+						<row><entry>jsonb ? text</entry><entry><indexterm significance="normal"><primary><varname>jsonbExists</varname></primary></indexterm>jsonbExists(a, b)</entry></row>
+						<row><entry>jsonb ?| text[]</entry><entry><indexterm significance="normal"><primary><varname>jsonbExistsAny</varname></primary></indexterm>jsonbExistsAny(a, b)</entry></row>
+						<row><entry>jsonb ?&amp; text[]</entry><entry><indexterm significance="normal"><primary><varname>jsonbExistsAll</varname></primary></indexterm>jsonbExistsAll(a, b)</entry></row>
+						<row><entry>jsonb @&gt; jsonb</entry><entry><indexterm significance="normal"><primary><varname>jsonbContains</varname></primary></indexterm>jsonbContains(a, b)</entry></row>
+						<row><entry>jsonb &lt;@ jsonb</entry><entry><indexterm significance="normal"><primary><varname>jsonbContained</varname></primary></indexterm>jsonbContained(a, b)</entry></row>
+						<row><entry>jsonb || jsonb</entry><entry><indexterm significance="normal"><primary><varname>jsonbConcat</varname></primary></indexterm>jsonbConcat(a, b)</entry></row>
+						<row><entry>jsonb - text</entry><entry><indexterm significance="normal"><primary><varname>jsonbDelete</varname></primary></indexterm>jsonbDelete(a, b)</entry></row>
+						<row><entry>jsonb - text[]</entry><entry><indexterm significance="normal"><primary><varname>jsonbDeleteArray</varname></primary></indexterm>jsonbDeleteArray(a, b)</entry></row>
+						<row><entry>jsonb - integer</entry><entry><indexterm significance="normal"><primary><varname>jsonbDeleteIndex</varname></primary></indexterm>jsonbDeleteIndex(a, b)</entry></row>
+						<row><entry>jsonb #- text[]</entry><entry><indexterm significance="normal"><primary><varname>jsonbDeletePath</varname></primary></indexterm>jsonbDeletePath(a, b)</entry></row>
+						<row><entry>jsonb @? jsonpath, jsonb_path_exists</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathExists</varname></primary></indexterm>jsonbPathExists(a, b)</entry></row>
+						<row><entry>jsonb_path_exists_tz</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathExistsTz</varname></primary></indexterm>jsonbPathExistsTz(a, b)</entry></row>
+						<row><entry>jsonb @@ jsonpath, jsonb_path_match</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathMatch</varname></primary></indexterm>jsonbPathMatch(a, b)</entry></row>
+						<row><entry>jsonb_path_match_tz</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathMatchTz</varname></primary></indexterm>jsonbPathMatchTz(a, b)</entry></row>
+						<row><entry>jsonb_path_query</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQuery</varname></primary></indexterm>jsonbPathQuery(a, b)</entry></row>
+						<row><entry>jsonb_path_query_tz</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQueryTz</varname></primary></indexterm>jsonbPathQueryTz(a, b)</entry></row>
+						<row><entry>jsonb_path_query_array</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQueryArray</varname></primary></indexterm>jsonbPathQueryArray(a, b)</entry></row>
+						<row><entry>jsonb_path_query_array_tz</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQueryArrayTz</varname></primary></indexterm>jsonbPathQueryArrayTz(a, b)</entry></row>
+						<row><entry>jsonb_path_query_first</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQueryFirst</varname></primary></indexterm>jsonbPathQueryFirst(a, b)</entry></row>
+						<row><entry>jsonb_path_query_first_tz</entry><entry><indexterm significance="normal"><primary><varname>jsonbPathQueryFirstTz</varname></primary></indexterm>jsonbPathQueryFirstTz(a, b)</entry></row>
+						<row><entry>jsonb_array_length</entry><entry><indexterm significance="normal"><primary><varname>jsonbArrayLength</varname></primary></indexterm>jsonbArrayLength(a)</entry></row>
+						<row><entry>jsonb_array_elements</entry><entry><indexterm significance="normal"><primary><varname>jsonbArrayElements</varname></primary></indexterm>jsonbArrayElements(a)</entry></row>
+						<row><entry>jsonb_array_elements_text</entry><entry><indexterm significance="normal"><primary><varname>jsonbArrayElementsText</varname></primary></indexterm>jsonbArrayElementsText(a)</entry></row>
+						<row><entry>jsonb_each</entry><entry><indexterm significance="normal"><primary><varname>jsonbEach</varname></primary></indexterm>jsonbEach(a)</entry></row>
+						<row><entry>jsonb_each_text</entry><entry><indexterm significance="normal"><primary><varname>jsonbEachText</varname></primary></indexterm>jsonbEachText(a)</entry></row>
+						<row><entry>jsonb_object_keys</entry><entry><indexterm significance="normal"><primary><varname>jsonbObjectKeys</varname></primary></indexterm>jsonbObjectKeys(a)</entry></row>
+						<row><entry>jsonb_insert</entry><entry><indexterm significance="normal"><primary><varname>jsonbInsert</varname></primary></indexterm>jsonbInsert(a, b, c)</entry></row>
+						<row><entry>jsonb_set</entry><entry><indexterm significance="normal"><primary><varname>jsonbSet</varname></primary></indexterm>jsonbSet(a, b, c)</entry></row>
+						<row><entry>jsonb_set_lax</entry><entry><indexterm significance="normal"><primary><varname>jsonbSetLax</varname></primary></indexterm>jsonbSetLax(a, b, c)</entry></row>
+						<row><entry>jsonb_pretty</entry><entry><indexterm significance="normal"><primary><varname>jsonbPretty</varname></primary></indexterm>jsonbPretty(a)</entry></row>
+						<row><entry>jsonb_strip_nulls</entry><entry><indexterm significance="normal"><primary><varname>jsonbStripNulls</varname></primary></indexterm>jsonbStripNulls(a)</entry></row>
+						<row><entry>PC_NumPoints(pcpatch)</entry><entry><indexterm significance="normal"><primary><varname>numPoints</varname></primary></indexterm>numPoints(a)</entry></row>
+						<row><entry>PC_PointN(pcpatch, integer)</entry><entry><indexterm significance="normal"><primary><varname>pointN</varname></primary></indexterm>pointN(a, b)</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect2>
 	</sect1>
 
 	<sect1 xml:id="portable_sql_aggregates">
@@ -488,198 +498,194 @@
 		</informaltable>
 	</sect1>
 
-	<sect1 xml:id="portable_sql_null_elements">
-		<title>Valores NULL</title>
-		<para>Un NULL es la ausencia de un valor, y el lugar que ocupa decide lo que responde una llamada, igual en todos los motores.</para>
-		<informaltable frame="all" colsep="1" rowsep="1">
-			<tgroup cols="3">
-				<thead>
-					<row>
-						<entry>Dónde está el NULL</entry>
-						<entry>Respuesta</entry>
-						<entry>Ejemplo</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row>
-						<entry>un argumento de una función</entry>
-						<entry>NULL</entry>
-						<entry><literal>atTime(trip, NULL)</literal> devuelve NULL</entry>
-					</row>
-					<row>
-						<entry>una fila que lee una agregación</entry>
-						<entry>la fila se omite; sobre filas NULL únicamente, NULL</entry>
-						<entry><literal>setUnion(v)</literal> sobre las filas 1, NULL y 2 devuelve <literal>{1, 2}</literal></entry>
-					</row>
-					<row>
-						<entry>un elemento de una matriz</entry>
-						<entry>un error</entry>
-						<entry><literal>set(ARRAY[1, NULL, 2])</literal> genera el error <literal>null array element not allowed in this context</literal></entry>
-					</row>
-				</tbody>
-			</tgroup>
-		</informaltable>
+	<sect1 xml:id="portable_sql_calls">
+		<title>Llamada a una función</title>
 
-		<para>Las filas se combinan con las agregaciones de MobilityDB, como <varname>setUnion</varname>, <varname>spanUnion</varname>, <varname>merge</varname> y <varname>appendInstant</varname>, con los nombres de <xref linkend="portable_sql_aggregates"/>. Una fila ausente no necesita ninguna comprobación, como en toda agregación de SQL.</para>
-		<programlisting language="sql" xml:space="preserve">
+		<para>Una llamada se escribe y responde igual en todos los motores: una conversión es una función, un parámetro con un valor por defecto se omite, y un NULL se lee según una sola regla.</para>
+
+		<sect2 xml:id="portable_sql_casts_parameters">
+			<title>Conversiones y parámetros adicionales</title>
+
+			<para>Una conversión de un tipo a otro es una función nombrada según el tipo de destino, que todos los motores llaman: la conversión de un <varname>tint</varname> en un <varname>tfloat</varname> es <varname>tfloat(tint)</varname>. PostgreSQL y DuckDB la escriben también <literal>CAST(v AS tfloat)</literal> o <literal>v::tfloat</literal>, y ejecutan, para una conversión desde <varname>text</varname>, la función de entrada del tipo de destino, como lo hace un literal con tipo. Spark y Flink, que no llaman a ninguna función de entrada, leen un texto con las funciones de <xref linkend="portable_sql_porting_io"/>.</para>
+			<para>La conversión de un valor temporal en una geometría o una geografía siempre escribe el tiempo de cada instante en la coordenada M: <varname>geometry(tgeompoint)</varname>, <varname>geometry(tgeometry)</varname> y <varname>geometry(tcbuffer)</varname>, y en la esfera <varname>geography(tgeogpoint)</varname> y <varname>geography(tgeography)</varname>. Las funciones <varname>trajectory</varname> y <varname>traversedArea</varname> no lo escriben nunca, de modo que el nombre indica si la geometría lleva el tiempo (<xref linkend="tgeo_drawing"/>).</para>
+
+			<para>Un conjunto de valores espaciales tiene una única conversión en geometría, <varname>geometry(set)</varname> o <varname>geography(set)</varname>, que reúne las geometrías de sus valores. Una celda temporal tiene dos conversiones, <varname>tgeompoint</varname> para sus centros y <varname>tgeometry</varname> para sus polígonos, con <varname>tgeogpoint</varname> y <varname>tgeography</varname> en la esfera. Una celda única no tiene ninguna: <varname>cellToPoint</varname> y <varname>cellToBoundary</varname> nombran sus dos geometrías. Un dibujo en SVG o una geometría GeoJSON se escribe a partir de esta geometría con las funciones del motor, y ningún tipo tiene una función propia para estos dos formatos (<xref linkend="tgeo_drawing"/>).</para>
+
+			<para>Un parámetro adicional es un argumento final con un valor por defecto, que una llamada omite para tomar su valor por defecto, en todos los motores; PostgreSQL permite además que una llamada lo nombre, como en <literal>asText(trip, maxdecimaldigits =&gt; 3)</literal>. Su nombre es el mismo en toda función que lo toma: el orden de los bytes de una salida WKB es <literal>endian</literal>, el número de dígitos decimales de una salida de texto <literal>maxdecimaldigits</literal>, si una tesela o una caja incluye su borde <literal>borderInc</literal>, el origen de una rejilla de tiempo <literal>torigin</literal>, su zona horaria <literal>zone</literal>, y el modelo de la Tierra <literal>spheroid</literal>.</para>
+
+			<para>Una medida, una distancia o una prueba de distancia sobre geografía o sobre un valor geográfico temporal toma el modelo de la Tierra como su último argumento, <literal>spheroid boolean DEFAULT true</literal>: <literal>true</literal> calcula sobre el esferoide y <literal>false</literal> sobre la esfera, como lo hace el argumento <literal>use_spheroid</literal> de PostGIS. Es el último argumento de <varname>distance</varname>, <varname>dwithin</varname>, <varname>length</varname>, <varname>cumulativeLength</varname>, <varname>speed</varname>, <varname>area</varname>, <varname>perimeter</varname>, <varname>centroid</varname>, <varname>shortestLine</varname>, <varname>tDistance</varname>, <varname>nearestApproachDistance</varname>, <varname>nearestApproachInstant</varname>, <varname>setDistance</varname>, <varname>eDwithin</varname>, <varname>aDwithin</varname>, <varname>tDwithin</varname> y <varname>spaceTimeVolume</varname>, entre otras, y de las distancias de similitud como <varname>frechetDistance</varname>. Un operador sobre geografía, como <literal>&lt;-&gt;</literal>, calcula sobre el esferoide; una consulta que quiere la esfera llama a la función del operador con <literal>false</literal>. Las relaciones topológicas, como <varname>eIntersects</varname>, no toman tal argumento.</para>
+		</sect2>
+
+		<sect2 xml:id="portable_sql_null_elements">
+			<title>Valores NULL</title>
+			<para>Un NULL es la ausencia de un valor, y el lugar que ocupa decide lo que responde una llamada, igual en todos los motores.</para>
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="3">
+					<thead>
+						<row>
+							<entry>Dónde está el NULL</entry>
+							<entry>Respuesta</entry>
+							<entry>Ejemplo</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row>
+							<entry>un argumento de una función</entry>
+							<entry>NULL</entry>
+							<entry><literal>atTime(trip, NULL)</literal> devuelve NULL</entry>
+						</row>
+						<row>
+							<entry>una fila que lee una agregación</entry>
+							<entry>la fila se omite; sobre filas NULL únicamente, NULL</entry>
+							<entry><literal>setUnion(v)</literal> sobre las filas 1, NULL y 2 devuelve <literal>{1, 2}</literal></entry>
+						</row>
+						<row>
+							<entry>un elemento de una matriz</entry>
+							<entry>un error</entry>
+							<entry><literal>set(ARRAY[1, NULL, 2])</literal> genera el error <literal>null array element not allowed in this context</literal></entry>
+						</row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+
+			<para>Las filas se combinan con las agregaciones de MobilityDB, como <varname>setUnion</varname>, <varname>spanUnion</varname>, <varname>merge</varname> y <varname>appendInstant</varname>, con los nombres de <xref linkend="portable_sql_aggregates"/>. Una fila ausente no necesita ninguna comprobación, como en toda agregación de SQL.</para>
+			<programlisting language="sql" xml:space="preserve">
 SELECT setUnion(v) FROM (VALUES (1), (NULL), (2)) t(v);
 -- {1, 2}
 </programlisting>
 
-		<para>Una función que toma una matriz, o una lista en DuckDB, rechaza la que contiene un elemento NULL, en todos los motores: <literal>set(ARRAY[1, NULL])</literal> genera el error <literal>null array element not allowed in this context</literal>. Un NULL se lee solo donde tiene un significado, como en el valor que escribe <varname>jsonbSetLax</varname>. En una matriz, eso es en la ruta o las claves de una función JSON, que lo lee como lo hace PostgreSQL, en los valores de una función que construye un objeto JSON, donde es el <literal>null</literal> de JSON, en las opciones de creación de una función que escribe un ráster, donde no indica ninguna opción, y en los valores de <varname>setValues</varname>, donde es un píxel sin datos. Las funciones de PostGIS <varname>ST_Collect</varname> y <varname>ST_Union</varname> omiten un elemento NULL, mientras que <varname>collect</varname> y <varname>geoUnion</varname> lo rechazan.</para>
+			<para>Una función que toma una matriz, o una lista en DuckDB, rechaza la que contiene un elemento NULL, en todos los motores: <literal>set(ARRAY[1, NULL])</literal> genera el error <literal>null array element not allowed in this context</literal>. Un NULL se lee solo donde tiene un significado, como en el valor que escribe <varname>jsonbSetLax</varname>. En una matriz, eso es en la ruta o las claves de una función JSON, que lo lee como lo hace PostgreSQL, en los valores de una función que construye un objeto JSON, donde es el <literal>null</literal> de JSON, en las opciones de creación de una función que escribe un ráster, donde no indica ninguna opción, y en los valores de <varname>setValues</varname>, donde es un píxel sin datos. Las funciones de PostGIS <varname>ST_Collect</varname> y <varname>ST_Union</varname> omiten un elemento NULL, mientras que <varname>collect</varname> y <varname>geoUnion</varname> lo rechazan.</para>
 
-		<para>Una función que toma una matriz, como <varname>minDistance</varname> o <varname>eIntersectsPairs</varname>, toma las filas que tienen un valor. La condición <literal>IS NOT NULL</literal> las selecciona antes de reunirlas.</para>
-		<programlisting language="sql" xml:space="preserve">
+			<para>Una función que toma una matriz, como <varname>minDistance</varname> o <varname>eIntersectsPairs</varname>, toma las filas que tienen un valor. La condición <literal>IS NOT NULL</literal> las selecciona antes de reunirlas.</para>
+			<programlisting language="sql" xml:space="preserve">
 SELECT set(array_agg(v)) FROM (VALUES (1), (NULL), (2)) t(v) WHERE v IS NOT NULL;
 -- {1, 2}
 </programlisting>
 
-		<para>Los elementos NULL de una matriz ya construida se eliminan antes de la llamada, como sigue en PostgreSQL y en DuckDB.</para>
-		<programlisting language="sql" xml:space="preserve">
+			<para>Los elementos NULL de una matriz ya construida se eliminan antes de la llamada, como sigue en PostgreSQL y en DuckDB.</para>
+			<programlisting language="sql" xml:space="preserve">
 -- PostgreSQL
 SELECT set(array_remove(ARRAY[1, NULL, 2], NULL));
 -- DuckDB
 SELECT set(list_filter([1, NULL, 2], lambda x: x IS NOT NULL));
 -- {1, 2}
 </programlisting>
+		</sect2>
 	</sect1>
 
-	<sect1 xml:id="portable_sql_versions">
-		<title>Versiones</title>
+	<sect1 xml:id="portable_sql_host_values">
+		<title>Geometrías y rásteres de los motores</title>
 
-		<para>Todo motor responde la versión de la biblioteca MEOS que enlaza bajo el nombre que MEOS le da: <link linkend="meos_version"><varname>meosVersion</varname></link> responde la versión de MEOS, y <link linkend="meos_full_version"><varname>meosFullVersion</varname></link> esa versión seguida de las versiones de las bibliotecas que MEOS enlaza. Una consulta que pregunta qué MEOS la responde se ejecuta así sin cambios en todos los motores.</para>
+		<para>Una consulta encuentra los tipos propios de un motor en dos lugares, las geometrías y geografías y los rásteres. Las funciones de MobilityDB son las mismas sobre ellos; las secciones siguientes indican de dónde viene cada tipo y cómo pasa un valor entre MobilityDB y el motor.</para>
 
-		<para>Cada motor responde también su propia versión bajo su propio nombre, nunca bajo el nombre de otro motor: <varname>mobilitydbVersion</varname> en MobilityDB, <varname>mobilityduckVersion</varname> en MobilityDuck, <varname>mobilitysparkVersion</varname> en MobilitySpark, <varname>mobilityflinkVersion</varname> en MobilityFlink y <varname>mobilitynebulaVersion</varname> en MobilityNebula. Junto a cada una, la versión completa, como <varname>mobilityduckFullVersion</varname>, responde la versión del motor seguida de la de <varname>meosFullVersion</varname>. Una consulta que nombra la versión de un motor se ejecuta por lo tanto solo en ese motor; la sección de cada motor más abajo da su par.</para>
+		<sect2 xml:id="portable_sql_host_geometries">
+			<title>Las geometrías y geografías de los motores</title>
 
-		<programlisting language="sql" xml:space="preserve">
-SELECT meosVersion();
--- MEOS 1.4.0
-</programlisting>
+			<para>Los tipos <type>geometry</type> y <type>geography</type> tienen el mismo nombre en todos los motores, y MobilityDB no añade un prefijo a ninguno. Un valor <type>geometry</type> está en un plano, y sus longitudes y distancias se dan en la unidad de su sistema de referencia. Un valor <type>geography</type> está sobre la tierra, en longitud y latitud, y sus longitudes y distancias se dan en metros. Las funciones de MobilityDB responden lo mismo para ellos en todos los motores, ya que MEOS las calcula todas, sea cual sea el motor que contiene el valor.</para>
 
-		<para>Un nombre que una versión renombra o cuya signatura cambia vive una versión más en MobilityDB como un alias obsoleto, que llama a su sucesor y cuyo comentario nombra la versión que lo elimina y el sucesor, como <literal>'Deprecated, removed in MobilityDB 1.5: use atValue(tint, integer)'</literal> para <varname>atValues(tint, integer)</varname>; <xref linkend="migrating_1.4"/> los enumera. Los otros motores tienen solo los nombres actuales, por lo que una consulta portable no llama a ningún alias obsoleto.</para>
+			<para>Lo que cambia es quién proporciona el tipo. Un motor que tiene el tipo lo conserva, de modo que un valor también se pasa a las funciones del motor sin conversión. Un motor que no lo tiene lo recibe de MobilityDB, salvo DuckDB para <type>geography</type>, como se indica más abajo. La consulta se escribe igual en ambos casos, y sigue siendo la misma cuando una versión posterior de un motor trae un tipo que no tenía.</para>
 
-	</sect1>
+			<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
+				<tgroup cols="4" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="2*"/>
+					<colspec colnum="2" colname="col2" colwidth="2*"/>
+					<colspec colnum="3" colname="col3" colwidth="2*"/>
+					<colspec colnum="4" colname="col4" colwidth="5*"/>
+					<thead>
+						<row>
+							<entry>Motor</entry>
+							<entry>geometry</entry>
+							<entry>geography</entry>
+							<entry>Un valor escrito en una consulta</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>PostgreSQL</entry><entry>de PostGIS</entry><entry>de PostGIS</entry><entry>geography 'Point(4.35 50.85)'</entry></row>
+						<row><entry>DuckDB</entry><entry>de DuckDB</entry><entry>ninguno</entry><entry>geometry 'Point(4.35 50.85)'</entry></row>
+						<row><entry>Spark</entry><entry>de MobilitySpark</entry><entry>de MobilitySpark</entry><entry>geographyFromText('Point(4.35 50.85)')</entry></row>
+						<row><entry>Flink</entry><entry>de MobilityFlink</entry><entry>de MobilityFlink</entry><entry>geographyFromText('Point(4.35 50.85)')</entry></row>
+						<row><entry>NebulaStream</entry><entry>de MobilityNebula</entry><entry>de MobilityNebula</entry><entry>geographyFromText(VARSIZED('Point(4.35 50.85)'))</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
 
-	<sect1 xml:id="portable_sql_casts_parameters">
-		<title>Conversiones y parámetros adicionales</title>
+			<para>Los vehículos que estuvieron en algún momento a menos de 5 kilómetros de un punto, para una columna <varname>trip</varname> de tipo <type>tgeogpoint</type>, son en PostgreSQL</para>
 
-		<para>Una conversión de un tipo a otro es una función nombrada según el tipo de destino, que todos los motores llaman: la conversión de un <varname>tint</varname> en un <varname>tfloat</varname> es <varname>tfloat(tint)</varname>. PostgreSQL y DuckDB la escriben también <literal>CAST(v AS tfloat)</literal> o <literal>v::tfloat</literal>, y ejecutan, para una conversión desde <varname>text</varname>, la función de entrada del tipo de destino, como lo hace un literal con tipo. Spark y Flink, que no llaman a ninguna función de entrada, leen un texto con las funciones de <xref linkend="portable_sql_porting_io"/>.</para>
-		<para>La conversión de un valor temporal en una geometría o una geografía siempre escribe el tiempo de cada instante en la coordenada M: <varname>geometry(tgeompoint)</varname>, <varname>geometry(tgeometry)</varname> y <varname>geometry(tcbuffer)</varname>, y en la esfera <varname>geography(tgeogpoint)</varname> y <varname>geography(tgeography)</varname>. Las funciones <varname>trajectory</varname> y <varname>traversedArea</varname> no lo escriben nunca, de modo que el nombre indica si la geometría lleva el tiempo (<xref linkend="tgeo_drawing"/>).</para>
-
-		<para>Un conjunto de valores espaciales tiene una única conversión en geometría, <varname>geometry(set)</varname> o <varname>geography(set)</varname>, que reúne las geometrías de sus valores. Una celda temporal tiene dos conversiones, <varname>tgeompoint</varname> para sus centros y <varname>tgeometry</varname> para sus polígonos, con <varname>tgeogpoint</varname> y <varname>tgeography</varname> en la esfera. Una celda única no tiene ninguna: <varname>cellToPoint</varname> y <varname>cellToBoundary</varname> nombran sus dos geometrías. Un dibujo en SVG o una geometría GeoJSON se escribe a partir de esta geometría con las funciones del motor, y ningún tipo tiene una función propia para estos dos formatos (<xref linkend="tgeo_drawing"/>).</para>
-
-		<para>Un parámetro adicional es un argumento final con un valor por defecto, que una llamada omite para tomar su valor por defecto, en todos los motores; PostgreSQL permite además que una llamada lo nombre, como en <literal>asText(trip, maxdecimaldigits =&gt; 3)</literal>. Su nombre es el mismo en toda función que lo toma: el orden de los bytes de una salida WKB es <literal>endian</literal>, el número de dígitos decimales de una salida de texto <literal>maxdecimaldigits</literal>, si una tesela o una caja incluye su borde <literal>borderInc</literal>, el origen de una rejilla de tiempo <literal>torigin</literal>, su zona horaria <literal>zone</literal>, y el modelo de la Tierra <literal>spheroid</literal>.</para>
-
-		<para>Una medida, una distancia o una prueba de distancia sobre geografía o sobre un valor geográfico temporal toma el modelo de la Tierra como su último argumento, <literal>spheroid boolean DEFAULT true</literal>: <literal>true</literal> calcula sobre el esferoide y <literal>false</literal> sobre la esfera, como lo hace el argumento <literal>use_spheroid</literal> de PostGIS. Es el último argumento de <varname>distance</varname>, <varname>dwithin</varname>, <varname>length</varname>, <varname>cumulativeLength</varname>, <varname>speed</varname>, <varname>area</varname>, <varname>perimeter</varname>, <varname>centroid</varname>, <varname>shortestLine</varname>, <varname>tDistance</varname>, <varname>nearestApproachDistance</varname>, <varname>nearestApproachInstant</varname>, <varname>setDistance</varname>, <varname>eDwithin</varname>, <varname>aDwithin</varname>, <varname>tDwithin</varname> y <varname>spaceTimeVolume</varname>, entre otras, y de las distancias de similitud como <varname>frechetDistance</varname>. Un operador sobre geografía, como <literal>&lt;-&gt;</literal>, calcula sobre el esferoide; una consulta que quiere la esfera llama a la función del operador con <literal>false</literal>. Las relaciones topológicas, como <varname>eIntersects</varname>, no toman tal argumento.</para>
-	</sect1>
-
-	<sect1 xml:id="portable_sql_host_geometries">
-		<title>Las geometrías y geografías de los motores</title>
-
-		<para>Los tipos <type>geometry</type> y <type>geography</type> tienen el mismo nombre en todos los motores, y MobilityDB no añade un prefijo a ninguno. Un valor <type>geometry</type> está en un plano, y sus longitudes y distancias se dan en la unidad de su sistema de referencia. Un valor <type>geography</type> está sobre la tierra, en longitud y latitud, y sus longitudes y distancias se dan en metros. Las funciones de MobilityDB responden lo mismo para ellos en todos los motores, ya que MEOS las calcula todas, sea cual sea el motor que contiene el valor.</para>
-
-		<para>Lo que cambia es quién proporciona el tipo. Un motor que tiene el tipo lo conserva, de modo que un valor también se pasa a las funciones del motor sin conversión. Un motor que no lo tiene lo recibe de MobilityDB, salvo DuckDB para <type>geography</type>, como se indica más abajo. La consulta se escribe igual en ambos casos, y sigue siendo la misma cuando una versión posterior de un motor trae un tipo que no tenía.</para>
-
-		<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
-			<tgroup cols="4" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="2*"/>
-				<colspec colnum="2" colname="col2" colwidth="2*"/>
-				<colspec colnum="3" colname="col3" colwidth="2*"/>
-				<colspec colnum="4" colname="col4" colwidth="5*"/>
-				<thead>
-					<row>
-						<entry>Motor</entry>
-						<entry>geometry</entry>
-						<entry>geography</entry>
-						<entry>Un valor escrito en una consulta</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>PostgreSQL</entry><entry>de PostGIS</entry><entry>de PostGIS</entry><entry>geography 'Point(4.35 50.85)'</entry></row>
-					<row><entry>DuckDB</entry><entry>de DuckDB</entry><entry>ninguno</entry><entry>geometry 'Point(4.35 50.85)'</entry></row>
-					<row><entry>Spark</entry><entry>de MobilitySpark</entry><entry>de MobilitySpark</entry><entry>geographyFromText('Point(4.35 50.85)')</entry></row>
-					<row><entry>Flink</entry><entry>de MobilityFlink</entry><entry>de MobilityFlink</entry><entry>geographyFromText('Point(4.35 50.85)')</entry></row>
-					<row><entry>NebulaStream</entry><entry>de MobilityNebula</entry><entry>de MobilityNebula</entry><entry>geographyFromText(VARSIZED('Point(4.35 50.85)'))</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
-
-		<para>Los vehículos que estuvieron en algún momento a menos de 5 kilómetros de un punto, para una columna <varname>trip</varname> de tipo <type>tgeogpoint</type>, son en PostgreSQL</para>
-
-		<programlisting language="sql" xml:space="preserve">
+			<programlisting language="sql" xml:space="preserve">
 SELECT vehicle FROM Trips
 WHERE eDwithin(trip, geography 'Point(4.35 50.85)', 5000);
 </programlisting>
-		<para>y en Spark y Flink, que no leen literales con tipo,</para>
-		<programlisting language="sql" xml:space="preserve">
+			<para>y en Spark y Flink, que no leen literales con tipo,</para>
+			<programlisting language="sql" xml:space="preserve">
 SELECT vehicle FROM Trips
 WHERE eDwithin(trip, geographyFromText('Point(4.35 50.85)'), 5000);
 </programlisting>
 
-		<para>La versión de DuckDB para la que se construye MobilityDuck no tiene <type>geography</type>. Una versión posterior lo trae, de modo que MobilityDuck no añade ninguno. Hasta entonces un valor <type>geometry</type> ocupa su lugar junto a un valor que está sobre la tierra. En la consulta siguiente la distancia se da en metros, ya que <varname>trip</varname> es de tipo <type>tgeogpoint</type>.</para>
-		<programlisting language="sql" xml:space="preserve">
+			<para>La versión de DuckDB para la que se construye MobilityDuck no tiene <type>geography</type>. Una versión posterior lo trae, de modo que MobilityDuck no añade ninguno. Hasta entonces un valor <type>geometry</type> ocupa su lugar junto a un valor que está sobre la tierra. En la consulta siguiente la distancia se da en metros, ya que <varname>trip</varname> es de tipo <type>tgeogpoint</type>.</para>
+			<programlisting language="sql" xml:space="preserve">
 SELECT vehicle FROM Trips
 WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
 </programlisting>
-		<para>Una función que devuelve un valor <type>geography</type>, como <varname>trajectory</varname> de un <type>tgeogpoint</type>, devuelve un valor <type>geometry</type> en DuckDB. Las funciones que solo toman valores <type>geography</type>, como el área de un valor <type>geography</type>, no están en DuckDB, y las que toman un valor <type>geometry</type> calculan en el plano.</para>
+			<para>Una función que devuelve un valor <type>geography</type>, como <varname>trajectory</varname> de un <type>tgeogpoint</type>, devuelve un valor <type>geometry</type> en DuckDB. Las funciones que solo toman valores <type>geography</type>, como el área de un valor <type>geography</type>, no están en DuckDB, y las que toman un valor <type>geometry</type> calculan en el plano.</para>
 
-		<para>Un valor <type>geography</type> tiene el SRID 4326 cuando no indica ninguno, y rechaza un SRID que no sea un sistema de longitud y latitud. PostgreSQL y los motores cuyo tipo proviene de MobilityDB guardan el SRID en el valor, y DuckDB guarda el de un valor <type>geometry</type> en el tipo de la columna (<xref linkend="portable_sql_duckdb_srid"/>).</para>
+			<para>Un valor <type>geography</type> tiene el SRID 4326 cuando no indica ninguno, y rechaza un SRID que no sea un sistema de longitud y latitud. PostgreSQL y los motores cuyo tipo proviene de MobilityDB guardan el SRID en el valor, y DuckDB guarda el de un valor <type>geometry</type> en el tipo de la columna (<xref linkend="portable_sql_duckdb_srid"/>).</para>
 
-		<para>Una biblioteca junto al motor puede tener un tipo propio, y una consulta convierte sus valores mediante WKB o EWKT. En Spark con Apache Sedona, <literal>ST_GeogFromWKB(asBinary(g))</literal> pasa un valor <type>geography</type> de MobilityDB a Sedona, y <literal>geographyFromEWKT(ST_AsEWKT(g))</literal> lo trae de vuelta. La extensión de la comunidad de DuckDB cuyo tipo también se llama <type>geography</type> es una biblioteca de este tipo, y su tipo no es uno que lean las funciones de MobilityDB.</para>
-	</sect1>
+			<para>Una biblioteca junto al motor puede tener un tipo propio, y una consulta convierte sus valores mediante WKB o EWKT. En Spark con Apache Sedona, <literal>ST_GeogFromWKB(asBinary(g))</literal> pasa un valor <type>geography</type> de MobilityDB a Sedona, y <literal>geographyFromEWKT(ST_AsEWKT(g))</literal> lo trae de vuelta. La extensión de la comunidad de DuckDB cuyo tipo también se llama <type>geography</type> es una biblioteca de este tipo, y su tipo no es uno que lean las funciones de MobilityDB.</para>
+		</sect2>
 
-	<sect1 xml:id="portable_sql_host_rasters">
-		<title>Los rásteres de los motores</title>
+		<sect2 xml:id="portable_sql_host_rasters">
+			<title>Los rásteres de los motores</title>
 
-		<para>Un <varname>raster</varname> de MobilityDB es el mismo tipo, con las mismas funciones, en todos los motores (<xref linkend="tcell_raster_specific"/>). Dos motores tienen además un ráster propio: DuckDB mediante su extensión de rásteres, y Apache Spark mediante Apache Sedona; Apache Flink no tiene ninguno. Cada anfitrión nombra todo lo que añade con un prefijo, <varname>RT_</varname> en DuckDB y <varname>RS_</varname> en Sedona, y MobilityDB no nombra nada con ninguno de los dos, de modo que el nombre de una función indica sobre qué ráster trabaja: <varname>RT_Read</varname> y <varname>RS_FromGeoTiff</varname> son del anfitrión, <varname>summaryStats</varname> y <varname>rasterValue</varname> de MobilityDB. Una consulta calcula con el ráster de MobilityDB y convierte un valor en la frontera solo donde necesita al anfitrión: para leer un archivo ráster con el lector del anfitrión, o para pasar un ráster a una de las funciones del anfitrión. La conversión conserva cada valor de píxel y la georreferenciación, de modo que un ráster convertido al ráster del anfitrión y de vuelta es el ráster que era.</para>
+			<para>Un <varname>raster</varname> de MobilityDB es el mismo tipo, con las mismas funciones, en todos los motores (<xref linkend="tcell_raster_specific"/>). Dos motores tienen además un ráster propio: DuckDB mediante su extensión de rásteres, y Apache Spark mediante Apache Sedona; Apache Flink no tiene ninguno. Cada anfitrión nombra todo lo que añade con un prefijo, <varname>RT_</varname> en DuckDB y <varname>RS_</varname> en Sedona, y MobilityDB no nombra nada con ninguno de los dos, de modo que el nombre de una función indica sobre qué ráster trabaja: <varname>RT_Read</varname> y <varname>RS_FromGeoTiff</varname> son del anfitrión, <varname>summaryStats</varname> y <varname>rasterValue</varname> de MobilityDB. Una consulta calcula con el ráster de MobilityDB y convierte un valor en la frontera solo donde necesita al anfitrión: para leer un archivo ráster con el lector del anfitrión, o para pasar un ráster a una de las funciones del anfitrión. La conversión conserva cada valor de píxel y la georreferenciación, de modo que un ráster convertido al ráster del anfitrión y de vuelta es el ráster que era.</para>
 
-		<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
-			<tgroup cols="3" align="left" colsep="1" rowsep="1">
-				<colspec colnum="1" colname="col1" colwidth="3*"/>
-				<colspec colnum="2" colname="col2" colwidth="4*"/>
-				<colspec colnum="3" colname="col3" colwidth="4*"/>
-				<thead>
-					<row>
-						<entry>Lo que hace la consulta</entry>
-						<entry>DuckDB con su extensión de rásteres</entry>
-						<entry>Spark con Apache Sedona</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>Disponer del ráster del anfitrión</entry><entry>LOAD raster</entry><entry>SedonaContext.create(spark), junto al registro de MobilitySpark</entry></row>
-					<row><entry>Leer un archivo ráster</entry><entry>RT_Read(file), y luego raster(databand_1, tile_x, tile_y, metadata) para cada tesela</entry><entry>RS_FromGeoTiff(content), y luego la conversión de <xref linkend="portable_sql_host_rasters_sedona"/></entry></row>
-					<row><entry>Pasar un ráster a las funciones del anfitrión</entry><entry>CAST(rast AS RT_DATACUBE) para sus píxeles, rasterMetadata(rast) para su georreferenciación</entry><entry>RS_AddBandFromArray sobre RS_MakeEmptyRaster, a partir de sus accesores</entry></row>
-					<row><entry>Pasar las estadísticas de una banda al anfitrión</entry><entry>CAST(stats AS RT_STATS), y de vuelta CAST(stats AS summarystats)</entry><entry>ninguna</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
+			<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
+				<tgroup cols="3" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="3*"/>
+					<colspec colnum="2" colname="col2" colwidth="4*"/>
+					<colspec colnum="3" colname="col3" colwidth="4*"/>
+					<thead>
+						<row>
+							<entry>Lo que hace la consulta</entry>
+							<entry>DuckDB con su extensión de rásteres</entry>
+							<entry>Spark con Apache Sedona</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>Disponer del ráster del anfitrión</entry><entry>LOAD raster</entry><entry>SedonaContext.create(spark), junto al registro de MobilitySpark</entry></row>
+						<row><entry>Leer un archivo ráster</entry><entry>RT_Read(file), y luego raster(databand_1, tile_x, tile_y, metadata) para cada tesela</entry><entry>RS_FromGeoTiff(content), y luego la conversión de <xref linkend="portable_sql_host_rasters_sedona"/></entry></row>
+						<row><entry>Pasar un ráster a las funciones del anfitrión</entry><entry>CAST(rast AS RT_DATACUBE) para sus píxeles, rasterMetadata(rast) para su georreferenciación</entry><entry>RS_AddBandFromArray sobre RS_MakeEmptyRaster, a partir de sus accesores</entry></row>
+						<row><entry>Pasar las estadísticas de una banda al anfitrión</entry><entry>CAST(stats AS RT_STATS), y de vuelta CAST(stats AS summarystats)</entry><entry>ninguna</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
 
-		<para>Los dos anfitriones admiten tipos de píxel distintos. Cada tipo de píxel de MobilityDB se convierte en el tipo de cada anfitrión de su fila, y un ráster de un tipo para el que un anfitrión no tiene ninguno no tiene ráster en ese anfitrión.</para>
+			<para>Los dos anfitriones admiten tipos de píxel distintos. Cada tipo de píxel de MobilityDB se convierte en el tipo de cada anfitrión de su fila, y un ráster de un tipo para el que un anfitrión no tiene ninguno no tiene ráster en ese anfitrión.</para>
 
-		<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
-			<?dblatex table-width="autowidth.column: 1 2 3"?>
-			<tgroup cols="3" align="left" colsep="1" rowsep="1">
-				<thead>
-					<row>
-						<entry>Tipo de píxel del ráster</entry>
-						<entry>Datacube de DuckDB</entry>
-						<entry>Tipo de píxel de Sedona</entry>
-					</row>
-				</thead>
-				<tbody>
-					<row><entry>1BB, 2BUI, 4BUI</entry><entry>UINT8</entry><entry>ninguno</entry></row>
-					<row><entry>8BUI</entry><entry>UINT8</entry><entry>B</entry></row>
-					<row><entry>8BSI</entry><entry>INT8</entry><entry>ninguno</entry></row>
-					<row><entry>16BUI</entry><entry>UINT16</entry><entry>US</entry></row>
-					<row><entry>16BSI</entry><entry>INT16</entry><entry>S</entry></row>
-					<row><entry>32BUI</entry><entry>UINT32</entry><entry>ninguno</entry></row>
-					<row><entry>32BSI</entry><entry>INT32</entry><entry>I</entry></row>
-					<row><entry>32BF</entry><entry>FLOAT</entry><entry>F</entry></row>
-					<row><entry>64BF</entry><entry>DOUBLE</entry><entry>D</entry></row>
-				</tbody>
-			</tgroup>
-		</informaltable>
+			<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
+				<?dblatex table-width="autowidth.column: 1 2 3"?>
+				<tgroup cols="3" align="left" colsep="1" rowsep="1">
+					<thead>
+						<row>
+							<entry>Tipo de píxel del ráster</entry>
+							<entry>Datacube de DuckDB</entry>
+							<entry>Tipo de píxel de Sedona</entry>
+						</row>
+					</thead>
+					<tbody>
+						<row><entry>1BB, 2BUI, 4BUI</entry><entry>UINT8</entry><entry>ninguno</entry></row>
+						<row><entry>8BUI</entry><entry>UINT8</entry><entry>B</entry></row>
+						<row><entry>8BSI</entry><entry>INT8</entry><entry>ninguno</entry></row>
+						<row><entry>16BUI</entry><entry>UINT16</entry><entry>US</entry></row>
+						<row><entry>16BSI</entry><entry>INT16</entry><entry>S</entry></row>
+						<row><entry>32BUI</entry><entry>UINT32</entry><entry>ninguno</entry></row>
+						<row><entry>32BSI</entry><entry>INT32</entry><entry>I</entry></row>
+						<row><entry>32BF</entry><entry>FLOAT</entry><entry>F</entry></row>
+						<row><entry>64BF</entry><entry>DOUBLE</entry><entry>D</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
 
+		</sect2>
 	</sect1>
 
 	<sect1 xml:id="portable_sql_porting">
@@ -700,7 +706,7 @@ WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
 					</row>
 				</thead>
 				<tbody>
-					<row><entry>Un operador: su función con nombre, como la dan las secciones anteriores</entry><entry>trip &amp;&amp; box</entry><entry>stboxOverlaps(trip, box)</entry></row>
+					<row><entry>Un operador: su función con nombre, como la da <xref linkend="portable_sql_operators"/></entry><entry>trip &amp;&amp; box</entry><entry>stboxOverlaps(trip, box)</entry></row>
 					<row><entry>Un nombre que el motor ya posee, sobre un valor cuyo tipo base tiene la operación: el tipo base delante</entry><entry>round(speed(trip), 2)</entry><entry>floatRound(speed(trip), 2)</entry></row>
 					<row><entry>Un nombre que el motor ya posee, sobre otro valor conjunto, rango, conjunto de rangos o temporal: la clase delante</entry><entry>lower(timeSpan(trip))</entry><entry>spanLower(timeSpan(trip))</entry></row>
 					<row><entry>Un nombre que el motor ya posee, sobre un cuadro delimitador o un tipo base: el tipo delante</entry><entry>round(box, 2)</entry><entry>stboxRound(box, 2)</entry></row>
@@ -740,17 +746,17 @@ WHERE eDwithin(trip, geometry 'Point(4.35 50.85)', 5000);
 						<row><entry>transform</entry><entry>geometría y geografía, sus conjuntos y tipos temporales, trgeometry</entry><entry>geoTransform</entry></row>
 						<row><entry>transformPipeline</entry><entry>geometría y geografía, sus conjuntos y tipos temporales, trgeometry</entry><entry>geoTransformPipeline</entry></row>
 						<row><entry></entry><entry>cbuffer, cbufferset, tcbuffer; pose, poseset, tpose; posechain, posechainset, tposechain; stbox; raster</entry><entry>cbufferTransform, poseTransform, posechainTransform, stboxTransform, rasterTransform, y el …TransformPipeline de cada uno</entry></row>
+						<row><entry>transform</entry><entry>pcpoint, pcpointset, tpcpoint; pcpatch, pcpatchset, tpcpatch; tpcbox</entry><entry>pcpointTransform; pcpatchTransform; tpcboxTransform</entry></row>
+						<row><entry>force2D</entry><entry>tpose; trgeometry</entry><entry>poseForce2D; geoForce2D</entry></row>
 						<row><entry>translate, affine, rotate, rotateX, rotateY, rotateZ, scale, transscale</entry><entry>geometry, tgeompoint, tgeometry</entry><entry>geoTranslate, geoAffine, geoRotate, geoRotateX, geoRotateY, geoRotateZ, geoScale, geoTransscale</entry></row>
 						<row><entry>translate, rotate, rotateX, rotateY, rotateZ</entry><entry>tcbuffer; tpose; tposechain</entry><entry>cbufferTranslate, cbufferRotate, cbufferRotateZ; poseTranslate, poseRotate, poseRotateX, poseRotateY, poseRotateZ; lo mismo para posechain (posechainTranslate, …)</entry></row>
 						<row><entry></entry><entry>trgeometry</entry><entry>geoTranslate, geoRotate, geoRotateX, geoRotateY, geoRotateZ</entry></row>
 						<row><entry>width, height, bandPixelType, bandHasNoDataValue, bandNoDataValue, pixels, asHexWKB, stbox</entry><entry>raster; raquet</entry><entry>rasterWidth, rasterHeight, rasterBandPixelType, rasterBandHasNoDataValue, rasterBandNoDataValue, rasterPixels, rasterAsHexWKB, rasterStbox; raquetWidth, raquetHeight, raquetBandPixelType, raquetBandHasNoDataValue, raquetBandNoDataValue, raquetPixels, raquetAsHexWKB, raquetStbox</entry></row>
 						<row><entry>length, cumulativeLength</entry><entry>geometría, geografía, tgeompoint, tgeogpoint, trgeometry</entry><entry>geoLength, geoCumulativeLength</entry></row>
 						<row><entry></entry><entry>tnpoint</entry><entry>npointLength, npointCumulativeLength</entry></row>
-						<row><entry>contains, covers, disjoint, intersects, touches, dwithin, equals, relate</entry><entry>geometría; geografía (intersects, disjoint, dwithin)</entry><entry>geoContains, geoCovers, geoDisjoint, geoIntersects, geoTouches, geoDwithin, geoEquals, geoRelate</entry></row>
-						<row><entry></entry><entry>cbuffer</entry><entry>cbufferContains, cbufferCovers, cbufferDisjoint, cbufferIntersects, cbufferTouches, cbufferDwithin</entry></row>
-						<row><entry>distance, shortestLine, maxDistance, area, perimeter, centroid</entry><entry>geometría, geografía</entry><entry>geoDistance, geoShortestLine, geoMaxDistance, geoArea, geoPerimeter, geoCentroid</entry></row>
-						<row><entry>boundary, reverse, numGeometries, geometryN, numPoints, lineInterpolatePoint, lineSubstring, lineLocatePoint, collect, makeLine, asText, asEWKB, asGeoJSON, clusterKMeans, clusterDBSCAN, clusterIntersecting, clusterWithin</entry><entry>geometría, geografía</entry><entry>geo seguido del nombre: geoBoundary, geoReverse, …, geoClusterWithin</entry></row>
-						<row><entry>el MultiPoint de ST_Points</entry><entry>geometría</entry><entry>geoPoints, en todos los motores (points devuelve un geomset)</entry></row>
+						<row><entry>contains, covers, disjoint, intersects, touches, dwithin, relate</entry><entry>geometría, geografía</entry><entry>geoContains, geoCovers, geoDisjoint, geoIntersects, geoTouches, geoDwithin, geoRelate</entry></row>
+						<row><entry>reverse</entry><entry>geometría</entry><entry>geoReverse</entry></row>
+						<row><entry>collect</entry><entry>geometría[]</entry><entry>geoCollect</entry></row>
 						<row><entry>hash, hashExtended</entry><entry>conjunto, rango, conjunto de rangos, cuadro delimitador, temporal, tipo base</entry><entry>setHash, spanHash, spansetHash, tboxHash, stboxHash, temporalHash, cbufferHash, …, y sus …HashExtended</entry></row>
 						<row><entry>insert, update, merge</entry><entry>temporal</entry><entry>temporalInsert, temporalUpdate, temporalMerge</entry></row>
 						<row><entry>tMin, tMax, merge, appendInstant, appendSequence, tAnd, tOr (los agregados)</entry><entry>temporal</entry><entry>tMinAgg, tMaxAgg, mergeAgg, appendInstantAgg, appendSequenceAgg, tAndAgg, tOrAgg</entry></row>
@@ -826,71 +832,92 @@ WHERE stboxOverlaps(trip, stboxFromText('SRID=3857;STBOX X((0,0),(1000,1000))'))
 
 	</sect1>
 
-	<sect1 xml:id="portable_sql_engine_mobilitydb">
-		<title>MobilityDB</title>
+	<sect1 xml:id="portable_sql_engines">
+		<title>Lo que añade cada motor</title>
 
-		<para>MobilityDB se carga en una base de datos PostgreSQL mediante <literal>CREATE EXTENSION MobilityDB CASCADE</literal>, que carga también PostGIS. Su versión es <link linkend="mobilitydb_version"><varname>mobilitydbVersion</varname></link> y su versión completa <link linkend="mobilitydb_full_version"><varname>mobilitydbFullVersion</varname></link>. Los demás capítulos de este manual son sus funciones.</para>
+		<para>Las funciones de este manual están en todos los motores. Cada motor tiene además su propia versión, su propia manera de cargarse y, en algunos, funciones propias.</para>
 
-		<programlisting language="sql" xml:space="preserve">
+		<sect2 xml:id="portable_sql_versions">
+			<title>Versiones</title>
+
+			<para>Todo motor responde la versión de la biblioteca MEOS que enlaza bajo el nombre que MEOS le da: <link linkend="meos_version"><varname>meosVersion</varname></link> responde la versión de MEOS, y <link linkend="meos_full_version"><varname>meosFullVersion</varname></link> esa versión seguida de las versiones de las bibliotecas que MEOS enlaza. Una consulta que pregunta qué MEOS la responde se ejecuta así sin cambios en todos los motores.</para>
+
+			<para>Cada motor responde también su propia versión bajo su propio nombre, nunca bajo el nombre de otro motor: <varname>mobilitydbVersion</varname> en MobilityDB, <varname>mobilityduckVersion</varname> en MobilityDuck, <varname>mobilitysparkVersion</varname> en MobilitySpark, <varname>mobilityflinkVersion</varname> en MobilityFlink y <varname>mobilitynebulaVersion</varname> en MobilityNebula. Junto a cada una, la versión completa, como <varname>mobilityduckFullVersion</varname>, responde la versión del motor seguida de la de <varname>meosFullVersion</varname>. Una consulta que nombra la versión de un motor se ejecuta por lo tanto solo en ese motor; la sección de cada motor más abajo da su par.</para>
+
+			<programlisting language="sql" xml:space="preserve">
+SELECT meosVersion();
+-- MEOS 1.4.0
+</programlisting>
+
+			<para>Un nombre que una versión renombra o cuya signatura cambia vive una versión más en MobilityDB como un alias obsoleto, que llama a su sucesor y cuyo comentario nombra la versión que lo elimina y el sucesor, como <literal>'Deprecated, removed in MobilityDB 1.5: use atValue(tint, integer)'</literal> para <varname>atValues(tint, integer)</varname>; <xref linkend="migrating_1.4"/> los enumera. Los otros motores tienen solo los nombres actuales, por lo que una consulta portable no llama a ningún alias obsoleto.</para>
+
+		</sect2>
+
+		<sect2 xml:id="portable_sql_engine_mobilitydb">
+			<title>MobilityDB</title>
+
+			<para>MobilityDB se carga en una base de datos PostgreSQL mediante <literal>CREATE EXTENSION MobilityDB CASCADE</literal>, que carga también PostGIS. Su versión es <link linkend="mobilitydb_version"><varname>mobilitydbVersion</varname></link> y su versión completa <link linkend="mobilitydb_full_version"><varname>mobilitydbFullVersion</varname></link>. Los demás capítulos de este manual son sus funciones.</para>
+
+			<programlisting language="sql" xml:space="preserve">
 SELECT mobilitydbVersion();
 -- MobilityDB 1.4.0
 </programlisting>
 
-	</sect1>
-
-	<sect1 xml:id="portable_sql_engine_mobilityduck">
-		<title>MobilityDuck</title>
-
-		<para>MobilityDuck es una extensión de DuckDB, cargada mediante <literal>LOAD mobilityduck</literal> en un DuckDB de la versión para la que está construida. Su versión es <varname>mobilityduckVersion()</varname> y su versión completa <varname>mobilityduckFullVersion()</varname>. Tiene además tres funciones propias.</para>
-
-		<para>DuckDB distingue las funciones por los tipos de sus argumentos, por lo que MobilityDuck llama a toda función por su nombre de MobilityDB, junto a las funciones propias de DuckDB del mismo nombre, con tres excepciones: los agregados de <xref linkend="portable_sql_aggregates"/> que toman <varname>Agg</varname>, <varname>setUnnest</varname> y <varname>temporalUnnest</varname> para <varname>unnest</varname> (<xref linkend="portable_sql_porting_rows"/>), y los operadores que contienen <literal>#</literal> o <literal>?</literal>, escritos con sus funciones.</para>
-
-		<para><varname>temporalFooter(map)</varname> toma un mapa del nombre de cada columna temporal al nombre de su tipo de MobilityDB y responde el JSON que el pie de un archivo Parquet contiene según la especificación TemporalParquet 2.0.0, de modo que un archivo que DuckDB escribe nombra el tipo de cada una de sus columnas temporales. <varname>pointCloudSchemaRegister(pcid, srid, compression, dimensions)</varname> registra el esquema que un pcid nombra, su SRID, su compresión y la lista de sus dimensiones, de modo que un valor de nube de puntos de ese pcid responde sobre sus coordenadas; responde <literal>true</literal> una vez registrado, y registrar un pcid de nuevo reemplaza el esquema que nombraba. <varname>mobilityduckOpenSSLVersion(text)</varname> responde el texto que recibe dentro de una frase que nombra la versión de OpenSSL que MobilityDuck enlaza.</para>
-
-		<sect2 xml:id="portable_sql_duckdb_srid">
-			<title>El SRID de una columna</title>
-
-			<para>Un valor de DuckDB no lleva sistema de referencia de coordenadas: DuckDB lo declara en el tipo, como en <literal>GEOMETRY('EPSG:4326')</literal>. Un tipo espacial de MobilityDuck toma por ello el SRID de sus valores como modificador de su tipo, escrito como sistema de referencia o como su código EPSG: <literal>TGEOMPOINT('EPSG:25832')</literal>, <literal>TGEOMPOINT(25832)</literal>, <literal>TGEOMPOINT('OGC:CRS84')</literal>. Todo tipo cuyos valores llevan un SRID en MobilityDB lo toma: los puntos, geometrías y geografías temporales, los conjuntos espaciales, <type>stbox</type>, y los tipos de red, de pose, de búfer circular, de celda, de nube de puntos y de geometría rígida. Un tipo sin modificador contiene valores de cualquier SRID, como una columna de MobilityDB.</para>
-
-			<para>Una función que responde una geometría a partir de un argumento de tal tipo responde un <type>GEOMETRY</type> del mismo sistema de referencia, de modo que <literal>trajectory(trip)</literal> sobre una columna de tipo <literal>TGEOMPOINT('EPSG:25832')</literal> es un <literal>GEOMETRY('EPSG:25832')</literal>, cuyo sistema de referencia leen las funciones espaciales de DuckDB. Dos argumentos cuyos tipos declaran SRID distintos lanzan el error que lanza toda mezcla de SRID, antes de que la consulta se ejecute. Una conversión a un tipo con modificador lanza un error ante un valor de otro SRID, y <literal>TRY_CAST</literal> responde <literal>NULL</literal>. DuckDB considera un tipo sin modificador igual al mismo tipo con cualquier modificador, por lo que un valor calculado almacenado en una columna de un tipo con modificador no se comprueba al almacenarse; una geometría respondida a partir de él lanza el error.</para>
-
-			<para><varname>ST_AsGeoJSON</varname> de DuckDB no escribe el miembro <literal>crs</literal>, según RFC 7946; <varname>asGeoJSON</varname> escribe el miembro de una geometría cuyo tipo declara un sistema de referencia, como MobilityDB lo escribe para una geometría con SRID. La frontera se especifica en <link xl:href="https://github.com/MobilityDB/MobilityDuck/blob/main/doc/srid-boundary.md"><filename>doc/srid-boundary.md</filename> de MobilityDuck</link>.</para>
 		</sect2>
 
-		<sect2 xml:id="portable_sql_host_rasters_duckdb">
-			<title>DuckDB y su extensión de rásteres</title>
+		<sect2 xml:id="portable_sql_engine_mobilityduck">
+			<title>MobilityDuck</title>
 
-			<para>La extensión de rásteres de DuckDB, una extensión de la comunidad, lee un archivo ráster con <varname>RT_Read</varname> como una tabla con una fila por tesela: los píxeles de cada banda en una columna <varname>databand_N</varname> de tipo <varname>RT_DATACUBE</varname>, la georreferenciación de todo el archivo en una columna JSON <varname>metadata</varname>, y la posición de la tesela en <varname>tile_x</varname> y <varname>tile_y</varname>. No tiene un valor ráster propio, solo estas columnas. Un ráster de MobilityDB se construye a partir de las cuatro columnas de una tesela, y devuelve un datacube y una columna de metadatos, las dos columnas a partir de las cuales las propias funciones de la extensión leen una tesela. Los metadatos que escribe <varname>rasterMetadata</varname> son los de un archivo que contiene el ráster como su única tesela, de modo que el ráster se reconstruye a partir de ellos en la tesela (0, 0).</para>
+			<para>MobilityDuck es una extensión de DuckDB, cargada mediante <literal>LOAD mobilityduck</literal> en un DuckDB de la versión para la que está construida. Su versión es <varname>mobilityduckVersion()</varname> y su versión completa <varname>mobilityduckFullVersion()</varname>. Tiene además tres funciones propias.</para>
 
-			<para>El tipo <varname>RT_DATACUBE</varname> solo existe una vez cargada la extensión, de modo que una consulta que lo nombra se ejecuta después de <literal>LOAD raster</literal>; antes, DuckDB responde que no existe ningún tipo <varname>RT_DATACUBE</varname>. Las conversiones son conversiones de tipo y funciones explícitas: un ráster nunca se convierte por sí solo en un datacube al pasarlo a una función <varname>RT_</varname>, puesto que un datacube deja atrás la georreferenciación.</para>
+			<para>DuckDB distingue las funciones por los tipos de sus argumentos, por lo que MobilityDuck llama a toda función por su nombre de MobilityDB, junto a las funciones propias de DuckDB del mismo nombre, con tres excepciones: los agregados de <xref linkend="portable_sql_aggregates"/> que toman <varname>Agg</varname>, <varname>setUnnest</varname> y <varname>temporalUnnest</varname> para <varname>unnest</varname> (<xref linkend="portable_sql_porting_rows"/>), y los operadores que contienen <literal>#</literal> o <literal>?</literal>, escritos con sus funciones.</para>
 
-			<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
-				<tgroup cols="3" align="left" colsep="1" rowsep="1">
-					<colspec colnum="1" colname="col1" colwidth="2*"/>
-					<colspec colnum="2" colname="col2" colwidth="2*"/>
-					<colspec colnum="3" colname="col3" colwidth="4*"/>
-					<thead>
-						<row>
-							<entry>Desde</entry>
-							<entry>Hacia</entry>
-							<entry>SQL</entry>
-						</row>
-					</thead>
-					<tbody>
-						<row><entry>una tesela de RT_Read, o cualquier datacube con sus metadatos</entry><entry>raster</entry><entry><indexterm significance="normal"><primary><varname>raster</varname></primary></indexterm>raster(databand_1, tile_x, tile_y, metadata)</entry></row>
-						<row><entry>raster</entry><entry>RT_DATACUBE</entry><entry>CAST(rast AS RT_DATACUBE)</entry></row>
-						<row><entry>raster</entry><entry>los metadatos de una tesela</entry><entry><indexterm significance="normal"><primary><varname>rasterMetadata</varname></primary></indexterm>rasterMetadata(rast)</entry></row>
-						<row><entry>summarystats</entry><entry>RT_STATS</entry><entry>CAST(stats AS RT_STATS)</entry></row>
-						<row><entry>RT_STATS</entry><entry>summarystats</entry><entry>CAST(stats AS summarystats)</entry></row>
-					</tbody>
-				</tgroup>
-			</informaltable>
+			<para><varname>temporalFooter(map)</varname> toma un mapa del nombre de cada columna temporal al nombre de su tipo de MobilityDB y responde el JSON que el pie de un archivo Parquet contiene según la especificación TemporalParquet 2.0.0, de modo que un archivo que DuckDB escribe nombra el tipo de cada una de sus columnas temporales. <varname>pointCloudSchemaRegister(pcid, srid, compression, dimensions)</varname> registra el esquema que un pcid nombra, su SRID, su compresión y la lista de sus dimensiones, de modo que un valor de nube de puntos de ese pcid responde sobre sus coordenadas; responde <literal>true</literal> una vez registrado, y registrar un pcid de nuevo reemplaza el esquema que nombraba. <varname>mobilityduckOpenSSLVersion(text)</varname> responde el texto que recibe dentro de una frase que nombra la versión de OpenSSL que MobilityDuck enlaza.</para>
 
-			<para>Un datacube tiene un solo tipo de píxel para todas sus bandas, y cada tipo de píxel de MobilityDB pasa a ser el tipo de datacube que GDAL le asigna, como ocurre con un ráster de PostGIS escrito mediante GDAL. Los tipos de 1, 2 y 4 bits no tienen un tipo más pequeño en un datacube: sus valores se conservan exactamente en 8 bits, y un ráster reconstruido a partir del datacube tiene el tipo <varname>8BUI</varname>.</para>
+			<sect3 xml:id="portable_sql_duckdb_srid">
+				<title>El SRID de una columna</title>
 
-			<para>Una conversión conserva todos los valores o produce un error; nunca responde con una aproximación. Un datacube tiene un solo tipo de píxel y un solo valor nodata, de modo que un ráster cuyas bandas difieren en alguno de ellos no puede convertirse a <varname>RT_DATACUBE</varname>. Un datacube de tipo <varname>UINT64</varname> o <varname>INT64</varname> no tiene un tipo de píxel de MobilityDB al que convertirse. Un datacube o una columna de metadatos mal formados, truncados, con un tipo o un formato desconocido, o que declaran más píxeles de los que contienen, se rechazan en lugar de leerse. El sistema de referencia de coordenadas de los metadatos se lee como <literal>EPSG:</literal><replaceable>n</replaceable> y da el SRID del ráster; un ráster combinado con un valor de otro SRID produce el error que produce cualquier mezcla de SRID. Un ráster convertido a datacube escribe sus píxeles sin comprimir; un datacube se lee sea cual sea la compresión con que la extensión lo escribió, <varname>RAW</varname>, <varname>SNAPPY</varname>, <varname>GZIP</varname>, <varname>ZSTD</varname> o <varname>LZ4</varname>.</para>
+				<para>Un valor de DuckDB no lleva sistema de referencia de coordenadas: DuckDB lo declara en el tipo, como en <literal>GEOMETRY('EPSG:4326')</literal>. Un tipo espacial de MobilityDuck toma por ello el SRID de sus valores como modificador de su tipo, escrito como sistema de referencia o como su código EPSG: <literal>TGEOMPOINT('EPSG:25832')</literal>, <literal>TGEOMPOINT(25832)</literal>, <literal>TGEOMPOINT('OGC:CRS84')</literal>. Todo tipo cuyos valores llevan un SRID en MobilityDB lo toma: los puntos, geometrías y geografías temporales, los conjuntos espaciales, <type>stbox</type>, y los tipos de red, de pose, de búfer circular, de celda, de nube de puntos y de geometría rígida. Un tipo sin modificador contiene valores de cualquier SRID, como una columna de MobilityDB.</para>
 
-			<programlisting language="sql" xml:space="preserve">
+				<para>Una función que responde una geometría a partir de un argumento de tal tipo responde un <type>GEOMETRY</type> del mismo sistema de referencia, de modo que <literal>trajectory(trip)</literal> sobre una columna de tipo <literal>TGEOMPOINT('EPSG:25832')</literal> es un <literal>GEOMETRY('EPSG:25832')</literal>, cuyo sistema de referencia leen las funciones espaciales de DuckDB. Dos argumentos cuyos tipos declaran SRID distintos lanzan el error que lanza toda mezcla de SRID, antes de que la consulta se ejecute. Una conversión a un tipo con modificador lanza un error ante un valor de otro SRID, y <literal>TRY_CAST</literal> responde <literal>NULL</literal>. DuckDB considera un tipo sin modificador igual al mismo tipo con cualquier modificador, por lo que un valor calculado almacenado en una columna de un tipo con modificador no se comprueba al almacenarse; una geometría respondida a partir de él lanza el error.</para>
+
+				<para><varname>ST_AsGeoJSON</varname> de DuckDB no escribe el miembro <literal>crs</literal>, según RFC 7946; <varname>asGeoJSON</varname> escribe el miembro de una geometría cuyo tipo declara un sistema de referencia, como MobilityDB lo escribe para una geometría con SRID. La frontera se especifica en <link xl:href="https://github.com/MobilityDB/MobilityDuck/blob/main/doc/srid-boundary.md"><filename>doc/srid-boundary.md</filename> de MobilityDuck</link>.</para>
+			</sect3>
+
+			<sect3 xml:id="portable_sql_host_rasters_duckdb">
+				<title>DuckDB y su extensión de rásteres</title>
+
+				<para>La extensión de rásteres de DuckDB, una extensión de la comunidad, lee un archivo ráster con <varname>RT_Read</varname> como una tabla con una fila por tesela: los píxeles de cada banda en una columna <varname>databand_N</varname> de tipo <varname>RT_DATACUBE</varname>, la georreferenciación de todo el archivo en una columna JSON <varname>metadata</varname>, y la posición de la tesela en <varname>tile_x</varname> y <varname>tile_y</varname>. No tiene un valor ráster propio, solo estas columnas. Un ráster de MobilityDB se construye a partir de las cuatro columnas de una tesela, y devuelve un datacube y una columna de metadatos, las dos columnas a partir de las cuales las propias funciones de la extensión leen una tesela. Los metadatos que escribe <varname>rasterMetadata</varname> son los de un archivo que contiene el ráster como su única tesela, de modo que el ráster se reconstruye a partir de ellos en la tesela (0, 0).</para>
+
+				<para>El tipo <varname>RT_DATACUBE</varname> solo existe una vez cargada la extensión, de modo que una consulta que lo nombra se ejecuta después de <literal>LOAD raster</literal>; antes, DuckDB responde que no existe ningún tipo <varname>RT_DATACUBE</varname>. Las conversiones son conversiones de tipo y funciones explícitas: un ráster nunca se convierte por sí solo en un datacube al pasarlo a una función <varname>RT_</varname>, puesto que un datacube deja atrás la georreferenciación.</para>
+
+				<informaltable frame="all" colsep="1" rowsep="1" tabstyle="tabular">
+					<tgroup cols="3" align="left" colsep="1" rowsep="1">
+						<colspec colnum="1" colname="col1" colwidth="2*"/>
+						<colspec colnum="2" colname="col2" colwidth="2*"/>
+						<colspec colnum="3" colname="col3" colwidth="4*"/>
+						<thead>
+							<row>
+								<entry>Desde</entry>
+								<entry>Hacia</entry>
+								<entry>SQL</entry>
+							</row>
+						</thead>
+						<tbody>
+							<row><entry>una tesela de RT_Read, o cualquier datacube con sus metadatos</entry><entry>raster</entry><entry><indexterm significance="normal"><primary><varname>raster</varname></primary></indexterm>raster(databand_1, tile_x, tile_y, metadata)</entry></row>
+							<row><entry>raster</entry><entry>RT_DATACUBE</entry><entry>CAST(rast AS RT_DATACUBE)</entry></row>
+							<row><entry>raster</entry><entry>los metadatos de una tesela</entry><entry><indexterm significance="normal"><primary><varname>rasterMetadata</varname></primary></indexterm>rasterMetadata(rast)</entry></row>
+							<row><entry>summarystats</entry><entry>RT_STATS</entry><entry>CAST(stats AS RT_STATS)</entry></row>
+							<row><entry>RT_STATS</entry><entry>summarystats</entry><entry>CAST(stats AS summarystats)</entry></row>
+						</tbody>
+					</tgroup>
+				</informaltable>
+
+				<para>Un datacube tiene un solo tipo de píxel para todas sus bandas, y cada tipo de píxel de MobilityDB pasa a ser el tipo de datacube que GDAL le asigna, como ocurre con un ráster de PostGIS escrito mediante GDAL. Los tipos de 1, 2 y 4 bits no tienen un tipo más pequeño en un datacube: sus valores se conservan exactamente en 8 bits, y un ráster reconstruido a partir del datacube tiene el tipo <varname>8BUI</varname>.</para>
+
+				<para>Una conversión conserva todos los valores o produce un error; nunca responde con una aproximación. Un datacube tiene un solo tipo de píxel y un solo valor nodata, de modo que un ráster cuyas bandas difieren en alguno de ellos no puede convertirse a <varname>RT_DATACUBE</varname>. Un datacube de tipo <varname>UINT64</varname> o <varname>INT64</varname> no tiene un tipo de píxel de MobilityDB al que convertirse. Un datacube o una columna de metadatos mal formados, truncados, con un tipo o un formato desconocido, o que declaran más píxeles de los que contienen, se rechazan en lugar de leerse. El sistema de referencia de coordenadas de los metadatos se lee como <literal>EPSG:</literal><replaceable>n</replaceable> y da el SRID del ráster; un ráster combinado con un valor de otro SRID produce el error que produce cualquier mezcla de SRID. Un ráster convertido a datacube escribe sus píxeles sin comprimir; un datacube se lee sea cual sea la compresión con que la extensión lo escribió, <varname>RAW</varname>, <varname>SNAPPY</varname>, <varname>GZIP</varname>, <varname>ZSTD</varname> o <varname>LZ4</varname>.</para>
+
+				<programlisting language="sql" xml:space="preserve">
 LOAD raster;
 -- The tiles of 2 x 2 pixels of a 4 x 4 GeoTIFF of elevations, as MobilityDB rasters
 CREATE TABLE elevation AS
@@ -911,25 +938,25 @@ SELECT bool_and(raster(CAST(rast AS RT_DATACUBE), 0, 0, rasterMetadata(rast)) = 
 FROM elevation;
 -- true
 </programlisting>
+			</sect3>
+
 		</sect2>
 
-	</sect1>
+		<sect2 xml:id="portable_sql_engine_mobilityspark">
+			<title>MobilitySpark</title>
 
-	<sect1 xml:id="portable_sql_engine_mobilityspark">
-		<title>MobilitySpark</title>
+			<para>MobilitySpark registra sus funciones en toda sesión de Spark cuya configuración nombra <literal>org.mobilitydb.spark.catalyst.MobilitySparkExtensions</literal> en <literal>spark.sql.extensions</literal>. Su versión es <varname>mobilitysparkVersion()</varname> y su versión completa <varname>mobilitysparkFullVersion()</varname>. Una sesión de Spark puede contener también los rásteres de Apache Sedona junto a los de MobilityDB.</para>
 
-		<para>MobilitySpark registra sus funciones en toda sesión de Spark cuya configuración nombra <literal>org.mobilitydb.spark.catalyst.MobilitySparkExtensions</literal> en <literal>spark.sql.extensions</literal>. Su versión es <varname>mobilitysparkVersion()</varname> y su versión completa <varname>mobilitysparkFullVersion()</varname>. Una sesión de Spark puede contener también los rásteres de Apache Sedona junto a los de MobilityDB.</para>
+			<sect3 xml:id="portable_sql_host_rasters_sedona">
+				<title>Spark y Apache Sedona</title>
 
-		<sect2 xml:id="portable_sql_host_rasters_sedona">
-			<title>Spark y Apache Sedona</title>
+				<para>Apache Sedona registra su tipo ráster y sus funciones <varname>RS_</varname> en una sesión de Spark mediante <literal>SedonaContext.create(spark)</literal>, junto a las funciones de MobilitySpark; ningún nombre de una de ellas es un nombre de la otra. Un ráster de Sedona es un valor, que se lee de un archivo con <varname>RS_FromGeoTiff</varname> y se escribe con <varname>RS_AsGeoTiff</varname>, y se convierte desde y hacia un ráster de MobilityDB mediante las funciones que ambos ya tienen: la georreferenciación pasa por los accesores de cada uno, y los valores de una banda como un arreglo.</para>
 
-			<para>Apache Sedona registra su tipo ráster y sus funciones <varname>RS_</varname> en una sesión de Spark mediante <literal>SedonaContext.create(spark)</literal>, junto a las funciones de MobilitySpark; ningún nombre de una de ellas es un nombre de la otra. Un ráster de Sedona es un valor, que se lee de un archivo con <varname>RS_FromGeoTiff</varname> y se escribe con <varname>RS_AsGeoTiff</varname>, y se convierte desde y hacia un ráster de MobilityDB mediante las funciones que ambos ya tienen: la georreferenciación pasa por los accesores de cada uno, y los valores de una banda como un arreglo.</para>
+				<para>Un ráster de Sedona se construye a partir de un ráster <varname>r</varname> de MobilityDB mediante <varname>RS_MakeEmptyRaster</varname> con la georreferenciación de <varname>r</varname> y <varname>RS_AddBandFromArray</varname> con los valores de una banda, su tipo de píxel y su valor nodata. Un ráster de MobilityDB se construye a partir de un ráster <varname>s</varname> de Sedona mediante <varname>raster(pixels, width, height, upperleftx, upperlefty, scalex, scaley, skewx, skewy, srid, pixeltype[, nodataval])</varname> sobre los accesores <varname>RS_</varname> de <varname>s</varname>, siendo sus píxeles los bytes de los valores de <varname>RS_BandAsArray(s, 1)</varname> en su orden; cada valor se convierte en sus bytes como el píxel de una banda de un solo píxel, <varname>rasterPixels(addBand(makeEmptyRaster(1, 1, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, 0), 1, pixeltype, v), 1)</varname>. Ambas direcciones leen una banda; un ráster de varias bandas se convierte banda por banda.</para>
 
-			<para>Un ráster de Sedona se construye a partir de un ráster <varname>r</varname> de MobilityDB mediante <varname>RS_MakeEmptyRaster</varname> con la georreferenciación de <varname>r</varname> y <varname>RS_AddBandFromArray</varname> con los valores de una banda, su tipo de píxel y su valor nodata. Un ráster de MobilityDB se construye a partir de un ráster <varname>s</varname> de Sedona mediante <varname>raster(pixels, width, height, upperleftx, upperlefty, scalex, scaley, skewx, skewy, srid, pixeltype[, nodataval])</varname> sobre los accesores <varname>RS_</varname> de <varname>s</varname>, siendo sus píxeles los bytes de los valores de <varname>RS_BandAsArray(s, 1)</varname> en su orden; cada valor se convierte en sus bytes como el píxel de una banda de un solo píxel, <varname>rasterPixels(addBand(makeEmptyRaster(1, 1, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, 0), 1, pixeltype, v), 1)</varname>. Ambas direcciones leen una banda; un ráster de varias bandas se convierte banda por banda.</para>
+				<para>Los seis tipos de píxel que admite Sedona se convierten en ambas direcciones, con o sin valor nodata, sin cambiar ningún valor, y un ráster convertido a Sedona y de vuelta es el ráster que era, byte a byte; los demás no tienen ráster de Sedona.</para>
 
-			<para>Los seis tipos de píxel que admite Sedona se convierten en ambas direcciones, con o sin valor nodata, sin cambiar ningún valor, y un ráster convertido a Sedona y de vuelta es el ráster que era, byte a byte; los demás no tienen ráster de Sedona.</para>
-
-			<programlisting language="sql" xml:space="preserve">
+				<programlisting language="sql" xml:space="preserve">
 -- A Sedona raster from the georeferencing and the band of a MobilityDB raster r
 SELECT RS_AddBandFromArray(
     RS_MakeEmptyRaster(1, CASE rasterBandPixelType(r, 1) WHEN 'uint8' THEN 'B'
@@ -940,32 +967,133 @@ SELECT RS_AddBandFromArray(
     flatten(dumpValues(r, 1, false)), 1, rasterBandNoDataValue(r, 1)) AS s
 FROM t;
 </programlisting>
+			</sect3>
+
 		</sect2>
 
-	</sect1>
+		<sect2 xml:id="portable_sql_engine_mobilityflink">
+			<title>MobilityFlink</title>
 
-	<sect1 xml:id="portable_sql_engine_mobilityflink">
-		<title>MobilityFlink</title>
+			<para>MobilityFlink es un módulo de Flink, cargado en una sesión SQL, el SQL Client, el SQL Gateway o un entorno de tablas mediante <literal>LOAD MODULE mobilitydb</literal>. Flink resuelve una función de un módulo después de sus funciones temporales y antes de las funciones de su catálogo, módulo por módulo en el orden de <literal>USE MODULES</literal>; un nombre que el módulo central de Flink también tiene, como <varname>lower</varname> o <varname>round</varname>, responde así con la función propia de Flink mientras el módulo central va primero, el orden que deja <literal>LOAD MODULE</literal>, y por eso <xref linkend="portable_sql_porting_names"/> da a ese nombre un prefijo. Su versión es <varname>mobilityflinkVersion()</varname> y su versión completa <varname>mobilityflinkFullVersion()</varname>. Flink no tiene ráster propio.</para>
 
-		<para>MobilityFlink es un módulo de Flink, cargado en una sesión SQL, el SQL Client, el SQL Gateway o un entorno de tablas mediante <literal>LOAD MODULE mobilitydb</literal>. Flink resuelve una función de un módulo después de sus funciones temporales y antes de las funciones de su catálogo, módulo por módulo en el orden de <literal>USE MODULES</literal>; un nombre que el módulo central de Flink también tiene, como <varname>lower</varname> o <varname>round</varname>, responde así con la función propia de Flink mientras el módulo central va primero, el orden que deja <literal>LOAD MODULE</literal>, y por eso <xref linkend="portable_sql_porting_names"/> da a ese nombre un prefijo. Su versión es <varname>mobilityflinkVersion()</varname> y su versión completa <varname>mobilityflinkFullVersion()</varname>. Flink no tiene ráster propio.</para>
+		</sect2>
 
-	</sect1>
+		<sect2 xml:id="portable_sql_engine_mobilitynebula">
+			<title>MobilityNebula</title>
 
-	<sect1 xml:id="portable_sql_engine_mobilitynebula">
-		<title>MobilityNebula</title>
+			<para>MobilityNebula es el complemento MEOS de NebulaStream, que ejecuta las consultas de un flujo sobre las funciones de MobilityDB que el complemento registra. Llama a una función por el nombre que le dan Spark y Flink (<xref linkend="portable_sql_porting_names"/>), y a un agregado por el nombre de <xref linkend="portable_sql_aggregates"/> que estos motores le dan. Su versión es <varname>mobilitynebulaVersion()</varname> y su versión completa <varname>mobilitynebulaFullVersion()</varname>.</para>
 
-		<para>MobilityNebula es el complemento MEOS de NebulaStream, que ejecuta las consultas de un flujo sobre las funciones de MobilityDB que el complemento registra. Llama a una función por el nombre que le dan Spark y Flink (<xref linkend="portable_sql_porting_names"/>), y a un agregado por el nombre de <xref linkend="portable_sql_aggregates"/> que estos motores le dan. Su versión es <varname>mobilitynebulaVersion()</varname> y su versión completa <varname>mobilitynebulaFullVersion()</varname>.</para>
-
-		<programlisting language="sql" xml:space="preserve">
+			<programlisting language="sql" xml:space="preserve">
 SELECT id, mobilitynebulaVersion() AS own, meosVersion() AS meos FROM records INTO versions;
 </programlisting>
 
+		</sect2>
 	</sect1>
 
 	<sect1 xml:id="portable_sql_bindings">
 		<title>Las vinculaciones a lenguajes de programación</title>
 
-		<para>La biblioteca MEOS bajo todo motor se llama también desde lenguajes de programación mediante vinculaciones, como PyMEOS en Python y JMEOS en Java. Una vinculación tiene dos capas. Su capa de funciones tiene una función por función de MEOS, bajo el nombre C de la función en el estilo del lenguaje, como <varname>tint_to_tfloat</varname>. Su capa de objetos tiene una clase por tipo, nombrada como el catálogo de MEOS nombra el tipo, cada mayúscula iniciando una palabra, como <varname>TInt</varname>, <varname>TBigInt</varname>, <varname>STBox</varname>, <varname>TsTzSpanSet</varname> o <varname>H3Index</varname>, y sus métodos son las funciones SQL de este manual en el estilo del lenguaje: <varname>eLessThan</varname> es <varname>e_less_than</varname> en PyMEOS y <varname>eLessThan</varname> en JMEOS. Una comparación o una relación cuyo nombre comienza con <varname>e</varname>, <varname>a</varname> o <varname>t</varname> tiene además un método bajo su nombre escrito completo, como <varname>ever_less_than</varname> en PyMEOS, que llama a la misma función. Un error que MEOS lanza es una excepción de la clase <varname>MeosException</varname> o de la subclase de su código, como <varname>MeosInvalidArgValueException</varname>.</para>
+		<para>La biblioteca MEOS bajo todo motor se llama también desde lenguajes de programación mediante vinculaciones. Una vinculación ofrece las funciones de este capítulo en el estilo de su lenguaje, y responde lo que todo motor responde, pues MEOS calcula el resultado en todos ellos.</para>
+
+		<sect2 xml:id="portable_sql_bindings_layers">
+			<title>Las dos capas de una vinculación</title>
+
+			<para>Una vinculación tiene dos capas. Su capa de funciones tiene una función por función de MEOS, bajo el nombre C de la función en el estilo del lenguaje, como <varname>tint_to_tfloat</varname>. Su capa de objetos tiene una clase por tipo, nombrada como el catálogo de MEOS nombra el tipo, cada mayúscula iniciando una palabra, como <varname>TInt</varname>, <varname>TBigInt</varname>, <varname>STBox</varname>, <varname>TsTzSpanSet</varname> o <varname>H3Index</varname>, y sus métodos son las funciones SQL de este manual en el estilo del lenguaje: <varname>eLessThan</varname> es <varname>e_less_than</varname> en PyMEOS y <varname>eLessThan</varname> en JMEOS. Una comparación o una relación cuyo nombre comienza con <varname>e</varname>, <varname>a</varname> o <varname>t</varname> tiene además un método bajo su nombre escrito completo, como <varname>ever_less_than</varname> en PyMEOS, que llama a la misma función. Un error que MEOS lanza es una excepción de la clase <varname>MeosException</varname> o de la subclase de su código, como <varname>MeosInvalidArgValueException</varname>.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="4" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="2*"/>
+					<colspec colnum="2" colname="col2" colwidth="3*"/>
+					<colspec colnum="3" colname="col3" colwidth="3*"/>
+					<colspec colnum="4" colname="col4" colwidth="3*"/>
+					<thead>
+						<row><entry>Lenguaje</entry><entry>Vinculación</entry><entry>Capa de funciones</entry><entry>Capa de objetos</entry></row>
+					</thead>
+					<tbody>
+						<row><entry>Python</entry><entry>PyMEOS, PyMEOS-CFFI</entry><entry>tint_to_tfloat</entry><entry>at_geometry</entry></row>
+						<row><entry>Java</entry><entry>JMEOS</entry><entry>tint_to_tfloat</entry><entry>atGeometry</entry></row>
+						<row><entry>Go</entry><entry>GoMEOS</entry><entry>TintToTfloat</entry><entry>AtGeometry</entry></row>
+						<row><entry>Rust</entry><entry>meos-rs</entry><entry>tint_to_tfloat</entry><entry>at_geometry</entry></row>
+						<row><entry>C#</entry><entry>MEOS.NET</entry><entry>TintToTfloat</entry><entry>AtGeometry</entry></row>
+						<row><entry>JavaScript</entry><entry>MEOS.js</entry><entry>tintToTfloat</entry><entry>atGeometry</entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+		</sect2>
+
+		<sect2 xml:id="portable_sql_bindings_new">
+			<title>Escribir una vinculación a otro lenguaje</title>
+
+			<para>Una vinculación se genera, no se escribe función por función. <link xl:href="https://github.com/MobilityDB/MEOS-API">MEOS-API</link> lee los encabezados y la documentación de MEOS y escribe el catálogo de MEOS, un archivo JSON llamado <filename>meos-idl.json</filename>, que indica cada función, estructura y enumeración de MEOS. El autor de una vinculación escribe un generador que lee el catálogo y escribe las dos capas; una función que MEOS añade o renombra llega entonces a la vinculación ejecutando de nuevo el generador. El catálogo y la biblioteca se construyen a partir del mismo commit de MobilityDB, con un comando dado en el <link xl:href="https://github.com/MobilityDB/MEOS-API/blob/master/GENERATION.md"><filename>GENERATION.md</filename></link> de MEOS-API, y el generador no mantiene ninguna lista propia de funciones, tipos o encabezados.</para>
+
+			<para>La tabla siguiente da lo que un generador lee en el catálogo para cada parte de una vinculación, y la sección de este capítulo que la explica a un usuario.</para>
+
+			<informaltable frame="all" colsep="1" rowsep="1">
+				<tgroup cols="3" align="left" colsep="1" rowsep="1">
+					<colspec colnum="1" colname="col1" colwidth="3*"/>
+					<colspec colnum="2" colname="col2" colwidth="6*"/>
+					<colspec colnum="3" colname="col3" colwidth="2*"/>
+					<thead>
+						<row><entry>Parte de la vinculación</entry><entry>Lo que indica el catálogo</entry><entry>Sección</entry></row>
+					</thead>
+					<tbody>
+						<row><entry>La llamada de una función C</entry><entry>name, params y returnType de cada función; api, public para las funciones que un usuario llama; family, los tipos opcionales que una construcción de MEOS puede omitir</entry><entry><xref linkend="portable_sql_bindings_layers"/></entry></row>
+						<row><entry>La memoria de un resultado</entry><entry>ownership, caller para un resultado que la vinculación libera y borrowed para uno que no libera; release, la función que lo libera</entry><entry></entry></row>
+						<row><entry>Los argumentos que MEOS llena</entry><entry>shape.outParams, los argumentos que responden un valor; shape.arrayReturn, la longitud de un arreglo que una función responde</entry><entry></entry></row>
+						<row><entry>Los argumentos de tipo arreglo</entry><entry>shape.inputArrays, el tipo de los elementos y el argumento que da su número</entry><entry></entry></row>
+						<row><entry>Las enumeraciones</entry><entry>enums, cuyo text nombra las dos funciones que convierten un valor a su palabra SQL y de vuelta, de modo que pasa como texto</entry><entry></entry></row>
+						<row><entry>La ausencia de respuesta</entry><entry>shape.noAnswerTest, el valor que dice que una función no tiene respuesta, que la vinculación da como la ausencia de su lenguaje</entry><entry><xref linkend="portable_sql_null_elements"/></entry></row>
+						<row><entry>Los argumentos y elementos NULL</entry><entry>shape.nullable y nullableElements, los argumentos y los arreglos que leen un NULL</entry><entry><xref linkend="portable_sql_null_elements"/></entry></row>
+						<row><entry>El nombre de un método</entry><entry>sqlfn, el nombre SQL, y objectModel.classes, los métodos de cada clase con sus nombres</entry><entry><xref linkend="portable_sql_names"/></entry></row>
+						<row><entry>Los operadores del lenguaje</entry><entry>sqlop, el operador de una función</entry><entry><xref linkend="portable_sql_operators"/></entry></row>
+						<row><entry>Los argumentos con un valor por defecto</entry><entry>sqlSignatures, los tipos de los argumentos de cada signatura SQL, con argDefaults, los valores por defecto, y boundArgs, el valor de un argumento C que la signatura omite</entry><entry><xref linkend="portable_sql_casts_parameters"/></entry></row>
+						<row><entry>Los agregados</entry><entry>aggregates, las funciones de cada paso, y altSqlName, el nombre donde una función tiene el nombre simple</entry><entry><xref linkend="portable_sql_aggregates"/></entry></row>
+						<row><entry>La lectura y escritura de un valor</entry><entry>typeEncodings, los lectores y los escritores de cada tipo en texto y en binario</entry><entry><xref linkend="portable_sql_porting_io"/></entry></row>
+						<row><entry>Las funciones que responden filas</entry><entry>sqlSignatures, cuyo columns da el nombre y el tipo de cada columna</entry><entry><xref linkend="portable_sql_porting_rows"/></entry></row>
+						<row><entry>Las clases y los errores</entry><entry>objectModel, las clases con sus ancestros y la excepción de cada código de error</entry><entry><xref linkend="portable_sql_bindings_layers"/></entry></row>
+					</tbody>
+				</tgroup>
+			</informaltable>
+
+			<para>Un lenguaje sin clases tiene un tipo por tipo de MEOS. Donde el lenguaje elige una función según los tipos de sus argumentos, la vinculación declara un método por función de MEOS, con sus tipos exactos; donde no lo hace, un método por nombre elige la función de MEOS según el tipo del operando. Un lenguaje que rechaza un nombre, por ser una palabra reservada, cambia su escritura como el lenguaje lo prescribe, y la vinculación no cambia ningún otro nombre.</para>
+
+			<para>Unas pocas líneas se escriben a mano, pues ninguna función de MEOS las indica, y siguen una misma regla en todas las vinculaciones.</para>
+
+			<itemizedlist>
+				<listitem><para><emphasis>El inicio de MEOS.</emphasis> La vinculación instala su gestor de errores con <varname>meos_initialize_error_handler</varname> y llama a <varname>meos_initialize</varname> una vez, antes de su primera llamada, de modo que un programa no llama a ninguna de las dos. El gestor por defecto de MEOS termina el proceso, por lo que el que instala una vinculación retorna. Recibe también las advertencias, de un nivel inferior a <varname>MEOS_ERROR</varname>, que acompañan una respuesta y no son errores.</para></listitem>
+				<listitem><para><emphasis>Los errores.</emphasis> El número de error pertenece al hilo y conserva su valor hasta que se borra: la vinculación llama a <varname>meos_errno_reset</varname> antes de una llamada y, después de ella, en el mismo hilo, <varname>meos_errno</varname> dice si MEOS rechazó la llamada. La vinculación lanza el error en el estilo de su lenguaje, con el mensaje que recibió su gestor. El valor que una función responde nunca reemplaza esta prueba, pues puede ser también una respuesta válida.</para></listitem>
+				<listitem><para><emphasis>Los valores del lenguaje.</emphasis> Una fecha, una hora o una duración del lenguaje se convierte en un valor de MEOS mediante una conversión explícita que llama a MEOS, como <varname>unix_us_to_timestamptz</varname>, y nunca se escribe como texto para que MEOS lo lea. Una conversión es exacta o es un error.</para></listitem>
+				<listitem><para><emphasis>El texto de un valor.</emphasis> La cadena que el lenguaje escribe para un valor es la que da <varname>asText</varname>, y leerla de nuevo da el mismo valor.</para></listitem>
+				<listitem><para><emphasis>Los sistemas de referencia.</emphasis> MEOS lee la definición de un SRID en el archivo <filename>spatial_ref_sys.csv</filename>, que su instalación provee. Un paquete que lleva la biblioteca lleva también este archivo, e indica su lugar con <varname>meos_set_spatial_ref_sys_csv</varname>.</para></listitem>
+				<listitem><para><emphasis>La memoria y los hilos.</emphasis> Ningún método responde un puntero que el programa deba liberar. Un valor pasa de un hilo a otro, y dos hilos no usan el mismo valor a la vez.</para></listitem>
+			</itemizedlist>
+
+			<para>Una vinculación está completa cuando su generador escribe cada función pública del catálogo o la enumera con la razón por la que se omite. Sus pruebas llaman a las funciones con los valores de los ejemplos de este manual y esperan las respuestas que da MobilityDB. Una tarea programada que ejecuta el generador sobre la última versión de MobilityDB avisa cuando la vinculación se atrasa.</para>
+
+			<para>Las reglas se especifican por completo en <link xl:href="https://github.com/MobilityDB/MobilityDB/blob/master/doc/specs/meos-bindings-algebra.md"><filename>meos-bindings-algebra.md</filename></link> para los valores y las conversiones, en <link xl:href="https://github.com/MobilityDB/MobilityDB/blob/master/doc/specs/meos-naming.md"><filename>meos-naming.md</filename></link> para los nombres, y en <link xl:href="https://github.com/MobilityDB/MobilityDB/blob/master/doc/specs/meos-memory.md"><filename>meos-memory.md</filename></link> para la memoria. El <filename>GENERATION.md</filename> de cada vinculación existente describe su generador, y la vinculación del lenguaje más cercano al nuevo es aquella de la que partir.</para>
+		</sect2>
+
+		<sect2 xml:id="portable_sql_bindings_steps">
+			<title>Los pasos de una nueva vinculación</title>
+
+			<para>El lenguaje debe poder llamar a una biblioteca C, dar a C una función que pueda llamar, ejecutar código cuando se libera un valor y contener un entero de 64 bits, pues un <type>bigint</type>, una marca de tiempo en microsegundos y un índice de celda lo llenan. Un lenguaje que alcanza una vinculación existente no necesita una propia: Kotlin y Scala llaman a JMEOS, F# llama a MEOS.NET y TypeScript llama a MEOS.js.</para>
+
+			<para>Los pasos siguientes se suceden, y la prueba que termina cada uno se cumple antes de comenzar el próximo.</para>
+
+			<orderedlist>
+				<listitem><para><emphasis>Construir la biblioteca y el catálogo</emphasis>: a partir de un mismo commit de MobilityDB, con el script <filename>provision-meos.sh</filename> de MEOS-API. Está terminado cuando un programa del lenguaje carga la biblioteca y lee <varname>meos_version</varname>.</para></listitem>
+				<listitem><para><emphasis>Generar la capa de funciones</emphasis>: a partir del catálogo, con cada tipo C asociado a un tipo del lenguaje. Está terminado cuando toda función pública está vinculada, o está en una lista de faltantes con su razón.</para></listitem>
+				<listitem><para><emphasis>Escribir el soporte de ejecución</emphasis>: el inicio de MEOS, el gestor de errores, el número de error y los sistemas de referencia, como lo indica <xref linkend="portable_sql_bindings_new"/>. Está terminado cuando un texto que MEOS no puede leer lanza un error del lenguaje, y el proceso continúa.</para></listitem>
+				<listitem><para><emphasis>Liberar la memoria y leer las respuestas</emphasis>: los resultados, los arreglos, los argumentos que MEOS llena y la ausencia de respuesta. Está terminado cuando un millón de llamadas deja la memoria del proceso donde estaba, y una función sin respuesta da la ausencia del lenguaje.</para></listitem>
+				<listitem><para><emphasis>Generar la capa de objetos</emphasis>: las clases, los métodos, los operadores, los agregados, las enumeraciones y los errores. Está terminado cuando todo método que el catálogo da a una clase está generado, o está en la lista de faltantes.</para></listitem>
+				<listitem><para><emphasis>Escribir las conversiones</emphasis>: entre los tipos de tiempo de MEOS y los del lenguaje. Está terminado cuando toda conversión es exacta o lanza un error.</para></listitem>
+				<listitem><para><emphasis>Probar</emphasis>: con los ejemplos de este manual, un valor de cada tipo, un error de cada clase, el mayor entero de 64 bits y varios hilos. Está terminado cuando las respuestas son las de MobilityDB, sobre todo tipo opcional, y no se omite ninguna prueba.</para></listitem>
+				<listitem><para><emphasis>Automatizar</emphasis>: la construcción deriva el catálogo, genera de nuevo los archivos y los compara, y una programada lo hace sobre la última versión de MobilityDB. Está terminado cuando un archivo generado que se modifica a mano hace fallar la construcción.</para></listitem>
+				<listitem><para><emphasis>Empaquetar y documentar</emphasis>: la biblioteca viaja con <filename>spatial_ref_sys.csv</filename>, y <filename>GENERATION.md</filename> describe el generador. Está terminado cuando una máquina sin MEOS instala el paquete, lee un viaje y lo transforma a otro SRID.</para></listitem>
+			</orderedlist>
+
+			<para>Cuatro funciones muestran pronto los riesgos de un nuevo lenguaje: <varname>tgeompoint_in</varname> lee un texto y responde un valor, <varname>tspatial_as_text</varname> lo escribe de nuevo, <varname>tpoint_speed</varname> responde un valor de otra clase o ninguno, y <varname>temporal_num_instants</varname> responde un número. Conviene llevarlas por los cuatro primeros pasos antes de generar el resto. Los pasos, las reglas del generador y las pruebas se especifican en <link xl:href="https://github.com/MobilityDB/MobilityDB/blob/master/doc/specs/meos-new-binding.md"><filename>meos-new-binding.md</filename></link>.</para>
+		</sect2>
 	</sect1>
 
 </chapter>
