@@ -1285,20 +1285,19 @@ typedef struct
 } TrgeoPlacements;
 
 /**
- * @brief Append the materialised polygon at timestamp @p t to the running
- * placements, growing them as needed
- * @param[in] temp Temporal rigid geometry
+ * @brief Append a placement of the body to the running placements, growing
+ * them as needed
+ * @param[in] gs Placement, which the placements own
  * @param[in] t Timestamp
  * @param[in] turn True if the body turns on its way to this placement
  * @param[in] start True if this placement starts a sequence
  * @param[in,out] pl Placements
  */
 static void
-trgeometry_trav_emit_at(const Temporal *temp, TimestampTz t, bool turn,
-  bool start, TrgeoPlacements *pl)
+trgeometry_trav_emit(GSERIALIZED *gs, TimestampTz t, bool turn, bool start,
+  TrgeoPlacements *pl)
 {
-  Datum value;
-  if (! trgeometry_value_at_timestamptz_intl(temp, t, false, &value))
+  if (! gs)
     return;
   if (pl->count == pl->cap)
   {
@@ -1308,10 +1307,29 @@ trgeometry_trav_emit_at(const Temporal *temp, TimestampTz t, bool turn,
     pl->turns = repalloc(pl->turns, sizeof(bool) * pl->cap);
     pl->starts = repalloc(pl->starts, sizeof(bool) * pl->cap);
   }
-  pl->geoms[pl->count] = DatumGetGserializedP(value);
+  pl->geoms[pl->count] = gs;
   pl->times[pl->count] = t;
   pl->turns[pl->count] = turn;
   pl->starts[pl->count++] = start;
+}
+
+/**
+ * @brief Append the placement of the body at an instant
+ * @details The pose is the one of the instant itself: a sequence may start at
+ * the timestamp where the one before it ends, with another pose, so the
+ * timestamp does not tell the two apart
+ * @param[in] temp Temporal rigid geometry
+ * @param[in] inst Instant
+ * @param[in] turn True if the body turns on its way to this placement
+ * @param[in] start True if this placement starts a sequence
+ * @param[in,out] pl Placements
+ */
+static void
+trgeometry_trav_emit_inst(const Temporal *temp, const TInstant *inst,
+  bool turn, bool start, TrgeoPlacements *pl)
+{
+  trgeometry_trav_emit(pose_apply_geo(DatumGetPoseP(tinstant_value_p(inst)),
+    trgeometry_geom_p(temp)), inst->t, turn, start, pl);
 }
 
 /**
@@ -1379,10 +1397,15 @@ trgeometry_trav_segment(const Temporal *temp, const TInstant *inst_a,
     TimestampTz span = inst_b->t - inst_a->t;
     if (span > n)
       for (int i = 1; i <= n; i++)
-        trgeometry_trav_emit_at(temp,
-          inst_a->t + (TimestampTz) (span * i / (n + 1)), turn, false, pl);
+      {
+        TimestampTz t = inst_a->t + (TimestampTz) (span * i / (n + 1));
+        Datum value;
+        if (trgeometry_value_at_timestamptz_intl(temp, t, false, &value))
+          trgeometry_trav_emit(DatumGetGserializedP(value), t, turn, false,
+            pl);
+      }
   }
-  trgeometry_trav_emit_at(temp, inst_b->t, turn, false, pl);
+  trgeometry_trav_emit_inst(temp, inst_b, turn, false, pl);
 }
 
 /**
@@ -1447,7 +1470,7 @@ trgeometry_convex_sweep(const GSERIALIZED *a, const GSERIALIZED *b)
 
 /**
  * @brief Append a geometry to an array of geometries, growing it as needed,
- * as #trgeometry_trav_emit_at grows the placements
+ * as #trgeometry_trav_emit grows the placements
  */
 static void
 trgeometry_pieces_append(GSERIALIZED *gs, GSERIALIZED ***buf, int *count,
@@ -1862,10 +1885,14 @@ static bool
 trgeometry_placement_array(const Temporal *temp, TrgeoPlacements *pl)
 {
   int n_insts = 0;
-  /* temporal_insts_p returns a pointer-to-array of in-place instants;
-   * neither the elements nor the array itself need element-freeing —
-   * we only pfree the array wrapper at the end. */
-  const TInstant **insts = temporal_insts_p(temp, &n_insts);
+  /* The array holds pointers into the value, so it alone is freed. A sequence
+   * set gives every instant of each sequence: the count of a sequence tells
+   * where the next one starts, also where one starts with the instant at which
+   * the one before it ends */
+  const TSequenceSet *ss = (temp->subtype == TSEQUENCESET) ?
+    (const TSequenceSet *) temp : NULL;
+  const TInstant **insts = ss ? tsequenceset_insts_p(ss, &n_insts) :
+    temporal_insts_p(temp, &n_insts);
   if (! insts || n_insts <= 0)
     return false;
 
@@ -1898,14 +1925,15 @@ trgeometry_placement_array(const Temporal *temp, TrgeoPlacements *pl)
   /* The first instant of every sequence starts its placements, and every
    * segment of a sequence appends those on (t_a, t_b], reusing the one at
    * t_a appended before */
-  const TSequenceSet *ss = (temp->subtype == TSEQUENCESET) ?
-    (const TSequenceSet *) temp : NULL;
   int seq = 0, next_start = 0;
   for (int i = 0; i < n_insts; i++)
   {
     if (i == next_start)
     {
-      trgeometry_trav_emit_at(temp, insts[i]->t, false, true, pl);
+      /* Two sequences that leave out the instant at which they meet, with one
+       * pose, share its placement */
+      if (i == 0 || ! tinstant_eq(insts[i - 1], insts[i]))
+        trgeometry_trav_emit_inst(temp, insts[i], false, true, pl);
       next_start = ss ? next_start + TSEQUENCESET_SEQ_N(ss, seq++)->count :
         n_insts;
     }
