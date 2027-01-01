@@ -5,7 +5,7 @@
 		<p>Las celdas QUADBIN que cubre una trayectoria son los valores de <a class="link" href="ch16s12.html#tcell_tgeompoint_to_th3"><code class="varname">tquadbin</code></a> sobre ella, que son la clave de unión por la que se lee una tabla Raquet.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_grid_disk"></a>
-				<a class="indexterm" name="id15622"></a>
+				<a class="indexterm" name="id15624"></a>
 				<p>Todas las celdas dentro de <code class="varname">k</code> pasos de cuadrícula desde el origen</p>
 				<pre class="programlisting syntax">
 gridDisk(h3index,integer) → h3indexset
@@ -31,7 +31,7 @@ SELECT s2EdgeNeighbors(s2cell '47c3c');
 -- {"47c14", "47c24", "47c34", "47c44"}
 </pre>
 			</li><li class="listitem"><a name="tcell_cell_to_children"></a>
-				<a class="indexterm" name="id15637"></a>
+				<a class="indexterm" name="id15639"></a>
 				<p>Todos los hijos de una celda en la resolución de destino dada</p>
 				<pre class="programlisting syntax">
 cellToChildren(h3index,integer) → h3indexset
@@ -54,7 +54,7 @@ SELECT cellToChildren(s2cell '47c3c', 8);
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/cellneighbors.png" width="100%" alt="Arriba, una celda en naranja con sus vecinas: para H3 (a) y QUADBIN (b) las que están a un paso en azul y las que están a dos pasos en azul claro, y para S2 (c) las que comparten un lado. Abajo, la misma celda delineada en marrón con sus hijas en la resolución siguiente, en líneas oscuras, y en la posterior, en líneas claras."></td></tr></table></div>
 				</div><p class="title"><b>Figura 16.4. Arriba, una celda en naranja con sus vecinas: para H3 (a) y QUADBIN (b) las que están a un paso en azul y las que están a dos pasos en azul claro, y para S2 (c) las que comparten un lado. Abajo, la misma celda delineada en marrón con sus hijas en la resolución siguiente, en líneas oscuras, y en la posterior, en líneas claras.</b></p></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tcell_compact_cells"></a>
-				<a class="indexterm" name="id15656"></a>
+				<a class="indexterm" name="id15658"></a>
 				<p>Representación compactada de un conjunto de celdas, fusionándose las celdas más finas en su padre siempre que esté presente el conjunto completo de hijos del padre</p>
 				<pre class="programlisting syntax">
 compactCells(cellset) → cellset
@@ -74,7 +74,7 @@ SELECT compactCells(cellToChildren(s2cell '47c3c', 9));
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="../images/cellcompact.png" width="100%" alt="Las celdas de un municipio de Bruselas, delineado en rojo, en las tres cuadrículas (a, b, c), y las mismas celdas compactadas, más oscuras cuanto más gruesas (d, e, f): 1.876 celdas de H3 pasan a ser 262, 690 de QUADBIN pasan a ser 123 y 1.568 de S2 pasan a ser 227. Los huecos entre las celdas H3 compactadas son lugares que cubren sus hijas y ellas no. Mapa base © colaboradores de OpenStreetMap."></td></tr></table></div>
 				</div><p class="title"><b>Figura 16.5. Las celdas de un municipio de Bruselas, delineado en rojo, en las tres cuadrículas (a, b, c), y las mismas celdas compactadas, más oscuras cuanto más gruesas (d, e, f): 1.876 celdas de H3 pasan a ser 262, 690 de QUADBIN pasan a ser 123 y 1.568 de S2 pasan a ser 227. Los huecos entre las celdas H3 compactadas son lugares que cubren sus hijas y ellas no. Mapa base © colaboradores de OpenStreetMap.</b></p></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="tcell_uncompact_cells"></a>
-				<a class="indexterm" name="id15674"></a>
+				<a class="indexterm" name="id15676"></a>
 				<p>Representación descompactada en la resolución dada, la inversa de <code class="varname">compactCells</code></p>
 				<pre class="programlisting syntax">
 uncompactCells(cellset,integer) → cellset
