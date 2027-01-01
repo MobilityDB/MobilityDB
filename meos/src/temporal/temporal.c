@@ -403,9 +403,9 @@ not_negative_datum(Datum d, MeosType basetype)
     return false;
   if (basetype == T_INT8 && DatumGetInt64(d) < 0)
     return false;
-  if (basetype == T_FLOAT8 && DatumGetFloat8(d) < 0.0)
-    return false;
-  /* basetype == T_TIMESTAMPTZ */
+  if (basetype == T_FLOAT8)
+    return DatumGetFloat8(d) >= 0.0;
+  /* A date and a timestamp, and an integer that is not negative */
   else if (DatumGetInt64(d) < 0)
     return false;
   return true;
@@ -1921,7 +1921,8 @@ datum_degrees(Datum value, Datum normalize)
     if (result < 0)
       result += 360.0; /* The value would be in the range [0, 360) */
   }
-  return Float8GetDatum(result);
+  /* fmod() of a negative multiple of 360 is -0.0 */
+  return Float8GetDatum(double_zero_canon(result));
 }
 
 /**

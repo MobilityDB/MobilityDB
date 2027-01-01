@@ -260,6 +260,13 @@ SELECT asText(round(cbuffer(geometry 'GeometryCollection(Point(0 0),Linestring(5
  Cbuffer(POINT(5 0),5)
 (1 row)
 
+SELECT asText(cbuffer 'Cbuffer(Point(-0 -0), -0)'),
+  asText(cbuffer(ST_Point(float '-0', 1), float '-0'));
+        astext         |        astext         
+-----------------------+-----------------------
+ Cbuffer(POINT(0 0),0) | Cbuffer(POINT(0 1),0)
+(1 row)
+
 \set VERBOSITY default
 -------------------------------------------------------------------------------
 -- Extracted from cbuffer/sql/201_cbufferset_tbl.sql
@@ -2334,6 +2341,25 @@ SELECT asText(geomset '{"Linestring(0 0,0 1,0 2)", "Linestring(5 5,6 6)"}');
                        astext                       
 ----------------------------------------------------
  {"LINESTRING(5 5,6 6)", "LINESTRING(0 0,0 1,0 2)"}
+(1 row)
+
+SELECT asText(tgeompoint 'Point(-0 -0)@2001-01-01'),
+  asText(geomset '{"Point(-0 1)"}'), stbox 'STBOX X((-0,-0),(1,1))';
+                 astext                  |     astext     |        stbox         
+-----------------------------------------+----------------+----------------------
+ POINT(0 0)@Mon Jan 01 00:00:00 2001 PST | {"POINT(0 1)"} | STBOX X((0,0),(1,1))
+(1 row)
+
+SELECT asText(tgeompoint(ST_Point(float '-0', 1), timestamptz '2001-01-01'));
+                 astext                  
+-----------------------------------------
+ POINT(0 1)@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(tgeometry 'Polygon((0 0,1 0,1 1,-0 0))@2001-01-01');
+                         astext                          
+---------------------------------------------------------
+ POLYGON((0 0,1 0,1 1,0 0))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 RESET ALL;

@@ -2048,6 +2048,7 @@ pg_nodiscard extern bool ensure_line_type(const GSERIALIZED *gs);
 pg_nodiscard extern bool ensure_mline_type(const GSERIALIZED *gs);
 pg_nodiscard extern bool ensure_not_empty(const GSERIALIZED *gs);
 pg_nodiscard extern bool ensure_finite_geo(const GSERIALIZED *gs);
+extern void geo_zero_canon(GSERIALIZED *gs);
 /** @brief Magnitude of a coordinate from which a difference of two can
  * leave the safe range of the distance kernels (#geom_distance2d) */
 #define GEO_FAR_MAGNITUDE 0x1p1019

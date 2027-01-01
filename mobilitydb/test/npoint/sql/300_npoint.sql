@@ -251,3 +251,7 @@ SELECT npoint(9003, 0.5);
 SELECT npoint(9004, 0.5);
 SELECT npoint(geometry 'SRID=5676;POINT(1 1)', 10);
 DELETE FROM ways WHERE gid > 9000;
+
+-- A zero of a position is stored as 0, never as -0
+SELECT npoint 'Npoint(1, -0)', nsegment 'Nsegment(1, -0, 0.5)';
+SELECT npoint_send(npoint 'Npoint(1, -0)') = npoint_send(npoint 'Npoint(1, 0)');

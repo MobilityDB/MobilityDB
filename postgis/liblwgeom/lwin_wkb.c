@@ -357,7 +357,19 @@ static double double_from_wkb_state(wkb_parse_state *s)
 	}
 
 	s->pos += WKB_DOUBLE_SIZE;
-	return d;
+	/* MEOS: -0 is read as 0, so that a ring closed by it is closed */
+	return d + 0.0;
+}
+
+/**
+* MEOS: Write in place every -0 of a point array as 0, as double_from_wkb_state
+* reads each double
+*/
+static void ptarray_zero_canon(POINTARRAY *pa, size_t ndoubles)
+{
+	double *dlist = (double*)(pa->serialized_pointlist);
+	for (size_t i = 0; i < ndoubles; i++)
+		dlist[i] += 0.0;
 }
 
 /**
@@ -405,6 +417,7 @@ static POINTARRAY* ptarray_from_wkb_state(wkb_parse_state *s)
 	{
 		pa = ptarray_construct_copy_data(s->has_z, s->has_m, npoints, (uint8_t*)s->pos);
 		s->pos += pa_size;
+		ptarray_zero_canon(pa, pa_size / WKB_DOUBLE_SIZE);
 	}
 	/* Otherwise we have to read each double, separately. */
 	else
@@ -454,6 +467,7 @@ static LWPOINT* lwpoint_from_wkb_state(wkb_parse_state *s)
 	{
 		pa = ptarray_construct_copy_data(s->has_z, s->has_m, npoints, (uint8_t*)s->pos);
 		s->pos += pa_size;
+		ptarray_zero_canon(pa, pa_size / WKB_DOUBLE_SIZE);
 	}
 	/* Otherwise we have to read each double, separately */
 	else

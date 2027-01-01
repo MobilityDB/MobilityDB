@@ -101,4 +101,19 @@ ensure_finite_result(double d)
   return false;
 }
 
+/**
+ * @brief Return a finite number as a MEOS value stores it, -0.0 as 0.0
+ * @details The two are equal and differ in their sign bit, so a reader of
+ * the stored bytes (a hash, a sort key, a comparison of memory) would tell
+ * apart two values that are equal. Every function that stores a number a
+ * value holds writes it through this one, as every function that receives
+ * one tests it (#ensure_finite)
+ */
+static inline double
+double_zero_canon(double d)
+{
+  /* Adding 0.0 writes -0.0 as 0.0 and leaves every other number as it is */
+  return d + 0.0;
+}
+
 #endif /* __MEOS_ENSURE_H__ */

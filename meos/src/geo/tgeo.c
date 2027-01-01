@@ -537,6 +537,9 @@ tpointinst_coords_set(TInstant *inst, const TInstant *model, double x,
   size_t value_offset = offsetof(TInstant, value);
   GSERIALIZED *gs = (GSERIALIZED *) (((char *) inst) + value_offset);
   uint32_t type_npoints[2] = {POINTTYPE, 1};
+  x = double_zero_canon(x);
+  y = double_zero_canon(y);
+  z = double_zero_canon(z);
   const double coords[3] = {x, y, z};
   if (model)
   {
