@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>Chapter 10. Temporal Types: Aggregation and Indexing</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="prev" href="ch09s07.html" title="9.7. Multidimensional Tiling"><link rel="next" href="ch10s02.html" title="10.2. Indexing"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Chapter 10. Temporal Types: Aggregation and Indexing</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch09s07.html">Prev</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch10s02.html">Next</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="ttype_aggregation"></a>Chapter 10. Temporal Types: Aggregation and Indexing</h1></div></div></div><div class="toc"><p><b>Table of Contents</b></p><dl class="toc"><dt><span class="sect1"><a href="ch10.html#ttype_aggregations">10.1. Aggregation</a></span></dt><dt><span class="sect1"><a href="ch10s02.html">10.2. Indexing</a></span></dt><dt><span class="sect1"><a href="ch10s03.html">10.3. Statistics and Selectivity</a></span></dt><dd><dl><dt><span class="sect2"><a href="ch10s03.html#id1345">10.3.1. Statistics Collection</a></span></dt><dt><span class="sect2"><a href="ch10s03.html#id1346">10.3.2. Selectivity Estimation</a></span></dt></dl></dd></dl></div>
+<html><head><meta charset="UTF-8"><title>Chapter 10. Temporal Types: Aggregation and Indexing</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="prev" href="ch09s07.html" title="9.7. Multidimensional Tiling"><link rel="next" href="ch10s02.html" title="10.2. Indexing"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Chapter 10. Temporal Types: Aggregation and Indexing</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch09s07.html">Prev</a> </td><th width="60%" align="center"> </th><td width="20%" align="right"> <a accesskey="n" href="ch10s02.html">Next</a></td></tr></table><hr></div><div class="chapter"><div class="titlepage"><div><div><h1 class="title"><a name="ttype_aggregation"></a>Chapter 10. Temporal Types: Aggregation and Indexing</h1></div></div></div><div class="toc"><p><b>Table of Contents</b></p><dl class="toc"><dt><span class="sect1"><a href="ch10.html#ttype_aggregations">10.1. Aggregation</a></span></dt><dt><span class="sect1"><a href="ch10s02.html">10.2. Indexing</a></span></dt><dt><span class="sect1"><a href="ch10s03.html">10.3. Statistics and Selectivity</a></span></dt><dd><dl><dt><span class="sect2"><a href="ch10s03.html#id1345">10.3.1. Statistics Collection</a></span></dt><dt><span class="sect2"><a href="ch10s03.html#id1346">10.3.2. Selectivity Estimation</a></span></dt><dt><span class="sect2"><a href="ch10s03.html#query_statistics">10.3.3. Statistics of a Query</a></span></dt></dl></dd></dl></div>
 	
 
 	<div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="ttype_aggregations"></a>10.1. Aggregation</h2></div></div></div>
@@ -15,7 +15,7 @@
 
 		<p>In the examples that follow, we suppose the tables <code class="varname">Department</code> and <code class="varname">Trip</code> contain the two tuples introduced in <a class="xref" href="ch04s02.html" title="4.2. Examples of Temporal Types">Section 4.2</a>.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="ttype_tCount"></a>
-				<a class="indexterm" name="id8968"></a>
+				<a class="indexterm" name="id8970"></a>
 				<p>Temporal count</p>
 				<pre class="programlisting syntax">
 tCount(ttype) → {tintSeq,tintSeqSet}
@@ -25,7 +25,7 @@ SELECT tCount(NoEmps) FROM Department;
 -- {[1@2001-01-01, 2@2001-02-01, 1@2001-08-01, 1@2001-10-01)}
 </pre>
 			</li><li class="listitem"><a name="ttype_extent"></a>
-				<a class="indexterm" name="id8975"></a>
+				<a class="indexterm" name="id8977"></a>
 				<p>Bounding box extent</p>
 				<pre class="programlisting syntax">
 extent(ttype) → {tstzspan,tbox,stbox}
@@ -37,8 +37,8 @@ SELECT extent(Trip) FROM Trips;
 -- STBOX XT(((0,0),(3,3)),[2001-01-01 08:00:00, 2001-01-01 08:20:00))
 </pre>
 			</li><li class="listitem"><a name="tbool_tAnd"></a>
-				<a class="indexterm" name="id8982"></a>
-				<a class="indexterm" name="id8985"></a>
+				<a class="indexterm" name="id8984"></a>
+				<a class="indexterm" name="id8987"></a>
 				<p>Temporal and, temporal or</p>
 				<pre class="programlisting syntax">
 tOr(tbool) → tbool
@@ -51,10 +51,10 @@ SELECT tOr(NoEmps #&gt; 6) FROM Department;
 -- {[t@2001-01-01, f@2001-08-01, f@2001-10-01)}
 </pre>
 			</li><li class="listitem"><a name="ttype_tMin"></a>
-				<a class="indexterm" name="id8992"></a>
-				<a class="indexterm" name="id8995"></a>
-				<a class="indexterm" name="id8998"></a>
-				<a class="indexterm" name="id9001"></a>
+				<a class="indexterm" name="id8994"></a>
+				<a class="indexterm" name="id8997"></a>
+				<a class="indexterm" name="id9000"></a>
+				<a class="indexterm" name="id9003"></a>
 				<p>Temporal minimum, maximum, sum, and average</p>
 				<pre class="programlisting syntax">
 tMin(ttype) → ttype
@@ -76,7 +76,7 @@ SELECT tAvg(NoEmps) FROM Department;
    [6@2001-08-01, 6@2001-10-01) */
 </pre>
 			</li><li class="listitem"><a name="ttype_wCount"></a>
-				<a class="indexterm" name="id9008"></a>
+				<a class="indexterm" name="id9010"></a>
 				<p>Window count</p>
 				<pre class="programlisting syntax">
 wCount(tnumber,interval) → {tintSeq,tintSeqSet}
@@ -87,10 +87,10 @@ SELECT wCount(NoEmps, interval '2 days') FROM Department;
    1@2001-08-03, 1@2001-10-03)} */
 </pre>
 			</li><li class="listitem"><a name="tnumber_wMin"></a>
-				<a class="indexterm" name="id9015"></a>
-				<a class="indexterm" name="id9018"></a>
-				<a class="indexterm" name="id9021"></a>
-				<a class="indexterm" name="id9024"></a>
+				<a class="indexterm" name="id9017"></a>
+				<a class="indexterm" name="id9020"></a>
+				<a class="indexterm" name="id9023"></a>
+				<a class="indexterm" name="id9026"></a>
 				<p>Window minimum, maximum, sum, and average</p>
 				<pre class="programlisting syntax">
 wMin(tnumber,interval) → {tnumberSeq,tnumberSeqSet}
@@ -111,7 +111,7 @@ SELECT round(wAvg(NoEmps, interval '2 days'), 3) FROM Department;
    7.333@2001-06-01, 9@2001-06-03, 6@2001-08-03, 6@2001-10-03)} */
 </pre>
 			</li><li class="listitem"><a name="tpoint_tCentroid"></a>
-				<a class="indexterm" name="id9031"></a>
+				<a class="indexterm" name="id9033"></a>
 				<p>Temporal centroid</p>
 				<pre class="programlisting syntax">
 tCentroid(tgeompoint) → tgeompoint

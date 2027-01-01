@@ -4,8 +4,8 @@
 		<p>The set operators for box types are union (<code class="varname">+</code>) and intersection (<code class="varname">*</code>). In the case of union, the operands must have exactly the same dimensions, otherwise an error is raised. Furthermore, on each dimension the operands must overlap or be adjacent, in which case at least one of them must include the value at which they meet. Otherwise an error is raised, since this would result in a box with disjoint values, which cannot be represented. The operator computes the union on all dimensions that are present in both arguments. In the case of intersection, the operands must have at least one common dimension, otherwise an error is raised. The operator computes the intersection on all dimensions that are present in both arguments.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="box_union"></a>
-				<a class="indexterm" name="id3750"></a>
-				<a class="indexterm" name="id3753"></a>
+				<a class="indexterm" name="id3752"></a>
+				<a class="indexterm" name="id3755"></a>
 				<p>Union and intersection of two bounding boxes</p>
 				<pre class="programlisting syntax">
 box {+, *} box → box

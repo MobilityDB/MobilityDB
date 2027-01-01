@@ -1,8 +1,8 @@
-<html><head><meta charset="UTF-8"><title>A.9. Temporal Network Points</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas08.html" title="A.8. Temporal Poses and Pose Chains"><link rel="next" href="apas10.html" title="A.10. Temporal Circular Buffers"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.9. Temporal Network Points</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas08.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas10.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id22589"></a>A.9. Temporal Network Points</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>A.9. Temporal Network Points</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas08.html" title="A.8. Temporal Poses and Pose Chains"><link rel="next" href="apas10.html" title="A.10. Temporal Circular Buffers"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.9. Temporal Network Points</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas08.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas10.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id22755"></a>A.9. Temporal Network Points</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id907"></a>A.9.1. Tipos de red estáticos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id909"></a>A.9.1. Tipos de red estáticos</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id900"></a>A.9.1.1. Entrada y salida</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id902"></a>A.9.1.1. Entrada y salida</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch11.html#npoint_asText"><code class="varname">asText</code>, <code class="varname">asEWKT</code></a>: Devuelve la representación de texto conocido (WKT) o la representación extendida de texto conocido (EWKT)</p>
@@ -18,13 +18,13 @@
 						<p><a class="link" href="ch11.html#nsegmentFromBinary"><code class="varname">nsegmentFromBinary</code>, <code class="varname">nsegmentFromEWKB</code>, <code class="varname">nsegmentFromHexWKB</code>, <code class="varname">nsegmentFromHexEWKB</code></a>: Entrada de un segmento de red desde la representación binaria conocida (WKB), la representación extendida binaria conocida (EWKB), la representación hexadecimal binaria conocida (HexWKB), o la representación hexadecimal extendida binaria conocida (HexEWKB)</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id901"></a>A.9.1.2. Constructores</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id903"></a>A.9.1.2. Constructores</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch11.html#npoint"><code class="varname">npoint</code>, <code class="varname">nsegment</code></a>: Constructores de puntos o segmentos de red</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id902"></a>A.9.1.3. Conversión de tipos</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id904"></a>A.9.1.3. Conversión de tipos</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch11.html#npoint_geometry"><code class="varname">::</code></a>: Convierte entre un punto o un segmento de red y una geometría</p>
@@ -32,7 +32,7 @@
 						<p><a class="link" href="ch11.html#npoint_stbox"><code class="varname">stbox</code></a>: Construye una caja espaciotemporal a partir de un punto de red y, opcionalmente, una marca de tiempo o un período</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id903"></a>A.9.1.4. Accesores</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id905"></a>A.9.1.4. Accesores</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch11.html#npoint_route"><code class="varname">route</code></a>: Devuelve el identificador de ruta</p>
@@ -42,26 +42,26 @@
 						<p><a class="link" href="ch11.html#npoint_startPosition"><code class="varname">startPosition</code>, <code class="varname">endPosition</code></a>: Devuelve la posición inicial/final</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id904"></a>A.9.1.5. Transformaciones</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id906"></a>A.9.1.5. Transformaciones</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch11.html#npoint_round"><code class="varname">round</code></a>: Redondea la(s) posición(es) del punto de red or el segmento de red en el número de posiciones decimales</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id905"></a>A.9.1.6. Operaciones espaciales</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id907"></a>A.9.1.6. Operaciones espaciales</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch11.html#npoint_srid"><code class="varname">SRID</code></a>: Devuelve el identificador de referencia espacial</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id906"></a>A.9.1.7. Comparaciones</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id908"></a>A.9.1.7. Comparaciones</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch11.html#npoint_eq"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&gt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code></a>: Comparaciones tradicionales</p>
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id908"></a>A.9.2. Constructores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id910"></a>A.9.2. Constructores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s04.html#tnpoint_const"><code class="varname">tnpoint</code>, <code class="varname">tnpointSeq</code>, <code class="varname">tnpointSeqSet</code></a>: Constructor para puntos de red temporales con valor constante</p>
@@ -71,19 +71,19 @@
 					<p><a class="link" href="ch11s04.html#tnpointSeqSet"><code class="varname">tnpointSeqSet</code>, <code class="varname">tnpointSeqSetGaps</code></a>: Constructor para puntos de red temporal de subtipo conjunto de secuencias</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id909"></a>A.9.3. Conversión de tipos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id911"></a>A.9.3. Conversión de tipos</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s05.html#tnpoint_tgeompoint"><code class="varname">::</code></a>: Convierte entre un punto de red temporal y un punto de geometría temporal</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id910"></a>A.9.4. Entrada y Salida MF-JSON</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id912"></a>A.9.4. Entrada y Salida MF-JSON</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s06.html#tnpoint_asMFJSON"><code class="varname">asMFJSON</code>, <code class="varname">tnpointFromMFJSON</code></a>: Genera un punto de red temporal como MF-JSON y lo lee de vuelta; el ciclo de ida y vuelta es sin pérdida</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id911"></a>A.9.5. Accessores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id913"></a>A.9.5. Accessores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s07.html#tnpoint_getValues"><code class="varname">getValues</code></a>: Devuelve los valores</p>
@@ -99,7 +99,7 @@
 					<p><a class="link" href="ch11s07.html#tnpoint_speed"><code class="varname">speed</code></a>: Devuelve la velocidad del punto de red temporal en unidades por segundo</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id912"></a>A.9.6. Transformaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id914"></a>A.9.6. Transformaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s08.html#tnpoint_subtype"><code class="varname">tnpointInst</code>, <code class="varname">tnpointSeq</code>, <code class="varname">tnpointSeqSet</code></a>: Transforma un punto de red temporal en otro subtipo</p>
@@ -109,7 +109,7 @@
 					<p><a class="link" href="ch11s08.html#tnpoint_round"><code class="varname">round</code></a>: Redondea la fracción del punto de red temporal en el número de lugares decimales</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id913"></a>A.9.7. Modificaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id915"></a>A.9.7. Modificaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s09.html#tnpoint_appendInstant"><code class="varname">appendInstant</code>, <code class="varname">appendSequence</code></a>: Agrega un instante temporal o una secuencia temporal</p>
@@ -117,7 +117,7 @@
 					<p><a class="link" href="ch11s09.html#tnpoint_merge"><code class="varname">merge</code></a>: Fusiona los puntos de red temporales</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id914"></a>A.9.8. Restricciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id916"></a>A.9.8. Restricciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s10.html#tnpoint_atValues"><code class="varname">atValue</code>, <code class="varname">minusValue</code>, <code class="varname">atValues</code>, <code class="varname">minusValues</code></a>: Restringe al (complemento de) un valor o un conjunto de valores</p>
@@ -125,13 +125,13 @@
 					<p><a class="link" href="ch11s10.html#tnpoint_atGeometry"><code class="varname">atGeometry</code>, <code class="varname">minusGeometry</code></a>: Restringe al (complemento de) una geometría</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id915"></a>A.9.9. Operaciones espaciales</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id917"></a>A.9.9. Operaciones espaciales</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s11.html#tnpoint_twCentroid"><code class="varname">twCentroid</code></a>: Devuelve el centroide ponderado en el tiempo</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id916"></a>A.9.10. Operaciones de cuadro delimitador</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id918"></a>A.9.10. Operaciones de cuadro delimitador</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s12.html#tnpoint_routeops"><code class="varname">?@</code>, <code class="varname">@?</code>, <code class="varname">@@</code>, <code class="varname">@=</code></a>: Operadores de rutas, que comparan los identificadores de ruta que visita un punto de red temporal: contenido en, contiene, se superpone e igual</p>
@@ -141,7 +141,7 @@
 					<p><a class="link" href="ch11s12.html#tnpoint_pos"><code class="varname">::</code></a>: Operadores de posición</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id917"></a>A.9.11. Operaciones de distancia</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id919"></a>A.9.11. Operaciones de distancia</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s13.html#tnpoint_nearestApproachDistance"><code class="varname">|=|</code></a>: Devuelve la distancia más cercana</p>
@@ -153,19 +153,19 @@
 					<p><a class="link" href="ch11s13.html#tnpoint_tdistance"><code class="varname">&lt;-&gt;</code></a>: Devuelve la distancia temporal</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id918"></a>A.9.12. Relaciones siempre y alguna vez</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id920"></a>A.9.12. Relaciones siempre y alguna vez</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s14.html#tnpoint_eContains"><code class="varname">eContains</code>, <code class="varname">aContains</code>, <code class="varname">eCovers</code>, <code class="varname">aCovers</code>, <code class="varname">eDisjoint</code>, <code class="varname">aDisjoint</code>, <code class="varname">eDwithin</code>, <code class="varname">aDwithin</code>, <code class="varname">eIntersects</code>, <code class="varname">aIntersects</code>, <code class="varname">eTouches</code>, <code class="varname">aTouches</code></a>: Relaciones alguna vez y siempre</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id919"></a>A.9.13. Relaciones espaciotemporales</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id921"></a>A.9.13. Relaciones espaciotemporales</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s15.html#tnpoint_tContains"><code class="varname">tContains</code>, <code class="varname">tCovers</code>, <code class="varname">tDisjoint</code>, <code class="varname">tDwithin</code>, <code class="varname">tIntersects</code>, <code class="varname">tTouches</code></a>: Relaciones espaciotemporales</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id920"></a>A.9.14. Comparaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id922"></a>A.9.14. Comparaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s16.html#tnpoint_comp"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&gt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code></a>: Comparaciones tradicionales</p>
@@ -177,7 +177,7 @@
 					<p><a class="link" href="ch11s16.html#tnpoint_tcomp"><code class="varname">#=</code>, <code class="varname">#&lt;&gt;</code></a>: Comparaciones temporales</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id921"></a>A.9.15. Agregacions</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id923"></a>A.9.15. Agregacions</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s17.html#tnpoint_tCount"><code class="varname">tCount</code></a>: Conteo temporal</p>
@@ -187,7 +187,7 @@
 					<p><a class="link" href="ch11s17.html#tnpoint_tCentroid"><code class="varname">tCentroid</code></a>: Centroide temporal</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id922"></a>A.9.16. Agregación</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id924"></a>A.9.16. Agregación</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch11s19.html#tnpoint_extent"><code class="varname">extent</code></a>: Devuelve el cuadro delimitador espaciotemporal que cubre cada posición materializada en un conjunto de puntos de red</p>

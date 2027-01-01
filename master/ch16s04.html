@@ -6,7 +6,7 @@
 		<p>A tile converts to the spatiotemporal box of its footprint, which is what gives a table of tiles a spatial index.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_tbigint"></a>
-				<a class="indexterm" name="id15311"></a>
+				<a class="indexterm" name="id15427"></a>
 				<p>Convert between a <code class="varname">tcell</code> and a <code class="varname">tbigint</code></p>
 				<pre class="programlisting syntax">
 {bigint,quadbin}::{quadbin,bigint}
@@ -27,7 +27,7 @@ SELECT (tbigint '42@2001-01-01')::tquadbin;
 -- ERROR:  The value 42 does not encode a valid quadbin index
 </pre>
 			</li><li class="listitem"><a name="tcell_tgeogpoint"></a>
-				<a class="indexterm" name="id15324"></a>
+				<a class="indexterm" name="id15440"></a>
 				<p>Cast a temporal cell to a temporal geodetic or planar point of cell centroids</p>
 				<pre class="programlisting syntax">
 {th3index,tquadbin,ts2cell}::{tgeogpoint,tgeompoint}
@@ -45,9 +45,9 @@ SELECT asText((ts2cell '47c3c@2001-01-01')::tgeogpoint, 6);
 -- POINT(4.222019 50.936164)@2001-01-01
 </pre>
 			</li><li class="listitem"><a name="tcell_tgeometry"></a>
-				<a class="indexterm" name="id15335"></a>
-				<a class="indexterm" name="id15338"></a>
-				<a class="indexterm" name="id15341"></a>
+				<a class="indexterm" name="id15451"></a>
+				<a class="indexterm" name="id15454"></a>
+				<a class="indexterm" name="id15457"></a>
 				<p>Cast a temporal cell to the temporal geography or geometry of the cell polygons</p>
 				<pre class="programlisting syntax">
 {th3index,tquadbin,ts2cell}::{tgeography,tgeometry}
@@ -74,7 +74,7 @@ FROM Ships;
 					<div class="mediaobject"><table border="0" summary="manufactured viewport for HTML img" style="cellpadding: 0; cellspacing: 0;" width="100%"><tr><td><img src="images/cellstime.png" width="100%" alt="The cells a tanker crosses on its way around the island of Rügen in the three grids, colored by the time it enters each of them, in the M coordinate, using a color ramp in QGIS, with its trajectory in red. The area is that of a cell of the grid at this latitude. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors."></td></tr></table></div>
 				</div><p class="title"><b>Figure 16.2. The cells a tanker crosses on its way around the island of Rügen in the three grids, colored by the time it enters each of them, in the M coordinate, using a color ramp in QGIS, with its trajectory in red. The area is that of a cell of the grid at this latitude. Times in UTC. Positions from the Danish AIS data; basemap © OpenStreetMap contributors.</b></p></div><br class="figure-break"></div>
 			</li><li class="listitem"><a name="raquet_to_stbox"></a>
-				<a class="indexterm" name="id15365"></a>
+				<a class="indexterm" name="id15481"></a>
 				<p>Convert a Raquet tile into a spatiotemporal box</p>
 				<pre class="programlisting syntax">
 stbox(raquet) → stbox
@@ -101,7 +101,7 @@ SELECT t.tripid, r.tile FROM trips t,
   elevation_tiles r WHERE stbox(r.tile) &amp;&amp; stbox(t.trip);
 </pre>
 			</li><li class="listitem"><a name="raster_to_stbox"></a>
-				<a class="indexterm" name="id15376"></a>
+				<a class="indexterm" name="id15492"></a>
 				<p>Convert a raster into a spatiotemporal box</p>
 				<pre class="programlisting syntax">
 stbox(raster) → stbox

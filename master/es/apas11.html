@@ -1,6 +1,6 @@
-<html><head><meta charset="UTF-8"><title>A.11. Temporal Rigid Geometries</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas10.html" title="A.10. Temporal Circular Buffers"><link rel="next" href="apas12.html" title="A.12. Temporal JSON"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.11. Temporal Rigid Geometries</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas10.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas12.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id23297"></a>A.11. Temporal Rigid Geometries</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>A.11. Temporal Rigid Geometries</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas10.html" title="A.10. Temporal Circular Buffers"><link rel="next" href="apas12.html" title="A.12. Temporal JSON"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.11. Temporal Rigid Geometries</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas10.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas12.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id23463"></a>A.11. Temporal Rigid Geometries</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id947"></a>A.11.1. Entrada y salida</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id949"></a>A.11.1. Entrada y salida</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14.html#trgeometry_asText"><code class="varname">asText</code></a>: Devuelve la representación de texto conocido (WKT)</p>
@@ -14,13 +14,13 @@
 					<p><a class="link" href="ch14.html#trgeometry_fromText"><code class="varname">trgeometryFromText</code>, <code class="varname">trgeometryFromMFJSON</code>, <code class="varname">trgeometryFromEWKB</code>, <code class="varname">trgeometryFromEWKT</code>, <code class="varname">trgeometryFromHexWKB</code>, <code class="varname">trgeometryFromHexEWKB</code></a>: Entrada desde la representación de texto conocido (WKT), desde la representación extendida de texto conocido (EWKT), desde la representación JSON de características móviles (MF-JSON), desde la representación extendida binaria conocida (EWKB), desde la representación hexadecimal binaria conocida (HexWKB), o desde la representación hexadecimal extendida binaria conocida (HexEWKB)</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id948"></a>A.11.2. Constructores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id950"></a>A.11.2. Constructores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s02.html#trgeometry_constructor"><code class="varname">trgeometry</code></a>: Construye una geometría rígida temporal a partir de una geometría de referencia y una pose temporal</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id949"></a>A.11.3. Conversión de tipos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id951"></a>A.11.3. Conversión de tipos</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s03.html#trgeometry_to_tpose"><code class="varname">tpose</code></a>: Devuelve la pose temporal subyacente</p>
@@ -30,7 +30,7 @@
 					<p><a class="link" href="ch14s03.html#trgeometry_to_tgeometry"><code class="varname">tgeometry</code>, <code class="varname">tgeography</code></a>: Devuelve el cuerpo donde está en cada instante, como una geometría o una geografía temporal</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id950"></a>A.11.4. Accesores</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id952"></a>A.11.4. Accesores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s04.html#trgeometry_startValue"><code class="varname">startValue</code>, <code class="varname">endValue</code>, <code class="varname">valueAtTimestamp</code></a>: Devuelve la geometría materializada al inicio, al final o en una marca de tiempo elegida</p>
@@ -46,7 +46,7 @@
 					<p><a class="link" href="ch14s04.html#trgeometry_geom"><code class="varname">referenceGeometry</code></a>: Devuelve la geometría de referencia estática</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id951"></a>A.11.5. Área recorrida</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id953"></a>A.11.5. Área recorrida</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s05.html#trgeometry_traversedArea_func"><code class="varname">traversedArea</code></a>: Devuelve el área atravesada por la geometría rígida temporal</p>
@@ -54,7 +54,7 @@
 					<p><a class="link" href="ch14s05.html#trgeometry_spaceTimeVolume"><code class="varname">spaceTimeVolume</code></a>: Devuelve el volumen espacio-temporal de la geometría rígida temporal, la integral del área de su cuerpo sobre el tiempo</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id952"></a>A.11.6. Funciones espaciales</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id954"></a>A.11.6. Funciones espaciales</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s06.html#trgeometry_centroid_func"><code class="varname">centroid</code></a>: Devuelve el centroide del cuerpo en movimiento como un punto temporal</p>
@@ -64,7 +64,7 @@
 					<p><a class="link" href="ch14s06.html#trgeometry_bodyPointTrajectory_func"><code class="varname">bodyPointTrajectory</code></a>: Devuelve la trayectoria en el marco del mundo de un punto del marco del cuerpo transportado por la geometría rígida en movimiento</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id953"></a>A.11.7. Métricas de movimiento</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id955"></a>A.11.7. Métricas de movimiento</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s07.html#trgeometry_length"><code class="varname">length</code>, <code class="varname">cumulativeLength</code></a>: Devuelve la longitud total recorrida por la posición de la pose, o su longitud acumulada a lo largo del tiempo</p>
@@ -76,7 +76,7 @@
 					<p><a class="link" href="ch14s07.html#trgeometry_twcentroid"><code class="varname">twCentroid</code></a>: Devuelve el centroide ponderado en el tiempo de la trayectoria de la posición de la pose como una geometría</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id954"></a>A.11.8. Transformaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id956"></a>A.11.8. Transformaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s08.html#trgeometry_round"><code class="varname">round</code></a>: Redondea todos los componentes numéricos a un número dado de posiciones decimales</p>
@@ -111,7 +111,7 @@
 </p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id955"></a>A.11.9. Modificaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id957"></a>A.11.9. Modificaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s09.html#trgeometry_appendInstant"><code class="varname">appendInstant</code></a>: Agrega un único instante a una trgeometry existente, ampliando la trayectoria de pose subyacente</p>
@@ -121,7 +121,7 @@
 					<p><a class="link" href="ch14s09.html#trgeometry_merge"><code class="varname">merge</code></a>: Combina dos trgeometries con la misma geometría de referencia en un único conjunto de secuencias</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id956"></a>A.11.10. Restricciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id958"></a>A.11.10. Restricciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s10.html#trgeometry_atValue"><code class="varname">atValue</code>, <code class="varname">minusValue</code>, <code class="varname">atValues</code>, <code class="varname">minusValues</code></a>: Restringe al (complemento de) una pose o un conjunto de poses</p>
@@ -131,7 +131,7 @@
 					<p><a class="link" href="ch14s10.html#trgeometry_atStbox"><code class="varname">atStbox</code>, <code class="varname">minusStbox</code></a>: Restringe una trgeometry a (el complemento de) una caja espaciotemporal</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id957"></a>A.11.11. Operaciones de distancia</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id959"></a>A.11.11. Operaciones de distancia</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s11.html#trgeometry_tdistance"><code class="varname">&lt;-&gt;</code></a>: Devuelve la distancia temporal</p>
@@ -143,7 +143,7 @@
 					<p><a class="link" href="ch14s11.html#trgeometry_shortestLine"><code class="varname">shortestLine</code></a>: Devuelve la línea entre los puntos más cercanos de los dos argumentos en su instante de aproximación más cercana</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id958"></a>A.11.12. Operaciones de caja delimitadora</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id960"></a>A.11.12. Operaciones de caja delimitadora</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s13.html#trgeometry_topops"><code class="varname">&amp;&amp;</code>, <code class="varname">@&gt;</code>, <code class="varname">&lt;@</code>, <code class="varname">~=</code>, <code class="varname">-|-</code></a>: Operadores topológicos estándar sobre cajas delimitadoras</p>
@@ -151,19 +151,19 @@
 					<p><a class="link" href="ch14s13.html#trgeometry_posops"><code class="varname">&lt;&lt;</code>, <code class="varname">&gt;&gt;</code>, <code class="varname">&amp;&lt;</code>, <code class="varname">&amp;&gt;</code>, <code class="varname">&lt;&lt;/</code>, <code class="varname">/&gt;&gt;</code>, <code class="varname">&lt;&lt;#</code>, <code class="varname">#&gt;&gt;</code></a>: Operadores de posición espacial y temporal</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id959"></a>A.11.13. Relaciones siempre y alguna vez</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id961"></a>A.11.13. Relaciones siempre y alguna vez</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s14.html#trgeometry_eContains"><code class="varname">eContains</code>, <code class="varname">aContains</code>, <code class="varname">eCovers</code>, <code class="varname">aCovers</code>, <code class="varname">eDisjoint</code>, <code class="varname">aDisjoint</code>, <code class="varname">eDwithin</code>, <code class="varname">aDwithin</code>, <code class="varname">eIntersects</code>, <code class="varname">aIntersects</code>, <code class="varname">eTouches</code>, <code class="varname">aTouches</code></a>: Relaciones siempre y alguna vez</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id960"></a>A.11.14. Relaciones espaciotemporales</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id962"></a>A.11.14. Relaciones espaciotemporales</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s15.html#trgeometry_tContains"><code class="varname">tContains</code>, <code class="varname">tCovers</code>, <code class="varname">tDisjoint</code>, <code class="varname">tDwithin</code>, <code class="varname">tIntersects</code>, <code class="varname">tTouches</code></a>: Relaciones espaciotemporales</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id961"></a>A.11.15. Comparaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id963"></a>A.11.15. Comparaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s16.html#trgeometry_comp"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&gt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code></a>: Comparaciones tradicionales</p>
@@ -175,13 +175,13 @@
 					<p><a class="link" href="ch14s16.html#trgeometry_tcomp"><code class="varname">#=</code>, <code class="varname">#&lt;&gt;</code></a>: Comparaciones temporales</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id962"></a>A.11.16. Mosaicos</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id964"></a>A.11.16. Mosaicos</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s17.html#trgeometry_spaceBoxes"><code class="varname">spaceBoxes</code>, <code class="varname">timeBoxes</code>, <code class="varname">spaceTimeBoxes</code></a>: Devuelve las cajas espaciotemporales de una geometría rígida temporal dividida con respecto a una cuadrícula espacial, temporal o espaciotemporal</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id963"></a>A.11.17. Cajas delimitadoras</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id965"></a>A.11.17. Cajas delimitadoras</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s18.html#trgeometry_stboxes"><code class="varname">stboxes</code>, <code class="varname">spans</code></a>: Devuelve el arreglo de cajas espaciotemporales o lapsos de tiempo de los segmentos de una geometría rígida temporal</p>
@@ -193,7 +193,7 @@
 					<p><a class="link" href="ch14s18.html#trgeometry_merge_query_boxes"><code class="varname">mergeQueryStboxes</code>, <code class="varname">mergeQuerySpans</code></a>: Devuelve las cajas espaciotemporales o los lapsos de tiempo de una geometría rígida temporal fusionados en aquellos que una consulta de las extensiones de una caja de consulta debe leer en menor número esperado: los anchos de la caja de consulta son las extensiones de una consulta, su posición no se lee y una dimensión que le falta no restringe ninguna consulta</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id964"></a>A.11.18. Agregaciones</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id966"></a>A.11.18. Agregaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch14s19.html#trgeometry_tCount"><code class="varname">tCount</code></a>: Número de geometrías rígidas temporales solapadas en cada instante, equivalente a <code class="varname">tCount</code> sobre la tpose subyacente</p>

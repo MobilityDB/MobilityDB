@@ -1,4 +1,4 @@
-<html><head><meta charset="UTF-8"><title>A.7. Operations for Temporal Types: Analytics Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas06.html" title="A.6. Temporal Geometry Types"><link rel="next" href="apas08.html" title="A.8. Temporal Poses and Pose Chains"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.7. Operations for Temporal Types: Analytics Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas06.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas08.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id21554"></a>A.7. Operations for Temporal Types: Analytics Operations</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>A.7. Operations for Temporal Types: Analytics Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 Manual de usuario"><link rel="up" href="apa.html" title="Apéndice A. MobilityDB Reference"><link rel="prev" href="apas06.html" title="A.6. Temporal Geometry Types"><link rel="next" href="apas08.html" title="A.8. Temporal Poses and Pose Chains"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.7. Operations for Temporal Types: Analytics Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas06.html">Anterior</a> </td><th width="60%" align="center">Apéndice A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas08.html">Siguiente</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id21670"></a>A.7. Operations for Temporal Types: Analytics Operations</h2></div></div></div>
 		
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id854"></a>A.7.1. Simplificación</h3></div></div></div>
 			
@@ -159,5 +159,25 @@
 				</li><li class="listitem">
 					<p><a class="link" href="ch10.html#tpoint_tCentroid"><code class="varname">tCentroid</code></a>: Centroide temporal</p>
 				</li></ul></div>
+		</div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id867"></a>A.7.9. Estadísticas y selectividad</h3></div></div></div>
+			
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id866"></a>A.7.9.1. Estadísticas de una consulta</h4></div></div></div>
+				
+				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
+						<p><a class="link" href="ch10s03.html#stats_agg"><code class="varname">spanStats</code>, <code class="varname">temporalStats</code>, <code class="varname">tspatialStats</code>, <code class="varname">geoStats</code></a>: Calcula las estadísticas de los rangos, de los valores temporales, de los valores espaciotemporales o de las geometrías o geografías</p>
+					</li><li class="listitem">
+						<p><a class="link" href="ch10s03.html#stats_sel"><code class="varname">spanStatsSel</code>, <code class="varname">temporalStatsSel</code>, <code class="varname">tspatialStatsSel</code>, <code class="varname">geoStatsSel</code></a>: Devuelve la fracción de los valores que satisfacen un operador con una constante</p>
+					</li><li class="listitem">
+						<p><a class="link" href="ch10s03.html#stats_joinsel"><code class="varname">spanStatsJoinsel</code>, <code class="varname">temporalStatsJoinsel</code>, <code class="varname">tspatialStatsJoinsel</code>, <code class="varname">geoStatsJoinsel</code></a>: Devuelve la fracción de los pares de valores de dos columnas que satisfacen un operador</p>
+					</li><li class="listitem">
+						<p><a class="link" href="ch10s03.html#span_stats_bounds"><code class="varname">intspanStatsBounds</code>, <code class="varname">bigintspanStatsBounds</code>, <code class="varname">floatspanStatsBounds</code>, <code class="varname">datespanStatsBounds</code>, <code class="varname">tstzspanStatsBounds</code>, <code class="varname">spanStatsLengths</code></a>: Devuelve el histograma de los límites o el histograma de las longitudes de las estadísticas de rangos</p>
+					</li><li class="listitem">
+						<p><a class="link" href="ch10s03.html#temporal_stats_time"><code class="varname">temporalStatsTime</code>, <code class="varname">temporalStatsValue</code></a>: Devuelve las estadísticas del tiempo o del valor de las estadísticas de valores temporales</p>
+					</li><li class="listitem">
+						<p><a class="link" href="ch10s03.html#tspatial_stats_histogram"><code class="varname">tspatialStatsHistogram</code>, <code class="varname">geoStatsHistogram</code></a>: Devuelve las celdas del histograma de las estadísticas de valores espaciotemporales, o de geometrías o geografías, cada una como su cuadro y su valor <span class="inlinemediaobject"><img src="../images/srf.svg" width="13"></span>
+</p>
+					</li></ul></div>
+			</div>
 		</div>
 	</div><div class="navfooter"><hr><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="apas06.html">Anterior</a> </td><td width="20%" align="center"><a accesskey="u" href="apa.html">Subir</a></td><td width="40%" align="right"> <a accesskey="n" href="apas08.html">Siguiente</a></td></tr><tr><td width="40%" align="left" valign="top">A.6. Temporal Geometry Types </td><td width="20%" align="center"><a accesskey="h" href="index.html">Inicio</a></td><td width="40%" align="right" valign="top"> A.8. Temporal Poses and Pose Chains</td></tr></table></div></body></html>

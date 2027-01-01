@@ -2,13 +2,13 @@
 		
 		<p>A temporal value can be converted into a compatible type using the notation <code class="varname">CAST(ttype1 AS ttype2)</code> or <code class="varname">ttype1::ttype2</code>.</p>
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tnumber_bbox"></a>
-				<a class="indexterm" name="id5305"></a>
-				<a class="indexterm" name="id5308"></a>
-				<a class="indexterm" name="id5311"></a>
-				<a class="indexterm" name="id5314"></a>
-				<a class="indexterm" name="id5317"></a>
-				<a class="indexterm" name="id5320"></a>
-				<a class="indexterm" name="id5323"></a>
+				<a class="indexterm" name="id5307"></a>
+				<a class="indexterm" name="id5310"></a>
+				<a class="indexterm" name="id5313"></a>
+				<a class="indexterm" name="id5316"></a>
+				<a class="indexterm" name="id5319"></a>
+				<a class="indexterm" name="id5322"></a>
+				<a class="indexterm" name="id5325"></a>
 				<p>Convert a temporal number to a span or to a temporal bounding box</p>
 				<pre class="programlisting syntax">
 tnumber::{span,tbox}
@@ -33,9 +33,9 @@ SELECT tfloat '(1@2001-01-01, 3@2001-01-03, 2@2001-01-05]'::tbox;
 -- TBOXFLOAT XT((1,3),[2001-01-01,2001-01-05])
 </pre>
 			</li><li class="listitem"><a name="tbool_tint"></a>
-				<a class="indexterm" name="id5331"></a>
-				<a class="indexterm" name="id5334"></a>
-				<a class="indexterm" name="id5337"></a>
+				<a class="indexterm" name="id5333"></a>
+				<a class="indexterm" name="id5336"></a>
+				<a class="indexterm" name="id5339"></a>
 				<p>Convert between a temporal Boolean and a temporal integer</p>
 				<pre class="programlisting syntax">
 tbool::tint
@@ -46,9 +46,9 @@ SELECT tbool '[true@2001-01-01, false@2001-01-03]'::tint;
 -- [1@2001-01-01, 0@2001-01-03]
 </pre>
 			</li><li class="listitem"><a name="tint_tfloat"></a>
-				<a class="indexterm" name="id5344"></a>
-				<a class="indexterm" name="id5347"></a>
-				<a class="indexterm" name="id5350"></a>
+				<a class="indexterm" name="id5346"></a>
+				<a class="indexterm" name="id5349"></a>
+				<a class="indexterm" name="id5352"></a>
 				<p>Convert between temporal integers, temporal big integers, and temporal floats</p>
 				<pre class="programlisting syntax">
 tnumber::tnumber

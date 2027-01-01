@@ -1,6 +1,6 @@
-<html><head><meta charset="UTF-8"><title>A.12. Temporal JSON</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas11.html" title="A.11. Temporal Rigid Geometries"><link rel="next" href="apas13.html" title="A.13. Temporal Tessellations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.12. Temporal JSON</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas11.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas13.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id24271"></a>A.12. Temporal JSON</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>A.12. Temporal JSON</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas11.html" title="A.11. Temporal Rigid Geometries"><link rel="next" href="apas13.html" title="A.13. Temporal Tessellations"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.12. Temporal JSON</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas11.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas13.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id24437"></a>A.12. Temporal JSON</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1521"></a>A.12.1. JSONB Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1523"></a>A.12.1. JSONB Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15.html#jsonb_object_field"><code class="varname">jsonbObjectField</code>, <code class="varname">jsonbObjectFieldText</code></a>: Extract a JSON object field specified by a key</p>
@@ -42,7 +42,7 @@
 					<p><a class="link" href="ch15.html#jsonb_comp"><code class="varname">eq</code>, <code class="varname">cmp</code>, <code class="varname">hash</code>, <code class="varname">hashExtended</code></a>: Compare two JSON values, or return the hash value of a JSON value</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1522"></a>A.12.2. JSONB Set Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1524"></a>A.12.2. JSONB Set Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15s02.html#jsonbset_object_field"><code class="varname">-&gt;</code>, <code class="varname">-&gt;&gt;</code>, <code class="varname">jsonbsetObjectField</code>, <code class="varname">jsonbsetObjectFieldText</code></a>: Extract a JSON object field specified by a key</p>
@@ -74,7 +74,7 @@
 					<p><a class="link" href="ch15s02.html#jsonbset_path_query_first"><code class="varname">jsonbsetPathQueryFirst</code>, <code class="varname">jsonbsetPathQueryFirstTz</code></a>: Return the first item returned by a JSON path from a JSONB set</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1523"></a>A.12.3. Input and Output</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1525"></a>A.12.3. Input and Output</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15s05.html#tjsonb_asText"><code class="varname">asText</code></a>: Return the Well-Known Text (WKT) representation</p>
@@ -90,7 +90,7 @@
 					<p><a class="link" href="ch15s05.html#tjsonbFromMFJSON"><code class="varname">tjsonbFromMFJSON</code></a>: Input from the Moving Features JSON (MF-JSON) representation</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1524"></a>A.12.4. Constructors</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1526"></a>A.12.4. Constructors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15s06.html#tjsonb_const"><code class="varname">tjsonb</code></a>: Constructor for temporal JSONB values having a constant value</p>
@@ -100,7 +100,7 @@
 					<p><a class="link" href="ch15s06.html#tjsonbSeqSet"><code class="varname">tjsonbSeqSet</code>, <code class="varname">tjsonbSeqSetGaps</code></a>: Constructor for temporal JSONB values of sequence set subtype</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1525"></a>A.12.5. Conversions</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1527"></a>A.12.5. Conversions</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15s07.html#tjsonb_tstzspan"><code class="varname">::</code></a>: Convert a temporal JSONB to a <code class="varname">tstzspan</code></p>
@@ -110,7 +110,7 @@
 					<p><a class="link" href="ch15s07.html#tjsonb_ttext"><code class="varname">::</code></a>: Convert between a temporal JSONB and a temporal text</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1526"></a>A.12.6. Accessors</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1528"></a>A.12.6. Accessors</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15s08.html#tjsonb_getValues"><code class="varname">getValues</code></a>: Return the values</p>
@@ -118,7 +118,7 @@
 					<p><a class="link" href="ch15s08.html#tjsonb_valueAtTimestamp"><code class="varname">valueAtTimestamp</code></a>: Return the value at a timestamp</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1527"></a>A.12.7. Transformations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1529"></a>A.12.7. Transformations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15s09.html#tjsonb_subtype"><code class="varname">tjsonbInst</code>, <code class="varname">tjsonbSeq</code>, <code class="varname">tjsonbSeqSet</code></a>: Transform a temporal JSONB to another subtype</p>
@@ -126,7 +126,7 @@
 					<p><a class="link" href="ch15s09.html#tjsonb_setInterp"><code class="varname">setInterp</code></a>: Transform a temporal JSONB value to another interpolation</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1528"></a>A.12.8. Temporal JSON Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1530"></a>A.12.8. Temporal JSON Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15s10.html#tjson_object_field"><code class="varname">-&gt;</code>, <code class="varname">-&gt;&gt;</code>, <code class="varname">tjsonObjectField</code>, <code class="varname">tjsonbObjectField</code>, <code class="varname">tjsonbObjectFieldText</code></a>: Extract a temporal JSON object field specified by a key</p>
@@ -162,13 +162,13 @@
 					<p><a class="link" href="ch15s10.html#tjsonb_path_query_first"><code class="varname">tjsonbPathQueryFirst</code>, <code class="varname">tjsonbPathQueryFirstTz</code></a>: Return the first item returned by a JSON path from a temporal JSONB value</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1529"></a>A.12.9. Restrictions</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1531"></a>A.12.9. Restrictions</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15s11.html#tjsonb_atValues"><code class="varname">atValue</code>, <code class="varname">minusValue</code>, <code class="varname">atValues</code>, <code class="varname">minusValues</code></a>: Restrict to (the complement of) a value or a set of values</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1530"></a>A.12.10. Bounding Box Operations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1532"></a>A.12.10. Bounding Box Operations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15s12.html#tjsonb_topo"><code class="varname">&amp;&amp;</code>, <code class="varname">&lt;@</code>, <code class="varname">@&gt;</code>, <code class="varname">~=</code>, <code class="varname">-|-</code></a>: Topological operators</p>
@@ -176,7 +176,7 @@
 					<p><a class="link" href="ch15s12.html#tjsonb_pos"><code class="varname">::</code></a>: Position operators</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1531"></a>A.12.11. Comparisons</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1533"></a>A.12.11. Comparisons</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15s13.html#tjsonb_comp"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&gt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code></a>: Traditional comparisons</p>
@@ -186,7 +186,7 @@
 					<p><a class="link" href="ch15s13.html#tjsonb_tcomp"><code class="varname">::</code></a>: Temporal comparisons</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1532"></a>A.12.12. Aggregations</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1534"></a>A.12.12. Aggregations</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch15s14.html#tjsonb_tCount"><code class="varname">tCount</code></a>: Temporal count</p>

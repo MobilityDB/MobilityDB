@@ -1,8 +1,8 @@
-<html><head><meta charset="UTF-8"><title>A.8. Temporal Poses and Pose Chains</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas07.html" title="A.7. Operations for Temporal Types: Analytics Operations"><link rel="next" href="apas09.html" title="A.9. Temporal Network Points"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.8. Temporal Poses and Pose Chains</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas07.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas09.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id22554"></a>A.8. Temporal Poses and Pose Chains</h2></div></div></div>
+<html><head><meta charset="UTF-8"><title>A.8. Temporal Poses and Pose Chains</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="apa.html" title="Appendix A. MobilityDB Reference"><link rel="prev" href="apas07.html" title="A.7. Operations for Temporal Types: Analytics Operations"><link rel="next" href="apas09.html" title="A.9. Temporal Network Points"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">A.8. Temporal Poses and Pose Chains</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="apas07.html">Prev</a> </td><th width="60%" align="center">Appendix A. MobilityDB Reference</th><td width="20%" align="right"> <a accesskey="n" href="apas09.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="id22720"></a>A.8. Temporal Poses and Pose Chains</h2></div></div></div>
 		
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1427"></a>A.8.1. Static Poses and Pose Chains</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1429"></a>A.8.1. Static Poses and Pose Chains</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1419"></a>A.8.1.1. Input and Output</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1421"></a>A.8.1.1. Input and Output</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s02.html#pose_asText"><code class="varname">asText</code>, <code class="varname">asEWKT</code></a>: Return the Well-Known Text (WKT) or the Extended Well-Known Text (EWKT) representation</p>
@@ -14,7 +14,7 @@
 						<p><a class="link" href="ch13s02.html#poseFromBinary"><code class="varname">poseFromBinary</code>, <code class="varname">poseFromEWKB</code>, <code class="varname">poseFromHexWKB</code>, <code class="varname">poseFromHexEWKB</code></a>: Input from the Well-Known Binary (WKB), from the Extended Well-Known Binary (EWKB), from the Hexadecimal Well-Known Binary (HexWKB), or from the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1420"></a>A.8.1.2. Constructors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1422"></a>A.8.1.2. Constructors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s02.html#geodpose"><code class="varname">geodpose</code></a>: Constructor for geodetic poses from a geography point</p>
@@ -22,7 +22,7 @@
 						<p><a class="link" href="ch13s02.html#pose"><code class="varname">pose</code></a>: Constructor for poses</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1421"></a>A.8.1.3. Conversions</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1423"></a>A.8.1.3. Conversions</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s02.html#pose_stbox"><code class="varname">::</code>, <code class="varname">stbox</code></a>: Convert a pose and, optionally, a timestamp or a period, into a spatiotemporal box</p>
@@ -32,7 +32,7 @@
 						<p><a class="link" href="ch13s02.html#pose_geometry"><code class="varname">::</code></a>: Convert a pose, planar or geodetic, into a geometry point</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1422"></a>A.8.1.4. Accessors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1424"></a>A.8.1.4. Accessors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s02.html#pose_point"><code class="varname">point</code></a>: Return the point, which for a pose chain is the point of its innermost frame</p>
@@ -40,13 +40,13 @@
 						<p><a class="link" href="ch13s02.html#pose_quaternion"><code class="varname">quaternion</code></a>: Return the orientation quaternion of a pose</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1423"></a>A.8.1.5. Transformations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1425"></a>A.8.1.5. Transformations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s02.html#pose_round"><code class="varname">round</code></a>: Round the point and the orientation of the pose to the number of decimal places</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1424"></a>A.8.1.6. Spatial Reference System</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1426"></a>A.8.1.6. Spatial Reference System</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s02.html#pose_SRID"><code class="varname">SRID</code>, <code class="varname">setSRID</code></a>: Return or set the spatial reference identifier, which for a pose chain is the identifier of its outer frame</p>
@@ -54,7 +54,7 @@
 						<p><a class="link" href="ch13s02.html#pose_transform"><code class="varname">transform</code>, <code class="varname">transformPipeline</code></a>: Transform to a spatial reference identifier</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1425"></a>A.8.1.7. Distance Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1427"></a>A.8.1.7. Distance Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s02.html#pose_distance_op"><code class="varname">&lt;-&gt;</code></a>: Return the distance</p>
@@ -62,14 +62,14 @@
 						<p><a class="link" href="ch13s02.html#pose_nearestApproachDistance"><code class="varname">|=|</code></a>: Return the nearest approach distance</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1426"></a>A.8.1.8. Comparisons</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1428"></a>A.8.1.8. Comparisons</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s02.html#pose_comp"><code class="varname">=</code>, <code class="varname">&lt;&gt;</code>, <code class="varname">&lt;</code>, <code class="varname">&gt;</code>, <code class="varname">&lt;=</code>, <code class="varname">&gt;=</code></a>: Traditional comparisons</p>
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1428"></a>A.8.2. Pose Chain Composition</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1430"></a>A.8.2. Pose Chain Composition</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 					<p><a class="link" href="ch13s03.html#posechain_constructor"><code class="varname">posechain</code></a>: Construct a pose chain from an array of poses ordered from the outermost frame inwards</p>
@@ -87,9 +87,9 @@
 					<p><a class="link" href="ch13s03.html#tposechain_numPoses"><code class="varname">numPoses</code></a>: Return the number of links every value of a temporal pose chain holds</p>
 				</li></ul></div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1445"></a>A.8.3. Temporal Poses and Pose Chains</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1447"></a>A.8.3. Temporal Poses and Pose Chains</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1429"></a>A.8.3.1. Input and Output</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1431"></a>A.8.3.1. Input and Output</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s06.html#tpose_asText"><code class="varname">asText</code>, <code class="varname">asEWKT</code></a>: Return the Well-Known Text (WKT) or the Extended Well-Known Text (EWKT) representation</p>
@@ -105,7 +105,7 @@
 						<p><a class="link" href="ch13s06.html#tposeFromBinary"><code class="varname">tposeFromBinary</code>, <code class="varname">tposeFromEWKB</code>, <code class="varname">tposeFromHexWKB</code>, <code class="varname">tposeFromHexEWKB</code></a>: Input from the Well-Known Binary (WKB), from the Extended Well-Known Binary (EWKB), from the Hexadecimal Well-Known Binary (HexWKB), or from the Hexadecimal Extended Well-Known Binary (HexEWKB) representation</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1430"></a>A.8.3.2. Constructors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1432"></a>A.8.3.2. Constructors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s07.html#tpose_const"><code class="varname">tpose</code></a>: Constructor for temporal poses having a constant value</p>
@@ -117,7 +117,7 @@
 						<p><a class="link" href="ch13s07.html#tgeompoint_tfloat_tpose"><code class="varname">tpose</code></a>: Construct a 2D temporal pose from a temporal geometry point and a temporal float</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1431"></a>A.8.3.3. Conversions</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1433"></a>A.8.3.3. Conversions</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s08.html#tpose_tgeompoint"><code class="varname">::</code></a>: Convert a temporal pose, planar or geodetic, into a temporal geometry point</p>
@@ -125,7 +125,7 @@
 						<p><a class="link" href="ch13s08.html#tpose_tgeogpoint"><code class="varname">::</code></a>: Convert a temporal pose, planar or geodetic, into a temporal geography point</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1432"></a>A.8.3.4. Accessors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1434"></a>A.8.3.4. Accessors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s09.html#tpose_getValues"><code class="varname">getValues</code></a>: Return the values</p>
@@ -143,7 +143,7 @@
 						<p><a class="link" href="ch13s09.html#tposechain_getValue"><code class="varname">getValue</code>, <code class="varname">getValues</code>, <code class="varname">timeSpan</code></a>: Return the value of a temporal instant, the set of values, or the time span</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1433"></a>A.8.3.5. Transformations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1435"></a>A.8.3.5. Transformations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s10.html#tpose_subtype"><code class="varname">tposeInst</code>, <code class="varname">tposeSeq</code>, <code class="varname">tposeSeqSet</code></a>: Transform to another subtype</p>
@@ -173,7 +173,7 @@
 </p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1434"></a>A.8.3.6. Modifications</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1436"></a>A.8.3.6. Modifications</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s11.html#tpose_appendInstant"><code class="varname">appendInstant</code>, <code class="varname">appendSequence</code></a>: Append a temporal instant or a temporal sequence</p>
@@ -183,7 +183,7 @@
 						<p><a class="link" href="ch13s11.html#tposechain_insert"><code class="varname">insert</code>, <code class="varname">update</code>, <code class="varname">deleteTime</code></a>: Insert or update the second temporal pose chain into the first one, or delete a time value from it</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1435"></a>A.8.3.7. Restrictions</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1437"></a>A.8.3.7. Restrictions</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s12.html#tpose_atValues"><code class="varname">atValue</code>, <code class="varname">minusValue</code>, <code class="varname">atValues</code>, <code class="varname">minusValues</code></a>: Restrict to (the complement of) a value or a set of values</p>
@@ -197,7 +197,7 @@
 						<p><a class="link" href="ch13s12.html#tposechain_atStbox"><code class="varname">atStbox</code>, <code class="varname">minusStbox</code></a>: Restrict a temporal pose chain to (the complement of) a spatiotemporal box</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1436"></a>A.8.3.8. Spatial Reference System</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1438"></a>A.8.3.8. Spatial Reference System</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s13.html#tpose_SRID"><code class="varname">SRID</code>, <code class="varname">setSRID</code></a>: Return or set the spatial reference identifier, which for a temporal pose chain is the identifier of its outer frame</p>
@@ -205,7 +205,7 @@
 						<p><a class="link" href="ch13s13.html#tpose_transform"><code class="varname">transform</code>, <code class="varname">transformPipeline</code></a>: Transform to a spatial reference identifier</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1437"></a>A.8.3.9. Bounding Box Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1439"></a>A.8.3.9. Bounding Box Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s14.html#tpose_topo"><code class="varname">&amp;&amp;</code>, <code class="varname">&lt;@</code>, <code class="varname">@&gt;</code>, <code class="varname">~=</code>, <code class="varname">-|-</code></a>: Topological operators</p>
@@ -215,7 +215,7 @@
 						<p><a class="link" href="ch13s14.html#tposechain_expandSpace"><code class="varname">expandSpace</code>, <code class="varname">stboxes</code></a>: Return the spatiotemporal bounding box expanded in the spatial dimension, or the array of boxes covering the temporal pose chain</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1438"></a>A.8.3.10. Distance Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1440"></a>A.8.3.10. Distance Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s15.html#tpose_nearestApproachDistance"><code class="varname">|=|</code></a>: Return the smallest distance ever</p>
@@ -227,19 +227,19 @@
 						<p><a class="link" href="ch13s15.html#tpose_tdistance"><code class="varname">&lt;-&gt;</code></a>: Return the temporal distance</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1439"></a>A.8.3.11. Ever and Always Relationships</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1441"></a>A.8.3.11. Ever and Always Relationships</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s16.html#tpose_eContains"><code class="varname">eContains</code>, <code class="varname">aContains</code>, <code class="varname">eCovers</code>, <code class="varname">aCovers</code>, <code class="varname">eDisjoint</code>, <code class="varname">aDisjoint</code>, <code class="varname">eDwithin</code>, <code class="varname">aDwithin</code>, <code class="varname">eIntersects</code>, <code class="varname">aIntersects</code>, <code class="varname">eTouches</code>, <code class="varname">aTouches</code></a>: Ever and always relationships</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1440"></a>A.8.3.12. Spatiotemporal Relationships</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1442"></a>A.8.3.12. Spatiotemporal Relationships</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s17.html#tpose_tContains"><code class="varname">tContains</code>, <code class="varname">tCovers</code>, <code class="varname">tDisjoint</code>, <code class="varname">tDwithin</code>, <code class="varname">tIntersects</code>, <code class="varname">tTouches</code></a>: Spatiotemporal relationships</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1441"></a>A.8.3.13. Comparisons</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1443"></a>A.8.3.13. Comparisons</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s18.html#tpose_comp"><code class="varname">::</code></a>: Traditional comparisons</p>
@@ -253,7 +253,7 @@
 						<p><a class="link" href="ch13s18.html#tposechain_eq"><code class="varname">eEqual</code></a>: Compare two temporal pose chains, or a temporal pose chain and a pose chain</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1442"></a>A.8.3.14. Aggregations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1444"></a>A.8.3.14. Aggregations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s19.html#tpose_tCount"><code class="varname">tCount</code></a>: Temporal count</p>
@@ -267,7 +267,7 @@
 						<p><a class="link" href="ch13s19.html#tposechain_appendSequenceAgg"><code class="varname">appendSequence</code></a>: Append the aggregated sequences into a sequence set</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1443"></a>A.8.3.15. Spatial Operations</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1445"></a>A.8.3.15. Spatial Operations</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s20.html#tpose_centroid"><code class="varname">centroid</code></a>: Return the temporal geometry point given by the points of a temporal pose</p>
@@ -275,7 +275,7 @@
 						<p><a class="link" href="ch13s20.html#tpose_convexHull"><code class="varname">convexHull</code></a>: Return the convex hull of the points of a temporal pose</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1444"></a>A.8.3.16. Simplification</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1446"></a>A.8.3.16. Simplification</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s21.html#tpose_minDistSimplify"><code class="varname">minDistSimplify</code>, <code class="varname">minTimeDeltaSimplify</code></a>: Return a temporal pose simplified ensuring that consecutive points are at least a certain distance or time interval apart</p>
@@ -284,15 +284,15 @@
 					</li></ul></div>
 			</div>
 		</div>
-		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1453"></a>A.8.4. OGC GeoPose v1.0 Support</h3></div></div></div>
+		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="id1455"></a>A.8.4. OGC GeoPose v1.0 Support</h3></div></div></div>
 			
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1446"></a>A.8.4.1. JSON Input and Output</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1448"></a>A.8.4.1. JSON Input and Output</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s23.html#pose_geopose_funcs"><code class="varname">asGeoPose</code>, <code class="varname">poseFromGeoPose</code></a>: Convert to or from the OGC GeoPose v1.0 JSON encoding (Basic-Quaternion, Basic-YPR or Advanced conformance class)</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1447"></a>A.8.4.2. Quaternion Renormalization</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1449"></a>A.8.4.2. Quaternion Renormalization</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s23.html#pose_normalize"><code class="varname">poseNormalize</code></a>: Return a pose whose orientation quaternion has been transformed to a unit norm</p>
@@ -300,7 +300,7 @@
 						<p><a class="link" href="ch13s23.html#pose_inverse"><code class="varname">poseInverse</code></a>: Return the inverse of a pose</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1448"></a>A.8.4.3. Euler-Angle Accessors</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1450"></a>A.8.4.3. Euler-Angle Accessors</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s23.html#pose_yaw_pitch_roll"><code class="varname">yaw</code>, <code class="varname">pitch</code>, <code class="varname">roll</code></a>: Return the yaw, pitch, or roll angle of a (temporal) pose, in radians, under the ZYX intrinsic Tait-Bryan convention required by the OGC GeoPose Basic-YPR conformance class</p>
@@ -310,7 +310,7 @@
 						<p><a class="link" href="ch13s23.html#tpose_yaw_pitch_roll"><code class="varname">yaw</code>, <code class="varname">pitch</code>, <code class="varname">roll</code></a>: Lift the Euler angle accessors over a temporal pose, returning a temporal float in radians</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1449"></a>A.8.4.4. Frame Metadata Registry</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1451"></a>A.8.4.4. Frame Metadata Registry</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s23.html#pose_geopose_frames_fn"><code class="varname">geoPoseFrames</code></a>: Return every frame the standard and the encoders name</p>
@@ -322,13 +322,13 @@
 						<p><a class="link" href="ch13s23.html#pose_geopose_frame_is_geographic"><code class="varname">geoPoseFrameIsGeographic</code></a>: Return <code class="varname">true</code> for a lat/lon/h frame MEOS registers, <code class="varname">false</code> for a Cartesian or projected one</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1450"></a>A.8.4.5. Body and World Rigid Transform</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1452"></a>A.8.4.5. Body and World Rigid Transform</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s23.html#pose_applyPose"><code class="varname">applyPose</code></a>: Applies the rigid-body transform encoded by a pose (the OGC GeoPose <span class="emphasis"><em>body to world</em></span> mapping) to a body-frame geometry, producing the corresponding world-frame geometry</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1451"></a>A.8.4.6. Temporal JSON I/O</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1453"></a>A.8.4.6. Temporal JSON I/O</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s23.html#tpose_geopose_funcs"><code class="varname">asGeoPose</code>, <code class="varname">tposeFromGeoPose</code></a>: Convert a temporal pose to or from its OGC GeoPose v1.0 encoding</p>
@@ -338,7 +338,7 @@
 						<p><a class="link" href="ch13s23.html#tpose_geopose_stream_parts"><code class="varname">asGeoPoseStreamHeader</code>, <code class="varname">asGeoPoseStreamElement</code></a>: Write the OGC GeoPose StreamHeader of a temporal pose, or the StreamElement of one of its instants</p>
 					</li></ul></div>
 			</div>
-			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1452"></a>A.8.4.7. Composite Chain and Graph Documents</h4></div></div></div>
+			<div class="sect3"><div class="titlepage"><div><div><h4 class="title"><a name="id1454"></a>A.8.4.7. Composite Chain and Graph Documents</h4></div></div></div>
 				
 				<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem">
 						<p><a class="link" href="ch13s23.html#tposechain_asGeoPose"><code class="varname">asGeoPose</code>, <code class="varname">tposechainFromGeoPose</code></a>: Write or read an OGC GeoPose Composite Chain document</p>
