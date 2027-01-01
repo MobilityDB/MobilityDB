@@ -13482,19 +13482,21 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
   }
 }
 
-/* Whether a geometry is a line or holds one among its members, nested
- * collections included, as #buffer_member_offsets reaches them */
+/* Whether a geometry is a line, a curve or a curve polygon or holds one among
+ * its members, nested collections included, as #buffer_member_offsets reaches
+ * them */
 static bool
-buffer_has_line(const LWGEOM *geom)
+buffer_has_curve(const LWGEOM *geom)
 {
-  if (geom->type == LINETYPE)
+  if (geom->type == LINETYPE || geom->type == CIRCSTRINGTYPE ||
+      geom->type == COMPOUNDTYPE || geom->type == CURVEPOLYTYPE)
     return true;
   if (geom->type != MULTILINETYPE && geom->type != MULTICURVETYPE &&
-      geom->type != COLLECTIONTYPE)
+      geom->type != MULTISURFACETYPE && geom->type != COLLECTIONTYPE)
     return false;
   const LWCOLLECTION *c = (const LWCOLLECTION *) geom;
   for (uint32_t i = 0; i < c->ngeoms; i++)
-    if (buffer_has_line(c->geoms[i]))
+    if (buffer_has_curve(c->geoms[i]))
       return true;
   return false;
 }
@@ -13585,8 +13587,8 @@ buffer_lwgeom_serialize(const GSERIALIZED *gs, LWGEOM *lwg, double size,
       arrange_rings_free(rings, nrings);
       pfree(owner);
     }
-    if (join_style != JOIN_ROUND && (offset || lwg->type == LINETYPE ||
-        lwg->type == MULTILINETYPE) && buffer_has_line(lwg))
+    if ((offset || lwg->type == LINETYPE || lwg->type == MULTILINETYPE) &&
+        buffer_has_curve(lwg))
     {
       lwgeom_free(lwg);
       return NULL;
