@@ -89,7 +89,7 @@ Span_from_text(PG_FUNCTION_ARGS)
 {
   text *txt = PG_GETARG_TEXT_P(0);
   char *str = text_to_cstring(txt);
-  Span *result = span_in(str, oid_meostype(get_fn_expr_rettype(fcinfo->flinfo)));
+  Span *result = span_in(str, oid_meostype(fcinfo_rettype(fcinfo)));
   pfree(str);
   PG_FREE_IF_COPY(txt, 0);
   PG_RETURN_SPAN_P(result);
@@ -264,7 +264,7 @@ Span_constructor(PG_FUNCTION_ARGS)
   Datum upper = PG_GETARG_DATUM(1);
   bool lower_inc = PG_GETARG_BOOL(2);
   bool upper_inc = PG_GETARG_BOOL(3);
-  MeosType spantype = oid_meostype(get_fn_expr_rettype(fcinfo->flinfo));
+  MeosType spantype = oid_meostype(fcinfo_rettype(fcinfo));
   MeosType basetype = spantype_basetype(spantype);
   PG_RETURN_SPAN_P(span_make(lower, upper, lower_inc, upper_inc, basetype));
 }
