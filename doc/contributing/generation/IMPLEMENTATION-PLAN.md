@@ -433,6 +433,31 @@ extension, so it cannot be the source they are generated from while it does.
 | PG2 | The same for the other families, one pull request per family, the wrappers left by hand listed by what they hold: arrays, rows, aggregates, indexes and planner support | open, after PG1 |
 | PG3 | MEOS states the SQL signatures of its functions itself, the catalog reads them there, and the extension is generated from the catalog as every binding is: MEOS is the one source of every surface. Until then the manifest of `tools/codegen/inherited` is the source of the extension alone | open, after PG2; its form is designed on the result of PG1 |
 
+## Part IX — Julia: MEOS.jl, the binding written from the specification
+
+MEOS.jl is the first binding written from `doc/specs/meos-new-binding.md`, which makes it the test of
+that document as the template of every later binding. Four rules keep the plan, the pull requests and
+the document in one order:
+
+1. The rows are the steps of section 6 of the specification, under their numbers and names.
+2. A pull request does one step, and its row names it. A row closes when the test the specification
+   gives for the step passes in the CI of the binding.
+3. What a step finds wrong or missing in the specification is corrected there by a pull request of its
+   own, named in the last column.
+4. A binding for another language copies this table and starts with its state empty.
+
+| Task | Step of the specification | State | What the step gives the specification |
+|---|---|---|---|
+| JL1 | 1. Library and catalog | open, MEOS.jl #1, which does steps 1 to 3: the library is called through the function layer, and an error of it is seen through the runtime; left: the test reading `meos_version`, with JL4 | a language can carry its own copy of a system library: Julia 1.10 has a `libcurl` that the PROJ and netCDF of Ubuntu cannot use, so MEOS loads only after the `libcurl` of the system |
+| JL2 | 2. Function layer | open, MEOS.jl #1: 5583 functions of 25 headers, 94 structs, 15 enums and 50 constants; the generator stops at a C type without a mapping, and none is left out | |
+| JL3 | 3. Runtime | open, MEOS.jl #1: a refused text raises the exception of its code, and 200 tasks on 4 threads read their own values and errors; left: the reference systems, which go with JL9 | |
+| JL4 | 4. Memory and answers | next | |
+| JL5 | 5. Object layer | after JL4 | |
+| JL6 | 6. Values of the language | after JL5 | |
+| JL7 | 7. Tests | after JL6; 185 tests of steps 1 to 3 are in MEOS.jl #1 | the largest `tbigint` a binding reads back is 9223372036854775806: MobilityDB #4516 |
+| JL8 | 8. Continuous integration | the comparison of the generated files, the tree check, the refusal of a skipped test and the daily refresh are in MEOS.jl #1; left: `check-test-outcome` of MEOS-API reads the test summary of Julia | |
+| JL9 | 9. Package and documents | after JL8: the library as a package of Julia, the registry, and Julia in the documents of MEOS-API | |
+
 ## Finishing the campaign
 
 Assessed 2026-11-23 over the open rows of this plan: about 40 tasks of Parts II to VII, and D9.14
@@ -503,3 +528,5 @@ JMEOS, PyMEOS, so the method matures before the binding most users call.
   the ecosystem shipping only when every binding passes on its tag.
 - Part VIII: no wrapper making one MEOS call and no SQL function binding it is written by hand in a
   family the generator serves, and the wrappers left by hand are listed by what they hold.
+- Part IX: every step of the specification is closed by its test in the CI of MEOS.jl, and every
+  correction it gives the specification is on master, so the next binding starts from a tested template.
