@@ -2568,4 +2568,60 @@ dx_zero(const DyadicCtx *ctx, DyadicX a)
   return a.x.err == 0.0;
 }
 
+/*****************************************************************************
+ * Intervals of exact values, see geo_trig.c
+ *****************************************************************************/
+
+/* An interval of exact values, lo <= hi */
+typedef struct
+{
+  DyadicWide *lo;
+  DyadicWide *hi;
+} WideInterval;
+
+/* The 32-bit limbs of the fixed-point integers the intervals read at the scale
+ * 2^-K use */
+#define WIDE_INTERVAL_LIMBS(K) ((2 * (K) + 192) / 32)
+
+/* The interval of one exact value */
+static inline WideInterval
+wide_interval_point(DyadicWide *a)
+{
+  WideInterval r = { a, a };
+  return r;
+}
+
+/* The interval of one double */
+static inline WideInterval
+wide_interval_of_double(DyadicWideArena *ar, double x)
+{
+  return wide_interval_point(dyadic_wide_of_double(ar, x));
+}
+
+extern WideInterval wide_interval_add(DyadicWideArena *ar, WideInterval a,
+  WideInterval b);
+extern WideInterval wide_interval_sub(DyadicWideArena *ar, WideInterval a,
+  WideInterval b);
+extern WideInterval wide_interval_mul(DyadicWideArena *ar, WideInterval a,
+  WideInterval b);
+extern WideInterval wide_interval_neg(DyadicWideArena *ar, WideInterval a);
+extern WideInterval wide_interval_cross(DyadicWideArena *ar, WideInterval ax,
+  WideInterval ay, WideInterval bx, WideInterval by);
+extern WideInterval wide_interval_dot2(DyadicWideArena *ar, WideInterval ax,
+  WideInterval ay, WideInterval bx, WideInterval by);
+extern void wide_interval_rotate(DyadicWideArena *ar, WideInterval c,
+  WideInterval s, WideInterval ux, WideInterval uy, WideInterval *x,
+  WideInterval *y);
+extern int wide_interval_sign(WideInterval a);
+extern WideInterval wide_interval_angle_step(DyadicWideArena *ar, double a0,
+  double a1, int L, int K);
+extern WideInterval wide_interval_pi(DyadicWideArena *ar, int L, int S,
+  int K);
+extern bool wide_interval_sincos_rad(DyadicWideArena *ar, WideInterval x,
+  int L, int K, WideInterval *s, WideInterval *c);
+extern bool wide_interval_div(DyadicWideArena *ar, WideInterval n,
+  WideInterval d, int L, int K, WideInterval *r);
+extern bool wide_interval_round(DyadicWideArena *ar, WideInterval *a, int L,
+  int K);
+
 #endif /* __GEO_DYADIC_H__ */
