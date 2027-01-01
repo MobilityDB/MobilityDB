@@ -508,6 +508,10 @@ The result has the events of each part while it is the closest, its
 extrema and its crossings of a threshold, and the corners.  The algorithm
 computes each value again, with PostGIS on the placed body, or for a body
 at the angle 0 on the exact sums, as at an instant of the operands.
+An event inside a segment is at a time that is not a microsecond, and where
+the distance at that time is less than the one at the microsecond, the
+instant takes it.  Thus a body that meets the geometry between two
+microseconds is at the distance 0, as for a geometry of one part.
 
 A body whose poses at the two ends of a segment have the angle 0
 translates over the segment.  Its least distance to a part is then the
