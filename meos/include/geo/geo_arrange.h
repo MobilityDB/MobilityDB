@@ -75,12 +75,15 @@ typedef struct
                         of one whose ends are close beside its radius */
 } ArrangePiece;
 
-/* What the merge pass told of a pair of segments between tangent points by
- * the orientations of the ends of the second against the line of the first
- * (#arr_merge_stretches), which #arr_stretches_apart reads in their place */
+/* What is told of a pair of segments between tangent points by the
+ * orientations of the ends of the second against the line of the first
+ * (#arr_pairs_apart), which #arr_merge_stretches and #arr_stretches_apart
+ * read in their place */
 #define ARR_TOLD_NONE   0   /* Not told */
 #define ARR_TOLD_APART  1   /* Both ends strictly on one side */
 #define ARR_TOLD_SIDES  2   /* Not both strictly on one side */
+#define ARR_TOLD_LINE   3   /* Not both strictly on one side, and neither told
+                               off the line */
 
 /**
  * @brief A pair of edges whose boxes meet (#arr_box_pairs)
@@ -88,7 +91,8 @@ typedef struct
 typedef struct
 {
   uint32_t i, j;  /**< Positions of the two edges, in the order of the sweep */
-  uint8_t told;   /**< #ARR_TOLD_NONE, #ARR_TOLD_APART or #ARR_TOLD_SIDES */
+  uint8_t told;   /**< What is told of them, #ARR_TOLD_NONE to
+                       #ARR_TOLD_LINE */
 } ArrPair;
 
 /* What a rise of the winding number of the second operand of a matrix weighs

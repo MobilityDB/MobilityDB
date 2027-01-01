@@ -29,7 +29,8 @@
 
 /**
  * @file
- * @brief The bevel-join buffer of polygons by their exact offset curves
+ * @brief The bevel-join buffer of polygons and lines by their exact offset
+ * curves
  * @details The buffer of a polygon with bevel joins is the polygon, the
  * rectangle each edge sweeps away from it by the distance and the triangle
  * each vertex turning away from it makes with the ends of its two offsets.
@@ -38,7 +39,10 @@
  * of half the square of the distance. The buffers below answer it: the
  * square at the origin and off the binary grid, a hole the buffer closes
  * exactly, a hole it leaves open as the square of side less twice the
- * distance, and two squares apart, a buffer of two surfaces.
+ * distance, and two squares apart, a buffer of two surfaces. So has that of a
+ * line turning at a right angle, the strips of its segments, the triangle on
+ * the outer side of its turn and the halves of the discs about its ends, of
+ * two such lines, and of a collection of a point, a line and a square.
  *
  * A point lying in the rectangle of an edge arriving at a vertex where the
  * ring turns towards the offsets, which the chord between the two offsets
@@ -104,6 +108,16 @@ main(void)
   buffer_area_is("two squares apart",
     "MultiPolygon(((0 0,1 0,1 1,0 1,0 0)),((10 0,11 0,11 1,10 1,10 0)))",
     14.0);
+  /* Two strips of area 20 sharing a unit square, the triangle of the join
+   * and the halves of two discs about the ends */
+  buffer_area_is("a line turning once", "Linestring(0 0,10 0,10 10)",
+    39.5 + M_PI);
+  buffer_area_is("two lines apart",
+    "MultiLinestring((0 0,10 0,10 10),(20 0,30 0,30 10))",
+    2.0 * (39.5 + M_PI));
+  buffer_area_is("a point, a line and a square apart",
+    "GeometryCollection(Point(20 0),Linestring(0 0,10 0,10 10),"
+    "Polygon((30 0,40 0,40 10,30 10,30 0)))", 181.5 + 2.0 * M_PI);
 
   /* A square cap goes on past the end of a line or a curve by the distance:
    * the line of length 10 is a rectangle of 12 by 2, the one turning by a
