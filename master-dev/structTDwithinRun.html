@@ -78,6 +78,8 @@ $(function() {
 
 <p>State of a walk emitting the sequences of a tdwithin result.  
  <a href="structTDwithinRun.html#details">More...</a></p>
+
+<p><code>#include &lt;<a class="el" href="tgeo__tempspatialrels_8h_source.html">tgeo_tempspatialrels.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Data Fields</h2></td></tr>
@@ -114,7 +116,7 @@ Data Fields</h2></td></tr>
 <p >Consecutive segments of a lifted walk mostly take the same value, and the constant sequences they yield are joined again by the <code>NORMALIZE</code> the sequence set is built with. The walk therefore HOLDS a constant sequence instead of emitting it, and extends it while the segments keep the value, so it allocates one sequence per run of equal value rather than one per segment.</p>
 <p >Holding changes no answer: a run is extended only where <a class="el" href="tsequence_8h_a20b2f7c694ee73e753b9caee38a3b13c.html#a20b2f7c694ee73e753b9caee38a3b13c" title="Test whether two sequences can be joined during normalization.">tsequence_join_test</a> joins, that is where the held sequence and the next one are adjacent and take the same value, and the sequence set is still built with <code>NORMALIZE</code>, which joins whatever the walk leaves unjoined. A held sequence also states step interpolation validly whatever its bounds, its two instants taking the same value. </p>
 </div><hr/>The documentation for this struct was generated from the following file:<ul>
-<li>meos/src/geo/<a class="el" href="meos_2src_2geo_2tspatial__tempspatialrels_8c.html">tspatial_tempspatialrels.c</a></li>
+<li>meos/include/geo/<a class="el" href="tgeo__tempspatialrels_8h_source.html">tgeo_tempspatialrels.h</a></li>
 </ul>
 </div><!-- contents -->
 <!-- start footer part -->

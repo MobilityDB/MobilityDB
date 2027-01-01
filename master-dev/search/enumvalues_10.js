@@ -46,6 +46,9 @@ var searchData=
   ['stbox_5fzmin_43',['STBOX_ZMIN',['../stbox__index_8h_a9bb82e984aefc168addc56560bff9a7f.html#a9bb82e984aefc168addc56560bff9a7faf40642b739ad160c27a118661632f7f8',1,'stbox_index.h']]],
   ['step_44',['STEP',['../meos_8h_ad06cc805fa18b06ac937fd98a9eba0e7.html#ad06cc805fa18b06ac937fd98a9eba0e7ac0ba526afb7f54207517b48a892961c2',1,'meos.h']]],
   ['sub_45',['SUB',['../tnumber__mathfuncs_8h_ab9654814a05e2032f6a912760d2f8092.html#ab9654814a05e2032f6a912760d2f8092a12b733d4941495e86811fe6ceeeff9da',1,'tnumber_mathfuncs.h']]],
-  ['synchronize_5fcross_46',['SYNCHRONIZE_CROSS',['../meos_2include_2temporal_2temporal_8h_a08e3b775868324e578c0fe6af893bf7d.html#a08e3b775868324e578c0fe6af893bf7da0289e1fda8bc12062f3a8d38bfe9b9f1',1,'temporal.h']]],
-  ['synchronize_5fnocross_47',['SYNCHRONIZE_NOCROSS',['../meos_2include_2temporal_2temporal_8h_a08e3b775868324e578c0fe6af893bf7d.html#a08e3b775868324e578c0fe6af893bf7da09ae318fad28ddcca9e39fafca76db78',1,'temporal.h']]]
+  ['swept_5falways_46',['SWEPT_ALWAYS',['../trgeo__swept_8c_a9861effe9e6b85a6a7d7679c1eeeaccd.html#a9861effe9e6b85a6a7d7679c1eeeaccda6f08a6f86f72b2e3621bf0d2db33e95e',1,'trgeo_swept.c']]],
+  ['swept_5fever_47',['SWEPT_EVER',['../trgeo__swept_8c_a9861effe9e6b85a6a7d7679c1eeeaccd.html#a9861effe9e6b85a6a7d7679c1eeeaccda9f3b0550d3178aa0057b34d0c2f2c72f',1,'trgeo_swept.c']]],
+  ['swept_5ftemporal_48',['SWEPT_TEMPORAL',['../trgeo__swept_8c_a9861effe9e6b85a6a7d7679c1eeeaccd.html#a9861effe9e6b85a6a7d7679c1eeeaccdaa799c9b562ba39d835b4b319077fe078',1,'trgeo_swept.c']]],
+  ['synchronize_5fcross_49',['SYNCHRONIZE_CROSS',['../meos_2include_2temporal_2temporal_8h_a08e3b775868324e578c0fe6af893bf7d.html#a08e3b775868324e578c0fe6af893bf7da0289e1fda8bc12062f3a8d38bfe9b9f1',1,'temporal.h']]],
+  ['synchronize_5fnocross_50',['SYNCHRONIZE_NOCROSS',['../meos_2include_2temporal_2temporal_8h_a08e3b775868324e578c0fe6af893bf7d.html#a08e3b775868324e578c0fe6af893bf7da09ae318fad28ddcca9e39fafca76db78',1,'temporal.h']]]
 ];

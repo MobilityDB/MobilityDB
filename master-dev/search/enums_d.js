@@ -11,5 +11,6 @@ var searchData=
   ['spgistindextype_8',['SPGistIndexType',['../mobilitydb_2pg__include_2pg__temporal_2temporal_8h_aedaaf18d83155150aa88bf91c8304cf9.html#aedaaf18d83155150aa88bf91c8304cf9',1,'temporal.h']]],
   ['sptreekind_9',['SPTreeKind',['../meos_8h_ae914b0430eccba91c6ee1284e68f36dc.html#ae914b0430eccba91c6ee1284e68f36dc',1,'meos.h']]],
   ['stboxdim_10',['STboxDim',['../stbox__index_8h_a9bb82e984aefc168addc56560bff9a7f.html#a9bb82e984aefc168addc56560bff9a7f',1,'stbox_index.h']]],
-  ['syncmode_11',['SyncMode',['../meos_2include_2temporal_2temporal_8h_a08e3b775868324e578c0fe6af893bf7d.html#a08e3b775868324e578c0fe6af893bf7d',1,'temporal.h']]]
+  ['sweptmode_11',['SweptMode',['../trgeo__swept_8c_a9861effe9e6b85a6a7d7679c1eeeaccd.html#a9861effe9e6b85a6a7d7679c1eeeaccd',1,'trgeo_swept.c']]],
+  ['syncmode_12',['SyncMode',['../meos_2include_2temporal_2temporal_8h_a08e3b775868324e578c0fe6af893bf7d.html#a08e3b775868324e578c0fe6af893bf7d',1,'temporal.h']]]
 ];

@@ -68,5 +68,15 @@ var searchData=
   ['sumpoint_65',['SumPoint',['../structSumPoint.html',1,'']]],
   ['sweepdisc_66',['SweepDisc',['../structSweepDisc.html',1,'']]],
   ['sweepend_67',['SweepEnd',['../structSweepEnd.html',1,'']]],
-  ['sweeppair_68',['SweepPair',['../structSweepPair.html',1,'']]]
+  ['sweeppair_68',['SweepPair',['../structSweepPair.html',1,'']]],
+  ['sweptctx_69',['SweptCtx',['../structSweptCtx.html',1,'']]],
+  ['sweptdate_70',['SweptDate',['../structSweptDate.html',1,'']]],
+  ['sweptfun_71',['SweptFun',['../structSweptFun.html',1,'']]],
+  ['sweptgeom_72',['SweptGeom',['../structSweptGeom.html',1,'']]],
+  ['sweptinc_73',['SweptInc',['../structSweptInc.html',1,'']]],
+  ['sweptpart_74',['SweptPart',['../structSweptPart.html',1,'']]],
+  ['sweptpt_75',['SweptPt',['../structSweptPt.html',1,'']]],
+  ['sweptruns_76',['SweptRuns',['../structSweptRuns.html',1,'']]],
+  ['sweptsegm_77',['SweptSegm',['../structSweptSegm.html',1,'']]],
+  ['swepttime_78',['SweptTime',['../structSweptTime.html',1,'']]]
 ];
