@@ -440,8 +440,8 @@ $(function() {
 </table>
 </div><div class="memdoc">
 
-<p>Return the power of two of the largest coordinate of a geometry and a distance where scaling them by its inverse is exact and needed, 0 otherwise. </p>
-<p >As <a class="el" href="meos_2src_2geo_2geo__funcs_8c_ac9c69103680d66afd8a3655d33d34278.html#ac9c69103680d66afd8a3655d33d34278" title="Return the power of two of the largest coordinate of the ends of two segments where scaling them by i...">segment_distance_scale_exponent</a> reads it for two segments, but for the range left as it is, from 1 to 2^40: the joins that read an absolute tolerance state it for coordinates of that size. Scaling is not exact where it rounds the smallest nonzero coordinate below the normal range </p>
+<p>Return the power of two whose inverse brings the largest coordinate of a geometry and a distance into the range a buffer reads, where scaling by it is exact and needed, 0 otherwise. </p>
+<p >As <a class="el" href="meos_2src_2geo_2geo__funcs_8c_ac9c69103680d66afd8a3655d33d34278.html#ac9c69103680d66afd8a3655d33d34278" title="Return the power of two of the largest coordinate of the ends of two segments where scaling them by i...">segment_distance_scale_exponent</a> reads it for two segments, but for the range left as it is, from 1 to 2^100: below it the joins that read an absolute tolerance take a shape for a point, and beyond it products of the sixth degree of the coordinates near the largest double. Scaling is not exact where it rounds the smallest nonzero coordinate below the normal range </p>
 
 </div>
 </div>
