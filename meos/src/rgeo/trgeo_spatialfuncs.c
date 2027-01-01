@@ -34,14 +34,15 @@
  * "in" a
  * geometry / STBox at time `t` iff its posed reference polygon (the whole
  * body, not merely its centre point) overlaps that geometry / STBox at `t`.
- * The overlap intervals are computed per trgeometry segment from the
- * swept-edge clip primitive (`trgeo_geom_clip_*`): every time at which a
- * moving body edge touches the target boundary is a candidate state-change,
- * and each inter-event sub-interval is classified by an exact GEOS
- * polygon-overlap midpoint test. This is exact for pure-translation
- * segments. Rotating segments and target geometries with interior rings
- * (holes) raise an honest `FEATURE_NOT_SUPPORTED` error instead of silently
- * reducing to the centre point.
+ * A body in linear motion overlaps a closed target where the two intersect,
+ * which the analysis of its contacts answers for a body and a target of any
+ * shape, holes included, turning or not (trgeo_swept.c). The tiles of a
+ * grid, which leave their upper borders out, and the targets that analysis
+ * does not read take the swept-edge clip primitive
+ * (`trgeo_geom_clip_*`): every time at which a moving body edge touches the
+ * target boundary is a candidate state-change, and each inter-event
+ * sub-interval is classified by a test at its midpoint. The clip reads the
+ * exterior ring of the target alone, so it refuses a target with holes.
  */
 
 /* PostgreSQL */
@@ -60,10 +61,10 @@
 #include "geo/stbox.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "rgeo/trgeo.h"
-#include "rgeo/trgeo_distwalk.h"
 #include "rgeo/trgeo_geom_clip.h"
 #include "rgeo/trgeo_inst.h"
 #include "rgeo/trgeo_spatialfuncs.h"
+#include "rgeo/trgeo_swept.h"
 #include "rgeo/trgeo_utils.h"
 #include "pose/pose.h"
 #include "temporal/lifting.h"
@@ -91,9 +92,8 @@
  *     applied to the materialised world body. This correctly handles full
  *     containment in either direction, where no boundary touch occurs.
  *
- * A segment whose two endpoint poses differ in rotation by more than
- * FP tolerance, or a target geometry carrying interior rings (holes,
- * ignored by the M1 clip), raises an honest FEATURE_NOT_SUPPORTED error.
+ * A target geometry carrying interior rings (holes, ignored by the clip)
+ * raises a FEATURE_NOT_SUPPORTED error.
  *****************************************************************************/
 
 
@@ -507,51 +507,6 @@ instant_overlap_span(const GSERIALIZED *ref, const Pose *pose, TimestampTz t,
 }
 
 /**
- * @brief Return true if the walk of the distance reads a body and a target
- * @details The walk needs a body that is a convex polygon without holes
- * (#distrefpoly_set), and a target of points, lines and convex polygons
- * without holes, and of their collections of one type, the parts it measures
- * (#dist_geo_parts reads them so); each is tested here without an error
- * @param[in] ref Reference geometry of the body
- * @param[in] target Target geometry
- */
-static bool
-trgeometry_walk_reads(const GSERIALIZED *ref, const LWGEOM *target)
-{
-  LWGEOM *body = lwgeom_from_gserialized(ref);
-  if (! body)
-    return false;
-  DistRefPoly rp;
-  bool result = body->type == POLYGONTYPE &&
-    distrefpoly_set(&rp, (const LWPOLY *) body);
-  if (result)
-    distrefpoly_free(&rp);
-  lwgeom_free(body);
-  if (! result || lwgeom_is_empty(target))
-    return result;
-  uint32_t type = target->type;
-  if (type == POINTTYPE || type == LINETYPE || type == MULTIPOINTTYPE ||
-      type == MULTILINETYPE)
-    return true;
-  if (type != POLYGONTYPE && type != MULTIPOLYGONTYPE)
-    return false;
-  const LWCOLLECTION *coll = (type == MULTIPOLYGONTYPE) ?
-    (const LWCOLLECTION *) target : NULL;
-  uint32_t n = coll ? coll->ngeoms : 1;
-  for (uint32_t i = 0; i < n && result; i++)
-  {
-    const LWGEOM *part = coll ? coll->geoms[i] : target;
-    if (lwgeom_is_empty(part))
-      continue;
-    double cx, cy;
-    result = distrefpoly_set_static(&rp, (const LWPOLY *) part, &cx, &cy);
-    if (result)
-      distrefpoly_free(&rp);
-  }
-  return result;
-}
-
-/**
  * @brief Return true if every segment of a temporal rigid geometry with Z in
  * linear interpolation translates, see #pose3d_segment_translates()
  */
@@ -579,13 +534,9 @@ trgeometry_translates(const Temporal *temp)
 /**
  * @brief Compute the timestamps at which a trgeometry body overlaps a target
  * geometry, returning a tstzspanset (or NULL if no overlap)
- * @details Iterates the trgeometry instants. Each linear segment is required to
- * be a pure translation; any rotating segment raises FEATURE_NOT_SUPPORTED. The
- * caller has already rejected holey targets.
- *
  * @return The overlap spanset, NULL when the body never overlaps the target
- * @note A rotating segment raises through the MEOS error handler and sets
- * @p *err, which is what tells an error apart from an absent overlap
+ * @note An operand that is not read raises through the MEOS error handler and
+ * sets @p *err, which is what tells an error apart from an absent overlap
  * @errval NULL
  */
 static SpanSet *
@@ -594,10 +545,10 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
 {
   *err = false;
   const GSERIALIZED *ref = trgeometry_geom_p(temp);
-  /* A body in linear motion meets a closed target where its distance to it
-   * is zero, which the walk of the distance answers exactly, turning
-   * included (#tdwithin_trgeometry_geo); the clip below reads the bodies and
-   * targets the walk does not, and the upper borders a tile leaves out.  A
+  /* The analysis of the contacts of a body in linear motion answers where it
+   * meets a closed target, turning included (#tdwithin_trgeometry_geo at a
+   * distance of 0); the clip below reads the bodies and targets the analysis
+   * does not, and the upper borders a tile leaves out.  A
    * body with Z against a target without Z is read on the dimensions they
    * share, its shadow on the ground (#trgeometry_shadow), where that shadow
    * is a rigid body (#trgeometry_shadow_rigid); any other body is clipped
@@ -615,9 +566,11 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
     }
   }
   const Temporal *value = ground ? ground : temp;
+  const LWGEOM *unread = linear ? swept_unread(lwgs) : NULL;
   if (linear && ! excl && ! MEOS_FLAGS_GET_Z(value->flags) &&
       ! FLAGS_GET_Z(gs->gflags) &&
-      trgeometry_walk_reads(trgeometry_geom_p(value), lwgs))
+      gserialized_get_type(trgeometry_geom_p(value)) == POLYGONTYPE &&
+      ! unread)
   {
     Temporal *within = tdwithin_trgeometry_geo(value, gs, 0.0);
     if (ground)
@@ -633,6 +586,25 @@ trgeometry_overlap_spanset(const Temporal *temp, const GSERIALIZED *gs,
   }
   if (ground)
     pfree(ground);
+  /* A body that holds each pose is restricted by the static intersection of
+   * each placement, which reads any target (#body_meets_target); the clip of
+   * a body in linear motion reads points, lines and the exterior rings of
+   * polygons alone */
+  if (unread)
+  {
+    *err = true;
+    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+      "Unsupported geometry type: %s", lwtype_name(unread->type));
+    return NULL;
+  }
+  if (linear && lwgeom_has_interior_ring(lwgs))
+  {
+    *err = true;
+    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+      "Exact spatial restriction of a temporal rigid geometry against a "
+      "geometry with interior rings (holes) is not implemented");
+    return NULL;
+  }
   /* Every placement below is the reference geometry placed by a pose */
   if (! trgeometry_ref_reads(ref))
   {
@@ -811,10 +783,10 @@ trgeometry_restrict_overlap(const Temporal *temp, const SpanSet *ss, bool atfunc
  * @ingroup meos_internal_rgeo_restrict
  * @brief Return a temporal rigid geometry restricted to (the complement
  * of) a geometry
- * @details The restriction is exact on the body extent for pure-translation
- * trgeometries, and a value in step or discrete interpolation is restricted
- * by its placements, holes of the target included. A target with holes for a
- * value in linear interpolation raises a FEATURE_NOT_SUPPORTED error.
+ * @details A value is in the geometry where its body intersects it, at each
+ * time between two poses in linear interpolation, turning or not, and at each
+ * placement in step or discrete interpolation. Holes of the body and of the
+ * geometry are read as outside them.
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
  * @param[in] atfunc True if the restriction is `at`, false for `minus`
@@ -864,19 +836,6 @@ trgeometry_restrict_geom(const Temporal *temp, const GSERIALIZED *gs, bool atfun
   LWGEOM *lwgs = lwgeom_from_gserialized(gs);
   if (! lwgs)
     return NULL;
-  /* A body that holds each pose is restricted by the static intersection of
-   * each placement, which reads the holes of the target (#body_meets_target);
-   * the clip of a body in linear motion reads the exterior ring of the target
-   * alone, so a target with holes is refused for it */
-  if (MEOS_FLAGS_LINEAR_INTERP(temp->flags) && lwgeom_has_interior_ring(lwgs))
-  {
-    lwgeom_free(lwgs);
-    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-      "Exact spatial restriction of a temporal rigid geometry against a "
-      "geometry with interior rings (holes) is not implemented");
-    return NULL;
-  }
-
   /* Bounding box test, as in #trgeometry_restrict_stbox */
   STBox box1, box2;
   tspatial_set_stbox(temp, &box1);

@@ -66,6 +66,7 @@
 #include "pose/pose.h"
 #include "rgeo/trgeo_all.h"
 #include "rgeo/trgeo_distwalk.h"
+#include "rgeo/trgeo_swept.h"
 
 /*****************************************************************************
  * Bodies
@@ -2588,6 +2589,9 @@ tdwithin_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
   /* An empty geometry has no point, so it meets no value at any instant */
   if (gserialized_is_empty(gs))
     return temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp);
+  /* Two geometries are within a distance of 0 where they meet */
+  if (swept_dwithin_meets(temp, NULL, gs, dist))
+    return tsweptrel_trgeometry_geo(temp, gs, TGEOREL_INTERSECTS, false);
   Temporal *tdist = tdistance_trgeometry_geo_intl(temp, gs, dist);
   if (! tdist)
     return NULL;
@@ -2644,6 +2648,9 @@ tdwithin_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2,
       ! ensure_trgeometry_not_linear_3d(temp1) ||
       ! ensure_trgeometry_not_linear_3d(temp2))
     return NULL;
+  /* See #tdwithin_trgeometry_geo */
+  if (swept_dwithin_meets(temp1, temp2, NULL, dist))
+    return tsweptrel_trgeometry_trgeometry(temp1, temp2, TGEOREL_INTERSECTS);
   Temporal *tdist = tdistance_trgeometry_trgeometry_intl(temp1, temp2, dist);
   if (! tdist)
     return NULL;
