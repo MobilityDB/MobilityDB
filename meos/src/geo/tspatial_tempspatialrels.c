@@ -1705,38 +1705,9 @@ ttouches_tgeo_tgeo(const Temporal *temp1, const Temporal *temp2)
  *****************************************************************************/
 
 /**
- * @brief State of a walk emitting the sequences of a tdwithin result
- * @details Consecutive segments of a lifted walk mostly take the same value,
- * and the constant sequences they yield are joined again by the @p NORMALIZE
- * the sequence set is built with. The walk therefore HOLDS a constant
- * sequence instead of emitting it, and extends it while the segments keep the
- * value, so it allocates one sequence per run of equal value rather than one
- * per segment.
- *
- * Holding changes no answer: a run is extended only where
- * #tsequence_join_test joins, that is where the held sequence and the next
- * one are adjacent and take the same value, and the sequence set is still
- * built with @p NORMALIZE, which joins whatever the walk leaves unjoined. A
- * held sequence also states step interpolation validly whatever its bounds,
- * its two instants taking the same value.
- */
-typedef struct
-{
-  TSequence **result;  /**< Array the emitted sequences are stored in */
-  int nseqs;           /**< Number of sequences emitted so far */
-  TInstant **instants; /**< Scratch instants an emission is built from */
-  bool held;           /**< True when a constant sequence is held */
-  Datum value;         /**< Value the held sequence takes */
-  TimestampTz lower;   /**< Start of the held sequence */
-  TimestampTz upper;   /**< End of the held sequence */
-  bool lower_inc;      /**< Whether the held sequence contains its start */
-  bool upper_inc;      /**< Whether the held sequence contains its end */
-} TDwithinRun;
-
-/**
  * @brief Emit the constant sequence a walk holds, where it holds one
  */
-static void
+void
 tdwithin_run_flush(TDwithinRun *run)
 {
   if (! run->held)
@@ -1758,7 +1729,7 @@ tdwithin_run_flush(TDwithinRun *run)
  * @details The sequence extends the held one where the two are adjacent and
  * take the same value, which is where #tsequence_join_test joins them
  */
-static void
+void
 tdwithin_run_add(TDwithinRun *run, Datum value, TimestampTz lower,
   TimestampTz upper, bool lower_inc, bool upper_inc)
 {
@@ -3713,6 +3684,22 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
   if (gserialized_is_empty(gs))
     return temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp);
 
+  /* Operands of different dimensions read the dimensions both have */
+  if (! geodetic)
+  {
+    const Temporal *t;
+    const GSERIALIZED *g;
+    void *flat = tgeo_geo_common_dims(temp, gs, &t, &g);
+    if (! t || ! g)
+      return NULL;
+    if (flat)
+    {
+      Temporal *res = tdwithin_tgeo_geo(t, g, dist, spheroid);
+      pfree(flat);
+      return res;
+    }
+  }
+
   /* A temporal geography point moving along great circles and a geography
    * that is not a point are within the distance between the crossings of
    * their distance, on the sphere or on the spheroid */
@@ -3765,12 +3752,13 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
       return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
     if (linear && MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
       return tpoint_linear_dwithin_geom3d(temp, gs, dist);
-    /* Where one argument has no Z, or the clip engine does not support the
-     * geometry, the point is within the distance in 2D where it intersects the
-     * buffer of the geometry */
+    /* Where the clip engine does not support the geometry, the point is within
+     * the distance in 2D where it intersects the buffer of the geometry */
     if (linear)
     {
       GSERIALIZED *buffer = geom_buffer(gs, dist, "");
+      if (! buffer)
+        return NULL;
       Temporal *result = tinterrel_tgeo_geo(temp, buffer, TINTERSECTS);
       pfree(buffer);
       return result;

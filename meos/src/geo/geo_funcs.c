@@ -13551,6 +13551,10 @@ tower_dd_sqrt(DDBound h)
   double moved = (h.e == 0.0) ? 0.0 :
     ((lo > 0.0) ? h.e / (s + sqrt(lo)) : sqrt(fmax(v + h.e, 0.0)));
   r.e = moved * (1.0 + 4.0 * DBL_EPSILON) + DDB_EPS * s + DDB_TINY;
+  /* The rounding error of a square this small is below the doubles in part,
+   * which the step divides by twice the root */
+  if (h.hi < 0x1p-900)
+    r.e += 0x1p-1072 / s;
   return r;
 }
 
@@ -13583,6 +13587,21 @@ tower_filter_k(const DyadicCtx *ctx, const Tower *t, const DyadicX *x, int k)
   ArcsegFilter b = tower_filter_k(ctx, t, x + half, k - 1);
   ArcsegFilter h = tower_filter_k(ctx, t, t->h[k - 1].c, k - 1);
   return arcseg_f_add(a, arcseg_f_mul(b, tower_f_sqrt(h)));
+}
+
+/* a^2 - b^2 h of a number a + b sqrt(h) of k roots, a number of k - 1 roots
+ * whose sign and value #tower_sign_k and #tower_pair_k read where a and
+ * b sqrt(h) cancel */
+static void
+tower_norm_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x, int k,
+  DyadicX *r)
+{
+  int half = 1 << (k - 1);
+  DyadicX bb[TOWER_SIZE / 2];
+  tower_mul_k(ctx, t, x, x, k - 1, r);
+  tower_mul_k(ctx, t, x + half, x + half, k - 1, bb);
+  tower_mul_k(ctx, t, bb, t->h[k - 1].c, k - 1, bb);
+  tower_sub_k(ctx, r, bb, k - 1, r);
 }
 
 /* The sign of a number of k roots: of its filter where the bound tells it,
@@ -13619,11 +13638,8 @@ tower_sign_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x, int k)
     return sa;
   if (sa == 0 || sa == sb)
     return sb;
-  DyadicX aa[TOWER_SIZE / 2], bb[TOWER_SIZE / 2];
-  tower_mul_k(ctx, t, x, x, k - 1, aa);
-  tower_mul_k(ctx, t, x + half, x + half, k - 1, bb);
-  tower_mul_k(ctx, t, bb, t->h[k - 1].c, k - 1, bb);
-  tower_sub_k(ctx, aa, bb, k - 1, aa);
+  DyadicX aa[TOWER_SIZE / 2];
+  tower_norm_k(ctx, t, x, k, aa);
   return sa * tower_sign_k(ctx, t, aa, k - 1);
 }
 
@@ -20233,6 +20249,73 @@ tower_key_double(uint64_t key)
   return d;
 }
 
+/* A number of k roots as a pair of doubles and a bound on its error small
+ * beside it: as #tower_dd_k reads it, but where a and b sqrt(h) are of two
+ * signs and cancel, read as the quotient of a^2 - b^2 h, formed exactly in the
+ * roots below as #tower_sign_k forms it, by a - b sqrt(h), which adds two
+ * numbers of one sign. Of an arithmetic that is exact, neither doubles nor
+ * pairs of doubles */
+static DDBound
+tower_pair_k(DyadicCtx *ctx, const Tower *t, const DyadicX *x, int k)
+{
+  if (k == 0)
+    return dx_pair(ctx, x[0]);
+  int half = 1 << (k - 1);
+  DDBound a = tower_pair_k(ctx, t, x, k - 1);
+  if (tower_zero_k(ctx, x + half, k - 1))
+    return a;
+  DDBound b = ddb_mul(tower_pair_k(ctx, t, x + half, k - 1),
+    tower_dd_sqrt(tower_pair_k(ctx, t, t->h[k - 1].c, k - 1)));
+  DDBound r = ddb_add(a, b);
+  if (a.hi == 0.0 || b.hi == 0.0 || (a.hi > 0.0) == (b.hi > 0.0) ||
+      r.e <= 0x1p-70 * fabs(r.hi))
+    return r;
+  DyadicX aa[TOWER_SIZE / 2];
+  tower_norm_k(ctx, t, x, k, aa);
+  DDBound n = tower_pair_k(ctx, t, aa, k - 1), d = ddb_sub(a, b), q;
+  if (d.hi < 0.0)
+  {
+    n = ddb_neg(n);
+    d = ddb_neg(d);
+  }
+  return ddb_div(n, d, &q) ? q : r;
+}
+
+/* Two doubles holding org + num / den of a tower, consecutive or a double
+ * apart but where the pairs of doubles (#tower_pair_k) do not tell it so
+ * closely; false where they do not bound it */
+static bool
+tower_pair_bounds(DyadicCtx *ctx, const Tower *t, const DyadicX *num,
+  const DyadicX *den, int k, double org, double *lo, double *hi)
+{
+  DDBound n = tower_pair_k(ctx, t, num, k), d = tower_pair_k(ctx, t, den, k);
+  DDBound q;
+  if (d.hi < 0.0)
+  {
+    n = ddb_neg(n);
+    d = ddb_neg(d);
+  }
+  if (dyadic_ctx_unsafe(ctx) || ! ddb_div(n, d, &q))
+    return false;
+  q = ddb_add(q, ddb_of_double(org));
+  double e = q.e * DDB_UP;
+  if (! isfinite(q.hi) || ! isfinite(q.lo) || ! isfinite(e))
+    return false;
+  double below = nextafter(q.hi, - INFINITY), above = nextafter(q.hi, INFINITY);
+  double reach = (fabs(q.lo) + e) * DDB_UP;
+  if (reach <= q.hi - below && reach <= above - q.hi)
+  {
+    *lo = (q.lo > e) ? q.hi : below;
+    *hi = (q.lo < - e) ? q.hi : above;
+  }
+  else
+  {
+    *lo = nextafter(q.hi - reach, - INFINITY);
+    *hi = nextafter(q.hi + reach, INFINITY);
+  }
+  return true;
+}
+
 /* Narrow [lo, hi], two doubles holding org + num / den of a tower, to two
  * consecutive doubles, or to one where it is a double: bisected in the order
  * of the doubles, each step decided exactly by the sign of
@@ -20349,13 +20432,23 @@ meet_point_bounds_pred(DyadicCtx *ctx, const void *arg)
        * tell a step keeps what its steps told for the next one */
       lo = Max(lo, o->bracket[2 * j]);
       hi = Min(hi, o->bracket[2 * j + 1]);
+      /* An exact tier reads the quotient in pairs of doubles, where a
+       * bisection asks an exact sign for each bit of the coordinate */
+      double plo, phi;
+      if (! ctx->filter && ! ctx->dd && tower_pair_bounds(ctx, &p.t, num[j],
+          p.w.c, k, org[j], &plo, &phi))
+      {
+        lo = Max(lo, plo);
+        hi = Min(hi, phi);
+      }
       bool done = tower_bisect(ctx, &p.t, num[j], p.w.c, k, org[j], &lo,
         &hi);
       o->bracket[2 * j] = lo;
       o->bracket[2 * j + 1] = hi;
       if (! done)
         return 2;
-      c = lo;
+      /* A coordinate that is exactly 0 is written without a sign */
+      c = lo + 0.0;
       o->box[2 * j] = lo; o->box[2 * j + 1] = hi;
     }
     else
@@ -41487,14 +41580,17 @@ gs_coords_magnitude(uint32_t type UNUSED, const double *coords,
 }
 
 /**
- * @brief Return the largest magnitude of the X, Y and Z coordinates of a
- * geometry, read in place as #geo_walk_has_non_finite reads them
- * (#gs_walk_coords)
+ * @brief Return the largest magnitude of the X, Y and, where asked, Z
+ * coordinates of a geometry, read in place as #geo_walk_has_non_finite reads
+ * them (#gs_walk_coords)
+ * @param[in] gs Geometry
+ * @param[in] hasz True where the geometry has Z and it is read
  */
-static pg_noinline double
-geo_walk_magnitude(const GSERIALIZED *gs)
+pg_noinline double
+geo_walk_magnitude(const GSERIALIZED *gs, bool hasz)
 {
-  GsMagnitude mag = {(bool) G2FLAGS_GET_Z(gs->gflags), 0.0};
+  assert(gs); assert(! hasz || G2FLAGS_GET_Z(gs->gflags));
+  GsMagnitude mag = {hasz, 0.0};
   size_t size;
   gs_walk_coords(gs_geometry_ptr(gs), (uint32_t) G2FLAGS_NDIMS(gs->gflags),
     &gs_coords_magnitude, &mag, &size);
@@ -41521,11 +41617,12 @@ double
 geo_magnitude(const GSERIALIZED *gs)
 {
   assert(gs);
+  bool hasz = (bool) G2FLAGS_GET_Z(gs->gflags);
   /* A point is told in place (#geo_point_npoints), its emptiness with it,
    * and walked at once */
   uint32_t npoints;
   if (geo_point_npoints(gs, &npoints))
-    return geo_walk_magnitude(gs);
+    return geo_walk_magnitude(gs, hasz);
   if (gserialized_is_empty(gs))
     return 0.0;
   switch (gserialized_get_type(gs))
@@ -41537,7 +41634,7 @@ geo_magnitude(const GSERIALIZED *gs)
     case MULTISURFACETYPE:
     case POLYHEDRALSURFACETYPE:
     case COLLECTIONTYPE:
-      return geo_walk_magnitude(gs);
+      return geo_walk_magnitude(gs, hasz);
     default:
       break;
   }
@@ -41551,7 +41648,7 @@ geo_magnitude(const GSERIALIZED *gs)
     result = Max(result, Max(fabs(box.zmin), fabs(box.zmax)));
   if (result < FLT_MAX && result >= FLT_MIN)
     return result;
-  return geo_walk_magnitude(gs);
+  return geo_walk_magnitude(gs, hasz);
 }
 
 /**

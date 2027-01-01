@@ -122,6 +122,8 @@ Span_recv(PG_FUNCTION_ARGS)
 {
   StringInfo buf = (StringInfo) PG_GETARG_POINTER(0);
   Span *result = span_from_wkb((uint8_t *) buf->data, buf->len);
+  /* The second argument of a receive function is the type received */
+  ensure_wkb_type(result->spantype, PG_GETARG_OID(1));
   /* Set cursor to the end of buffer (so the backend is happy) */
   buf->cursor = buf->len;
   PG_RETURN_SPAN_P(result);
@@ -187,6 +189,7 @@ Span_from_wkb(PG_FUNCTION_ARGS)
   bytea *bytea_wkb = PG_GETARG_BYTEA_P(0);
   uint8_t *wkb = (uint8_t *) VARDATA(bytea_wkb);
   Span *result = span_from_wkb(wkb, VARSIZE(bytea_wkb) - VARHDRSZ);
+  ensure_wkb_type(result->spantype, fcinfo_rettype(fcinfo));
   PG_FREE_IF_COPY(bytea_wkb, 0);
   PG_RETURN_SPAN_P(result);
 }
@@ -205,6 +208,7 @@ Span_from_hexwkb(PG_FUNCTION_ARGS)
   text *hexwkb_text = PG_GETARG_TEXT_P(0);
   char *hexwkb = text_to_cstring(hexwkb_text);
   Span *result = span_from_hexwkb(hexwkb);
+  ensure_wkb_type(result->spantype, fcinfo_rettype(fcinfo));
   pfree(hexwkb);
   PG_FREE_IF_COPY(hexwkb_text, 0);
   PG_RETURN_SPAN_P(result);

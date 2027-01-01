@@ -538,6 +538,30 @@ SELECT asHexEWKB(trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1
 SELECT asEWKB(trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1),0.5)@2001-01-01', 'ABCD');
 ERROR:  Invalid value for endian flag
 -------------------------------------------------------------------------------
+-- The binary representation states the type of the value
+CREATE TABLE tbl_trgeo_wkb(temp trgeometry);
+INSERT INTO tbl_trgeo_wkb VALUES
+  ('Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1),0.5)@2001-01-01');
+CREATE TABLE tbl_trgeo_wkb_tmp(LIKE tbl_trgeo_wkb);
+\copy tbl_trgeo_wkb TO 'tbl_trgeo_wkb' (FORMAT BINARY);
+\copy tbl_trgeo_wkb_tmp FROM 'tbl_trgeo_wkb' (FORMAT BINARY);
+SELECT asText(temp) FROM tbl_trgeo_wkb_tmp;
+                                    astext                                    
+------------------------------------------------------------------------------
+ POLYGON((1 1,2 2,3 1,1 1));Pose(POINT(1 1),0.5)@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+/* Errors */
+CREATE TABLE tbl_tpose_wkb(temp tpose);
+INSERT INTO tbl_tpose_wkb VALUES ('Pose(Point(1 1),0.5)@2001-01-01');
+\copy tbl_tpose_wkb TO 'tbl_tpose_wkb' (FORMAT BINARY);
+\copy tbl_trgeo_wkb_tmp FROM 'tbl_tpose_wkb' (FORMAT BINARY);
+ERROR:  Invalid type in WKB string: tpose, expected trgeometry
+CONTEXT:  COPY tbl_trgeo_wkb_tmp, line 1, column temp
+SELECT trgeometryFromBinary(asBinary(tpose 'Pose(Point(1 1),0.5)@2001-01-01'));
+ERROR:  Invalid type in WKB string: tpose, expected trgeometry
+DROP TABLE tbl_trgeo_wkb, tbl_trgeo_wkb_tmp, tbl_tpose_wkb;
+-------------------------------------------------------------------------------
 SELECT astext('{}'::geometry[]);
  astext 
 --------

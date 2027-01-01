@@ -1093,3 +1093,160 @@ CREATE AGGREGATE appendSequence(ttext) (
 );
 
 /*****************************************************************************/
+
+-- Statistics of the values
+-- The functions are not strict
+CREATE FUNCTION temporalStatsTransition(internal, tbool)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tbool, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tint)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tint, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tbigint)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tbigint, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tfloat)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tfloat, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, ttext)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, ttext, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsFinal(internal)
+  RETURNS bytea
+  AS 'MODULE_PATHNAME', 'Temporal_stats_finalfn'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE AGGREGATE temporalStats(tbool) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tbool, integer) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tint) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tint, integer) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tbigint) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tbigint, integer) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tfloat) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tfloat, integer) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(ttext) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(ttext, integer) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+
+CREATE FUNCTION temporalStatsTime(bytea)
+  RETURNS bytea
+  AS 'MODULE_PATHNAME', 'Temporal_stats_time'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION temporalStatsValue(bytea)
+  RETURNS bytea
+  AS 'MODULE_PATHNAME', 'Temporal_stats_value'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION temporalStatsSel(bytea, text, tbox)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Temporal_stats_sel'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION temporalStatsJoinsel(bytea, text, bytea)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Temporal_stats_joinsel'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+/*****************************************************************************/

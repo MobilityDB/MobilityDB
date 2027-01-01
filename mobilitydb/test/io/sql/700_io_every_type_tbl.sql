@@ -7896,6 +7896,7 @@ SELECT asHexEWKB(trgeometry 'SRID=4326;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1
 SELECT asHexEWKB(trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1),0.5)@2001-01-01', 'NDR');
 SELECT asHexEWKB(trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1),0.5)@2001-01-01', 'XDR');
 SELECT asEWKB(trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1),0.5)@2001-01-01', 'ABCD');
+SELECT trgeometryFromBinary(asBinary(tpose 'Pose(Point(1 1),0.5)@2001-01-01'));
 SELECT astext('{}'::geometry[]);
 -------------------------------------------------------------------------------
 -- Extracted from rgeo/sql/151_trgeo_inout_tbl.sql
@@ -8677,6 +8678,24 @@ SELECT ttextFromHexWKB(overlay(asHexWKB(ttext 'AAA@2001-01-01', 'NDR') placing '
 SELECT ttextFromHexWKB(left(asHexWKB(ttext 'AAA@2001-01-01', 'NDR'), 28));
 SELECT ttextFromHexWKB(overlay(asHexWKB(ttext '{AAA@2001-01-01}', 'NDR') placing 'FFFFFFFF' from 9 for 8));
 SELECT tintFromText('[1.5@2001-01-01]');
+-------------------------------------------------------------------------------
+-- Extracted from temporal/sql/023_wkb_type.sql
+-------------------------------------------------------------------------------
+
+SELECT intspanFromBinary(asBinary(intspan '[1, 3)'));
+SELECT tstzspanFromHexWKB(asHexWKB(tstzspan '[2001-01-01, 2001-01-02]'));
+SELECT floatsetFromBinary(asBinary(floatset '{1.5, 2.5}'));
+SELECT intspansetFromHexWKB(asHexWKB(intspanset '{[1, 3), [5, 7)}'));
+SELECT tfloatFromBinary(asBinary(tfloat '1.5@2001-01-01'));
+SELECT tstzspanFromBinary(asBinary(intspan '[1, 3)'));
+SELECT intspanFromHexWKB(asHexWKB(tstzspan '[2001-01-01, 2001-01-02]'));
+SELECT intsetFromBinary(asBinary(floatset '{1.5, 2.5}'));
+SELECT datesetFromHexWKB(asHexWKB(intset '{1, 2}'));
+SELECT floatspansetFromBinary(asBinary(intspanset '{[1, 3), [5, 7)}'));
+SELECT intspansetFromHexWKB(asHexWKB(floatspanset '{[1, 3), [5, 7)}'));
+SELECT tfloatFromBinary(asBinary(tint '1@2001-01-01'));
+SELECT tintFromHexWKB(asHexWKB(tfloat '1.5@2001-01-01'));
+SELECT tgeometryFromBinary(asBinary(tgeompoint 'Point(1 1)@2001-01-01'));
 -------------------------------------------------------------------------------
 -- Extracted from temporal/sql/040_temporal_aggfuncs.sql
 -------------------------------------------------------------------------------

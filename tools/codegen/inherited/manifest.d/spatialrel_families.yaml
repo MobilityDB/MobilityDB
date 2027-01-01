@@ -506,7 +506,7 @@ spatialrel_families:
           trgeometry_geo:        "a temporal rigid geometry and a geometry are within a distance"
           trgeometry_trgeometry: "two temporal rigid geometries are within a distance"
 
-  # The temporal disjoint and intersects of the temporal rigid geometries, whose three
+  # The temporal relationships of the temporal rigid geometries, whose three
   # directions take the Tspatialrel_* dispatchers of the temporal geos.
   - family:    rgeo_t_rels
     file:      mobilitydb/src/rgeo/trgeo_spatialrels.c
@@ -519,6 +519,20 @@ spatialrel_families:
       trgeometry_geo:        Tspatialrel_tspatial_geo
       trgeometry_trgeometry: Tspatialrel_tspatial_tspatial
     predicates:
+      - rel: contains
+        Rel: Contains
+        banner: "Temporal contains"
+        briefs:
+          geo_trgeometry:        "a geometry contains a temporal rigid geometry"
+          trgeometry_geo:        "a temporal rigid geometry contains a geometry"
+          trgeometry_trgeometry: "a temporal rigid geometry contains another one"
+      - rel: covers
+        Rel: Covers
+        banner: "Temporal covers"
+        briefs:
+          geo_trgeometry:        "a geometry covers a temporal rigid geometry"
+          trgeometry_geo:        "a temporal rigid geometry covers a geometry"
+          trgeometry_trgeometry: "a temporal rigid geometry covers another one"
       - rel: disjoint
         Rel: Disjoint
         banner: "Temporal disjoint"
@@ -533,6 +547,13 @@ spatialrel_families:
           geo_trgeometry:        "a geometry and a temporal rigid geometry intersect"
           trgeometry_geo:        "a temporal rigid geometry and a geometry intersect"
           trgeometry_trgeometry: "two temporal rigid geometries intersect"
+      - rel: touches
+        Rel: Touches
+        banner: "Temporal touches"
+        briefs:
+          geo_trgeometry:        "a geometry and a temporal rigid geometry touch"
+          trgeometry_geo:        "a temporal rigid geometry and a geometry touch"
+          trgeometry_trgeometry: "two temporal rigid geometries touch"
 
 # ---------------------------------------------------------------------------
 # The SQL of the ever/always relationships of a family answering them with C

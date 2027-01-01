@@ -51,6 +51,36 @@
  *****************************************************************************/
 
 /**
+ * @brief Return the statistics of temporal values from their bounding spans
+ * @param[in] boxes For each value its period, which its value span follows
+ * when the values are temporal numbers
+ * @param[in] count Number of values
+ * @param[in] nbins Maximum number of bins of a histogram
+ * @param[in] temptype Type of the values
+ */
+TemporalStats *
+temporal_stats_make_spans(const Span *boxes, int count, int nbins,
+  MeosType temptype)
+{
+  TemporalStats *result = palloc0(sizeof(TemporalStats));
+  result->temptype = (uint8) temptype;
+  if (! tnumber_type(temptype))
+  {
+    result->time = span_stats_make(boxes, count, nbins);
+    return result;
+  }
+  Span *spans = palloc(sizeof(Span) * count);
+  for (int i = 0; i < count; i++)
+    spans[i] = boxes[2 * i];
+  result->time = span_stats_make(spans, count, nbins);
+  for (int i = 0; i < count; i++)
+    spans[i] = boxes[2 * i + 1];
+  result->value = span_stats_make(spans, count, nbins);
+  pfree(spans);
+  return result;
+}
+
+/**
  * @ingroup meos_temporal_stats
  * @brief Return the statistics of an array of temporal values
  * @details The statistics hold those #span_stats_make computes for the
@@ -75,19 +105,18 @@ temporal_stats_make(Temporal **temparr, int count, int nbins)
       return NULL;
   }
 
-  TemporalStats *result = palloc0(sizeof(TemporalStats));
-  result->temptype = temparr[0]->temptype;
-  Span *spans = palloc(sizeof(Span) * count);
+  bool tnumber = tnumber_type(temparr[0]->temptype);
+  int nspans = tnumber ? 2 : 1;
+  Span *boxes = palloc(sizeof(Span) * count * nspans);
   for (int i = 0; i < count; i++)
-    temporal_set_tstzspan(temparr[i], &spans[i]);
-  result->time = span_stats_make(spans, count, nbins);
-  if (tnumber_type(result->temptype))
   {
-    for (int i = 0; i < count; i++)
-      tnumber_set_span(temparr[i], &spans[i]);
-    result->value = span_stats_make(spans, count, nbins);
+    temporal_set_tstzspan(temparr[i], &boxes[i * nspans]);
+    if (tnumber)
+      tnumber_set_span(temparr[i], &boxes[i * nspans + 1]);
   }
-  pfree(spans);
+  TemporalStats *result = temporal_stats_make_spans(boxes, count, nbins,
+    temparr[0]->temptype);
+  pfree(boxes);
   return result;
 }
 
@@ -131,6 +160,7 @@ span_stats_copy(const SpanStats *stats)
  * values
  * @param[in] stats Statistics
  * @errval NULL
+ * @csqlfn #Temporal_stats_time()
  */
 SpanStats *
 temporal_stats_time(const TemporalStats *stats)
@@ -148,6 +178,7 @@ temporal_stats_time(const TemporalStats *stats)
  * error.
  * @param[in] stats Statistics
  * @errval NULL
+ * @csqlfn #Temporal_stats_value()
  */
 SpanStats *
 temporal_stats_value(const TemporalStats *stats)

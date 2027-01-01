@@ -46,6 +46,7 @@ add_library(pg_geo OBJECT
   tspatial_posops.c
   tspatial_selfuncs.c
   tspatial_spgist.c
+  tspatial_stats.c
   tspatial_tempspatialrels.c
   )
 target_link_libraries(pg_geo PRIVATE mobilitydb_headers)
