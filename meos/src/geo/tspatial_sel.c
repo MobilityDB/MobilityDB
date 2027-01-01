@@ -231,6 +231,7 @@ ensure_valid_stats_stbox(const NDStats *stats, const STBox *bbox)
  * @param[in] oper Operator
  * @param[in] bbox Constant box
  * @errval DBL_MAX
+ * @csqlfn #Geo_stats_sel()
  */
 double
 geo_stats_sel(const NDStats *stats, MeosOper oper, const STBox *bbox)
@@ -260,6 +261,7 @@ geo_stats_sel(const NDStats *stats, MeosOper oper, const STBox *bbox)
  * @param[in] oper Operator
  * @param[in] bbox Constant box
  * @errval DBL_MAX
+ * @csqlfn #Tspatial_stats_sel()
  */
 double
 tspatial_stats_sel(const NDStats *space, const TemporalStats *time,
@@ -333,6 +335,7 @@ ensure_valid_stats_stats(const NDStats *stats1, const NDStats *stats2)
  * @param[in] oper Operator
  * @param[in] stats2 Statistics of the values of the second column
  * @errval DBL_MAX
+ * @csqlfn #Geo_stats_joinsel()
  */
 double
 geo_stats_joinsel(const NDStats *stats1, MeosOper oper, const NDStats *stats2)
@@ -361,6 +364,7 @@ geo_stats_joinsel(const NDStats *stats1, MeosOper oper, const NDStats *stats2)
  * @param[in] space2,time2 Statistics of the space and of the time of the
  * values of the second column
  * @errval DBL_MAX
+ * @csqlfn #Tspatial_stats_joinsel()
  */
 double
 tspatial_stats_joinsel(const NDStats *space1, const TemporalStats *time1,

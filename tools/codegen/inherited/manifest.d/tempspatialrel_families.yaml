@@ -334,29 +334,21 @@ tempspatialrel_families:
           - {l: tposechain, r: tposechain}
     convert: "@N@::@extschema@.tpose::@extschema@.tgeompoint"
 
-  # tDwithin, tDisjoint and tIntersects are native: a tgeometry holds each geometry
-  # until the next instant, thus the cast loses the motion of the body between the
-  # instants.  The distance walk of the family finds the exact times at which the
-  # distance crosses the threshold, see meos/src/rgeo/trgeo_distance.txt.
+  # Every relationship is native: a tgeometry holds each geometry until the next
+  # instant, thus the cast loses the motion of the body between the instants.  The
+  # distance walk of the family finds the exact times at which the distance crosses
+  # the threshold of tDwithin, tDisjoint and tIntersects, see
+  # meos/src/rgeo/trgeo_distance.txt, and the swept analysis those at which
+  # tContains, tCovers and tTouches change, see meos/src/rgeo/trgeo_swept.c.
   - family:  trgeometry
-    impl:    cast
+    impl:    native
     file:    mobilitydb/sql/rgeo/172_trgeo_tempspatialrels.in.sql
     brief:   "temporal rigid geometries"
-    predicates:
-      - tContains
-      - tCovers
-      - name: tDisjoint
-        impl: native
-      - name: tIntersects
-        impl: native
-      - tTouches
-      - name: tDwithin
-        impl: native
+    predicates: [tContains, tCovers, tDisjoint, tIntersects, tTouches, tDwithin]
     directions:
       - {l: geometry,   r: trgeometry}
       - {l: trgeometry, r: geometry}
       - {l: trgeometry, r: trgeometry}
-    convert: "@N@::@extschema@.tgeometry"
 
   # tnpoint is point-like, not a cell index, so `convert` chains the same
   # tgeompoint cast chain as tpose (its own cast target is tgeompoint, not

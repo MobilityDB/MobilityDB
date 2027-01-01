@@ -13,7 +13,7 @@
 -- A temporal geometry keeps its value from one instant to the next, so the
 -- cast states a trgeometry with step or discrete interpolation and raises an
 -- error for one with linear interpolation, which moves and turns between its
--- instants. The relationships that go through the cast raise it too.
+-- instants. The relationships read that motion itself.
 --
 -------------------------------------------------------------------------------
 
@@ -143,3 +143,66 @@ SELECT interp(tgeometry(t)), duration(tgeometry(t)), asText(tgeometry(t)),
   tIntersects(t, t)
 FROM v;
 SELECT interp(tgeography(trgeometry 'SRID=4326;Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0), 0)@2001-01-01, Pose(Point(10 0), 0)@2001-01-02}'));
+
+-------------------------------------------------------------------------------
+-- tContains, tCovers, tTouches of a body in linear motion
+-------------------------------------------------------------------------------
+
+-- A U-shaped body moves over a point, which is inside it at the two instants
+-- and between its arms from 03:00 to 21:00
+SELECT tCovers(trgeometry 'Polygon((0 0,5 0,5 3,4 3,4 1,1 1,1 3,0 3,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(-4 0),0)@2001-01-02]', geometry 'Point(0.5 2)');
+SELECT tContains(trgeometry 'Polygon((0 0,5 0,5 3,4 3,4 1,1 1,1 3,0 3,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(-4 0),0)@2001-01-02]', geometry 'Point(0.5 2)');
+SELECT tTouches(trgeometry 'Polygon((0 0,5 0,5 3,4 3,4 1,1 1,1 3,0 3,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(-4 0),0)@2001-01-02]', geometry 'Point(0.5 2)');
+SELECT tTouches(geometry 'Point(0.5 2)', trgeometry 'Polygon((0 0,5 0,5 3,4 3,4 1,1 1,1 3,0 3,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(-4 0),0)@2001-01-02]');
+SELECT tCovers(geometry 'Point(0.5 2)', trgeometry 'Polygon((0 0,5 0,5 3,4 3,4 1,1 1,1 3,0 3,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(-4 0),0)@2001-01-02]');
+-- A square reaches a region at 03:00, is inside it from 06:00 to 15:00 and
+-- leaves it at 18:00
+SELECT tContains(geometry 'Polygon((0 -1,4 -1,4 2,0 2,0 -1))', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]');
+SELECT tCovers(geometry 'Polygon((0 -1,4 -1,4 2,0 2,0 -1))', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]');
+SELECT tTouches(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Polygon((0 -1,4 -1,4 2,0 2,0 -1))');
+SELECT tContains(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Polygon((0 -1,4 -1,4 2,0 2,0 -1))');
+-- A line on the side of the square is covered and not contained
+SELECT tCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Linestring(1 0,1.5 0)');
+SELECT tContains(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Linestring(1 0,1.5 0)');
+SELECT tTouches(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Linestring(1 0,1.5 0)');
+-- Several points, lines and polygons
+SELECT tCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Multipoint(1 0.5,1.5 0.5)');
+SELECT tTouches(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Multilinestring((3 1,4 2),(3 0,4 -2))');
+SELECT tCovers(geometry 'Multipolygon(((0 -1,2 -1,2 2,0 2,0 -1)),((3 -1,5 -1,5 2,3 2,3 -1)))', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]');
+-- A square crosses a region with a hole of its size, which it touches there
+SELECT tTouches(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Polygon((-1 -2,5 -2,5 3,-1 3,-1 -2),(1 0,2 0,2 1,1 1,1 0))');
+-- Two bodies in motion, one of which overtakes the other
+SELECT tCovers(trgeometry 'Polygon((0 0,4 0,4 4,0 4,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-02]', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-4 1),0)@2001-01-01, Pose(Point(12 1),0)@2001-01-02]');
+SELECT tTouches(trgeometry 'Polygon((0 0,4 0,4 4,0 4,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-02]', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-4 1),0)@2001-01-01, Pose(Point(12 1),0)@2001-01-02]');
+-- A square turns in a box that its corners cross, and one it stays inside
+SELECT tCovers(geometry 'Polygon((-1.2 -1.2,1.2 -1.2,1.2 1.2,-1.2 1.2,-1.2 -1.2))', trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),1.5707963267948966)@2001-01-02]');
+SELECT tContains(geometry 'Polygon((-1.5 -1.5,1.5 -1.5,1.5 1.5,-1.5 1.5,-1.5 -1.5))', trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),1.5707963267948966)@2001-01-02]');
+-- A corner at the distance 5 of the centre grazes a wall at that distance
+SELECT tTouches(trgeometry 'Polygon((-3 -4,3 -4,3 4,-3 4,-3 -4));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),-2)@2001-01-02]', geometry 'Linestring(5 -9,5 9)');
+-- Two corners graze the side of a region, one in each half of the turn
+SELECT tTouches(trgeometry 'Polygon((-3 -4,3 -4,3 4,-3 4,-3 -4));[Pose(Point(0 0),-0.487194)@2001-01-01 00:00:00, Pose(Point(0 0),-3.118048)@2001-01-01 00:00:01]', geometry 'Polygon((5 -9,7 -9,7 9,5 9,5 -9))');
+-- It is on a point at that distance at the same instants
+SELECT tCovers(trgeometry 'Polygon((-3 -4,3 -4,3 4,-3 4,-3 -4));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),-2)@2001-01-02]', geometry 'Point(5 0)') = tTouches(trgeometry 'Polygon((-3 -4,3 -4,3 4,-3 4,-3 -4));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),-2)@2001-01-02]', geometry 'Point(5 0)');
+-- A turn of more than a half turn goes the shorter way, through a half turn
+SELECT tCovers(trgeometry 'Polygon((0 0,4 -1,4 1,0 0));[Pose(Point(0 0),-2)@2001-01-01, Pose(Point(0 0),2)@2001-01-02]', geometry 'Point(-2 0)');
+-- A side a rounding away from the vertical meets a line at five sixths of the hour
+SELECT tTouches(trgeometry 'Polygon((0 -6,3 -6,3 0,0 0,0 -6));[Pose(Point(2 3),1.5707963267948966)@2001-01-01 00:00:00, Pose(Point(2 -3),1.5707963267948966)@2001-01-01 01:00:00]', geometry 'Linestring(2 -2,1 -1,1 -2,-1 0)');
+-- A contact halfway between two microseconds is at the even one
+SELECT tTouches(trgeometry 'Polygon((-1 0,0 0,0 1,-1 1,-1 0));[Pose(Point(0 0),0)@2001-01-01 00:00:00.000001, Pose(Point(5 0),0)@2001-01-01 00:00:00.000006]', geometry 'Point(1.5 0.5)');
+-- The bounds of the value, several sequences, and instants
+SELECT tTouches(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));(Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-02)', geometry 'Point(0 0.5)');
+SELECT tCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-02],[Pose(Point(4 0),0)@2001-01-03, Pose(Point(0 0),0)@2001-01-04]}', geometry 'Point(1 0.5)');
+SELECT tCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-02}', geometry 'Point(1 0.5)');
+SELECT tCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(0 0),0)@2001-01-01', geometry 'Point(1 0.5)');
+-- A body in step interpolation against one in linear interpolation
+SELECT tCovers(trgeometry 'Interp=Step;Polygon((0 0,4 0,4 4,0 4,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-02]', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-4 1),0)@2001-01-01, Pose(Point(12 1),0)@2001-01-02]');
+-- An empty geometry
+SELECT tCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Point empty');
+/* Errors */
+SELECT tCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Circularstring(0 0,1 1,2 0)');
+SELECT tCovers(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1 1)');
+-- The speed of the centre is that of the corner about it, so that the corner
+-- stays on the edge to the third order
+SELECT tCovers(trgeometry 'Polygon((0 0,1 -1,2 0,0 0));[Pose(Point(1 2),-1)@2001-01-01, Pose(Point(1 -2),1)@2001-01-02]', geometry 'Polygon((-2 0,4 0,4 2,-2 2,-2 0))');
+
+-------------------------------------------------------------------------------

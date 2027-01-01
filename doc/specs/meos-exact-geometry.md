@@ -589,8 +589,35 @@ doubles, and the written end of every offset segment, chord or corner of a
 strip must lie strictly on the side of the edge at that end that its exact
 point takes: where the distance falls below the rounding of
 the coordinates, an end rounds onto the edge or across it, and the buffer is
-declined rather than answered. The rings of a polygon's buffer are written
-with no such certificate.
+declined rather than answered.
+
+**The buffer of a surface by a distance the rounding hides is declined.** An
+arc of the answer bulging from its chord by no more than
+`8 * DBL_EPSILON * (|x1| + |y1| + |x2| + |y2|)`, its ends `(x1, y1)` and
+`(x2, y2)`, is written as that chord. The round join at a tip of a polygon
+bulges by up to the distance itself, so under that bound its chord may run
+through the vertex it goes around. With `m` the largest magnitude of a
+coordinate plus the distance, that bound is at most `32 * DBL_EPSILON * m`, and
+the rounding of the points it is read on adds less than `3 * DBL_EPSILON * m`.
+At a positive distance the buffer of a geometry holding a surface (a polygon, a
+curve polygon, a triangle, a TIN, a polyhedral surface, or a multi geometry or a
+collection of any) is therefore answered only where the distance exceeds
+`40 * DBL_EPSILON * m`, and raises `MEOS_ERR_FEATURE_NOT_SUPPORTED` elsewhere,
+with round, bevel and mitre joins alike (`buffer_distance_is_told`). At
+coordinates near `6.4e6` the bound is about `5.7e-8`. The bound is the one of a
+round join. The chord of a bevel join passes a tip of angle `w` at
+`r sin(w / 2)`, which the rounding of the coordinates may exceed at any
+distance: the tip then stands on the ring or outside it by that rounding, and
+the buffer is answered. A relationship read off a declined buffer raises the
+same error; `tDwithin` of a point moving in straight lines reads the distance
+itself and needs no buffer.
+
+**The rings of a polygon's buffer carry no certificate.** Past that bound the
+region is decided exactly and each vertex is rounded once, and whether the
+rounding makes two rings meet is not checked. A polygon is not declined for
+want of that proof, since the proof is also missing where the exact boundary
+touches itself, as it does where a gap is exactly twice the distance wide, and
+where a ring crosses itself.
 
 ### 8.2 Witnesses
 
@@ -601,6 +628,7 @@ with no such certificate.
 | the square of side 10 with the hole from 3.75 to 6.25, eroded by 2 | four surfaces; `(2.1 2.1)` in it, `(2.1 5)` not | the grown hole reaches 1.75 from the sides, past the contracted exterior at 2, and leaves its four corners, which lie `1.75 sqrt(2)` from the hole's corners |
 | the line from `(2^40, 2^40)` to the corners of a unit square, buffered by `sqrt(1/2)` | holds `(2^39, 2^39)`, not the point 1024 above it | the exact distances decide both, at coordinates near `1e12` |
 | the same line from `(2^60, 2^60)` | declined | the coordinates round by 256, more than the distance |
+| the rhombus `(-1e17 1)`, `(0 0)`, `(1e17 1)`, `(0 2)` buffered by 0.25 | declined | the coordinates round by 16, more than the distance |
 | `LINESTRING(0 0,10 0)` buffered by 1 with a flat cap, and with a square cap | the rectangles from `(0 -1)` to `(10 1)` and from `(-1 -1)` to `(11 1)` | the strip of the one segment, stretched by 1 past both ends for the square cap |
 | `LINESTRING(0 0,10 0,0 0.5)` buffered by 1 with a flat cap, and with a square cap | one curve polygon each | the line turns back; the disc about the turn and the two strips unite in one ring |
 | `LINESTRING(10 10,3 5,3 6)` buffered by 1.5 with a flat cap, the point `(3.66 6.24)` past its end | in the buffer | the point lies within the distance of the vertex before the end |
@@ -629,6 +657,14 @@ rests on a rounding.
 | geometry collections of points, multipoints, lines, multilines, polygons with and without a hole, curve polygons and curves, nested at times | 80 collections of two to five members about one centre, 41 holding a line, under the round, flat and square caps at 0.3 and 0.9 of the smallest radius of their curves' end arcs, a grid about each and points at 0.999 and 1.001 of the distance from every edge, arc and point | 46392 of 46392, with no decline |
 | curve polygons whose rings hold arcs turning both ways | 100 convex polygons of three to six vertices whose edges are arcs bulging out by up to a quarter of their chord or in by up to 0.12 of it, counterclockwise and clockwise, at 0.1, 0.5 and 1.5 of their radius, a grid about each and points at 0.999 and 1.001 of the distance from every arc, segment and vertex | 44638 of 44638, with no decline |
 | circular strings and compound curves under a flat or a square cap, the distance above the radius of their end arcs | 40 curves at 1.6 of the smallest radius of their end arcs, a grid about each, points at 0.999 and 1.001 of the distance from every arc, segment and end, and on both sides of every cut and of every side and corner of a square | 8548 of 8548, with no decline |
+
+The buffers of 322 polygons, natural areas and polygons a few roundings to
+millions of roundings wide at coordinates up to `2^41`, at nine distances from
+41 to 100000 times `DBL_EPSILON * m`, and those of 1779 triangles with a thin tip
+at 40.02 to 45 times it, are written right: CGAL finds every ring of the 4677
+answers simple, apart from the others and around the whole input.
+Written at 4 times `DBL_EPSILON * m`, 7 of the 322 have a ring meeting the
+input.
 
 Every query a line's certificate declines has a distance below the rounding of
 its coordinates, at most 0.32 of an ulp; answered instead, five of them are

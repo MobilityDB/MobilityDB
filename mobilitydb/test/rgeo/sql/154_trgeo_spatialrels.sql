@@ -277,7 +277,7 @@ SELECT eIntersects(a, b), aDisjoint(a, b) FROM (SELECT
 SELECT eContains(trgeometry 'Polygon((0 0,4 0,4 4,0 4,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-02}', geometry 'Point(2 2)'),
   aContains(trgeometry 'Polygon((0 0,4 0,4 4,0 4,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-02}', geometry 'Point(2 2)'),
   eContains(geometry 'Point(2 2)', trgeometry 'Polygon((0 0,4 0,4 4,0 4,0 0));{Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-02}');
--- A body that moves continuously is refused
+-- A body that moves continuously over a point
 SELECT eIntersects(trgeometry 'Polygon((0 0,4 0,4 4,0 4,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-02]', geometry 'Point(2 2)');
 SELECT aContains(trgeometry 'Polygon((0 0,4 0,4 4,0 4,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-02]', geometry 'Point(2 2)');
 
@@ -344,3 +344,18 @@ SELECT eIntersects(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));[Pose(Point(
 SELECT aDisjoint(trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));[Pose(Point(-20 0),0)@2001-01-01, Pose(Point(20 0),0)@2001-01-02]', geometry 'Polygon((-10 -10,10 -10,10 10,5 10,5 -5,-5 -5,-5 10,-10 10,-10 -10))');
 SELECT eIntersects(trgeometry 'Polygon((0 0,4 0,4 4,0 4,0 0),(1 1,3 1,3 3,1 3,1 1));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),0)@2001-01-02]', geometry 'Point(2 2)');
 SELECT eIntersects(trgeometry 'Polygon((0 0,4 0,4 4,0 4,0 0),(1 1,3 1,3 3,1 3,1 1));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-02]', geometry 'Point(2 2)');
+
+-- A body in linear motion ever covers, contains or touches a geometry between
+-- its instants: a U-shaped body moves over a point that is between its arms
+-- from 03:00 to 21:00, and a square goes through a region
+SELECT eCovers(a, p), aCovers(a, p), eContains(a, p), aContains(a, p), eTouches(a, p), aTouches(a, p) FROM (SELECT
+  trgeometry 'Polygon((0 0,5 0,5 3,4 3,4 1,1 1,1 3,0 3,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(-4 0),0)@2001-01-02]' AS a, geometry 'Point(0.5 2)' AS p) t;
+SELECT eCovers(a, b), eCovers(b, a), aCovers(a, b), eContains(a, b), eContains(b, a), aContains(a, b), eTouches(a, b), eTouches(b, a), aTouches(a, b) FROM (SELECT
+  geometry 'Polygon((0 -1,4 -1,4 2,0 2,0 -1))' AS a, trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]' AS b) t;
+SELECT eCovers(a, b), aCovers(a, b), eContains(a, b), aContains(a, b), eTouches(a, b), aTouches(a, b) FROM (SELECT
+  trgeometry 'Polygon((0 0,4 0,4 4,0 4,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-02]' AS a, trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-4 1),0)@2001-01-01, Pose(Point(12 1),0)@2001-01-02]' AS b) t;
+-- A square that turns in a box it stays inside, and one that moves along a side
+SELECT aCovers(geometry 'Polygon((-1.5 -1.5,1.5 -1.5,1.5 1.5,-1.5 1.5,-1.5 -1.5))', trgeometry 'Polygon((-1 -1,1 -1,1 1,-1 1,-1 -1));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),1.5707963267948966)@2001-01-02]');
+SELECT aTouches(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-02]', geometry 'Polygon((-5 -5,9 -5,9 0,-5 0,-5 -5))');
+-- An empty geometry
+SELECT eCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Polygon empty'), eTouches(geometry 'Polygon empty', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]');

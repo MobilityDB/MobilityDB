@@ -56,6 +56,8 @@ struct TemporalStats
 
 /*****************************************************************************/
 
+extern TemporalStats *temporal_stats_make_spans(const Span *boxes, int count,
+  int nbins, MeosType temptype);
 extern double temporal_sel_default(MeosOper oper);
 extern bool temporal_sel_dimensions(bool tnumber, MeosOper oper, bool *value,
   bool *time);

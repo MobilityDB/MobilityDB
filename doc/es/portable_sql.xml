@@ -454,6 +454,8 @@
 
 		<para>La función de transición toma el estado y un valor, y tiene una versión por tipo de valor, como el agregado: <varname>tMinTransition</varname> toma un <varname>tint</varname>, un <varname>tbigint</varname>, un <varname>tfloat</varname> o un <varname>ttext</varname>. Las funciones de combinación y final toman solo estados, y un estado conoce el tipo de los valores que contiene, por lo que cada una es una sola función por agregado: <varname>tMinCombine</varname> combina los estados del mínimo temporal de todos los tipos de valor. En PostgreSQL, donde una función final declara el tipo que devuelve, la función final se declara una vez por tipo de valor con <varname>FINALFUNC_EXTRA</varname>, como <varname>tMinFinal(internal, tint)</varname> que devuelve un <varname>tint</varname>, y todas sus versiones ejecutan el mismo código. En Spark y Flink cada agregado es un solo objeto, que elige su función de transición según el tipo del valor.</para>
 
+		<para>Los cuatro agregados de las estadísticas comparten una función de combinación, <varname>statsCombine</varname>.</para>
+
 		<para>La tabla siguiente lista todos los agregados y sus funciones; un guion (—) marca un paso que el agregado no tiene.</para>
 
 		<informaltable frame="all" colsep="1" rowsep="1">
@@ -493,6 +495,10 @@
 						<row><entry>Ráster</entry><entry>rasterUnionTransition</entry><entry>rasterUnionCombine</entry><entry>rasterUnionFinal</entry></row>
 						<row><entry></entry><entry>sameAlignmentTransition</entry><entry>sameAlignmentCombine</entry><entry>sameAlignmentFinal</entry></row>
 						<row><entry></entry><entry>summaryStatsAggTransition</entry><entry>summaryStatsAggCombine</entry><entry>summaryStatsAggFinal</entry></row>
+						<row><entry>Estadísticas</entry><entry>spanStatsTransition</entry><entry>statsCombine</entry><entry>spanStatsFinal</entry></row>
+						<row><entry></entry><entry>temporalStatsTransition</entry><entry>statsCombine</entry><entry>temporalStatsFinal</entry></row>
+						<row><entry></entry><entry>tspatialStatsTransition</entry><entry>statsCombine</entry><entry>tspatialStatsFinal</entry></row>
+						<row><entry></entry><entry>geoStatsTransition</entry><entry>statsCombine</entry><entry>geoStatsFinal</entry></row>
 				</tbody>
 			</tgroup>
 		</informaltable>

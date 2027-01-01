@@ -148,6 +148,24 @@ SELECT asEWKB(trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1),0
 
 -------------------------------------------------------------------------------
 
+-- The binary representation states the type of the value
+CREATE TABLE tbl_trgeo_wkb(temp trgeometry);
+INSERT INTO tbl_trgeo_wkb VALUES
+  ('Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1),0.5)@2001-01-01');
+CREATE TABLE tbl_trgeo_wkb_tmp(LIKE tbl_trgeo_wkb);
+\copy tbl_trgeo_wkb TO 'tbl_trgeo_wkb' (FORMAT BINARY);
+\copy tbl_trgeo_wkb_tmp FROM 'tbl_trgeo_wkb' (FORMAT BINARY);
+SELECT asText(temp) FROM tbl_trgeo_wkb_tmp;
+/* Errors */
+CREATE TABLE tbl_tpose_wkb(temp tpose);
+INSERT INTO tbl_tpose_wkb VALUES ('Pose(Point(1 1),0.5)@2001-01-01');
+\copy tbl_tpose_wkb TO 'tbl_tpose_wkb' (FORMAT BINARY);
+\copy tbl_trgeo_wkb_tmp FROM 'tbl_tpose_wkb' (FORMAT BINARY);
+SELECT trgeometryFromBinary(asBinary(tpose 'Pose(Point(1 1),0.5)@2001-01-01'));
+DROP TABLE tbl_trgeo_wkb, tbl_trgeo_wkb_tmp, tbl_tpose_wkb;
+
+-------------------------------------------------------------------------------
+
 SELECT astext('{}'::geometry[]);
 
 ----------------------------------------------------------------------

@@ -41580,14 +41580,17 @@ gs_coords_magnitude(uint32_t type UNUSED, const double *coords,
 }
 
 /**
- * @brief Return the largest magnitude of the X, Y and Z coordinates of a
- * geometry, read in place as #geo_walk_has_non_finite reads them
- * (#gs_walk_coords)
+ * @brief Return the largest magnitude of the X, Y and, where asked, Z
+ * coordinates of a geometry, read in place as #geo_walk_has_non_finite reads
+ * them (#gs_walk_coords)
+ * @param[in] gs Geometry
+ * @param[in] hasz True where the geometry has Z and it is read
  */
-static pg_noinline double
-geo_walk_magnitude(const GSERIALIZED *gs)
+pg_noinline double
+geo_walk_magnitude(const GSERIALIZED *gs, bool hasz)
 {
-  GsMagnitude mag = {(bool) G2FLAGS_GET_Z(gs->gflags), 0.0};
+  assert(gs); assert(! hasz || G2FLAGS_GET_Z(gs->gflags));
+  GsMagnitude mag = {hasz, 0.0};
   size_t size;
   gs_walk_coords(gs_geometry_ptr(gs), (uint32_t) G2FLAGS_NDIMS(gs->gflags),
     &gs_coords_magnitude, &mag, &size);
@@ -41614,11 +41617,12 @@ double
 geo_magnitude(const GSERIALIZED *gs)
 {
   assert(gs);
+  bool hasz = (bool) G2FLAGS_GET_Z(gs->gflags);
   /* A point is told in place (#geo_point_npoints), its emptiness with it,
    * and walked at once */
   uint32_t npoints;
   if (geo_point_npoints(gs, &npoints))
-    return geo_walk_magnitude(gs);
+    return geo_walk_magnitude(gs, hasz);
   if (gserialized_is_empty(gs))
     return 0.0;
   switch (gserialized_get_type(gs))
@@ -41630,7 +41634,7 @@ geo_magnitude(const GSERIALIZED *gs)
     case MULTISURFACETYPE:
     case POLYHEDRALSURFACETYPE:
     case COLLECTIONTYPE:
-      return geo_walk_magnitude(gs);
+      return geo_walk_magnitude(gs, hasz);
     default:
       break;
   }
@@ -41644,7 +41648,7 @@ geo_magnitude(const GSERIALIZED *gs)
     result = Max(result, Max(fabs(box.zmin), fabs(box.zmax)));
   if (result < FLT_MAX && result >= FLT_MIN)
     return result;
-  return geo_walk_magnitude(gs);
+  return geo_walk_magnitude(gs, hasz);
 }
 
 /**

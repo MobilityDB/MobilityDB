@@ -45,6 +45,9 @@
  * there would leave out of the region the curves wind around, lies in the
  * buffer.
  *
+ * The buffers of lines and of a half circle with square caps, under bevel and
+ * mitre joins, have closed forms too.
+ *
  * To compile and run:
  * @code
  * gcc -Wall -g -I/usr/local/include -o buffer_bevel_join_test \
@@ -101,6 +104,32 @@ main(void)
   buffer_area_is("two squares apart",
     "MultiPolygon(((0 0,1 0,1 1,0 1,0 0)),((10 0,11 0,11 1,10 1,10 0)))",
     14.0);
+
+  /* A square cap goes on past the end of a line or a curve by the distance:
+   * the line of length 10 is a rectangle of 12 by 2, the one turning by a
+   * right angle two rectangles of 11 by 2 sharing a square of side 1 with the
+   * triangle of the join, and the half circle of radius 10 half a ring with a
+   * rectangle of 1 by 2 at each end */
+  const struct { const char *wkt, *params; double area; } capped[] = {
+    {"Linestring(0 0,10 0)", "endcap=square join=bevel", 24.0},
+    {"Linestring(0 0,10 0)", "endcap=square join=mitre", 24.0},
+    {"Linestring(0 0,10 0,10 10)", "endcap=square join=bevel", 43.5},
+    {"Circularstring(10 0,0 10,-10 0)", "endcap=square join=bevel",
+      20.0 * M_PI + 4.0},
+    {"Circularstring(10 0,0 10,-10 0)", "endcap=square join=mitre",
+      20.0 * M_PI + 4.0}};
+  for (int i = 0; i < 5; i++)
+  {
+    GSERIALIZED *line = geom_in(capped[i].wkt, -1);
+    assert(line != NULL);
+    GSERIALIZED *buf = geom_buffer(line, 1.0, capped[i].params);
+    assert(buf != NULL);
+    double got = geom_area(buf);
+    printf("area of geom_buffer(%s, %s): %.15g, closed form %.15g\n",
+      capped[i].wkt, capped[i].params, got, capped[i].area);
+    assert(fabs(got - capped[i].area) <= 1e-12 * capped[i].area);
+    free(line); free(buf);
+  }
 
   /* A point 0.087 within the rectangle of an edge of a ring turning towards
    * its offsets at the next vertex, buffered by 2 */

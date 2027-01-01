@@ -2197,9 +2197,9 @@ TGEOMETRY_CONFIG = dict(
     printf("geo_stats_deserialize: %s\\n", stats_read ? "OK" : "NULL");
     double *stats_values = NULL;
     int stats_count = 0;
-    STBox *stats_cells = tspatial_stats_histogram(stats_read, &stats_values,
+    STBox *stats_cells = geo_stats_histogram(stats_read, &stats_values,
       &stats_count);
-    printf("tspatial_stats_histogram: %s n=%d\\n", stats_cells ? "OK" : "NULL",
+    printf("geo_stats_histogram: %s n=%d\\n", stats_cells ? "OK" : "NULL",
       stats_count);
     if (stats_cells) free(stats_cells);
     if (stats_values) free(stats_values);

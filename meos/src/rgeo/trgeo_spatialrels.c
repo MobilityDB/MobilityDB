@@ -35,8 +35,8 @@
  * filtering purposes before applying the corresponding spatiotemporal
  * relationship.
  *
- * The following relationships are supported: `contains`, `disjoint`,
- * `intersects`, `touches`, and `dwithin`.
+ * The following relationships are supported: `contains`, `covers`,
+ * `disjoint`, `intersects`, `touches`, and `dwithin`.
  */
 
 /* C */
@@ -50,29 +50,47 @@
 #include "geo/postgis_funcs.h"
 #include "geo/tgeo_spatialfuncs.h"
 #include "geo/tgeo_spatialrels.h"
+#include "geo/tgeo_tempspatialrels.h"
 #include "rgeo/trgeo.h"
 #include "rgeo/trgeo_distance.h"
 #include "rgeo/trgeo_spatialfuncs.h"
 #include "rgeo/trgeo_spatialrels.h"
+#include "rgeo/trgeo_swept.h"
 
 /*****************************************************************************
  * Generic ever/always spatial relationship functions
  *****************************************************************************/
 
 /**
+ * @brief Return true if the swept analysis answers a relationship of a body in
+ * linear motion here, the caller answering the others
+ */
+static inline bool
+trgeometry_rel_swept(tgeoRel rel)
+{
+  return rel == TGEOREL_CONTAINS || rel == TGEOREL_COVERS ||
+    rel == TGEOREL_TOUCHES;
+}
+
+/**
  * @brief Return 1 if a temporal rigid geometry and a geometry ever/always
  * satisfy a spatial relationship, 0 if not, and -1 on error
  * @details The relationship is that of the temporal geometry the rigid
- * geometry traces (#trgeometry_to_tgeometry) and the geometry
+ * geometry traces (#trgeometry_to_tgeometry) and the geometry. A body in
+ * linear motion traces none, and its relationship @p rel is read from its
+ * motion (#ea_sweptrel_trgeometry_geo)
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
  * @param[in] func Ever/always relationship of a temporal geometry and a
  * geometry
+ * @param[in] rel The same relationship for a body in linear motion,
+ * read only where the swept analysis answers it (#trgeometry_rel_swept)
  * @param[in] ever True for the ever semantics, false for the always semantics
  */
 static int
 ea_spatialrel_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
-  int (*func)(const Temporal *, const GSERIALIZED *, bool), bool ever)
+  int (*func)(const Temporal *, const GSERIALIZED *, bool), tgeoRel rel,
+  bool ever)
 {
   VALIDATE_TRGEOMETRY(temp, -1); VALIDATE_NOT_NULL(gs, -1);
   /* Operands of different dimensions read the dimensions both have, as
@@ -84,7 +102,8 @@ ea_spatialrel_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
     return -1;
   if (dims > 0)
   {
-    int result = (t->temptype == T_TRGEOMETRY) ? ea_spatialrel_trgeometry_geo(t, g, func, ever) :
+    int result = (t->temptype == T_TRGEOMETRY) ?
+      ea_spatialrel_trgeometry_geo(t, g, func, rel, ever) :
       func(t, g, ever);
     trgeometry_operand_free(temp, t);
     trgeometry_operand_free(gs, g);
@@ -92,6 +111,15 @@ ea_spatialrel_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
   }
   if (! ensure_valid_trgeometry_geo(temp, gs))
     return -1;
+  if (trgeometry_rel_swept(rel) && MEOS_FLAGS_LINEAR_INTERP(temp->flags))
+  {
+    if (! ensure_trgeometry_not_linear_3d(temp))
+      return -1;
+    /* A body neither contains, covers nor touches an empty geometry, nor the
+     * other way round */
+    return gserialized_is_empty(gs) ? 0 :
+      ea_sweptrel_trgeometry_geo(temp, gs, rel, false, ever);
+  }
   Temporal *tgeo = trgeometry_to_tgeometry(temp);
   if (! tgeo)
     return -1;
@@ -103,17 +131,18 @@ ea_spatialrel_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
 /**
  * @brief Return 1 if a geometry and a temporal rigid geometry ever/always
  * satisfy a spatial relationship, 0 if not, and -1 on error
- * @details The relationship is that of the geometry and the temporal geometry
- * the rigid geometry traces (#trgeometry_to_tgeometry)
+ * @details See #ea_spatialrel_trgeometry_geo
  * @param[in] gs Geometry
  * @param[in] temp Temporal rigid geometry
  * @param[in] func Ever/always relationship of a geometry and a temporal
  * geometry
+ * @param[in] rel The same relationship for a body in linear motion
  * @param[in] ever True for the ever semantics, false for the always semantics
  */
 static int
 ea_spatialrel_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp,
-  int (*func)(const GSERIALIZED *, const Temporal *, bool), bool ever)
+  int (*func)(const GSERIALIZED *, const Temporal *, bool), tgeoRel rel,
+  bool ever)
 {
   VALIDATE_TRGEOMETRY(temp, -1); VALIDATE_NOT_NULL(gs, -1);
   /* Operands of different dimensions read the dimensions both have, as
@@ -125,7 +154,8 @@ ea_spatialrel_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp,
     return -1;
   if (dims > 0)
   {
-    int result = (t->temptype == T_TRGEOMETRY) ? ea_spatialrel_geo_trgeometry(g, t, func, ever) :
+    int result = (t->temptype == T_TRGEOMETRY) ?
+      ea_spatialrel_geo_trgeometry(g, t, func, rel, ever) :
       func(g, t, ever);
     trgeometry_operand_free(temp, t);
     trgeometry_operand_free(gs, g);
@@ -133,6 +163,15 @@ ea_spatialrel_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp,
   }
   if (! ensure_valid_trgeometry_geo(temp, gs))
     return -1;
+  if (trgeometry_rel_swept(rel) && MEOS_FLAGS_LINEAR_INTERP(temp->flags))
+  {
+    if (! ensure_trgeometry_not_linear_3d(temp))
+      return -1;
+    /* A body neither contains, covers nor touches an empty geometry, nor the
+     * other way round */
+    return gserialized_is_empty(gs) ? 0 :
+      ea_sweptrel_trgeometry_geo(temp, gs, rel, true, ever);
+  }
   Temporal *tgeo = trgeometry_to_tgeometry(temp);
   if (! tgeo)
     return -1;
@@ -144,15 +183,17 @@ ea_spatialrel_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp,
 /**
  * @brief Return 1 if two temporal rigid geometries ever/always satisfy a
  * spatial relationship, 0 if not, and -1 on error or if they share no instant
- * @details The relationship is that of the temporal geometries the rigid
- * geometries trace (#trgeometry_to_tgeometry)
+ * @details See #ea_spatialrel_trgeometry_geo
  * @param[in] temp1,temp2 Temporal rigid geometries
  * @param[in] func Ever/always relationship of two temporal geometries
+ * @param[in] rel The same relationship for a body in linear motion,
+ * read only where the swept analysis answers it (#trgeometry_rel_swept)
  * @param[in] ever True for the ever semantics, false for the always semantics
  */
 static int
 ea_spatialrel_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2,
-  int (*func)(const Temporal *, const Temporal *, bool), bool ever)
+  int (*func)(const Temporal *, const Temporal *, bool), tgeoRel rel,
+  bool ever)
 {
   VALIDATE_TRGEOMETRY(temp1, -1); VALIDATE_TRGEOMETRY(temp2, -1);
   /* Operands of different dimensions read the dimensions both have, as
@@ -163,7 +204,8 @@ ea_spatialrel_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2
     return -1;
   if (dims > 0)
   {
-    int result = (t1->temptype == T_TRGEOMETRY) ? ea_spatialrel_trgeometry_trgeometry(t1, t2, func, ever) :
+    int result = (t1->temptype == T_TRGEOMETRY) ?
+      ea_spatialrel_trgeometry_trgeometry(t1, t2, func, rel, ever) :
       func(t1, t2, ever);
     trgeometry_operand_free(temp1, t1);
     trgeometry_operand_free(temp2, t2);
@@ -175,6 +217,14 @@ ea_spatialrel_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2
    * nowhere, so the relationship has no answer */
   if (! temporal_time_overlaps(temp1, temp2))
     return -1;
+  if (trgeometry_rel_swept(rel) && (MEOS_FLAGS_LINEAR_INTERP(temp1->flags) ||
+      MEOS_FLAGS_LINEAR_INTERP(temp2->flags)))
+  {
+    if (! ensure_trgeometry_not_linear_3d(temp1) ||
+        ! ensure_trgeometry_not_linear_3d(temp2))
+      return -1;
+    return ea_sweptrel_trgeometry_trgeometry(temp1, temp2, rel, ever);
+  }
   Temporal *tgeo1 = trgeometry_to_tgeometry(temp1);
   if (! tgeo1)
     return -1;
@@ -209,7 +259,8 @@ ea_spatialrel_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2
 int
 ea_contains_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp, bool ever)
 {
-  return ea_spatialrel_geo_trgeometry(gs, temp, &ea_contains_geo_tgeo, ever);
+  return ea_spatialrel_geo_trgeometry(gs, temp,
+    &ea_contains_geo_tgeo, TGEOREL_CONTAINS, ever);
 }
 
 /**
@@ -257,7 +308,8 @@ acontains_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp)
 int
 ea_contains_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2, bool ever)
 {
-  return ea_spatialrel_trgeometry_trgeometry(temp1, temp2, &ea_contains_tgeo_tgeo,
+  return ea_spatialrel_trgeometry_trgeometry(temp1, temp2,
+    &ea_contains_tgeo_tgeo, TGEOREL_CONTAINS,
     ever);
 }
 
@@ -273,7 +325,8 @@ ea_contains_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2, 
 int
 ea_contains_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 {
-  return ea_spatialrel_trgeometry_geo(temp, gs, &ea_contains_tgeo_geo, ever);
+  return ea_spatialrel_trgeometry_geo(temp, gs,
+    &ea_contains_tgeo_geo, TGEOREL_CONTAINS, ever);
 }
 
 /*****************************************************************************
@@ -294,7 +347,8 @@ ea_contains_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, bool eve
 int
 ea_covers_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp, bool ever)
 {
-  return ea_spatialrel_geo_trgeometry(gs, temp, &ea_covers_geo_tgeo, ever);
+  return ea_spatialrel_geo_trgeometry(gs, temp,
+    &ea_covers_geo_tgeo, TGEOREL_COVERS, ever);
 }
 
 /**
@@ -349,7 +403,8 @@ acovers_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp)
 int
 ea_covers_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 {
-  return ea_spatialrel_trgeometry_geo(temp, gs, &ea_covers_tgeo_geo, ever);
+  return ea_spatialrel_trgeometry_geo(temp, gs,
+    &ea_covers_tgeo_geo, TGEOREL_COVERS, ever);
 }
 
 /**
@@ -397,7 +452,8 @@ acovers_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
 int
 ea_covers_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2, bool ever)
 {
-  return ea_spatialrel_trgeometry_trgeometry(temp1, temp2, &ea_covers_tgeo_tgeo,
+  return ea_spatialrel_trgeometry_trgeometry(temp1, temp2,
+    &ea_covers_tgeo_tgeo, TGEOREL_COVERS,
     ever);
 }
 
@@ -442,7 +498,8 @@ ea_disjoint_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, bool eve
   if (MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return gserialized_is_empty(gs) ? 1 :
       INVERT_RESULT(ea_dwithin_trgeometry_geo(temp, gs, 0.0, ! ever));
-  return ea_spatialrel_trgeometry_geo(temp, gs, &ea_disjoint_tgeo_geo, ever);
+  return ea_spatialrel_trgeometry_geo(temp, gs,
+    &ea_disjoint_tgeo_geo, TGEOREL_DISJOINT, ever);
 }
 /**
  * @ingroup meos_rgeo_rel_ever
@@ -501,7 +558,8 @@ ea_disjoint_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2, 
       MEOS_FLAGS_LINEAR_INTERP(temp2->flags))
     return INVERT_RESULT(ea_dwithin_trgeometry_trgeometry(temp1, temp2, 0.0,
       ! ever));
-  return ea_spatialrel_trgeometry_trgeometry(temp1, temp2, &ea_disjoint_tgeo_tgeo,
+  return ea_spatialrel_trgeometry_trgeometry(temp1, temp2,
+    &ea_disjoint_tgeo_tgeo, TGEOREL_DISJOINT,
     ever);
 }
 
@@ -573,7 +631,8 @@ ea_intersects_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, bool e
   if (MEOS_FLAGS_LINEAR_INTERP(temp->flags))
     return gserialized_is_empty(gs) ? 0 :
       ea_dwithin_trgeometry_geo(temp, gs, 0.0, ever);
-  return ea_spatialrel_trgeometry_geo(temp, gs, &ea_intersects_tgeo_geo, ever);
+  return ea_spatialrel_trgeometry_geo(temp, gs,
+    &ea_intersects_tgeo_geo, TGEOREL_INTERSECTS, ever);
 }
 
 /**
@@ -634,7 +693,8 @@ ea_intersects_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2
   if (MEOS_FLAGS_LINEAR_INTERP(temp1->flags) ||
       MEOS_FLAGS_LINEAR_INTERP(temp2->flags))
     return ea_dwithin_trgeometry_trgeometry(temp1, temp2, 0.0, ever);
-  return ea_spatialrel_trgeometry_trgeometry(temp1, temp2, &ea_intersects_tgeo_tgeo,
+  return ea_spatialrel_trgeometry_trgeometry(temp1, temp2,
+    &ea_intersects_tgeo_tgeo, TGEOREL_INTERSECTS,
     ever);
 }
 
@@ -679,7 +739,8 @@ aintersects_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
 int
 etouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
 {
-  return ea_spatialrel_trgeometry_geo(temp, gs, &ea_touches_tgeo_geo, EVER);
+  return ea_spatialrel_trgeometry_geo(temp, gs,
+    &ea_touches_tgeo_geo, TGEOREL_TOUCHES, EVER);
 }
 
 /**
@@ -693,7 +754,8 @@ etouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
 int
 atouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
 {
-  return ea_spatialrel_trgeometry_geo(temp, gs, &ea_touches_tgeo_geo, ALWAYS);
+  return ea_spatialrel_trgeometry_geo(temp, gs,
+    &ea_touches_tgeo_geo, TGEOREL_TOUCHES, ALWAYS);
 }
 
 /**
@@ -706,7 +768,8 @@ atouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
 int
 ea_touches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, bool ever)
 {
-  return ea_spatialrel_trgeometry_geo(temp, gs, &ea_touches_tgeo_geo, ever);
+  return ea_spatialrel_trgeometry_geo(temp, gs,
+    &ea_touches_tgeo_geo, TGEOREL_TOUCHES, ever);
 }
 
 /**
@@ -731,7 +794,8 @@ ea_touches_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp, bool ever
 int
 ea_touches_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2, bool ever)
 {
-  return ea_spatialrel_trgeometry_trgeometry(temp1, temp2, &ea_touches_tgeo_tgeo,
+  return ea_spatialrel_trgeometry_trgeometry(temp1, temp2,
+    &ea_touches_tgeo_tgeo, TGEOREL_TOUCHES,
     ever);
 }
 
@@ -1109,6 +1173,269 @@ Temporal *
 tintersects_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
 {
   return tinterrel_trgeometry_trgeometry(temp1, temp2, false);
+}
+
+/*****************************************************************************
+ * Temporal contains, covers, and touches
+ *****************************************************************************/
+
+/**
+ * @brief Return the relationship of a temporal geometry and a geometry, see
+ * #tspatialrel_trgeometry_geo
+ */
+static Temporal *
+tspatialrel_traced_geo(const Temporal *temp, const GSERIALIZED *gs,
+  tgeoRel rel, bool invert)
+{
+  if (rel == TGEOREL_CONTAINS)
+    return invert ? tcontains_geo_tgeo(gs, temp) :
+      tcontains_tgeo_geo(temp, gs);
+  if (rel == TGEOREL_COVERS)
+    return invert ? tcovers_geo_tgeo(gs, temp) : tcovers_tgeo_geo(temp, gs);
+  assert(rel == TGEOREL_TOUCHES);
+  return ttouches_tgeo_geo(temp, gs);
+}
+
+/**
+ * @brief Return the relationship of two temporal geometries, see
+ * #tspatialrel_trgeometry_trgeometry
+ */
+static Temporal *
+tspatialrel_traced_tgeo(const Temporal *temp1, const Temporal *temp2,
+  tgeoRel rel)
+{
+  if (rel == TGEOREL_CONTAINS)
+    return tcontains_tgeo_tgeo(temp1, temp2);
+  if (rel == TGEOREL_COVERS)
+    return tcovers_tgeo_tgeo(temp1, temp2);
+  assert(rel == TGEOREL_TOUCHES);
+  return ttouches_tgeo_tgeo(temp1, temp2);
+}
+
+/**
+ * @brief Return a temporal Boolean that states whether a temporal rigid
+ * geometry and a geometry satisfy a relationship
+ * @details As #tinterrel_trgeometry_geo, a body in linear motion moves between
+ * its instants, which a temporal geometry cannot state, so the answer is read
+ * from its motion (#tsweptrel_trgeometry_geo). The other interpolations hold
+ * their value between the instants and are those of the temporal geometry the
+ * body traces.
+ * @param[in] temp Temporal rigid geometry
+ * @param[in] gs Geometry
+ * @param[in] rel Relationship
+ * @param[in] invert True where the geometry is the first argument
+ */
+static Temporal *
+tspatialrel_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs,
+  tgeoRel rel, bool invert)
+{
+  VALIDATE_TRGEOMETRY(temp, NULL); VALIDATE_NOT_NULL(gs, NULL);
+  /* Operands of different dimensions read the dimensions both have, as
+   * #tdistance_trgeometry_geo does */
+  const Temporal *t;
+  const GSERIALIZED *g;
+  int dims = trgeometry_geo_common_dims(temp, gs, &t, &g);
+  if (dims < 0)
+    return NULL;
+  if (dims > 0)
+  {
+    Temporal *result;
+    if (t->temptype == T_TRGEOMETRY)
+      result = tspatialrel_trgeometry_geo(t, g, rel, invert);
+    else
+      result = tspatialrel_traced_geo(t, g, rel, invert);
+    trgeometry_operand_free(temp, t);
+    trgeometry_operand_free(gs, g);
+    return result;
+  }
+  if (! ensure_valid_trgeometry_geo(temp, gs))
+    return NULL;
+  if (MEOS_FLAGS_LINEAR_INTERP(temp->flags))
+  {
+    if (! ensure_trgeometry_not_linear_3d(temp))
+      return NULL;
+    /* A body neither contains, covers nor touches an empty geometry, nor the
+     * other way round */
+    return gserialized_is_empty(gs) ?
+      temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp) :
+      tsweptrel_trgeometry_geo(temp, gs, rel, invert);
+  }
+  Temporal *tgeo = trgeometry_to_tgeometry(temp);
+  if (! tgeo)
+    return NULL;
+  Temporal *result = tspatialrel_traced_geo(tgeo, gs, rel, invert);
+  pfree(tgeo);
+  return result;
+}
+
+/**
+ * @brief Return a temporal Boolean that states whether two temporal rigid
+ * geometries satisfy a relationship
+ * @details See #tspatialrel_trgeometry_geo
+ * @param[in] temp1,temp2 Temporal rigid geometries
+ * @param[in] rel Relationship
+ */
+static Temporal *
+tspatialrel_trgeometry_trgeometry(const Temporal *temp1,
+  const Temporal *temp2, tgeoRel rel)
+{
+  VALIDATE_TRGEOMETRY(temp1, NULL); VALIDATE_TRGEOMETRY(temp2, NULL);
+  /* Operands of different dimensions read the dimensions both have, as
+   * #tdistance_trgeometry_geo does */
+  const Temporal *t1, *t2;
+  int dims = trgeometry_temporal_common_dims(temp1, temp2, &t1, &t2);
+  if (dims < 0)
+    return NULL;
+  if (dims > 0)
+  {
+    Temporal *result = (t1->temptype == T_TRGEOMETRY) ?
+      tspatialrel_trgeometry_trgeometry(t1, t2, rel) :
+      tspatialrel_traced_tgeo(t1, t2, rel);
+    trgeometry_operand_free(temp1, t1);
+    trgeometry_operand_free(temp2, t2);
+    return result;
+  }
+  if (! ensure_valid_trgeometry_trgeometry(temp1, temp2))
+    return NULL;
+  if (MEOS_FLAGS_LINEAR_INTERP(temp1->flags) ||
+      MEOS_FLAGS_LINEAR_INTERP(temp2->flags))
+  {
+    if (! ensure_trgeometry_not_linear_3d(temp1) ||
+        ! ensure_trgeometry_not_linear_3d(temp2))
+      return NULL;
+    return tsweptrel_trgeometry_trgeometry(temp1, temp2, rel);
+  }
+  Temporal *tgeo1 = trgeometry_to_tgeometry(temp1);
+  Temporal *tgeo2 = tgeo1 ? trgeometry_to_tgeometry(temp2) : NULL;
+  Temporal *result = tgeo2 ? tspatialrel_traced_tgeo(tgeo1, tgeo2, rel) : NULL;
+  if (tgeo1)
+    pfree(tgeo1);
+  if (tgeo2)
+    pfree(tgeo2);
+  return result;
+}
+
+/**
+ * @ingroup meos_rgeo_rel_temp
+ * @brief Return a temporal Boolean that states whether a geometry contains a
+ * temporal rigid geometry
+ * @param[in] gs Geometry
+ * @param[in] temp Temporal rigid geometry
+ * @csqlfn #Tcontains_geo_trgeometry()
+ */
+Temporal *
+tcontains_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp)
+{
+  return tspatialrel_trgeometry_geo(temp, gs, TGEOREL_CONTAINS, true);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_temp
+ * @brief Return a temporal Boolean that states whether a temporal rigid
+ * geometry contains a geometry
+ * @param[in] temp Temporal rigid geometry
+ * @param[in] gs Geometry
+ * @csqlfn #Tcontains_trgeometry_geo()
+ */
+Temporal *
+tcontains_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  return tspatialrel_trgeometry_geo(temp, gs, TGEOREL_CONTAINS, false);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_temp
+ * @brief Return a temporal Boolean that states whether a temporal rigid
+ * geometry contains another one
+ * @param[in] temp1,temp2 Temporal rigid geometries
+ * @csqlfn #Tcontains_trgeometry_trgeometry()
+ */
+Temporal *
+tcontains_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
+{
+  return tspatialrel_trgeometry_trgeometry(temp1, temp2, TGEOREL_CONTAINS);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_temp
+ * @brief Return a temporal Boolean that states whether a geometry covers a
+ * temporal rigid geometry
+ * @param[in] gs Geometry
+ * @param[in] temp Temporal rigid geometry
+ * @csqlfn #Tcovers_geo_trgeometry()
+ */
+Temporal *
+tcovers_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp)
+{
+  return tspatialrel_trgeometry_geo(temp, gs, TGEOREL_COVERS, true);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_temp
+ * @brief Return a temporal Boolean that states whether a temporal rigid
+ * geometry covers a geometry
+ * @param[in] temp Temporal rigid geometry
+ * @param[in] gs Geometry
+ * @csqlfn #Tcovers_trgeometry_geo()
+ */
+Temporal *
+tcovers_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  return tspatialrel_trgeometry_geo(temp, gs, TGEOREL_COVERS, false);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_temp
+ * @brief Return a temporal Boolean that states whether a temporal rigid
+ * geometry covers another one
+ * @param[in] temp1,temp2 Temporal rigid geometries
+ * @csqlfn #Tcovers_trgeometry_trgeometry()
+ */
+Temporal *
+tcovers_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
+{
+  return tspatialrel_trgeometry_trgeometry(temp1, temp2, TGEOREL_COVERS);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_temp
+ * @brief Return a temporal Boolean that states whether a geometry and a
+ * temporal rigid geometry touch
+ * @param[in] gs Geometry
+ * @param[in] temp Temporal rigid geometry
+ * @csqlfn #Ttouches_geo_trgeometry()
+ */
+Temporal *
+ttouches_geo_trgeometry(const GSERIALIZED *gs, const Temporal *temp)
+{
+  return tspatialrel_trgeometry_geo(temp, gs, TGEOREL_TOUCHES, true);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_temp
+ * @brief Return a temporal Boolean that states whether a temporal rigid
+ * geometry and a geometry touch
+ * @param[in] temp Temporal rigid geometry
+ * @param[in] gs Geometry
+ * @csqlfn #Ttouches_trgeometry_geo()
+ */
+Temporal *
+ttouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
+{
+  return tspatialrel_trgeometry_geo(temp, gs, TGEOREL_TOUCHES, false);
+}
+
+/**
+ * @ingroup meos_rgeo_rel_temp
+ * @brief Return a temporal Boolean that states whether two temporal rigid
+ * geometries touch
+ * @param[in] temp1,temp2 Temporal rigid geometries
+ * @csqlfn #Ttouches_trgeometry_trgeometry()
+ */
+Temporal *
+ttouches_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
+{
+  return tspatialrel_trgeometry_trgeometry(temp1, temp2, TGEOREL_TOUCHES);
 }
 
 /*****************************************************************************/
