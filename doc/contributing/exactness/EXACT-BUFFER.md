@@ -191,7 +191,7 @@ items).
   answer of a polygon, so it stays a draft and rewrites nothing of `fa099fb800`; it lands with a
   way to answer what it cannot prove, a boundary that touches itself first.
 - **The buffer of a surface by a distance its rounding hides**, MobilityDB
-  #4502 (branch `fix/buffer-polygon-under-rounding`), holds that decision for every geometry
+  #4502, merged as `1ebd549db8`, holds that decision for every geometry
   holding a surface, asked at the scale the buffer is taken at: declined unless the distance
   exceeds 40 eps of the largest coordinate plus the distance, 32 eps being the most an arc bulges
   that is written as its chord and the rest the rounding of the points the bulge is read on. At 32
@@ -219,8 +219,8 @@ items).
   the exact bisection of a coordinate starts from its quotient read in pairs of doubles. The line
   buffer of a circle drawn as ten arcs takes 0.18 to 0.63 seconds on a loaded machine, where it
   takes 7.1 to 9.2 without the change. CGAL agrees with every answer of 13 corpora.
-- **The arcs whose circle the doubles do not hold**, branch `fix/arc-middle-far-centre`, not on
-  GitHub: an arc nearly straight, one whose ends nearly meet and one whose products underflow read
+- **The arcs whose circle the doubles do not hold**, MobilityDB #4505
+  (branch `fix/arc-middle-far-centre`): an arc nearly straight, one whose ends nearly meet and one whose products underflow read
   their circle exactly, and the middle of a written offset is read off its chord and sagitta where
   the centre lies far. On 1 020 arcs whose middle point stands from one rounding to a tenth of the
   chord off it, the area and the perimeter of the written ring, read at 60 digits, are right on
@@ -245,8 +245,8 @@ items).
   beneath, it erodes a disc drawn as one nearly closed arc to a wrong area with no error.
 - **Square caps with bevel or mitre joins on the older path**: the outline of a line or a curve
   leaves out the two sides of the cap, so `LINESTRING(0 0,10 0)` by 1 reads the area 0 for 24 and
-  a ring whose ends stand 1e-11 apart loses its hole. MobilityDB #4503
-  (branch `fix/buffer-square-cap-joins`) draws them (`buffer_add_cap`), every speed cell at parity. 53 760 of 53 760 points asked against random lines with
+  a ring whose ends stand 1e-11 apart loses its hole. MobilityDB #4503,
+  merged as `0ecca2551d`, draws them (`buffer_add_cap`), every speed cell at parity. 53 760 of 53 760 points asked against random lines with
   flat and square caps read the closed form, where 11 124 did not. It lands before step 23a. Step
   23a answers the same lines on the arrangement and takes what the older path still reads wrongly
   under bevel joins: a segment shorter than the distance (`LINESTRING(106 150,62 148,69 160)` by
