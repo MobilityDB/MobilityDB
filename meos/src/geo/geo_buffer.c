@@ -12931,12 +12931,13 @@ meos_erode_mpoly(const LWMPOLY *mpoly, double radius, JoinStyle join_style,
 }
 
 /**
- * @brief Return the power of two of the largest coordinate of a geometry and
- * a distance where scaling them by its inverse is exact and needed, 0
- * otherwise
+ * @brief Return the power of two whose inverse brings the largest coordinate
+ * of a geometry and a distance into the range a buffer reads, where scaling by
+ * it is exact and needed, 0 otherwise
  * @details As #segment_distance_scale_exponent reads it for two segments, but
- * for the range left as it is, from 1 to 2^40: the joins that read an
- * absolute tolerance state it for coordinates of that size. Scaling is not
+ * for the range left as it is, from 1 to 2^100: below it the joins that read an
+ * absolute tolerance take a shape for a point, and beyond it products of the
+ * sixth degree of the coordinates near the largest double. Scaling is not
  * exact where it rounds the smallest nonzero coordinate below the normal range
  */
 static int
@@ -12955,10 +12956,14 @@ buffer_scale_exponent(const LWGEOM *geom, double radius)
       least = Min(least, y);
   }
   lwpointiterator_destroy(it);
-  if (big == 0.0 || (big >= 1.0 && big <= 0x1p40) || ! isfinite(big))
+  if (big == 0.0 || (big >= 1.0 && big <= 0x1p100) || ! isfinite(big))
     return 0;
-  /* The inverse of a power below the normal range is no double */
-  int e = Max(ilogb(big), DBL_MIN_EXP - 1);
+  /* The largest value is brought to 2^40 or 2^100 rather than to 1, where a
+   * shape small beside its distance to the origin would fall under the
+   * absolute tolerance some joins read; products of the sixth degree keep
+   * their range there. The inverse of a power below the normal range is no
+   * double */
+  int e = Max(ilogb(big) - (big < 1.0 ? 40 : 100), DBL_MIN_EXP - 1);
   return (ilogb(least) - e < DBL_MIN_EXP - 1) ? 0 : e;
 }
 
@@ -13320,7 +13325,8 @@ geom_buffer(const GSERIALIZED *gs, double size, const char *options)
    * sixth degree of the coordinates, which overflow or underflow far from 1,
    * and some joins an absolute tolerance. A buffer scales with a power of two,
    * which rounds no coordinate in the normal range, so it is read off the
-   * geometry brought near 1 and scaled back (#buffer_scale_exponent) */
+   * geometry brought to a range that holds both and scaled back
+   * (#buffer_scale_exponent) */
   int e = buffer_scale_exponent(lwg, size);
   GSERIALIZED *result;
   if (e == 0)

@@ -46,6 +46,7 @@
  */
 
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <meos.h>
@@ -96,6 +97,32 @@ main(void)
   buffer_params(line, "side=left", MEOS_ERR_FEATURE_NOT_SUPPORTED);
 
   meos_free(line);
+
+  /* A shape moved by 2^45 or 2^41, which its coordinates hold exactly, keeps
+   * the area of its buffer */
+  const struct { const char *wkt, *params; double size, area; } moved[] = {
+    {"Linestring(35184372088832 35184372088832,"
+      "35184372088992 35184372088832,35184372088992 35184372088992)",
+      "join=bevel", 16.0, 10916.25},
+    {"Polygon((35184372088832 35184372088832,35184372088896 35184372088832,"
+      "35184372088896 35184372088896,35184372088832 35184372088896,"
+      "35184372088832 35184372088832))", "join=mitre", -16.0, 1024.0},
+    {"Polygon((2199023255552 2199023255552,2199023255616 2199023255552,"
+      "2199023255616 2199023255616,2199023255552 2199023255616,"
+      "2199023255552 2199023255552))", "join=bevel", -16.0, 1024.0}};
+  for (int i = 0; i < 3; i++)
+  {
+    GSERIALIZED *geo = geom_in(moved[i].wkt, -1);
+    assert(geo != NULL);
+    GSERIALIZED *buf = geom_buffer(geo, moved[i].size, moved[i].params);
+    assert(buf != NULL);
+    double area = geo_area(buf, false);
+    printf("area of a shape far from the origin: %.15g\n", area);
+    /* The line ends in half discs, written as arcs */
+    assert(fabs(area - moved[i].area) < 1e-5 * moved[i].area);
+    meos_free(geo); meos_free(buf);
+  }
+
   meos_finalize();
   printf("buffer_params_test: all assertions hold\n");
   return 0;
