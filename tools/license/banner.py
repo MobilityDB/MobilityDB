@@ -247,6 +247,18 @@ def test(path):
     return fnmatch.fnmatch(path, "mobilitydb/test/*/sql/*.sql")
 
 
+def tests_with_banner(root):
+    """Return the tracked SQL tests that carry the banner #test() leaves out"""
+    out = subprocess.run(["git", "-C", root, "ls-files"],
+      capture_output=True, text=True, check=True).stdout.split()
+    found = []
+    for f in filter(test, out):
+        with open(os.path.join(root, f), encoding="utf-8", errors="ignore") as fh:
+            if KEY in fh.read(4000):
+                found.append(f)
+    return found
+
+
 def tracked(root):
     """Return the tracked source files that carry the banner"""
     out = subprocess.run(["git", "-C", root, "ls-files"],
@@ -297,6 +309,7 @@ def main(argv):
     if "--list" in argv:
         print("\n".join(carrying(root)))
         return 0
+    extra = [] if files else tests_with_banner(root)
     if not files:
         files = tracked(root)
     differ = []
@@ -318,7 +331,9 @@ def main(argv):
     if check:
         for f in differ:
             print("banner differs: %s" % f)
-        return 1 if differ else 0
+        for f in extra:
+            print("a SQL test carries no banner: %s" % f)
+        return 1 if differ or extra else 0
     print("stamped %d file(s)" % len(differ))
     return 0
 
