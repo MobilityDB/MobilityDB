@@ -192,6 +192,24 @@ buffer_returns(const char *label, const char *wkt, double dist)
     meos_free(buf);
 }
 
+/* The buffer by 1 of a circle of radius 10 drawn as @p n consecutive arcs,
+ * asserted to return as #buffer_returns asks it and to have the area of its
+ * closed form (#buffer_area_is): every crossing of its offsets is a quotient
+ * whose terms cancel */
+static void
+buffer_circle_of_arcs(int n, double pi)
+{
+  char wkt[8192];
+  size_t len = (size_t) snprintf(wkt, sizeof(wkt), "CircularString(");
+  for (int i = 0; i <= 2 * n; i++)
+    len += (size_t) snprintf(wkt + len, sizeof(wkt) - len, "%s%.17g %.17g",
+      i == 0 ? "" : ",", 3.0 + 10.0 * cos(pi * (i % (2 * n)) / n),
+      7.0 + 10.0 * sin(pi * (i % (2 * n)) / n));
+  snprintf(wkt + len, sizeof(wkt) - len, ")");
+  buffer_returns("a circle drawn as consecutive arcs", wkt, 1.0);
+  buffer_area_is("a circle drawn as consecutive arcs", wkt, 40.0 * pi);
+}
+
 /* The buffer of @p wkt by @p dist, as #buffer_box_holds takes it, asserted
  * to be answered with no error and to contain the first vertex of the line,
  * which stands the whole distance inside it */
@@ -274,6 +292,7 @@ main(void)
   buffer_area_is("a square with a hole the buffer leaves open",
     "Polygon((0 0,10 0,10 10,0 10,0 0),(3 3,3 7,7 7,7 3,3 3))",
     136.0 + pi);
+  buffer_circle_of_arcs(50, pi);
   buffer_area_is("two squares apart",
     "MultiPolygon(((0 0,1 0,1 1,0 1,0 0)),((10 0,11 0,11 1,10 1,10 0)))",
     10.0 + 2.0 * pi);

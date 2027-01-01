@@ -3713,6 +3713,22 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
   if (gserialized_is_empty(gs))
     return temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp);
 
+  /* Operands of different dimensions read the dimensions both have */
+  if (! geodetic)
+  {
+    const Temporal *t;
+    const GSERIALIZED *g;
+    void *flat = tgeo_geo_common_dims(temp, gs, &t, &g);
+    if (! t || ! g)
+      return NULL;
+    if (flat)
+    {
+      Temporal *res = tdwithin_tgeo_geo(t, g, dist, spheroid);
+      pfree(flat);
+      return res;
+    }
+  }
+
   /* A temporal geography point moving along great circles and a geography
    * that is not a point are within the distance between the crossings of
    * their distance, on the sphere or on the spheroid */
@@ -3765,9 +3781,8 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
       return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
     if (linear && MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
       return tpoint_linear_dwithin_geom3d(temp, gs, dist);
-    /* Where one argument has no Z, or the clip engine does not support the
-     * geometry, the point is within the distance in 2D where it intersects the
-     * buffer of the geometry */
+    /* Where the clip engine does not support the geometry, the point is within
+     * the distance in 2D where it intersects the buffer of the geometry */
     if (linear)
     {
       GSERIALIZED *buffer = geom_buffer(gs, dist, "");

@@ -5230,6 +5230,23 @@ dx_filter(const DyadicCtx *ctx, DyadicX a)
   return r;
 }
 
+/**
+ * @brief Return a value of an exact arithmetic, expansions or #DyadicWide, as
+ * a bounded pair of doubles, unbounded where it leaves their range
+ * @details The expansion of a value is compressed by the operation that formed
+ * it (#compress_expansion), as #ddb_of_expansion reads one
+ */
+DDBound
+dx_pair(const DyadicCtx *ctx, DyadicX a)
+{
+  Assert(! ctx->filter && ! ctx->dd);
+  DDBound r;
+  if (ctx->wide)
+    return ddb_of_wide(a.w, &r) ? r : ddb_unbounded();
+  ddb_of_expansion(a.x.e, a.x.n, a.x.err, &r);
+  return r;
+}
+
 /*****************************************************************************
  * Segments between tangent points, and the meetings they make
  *****************************************************************************/

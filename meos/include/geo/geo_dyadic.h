@@ -1158,6 +1158,8 @@ extern int
 dx_sign(DyadicCtx *ctx, DyadicX a);
 extern ArcsegFilter
 dx_filter(const DyadicCtx *ctx, DyadicX a);
+extern DDBound
+dx_pair(const DyadicCtx *ctx, DyadicX a);
 extern int
 dyadic_pred_run(DyadicPred fn, const void *arg);
 extern void
