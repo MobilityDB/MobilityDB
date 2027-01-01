@@ -43,6 +43,9 @@
  * integer and an integer overflowing in a sequence, in a step sequence with
  * an exclusive upper bound and in a sequence set must report the code of the
  * overflow. An answer also leaves an error raised before the call to be read.
+ * The composition of poses, whose value is passed by reference, is called over
+ * each subtype with poses of another dimension and of another SRID, a temporal
+ * pose being the first argument, the second one and both.
  *
  * The program can be built as follows
  * @code
@@ -55,6 +58,7 @@
 #include <stdlib.h>
 #include <meos.h>
 #include <meos_json.h>
+#include <meos_pose.h>
 
 static int failures;
 
@@ -147,6 +151,41 @@ int main(void)
   Temporal *intsmall = tint_in("[1@2001-01-01, 5@2001-01-02]");
   liftcheck_report("integer sequence + 100", add_tint_int(intsmall, 100),
     false);
+
+  /* A function whose value is passed by reference, applied to each instant
+   * and a base value and to each pair of synchronized instants */
+  const char *frames[] = {
+    "Pose(Point(0 0), 0)@2001-01-01",
+    "{Pose(Point(0 0), 0)@2001-01-01, Pose(Point(1 1), 0)@2001-01-02}",
+    "[Pose(Point(0 0), 0)@2001-01-01, Pose(Point(1 1), 0)@2001-01-02]",
+    "Interp=Step;[Pose(Point(0 0), 0)@2001-01-01, "
+      "Pose(Point(1 1), 0)@2001-01-02, Pose(Point(1 1), 0)@2001-01-03)",
+    "{[Pose(Point(0 0), 0)@2001-01-01, Pose(Point(1 1), 0)@2001-01-02], "
+      "[Pose(Point(2 2), 0)@2001-01-04]}"};
+  Pose *pose2d = pose_in("Pose(Point(1 0), 0)");
+  Pose *pose3d = pose_in("Pose(Point(1 0 0), 1, 0, 0, 0)");
+  Pose *posesrid = pose_in("SRID=3857;Pose(Point(1 0), 0)");
+  Temporal *tpose3d = tpose_in("[Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01, "
+    "Pose(Point(1 1 1), 1, 0, 0, 0)@2001-01-05]");
+  for (int i = 0; i < 5; i++)
+  {
+    Temporal *tpose = tpose_in(frames[i]);
+    liftcheck_report("3D pose in a 2D temporal pose",
+      pose_compose_tpose(pose3d, tpose), true);
+    liftcheck_report("2D temporal pose in a 3D pose",
+      tpose_compose_pose(tpose, pose3d), true);
+    liftcheck_report("2D temporal pose in a 3D temporal pose",
+      tpose_compose_tpose(tpose, tpose3d), true);
+    liftcheck_report("pose in a temporal pose of another SRID",
+      pose_compose_tpose(posesrid, tpose), true);
+    liftcheck_report("pose in a temporal pose",
+      pose_compose_tpose(pose2d, tpose), false);
+    liftcheck_report("temporal pose in a temporal pose",
+      tpose_compose_tpose(tpose, tpose), false);
+    meos_free(tpose);
+  }
+  meos_free(pose2d); meos_free(pose3d); meos_free(posesrid);
+  meos_free(tpose3d);
 
   /* An answer leaves an error raised before the call to be read */
   meos_errno_set(MEOS_ERR_INVALID_ARG);
