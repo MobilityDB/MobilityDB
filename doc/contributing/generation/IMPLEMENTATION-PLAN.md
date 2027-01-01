@@ -431,7 +431,7 @@ extension, so it cannot be the source they are generated from while it does.
 |---|---|---|
 | PG1 | Trial on one small family, the circular buffers: the SQL functions and the wrappers of one MEOS call, or of one line over a shared helper, are written by `tools/codegen/inherited`, their output committed, and `check-codegen` refuses a file the generator does not write. The SQL the extension deploys, the expected output of every test and the catalog derived from the sources are identical before and after | open, taken by the Bindings session, after #2861 closes |
 | PG2 | The same for the other families, one pull request per family, the wrappers left by hand listed by what they hold: arrays, rows, aggregates, indexes and planner support | open, after PG1 |
-| PG3 | Decide whether MEOS states the SQL signatures itself, so that the extension is generated from the catalog as every binding is, or the manifest of the generator stays their source | open: the owner's call, on the result of PG1 |
+| PG3 | MEOS states the SQL signatures of its functions itself, the catalog reads them there, and the extension is generated from the catalog as every binding is: MEOS is the one source of every surface. Until then the manifest of `tools/codegen/inherited` is the source of the extension alone | open, after PG2; its form is designed on the result of PG1 |
 
 ## Finishing the campaign
 
