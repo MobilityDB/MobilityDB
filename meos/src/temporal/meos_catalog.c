@@ -571,21 +571,41 @@ meostype_from_string(const char *name)
 }
 
 /**
- * @brief Fetch the operator number from its name
- * @arg[in] str Name of the type
+ * @brief Return the operator whose name is a string, `UNKNOWN_OP` where MEOS
+ * has none of that name
+ * @param[in] str Name of the operator
  * @note An operator of a family the build leaves out has no name, so its
  * entry of #MEOS_OPER_NAMES is skipped
  */
 MeosOper
-meosoper_from_string(const char *str)
+meosoper_find(const char *str)
 {
   int n = sizeof(MEOS_OPER_NAMES) / sizeof(char *);
-  for (int i = 0; i < n; i++)
+  for (int i = UNKNOWN_OP + 1; i < n; i++)
   {
     if (MEOS_OPER_NAMES[i] && strcmp(MEOS_OPER_NAMES[i], str) == 0)
       return i;
   }
   return UNKNOWN_OP;
+}
+
+/**
+ * @brief Return the operator whose name is a string, the inverse of
+ * #meosoper_name
+ * @details A name naming no operator is an error, as in #interptype_from_string
+ * @param[in] str Name of the operator, such as `&&`
+ * @errval UNKNOWN_OP
+ */
+MeosOper
+meosoper_from_string(const char *str)
+{
+  /* Ensure the validity of the arguments */
+  VALIDATE_NOT_NULL(str, UNKNOWN_OP);
+
+  MeosOper result = meosoper_find(str);
+  if (result == UNKNOWN_OP)
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE, "Unknown operator: %s", str);
+  return result;
 }
 
 /*****************************************************************************/

@@ -529,7 +529,7 @@ Fill_oid_cache(PG_FUNCTION_ARGS)
     Oid oprright = DatumGetInt32(heap_getattr(tuple, oprright_n, tupDesc_pg,
       &isnull));
     /* Get the type and operator numbers */
-    MeosOper oper = meosoper_from_string(oprname);
+    MeosOper oper = meosoper_find(oprname);
     MeosType ltype = oid_meostype(oprleft);
     MeosType rtype = oid_meostype(oprright);
     /* Fill the cache if the operator and all its types are recognized */
