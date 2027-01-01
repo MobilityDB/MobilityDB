@@ -12,7 +12,8 @@ MEOS computes its geometric and numeric answers natively. These notes state, ope
 operation, how close each answer is to the exact one, measured, the oracle that judges it, and the
 pull requests that make it exact, in order. A note that asks the committers for a decision says
 so; nothing a note proposes is merged until its own pull request is. The names, the engines and
-the bindings are the subject of the portable naming notes of MobilityDB #2861.
+the bindings are specified in `doc/specs/meos-naming.md` and `doc/specs/meos-new-binding.md` and in
+the chapter of the manual on portable SQL.
 
 ## Rules every pull request follows
 
@@ -45,6 +46,7 @@ the bindings are the subject of the portable naming notes of MobilityDB #2861.
 | [Exact text output of floating-point values](EXACT-FLOAT-TEXT.md) | Whether the default text of a floating-point value becomes the shortest form that reads back as the same double, and in which notation |
 | [Temporal poses and pose chains](EXACT-POSE.md) | Where a pose and a pose chain are answered approximately (the turn of a 2D pose decided by a tolerance, a composed joint as a constructed point, a composed joint held constant between two instants, the SLERP quaternion, the geographic composition), the exact answer of each, the survivors of the consolidation each reads, and their order after it |
 | [The exact arithmetic of the geometry engine](EXACT-ARITHMETIC.md) | The three layers of the engine (user entries, geometric algorithms, exact arithmetic), the tiers every exact sign is read in, the machinery the engine holds for each, the rule of one machinery per need, the seam at the user entries, and the steps that merge the machinery into one |
+| [The merged tasks and the rewrites approved](MERGED-TASKS.md) | The commits whose lines a later pull request keeps, and the approvals of the user to rewrite some of them |
 
 ## Where things stand
 
