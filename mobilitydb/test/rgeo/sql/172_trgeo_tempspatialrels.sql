@@ -198,11 +198,14 @@ SELECT tCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));Pose(Point(0 0),0)@200
 SELECT tCovers(trgeometry 'Interp=Step;Polygon((0 0,4 0,4 4,0 4,0 0));[Pose(Point(0 0),0)@2001-01-01, Pose(Point(4 0),0)@2001-01-02]', trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-4 1),0)@2001-01-01, Pose(Point(12 1),0)@2001-01-02]');
 -- An empty geometry
 SELECT tCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Point empty');
-/* Errors */
-SELECT tCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Circularstring(0 0,1 1,2 0)');
-SELECT tCovers(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1 1)');
 -- The speed of the centre is that of the corner about it, so that the corner
 -- stays on the edge to the third order
 SELECT tCovers(trgeometry 'Polygon((0 0,1 -1,2 0,0 0));[Pose(Point(1 2),-1)@2001-01-01, Pose(Point(1 -2),1)@2001-01-02]', geometry 'Polygon((-2 0,4 0,4 2,-2 2,-2 0))');
+
+/* Errors */
+SELECT tCovers(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(-2 0),0)@2001-01-01, Pose(Point(6 0),0)@2001-01-02]', geometry 'Circularstring(0 0,1 1,2 0)');
+SELECT tCovers(trgeometry 'Polygon((0 0 1,2 0 1,2 2 1,0 2 1,0 0 1));[Pose(Point(0 0 0),1,0,0,0)@2001-01-01,Pose(Point(5 0 0),1,0,0,0)@2001-01-02]', geometry 'Point(1 1 1)');
+-- Three contacts at one time while the body moves and turns
+SELECT tTouches(trgeometry 'Polygon((-6 -6,3 -6,6 -6,6 -3,3 -3,3 0,0 0,-6 -6));[Pose(Point(0 1),0)@2001-01-01, Pose(Point(0 -3),3.141592653589793)@2001-01-02]', geometry 'Multilinestring((0 -2,-1 2,2 -1),(-2 -2,1 0,0 1))');
 
 -------------------------------------------------------------------------------

@@ -609,6 +609,7 @@ extern double meos_area(const LWGEOM *geom);
 typedef void (*LwPtarrayFn)(POINTARRAY *pa, void *arg);
 
 extern void geom_ptarrays_walk(const LWGEOM *geom, LwPtarrayFn fn, void *arg);
+extern int geom_members(const LWGEOM *geom, int n, const LWGEOM **members);
 extern LWGEOM *meos_lift_ordinates(const LWGEOM *geom, const LWGEOM **geoms,
   int count);
 extern bool meos_is_simple(const LWGEOM *geom, bool *result);
@@ -1577,6 +1578,18 @@ typedef enum
 
 extern bool arcarc_crossing_terms(const Edge *p, const Edge *q,
   double terms[ARCARC_NTERMS][2]);
+/**
+ * @brief Return the interval of doubles that holds one of exact values
+ */
+static inline Ival
+ival_of_wide_interval(WideInterval a)
+{
+  double e0, e1;
+  double lo = dyadic_wide_approx_bound(a.lo, &e0);
+  double hi = dyadic_wide_approx_bound(a.hi, &e1);
+  return ival_out(lo - e0, hi + e1);
+}
+
 extern bool arcarc_crossings_ival(const Edge *p, const Edge *q, Ival px[2],
   Ival py[2]);
 extern int edges_turn_cmp_exact(const Edge *e1, bool ccw1, bool out1,

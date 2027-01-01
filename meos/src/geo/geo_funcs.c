@@ -14910,17 +14910,35 @@ mitre_corner_round(const TangentPoint *tp, double *x, double *y)
   double dx = first ? d1x : d2x, dy = first ? d1y : d2y;
   double rho = first ? rho1 : rho2;
   double p = rho1 * rho2, t = d1x * d2x + d1y * d2y;
-  if (mt->kind == MITRE_POINT)
+  if (mt->kind == MITRE_POINT && t >= 0.0)
   {
     /* V + r (n1 + n2) / (1 + n1 . n2) */
     *x = vx + r * (d2y * rho1 + d1y * rho2) / (p + t);
     *y = vy - r * (d2x * rho1 + d1x * rho2) / (p + t);
     return;
   }
-  /* The cut: past the end of the first offset by s along it, before the
-   * start of the second by as much */
-  double cr = d1x * d2y - d1y * d2x;
-  double s = r * (mt->limit * sqrt(2.0 * p * (p + t)) - p - t) / cr;
+  /* The corner lies past the end of the first offset by s along it, before
+   * the start of the second by as much. Where the edges turn back p + t is
+   * cr^2 / (p - t), as #ival_turn reads it, so that a thin tip does not
+   * cancel the two: the crossing is then at s = r (p - t) / cr and the cut
+   * is not divided by cr */
+  double cr = cross_product_exact(in->c1x, in->c1y, in->c2x, in->c2y,
+    on->c1x, on->c1y, on->c2x, on->c2y);
+  double s;
+  if (mt->kind == MITRE_POINT)
+    s = r * (p - t) / cr;
+  else if (t < 0.0)
+    s = r * (copysign(mt->limit * sqrt(2.0 * p / (p - t)), cr) -
+      cr / (p - t));
+  else
+  {
+    /* With h half the angle the edges turn by, the cut is at
+     * s = r (limit - cos h) / sin h, where 1 - cos h is taken from sin h, so
+     * that a limit near 1 at a nearly straight vertex does not cancel */
+    double cos_h = sqrt((p + t) / (2.0 * p));
+    double sin_h = cr / p / (2.0 * cos_h);
+    s = r * ((mt->limit - 1.0) / sin_h + sin_h / (1.0 + cos_h));
+  }
   if (! first)
     s = - s;
   *x = vx + (r * dy + s * dx) / rho;
@@ -39040,37 +39058,34 @@ linear_union_type(uint8_t type)
 }
 
 /**
- * @brief Collect the components of a geometry that carry no collection of
- * their own, in the order the geometry gives them
- * @details A multipoint, a multiline and a multicurve contribute their members;
- * a compound curve does NOT, its pieces being one curve rather than several
- * @return False where a component is of a type the linear union does not answer
+ * @brief Return the number of geometries that are neither a collection nor
+ * empty in a geometry, and add them to an array in the order the geometry
+ * gives them
+ * @details A multi-geometry and a collection contribute their members; a
+ * compound curve, a curve polygon and a surface made of patches do NOT, their
+ * pieces being one geometry rather than several
+ * @param[in] geom Geometry
+ * @param[in] n Number of them in the array
+ * @param[out] members Array, or NULL to count them @nullable
  */
-static bool
-linear_union_collect(const LWGEOM *geom, const LWGEOM ***comps, int *ncomp,
-  int *maxcomp)
+int
+geom_members(const LWGEOM *geom, int n, const LWGEOM **members)
 {
   if (! geom || lwgeom_is_empty(geom))
-    return true;
+    return n;
   uint8_t type = geom->type;
   if (type == MULTIPOINTTYPE || type == MULTILINETYPE ||
-      type == MULTICURVETYPE || type == COLLECTIONTYPE)
+      type == MULTIPOLYGONTYPE || type == MULTICURVETYPE ||
+      type == MULTISURFACETYPE || type == COLLECTIONTYPE)
   {
     const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
     for (uint32_t i = 0; i < coll->ngeoms; i++)
-      if (! linear_union_collect(coll->geoms[i], comps, ncomp, maxcomp))
-        return false;
-    return true;
+      n = geom_members(coll->geoms[i], n, members);
+    return n;
   }
-  if (! linear_union_type(type))
-    return false;
-  if (*ncomp == *maxcomp)
-  {
-    *maxcomp *= 2;
-    *comps = repalloc(*comps, sizeof(LWGEOM *) * (*maxcomp));
-  }
-  (*comps)[(*ncomp)++] = geom;
-  return true;
+  if (members)
+    members[n] = geom;
+  return n + 1;
 }
 
 /**
@@ -39724,13 +39739,17 @@ meos_linear_union(const LWGEOM *geom)
   if (! linear_union_type(geom->type) && geom->type != COLLECTIONTYPE)
     return NULL;
 
-  int maxcomp = 8, ncomp = 0;
-  const LWGEOM **comps = palloc(sizeof(LWGEOM *) * maxcomp);
-  if (! linear_union_collect(geom, &comps, &ncomp, &maxcomp) || ncomp == 0)
-  {
-    pfree(comps);
+  int ncomp = geom_members(geom, 0, NULL);
+  if (ncomp == 0)
     return NULL;
-  }
+  const LWGEOM **comps = palloc(sizeof(LWGEOM *) * ncomp);
+  geom_members(geom, 0, comps);
+  for (int i = 0; i < ncomp; i++)
+    if (! linear_union_type(comps[i]->type))
+    {
+      pfree(comps);
+      return NULL;
+    }
   /* A single component is its own union, except a line of straight segments,
    * which may walk a stretch of itself twice and is dissolved below like the
    * lines of several components */

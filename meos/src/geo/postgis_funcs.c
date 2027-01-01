@@ -1831,7 +1831,7 @@ pt_linepoly_distance2d(const GSERIALIZED *gpt, const GSERIALIZED *gs)
  * @brief Return true if a geometry of the type is one of straight edges whose
  * distance #geom_faces_distance2d answers
  */
-static bool
+bool
 geom_distance_straight_type(uint32_t type)
 {
   return type == POINTTYPE || type == LINETYPE || type == POLYGONTYPE ||
