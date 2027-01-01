@@ -1301,6 +1301,14 @@ SELECT ST_AsText(traversedArea(tgeometry '{[Point(1 1 1)@2001-01-01, Point(2 2 2
  MULTIPOINT Z ((1 1 1),(2 2 2),(3 3 3))
 (1 row)
 
+-- Two discs a rounding step apart cover the area of one
+SELECT round(ST_Area(traversedArea(tgeometry '{Curvepolygon(Circularstring(-8 -3,4 -3,-8 -3))@2001-01-01,
+  Curvepolygon(Circularstring(-8.000000000000005 -2.9999999999999996,4.000000000000003 -2.9999999999999996,-8.000000000000005 -2.9999999999999996))@2001-01-02}', true))::numeric, 6);
+   round    
+------------
+ 113.051922
+(1 row)
+
 SELECT ST_AsText(traversedArea(tgeography 'Point(1.5 1.5 1.5)@2001-01-01'));
        st_astext       
 -----------------------
@@ -1540,13 +1548,13 @@ SELECT asText(atGeometry(tgeometry '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-
 SELECT asText(atGeometry(tgeometry 'GeometryCollection(MultiPoint((1 1),(3 3)),Triangle((0 0,4 0,2 4,0 0)))@2001-01-01', geometry 'MultiSurface(CurvePolygon(CircularString(0 2,2 4,4 2,2 0,0 2)),((3 3,4 3,4 4,3 4,3 3)))'), 6);
                                                                                                    astext                                                                                                   
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- GEOMETRYCOLLECTION(POINT(3 3),CURVEPOLYGON(COMPOUNDCURVE((3.6 0.8,2 4,0.4 0.8),CIRCULARSTRING(0.4 0.8,1.105573 0.211146,2 0),CIRCULARSTRING(2 0,2.894427 0.211146,3.6 0.8))))@Mon Jan 01 00:00:00 2001 PST
+ GEOMETRYCOLLECTION(POINT(3 3),CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(2 0,2.894427 0.211146,3.6 0.8),(3.6 0.8,2 4,0.4 0.8),CIRCULARSTRING(0.4 0.8,1.105573 0.211146,2 0))))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT asText(atGeometry(tgeometry 'GeometryCollection(Linestring(0 2,4 2),MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((3 3,4 3,4 4,3 4,3 3))))@2001-01-01', geometry 'MultiSurface(CurvePolygon(CircularString(0 2,2 4,4 2,2 0,0 2)),((3 3,4 3,4 4,3 4,3 3)))'), 6);
-                                                                                                               astext                                                                                                               
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- GEOMETRYCOLLECTION(LINESTRING(0 2,4 2),CURVEPOLYGON(COMPOUNDCURVE((2 0,2 2,0 2),CIRCULARSTRING(0 2,0.585786 0.585786,2 0))),CURVEPOLYGON(COMPOUNDCURVE((3 3,3.732051 3,4 3,4 4,3 4,3 3.732051,3 3))))@Mon Jan 01 00:00:00 2001 PST
+                                                                                                                  astext                                                                                                                   
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GEOMETRYCOLLECTION(LINESTRING(0 2,4 2),CURVEPOLYGON(COMPOUNDCURVE((3.732051 3,4 3,4 4,3 4,3 3.732051,3 3,3.732051 3))),CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(0 2,0.585786 0.585786,2 0),(2 0,2 2,0 2))))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT asText(atGeometry(tgeometry 'GeometryCollection(Triangle((4 7,5 2,7 7,4 7)),MultiPolygon(((0 4,1 4,1 7,0 7,0 4)),((6 0,10 0,10 3,6 3,6 0))))@2001-01-01', geometry 'MultiPolygon(((0 7,1 7,1 9,0 9,0 7)),((3 1,5 1,5 5,3 5,3 1)),((6 1,8 1,8 4,6 4,6 1)))'), 6);
@@ -1729,9 +1737,9 @@ SELECT asText(minusGeometry(tgeometry '[Linestring(0 5,10 5)@2001-01-01, Linestr
 
 -- A curved surface whose vertex lies a rounding away from an edge of the geometry
 SELECT asText(minusGeometry(tgeometry 'CurvePolygon(CompoundCurve((2 4,3.6 0.8,4.4 0.8),CircularString(4.4 0.8,4.8 2.8,2 4)))@2001-01-01', geometry 'Triangle((0 0,4 0,2 4,0 0))'), 6);
-                                                            astext                                                             
--------------------------------------------------------------------------------------------------------------------------------
- CURVEPOLYGON(COMPOUNDCURVE((2 4,3.6 0.8,4.4 0.8),CIRCULARSTRING(4.4 0.8,4.498231 3.373673,2 4)))@Mon Jan 01 00:00:00 2001 PST
+                                                       astext                                                        
+---------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(4.4 0.8,4.8 2.8,2 4),(2 4,3.6 0.8,4.4 0.8)))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 /* Errors */
@@ -2095,3 +2103,81 @@ SELECT asEWKT(force3D(tgeography 'Linestring(0 0,1 1)@2001-01-01', 50));
  SRID=4326;LINESTRING Z (0 0 50,1 1 50)@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
+-------------------------------------------------------------------------------
+-- Conversion into the shape at each instant, with the time in M
+-------------------------------------------------------------------------------
+SELECT ST_AsText(tgeometry 'Polygon((0 0,1 0,1 1,0 0))@2001-01-01'::geometry);
+                               st_astext                               
+-----------------------------------------------------------------------
+ POLYGON M ((0 0 978336000,1 0 978336000,1 1 978336000,0 0 978336000))
+(1 row)
+
+SELECT ST_AsText(tgeometry '{Polygon((0 0,1 0,1 1,0 0))@2001-01-01, Polygon((5 0,6 0,6 1,5 0))@2001-01-02}'::geometry);
+                                                                st_astext                                                                 
+------------------------------------------------------------------------------------------------------------------------------------------
+ MULTIPOLYGON M (((0 0 978336000,1 0 978336000,1 1 978336000,0 0 978336000)),((5 0 978422400,6 0 978422400,6 1 978422400,5 0 978422400)))
+(1 row)
+
+SELECT ST_AsText(tgeometry '[Polygon((0 0,1 0,1 1,0 0))@2001-01-01, Polygon((5 0,6 0,6 1,5 0))@2001-01-02]'::geometry);
+                                                                st_astext                                                                 
+------------------------------------------------------------------------------------------------------------------------------------------
+ MULTIPOLYGON M (((0 0 978336000,1 0 978336000,1 1 978336000,0 0 978336000)),((5 0 978422400,6 0 978422400,6 1 978422400,5 0 978422400)))
+(1 row)
+
+SELECT ST_AsText(tgeometry '{[Polygon((0 0,1 0,1 1,0 0))@2001-01-01, Polygon((5 0,6 0,6 1,5 0))@2001-01-02], [Linestring(0 0,1 1)@2001-01-03]}'::geometry);
+                                                                                                   st_astext                                                                                                   
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GEOMETRYCOLLECTION M (POLYGON M ((0 0 978336000,1 0 978336000,1 1 978336000,0 0 978336000)),POLYGON M ((5 0 978422400,6 0 978422400,6 1 978422400,5 0 978422400)),LINESTRING M (0 0 978508800,1 1 978508800))
+(1 row)
+
+-- A shape that stays has one part per instant
+SELECT ST_AsText(tgeometry '{[Point(1 1)@2001-01-01, Point(1 1)@2001-01-03], [Point(1 1)@2001-01-05]}'::geometry);
+                           st_astext                            
+----------------------------------------------------------------
+ MULTIPOINT M ((1 1 978336000),(1 1 978508800),(1 1 978681600))
+(1 row)
+
+SELECT ST_AsText(tgeometry '{Linestring Z(0 0 1,1 1 2)@2001-01-01, Linestring Z(2 2 3,3 3 4)@2001-01-02}'::geometry);
+                                        st_astext                                         
+------------------------------------------------------------------------------------------
+ MULTILINESTRING ZM ((0 0 1 978336000,1 1 2 978336000),(2 2 3 978422400,3 3 4 978422400))
+(1 row)
+
+SELECT ST_AsText(tgeometry '{Geometrycollection(Point(1 1),Linestring(0 0,1 1))@2001-01-01, Multipoint(1 1,2 2)@2001-01-02}'::geometry);
+                                                                            st_astext                                                                            
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GEOMETRYCOLLECTION M (GEOMETRYCOLLECTION M (POINT M (1 1 978336000),LINESTRING M (0 0 978336000,1 1 978336000)),MULTIPOINT M ((1 1 978422400),(2 2 978422400)))
+(1 row)
+
+SELECT ST_AsText(tgeometry '{Curvepolygon(Circularstring(0 0,2 0,0 0))@2001-01-01, Curvepolygon(Circularstring(3 0,5 0,3 0))@2001-01-02}'::geometry);
+                                                                                  st_astext                                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ MULTISURFACE M (CURVEPOLYGON M (CIRCULARSTRING M (0 0 978336000,2 0 978336000,0 0 978336000)),CURVEPOLYGON M (CIRCULARSTRING M (3 0 978422400,5 0 978422400,3 0 978422400)))
+(1 row)
+
+SELECT ST_AsEWKT(geometry(tgeometry 'SRID=3812;{Polygon((0 0,1 0,1 1,0 0))@2001-01-01, Polygon((5 0,6 0,6 1,5 0))@2001-01-02}'));
+                                                                    st_asewkt                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ SRID=3812;MULTIPOLYGONM(((0 0 978336000,1 0 978336000,1 1 978336000,0 0 978336000)),((5 0 978422400,6 0 978422400,6 1 978422400,5 0 978422400)))
+(1 row)
+
+SELECT ST_AsEWKT(tgeography '{Polygon((0 0,1 0,1 1,0 0))@2001-01-01, Polygon((5 0,6 0,6 1,5 0))@2001-01-02}'::geography);
+                                                                    st_asewkt                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ SRID=4326;MULTIPOLYGONM(((0 0 978336000,1 0 978336000,1 1 978336000,0 0 978336000)),((5 0 978422400,6 0 978422400,6 1 978422400,5 0 978422400)))
+(1 row)
+
+SELECT ST_AsEWKT(geography(tgeography 'Linestring Z(0 0 1,1 1 2)@2001-01-01'));
+                       st_asewkt                       
+-------------------------------------------------------
+ SRID=4326;LINESTRING(0 0 1 978336000,1 1 2 978336000)
+(1 row)
+
+-- Microseconds are kept as for a temporal point
+SELECT ST_M(ST_StartPoint(tgeometry 'Linestring(0 0,1 1)@2001-01-01 00:00:00.123456'::geometry)) = ST_M(tgeompoint 'Point(0 0)@2001-01-01 00:00:00.123456'::geometry);
+ ?column? 
+----------
+ t
+(1 row)
+
+-------------------------------------------------------------------------------

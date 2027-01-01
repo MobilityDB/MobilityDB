@@ -12667,13 +12667,13 @@ SELECT asText(atGeometry(tgeometry '{[Point(0 0)@2001-01-01, Point(0 0)@2001-01-
 SELECT asText(atGeometry(tgeometry 'GeometryCollection(MultiPoint((1 1),(3 3)),Triangle((0 0,4 0,2 4,0 0)))@2001-01-01', geometry 'MultiSurface(CurvePolygon(CircularString(0 2,2 4,4 2,2 0,0 2)),((3 3,4 3,4 4,3 4,3 3)))'), 6);
                                                                                                    astext                                                                                                   
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- GEOMETRYCOLLECTION(POINT(3 3),CURVEPOLYGON(COMPOUNDCURVE((3.6 0.8,2 4,0.4 0.8),CIRCULARSTRING(0.4 0.8,1.105573 0.211146,2 0),CIRCULARSTRING(2 0,2.894427 0.211146,3.6 0.8))))@Mon Jan 01 00:00:00 2001 PST
+ GEOMETRYCOLLECTION(POINT(3 3),CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(2 0,2.894427 0.211146,3.6 0.8),(3.6 0.8,2 4,0.4 0.8),CIRCULARSTRING(0.4 0.8,1.105573 0.211146,2 0))))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT asText(atGeometry(tgeometry 'GeometryCollection(Linestring(0 2,4 2),MultiPolygon(((0 0,2 0,2 2,0 2,0 0)),((3 3,4 3,4 4,3 4,3 3))))@2001-01-01', geometry 'MultiSurface(CurvePolygon(CircularString(0 2,2 4,4 2,2 0,0 2)),((3 3,4 3,4 4,3 4,3 3)))'), 6);
-                                                                                                               astext                                                                                                               
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- GEOMETRYCOLLECTION(LINESTRING(0 2,4 2),CURVEPOLYGON(COMPOUNDCURVE((2 0,2 2,0 2),CIRCULARSTRING(0 2,0.585786 0.585786,2 0))),CURVEPOLYGON(COMPOUNDCURVE((3 3,3.732051 3,4 3,4 4,3 4,3 3.732051,3 3))))@Mon Jan 01 00:00:00 2001 PST
+                                                                                                                  astext                                                                                                                   
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GEOMETRYCOLLECTION(LINESTRING(0 2,4 2),CURVEPOLYGON(COMPOUNDCURVE((3.732051 3,4 3,4 4,3 4,3 3.732051,3 3,3.732051 3))),CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(0 2,0.585786 0.585786,2 0),(2 0,2 2,0 2))))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT asText(atGeometry(tgeometry 'GeometryCollection(Triangle((4 7,5 2,7 7,4 7)),MultiPolygon(((0 4,1 4,1 7,0 7,0 4)),((6 0,10 0,10 3,6 3,6 0))))@2001-01-01', geometry 'MultiPolygon(((0 7,1 7,1 9,0 9,0 7)),((3 1,5 1,5 5,3 5,3 1)),((6 1,8 1,8 4,6 4,6 1)))'), 6);
@@ -12839,9 +12839,9 @@ SELECT asText(minusGeometry(tgeometry '[Linestring(0 5,10 5)@2001-01-01, Linestr
 (1 row)
 
 SELECT asText(minusGeometry(tgeometry 'CurvePolygon(CompoundCurve((2 4,3.6 0.8,4.4 0.8),CircularString(4.4 0.8,4.8 2.8,2 4)))@2001-01-01', geometry 'Triangle((0 0,4 0,2 4,0 0))'), 6);
-                                                            astext                                                             
--------------------------------------------------------------------------------------------------------------------------------
- CURVEPOLYGON(COMPOUNDCURVE((2 4,3.6 0.8,4.4 0.8),CIRCULARSTRING(4.4 0.8,4.498231 3.373673,2 4)))@Mon Jan 01 00:00:00 2001 PST
+                                                       astext                                                        
+---------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(4.4 0.8,4.8 2.8,2 4),(2 4,3.6 0.8,4.4 0.8)))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 SELECT asText(atStbox(tgeometry 'Point(1 1)@2001-01-01', 'STBOX XT(((1,1),(2,2)),[2001-01-01,2001-01-02])'));
@@ -16572,15 +16572,15 @@ SELECT asText(round(NearestApproachInstant(tgeogpoint '{Point(-90 0)@2001-01-01,
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-03]', tgeogpoint '[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03]'),6));
-                         astext                          
----------------------------------------------------------
- POINT(-54.157111 0)@Mon Jan 01 19:06:58.346516 2001 PST
+                  astext                   
+-------------------------------------------
+ POINT(-54 0)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '{[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}', tgeogpoint '[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03]'),6));
-                         astext                          
----------------------------------------------------------
- POINT(-54.157111 0)@Mon Jan 01 19:06:58.346516 2001 PST
+                  astext                   
+-------------------------------------------
+ POINT(-54 0)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint 'Point(-90 0)@2001-01-01', tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}'),6));
@@ -16596,15 +16596,15 @@ SELECT asText(round(NearestApproachInstant(tgeogpoint '{Point(-90 0)@2001-01-01,
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-03]', tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}'),6));
-                         astext                          
----------------------------------------------------------
- POINT(-54.157111 0)@Mon Jan 01 19:06:58.346516 2001 PST
+                  astext                   
+-------------------------------------------
+ POINT(-54 0)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '{[Point(-90 0)@2001-01-01, Point(0 0)@2001-01-02, Point(-90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}', tgeogpoint '{[Point(90 0)@2001-01-01, Point(-90 0)@2001-01-02, Point(90 0)@2001-01-03],[Point(90 90)@2001-01-04, Point(90 90)@2001-01-05]}'),6));
                   astext                   
 -------------------------------------------
- POINT(90 90)@Thu Jan 04 00:00:00 2001 PST
+ POINT(-30 0)@Mon Jan 01 16:00:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint 'Point(-90 0 100)@2001-01-01', tgeogpoint 'Point(0 -90 100)@2001-01-01'),6));
@@ -16668,15 +16668,15 @@ SELECT asText(round(NearestApproachInstant(tgeogpoint '{Point(-90 0 100)@2001-01
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-03]', tgeogpoint '[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03]'),6));
-                             astext                             
-----------------------------------------------------------------
- POINT Z (-54.157111 0 100)@Mon Jan 01 19:06:58.346516 2001 PST
+                      astext                      
+--------------------------------------------------
+ POINT Z (-54 0 100)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}', tgeogpoint '[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03]'),6));
-                             astext                             
-----------------------------------------------------------------
- POINT Z (-54.157111 0 100)@Mon Jan 01 19:06:58.346516 2001 PST
+                      astext                      
+--------------------------------------------------
+ POINT Z (-54 0 100)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint 'Point(-90 0 100)@2001-01-01', tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}'),6));
@@ -16692,9 +16692,9 @@ SELECT asText(round(NearestApproachInstant(tgeogpoint '{Point(-90 0 100)@2001-01
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-03]', tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}'),6));
-                             astext                             
-----------------------------------------------------------------
- POINT Z (-54.157111 0 100)@Mon Jan 01 19:06:58.346516 2001 PST
+                      astext                      
+--------------------------------------------------
+ POINT Z (-54 0 100)@Mon Jan 01 19:12:00 2001 PST
 (1 row)
 
 SELECT asText(round(NearestApproachInstant(tgeogpoint '{[Point(-90 0 100)@2001-01-01, Point(0 0 100)@2001-01-02, Point(-90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}', tgeogpoint '{[Point(90 0 100)@2001-01-01, Point(-90 0 100)@2001-01-02, Point(90 0 100)@2001-01-03],[Point(90 90 100)@2001-01-04, Point(90 90 100)@2001-01-05]}'),6));
@@ -16797,6 +16797,18 @@ SELECT asText(nearestApproachInstant(tgeogpoint '{[Point(20 0)@2001-01-01, Point
                  astext                  
 -----------------------------------------
  POINT(5 0)@Wed Jan 03 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(nearestApproachInstant(tgeogpoint '[Point Z(0 0 0)@2001-01-01, Point Z(0 0 1000)@2001-01-11]', geography 'Point Z(0 0 500)'));
+                     astext                     
+------------------------------------------------
+ POINT Z (0 0 500)@Sat Jan 06 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(round(nearestApproachInstant(tgeogpoint '[Point Z(-1 0 100)@2001-01-01, Point Z(1 0 100)@2001-01-11]', tgeogpoint '[Point Z(0 -1 400)@2001-01-01, Point Z(0 1 400)@2001-01-11]'), 6));
+                     astext                     
+------------------------------------------------
+ POINT Z (0 0 100)@Sat Jan 06 00:00:00 2001 PST
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -17831,6 +17843,51 @@ SELECT COUNT(*) FROM tbl_tgeompoint3d WHERE asText((temp::geometry)::tgeompoint)
  count 
 -------
     55
+(1 row)
+
+-------------------------------------------------------------------------------
+-- Extracted from geo/sql/078_tpoint_clipping.sql
+-------------------------------------------------------------------------------
+SELECT asText(minusGeometry(tgeometry 'Curvepolygon(Circularstring(-1000 0,1000 0,-1000 0))@2001-01-01',
+  geometry 'Curvepolygon(Circularstring(-999.5 0,999.5 0,-999.5 0))'), 6);
+                                                                                                                  astext                                                                                                                  
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-1000 0,0 -1000,1000 0),CIRCULARSTRING(1000 0,0 1000,-1000 0)),COMPOUNDCURVE(CIRCULARSTRING(999.5 0,0 -999.5,-999.5 0),CIRCULARSTRING(-999.5 0,0 999.5,999.5 0)))@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(atGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Curvepolygon(Circularstring(-3 0,3 0,-3 0),(-1 0,0 0,1 0,-1 0))'), 6);
+                                                        astext                                                        
+----------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-3 0,0 -3,3 0),CIRCULARSTRING(3 0,0 3,-3 0)))@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(minusGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Curvepolygon(Circularstring(-3 0,3 0,-3 0),(-1 0,0 0,1 0,-1 0))'), 6);
+                                                                                             astext                                                                                             
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-5 0,0 -5,5 0),CIRCULARSTRING(5 0,0 5,-5 0)),COMPOUNDCURVE(CIRCULARSTRING(3 0,0 -3,-3 0),CIRCULARSTRING(-3 0,0 3,3 0)))@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(atGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Polygon((700003 100004,-700004 -99997,0 -1000000,700003 100004))'), 6);
+                                                                                          astext                                                                                           
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-5 0,0 -5,5 0),CIRCULARSTRING(5 0,4.472136 2.236068,3 4),(3 4,-4 3),CIRCULARSTRING(-4 3,-4.743416 1.581139,-5 0)))@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(minusGeometry(tgeometry 'Curvepolygon(Circularstring(-5 0,5 0,-5 0))@2001-01-01',
+  geometry 'Polygon((700003 100004,-700004 -99997,0 -1000000,700003 100004))'), 6);
+                                                      astext                                                      
+------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(3 4,-0.707107 4.949747,-4 3),(-4 3,3 4)))@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT asText(atGeometry(tgeometry 'Curvepolygon(Compoundcurve(Circularstring(24 1,18 5,10 -7),(10 -7,24 1)))@2001-01-01',
+  geometry 'Curvepolygon(Compoundcurve(Circularstring(24 1,12.999999999999915 3.9999999999999147,8.999999999999915 -4.000000000000085),(8.999999999999915 -4.000000000000085,24 1)))'), 6);
+                                                                                           astext                                                                                           
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(10.758621 2.103448,9.25292 -0.767791,9 -4),(9 -4,24 1),CIRCULARSTRING(24 1,17.669534 5.034409,10.758621 2.103448)))@Mon Jan 01 00:00:00 2001 PST
 (1 row)
 
 -------------------------------------------------------------------------------
@@ -29589,7 +29646,7 @@ SELECT asEWKT(trgeometryFromMFJSON(asMFJSON(trgeometry 'PolyhedralSurface(((0 0,
 (1 row)
 
 WITH t(temp) AS (SELECT trgeometry 'PolyhedralSurface Z(((0 0 0,2 0 0,2 2 0,0 0 0)),((0 0 0,2 2 0,0 0 2,0 0 0)));[Pose(Point(1 1 5),1,0,0,0)@2001-01-01, Pose(Point(2 2 5),0.96,0,0,0.28)@2001-01-02]')
-SELECT trgeometryFromMFJSON(asMFJSON(temp)) = temp, ST_GeometryType(geometry(trgeometryFromMFJSON(asMFJSON(temp)))) FROM t;
+SELECT trgeometryFromMFJSON(asMFJSON(temp)) = temp, ST_GeometryType(referenceGeometry(trgeometryFromMFJSON(asMFJSON(temp)))) FROM t;
  ?column? |   st_geometrytype    
 ----------+----------------------
  t        | ST_PolyhedralSurface

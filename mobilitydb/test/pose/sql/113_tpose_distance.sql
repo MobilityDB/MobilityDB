@@ -34,7 +34,7 @@ SELECT round(nearestApproachDistance(tpose 'Pose(Point(0 0 0), 1, 0, 0, 0)@2001-
 SELECT round(pose 'Pose(Point(0 0 0), 1, 0, 0, 0)' |=| stbox 'STBOX Z((3,4,12),(3,4,12))', 6);
 SELECT round(nearestApproachDistance(tpose 'Pose(Point(0 0 0), 1, 0, 0, 0)@2001-01-01', stbox 'STBOX Z((3,4,12),(3,4,12))'), 6);
 SELECT round(posechain 'PoseChain(Pose(Point(0 0 0), 1, 0, 0, 0))' <-> geometry 'Point(3 4 12)', 6);
--- A geodetic pose and a geography, measured on the surface
+-- A geodetic pose and a geography, measured with their heights where both have one
 SELECT round(pose 'GeodPose(Point(0 0), 0)' <-> geography 'Point(1 0)', 3);
 SELECT round(geography 'Point(1 0)' <-> pose 'GeodPose(Point(0 0), 0)', 3);
 SELECT round(distance(pose 'GeodPose(Point(8 47 1500), 1, 0, 0, 0)', geography 'Point(8.5 47.2 0)'), 3);

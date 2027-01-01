@@ -29,7 +29,7 @@
 				<listitem><para>Krishna Chaitanya Bommakanti: <link xl:href="https://www.libmeos.org">MEOS (Mobility Engine Open Source)</link>, <link xl:href="https://pypi.org/project/pymeos/">pyMEOS</link></para></listitem>
 				<listitem><para>Anita Graser: integración con <link xl:href="https://github.com/anitagraser/movingpandas">Moving Pandas</link> y el ecosistema de Python, integración con <link xl:href="https://qgis.org/">QGIS</link></para></listitem>
 				<listitem><para>Darafei Praliaskouski: integración con <link xl:href="https://postgis.net/">PostGIS</link></para></listitem>
-				<listitem><para>Mahmoud Sakr: cofundador del proyecto MobilityDB, <link xl:href="https://github.com/MobilityDB/MobilityDB-workshop">MobilityDB workshop</link>, copresidente del OGC Moving Feature Standard Working Group (<link xl:href="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</link>)</para></listitem>
+				<listitem><para>Mahmoud Sakr: cofundador del proyecto MobilityDB, <link xl:href="https://github.com/MobilityDB/MobilityWorkshop">MobilityDB workshop</link>, copresidente del OGC Moving Feature Standard Working Group (<link xl:href="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</link>)</para></listitem>
 				<listitem><para>Vicky Vergara: integración con <link xl:href="https://pgrouting.org/">pgRouting</link>, enlace con <link xl:href="https://osgeo.org/">OSGeo</link></para></listitem>
 				<listitem><para>Esteban Zimányi (chair): cofundador del proyecto MobilityDB, coordinación general del proyecto, principal contribuidor del código de backend, <link xl:href="https://github.com/MobilityDB/MobilityDB-BerlinMOD">BerlinMOD generator</link></para></listitem>
 			</itemizedlist>
@@ -546,8 +546,10 @@ pg_restore -d mydb --section=post-data mydb.dump
 			La primera restauración muestra además lo que se debe reescribir, antes de mover ningún dato: indica un error para cada vista que llama a una función que la versión 1.3 no tiene y crea todo lo demás. La restauración no lee el cuerpo de una función escrita en SQL o PL/pgSQL, y un error en él aparece al llamar a la función. La siguiente tabla da las funciones de la versión 1.2 a las que llaman las consultas, las vistas y las funciones, y lo que las reemplaza.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 1 3"?>
 			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="3*"/>
+				<colspec colnum="2" colname="col2" colwidth="4*"/>
+				<colspec colnum="3" colname="col3" colwidth="5*"/>
 				<thead>
 					<row>
 						<entry>Versión 1.2</entry>

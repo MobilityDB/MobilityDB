@@ -30,7 +30,7 @@
 				<listitem><para>Krishna Chaitanya Bommakanti: <link xl:href="https://www.libmeos.org/">MEOS (Mobility Engine Open Source)</link>, <link xl:href="https://pypi.org/project/pymeos/">pyMEOS</link></para></listitem>
 				<listitem><para>Anita Graser: integration with <link xl:href="https://github.com/anitagraser/movingpandas">Moving Pandas</link> and the Python ecosystem, integration with <link xl:href="https://qgis.org/">QGIS</link></para></listitem>
 				<listitem><para>Darafei Praliaskouski: integration with <link xl:href="https://postgis.net/">PostGIS</link></para></listitem>
-				<listitem><para>Mahmoud Sakr: co-founder of the MobilityDB project, <link xl:href="https://github.com/MobilityDB/MobilityDB-workshop">MobilityDB workshop</link>, co-chair of the OGC Moving Feature Standard Working Group (<link xl:href="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</link>)</para></listitem>
+				<listitem><para>Mahmoud Sakr: co-founder of the MobilityDB project, <link xl:href="https://github.com/MobilityDB/MobilityWorkshop">MobilityDB workshop</link>, co-chair of the OGC Moving Feature Standard Working Group (<link xl:href="https://www.ogc.org/projects/groups/movfeatswg">MF-SWG</link>)</para></listitem>
 				<listitem><para>Vicky Vergara: integration with <link xl:href="https://pgrouting.org/">pgRouting</link>, liason with <link xl:href="https://osgeo.org/">OSGeo</link></para></listitem>
 				<listitem><para>Esteban Zimányi (chair): co-founder of the MobilityDB project, overall project coordination, main contributor of the backend code, <link xl:href="https://github.com/MobilityDB/MobilityDB-BerlinMOD">BerlinMOD generator</link></para></listitem>
 			</itemizedlist>
@@ -547,8 +547,10 @@ pg_restore -d mydb --section=post-data mydb.dump
 			The first restore also shows what to rewrite, before any data is moved: it reports an error for each view that calls a function that version 1.3 does not have, and creates all the rest. The body of a function written in SQL or PL/pgSQL is not read by the restore, and an error in it shows when the function is called. The following table gives the functions of version 1.2 that queries, views, and functions call and what replaces them.
 		</para>
 		<informaltable frame="all" colsep="1" rowsep="1">
-			<?dblatex table-width="autowidth.column: 1 1 3"?>
 			<tgroup cols="3" align="left" colsep="1" rowsep="1">
+				<colspec colnum="1" colname="col1" colwidth="3*"/>
+				<colspec colnum="2" colname="col2" colwidth="4*"/>
+				<colspec colnum="3" colname="col3" colwidth="5*"/>
 				<thead>
 					<row>
 						<entry>Version 1.2</entry>

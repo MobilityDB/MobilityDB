@@ -165,6 +165,9 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
  * Buffer utilities
  *****************************************************************************/
 
+/* Limit of the mitre joins, in distances of the buffer, where none is given */
+#define BUFFER_MITRE_LIMIT 5.0
+
 /**
  * @brief Return the 2D cross product of two vectors
  */
@@ -1758,13 +1761,9 @@ typedef struct
 } BufferLocator;
 
 /**
- * @brief The side of a selected piece the overlay has still to read
- * @details See #buffer_frame_where_read()
- */
-/**
  * @brief The rings an operand's boundary edges draw, for reading the side of
  * their pieces once per ring
- * @details See #buffer_ring_answer_side()
+ * @details See #buffer_ask_answer_left()
  */
 typedef struct
 {
@@ -1782,11 +1781,14 @@ typedef struct
   int nrings;              /**< Number of rings */
 } BufferOperandRings;
 
+/**
+ * @brief The side of a selected piece the overlay has still to read
+ * @details See #buffer_frame_where_read()
+ */
 typedef struct
 {
   uint32_t index;       /**< The piece, as its place among the selected */
   BufferLocator *own;   /**< The geometry the piece bounds */
-  bool inverted;        /**< The answer lies on the side it does not cover */
   BufferOperandRings *rings; /**< The rings of that geometry @nullable */
   int32_t ring;         /**< The ring the piece is cut from, -1 where it is not
                              known */
@@ -2579,21 +2581,13 @@ buffer_node_cell(double v, double cell)
 
 /**
  * @brief Return the bucket the cell (@p i, @p j) chains from
- * @details The cell numbers are read as the bit patterns they are, which is
- * how #relate_ctx_signature reads the bytes it mixes
+ * @details The cell numbers are hashed as the coordinates of a point are
+ * (#point_coords_hash)
  */
 static uint32_t
 buffer_node_bucket(const BufferNodeIndex *ix, double i, double j)
 {
-  uint64_t hi, hj;
-  memcpy(&hi, &i, sizeof(uint64_t));
-  memcpy(&hj, &j, sizeof(uint64_t));
-  uint64_t h = hi * UINT64CONST(0x9E3779B97F4A7C15) ^
-    hj * UINT64CONST(0xC2B2AE3D27D4EB4F);
-  h ^= h >> 29;
-  h *= UINT64CONST(0xBF58476D1CE4E5B9);
-  h ^= h >> 32;
-  return (uint32_t) (h & (uint64_t) (ix->ncells - 1));
+  return point_coords_hash(i, j) & (ix->ncells - 1);
 }
 
 /**
@@ -3655,60 +3649,6 @@ buffer_classify_coincident_piece(const Edge *piece, BufferLocator *owner,
 }
 
 /**
- * @brief Resolve coincident pieces belonging to one buffer
- * @details If the coincident piece is external to the union, it is retained.
- * If it is internal, it is discarded.
- * A piece kept is added as the walk reads every selected piece, with the side
- * the answer lies on, as #buffer_add_selected_piece() adds one: where the two
- * interiors lie on the same side it is that side, and where they lie on
- * opposite sides, which a difference keeps, it is the side of the first
- * operand. A piece both boundaries carry is added once.
- * @param[in] piece Piece of the boundary of @p owner
- * @param[in] owner,other Locators of the geometry the piece belongs to and of
- * the one it lies on
- * @param[in] owner_first True when @p owner is the first operand
- * @param[in] oper Operation
- * @param[out] result Selected pieces, an array of @p BufferSelected
- */
-static bool
-buffer_resolve_coincident_piece(Edge *piece, BufferLocator *owner,
-  BufferLocator *other, bool owner_first, ClipOper oper, MeosArray *result)
-{
-  assert(piece); assert(owner); assert(other); assert(result);
-  int classification = buffer_classify_coincident_piece(piece, owner, other);
-  /* Unknown / degenerate topology */
-  if (classification < 0)
-    return false;
-
-  /* Which side each interior lies on is the whole of what the operation needs,
-   * and the two answers it can give divide the three operations in one place:
-   *
-   *   THE SAME SIDE -- the two overlap along here, so a union and an
-   *   intersection are both bounded by the piece, while a difference has
-   *   nothing to bound: where both are present, the first less the second
-   *   covers nothing.
-   *
-   *   OPPOSITE SIDES -- the interiors meet along the piece without overlapping,
-   *   so a difference is bounded by it, the first geometry lying on its own
-   *   side; a union reads it as interior, and an intersection as bounding a
-   *   region that is not there.
-   */
-  bool same_side = (classification == 1);
-  if (same_side != (oper != CL_DIFFERENCE) ||
-      buffer_piece_array_contains(result, piece))
-    return true;
-  BufferSelected kept;
-  kept.e = *piece;
-  /* 0 = the owner's interior lies LEFT of the piece, 1 = RIGHT */
-  int side = buffer_piece_interior_side(&kept.e, owner);
-  bool owner_left = (side == 0);
-  kept.answer_left = (side == 0 || side == 1) ?
-    (same_side || owner_first ? owner_left : ! owner_left) : false;
-  buffer_selected_add(result, &kept);
-  return true;
-}
-
-/**
  * @brief Collect the exact intersection nodes of two edge sets, read over the
  * pairs of their edges whose boxes may meet, into the intersection array
  * @details The existing low-level intersection routines operate on MeosArray,
@@ -3775,28 +3715,6 @@ buffer_pairs_collect(const MeosArray *a1, const MeosArray *a2,
   return true;
 }
 
-/**
- * @brief Collect all exact boundary intersection nodes of two geometries into
- * the intersection array
- * @details #buffer_pairs_collect() over the pairs of their edges
- * #buffer_edge_pairs_across() returns
- */
-static bool
-buffer_collect_boundary_intersections(const LWGEOM *geom1, const LWGEOM *geom2,
-  MeosArray *intersections)
-{
-  assert(geom1); assert(geom2); assert(intersections);
-  MeosArray *a1 = geom_extract_edges(geom1);
-  MeosArray *a2 = geom_extract_edges(geom2);
-  uint32_t npairs;
-  BufferEdgePair *pairs = buffer_edge_pairs_across(a1, a2, &npairs);
-  bool result = buffer_pairs_collect(a1, a2, pairs, npairs, intersections);
-  if (pairs)
-    pfree(pairs);
-  edge_array_destroy(a1); edge_array_destroy(a2);
-  return result;
-}
-
 /*****************************************************************************
  * Buffer overlay - union relation dispatch
  *****************************************************************************/
@@ -3804,48 +3722,6 @@ buffer_collect_boundary_intersections(const LWGEOM *geom1, const LWGEOM *geom2,
 /*****************************************************************************
  * Buffer overlay - union boundary selection
  *****************************************************************************/
-
-/**
- * @brief Select the pieces of two boundaries that bound the overlay
- * @details A piece of one boundary bounds the answer when it lies on the side
- * of the other geometry that the operation keeps, and the operation is the
- * whole of what tells the three apart:
- *
- *     union         exterior(A wrt B) + exterior(B wrt A)
- *     intersection  interior(A wrt B) + interior(B wrt A)
- *     difference    exterior(A wrt B) + interior(B wrt A)
- *
- * so nothing about the two shapes enters beyond where each piece sits.
- * A piece lying ON the other boundary is coincident, and
- * #buffer_resolve_coincident_piece places it from the side each interior
- * occupies. One it cannot place is returned in @p boundary, which the caller
- * reads as a pair this does not answer.
- * @param[out] shared The pieces BOTH boundaries carry, each once. Two
- * boundaries running along one another carry the same piece, so a piece only
- * one of them holds is not a stretch they share however it classifies: two
- * boundaries touching at a point can each report a piece there, and the two
- * are different curves rather than one shared with itself. A caller keeping no
- * piece reads this as the stretch the pair meets along.
- * @param[out] coincident Set where either boundary carries a piece lying ON
- * the other. A resolved coincident piece the operation drops leaves neither
- * @p result nor @p boundary anything, so this is the only report of it, and it
- * tells a caller that a pair with nothing in @p shared is one whose reported
- * coincidence does not resolve rather than one meeting at nodes
- * @param[in,out] deferred The sides of the pieces kept in @p result that are
- * left for #buffer_frame_where_read() to read
- */
-/**
- * @brief Return whether the answer lies to the left of a selected piece, in
- * the direction it is stored in
- * @details See #buffer_add_selected_piece()
- */
-static bool
-buffer_piece_answer_left(const Edge *piece, BufferLocator *own, bool inverted)
-{
-  int side = buffer_piece_interior_side(piece, own);
-  /* 0 = the geometry's interior lies LEFT of the piece, 1 = RIGHT */
-  return (side == 0 || side == 1) ? ((side == 0) != inverted) : false;
-}
 
 /**
  * @brief Add a selected piece, recording which side of it the answer lies on
@@ -3857,9 +3733,7 @@ buffer_piece_answer_left(const Edge *piece, BufferLocator *own, bool inverted)
  * choice to make. At a node FOUR of them share it decides the answer, and no
  * ordering rule alone can be right in both frames at once.
  * Near a piece the answer coincides with the piece's OWN geometry on one side,
- * and which side is #buffer_piece_interior_side(). The exception is a piece of
- * the SUBTRACTED geometry in a difference: what the subtrahend encloses is
- * exactly what the answer does not, so there the answer is on the other side.
+ * and which side is #buffer_piece_interior_side().
  * THE PIECE IS STORED AS IT ARRIVES. Reversing it here answers the same
  * question and rotates the start vertex of every ring assembled from it, which
  * is a spelling change across the whole surface for a defect living at pinch
@@ -3869,8 +3743,6 @@ buffer_piece_answer_left(const Edge *piece, BufferLocator *own, bool inverted)
  * @param[in,out] result Selected pieces
  * @param[in] piece Piece
  * @param[in] own Locator of the geometry the piece bounds
- * @param[in] inverted True where the answer lies on the side the geometry does
- * not cover
  * @param[in,out] deferred Where non-NULL, the side is not read here but asked
  * there, for #buffer_frame_where_read() to read where the walk consults it
  * @param[in,out] rings The rings of the geometry the piece bounds @nullable
@@ -3878,8 +3750,8 @@ buffer_piece_answer_left(const Edge *piece, BufferLocator *own, bool inverted)
  */
 static void
 buffer_add_selected_piece(MeosArray *result, const Edge *piece,
-  BufferLocator *own, bool inverted, MeosArray *deferred,
-  BufferOperandRings *rings, int32_t ring)
+  BufferLocator *own, MeosArray *deferred, BufferOperandRings *rings,
+  int32_t ring)
 {
   assert(result); assert(piece); assert(own);
   BufferSelected kept;
@@ -3887,13 +3759,42 @@ buffer_add_selected_piece(MeosArray *result, const Edge *piece,
   kept.answer_left = false;
   if (deferred)
   {
-    BufferSideAsk ask = { meos_array_count_intl(result), own, inverted, rings,
-      ring };
+    BufferSideAsk ask = { meos_array_count_intl(result), own, rings, ring };
     meos_array_add_intl(deferred, &ask);
   }
   else
-    kept.answer_left = buffer_piece_answer_left(&kept.e, own, inverted);
+    /* 0 = the geometry's interior lies LEFT of the piece, 1 = RIGHT */
+    kept.answer_left = (buffer_piece_interior_side(&kept.e, own) == 0);
   buffer_selected_add(result, &kept);
+}
+
+/**
+ * @brief Resolve coincident pieces belonging to one buffer
+ * @details Which side each interior lies on is the whole of what the operation
+ * needs. Where both lie on THE SAME SIDE the two overlap along the piece, so
+ * it bounds their union and their intersection alike. Where they lie on
+ * OPPOSITE SIDES the interiors meet along it without overlapping: a union
+ * reads it as interior, and an intersection as bounding a region that is not
+ * there.
+ * A piece kept is added with the side the answer lies on
+ * (#buffer_add_selected_piece), and one both boundaries carry is added once.
+ * @param[in] piece Piece of the boundary of @p owner
+ * @param[in] owner,other Locators of the geometry the piece belongs to and of
+ * the one it lies on
+ * @param[out] result Selected pieces, an array of @p BufferSelected
+ */
+static bool
+buffer_resolve_coincident_piece(Edge *piece, BufferLocator *owner,
+  BufferLocator *other, MeosArray *result)
+{
+  assert(piece); assert(owner); assert(other); assert(result);
+  int classification = buffer_classify_coincident_piece(piece, owner, other);
+  /* Unknown / degenerate topology */
+  if (classification < 0)
+    return false;
+  if (classification == 1 && ! buffer_piece_array_contains(result, piece))
+    buffer_add_selected_piece(result, piece, owner, NULL, NULL, -1);
+  return true;
 }
 
 /**
@@ -3979,6 +3880,34 @@ buffer_classify_pieces(const MeosArray *pieces, BufferLocator *other,
   return;
 }
 
+/**
+ * @brief Select the pieces of two boundaries that bound the overlay
+ * @details A piece of one boundary bounds the answer when it lies on the side
+ * of the other geometry that the operation keeps, and the operation is the
+ * whole of what tells the two apart:
+ *
+ *     union         exterior(A wrt B) + exterior(B wrt A)
+ *     intersection  interior(A wrt B) + interior(B wrt A)
+ *
+ * so nothing about the two shapes enters beyond where each piece sits.
+ * A piece lying ON the other boundary is coincident, and
+ * #buffer_resolve_coincident_piece places it from the side each interior
+ * occupies. One it cannot place is returned in @p boundary, which the caller
+ * reads as a pair this does not answer.
+ * @param[out] shared The pieces BOTH boundaries carry, each once. Two
+ * boundaries running along one another carry the same piece, so a piece only
+ * one of them holds is not a stretch they share however it classifies: two
+ * boundaries touching at a point can each report a piece there, and the two
+ * are different curves rather than one shared with itself. A caller keeping no
+ * piece reads this as the stretch the pair meets along.
+ * @param[out] coincident Set where either boundary carries a piece lying ON
+ * the other. A resolved coincident piece the operation drops leaves neither
+ * @p result nor @p boundary anything, so this is the only report of it, and it
+ * tells a caller that a pair with nothing in @p shared is one whose reported
+ * coincidence does not resolve rather than one meeting at nodes
+ * @param[in,out] deferred The sides of the pieces kept in @p result that are
+ * left for #buffer_frame_where_read() to read
+ */
 static void
 buffer_select_overlay_boundary(const MeosArray *pieces_a, BufferLocator *loc_b,
   const MeosArray *pieces_b, BufferLocator *loc_a, const MeosArray *nodes,
@@ -3994,10 +3923,8 @@ buffer_select_overlay_boundary(const MeosArray *pieces_a, BufferLocator *loc_b,
    * only what BOTH report reaches @p shared */
   MeosArray *bnd_a = meos_array_create(sizeof(Edge));
   /* The side of the other geometry each of the two boundaries contributes */
-  EdgeLocation keep_a = (oper == CL_INTERSECTION) ?
+  EdgeLocation keep = (oper == CL_INTERSECTION) ?
     BUFFER_PIECE_INTERIOR : BUFFER_PIECE_EXTERIOR;
-  EdgeLocation keep_b = (oper == CL_UNION) ?
-    BUFFER_PIECE_EXTERIOR : BUFFER_PIECE_INTERIOR;
   /* The pieces are classified in their order, a piece taking the location of
    * the one before it where the two meet off the nodes, which is told from a
    * node index of the nodes; a few pieces are each located, which costs less
@@ -4016,15 +3943,14 @@ buffer_select_overlay_boundary(const MeosArray *pieces_a, BufferLocator *loc_b,
   {
     Edge *piece = (Edge *) meos_array_get_intl(pieces_a, i);
     EdgeLocation location = locations[i];
-    if (location == keep_a)
-      buffer_add_selected_piece(result, piece, loc_a, false, deferred,
-        rings_a, ring_a ? ring_a[i] : -1);
+    if (location == keep)
+      buffer_add_selected_piece(result, piece, loc_a, deferred, rings_a,
+        ring_a ? ring_a[i] : -1);
     else if (location == BUFFER_PIECE_BOUNDARY)
     {
       *coincident = true;
       buffer_pieces_add_unique(bnd_a, piece);
-      if (! buffer_resolve_coincident_piece(piece, loc_a, loc_b, true, oper,
-            result))
+      if (! buffer_resolve_coincident_piece(piece, loc_a, loc_b, result))
         edge_array_add(boundary, piece);
     }
   }
@@ -4035,9 +3961,9 @@ buffer_select_overlay_boundary(const MeosArray *pieces_a, BufferLocator *loc_b,
   {
     Edge *piece = (Edge *) meos_array_get_intl(pieces_b, i);
     EdgeLocation location = locations[i];
-    if (location == keep_b)
-      buffer_add_selected_piece(result, piece, loc_b, oper == CL_DIFFERENCE,
-        deferred, rings_b, ring_b ? ring_b[i] : -1);
+    if (location == keep)
+      buffer_add_selected_piece(result, piece, loc_b, deferred, rings_b,
+        ring_b ? ring_b[i] : -1);
     else if (location == BUFFER_PIECE_BOUNDARY)
     {
       *coincident = true;
@@ -4051,8 +3977,7 @@ buffer_select_overlay_boundary(const MeosArray *pieces_a, BufferLocator *loc_b,
         Edge kept = *mine;
         buffer_pieces_add_unique(shared, &kept);
       }
-      if (! buffer_resolve_coincident_piece(piece, loc_b, loc_a, false, oper,
-            result))
+      if (! buffer_resolve_coincident_piece(piece, loc_b, loc_a, result))
         edge_array_add(boundary, piece);
     }
   }
@@ -5834,10 +5759,10 @@ buffer_ask_answer_left(const BufferSideAsk *ask, const Edge *piece)
           return false;
         r->side[ring] = (int8_t) side;
       }
-      return (r->side[ring] == 0) != ask->inverted;
+      return r->side[ring] == 0;
     }
   }
-  return buffer_piece_answer_left(piece, ask->own, ask->inverted);
+  return buffer_piece_interior_side(piece, ask->own) == 0;
 }
 
 /**
@@ -5948,14 +5873,14 @@ buffer_frame_where_read(MeosArray *selected, const MeosArray *deferred)
 /**
  * @brief Answer a Boolean operation on two areal geometries while preserving
  * circular arcs
- * @details One mechanism answers the three operations, and the boundary of the
- * answer is always built the same way: the two boundaries are cut at the nodes
- * where they meet, every piece is placed inside or outside the other geometry
- * by its own midpoint, the operation says which side it keeps
- * (#buffer_select_overlay_boundary), and the kept pieces are chained back into
- * rings. An arc is cut into arcs of its own circle throughout, so the answer
- * carries the circles its operands do rather than the chords a linearization
- * would put in their place.
+ * @details One mechanism answers the union and the intersection, and the
+ * boundary of the answer is always built the same way: the two boundaries are
+ * cut at the nodes where they meet, every piece is placed inside or outside
+ * the other geometry by its own midpoint, the operation says which side it
+ * keeps (#buffer_select_overlay_boundary), and the kept pieces are chained
+ * back into rings. An arc is cut into arcs of its own circle throughout, so
+ * the answer carries the circles its operands do rather than the chords a
+ * linearization would put in their place.
  *
  * Nothing here asks how the two geometries lie relative to one another. Where
  * their boundaries stay apart there is nothing to cut and every piece is
@@ -5964,8 +5889,7 @@ buffer_frame_where_read(MeosArray *selected, const MeosArray *deferred)
  * read piece by piece, so one component inside and another outside need no
  * separate treatment.
  * @param[in] geom1,geom2 Areal geometries
- * @param[in] oper Operation, one of @p CL_UNION, @p CL_INTERSECTION and
- * @p CL_DIFFERENCE
+ * @param[in] oper Operation, @p CL_UNION or @p CL_INTERSECTION
  * @param[out] touching Set when the two boundaries meet without their
  * interiors overlapping, which a union answers as two surfaces
  * A stretch the two boundaries SHARE is bounded by the nodes at its ends, so
@@ -6097,11 +6021,7 @@ buffer_areal_overlay(const LWGEOM *geom1, const LWGEOM *geom2, ClipOper oper,
    * reader of the flag reaches here through it, and #buffer_union_components()
    * is what acts on it -- keeping the two components apart rather than
    * declining the whole union. #buffer_areal_operation() discards the flag and
-   * is only ever called with CL_INTERSECTION or CL_DIFFERENCE, so refusing
-   * those here spends an answer they both have: keeping every piece of both
-   * boundaries is exactly what a DIFFERENCE does where the clip lies inside
-   * the subject, and what an INTERSECTION does where the subject lies inside
-   * the clip */
+   * passes CL_INTERSECTION */
   if (crossing && oper == CL_UNION && meos_array_count_intl(selected) ==
       meos_array_count_intl(split_a) + meos_array_count_intl(split_b))
   {
@@ -6126,22 +6046,12 @@ buffer_areal_overlay(const LWGEOM *geom1, const LWGEOM *geom2, ClipOper oper,
     meos_array_destroy(intersections);
     return NULL;
   }
-  /* An operation keeping no piece of either boundary covers no area, and what
-   * that means differs between the two operations.
-   *
-   * A DIFFERENCE keeping nothing says the FIRST geometry is wholly inside the
-   * second: no piece of its boundary lies outside, and no piece of the other's
-   * lies within. A region inside another leaves nothing behind, and it leaves
-   * nothing behind whether or not the two boundaries touch on the way -- what
-   * they share is of no area, and a difference of regions does not answer one.
-   * So the region of no area IS the answer here.
-   *
-   * An INTERSECTION keeping nothing does NOT say that. Where the boundaries
-   * stay apart the two share nothing and the region of no area is right; but
-   * where they MEET, the two share exactly what they meet along -- two discs
-   * touching at a point share that point, two surfaces meeting along an edge
-   * share the edge. That answer is of lower dimension than the surfaces this
-   * assembles, so it is read off the meeting itself.
+  /* An intersection keeping no piece of either boundary covers no area. Where
+   * the boundaries stay apart the two share nothing and the region of no area
+   * is right; but where they MEET, the two share exactly what they meet along
+   * -- two discs touching at a point share that point, two surfaces meeting
+   * along an edge share the edge. That answer is of lower dimension than the
+   * surfaces this assembles, so it is read off the meeting itself.
    *
    * The two meetings are answered differently, and the difference is what
    * separates a point from a curve. Where no piece of either boundary lies ON
@@ -6156,7 +6066,7 @@ buffer_areal_overlay(const LWGEOM *geom1, const LWGEOM *geom2, ClipOper oper,
    * the other, which is a region rather than a meeting, so it is left to the
    * caller */
   int32_t srid = lwgeom_get_srid(geom1);
-  if (meos_array_count_intl(selected) == 0 && crossing && oper != CL_DIFFERENCE)
+  if (meos_array_count_intl(selected) == 0 && crossing)
   {
     LWGEOM *meeting = NULL;
     if (oper == CL_INTERSECTION)
@@ -7580,11 +7490,8 @@ buffer_union_components(LWGEOM **buffers, uint32_t count, int32_t srid)
   /* The merge of two surfaces can answer several, where their boundaries meet
    * without their interiors overlapping along part of them, so a member may
    * itself be a collection of surfaces. The collection lists the surfaces
-   * every member holds, as #buffer_outer_without_filled_holes() builds one.
-   * It is built as a GEOMETRYCOLLECTION, which holds a TRIANGLE beside a curve
-   * polygon where a MULTISURFACE refuses one, and #meos_areal_union() names
-   * the collection after the surfaces it holds */
-  LWCOLLECTION *result = lwcollection_construct_empty(COLLECTIONTYPE, srid,
+   * every member holds, as #buffer_outer_without_filled_holes() builds one */
+  LWCOLLECTION *result = lwcollection_construct_empty(MULTISURFACETYPE, srid,
     0, 0);
   for (uint32_t k = 0; k < nmerged; k++)
   {
@@ -7600,145 +7507,14 @@ buffer_union_components(LWGEOM **buffers, uint32_t count, int32_t srid)
       lwcollection_add_lwgeom(result, merged[k]);
   }
   pfree(merged);
-  /* Every member is a surface, so the collection is the multisurface a caller
-   * reads it as */
-  result->type = MULTISURFACETYPE;
   return lwcollection_as_lwgeom(result);
 }
 
 /**
- * @brief Return the union of surfaces read in one arrangement of their edges
- * @details #buffer_union_components() merges one surface at a time into the
- * union it accumulates, and that union carries the vertices the merges
- * construct where two boundaries cross. Such a vertex is rounded to a double,
- * so it lies NEAR the edge of another surface rather than on it, and an edge
- * of a later surface running along that one is then neither found to coincide
- * with it nor cut where it should be: the pieces overlap, and the rings they
- * form do not close. Here every node is computed once, from the edges the
- * surfaces carry, as #buffer_areal_overlay() computes the nodes of two of
- * them, and every surface's boundary is cut at all of them.
- *
- * A piece of one surface bounds the union where it lies outside every other
- * surface, and does not where one of them covers it. A piece lying on the
- * boundary of another surface is placed by the side each interior occupies,
- * as #buffer_resolve_coincident_piece() places it for two.
- * @param[in] surfaces Surfaces, held in place
- * @param[in] count Number of surfaces, at least two
- * @param[in] srid Spatial reference identifier
- * @return The union, or @p NULL where a node cannot be collected, a shared
- * piece does not resolve, or the pieces kept do not close into rings
- */
-static LWGEOM *
-buffer_union_arrangement(LWGEOM **surfaces, uint32_t count, int32_t srid)
-{
-  assert(surfaces); assert(count > 1);
-  BufferExtent *extents = palloc(sizeof(BufferExtent) * count);
-  for (uint32_t i = 0; i < count; i++)
-    buffer_component_extent(surfaces[i], &extents[i]);
-
-  /* Every node, collected once over every pair of surfaces whose boundaries
-   * meet */
-  MeosArray *intersections = meos_array_create(sizeof(POINT2D));
-  bool ok = true;
-  for (uint32_t i = 0; i < count && ok; i++)
-  {
-    /* The union of many surfaces is long, so it can be stopped between two */
-    meos_check_for_interrupts();
-    for (uint32_t j = i + 1; j < count && ok; j++)
-    {
-      if (buffer_extents_apart(&extents[i], &extents[j]) ||
-          ! buffer_boundaries_intersect(surfaces[i], surfaces[j]))
-        continue;
-      ok = buffer_collect_boundary_intersections(surfaces[i], surfaces[j],
-        intersections);
-    }
-  }
-  pfree(extents);
-  if (! ok)
-  {
-    meos_array_destroy(intersections);
-    return NULL;
-  }
-
-  /* Each boundary cut at every node */
-  MeosArray **split = palloc0(sizeof(MeosArray *) * count);
-  int npieces = 0;
-  for (uint32_t i = 0; i < count && ok; i++)
-  {
-    meos_check_for_interrupts();
-    MeosArray *raw = meos_array_create(sizeof(Edge));
-    split[i] = meos_array_create(sizeof(Edge));
-    ok = buffer_pieces_from_geometry(surfaces[i], raw);
-    if (ok)
-    {
-      buffer_split_pieces(raw, intersections, split[i]);
-      npieces += (int) meos_array_count_intl(split[i]);
-    }
-    edge_array_destroy(raw);
-  }
-
-  /* Each surface's edges are read once for the whole selection, which locates
-   * a point per piece and up to eight more per coincident piece */
-  MeosArray *selected = meos_array_create(sizeof(BufferSelected));
-  BufferLocator *locs = palloc(sizeof(BufferLocator) * count);
-  /* The locators are made only where every boundary was cut */
-  bool located = ok;
-  if (located)
-    for (uint32_t i = 0; i < count; i++)
-      buffer_locator_make(&locs[i], surfaces[i], npieces);
-  for (uint32_t i = 0; i < count && ok; i++)
-  {
-    meos_check_for_interrupts();
-    int npiece = meos_array_count_intl(split[i]);
-    for (int k = 0; k < npiece && ok; k++)
-    {
-      Edge *piece = (Edge *) meos_array_get_intl(split[i], k);
-      /* A piece another surface covers is interior to the union; one lying on
-       * the boundary of another is placed against the first such surface */
-      bool covered = false;
-      int on = -1;
-      for (uint32_t j = 0; j < count && ! covered; j++)
-      {
-        if (j == i)
-          continue;
-        EdgeLocation location = buffer_classify_piece(piece, &locs[j],
-          intersections);
-        if (location == BUFFER_PIECE_INTERIOR)
-          covered = true;
-        else if (location == BUFFER_PIECE_BOUNDARY && on < 0)
-          on = (int) j;
-      }
-      if (covered)
-        continue;
-      if (on < 0)
-        buffer_add_selected_piece(selected, piece, &locs[i], false, NULL,
-          NULL, -1);
-      else
-        ok = buffer_resolve_coincident_piece(piece, &locs[i], &locs[on],
-          i < (uint32_t) on, CL_UNION, selected);
-    }
-  }
-  if (located)
-    for (uint32_t i = 0; i < count; i++)
-      buffer_locator_free(&locs[i]);
-  pfree(locs);
-  for (uint32_t i = 0; i < count; i++)
-    if (split[i])
-      edge_array_destroy(split[i]);
-  pfree(split);
-  meos_array_destroy(intersections);
-
-  LWGEOM *result = (ok && meos_array_count_intl(selected) > 0) ?
-    buffer_make_surfaces_from_pieces(selected, srid) : NULL;
-  edge_array_destroy(selected);
-  return result;
-}
-
-/**
  * @brief Return whether the overlay reads a geometry as the surfaces it draws
- * @details The engine walks a boundary that bounds area, so what it reads is a
- * surface or a collection of surfaces and nothing besides: a member of any
- * other kind draws something the boundary walk has no place for
+ * @details The engine arranges boundaries that bound area, so what it reads is
+ * a surface or a collection of surfaces and nothing besides: a member of any
+ * other kind bounds none
  */
 static bool
 buffer_is_areal_geometry(const LWGEOM *geom)
@@ -7771,26 +7547,6 @@ buffer_is_areal_geometry(const LWGEOM *geom)
       return false;
   }
   return true;
-}
-
-/**
- * @brief Return a triangle as the polygon it draws
- * @details A triangle is a polygon of a single ring, so the two draw the same
- * region -- but the readers of a collection of surfaces do not take them
- * alike. @c lwmsurface_linearize (@c postgis/liblwgeom/lwstroke.c) answers a
- * CURVEPOLYGON and a POLYGON and has no arm for anything else, so a member of
- * another type leaves its slot of the output array UNSET, and the collection
- * built from that array reads whatever the allocation happened to hold.
- * Writing the ring into a polygon loses nothing and keeps every member a type
- * the readers answer
- */
-static LWGEOM *
-buffer_triangle_as_poly(const LWTRIANGLE *tri)
-{
-  assert(tri);
-  POINTARRAY **rings = lwalloc(sizeof(POINTARRAY *));
-  rings[0] = ptarray_clone_deep(tri->points);
-  return lwpoly_as_lwgeom(lwpoly_construct(tri->srid, NULL, 1, rings));
 }
 
 static LWGEOM *buffer_surfaces_from_rings(MeosArray **rings,
@@ -8237,6 +7993,65 @@ meos_disc_sweep_union(const POINT2D *centres, const double *radii,
   return result;
 }
 
+/**
+ * @brief Return a Boolean operation on areas, read off one exact arrangement
+ * of their boundaries
+ * @details Every surface raises the winding number by one where it lies, those
+ * of the second operand of a difference lowering it instead, and the answer
+ * is where it is at least one, starting beyond every surface from -1 for an
+ * intersection (#arrange_weighted_surfaces). The arrangement decides every
+ * crossing, every order along an edge and every nesting exactly, and only
+ * the vertices of the answer are rounded, each once
+ * @param[in] geom1 Areal geometry, its surfaces disjoint in their interiors
+ * unless the operation is a union
+ * @param[in] geom2 Areal geometry, its surfaces disjoint in their interiors,
+ * or @p NULL for the union of the surfaces of the first @nullable
+ * @param[in] oper Operation
+ * @param[in] srid Spatial reference identifier
+ * @param[out] result The region, or @p NULL for one holding no area
+ * @return False where the arrangement leaves the operation unanswered
+ */
+static bool
+buffer_areal_arranged(const LWGEOM *geom1, const LWGEOM *geom2, ClipOper oper,
+  int32_t srid, LWGEOM **result)
+{
+  assert(geom1); assert(geom2 || oper == CL_UNION); assert(result);
+  *result = NULL;
+  MeosArray *edges = meos_array_create(sizeof(Edge));
+  MeosArray *weights = meos_array_create(sizeof(int32_t));
+  int32_t members = 0;
+  bool answered = false;
+  if (areal_add_weighted_edges(geom1, 1, true, NULL, edges, weights,
+        &members) &&
+      (! geom2 || areal_add_weighted_edges(geom2,
+        (oper == CL_DIFFERENCE) ? -1 : 1, true, NULL, edges, weights,
+        &members)))
+  {
+    MeosArray **rings;
+    uint32_t nrings;
+    int32_t *owner;
+    if (arrange_weighted_surfaces(edges, (const int32_t *) weights->elems,
+          (oper == CL_INTERSECTION) ? -1 : 0, &rings, &nrings,
+          &owner) == ARR_ANSWERED)
+    {
+      if (nrings > 0)
+      {
+        *result = buffer_surfaces_from_rings(rings, nrings, owner, srid);
+        answered = (*result != NULL);
+      }
+      else
+      {
+        arrange_rings_free(rings, nrings);
+        pfree(owner);
+        answered = true;
+      }
+    }
+  }
+  edge_array_destroy(edges);
+  meos_array_destroy(weights);
+  return answered;
+}
+
 static LWGEOM *buffer_arcless_as_polygons(LWGEOM *geom);
 
 /**
@@ -8249,9 +8064,9 @@ static LWGEOM *buffer_arcless_as_polygons(LWGEOM *geom);
  * already performs, answered for a geometry a caller brings
  * @param[in] geom Geometry
  * @return The union, on the plane, or @p NULL when the geometry carries
- * something that is not a surface, or when the boundary overlay does not cover
- * the topology of one of the pairs -- a caller that has another way to answer
- * may take it
+ * something that is not a surface, or when the arrangement of the boundaries
+ * leaves the union unanswered -- a caller that has another way to answer may
+ * take it
  */
 LWGEOM *
 meos_areal_union(const LWGEOM *geom)
@@ -8265,11 +8080,11 @@ meos_areal_union(const LWGEOM *geom)
   if (! buffer_is_areal_geometry(geom))
     return NULL;
 
-  /* The dissolve is a figure of the plane: a face rebuilt from the boundary
-   * walk carries no ordinate, while a face kept whole carries the ones it came
-   * with, and no collection holds the two together. A geometry carrying Z or M
-   * is therefore dissolved as its projection, as #geom_unary_union() reads it,
-   * and a caller holding the ordinates reads them back onto the answer, see
+  /* The dissolve is a figure of the plane: every face is rebuilt from the
+   * arrangement and carries no ordinate, while one surface returned whole
+   * would carry the ones it came with. A geometry carrying Z or M is therefore
+   * dissolved as its projection, as #geom_unary_union() reads it, and a caller
+   * holding the ordinates reads them back onto the answer, see
    * #meos_lift_ordinates() */
   if (FLAGS_GET_Z(geom->flags) || FLAGS_GET_M(geom->flags))
   {
@@ -8289,77 +8104,19 @@ meos_areal_union(const LWGEOM *geom)
     return lwgeom_clone_deep(coll->geoms[0]);
 
   /* Surfaces bounded by segments are dissolved exactly, merged pairwise in
-   * arrangements of their boundaries, and only there: a union those leave
-   * unanswered is left to the caller, as the routes below read their nodes
-   * within a tolerance */
+   * arrangements of their boundaries, those holding arcs in one arrangement.
+   * A union the arrangement leaves unanswered is left to the caller */
   bool arc = false;
   for (uint32_t i = 0; i < coll->ngeoms && ! arc; i++)
     arc = lwgeom_has_arc(coll->geoms[i]);
-  LWGEOM *result = NULL;
-  if (! arc)
-    result = buffer_union_segment_surfaces(coll, lwgeom_get_srid(geom));
+  LWGEOM *result;
+  if (arc)
+    (void) buffer_areal_arranged(geom, NULL, CL_UNION, lwgeom_get_srid(geom),
+      &result);
   else
-  {
-    /* #buffer_union_components() owns the geometries it is given */
-    LWGEOM **surfaces = palloc(sizeof(LWGEOM *) * coll->ngeoms);
-    for (uint32_t i = 0; i < coll->ngeoms; i++)
-      surfaces[i] = lwgeom_clone_deep(coll->geoms[i]);
-    result = buffer_union_components(surfaces, coll->ngeoms,
-      lwgeom_get_srid(geom));
-    pfree(surfaces);
-    /* A merge one surface at a time reads the vertices it constructs, and a
-     * union it does not answer is read once more from the edges the
-     * surfaces carry, in one arrangement */
-    if (! result)
-      result = buffer_union_arrangement(coll->geoms, coll->ngeoms,
-        lwgeom_get_srid(geom));
-  }
+    result = buffer_union_segment_surfaces(coll, lwgeom_get_srid(geom));
   if (! result)
     return NULL;
-
-  /* The collection carries the type its members do: a multisurface is what a
-   * curved surface asks for, while a set of polygons is a multipolygon.
-   * ⛔ The test is the TYPE, not #lwgeom_is_collection(), which answers true
-   * for a CURVEPOLYGON and a COMPOUNDCURVE as well -- their rings and pieces
-   * are sub-geometries -- so reading THEIR members as surfaces turns a curve
-   * polygon into a multisurface holding its own boundary ring */
-  if (result->type == MULTIPOLYGONTYPE || result->type == MULTISURFACETYPE ||
-      result->type == COLLECTIONTYPE)
-  {
-    LWCOLLECTION *res_coll = (LWCOLLECTION *) result;
-    uint8_t collected = MULTIPOLYGONTYPE;
-    for (uint32_t i = 0; i < res_coll->ngeoms; i++)
-    {
-      uint8_t comp = res_coll->geoms[i]->type;
-      if (comp == POLYGONTYPE)
-        continue;
-      if (comp != CURVEPOLYTYPE && comp != TRIANGLETYPE)
-      {
-        /* A member that is not a surface is not an answer this gives */
-        lwgeom_free(result);
-        return NULL;
-      }
-      /* A TRIANGLE draws a region a POLYGON draws, and only the polygon is a
-       * type every reader of the collection answers, so the member is written
-       * as one and the collection stays a multipolygon */
-      if (comp == TRIANGLETYPE)
-      {
-        LWGEOM *poly = buffer_triangle_as_poly(
-          (const LWTRIANGLE *) res_coll->geoms[i]);
-        lwgeom_free(res_coll->geoms[i]);
-        res_coll->geoms[i] = poly;
-        continue;
-      }
-      collected = MULTISURFACETYPE;
-    }
-    res_coll->type = collected;
-  }
-  else if (result->type != POLYGONTYPE && result->type != CURVEPOLYTYPE &&
-    result->type != TRIANGLETYPE)
-  {
-    lwgeom_free(result);
-    return NULL;
-  }
 
   /* The boundary is welded out of pieces, so a surface comes back as a curve
    * polygon even where every piece of it is a segment. A caller that gave
@@ -8385,12 +8142,12 @@ meos_areal_union(const LWGEOM *geom)
  * is one surface already
  * @details A geometry of several parts can carry an edge two of them SHARE,
  * and such an edge bounds nothing: it is interior to the region the parts
- * cover together. A boundary walk meets it twice and has no way to know that,
- * so it splits one region into the parts the geometry happens to be written
- * as -- two triangles of a TIN meeting along a diagonal come back as two
- * triangles rather than the square they cover. Dissolving the parts first
- * removes the edge, and #meos_areal_union is the dissolve the buffer of a
- * geometry of several components already performs
+ * cover together, as the diagonal two triangles of a TIN meet along is to the
+ * square they cover. What two areas sharing none meet at is read off their
+ * boundaries (#buffer_areal_overlay), of which that edge is no part, and the
+ * arrangement of an intersection or a difference reads the surfaces of one
+ * operand disjoint in their interiors (#buffer_areal_arranged). The parts are
+ * therefore dissolved first, by #meos_areal_union
  * @param[in] geom Areal geometry
  * @param[out] dissolved The dissolved geometry, owned by the caller, or NULL
  * where the geometry is a single surface and carries no shared edge
@@ -8409,9 +8166,9 @@ buffer_areal_dissolve(const LWGEOM *geom, LWGEOM **dissolved)
   /* Parts shown to meet nowhere but at vertices they share, with their
    * interiors apart there and everywhere else, are what a valid multipolygon
    * is: their union bounds exactly what they bound, and is the geometry
-   * itself. The showing reads the pairs of parts whose extents meet, which
-   * the union below reads as well and with a whole overlay each, so it is
-   * given whatever work it needs */
+   * itself. The showing reads the pairs of parts whose extents meet, whose
+   * boundaries the union below arranges whole, so it is given whatever work it
+   * needs */
   if (relate_members_apart_within(geom, INT64_MAX))
     return true;
   *dissolved = meos_areal_union(geom);
@@ -8498,12 +8255,13 @@ buffer_curvepoly_take(LWCURVEPOLY *cp)
 /**
  * @brief Return an answer that carries no arc as the polygons it draws, or
  * NULL where it is not a surface this reads
- * @details The answer is #lwgeom_stroke of the curve the boundary walk welds,
- * built from the same points: a curve polygon becomes a polygon and a multi
- * surface a multipolygon, every ring the points lwcompound_linearize joins
- * with its repeated points removed. The point arrays of the curve are moved
- * rather than copied, which #lwgeom_stroke does twice per ring, and the curve
- * is freed. Another type is left to #lwgeom_stroke
+ * @details The answer is #lwgeom_stroke of the curve welded out of the pieces
+ * of the boundary, built from the same points: a curve polygon becomes a
+ * polygon and a multi surface a multipolygon, every ring the points
+ * lwcompound_linearize joins with its repeated points removed. The point
+ * arrays of the curve are moved rather than copied, which #lwgeom_stroke does
+ * twice per ring, and the curve is freed. Another type is left to
+ * #lwgeom_stroke
  * @param[in] geom Answer carrying no arc, freed where a polygon is returned
  */
 static LWGEOM *
@@ -8562,8 +8320,7 @@ buffer_arcless_as_polygons(LWGEOM *geom)
  * @details The operands are read as the surfaces they draw and the answer is
  * built from their two boundaries, so an operand bounded by circular arcs is
  * answered on those circles. An operand carrying anything that is not a
- * surface is not one this reads, and neither is a pair whose boundaries run
- * along one another rather than crossing
+ * surface is not one this reads
  * @param[in] geom1,geom2 Geometries
  * @param[in] oper Operation
  * @return The overlay, an EMPTY geometry where the operation covers nothing,
@@ -8591,8 +8348,9 @@ buffer_areal_operation(const LWGEOM *geom1, const LWGEOM *geom2,
   if (! buffer_is_areal_geometry(geom1) || ! buffer_is_areal_geometry(geom2))
     return NULL;
 
-  /* The parts of each operand are dissolved into the surfaces they cover, so
-   * that an edge two of them share is gone before the boundary walk meets it */
+  /* The parts of each operand are dissolved into the surfaces they cover,
+   * since the arrangement counts the surfaces over a point and reads those of
+   * one operand disjoint in their interiors (#buffer_areal_arranged) */
   LWGEOM *dis1 = NULL, *dis2 = NULL;
   if (! buffer_areal_dissolve(geom1, &dis1) ||
       ! buffer_areal_dissolve(geom2, &dis2))
@@ -8604,8 +8362,23 @@ buffer_areal_operation(const LWGEOM *geom1, const LWGEOM *geom2,
   const LWGEOM *op1 = dis1 ? dis1 : geom1;
   const LWGEOM *op2 = dis2 ? dis2 : geom2;
 
-  bool touching;
-  LWGEOM *result = buffer_areal_overlay(op1, op2, oper, &touching);
+  /* The operation is read off one exact arrangement. Where an intersection
+   * holds no area, the points and the curves the two meet at are its answer,
+   * and a surface told within a tolerance is none */
+  LWGEOM *result;
+  if (buffer_areal_arranged(op1, op2, oper, srid, &result) && ! result)
+  {
+    bool touching;
+    result = (oper == CL_INTERSECTION) ?
+      buffer_areal_overlay(op1, op2, oper, &touching) :
+      lwpoly_as_lwgeom(lwpoly_construct_empty(srid, 0, 0));
+    if (result && ! lwgeom_is_empty(result) &&
+        buffer_is_areal_geometry(result))
+    {
+      lwgeom_free(result);
+      result = NULL;
+    }
+  }
   if (dis1) lwgeom_free(dis1);
   if (dis2) lwgeom_free(dis2);
   if (! result)
@@ -9493,31 +9266,42 @@ buffer_ring_box(const MeosArray *pieces, GBOX *box)
 {
   uint32_t n = pieces->count;
   const ArrangePiece *e = (const ArrangePiece *) pieces->elems;
+  double xmin = box->xmin, xmax = box->xmax;
+  double ymin = box->ymin, ymax = box->ymax;
   for (uint32_t i = 0; i < n; i++)
   {
-    box->xmin = Min(box->xmin, Min(e[i].x1, e[i].x2));
-    box->xmax = Max(box->xmax, Max(e[i].x1, e[i].x2));
-    box->ymin = Min(box->ymin, Min(e[i].y1, e[i].y2));
-    box->ymax = Max(box->ymax, Max(e[i].y1, e[i].y2));
+    xmin = Min(xmin, Min(e[i].x1, e[i].x2));
+    xmax = Max(xmax, Max(e[i].x1, e[i].x2));
+    ymin = Min(ymin, Min(e[i].y1, e[i].y2));
+    ymax = Max(ymax, Max(e[i].y1, e[i].y2));
   }
+  box->xmin = xmin; box->xmax = xmax;
+  box->ymin = ymin; box->ymax = ymax;
   for (uint32_t i = 0; i < n; i++)
   {
     /* An arc whose three points are collinear is straight, but for one
      * whose ends are one point: it is its whole circle, on the diameter to
      * its middle, whose box #lw_arc_calculate_gbox_cartesian_2d reads */
-    bool whole = e[i].x1 == e[i].x2 && e[i].y1 == e[i].y2;
-    if (! e[i].arc || (! whole && cross_product_sign(e[i].x1, e[i].y1,
-          e[i].x2, e[i].y2, e[i].x1, e[i].y1, e[i].mx, e[i].my) == 0))
+    if (! e[i].arc)
       continue;
+    bool whole = e[i].x1 == e[i].x2 && e[i].y1 == e[i].y2;
     double ax = e[i].x1 - e[i].mx, ay = e[i].y1 - e[i].my;
     double bx = e[i].x2 - e[i].mx, by = e[i].y2 - e[i].my;
-    double l = ax * by, r = ay * bx;
-    double cross = fabs(l - r);
-    if (cross > 1e-6 * (fabs(l) + fabs(r)))
+    /* Far past the bound of its rounding, the cross product tells that the
+     * three points are not collinear */
+    double mag, cross = fabs(dbl_cross2(ax, ay, bx, by, &mag));
+    bool told = cross > 1e-6 * mag;
+    if (! told && ! whole && cross_product_sign(e[i].x1, e[i].y1,
+          e[i].x2, e[i].y2, e[i].x1, e[i].y1, e[i].mx, e[i].my) == 0)
+      continue;
+    /* The radius is read where the product of the squared sides does not
+     * underflow, which would make it too small */
+    double cx2 = bx - ax, cy2 = by - ay;
+    double sides = (ax * ax + ay * ay) * (bx * bx + by * by) *
+      (cx2 * cx2 + cy2 * cy2);
+    if (told && sides >= DBL_MIN)
     {
-      double cx2 = bx - ax, cy2 = by - ay;
-      double radius = sqrt((ax * ax + ay * ay) * (bx * bx + by * by) *
-        (cx2 * cx2 + cy2 * cy2)) / (2.0 * cross);
+      double radius = sqrt(sides) / (2.0 * cross);
       double reach = 2.5 * radius + 1e-9 * (fabs(e[i].x1) + fabs(e[i].x2) +
         fabs(e[i].y1) + fabs(e[i].y2));
       double cx = 0.5 * (e[i].x1 + e[i].x2), cy = 0.5 * (e[i].y1 + e[i].y2);
@@ -11953,7 +11737,7 @@ buffer_curve_ring_sense(const BufferWalkElem *w, uint32_t n)
 /* Add the rings of an areal geometry, reading the known arcs from the one at
  * next on (#areal_add_weighted_edges) */
 static bool
-areal_add_weighted_edges_from(const LWGEOM *geom, int32_t unit,
+areal_add_weighted_edges_from(const LWGEOM *geom, int32_t unit, bool flat,
   const MeosArray *known, uint32_t *next, MeosArray *edges,
   MeosArray *weights, int32_t *members)
 {
@@ -11970,7 +11754,7 @@ areal_add_weighted_edges_from(const LWGEOM *geom, int32_t unit,
     {
       const LWCOLLECTION *coll = (const LWCOLLECTION *) geom;
       for (uint32_t i = 0; i < coll->ngeoms; i++)
-        if (! areal_add_weighted_edges_from(coll->geoms[i], unit, known,
+        if (! areal_add_weighted_edges_from(coll->geoms[i], unit, flat, known,
             next, edges, weights, members))
           return false;
       return true;
@@ -11999,6 +11783,9 @@ areal_add_weighted_edges_from(const LWGEOM *geom, int32_t unit,
       uint32_t before = edges->count;
       buffer_ring_add_edges(pa, r == 0, edges);
       sense = (edges->count == before) ? 0 : (r == 0) ? 1 : -1;
+      /* A hole enclosing nothing takes nothing from the surface */
+      if (sense == 0 && r > 0 && flat)
+        continue;
     }
     else
     {
@@ -12006,9 +11793,9 @@ areal_add_weighted_edges_from(const LWGEOM *geom, int32_t unit,
       BufferWalkElem *w = palloc(sizeof(BufferWalkElem) * 2 *
         Max(lwgeom_count_vertices(ring), 1u));
       uint32_t n = 0;
-      sense = (buffer_curve_elems(ring, w, &n) && n >= 2 &&
-        w[0].p[0][0] == w[n - 1].p[2][0] &&
-        w[0].p[0][1] == w[n - 1].p[2][1]) ? buffer_curve_ring_sense(w, n) : 0;
+      bool closed = buffer_curve_elems(ring, w, &n) && n >= 2 &&
+        w[0].p[0][0] == w[n - 1].p[2][0] && w[0].p[0][1] == w[n - 1].p[2][1];
+      sense = closed ? buffer_curve_ring_sense(w, n) : 0;
       for (uint32_t k = 0; sense != 0 && k < n; k++)
       {
         const POINT2D a = {w[k].p[0][0], w[k].p[0][1]};
@@ -12026,6 +11813,8 @@ areal_add_weighted_edges_from(const LWGEOM *geom, int32_t unit,
           edges_add_segment(edges, &a, &b);
       }
       pfree(w);
+      if (sense == 0 && r > 0 && flat && closed && ! lwgeom_has_arc(ring))
+        continue;
     }
     if (sense == 0)
       return false;
@@ -12046,6 +11835,9 @@ areal_add_weighted_edges_from(const LWGEOM *geom, int32_t unit,
  * (#buffer_curve_ring_sense)
  * @param[in] geom Areal geometry
  * @param[in] unit Weight of a surface
+ * @param[in] flat Whether a hole of segments enclosing nothing is passed
+ * over, as where the points of a region are asked for, rather than refused,
+ * as where those of its boundary are
  * @param[in] known Edges of the geometry extracted already, whose arcs are
  * read rather than their circles sought again (#edges_add_known_arc), NULL
  * where there are none @nullable
@@ -12056,14 +11848,14 @@ areal_add_weighted_edges_from(const LWGEOM *geom, int32_t unit,
  * told, as of one that encloses nothing
  */
 bool
-areal_add_weighted_edges(const LWGEOM *geom, int32_t unit,
+areal_add_weighted_edges(const LWGEOM *geom, int32_t unit, bool flat,
   const MeosArray *known, MeosArray *edges, MeosArray *weights,
   int32_t *members)
 {
   assert(geom); assert(edges); assert(weights); assert(members);
   uint32_t next = 0;
-  return areal_add_weighted_edges_from(geom, unit, known, &next, edges,
-    weights, members);
+  return areal_add_weighted_edges_from(geom, unit, flat, known, &next,
+    edges, weights, members);
 }
 
 /**
@@ -13139,6 +12931,38 @@ meos_erode_mpoly(const LWMPOLY *mpoly, double radius, JoinStyle join_style,
 }
 
 /**
+ * @brief Return the power of two of the largest coordinate of a geometry and
+ * a distance where scaling them by its inverse is exact and needed, 0
+ * otherwise
+ * @details As #segment_distance_scale_exponent reads it for two segments, but
+ * for the range left as it is, from 1 to 2^40: the joins that read an
+ * absolute tolerance state it for coordinates of that size. Scaling is not
+ * exact where it rounds the smallest nonzero coordinate below the normal range
+ */
+static int
+buffer_scale_exponent(const LWGEOM *geom, double radius)
+{
+  double big = fabs(radius), least = (radius != 0.0) ? big : INFINITY;
+  LWPOINTITERATOR *it = lwpointiterator_create(geom);
+  POINT4D p;
+  while (lwpointiterator_next(it, &p))
+  {
+    double x = fabs(p.x), y = fabs(p.y);
+    big = Max(big, Max(x, y));
+    if (x > 0.0)
+      least = Min(least, x);
+    if (y > 0.0)
+      least = Min(least, y);
+  }
+  lwpointiterator_destroy(it);
+  if (big == 0.0 || (big >= 1.0 && big <= 0x1p40) || ! isfinite(big))
+    return 0;
+  /* The inverse of a power below the normal range is no double */
+  int e = Max(ilogb(big), DBL_MIN_EXP - 1);
+  return (ilogb(least) - e < DBL_MIN_EXP - 1) ? 0 : e;
+}
+
+/**
  * @brief Native MEOS implementation of ST_Buffer
  * @details Currently supported:
  * - POINT
@@ -13162,7 +12986,7 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
   assert(geom);
   int32_t srid = lwgeom_get_srid(geom);
   if (mitre_limit <= 0.0)
-    mitre_limit = 5.0;
+    mitre_limit = BUFFER_MITRE_LIMIT;
 
   /* A buffer of a non-positive distance keeps the points of the geometry that
    * are at least that far from its exterior, which is nothing unless the
@@ -13247,6 +13071,93 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
 }
 
 /**
+ * @brief Return the buffer of a geometry at a given distance, serialized, or
+ * NULL where no route answers it (#geom_buffer)
+ * @param[in] lwg Geometry, freed
+ * @param[in] size Distance
+ * @param[in] join_style,cap_style Styles of the joins and of the caps
+ * @param[in] mitre_limit Limit of the mitre joins
+ */
+static GSERIALIZED *
+buffer_lwgeom_serialize(LWGEOM *lwg, double size, int join_style,
+  int cap_style, double mitre_limit)
+{
+  /* A multipoint, a polygon, a curve polygon, a curve or any collection of
+   * them and of lines, with round joins, a polygon or a multipolygon with
+   * bevel or mitre joins, the discs of a multipoint with any: the region the
+   * exact offset curves of its members wind around (#buffer_join_member_rings),
+   * serialized from the rings of their arrangement at once
+   * (#buffer_rings_serialize); where it leaves a question open, the older
+   * path, which writes the disc of a lone point as its whole circle */
+  bool joined = (join_style == JOIN_BEVEL || join_style == JOIN_MITRE) &&
+    (lwg->type == POLYGONTYPE || lwg->type == MULTIPOLYGONTYPE);
+  if (size > 0.0 && (join_style == JOIN_ROUND || joined ||
+      lwg->type == MULTIPOINTTYPE) &&
+      (lwg->type == MULTIPOINTTYPE ||
+       lwg->type == POLYGONTYPE || lwg->type == MULTIPOLYGONTYPE ||
+       lwg->type == CURVEPOLYTYPE || lwg->type == MULTISURFACETYPE ||
+       lwg->type == CIRCSTRINGTYPE || lwg->type == COMPOUNDTYPE ||
+       lwg->type == MULTICURVETYPE || lwg->type == COLLECTIONTYPE))
+  {
+    MeosArray **rings;
+    uint32_t nrings;
+    int32_t *owner;
+    if (buffer_join_member_rings(lwg, size,
+        joined ? join_style : JOIN_ROUND,
+        mitre_limit > 0.0 ? mitre_limit : BUFFER_MITRE_LIMIT, cap_style,
+        &rings, &nrings, &owner))
+    {
+      GSERIALIZED *result = buffer_rings_serialize(rings, nrings, owner,
+        lwgeom_get_srid(lwg));
+      if (result)
+      {
+        lwgeom_free(lwg);
+        return result;
+      }
+      arrange_rings_free(rings, nrings);
+      pfree(owner);
+    }
+  }
+  /* Round joins about the vertices of lines, with any cap: the region their
+   * exact offset curves wind around (#buffer_round_line_rings). Where the
+   * arrangement leaves it unanswered no other path answers it exactly, so
+   * the buffer is declined */
+  if (size > 0.0 && join_style == JOIN_ROUND &&
+      (lwg->type == LINETYPE || lwg->type == MULTILINETYPE))
+  {
+    MeosArray **rings;
+    uint32_t nrings;
+    int32_t *owner;
+    bool answered;
+    if (buffer_round_line_rings(lwg, size, cap_style, &rings, &nrings,
+        &owner, &answered))
+    {
+      GSERIALIZED *result = answered ? buffer_rings_serialize(rings, nrings,
+        owner, lwgeom_get_srid(lwg)) : NULL;
+      if (! result && answered)
+      {
+        arrange_rings_free(rings, nrings);
+        pfree(owner);
+      }
+      lwgeom_free(lwg);
+      return result;
+    }
+  }
+  LWGEOM *res = meos_buffer(lwg, size, join_style, cap_style, mitre_limit);
+  /* A geometry the arc-exact buffer does not cover, such as one whose offset
+   * ring collapses or self-intersects, which the boundary overlay resolves
+   * only for the configurations it reaches */
+  if (! res)
+  {
+    lwgeom_free(lwg);
+    return NULL;
+  }
+  GSERIALIZED *result = geo_serialize(res);
+  lwgeom_free(lwg); lwgeom_free(res);
+  return result;
+}
+
+/**
  * @ingroup meos_geo_base_spatial
  * @brief Return the buffer of a geometry/geography at a given distance
  * @details The result is a @p POLYGON or a @p MULTIPOLYGON that represents all
@@ -13269,10 +13180,9 @@ geom_buffer(const GSERIALIZED *gs, double size, const char *options)
   if (! ensure_not_geodetic_geo(gs))
     return NULL;
 
-  const double DEFAULT_MITRE_LIMIT = 5.0;
   const int DEFAULT_ENDCAP_STYLE = ENDCAP_ROUND;
   const int DEFAULT_JOIN_STYLE = JOIN_ROUND;
-  double mitre_limit = DEFAULT_MITRE_LIMIT;
+  double mitre_limit = BUFFER_MITRE_LIMIT;
   int cap_style = DEFAULT_ENDCAP_STYLE;
   int join_style  = DEFAULT_JOIN_STYLE;
 
@@ -13406,87 +13316,45 @@ geom_buffer(const GSERIALIZED *gs, double size, const char *options)
     return NULL;
   }
 
-  /* A multipoint, a polygon, a curve polygon, a curve or any collection of
-   * them and of lines, with round joins, a polygon or a multipolygon with
-   * bevel or mitre joins, the discs of a multipoint with any: the region the
-   * exact offset curves of its members wind around (#buffer_join_member_rings),
-   * serialized from the rings of their arrangement at once
-   * (#buffer_rings_serialize); where it leaves a question open, the older
-   * path, which writes the disc of a lone point as its whole circle */
-  bool joined = (join_style == JOIN_BEVEL || join_style == JOIN_MITRE) &&
-    (lwg->type == POLYGONTYPE || lwg->type == MULTIPOLYGONTYPE);
-  if (size > 0.0 && (join_style == JOIN_ROUND || joined ||
-      lwg->type == MULTIPOINTTYPE) &&
-      (lwg->type == MULTIPOINTTYPE ||
-       lwg->type == POLYGONTYPE || lwg->type == MULTIPOLYGONTYPE ||
-       lwg->type == CURVEPOLYTYPE || lwg->type == MULTISURFACETYPE ||
-       lwg->type == CIRCSTRINGTYPE || lwg->type == COMPOUNDTYPE ||
-       lwg->type == MULTICURVETYPE || lwg->type == COLLECTIONTYPE))
+  /* The bounds on the circles the offsets lie on read products of up to the
+   * sixth degree of the coordinates, which overflow or underflow far from 1,
+   * and some joins an absolute tolerance. A buffer scales with a power of two,
+   * which rounds no coordinate in the normal range, so it is read off the
+   * geometry brought near 1 and scaled back (#buffer_scale_exponent) */
+  int e = buffer_scale_exponent(lwg, size);
+  GSERIALIZED *result;
+  if (e == 0)
+    result = buffer_lwgeom_serialize(lwg, size, join_style, cap_style,
+      mitre_limit);
+  else
   {
-    MeosArray **rings;
-    uint32_t nrings;
-    int32_t *owner;
-    if (buffer_join_member_rings(lwg, size,
-        joined ? join_style : JOIN_ROUND,
-        mitre_limit > 0.0 ? mitre_limit : DEFAULT_MITRE_LIMIT, cap_style,
-        &rings, &nrings, &owner))
+    lwgeom_free(lwg);
+    double factor = ldexp(1.0, - e);
+    GSERIALIZED *scaled = geo_scale(gs, factor, factor, 1.0);
+    GSERIALIZED *unit = buffer_lwgeom_serialize(lwgeom_from_gserialized(scaled),
+      ldexp(size, - e), join_style, cap_style, mitre_limit);
+    pfree(scaled);
+    result = NULL;
+    if (unit)
     {
-      GSERIALIZED *result = buffer_rings_serialize(rings, nrings, owner,
-        lwgeom_get_srid(lwg));
-      if (result)
-      {
-        lwgeom_free(lwg);
-        return result;
-      }
-      arrange_rings_free(rings, nrings);
-      pfree(owner);
-    }
-  }
-  /* Round joins about the vertices of lines, with any cap: the region their
-   * exact offset curves wind around (#buffer_round_line_rings). Where the
-   * arrangement leaves it unanswered no other path answers it exactly, so
-   * the buffer is declined */
-  if (size > 0.0 && join_style == JOIN_ROUND &&
-      (lwg->type == LINETYPE || lwg->type == MULTILINETYPE))
-  {
-    MeosArray **rings;
-    uint32_t nrings;
-    int32_t *owner;
-    bool answered;
-    if (buffer_round_line_rings(lwg, size, cap_style, &rings, &nrings,
-        &owner, &answered))
-    {
-      GSERIALIZED *result = answered ? buffer_rings_serialize(rings, nrings,
-        owner, lwgeom_get_srid(lwg)) : NULL;
-      if (! result)
-      {
-        if (answered)
-        {
-          arrange_rings_free(rings, nrings);
-          pfree(owner);
-        }
-        meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-          "The buffer of the geometry is not supported: %s",
-          geo_out(gs, &size_out));
-      }
+      factor = ldexp(1.0, e);
+      result = geo_scale(unit, factor, factor, 1.0);
+      pfree(unit);
+      /* A buffer reaching beyond the largest double has no coordinates */
+      lwg = lwgeom_from_gserialized(result);
+      bool finite = lwgeom_isfinite(lwg);
       lwgeom_free(lwg);
-      return result;
+      if (! finite)
+      {
+        pfree(result);
+        result = NULL;
+      }
     }
   }
-  LWGEOM *res = meos_buffer(lwg, size, join_style, cap_style, mitre_limit);
-  /* A geometry the arc-exact buffer does not cover, such as one whose offset
-   * ring collapses or self-intersects, which the boundary overlay resolves
-   * only for the configurations it reaches */
-  if (! res)
-  {
+  if (! result)
     meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
       "The buffer of the geometry is not supported: %s",
       geo_out(gs, &size_out));
-    lwgeom_free(lwg);
-    return NULL;
-  }
-  GSERIALIZED *result = geo_serialize(res);
-  lwgeom_free(lwg); lwgeom_free(res);
   return result;
 }
 

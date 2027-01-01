@@ -47,6 +47,7 @@ conversion_families:
   blocks:
   - lit: "/*****************************************************************************\n * Conversions\n *****************************************************************************/\n\n"
   - fns:
+    - {sig: "geometry(tcbuffer)", ret: geometry, sym: Tcbuffer_to_geomeas}
     - {sig: "tgeompoint(tcbuffer)", ret: tgeompoint, sym: Tcbuffer_to_tgeompoint}
     - {sig: "tgeogpoint(tcbuffer)", ret: tgeogpoint, sym: Tcbuffer_to_tgeogpoint}
     - {sig: "tfloat(tcbuffer)", ret: tfloat, sym: Tcbuffer_to_tfloat}
@@ -54,6 +55,7 @@ conversion_families:
   - fns:
     - {sig: "tcbuffer(tgeompoint)", ret: tcbuffer, sym: Tgeometry_to_tcbuffer}
     - {sig: "tcbuffer(tgeometry)", ret: tcbuffer, sym: Tgeometry_to_tcbuffer}
+  - lit: "\nCREATE CAST (tcbuffer AS geometry) WITH FUNCTION geometry(tcbuffer);"
   - lit: "\nCREATE CAST (tcbuffer AS tgeompoint) WITH FUNCTION tgeompoint(tcbuffer);\nCREATE CAST (tcbuffer AS tgeogpoint) WITH FUNCTION tgeogpoint(tcbuffer);\nCREATE CAST (tcbuffer AS tfloat) WITH FUNCTION tfloat(tcbuffer);\nCREATE CAST (tgeompoint AS tcbuffer) WITH FUNCTION tcbuffer(tgeompoint);\nCREATE CAST (tgeometry AS tcbuffer) WITH FUNCTION tcbuffer(tgeometry);\n\n"
 - family: json
   file: mobilitydb/sql/json/452_tjsonb.in.sql
@@ -106,9 +108,6 @@ conversion_families:
   - fns:
     - {sig: "stbox(trgeometry)", ret: stbox, sym: Tspatial_to_stbox, cost: 5}
   - lit: "\nCREATE CAST (trgeometry AS stbox) WITH FUNCTION stbox(trgeometry);\n\nCREATE FUNCTION expandSpace(trgeometry, float)\n  RETURNS stbox\n  AS 'SELECT @extschema@.expandSpace($1::stbox, $2)'\n  LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;\n\n"
-  - fns:
-    - {sig: "geometry(trgeometry)", ret: geometry, sym: Trgeometry_to_geom}
-  - lit: "\nCREATE CAST (trgeometry AS geometry) WITH FUNCTION geometry(trgeometry);\n\n"
 - family: h3
   file: mobilitydb/sql/h3/253_th3index.in.sql
   reference: true

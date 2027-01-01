@@ -379,6 +379,7 @@ mobilitydb_add_tests(SETUP load_foo)
 - `reference.xml` (the cross-link quick-reference) is much larger; defer or just append a section.
 - **Doxygen cross-links** — every C function gets `@brief`, `@param`, `@return`. **Critical for navigation**:
   - MEOS function: `@csqlfn #PG_C_function_name()` — links to the PG wrapper.
+  - MEOS function whose SQL function returns rows: `@csqlrows #meos_function_name()` when a MEOS function finds these rows without building them, so that an engine counts them while it plans (`doc/specs/meos-naming.md`, Section 5.2).
   - PG wrapper: `@ingroup mobilitydb_foo_xxx` + `@sqlfn sql_function_name()` (+ `@sqlop @p &&` if it backs an operator).
   - This produces hyperlinks in the rendered Doxygen between MEOS C, PG C, and SQL surfaces.
 
@@ -540,12 +541,12 @@ These bite contributors who didn't read this doc. Worth reading even if you're n
 
 ## 8. The MEOS-API leverage hook
 
-Once a new type has the right MEOS surface (per the parity checklist), it shows up automatically in [`meos-api.json`](https://github.com/MobilityDB/MEOS-API), the manifest consumed by every binding (PyMEOS, JMEOS, meos-rs, MobilityDuck). This is the architectural reason the parity checklist matters as much as it does:
+Once a new type has the right MEOS surface (per the parity checklist), it shows up automatically in [`meos-idl.json`](https://github.com/MobilityDB/MEOS-API), the manifest consumed by every binding (PyMEOS, JMEOS, meos-rs, MobilityDuck). This is the architectural reason the parity checklist matters as much as it does:
 
 - Push a feature into MEOS once → propagate to N bindings as infrastructure.
 - Skip the MEOS layer (logic in PG-wrapper only) → bindings can't reach it; you've made a per-type decision that doesn't compose.
 
-The parity checklist *is* the contract `meos-api.json` enforces. Treat the row "MFJSON input" or "DocBook chapter" not as boxes to tick but as commitments to every downstream binding.
+The parity checklist *is* the contract `meos-idl.json` enforces. Treat the row "MFJSON input" or "DocBook chapter" not as boxes to tick but as commitments to every downstream binding.
 
 ---
 

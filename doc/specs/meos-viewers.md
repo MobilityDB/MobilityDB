@@ -140,8 +140,11 @@ that time, so a viewer draws it as it draws a position.
 | `tnpoint` | A point | Its conversion to `tgeompoint`, in the engine that holds the network |
 | `tcbuffer` | A circle | The center and the radius of the value |
 | `tgeometry`, `tgeography`, `trgeometry` | A polygon | The value |
-| `th3index` | A hexagon | The cell of the value |
+| `tpose` | An arrow or an icon turned to its orientation | The point of the value and its `yaw`, in radians counterclockwise from the x axis |
+| `th3index`, `tquadbin`, `ts2cell` | A polygon, a hexagon for H3 | `cellToBoundary` of the value |
+| `tpcpoint`, `tpcpatch` | The points of the value, colored by their time or their elevation | The value, and `points` for a patch |
 | `tfloat`, `tint` | A chart whose cursor is the clock | The values and times of each sequence |
+| `ttext`, `tbool` | A line of bars, one for each value | `segments` |
 
 In MEOS.js, `shapesAt` answers the shape of each value at a time, `shapesLayer`
 the layers that draw them, and `valueSeries` the points of the chart. The radius
@@ -150,7 +153,17 @@ draws it in meters.
 
 A path is colored by a value of the same instants, such as the speed of the trip.
 The speed of a linear trip is constant between two instants, so a segment has
-one color.
+one color. A text gives its color to the part of the path during which it holds,
+the trip restricted to the time of that value.
+
+A raster is a layer below the trips. The value under a trip is the temporal
+number `rasterValue` answers from the trip and the raster, drawn as any `tfloat`.
+
+**Decision: the value under a trip changes where the trip enters another pixel.**
+Reading the raster at the reported positions alone is rejected: a pixel crossed
+between two reports is then absent from the chart, and so is the time at which
+the value passes a threshold. The cells of a trip follow the same rule: a cell
+crossed between two instants is drawn.
 
 ## 8. What every viewer shares
 
@@ -200,18 +213,21 @@ MobilityDeck and of MOVE.
 | Browser, many trips on the graphics card, tiles, shapes, streams | MobilityDeck |
 | Browser, together with other layers and OGC services | MobilityOpenLayers |
 | Browser, the lightest page | MobilityLeaflet |
-| Browser, over the layers a GeoServer publishes | MobilityGeoServer |
+| Browser, over the layers a map server publishes, GeoServer or MapServer | MobilityWMS |
 | Desktop GIS | MOVE, a plugin of QGIS |
-| Notebook | Jupyter with PyMEOS or with MEOS.js |
+| Notebook | Jupyter with PyMEOS, MEOS.js, JMEOS, GoMEOS or meos-rs |
 
-**Decision: a GeoServer publishes the paths and not the times.** GeoServer reads
-plain geometries, so MobilityDB computes the path of each trip with `trajectory`
-and GeoServer publishes it as any layer; the page draws the moving points over
-it. A data store of temporal types and the dimension `TIME` of a Web Map Service
+**Decision: a map server publishes the paths and not the times.** GeoServer and
+MapServer read plain geometries, so MobilityDB computes the path of each trip
+with `trajectory` and the server publishes it as any layer; the page draws the
+moving points over it. A data store of temporal types and the dimension `TIME` of a Web Map Service
 are rejected: an image holds one time and loses what the trip is between two.
 
 **Decision: one viewer for each environment.** A second viewer in an environment
-repeats the first, and each change of the libraries is then made twice.
+repeats the first, and each change of the libraries is then made twice. GeoServer
+and MapServer are one environment: both answer the Web Map Service and the Web
+Feature Service of the OGC, and the page reads the address of the server from a
+setting.
 
 ## 11. Versioning and stability
 
@@ -237,7 +253,7 @@ change that reverses one of them changes the choice.
 - `TripsLayer`, `ScatterplotLayer`, `PolygonLayer` and `H3HexagonLayer` of
   [deck.gl](https://deck.gl).
 - The chapter on visualization of the manual, and the notebooks of the
-  repositories `PyMEOS-Examples`, `MEOS.js-examples`, `JMEOS-Examples`,
+  repositories `PyMEOS-Examples`, `MEOS.js-Examples`, `JMEOS-Examples`,
   `GoMEOS-Examples` and `meos-rs-examples`.
 
 ## 14. Consumers

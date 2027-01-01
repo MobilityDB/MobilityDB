@@ -336,6 +336,12 @@ SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 0.5,
   'endcap=flat'), ST_Point(1.2, -0.1)) AS past_flat_cap;
 SELECT contains(buffer(geometry 'Circularstring(-1 0,0 1,1 0)', 0.5,
   'endcap=square'), ST_Point(1.45, -0.45)) AS in_square_cap;
+-- The flat cap at (3 -6), the centre of the arc, lies on one line with the
+-- flat cap of the arc: the inner circle, of radius 2, meets that line at
+-- (1 -6), and (0 -6) is the end of the cap alone
+SELECT contains(buffer(geometry 'Compoundcurve((3 -6,3 -11),
+  Circularstring(3 -11,0 -2,8 -6))', 3, 'endcap=flat'), ST_Point(0.5, -5.5))
+  AS beside_inner_circle;
 -- The buffer of a collection is the union of the buffers of its members,
 -- each with its own cap: beside the half circle, the point (3 0) holds
 -- (2.6 0) at 0.4 from it, the square cap of the half circle holds the point
@@ -393,6 +399,21 @@ SELECT contains(buffer(geometry 'Circularstring(5 0,4 3,3 4,0 5,-4 3)', 1),
 SELECT contains(buffer(geometry 'Compoundcurve((8 -8,28 7),
   Circularstring(28 7,-12 7,-17 -8))', 12.5), ST_Point(-27, -13))
   AS in_end_cap;
+
+-- A geometry and a distance scaled by one power of two buffer to the scaled
+-- buffer: the area of the two arcs and, divided by the square of the scale,
+-- the same area far from 1, and with it the line whose bevel joins read an
+-- absolute tolerance
+SELECT e, round((area(buffer(ST_Scale(geometry
+  'Curvepolygon(Compoundcurve(Circularstring(23 14,14 -1,9 14),
+    Circularstring(9 14,18 17,23 14)))', s, s), 0.25 * s)) / s / s)::numeric, 6) AS arcs,
+  round((area(buffer(ST_Scale(geometry 'Linestring(0 0,10 0,10 10)', s, s), s,
+  'join=bevel')) / s / s)::numeric, 6) AS bevel
+FROM (VALUES (0), (-180), (-60), (60), (180)) t(e), power(2::float8, e) s
+ORDER BY e;
+/* Errors */
+-- A buffer that reaches beyond the largest double
+SELECT buffer(geometry 'Point(1.7e308 0)', 1e308);
 
 -- The buffer of a geometry of several components is their union
 SELECT ST_GeometryType(buffer(geometry 'Multipoint(0 0,10 0)', 1));
@@ -2135,5 +2156,34 @@ SELECT clusterKMeans(ARRAY[]::geometry[], 1) IS NULL, clusterIntersecting(ARRAY[
 SELECT clusterKMeans(ARRAY[geometry 'Point(0 0)', geometry 'Point(1 1)'], 3);
 SELECT clusterDBSCAN(ARRAY[geometry 'Point(0 0)'], -1, 2);
 SELECT clusterWithin(ARRAY[geometry 'SRID=4326;Point(0 0)', geometry 'SRID=3812;Point(1 1)'], 1);
+
+-------------------------------------------------------------------------------
+-- The height enters the distance of two geographies
+-- Two positions at one place, 1000 meters apart
+SELECT distance(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)');
+SELECT distance(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)', false);
+SELECT dwithin(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)', 1000);
+SELECT dwithin(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)', 999.999999);
+SELECT intersects(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)');
+SELECT disjoint(geography 'Point Z(0 0 0)', geography 'Point Z(0 0 1000)');
+-- One operand without a height
+SELECT distance(geography 'Point(0 0)', geography 'Point Z(0 0 1000)');
+SELECT intersects(geography 'Point(0 0)', geography 'Point Z(0 0 1000)');
+-- Crossing routes: one above the other, and at one height
+SELECT distance(geography 'Linestring Z(-1 0 100,1 0 100)', geography 'Linestring Z(0 -1 300,0 1 300)');
+SELECT intersects(geography 'Linestring Z(-1 0 100,1 0 100)', geography 'Linestring Z(0 -1 300,0 1 300)');
+SELECT intersects(geography 'Linestring Z(-1 0 0,1 0 100)', geography 'Linestring Z(0 -1 100,0 1 0)');
+-- Level operands keep the distance on the surface, to the rounding
+SELECT abs((distance(geography 'Linestring Z(0 0 70,2 1 70)', geography 'Point Z(1 2 70)')) - (distance(geography 'Linestring(0 0,2 1)', geography 'Point(1 2)'))) < 1e-6;
+-- The least distance of several parts, two of them almost as close
+SELECT abs((distance(geography 'Multipoint Z((-79.381 53.187 70),(-75.979 56.555 70))', geography 'Linestring Z(-71.278 52.412 70,-64.904 47.713 70)')) - (distance(geography 'Multipoint((-79.381 53.187),(-75.979 56.555))', geography 'Linestring(-71.278 52.412,-64.904 47.713)'))) < 1e-6;
+-- Two lines on opposite sides of the earth
+SELECT round(distance(geography 'Linestring Z(0 0 100,1 0 100)', geography 'Linestring Z(180 0 100,179 0 100)'), 3);
+-- A line that passes 1e-6 / sqrt(2) degrees of a meridian from the pole
+SELECT round(distance(geography 'Linestring Z(-45 89.999999 0,45 89.999999 0)', geography 'Point Z(0 90 0)'), 6);
+-- A line that starts next to the pole, below a point
+SELECT round(distance(geography 'Linestring Z(0 89.99999999999999 0,90 0 0)', geography 'Point Z(90 45 500)'), 6);
+-- A polygon has no height inside
+SELECT distance(geography 'Polygon Z((0 0 0,2 0 0,2 2 0,0 2 0,0 0 0))', geography 'Point Z(1 1 500)');
 
 -------------------------------------------------------------------------------

@@ -223,6 +223,7 @@ reads.
 | `@altsqlfn <name>()` | a wrapper | the name an engine takes where it cannot carry the SQL name (section 10) |
 | `@csqlaggfn #<agg>Transition()` | the MEOS transition function of an aggregate | its role in the aggregate |
 | `@sqlaggfn <agg>()` | the wrapper of an aggregate's transition | the aggregate's SQL name |
+| `@csqlrows #<function>()` | a MEOS function whose SQL function returns rows | the MEOS function that finds these rows without building them |
 | `@sqlname <name>` | a field of a public struct | the field's SQL name |
 | `@errval <value>` | a MEOS function | the value it answers on an error |
 
@@ -256,6 +257,13 @@ SQL name of its siblings: `tfloat_at_value` carries
 `@csqlfn #Temporal_at_value()`. An operation the generic function answers
 for every type has no typed twin: `teq_temporal_temporal` is the temporal
 equality of two temporal values of any type.
+
+`@csqlrows` names a MEOS function that takes the input arguments of the tagged
+function, in their order, and answers a set with one value per row, or `NULL`
+when there is no row. An engine that plans with constant arguments counts the
+rows with it: `temporal_occurrences` carries
+`@csqlrows #temporal_occurrence_origins()`, the function the PostgreSQL
+support function of `occurrences` calls.
 
 ### 5.3 Agreement
 
@@ -487,6 +495,19 @@ cell has no cast to a geometry, since the PostGIS extension of h3-pg declares
 the cast of `h3index` as the center of the cell: `cellToPoint` and
 `cellToBoundary` name the two geometries in every grid. No type has a function
 per output format ([Input and output](meos-io.md), section 4).
+
+**The name states whether a geometry carries the time.** The conversion of a
+temporal value to a geometry always writes the time of each instant in the M
+coordinate, in seconds of Unix time, and its MEOS name ends in `_to_geomeas`:
+`tpoint_to_geomeas` for a temporal point, `tgeo_to_geomeas` for a temporal
+geometry or geography, and `tcbuffer_to_geomeas` for a temporal circular
+buffer. In SQL it is the cast and the functions `geometry` and `geography`. A
+shape has one part per instant, in the order of the instants, since the region
+between two instants has no single time. The functions `trajectory` and
+`traversedArea` never write the time, and `referenceGeometry` names the body of
+a temporal rigid geometry, which has no cast to `geometry`. No function has a
+parameter that states whether to write the time, and a single value or a set,
+which has no time, converts to a geometry without an M coordinate.
 
 ### 8.2 Casts in the SQL engines and in the bindings
 

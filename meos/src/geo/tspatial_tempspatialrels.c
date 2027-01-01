@@ -2160,6 +2160,9 @@ typedef struct
 {
   POINT2D s1, e1;   /**< Ends of the first segment, longitude and latitude */
   POINT2D s2, e2;   /**< Ends of the second segment */
+  double z[4];      /**< Heights of the four ends, linear over the segment */
+  bool hasz;        /**< True where both have heights, which then enter the
+                         distance */
   SPHEROID s;       /**< Model of the earth on which the distance is measured,
                          a sphere where its semi-axes are equal */
 } GeogSegmPair;
@@ -2311,8 +2314,8 @@ tdwithin_geogsegm_run(const GeogSegmPair *sp, double dist,
   int64 dated[GEOG_DWITHIN_MAXCROSS];
   bool after[GEOG_DWITHIN_MAXCROSS], value = false;
   int ncross = beyond ? 0 : geog_motion_dwithin_crossings_exact(&sp->s1,
-    &sp->e1, &sp->s2, &sp->e2, dist, sp->s.a, sp->s.b, upper - lower, &value,
-    dated, after, GEOG_DWITHIN_MAXCROSS);
+    &sp->e1, &sp->s2, &sp->e2, sp->hasz ? sp->z : NULL, dist, sp->s.a,
+    sp->s.b, upper - lower, &value, dated, after, GEOG_DWITHIN_MAXCROSS);
   if (ncross < 0)
     return false;
   tdwithin_geogsegm_emit(value, dated, after, ncross, lower, upper, lower_inc,
@@ -2328,11 +2331,18 @@ tdwithin_geogsegm_run(const GeogSegmPair *sp, double dist,
  * @return False where no precision decides it
  */
 static bool
-tdwithin_geogpoints_at_rest(const GeogSegmPair *sp, const POINT2D *p1,
-  const POINT2D *p2, double dist, bool *result)
+tdwithin_geogpoints_at_rest(const GeogSegmPair *sp, Datum v1, Datum v2,
+  double dist, bool *result)
 {
-  return geog_motion_dwithin_at_exact(p1, p1, p2, p2, dist, sp->s.a, sp->s.b,
-    1, 0, result);
+  const POINT2D *p1 = DATUM_POINT2D_P(v1), *p2 = DATUM_POINT2D_P(v2);
+  double z[4];
+  if (sp->hasz)
+  {
+    z[0] = z[1] = DATUM_POINT3DZ_P(v1)->z;
+    z[2] = z[3] = DATUM_POINT3DZ_P(v2)->z;
+  }
+  return geog_motion_dwithin_at_exact(p1, p1, p2, p2, sp->hasz ? z : NULL,
+    dist, sp->s.a, sp->s.b, 1, 0, result);
 }
 
 /* What the segment and the instant of the within loop of two geography
@@ -2351,8 +2361,7 @@ tdwithin_geogpoints_inst(void *ctx, Datum v1, Datum v2,
 {
   TDwithinGeogPoints *gp = (TDwithinGeogPoints *) ctx;
   bool within;
-  if (! tdwithin_geogpoints_at_rest(&gp->sp, DATUM_POINT2D_P(v1),
-      DATUM_POINT2D_P(v2), gp->dist, &within))
+  if (! tdwithin_geogpoints_at_rest(&gp->sp, v1, v2, gp->dist, &within))
   {
     meos_error(ERROR, MEOS_ERR_INTERNAL_ERROR,
       "The distance of two geography points could not be decided");
@@ -2378,8 +2387,16 @@ tdwithin_geogpoints_segm(void *ctx, Datum sv1, Datum ev1,
   sp->e1 = linear1 ? *DATUM_POINT2D_P(ev1) : sp->s1;
   sp->s2 = *DATUM_POINT2D_P(sv2);
   sp->e2 = linear2 ? *DATUM_POINT2D_P(ev2) : sp->s2;
+  if (sp->hasz)
+  {
+    sp->z[0] = DATUM_POINT3DZ_P(sv1)->z;
+    sp->z[1] = linear1 ? DATUM_POINT3DZ_P(ev1)->z : sp->z[0];
+    sp->z[2] = DATUM_POINT3DZ_P(sv2)->z;
+    sp->z[3] = linear2 ? DATUM_POINT3DZ_P(ev2)->z : sp->z[2];
+  }
   /* Two segments proved beyond the distance over the whole segment are
-   * never within it, read before their great circles are set */
+   * never within it, read before their great circles are set: the heights
+   * only add to the distance on the surface */
   bool beyond = geog_segms_beyond(&sp->s1, &sp->e1, &sp->s2, &sp->e2, dist,
     sp->s.a, sp->s.b);
   /* The distance at the end of the last segment is the one of the values
@@ -2432,6 +2449,8 @@ tdwithin_tgeogpoint_geogpoint(const Temporal *temp1, const Temporal *temp2,
   TDwithinGeogPoints gp;
   memset(&gp, 0, sizeof(TDwithinGeogPoints));
   gp.dist = dist;
+  gp.sp.hasz = MEOS_FLAGS_GET_Z(temp1->flags) &&
+    (gs ? FLAGS_GET_Z(gs->gflags) : MEOS_FLAGS_GET_Z(temp2->flags));
   geog_measure_spheroid(tspatial_srid(temp1), spheroid, &gp.sp.s);
   /* A segment adds two sequences per crossing at most, and its bounds */
   return tdwithin_loop(&tdwithin_geogpoints_inst, &tdwithin_geogpoints_segm,
@@ -2912,6 +2931,8 @@ typedef struct
 {
   const POINT2D *a, *b;
   double va[4], vb[4];     /**< Their unit vectors (#lonlat_vector_bounded) */
+  double za, zb;           /**< Their heights, read where they enter the
+                                distance */
   bool area;               /**< True for an edge of a polygon */
 } GeogEdge;
 
@@ -2936,6 +2957,10 @@ typedef struct
   GeogPolyCover **covers;  /**< Polygons read for the positions they cover */
   int ncovers;             /**< Number of polygons */
   const POINT2D *s, *e;    /**< Ends of the segment being read */
+  bool hasz;               /**< True where the heights enter the distance: the
+                                two have some, and the geography no polygon,
+                                whose inside states none */
+  double zs, ze;           /**< Heights of the ends of the segment */
   int64 D;                 /**< Its duration in microseconds */
   TimestampTz lower;       /**< Its start */
   int64 *per;              /**< Periods of its edges */
@@ -2957,6 +2982,11 @@ geog_edges_add_points(TDwithinGeogEdges *ge, const POINTARRAY *pa, bool area)
     ed->a = getPoint2d_cp(pa, i);
     ed->b = getPoint2d_cp(pa, (pa->npoints > 1) ? i + 1 : i);
     ed->area = area;
+    if (ge->hasz)
+    {
+      ed->za = getPoint3d_cp(pa, i)->z;
+      ed->zb = getPoint3d_cp(pa, (pa->npoints > 1) ? i + 1 : i)->z;
+    }
     /* The end of the edge before is the start of this one */
     if (i > 0)
       memcpy(ed->va, (ed - 1)->vb, sizeof(ed->va));
@@ -3041,7 +3071,7 @@ geog_edges_apart(const TDwithinGeogEdges *ge, int64 n, const POINT2D *q,
     if (triple_product_filter(v, a, b, err + 0x1p-45) != 0)
       continue;
     bool within;
-    if (geog_motion_segm_dwithin_at_exact(ge->s, ge->e, ed->a, ed->b,
+    if (geog_motion_segm_dwithin_at_exact(ge->s, ge->e, ed->a, ed->b, NULL,
           err * ge->rhi * (1.0 + 4.0 * DBL_EPSILON), ge->a, ge->b, ge->D, n,
           &within) && ! within)
       continue;
@@ -3126,7 +3156,7 @@ geog_edges_meet_periods(TDwithinGeogEdges *ge)
   int np = 0;
   bool still = lonlat_same_position(ge->s, ge->e, false);
   double vs[4], ve[4];
-  if (! still)
+  if (! still || ge->hasz)
   {
     lonlat_vector_bounded(ge->s->x, ge->s->y, vs);
     lonlat_vector_bounded(ge->e->x, ge->e->y, ve);
@@ -3140,6 +3170,15 @@ geog_edges_meet_periods(TDwithinGeogEdges *ge)
     int on = still ? geog_edge_holds_lonlat(ed->a, ed->b, ge->s) :
       geog_motion_segm_meet_period(ge->s, ge->e, vs, ve, ed->a, ed->b, ed->va,
         ed->vb, ed->area, ge->D, ge->lower, &per[0], &per[1]);
+    if ((on == 0 || on == 1) && ge->hasz)
+    {
+      POINT4D p[4] = { { ge->s->x, ge->s->y, ge->zs, 0.0 },
+        { ge->e->x, ge->e->y, ge->ze, 0.0 },
+        { ed->a->x, ed->a->y, ed->za, 0.0 },
+        { ed->b->x, ed->b->y, ed->zb, 0.0 } };
+      on = geog_motion_segm_height_period(&p[0], &p[1], vs, ve, &p[2], &p[3],
+        ed->va, ed->vb, ge->D, ge->lower, on == 1, &per[0], &per[1]);
+    }
     if (on == 2 || on == -1)
       return -1;
     np += on;
@@ -3214,7 +3253,7 @@ geog_edges_dwithin_periods(TDwithinGeogEdges *ge)
   int np = zero ? geog_edges_meet_periods(ge) : 0;
   if (np < 0)
     return -1;
-  if (! zero && geog_edges_within_whole(ge))
+  if (! zero && ! ge->hasz && geog_edges_within_whole(ge))
   {
     ge->lo[0] = 0;
     ge->hi[0] = ge->D;
@@ -3229,8 +3268,9 @@ geog_edges_dwithin_periods(TDwithinGeogEdges *ge)
     {
       int64 dated[GEOG_EDGE_MAXCROSS], start = 0;
       bool after[GEOG_EDGE_MAXCROSS], in;
+      const double z[4] = { ge->zs, ge->ze, ed->za, ed->zb };
       int n = geog_motion_segm_dwithin_crossings_exact(ge->s, ge->e, ed->a,
-        ed->b, ge->dist, ge->a, ge->b, ge->D, &in, dated, after,
+        ed->b, ge->hasz ? z : NULL, ge->dist, ge->a, ge->b, ge->D, &in, dated, after,
         GEOG_EDGE_MAXCROSS);
       if (n < 0)
         return -1;
@@ -3292,6 +3332,8 @@ tdwithin_geogedges_inst(void *ctx, Datum v1, Datum v2, Datum *result)
   (void) v2;
   TDwithinGeogEdges *ge = (TDwithinGeogEdges *) ctx;
   ge->s = ge->e = DATUM_POINT2D_P(v1);
+  if (ge->hasz)
+    ge->zs = ge->ze = DATUM_POINT3DZ_P(v1)->z;
   ge->D = 1;
   ge->lower = 0;
   int count = geog_edges_dwithin_periods(ge);
@@ -3313,6 +3355,11 @@ tdwithin_geogedges_segm(void *ctx, Datum sv1, Datum ev1, Datum sv2, Datum ev2,
   TDwithinGeogEdges *ge = (TDwithinGeogEdges *) ctx;
   ge->s = DATUM_POINT2D_P(sv1);
   ge->e = DATUM_POINT2D_P(ev1);
+  if (ge->hasz)
+  {
+    ge->zs = DATUM_POINT3DZ_P(sv1)->z;
+    ge->ze = DATUM_POINT3DZ_P(ev1)->z;
+  }
   ge->D = upper - lower;
   ge->lower = lower;
   if (lonlat_same_position(ge->s, ge->e, true))
@@ -3371,6 +3418,8 @@ tdwithin_tgeogpoint_geog_exact(const Temporal *temp, const GSERIALIZED *gs,
   ge.a = sa;
   ge.b = sb;
   ge.rhi = sa * sa / sb * (1.0 + 4.0 * DBL_EPSILON);
+  ge.hasz = MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(geom->flags) &&
+    lwgeom_dimension(geom) <= 1;
   ge.edges = palloc(sizeof(GeogEdge) * npoints);
   ge.covers = palloc(sizeof(GeogPolyCover *) * npoints);
   Temporal *result = NULL;
@@ -3482,6 +3531,19 @@ tdwithin_tgeogpoint_geog(const Temporal *temp, const GSERIALIZED *gs,
   sg->geom = lwgeom_from_gserialized(gs);
   if (! sg->geom)
     return NULL;
+  /* The bounds of the heights hold below 1.5 b^2 / a
+   * (#geog_motion_segm_dwithin_crossings_exact) */
+  if (MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags) &&
+      lwgeom_dimension(sg->geom) <= 1 &&
+      ! (dist < 1.5 * sg->sph.b * sg->sph.b / sg->sph.a &&
+         sg->sph.a * sg->sph.a < 2.0 * sg->sph.b * sg->sph.b))
+  {
+    lwgeom_free(sg->geom);
+    meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
+      "The distance of a geography line with heights is read up to 1.5 times "
+      "the least radius of the earth, about 9500 km");
+    return NULL;
+  }
   /* A distance above 1.5 b^2 / a on the spheroid, about 9500 km, is read
    * below, as is a positive one where e'^2 = a^2 / b^2 - 1 is not below 1,
    * the bounds of #geog_motion_segm_dwithin_crossings_exact not holding on a
@@ -3651,6 +3713,22 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
   if (gserialized_is_empty(gs))
     return temporal_from_base_temp(BoolGetDatum(false), T_TBOOL, temp);
 
+  /* Operands of different dimensions read the dimensions both have */
+  if (! geodetic)
+  {
+    const Temporal *t;
+    const GSERIALIZED *g;
+    void *flat = tgeo_geo_common_dims(temp, gs, &t, &g);
+    if (! t || ! g)
+      return NULL;
+    if (flat)
+    {
+      Temporal *res = tdwithin_tgeo_geo(t, g, dist, spheroid);
+      pfree(flat);
+      return res;
+    }
+  }
+
   /* A temporal geography point moving along great circles and a geography
    * that is not a point are within the distance between the crossings of
    * their distance, on the sphere or on the spheroid */
@@ -3703,9 +3781,8 @@ tdwithin_tgeo_geo(const Temporal *temp, const GSERIALIZED *gs, double dist,
       return tinterrel_tgeo_geo(temp, gs, TINTERSECTS);
     if (linear && MEOS_FLAGS_GET_Z(temp->flags) && FLAGS_GET_Z(gs->gflags))
       return tpoint_linear_dwithin_geom3d(temp, gs, dist);
-    /* Where one argument has no Z, or the clip engine does not support the
-     * geometry, the point is within the distance in 2D where it intersects the
-     * buffer of the geometry */
+    /* Where the clip engine does not support the geometry, the point is within
+     * the distance in 2D where it intersects the buffer of the geometry */
     if (linear)
     {
       GSERIALIZED *buffer = geom_buffer(gs, dist, "");
