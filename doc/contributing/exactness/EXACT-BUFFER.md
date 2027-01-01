@@ -209,14 +209,15 @@ items).
 - **A geometry scaled before its buffer** (MobilityDB #4490, merged as `2091040b08`) is brought to
   a largest coordinate of 1, where a shape small beside its distance to the origin falls under the
   absolute tolerance the bevel and the mitre joins read: past 2^40 it loses its joins, or all of
-  an erosion, with no error. MobilityDB #4497 (branch `fix/buffer-scale-far-shape`) brings it to
-  2^40 from below 1 and to 2^100 from beyond it. 1 000 random shapes keep their area at each of
-  ten scales from 2^-300 to 2^300, 10 000 of 10 000, where 20 had another and 50 were declined.
-  CGAL agrees with 67 260 of 67 260 points asked against the bevel buffers of lines up to 2^48
-  from the origin, and with 58 387 without the change.
-- **The crossings of arcs of one curve**, branch `perf/arc-crossing-placement`, not on GitHub: the
-  exact bisection of a coordinate starts from its quotient read in pairs of doubles. The line buffer
-  of a circle drawn as ten arcs takes 0.28 seconds where it took 9.2.
+  an erosion, with no error. MobilityDB #4497, merged as `66c4a1d707`, brings it to 2^40 from
+  below 1 and to 2^100 from beyond it. 1 000 random shapes keep their area at each of ten scales
+  from 2^-300 to 2^300, 10 000 of 10 000, where 20 had another and 50 were declined. CGAL agrees
+  with 67 260 of 67 260 points asked against the bevel buffers of lines up to 2^48 from the
+  origin, and with 58 387 without the change.
+- **The crossings of arcs of one curve**, MobilityDB #4498 (branch `perf/arc-crossing-placement`):
+  the exact bisection of a coordinate starts from its quotient read in pairs of doubles. The line
+  buffer of a circle drawn as ten arcs takes 0.18 to 0.63 seconds on a loaded machine, where it
+  takes 7.1 to 9.2 without the change. CGAL agrees with every answer of 13 corpora.
 - **The arcs whose circle the doubles do not hold**, branch `fix/arc-middle-far-centre`, not on
   GitHub: an arc nearly straight, one whose ends nearly meet and one whose products underflow read
   their circle exactly, and the middle of a written offset is read off its chord and sagitta where
@@ -245,10 +246,11 @@ items).
   leaves out the two sides of the cap, so `LINESTRING(0 0,10 0)` by 1 reads the area 0 for 24 and
   a ring whose ends stand 1e-11 apart loses its hole. Branch `fix/buffer-square-cap-joins`, not on
   GitHub, draws them (`buffer_add_cap`). 53 760 of 53 760 points asked against random lines with
-  flat and square caps read the closed form, where 11 124 did not. Step 23a answers the same lines
-  on the arrangement and takes what the older path still reads wrongly under bevel joins: a
-  segment shorter than the distance (`LINESTRING(106 150,62 148,69 160)` by 32) and a line running
-  back along itself (`LINESTRING(0 0,10 0,2 0)` by 1, 14.2 for 20 under flat caps).
+  flat and square caps read the closed form, where 11 124 did not. It lands before step 23a. Step
+  23a answers the same lines on the arrangement and takes what the older path still reads wrongly
+  under bevel joins: a segment shorter than the distance (`LINESTRING(106 150,62 148,69 160)` by
+  32) and a line running back along itself (`LINESTRING(0 0,10 0,2 0)` by 1, 14.2 for 20 under
+  flat caps).
 - **Left by these**, not started: a nearly closed arc at coordinates near 1e8 buffered by exactly
   its radius may come out larger by one disc, in 3 of 8 000; a mitre join of a triangle leaves the
   corner out, as that of a line does (step 23a), and a polygon does not; a curve ring that crosses
