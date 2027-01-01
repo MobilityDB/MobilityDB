@@ -89,7 +89,7 @@ Spanset_from_text(PG_FUNCTION_ARGS)
   text *txt = PG_GETARG_TEXT_P(0);
   char *str = text_to_cstring(txt);
   SpanSet *result = spanset_in(str,
-    oid_meostype(get_fn_expr_rettype(fcinfo->flinfo)));
+    oid_meostype(fcinfo_rettype(fcinfo)));
   pfree(str);
   PG_FREE_IF_COPY(txt, 0);
   PG_RETURN_SPANSET_P(result);
