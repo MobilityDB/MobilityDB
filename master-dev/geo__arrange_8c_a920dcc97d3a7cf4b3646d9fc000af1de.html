@@ -145,6 +145,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a8545e159f74ffb8b6b831dcace21ad26.html#a8545e159f74ffb8b6b831dcace21ad26">arr_hash_ptr</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_aaab56efbbbfec494dd7ccfcf420a5824.html#aaab56efbbbfec494dd7ccfcf420a5824">arr_input_circle</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_aa3e7e90f9ce940172044bc9282da8acb.html#aa3e7e90f9ce940172044bc9282da8acb">arr_is_arc</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a31db27339ee029498e3049021157d99d.html#a31db27339ee029498e3049021157d99d">arr_ival_both</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_ac2e2f8602eed7453ddbf9022aac17cd6.html#ac2e2f8602eed7453ddbf9022aac17cd6">arr_ival_crossing</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a0e2e8e6633358414dda53cb3474a73dc.html#a0e2e8e6633358414dda53cb3474a73dc">arr_ival_where</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__arrange_8c_a504571c0e045c2c25b04f51c1932419c.html#a504571c0e045c2c25b04f51c1932419c">arr_label</a></td></tr>
@@ -409,7 +410,7 @@ $(function() {
 </div><div class="memdoc">
 
 <p>Return a ring written from the pieces of a closed walk, or NULL where it bounds nothing the coordinates can state. </p>
-<p >A piece whose ends are written at one point is left out, but the whole circle of a centred arc, and two segments that retrace each other are taken back together (<a class="el" href="geo__arrange_8c_ace158c7d9e27866eed3a8c8d63ecf3fd.html#ace158c7d9e27866eed3a8c8d63ecf3fd">arr_pieces_retrace</a>), across the closing piece as well </p>
+<p >A piece whose ends are written at one point is left out, but the whole circle of a centred arc and the piece of one that is next to a whole turn between two nodes (<a class="el" href="structArrangePiece.html" title="A piece of a ring an arrangement answers, in the direction it is walked: a segment from its start to ...">ArrangePiece</a>, member past), and two segments that retrace each other are taken back together (<a class="el" href="geo__arrange_8c_ace158c7d9e27866eed3a8c8d63ecf3fd.html#ace158c7d9e27866eed3a8c8d63ecf3fd">arr_pieces_retrace</a>), across the closing piece as well </p>
 
 </div>
 </div>
