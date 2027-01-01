@@ -104,6 +104,22 @@ FROM a;
 -- A schema declaring no SRID refuses a stated one
 SELECT tpcpatchFromEWKT('SRID=4326;' || asText(:inst1));
 
+-- A patch is read against a geometry of the SRID of its schema, and a geometry
+-- of another SRID is refused
+SELECT tpcpatch(pcpatch(pcpoint(6, 1.0, 1.0, 1.0), pcpoint(6, 2.0, 2.0, 2.0)),
+  '2024-01-01'::timestamptz) AS inst6 \gset
+SELECT
+  numPoints(atGeometry(:'inst6'::tpcpatch, g)) AS at,
+  numPoints(minusGeometry(:'inst6'::tpcpatch, g)) AS minus,
+  eIntersects(:'inst6'::tpcpatch, g) AS intersects
+FROM (SELECT geometry 'SRID=4326;Polygon((0 0,1.5 0,1.5 1.5,0 1.5,0 0))') t(g);
+SELECT atGeometry(:'inst6'::tpcpatch,
+  geometry 'Polygon((0 0,1.5 0,1.5 1.5,0 1.5,0 0))');
+SELECT minusGeometry(:'inst6'::tpcpatch,
+  geometry 'SRID=3857;Polygon((0 0,1.5 0,1.5 1.5,0 1.5,0 0))');
+SELECT eIntersects(:'inst6'::tpcpatch,
+  geometry 'Polygon((0 0,1.5 0,1.5 1.5,0 1.5,0 0))');
+
 DELETE FROM pointcloud_formats WHERE pcid = 6;
 
 -------------------------------------------------------------------------------
