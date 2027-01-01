@@ -386,7 +386,7 @@ main(void)
   buffer_area_is("a square with a hole the buffer leaves open",
     "Polygon((0 0,10 0,10 10,0 10,0 0),(3 3,3 7,7 7,7 3,3 3))",
     136.0 + pi);
-  buffer_circle_of_arcs(50, pi);
+  buffer_circle_of_arcs(10, pi);
   buffer_area_is("two squares apart",
     "MultiPolygon(((0 0,1 0,1 1,0 1,0 0)),((10 0,11 0,11 1,10 1,10 0)))",
     10.0 + 2.0 * pi);

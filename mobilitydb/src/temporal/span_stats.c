@@ -219,7 +219,7 @@ Span_stats_bounds(PG_FUNCTION_ARGS)
   PG_GETARG_STATS(stats, 0, span_stats_deserialize);
   /* The type of the bounds is that of the elements of the result */
   MeosType spantype = oid_meostype(
-    get_element_type(get_fn_expr_rettype(fcinfo->flinfo)));
+    get_element_type(fcinfo_rettype(fcinfo)));
   if (! ensure_same_stats_type(stats->spantype, spantype))
     PG_RETURN_NULL();
   int count;
