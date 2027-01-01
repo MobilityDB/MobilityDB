@@ -150,7 +150,7 @@ The answers of MobilityDB are the reference, never those of the binding.
 | The examples of the manual | The statement of an example called in the language, with the answer the manual prints |
 | The errors | One refused call per class of error, its exception and its message |
 | The absence of an answer | A restriction to a time the value does not have |
-| The 64-bit integers | `9223372036854775807` as the value of a `tbigint`, read back without a change |
+| The 64-bit integers | `9223372036854775806`, the largest value of a `tbigint`, read back without a change, and `9223372036854775807` refused |
 | The threads | Calls from several threads, some of them refused |
 | The memory | A loop of calls, for a value, an array and a text |
 
