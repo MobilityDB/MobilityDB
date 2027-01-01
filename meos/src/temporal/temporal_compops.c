@@ -2494,7 +2494,8 @@ eaoverlaps_temporal_tstzspan(const Temporal *temp, const Span *s, bool ever)
  * 0 if not, and -1 on error
  * @param[in] temp Temporal value
  * @param[in] s Timestamptz span
- * @csqlfn #Ever_overlaps_temporal_tstzspan()
+ * @csqlfn #Ever_overlaps_temporal_tstzspan(),
+ *   #Ever_overlaps_tjsonb_tstzspan()
  */
 int
 ever_overlaps_temporal_tstzspan(const Temporal *temp, const Span *s)
@@ -2508,7 +2509,8 @@ ever_overlaps_temporal_tstzspan(const Temporal *temp, const Span *s)
  * 0 if not, and -1 on error
  * @param[in] s Timestamptz span
  * @param[in] temp Temporal value
- * @csqlfn #Ever_overlaps_tstzspan_temporal()
+ * @csqlfn #Ever_overlaps_tstzspan_temporal(),
+ *   #Ever_overlaps_tstzspan_tjsonb()
  */
 int
 ever_overlaps_tstzspan_temporal(const Span *s, const Temporal *temp)
@@ -2522,7 +2524,8 @@ ever_overlaps_tstzspan_temporal(const Span *s, const Temporal *temp)
  * span, 0 if not, and -1 on error
  * @param[in] temp Temporal value
  * @param[in] s Timestamptz span
- * @csqlfn #Always_overlaps_temporal_tstzspan()
+ * @csqlfn #Always_overlaps_temporal_tstzspan(),
+ *   #Always_overlaps_tjsonb_tstzspan()
  */
 int
 always_overlaps_temporal_tstzspan(const Temporal *temp, const Span *s)
@@ -2536,7 +2539,8 @@ always_overlaps_temporal_tstzspan(const Temporal *temp, const Span *s)
  * span, 0 if not, and -1 on error
  * @param[in] s Timestamptz span
  * @param[in] temp Temporal value
- * @csqlfn #Always_overlaps_tstzspan_temporal()
+ * @csqlfn #Always_overlaps_tstzspan_temporal(),
+ *   #Always_overlaps_tstzspan_tjsonb()
  */
 int
 always_overlaps_tstzspan_temporal(const Span *s, const Temporal *temp)
@@ -2575,7 +2579,8 @@ eaoverlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss,
  * set, 0 if not, and -1 on error
  * @param[in] temp Temporal value
  * @param[in] ss Timestamptz span set
- * @csqlfn #Ever_overlaps_temporal_tstzspanset()
+ * @csqlfn #Ever_overlaps_temporal_tstzspanset(),
+ *   #Ever_overlaps_tjsonb_tstzspanset()
  */
 int
 ever_overlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
@@ -2589,7 +2594,8 @@ ever_overlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
  * set, 0 if not, and -1 on error
  * @param[in] ss Timestamptz span set
  * @param[in] temp Temporal value
- * @csqlfn #Ever_overlaps_tstzspanset_temporal()
+ * @csqlfn #Ever_overlaps_tstzspanset_temporal(),
+ *   #Ever_overlaps_tstzspanset_tjsonb()
  */
 int
 ever_overlaps_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
@@ -2603,7 +2609,8 @@ ever_overlaps_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
  * span set, 0 if not, and -1 on error
  * @param[in] temp Temporal value
  * @param[in] ss Timestamptz span set
- * @csqlfn #Always_overlaps_temporal_tstzspanset()
+ * @csqlfn #Always_overlaps_temporal_tstzspanset(),
+ *   #Always_overlaps_tjsonb_tstzspanset()
  */
 int
 always_overlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
@@ -2617,7 +2624,8 @@ always_overlaps_temporal_tstzspanset(const Temporal *temp, const SpanSet *ss)
  * span set, 0 if not, and -1 on error
  * @param[in] ss Timestamptz span set
  * @param[in] temp Temporal value
- * @csqlfn #Always_overlaps_tstzspanset_temporal()
+ * @csqlfn #Always_overlaps_tstzspanset_temporal(),
+ *   #Always_overlaps_tstzspanset_tjsonb()
  */
 int
 always_overlaps_tstzspanset_temporal(const SpanSet *ss, const Temporal *temp)
@@ -2736,7 +2744,7 @@ eaoverlaps_temporal_temporal(const Temporal *temp1, const Temporal *temp2,
  * @brief Return 1 if the values of two temporal values ever have overlapping
  * bounding boxes at an instant they share, 0 if not, and -1 on error
  * @param[in] temp1,temp2 Temporal values
- * @csqlfn #Ever_overlaps_temporal_temporal()
+ * @csqlfn #Ever_overlaps_temporal_temporal(), #Ever_overlaps_tjsonb_tjsonb()
  */
 int
 ever_overlaps_temporal_temporal(const Temporal *temp1, const Temporal *temp2)
@@ -2750,7 +2758,8 @@ ever_overlaps_temporal_temporal(const Temporal *temp1, const Temporal *temp2)
  * overlapping bounding boxes at the instants they share, 0 if not, and -1 on
  * error
  * @param[in] temp1,temp2 Temporal values
- * @csqlfn #Always_overlaps_temporal_temporal()
+ * @csqlfn #Always_overlaps_temporal_temporal(),
+ *   #Always_overlaps_tjsonb_tjsonb()
  */
 int
 always_overlaps_temporal_temporal(const Temporal *temp1, const Temporal *temp2)

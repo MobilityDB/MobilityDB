@@ -507,7 +507,7 @@ ea_disjoint_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, bool eve
  * disjoint, 0 if not, and -1 on error
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
- * @csqlfn #Edisjoint_trgeometry_geo()
+ * @csqlfn #Edisjoint_trgeometry_geo() #Edisjoint_geo_trgeometry()
  */
 int
 edisjoint_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -522,7 +522,7 @@ edisjoint_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
  * @note aDisjoint(a, b) is equivalent to NOT eIntersects(a, b)
- * @csqlfn #Adisjoint_trgeometry_geo()
+ * @csqlfn #Adisjoint_trgeometry_geo() #Adisjoint_geo_trgeometry()
  */
 int
 adisjoint_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -641,7 +641,7 @@ ea_intersects_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs, bool e
  * 0 if not, and -1 on error
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
- * @csqlfn #Eintersects_trgeometry_geo()
+ * @csqlfn #Eintersects_trgeometry_geo() #Eintersects_geo_trgeometry()
  */
 int
 eintersects_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -656,7 +656,7 @@ eintersects_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
  * @note aIntersects(trgeo, gs) is equivalent to NOT eDisjoint(trgeo, gs)
- * @csqlfn #Aintersects_trgeometry_geo()
+ * @csqlfn #Aintersects_trgeometry_geo() #Aintersects_geo_trgeometry()
  */
 int
 aintersects_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -734,7 +734,7 @@ aintersects_trgeometry_trgeometry(const Temporal *temp1, const Temporal *temp2)
  * if not, and -1 on error
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
- * @csqlfn #Etouches_trgeometry_geo()
+ * @csqlfn #Etouches_trgeometry_geo() #Etouches_geo_trgeometry()
  */
 int
 etouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
@@ -749,7 +749,7 @@ etouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
  * 0 if not, and -1 on error
  * @param[in] temp Temporal rigid geometry
  * @param[in] gs Geometry
- * @csqlfn #Atouches_trgeometry_geo()
+ * @csqlfn #Atouches_trgeometry_geo() #Atouches_geo_trgeometry()
  */
 int
 atouches_trgeometry_geo(const Temporal *temp, const GSERIALIZED *gs)
