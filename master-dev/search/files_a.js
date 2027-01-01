@@ -9,12 +9,13 @@ var searchData=
   ['json_5fsortkey_5ftest_2ec_6',['json_sortkey_test.c',['../json__sortkey__test_8c.html',1,'']]],
   ['json_5ftest_2ec_7',['json_test.c',['../json__test_8c.html',1,'']]],
   ['json_5fvalidity_5ftest_2ec_8',['json_validity_test.c',['../json__validity__test_8c.html',1,'']]],
-  ['jsonb_5fjsonfuncs_2ec_9',['jsonb_jsonfuncs.c',['../jsonb__jsonfuncs_8c.html',1,'']]],
-  ['jsonb_5fnull_5fpath_5ftest_2ec_10',['jsonb_null_path_test.c',['../jsonb__null__path__test_8c.html',1,'']]],
-  ['jsonb_5fset_5fpath_5ferror_5ftest_2ec_11',['jsonb_set_path_error_test.c',['../jsonb__set__path__error__test_8c.html',1,'']]],
-  ['jsonbset_2ec_12',['jsonbset.c',['../mobilitydb_2src_2json_2jsonbset_8c.html',1,'(Global Namespace)'],['../meos_2src_2json_2jsonbset_8c.html',1,'(Global Namespace)']]],
-  ['jsonbset_5fjsonfuncs_2ec_13',['jsonbset_jsonfuncs.c',['../mobilitydb_2src_2json_2jsonbset__jsonfuncs_8c.html',1,'(Global Namespace)'],['../meos_2src_2json_2jsonbset__jsonfuncs_8c.html',1,'(Global Namespace)']]],
-  ['jsonpath_5fdecimal_5ftest_2ec_14',['jsonpath_decimal_test.c',['../jsonpath__decimal__test_8c.html',1,'']]],
-  ['jsonpath_5ferror_5fpath_5ftest_2ec_15',['jsonpath_error_path_test.c',['../jsonpath__error__path__test_8c.html',1,'']]],
-  ['jsonpath_5fnumber_5ftest_2ec_16',['jsonpath_number_test.c',['../jsonpath__number__test_8c.html',1,'']]]
+  ['jsonb_5fbuild_5fmemory_5ftest_2ec_9',['jsonb_build_memory_test.c',['../jsonb__build__memory__test_8c.html',1,'']]],
+  ['jsonb_5fjsonfuncs_2ec_10',['jsonb_jsonfuncs.c',['../jsonb__jsonfuncs_8c.html',1,'']]],
+  ['jsonb_5fnull_5fpath_5ftest_2ec_11',['jsonb_null_path_test.c',['../jsonb__null__path__test_8c.html',1,'']]],
+  ['jsonb_5fset_5fpath_5ferror_5ftest_2ec_12',['jsonb_set_path_error_test.c',['../jsonb__set__path__error__test_8c.html',1,'']]],
+  ['jsonbset_2ec_13',['jsonbset.c',['../mobilitydb_2src_2json_2jsonbset_8c.html',1,'(Global Namespace)'],['../meos_2src_2json_2jsonbset_8c.html',1,'(Global Namespace)']]],
+  ['jsonbset_5fjsonfuncs_2ec_14',['jsonbset_jsonfuncs.c',['../mobilitydb_2src_2json_2jsonbset__jsonfuncs_8c.html',1,'(Global Namespace)'],['../meos_2src_2json_2jsonbset__jsonfuncs_8c.html',1,'(Global Namespace)']]],
+  ['jsonpath_5fdecimal_5ftest_2ec_15',['jsonpath_decimal_test.c',['../jsonpath__decimal__test_8c.html',1,'']]],
+  ['jsonpath_5ferror_5fpath_5ftest_2ec_16',['jsonpath_error_path_test.c',['../jsonpath__error__path__test_8c.html',1,'']]],
+  ['jsonpath_5fnumber_5ftest_2ec_17',['jsonpath_number_test.c',['../jsonpath__number__test_8c.html',1,'']]]
 ];
