@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.9.5"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MobilityDB: arcseg_root_nearest</title>
+<title>MobilityDB: arcseg_quadratic_ddb</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -159,7 +159,10 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_acc9618deada20a63876bcfcf4dc366b8.html#acc9618deada20a63876bcfcf4dc366b8">arcseg_polynomials_ddb</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a7bb76e81be550022fe71210044137a8a.html#a7bb76e81be550022fe71210044137a8a">arcseg_polynomials_exact</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ad1fe49bbca16245938d1108372a78214.html#ad1fe49bbca16245938d1108372a78214">arcseg_polynomials_filter</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_af34d1c3beb62b2c050491999f58d7f3d.html#af34d1c3beb62b2c050491999f58d7f3d">arcseg_root_nearest</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ac7911534ade3d402bd25d964a3670dcb.html#ac7911534ade3d402bd25d964a3670dcb">arcseg_quadratic_ddb</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a6aaee465e5d67e0a1111ee5efb3af72b.html#a6aaee465e5d67e0a1111ee5efb3af72b">arcseg_root_nearest</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aaad33fddb519d1f6c073f0692e5a45ee.html#aaad33fddb519d1f6c073f0692e5a45ee">arcseg_root_ordinates_ddb</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a4d73f8bf14ab3d608398ce31ed3fd86d.html#a4d73f8bf14ab3d608398ce31ed3fd86d">arcseg_root_point</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ae04654c6ece5b452ac38671fff9146a1.html#ae04654c6ece5b452ac38671fff9146a1">arcseg_root_side</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ac3c66ada360db9c1c6b6b554a1f95b83.html#ac3c66ada360db9c1c6b6b554a1f95b83">arcseg_root_side_ddb</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a1197b8250ef99d292b282c0e288b05cf.html#a1197b8250ef99d292b282c0e288b05cf">arcseg_root_sign</a></td></tr>
@@ -1284,8 +1287,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="af34d1c3beb62b2c050491999f58d7f3d" name="af34d1c3beb62b2c050491999f58d7f3d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af34d1c3beb62b2c050491999f58d7f3d">&#9670;&#160;</a></span>arcseg_root_nearest()</h2>
+<a id="ac7911534ade3d402bd25d964a3670dcb" name="ac7911534ade3d402bd25d964a3670dcb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac7911534ade3d402bd25d964a3670dcb">&#9670;&#160;</a></span>arcseg_quadratic_ddb()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1294,52 +1297,28 @@ $(function() {
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static bool arcseg_root_nearest </td>
+          <td class="memname">static void arcseg_quadratic_ddb </td>
           <td>(</td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>ax</em>, </td>
+          <td class="paramtype">const <a class="el" href="structArcsegRootDdb.html">ArcsegRootDdb</a> *&#160;</td>
+          <td class="paramname"><em>r</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>ay</em>, </td>
+          <td class="paramtype"><a class="el" href="structDDBound.html">DDBound</a>&#160;</td>
+          <td class="paramname"><em>t</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>bx</em>, </td>
+          <td class="paramtype"><a class="el" href="structDDBound.html">DDBound</a> *&#160;</td>
+          <td class="paramname"><em>q</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>by</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const <a class="el" href="structEdge.html">Edge</a> *&#160;</td>
-          <td class="paramname"><em>arc</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>sigma</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double&#160;</td>
-          <td class="paramname"><em>guess</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">double *&#160;</td>
-          <td class="paramname"><em>result</em>&#160;</td>
+          <td class="paramtype"><a class="el" href="structDDBound.html">DDBound</a> *&#160;</td>
+          <td class="paramname"><em>u</em>&#160;</td>
         </tr>
         <tr>
           <td></td>
