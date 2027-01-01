@@ -34,12 +34,14 @@
  * radius the distance. The polygons below make those arcs meet or tie
  * exactly: an axis-aligned square, whose joins on one side reach the same
  * greatest coordinate; a square with a hole that the distance shrinks to
- * exactly a point; a square at projected coordinates narrower than the
- * distance; and a rhombus whose coordinates span 2^1000, its offsets and
- * joins decided across that spread. Each buffer is a surface that covers the polygon it is taken of,
- * with no error, and the holed square's buffer also covers its hole. A band
- * whose ends lie near 1e200, buffered by about 1e183, returns: past the
- * range of the exact signs of its arcs they are declined. A line whose cap
+ * exactly a point; and a square at projected coordinates narrower than the
+ * distance. Each buffer is a surface that covers the polygon it is taken of,
+ * with no error, and the holed square's buffer also covers its hole. A
+ * rhombus whose distance lies under one rounding of its coordinates, at 1e17
+ * or spanning 2^1000, is declined with an error: no ring of doubles is known
+ * to bound its buffer. A band whose ends lie near 1e200, buffered by about
+ * 1e183, returns: past the range of the exact signs of its arcs they are
+ * declined. A line whose cap
  * is two arcs one unit in the last place apart is answered, its signs held
  * in numbers wider than expansions.
  *
@@ -88,25 +90,21 @@ buffer_covers(const char *label, const char *wkt, const char *cover)
   meos_free(geo); meos_free(cov); meos_free(buf);
 }
 
-/* The buffer of @p wkt by 1, as #buffer_covers takes it, asserted to be
- * answered with no error and to have a box holding the box of the polygon:
- * at coordinates whose squares no double holds, where a relate cannot read
- * the cover */
+/* The buffer of @p wkt by @p dist, asserted to be declined with an error: the
+ * distance lies under one rounding of the coordinates, where the rings
+ * written in doubles are not known to bound the buffer */
 static void
-buffer_box_holds(const char *label, const char *wkt)
+buffer_declined(const char *label, const char *wkt, double dist)
 {
   GSERIALIZED *geo = geom_in(wkt, -1);
   assert(geo != NULL);
   meos_errno_reset();
-  GSERIALIZED *buf = geom_buffer(geo, 1.0, "");
+  GSERIALIZED *buf = geom_buffer(geo, dist, "");
   printf("geom_buffer(%s): %d, errno %d\n", label, buf != NULL, meos_errno());
-  assert(buf != NULL);
-  assert(meos_errno() == 0);
-  STBox *box = geo_to_stbox(geo), *bbox = geo_to_stbox(buf);
-  bool holds = contains_stbox_stbox(bbox, box);
-  printf("  its box holds that of the polygon: %d\n", holds);
-  assert(holds);
-  meos_free(geo); meos_free(buf); meos_free(box); meos_free(bbox);
+  assert(buf == NULL);
+  assert(meos_errno() == MEOS_ERR_FEATURE_NOT_SUPPORTED);
+  meos_errno_reset();
+  meos_free(geo);
 }
 
 /* The buffer of @p wkt by 1, as #buffer_covers takes it, asserted to have
@@ -169,8 +167,8 @@ buffer_box_reaches(int e)
 /** Seconds within which a buffer returns in this run */
 static double return_secs = RETURN_SECS;
 
-/* The buffer of @p wkt by @p dist, as #buffer_box_holds takes it at
- * coordinates whose squares no double holds, asserted to return within a
+/* The buffer of @p wkt by @p dist, at coordinates whose squares no
+ * double holds, asserted to return within a
  * few seconds of processor time: there the products of the exact signs of
  * an arc meeting an offset pass 2^1000, and the signs are declined rather
  * than carried on in expansions that only grow. What answers the buffer
@@ -192,7 +190,25 @@ buffer_returns(const char *label, const char *wkt, double dist)
     meos_free(buf);
 }
 
-/* The buffer of @p wkt by @p dist, as #buffer_box_holds takes it, asserted
+/* The buffer by 1 of a circle of radius 10 drawn as @p n consecutive arcs,
+ * asserted to return as #buffer_returns asks it and to have the area of its
+ * closed form (#buffer_area_is): every crossing of its offsets is a quotient
+ * whose terms cancel */
+static void
+buffer_circle_of_arcs(int n, double pi)
+{
+  char wkt[8192];
+  size_t len = (size_t) snprintf(wkt, sizeof(wkt), "CircularString(");
+  for (int i = 0; i <= 2 * n; i++)
+    len += (size_t) snprintf(wkt + len, sizeof(wkt) - len, "%s%.17g %.17g",
+      i == 0 ? "" : ",", 3.0 + 10.0 * cos(pi * (i % (2 * n)) / n),
+      7.0 + 10.0 * sin(pi * (i % (2 * n)) / n));
+  snprintf(wkt + len, sizeof(wkt) - len, ")");
+  buffer_returns("a circle drawn as consecutive arcs", wkt, 1.0);
+  buffer_area_is("a circle drawn as consecutive arcs", wkt, 40.0 * pi);
+}
+
+/* The buffer of @p wkt by @p dist, asserted
  * to be answered with no error and to contain the first vertex of the line,
  * which stands the whole distance inside it */
 static void
@@ -237,7 +253,45 @@ main(void)
 
   const char *spread = "Polygon((-1.0715086071862673e+301 1,0 0,"
     "1.0715086071862673e+301 1,0 2,-1.0715086071862673e+301 1))";
-  buffer_box_holds("a rhombus whose coordinates span 2^1000", spread);
+  buffer_declined("a rhombus whose coordinates span 2^1000", spread, 1.0);
+  buffer_declined("a rhombus 2e17 wide, by a quarter",
+    "Polygon((-1e17 1,0 0,1e17 1,0 2,-1e17 1))", 0.25);
+  buffer_declined("the same rhombus in a curve polygon",
+    "CurvePolygon((-1e17 1,0 0,1e17 1,0 2,-1e17 1))", 0.25);
+  buffer_declined("the same rhombus in a collection",
+    "GeometryCollection(Point(0 0),Polygon((-1e17 1,0 0,1e17 1,0 2,-1e17 1)))",
+    0.25);
+  /* A disc a thousand times wider than its points stand from the origin, by a
+   * distance its own size hides, at scales past the range of its products */
+  buffer_declined("a wide arc by a hidden distance",
+    "CurvePolygon(CompoundCurve(CircularString("
+    "0.00012499999729698175 0.4999999791666669,"
+    "0.001124999789112735 1.4999994375000631,"
+    "0.00012499999729698175 -0.4999999791666669),"
+    "(0.00012499999729698175 -0.4999999791666669,"
+    "0.00012499999729698175 0.4999999791666669)))", 2e-14);
+  buffer_declined("the same arc scaled by 2^520",
+    "CurvePolygon(CompoundCurve(CircularString("
+    "4.290498444803264e+152 1.7161993435243442e+156,"
+    "3.861447959974266e+153 5.148596314373832e+156,"
+    "4.290498444803264e+152 -1.7161993435243442e+156),"
+    "(4.290498444803264e+152 -1.7161993435243442e+156,"
+    "4.290498444803264e+152 1.7161993435243442e+156)))", 6.86479766013061e+142);
+  buffer_declined("the same arc scaled by 2^-900",
+    "CurvePolygon(CompoundCurve(CircularString("
+    "1.478815200730352e-275 5.915260684364671e-272,"
+    "1.3309334599469817e-274 1.774577613783382e-271,"
+    "1.478815200730352e-275 -5.915260684364671e-272),"
+    "(1.478815200730352e-275 -5.915260684364671e-272,"
+    "1.478815200730352e-275 5.915260684364671e-272)))", 2.3661043723335494e-285);
+  buffer_declined("a triangle with a thin tip, by 33 roundings",
+    "Polygon((1 1,0.2 0.4,0.2000003 0.3999996,1 1))", 33 * 0x1p-52);
+  /* An empty member is no surface: the point beside it is buffered */
+  GSERIALIZED *lone = geom_in("GeometryCollection(Point(1 1),Polygon empty)",
+    -1);
+  GSERIALIZED *disc = geom_buffer(lone, 5e-15, "");
+  assert(disc != NULL);
+  meos_free(lone); meos_free(disc);
 
   buffer_returns("a band 2e200 wide with a notch, by 2e183",
     "Polygon((-1e200 -1,1e200 -1,1e200 1,0.1 1,0 0.5,-0.1 1,-1e200 1,"
@@ -274,6 +328,7 @@ main(void)
   buffer_area_is("a square with a hole the buffer leaves open",
     "Polygon((0 0,10 0,10 10,0 10,0 0),(3 3,3 7,7 7,7 3,3 3))",
     136.0 + pi);
+  buffer_circle_of_arcs(50, pi);
   buffer_area_is("two squares apart",
     "MultiPolygon(((0 0,1 0,1 1,0 1,0 0)),((10 0,11 0,11 1,10 1,10 0)))",
     10.0 + 2.0 * pi);

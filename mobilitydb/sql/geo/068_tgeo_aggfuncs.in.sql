@@ -326,3 +326,204 @@ CREATE AGGREGATE appendSequence(tgeography) (
 );
 
 /*****************************************************************************/
+
+-- Statistics of the values
+-- The functions are not strict
+CREATE FUNCTION temporalStatsTransition(internal, tgeometry)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tgeometry, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tgeography)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION temporalStatsTransition(internal, tgeography, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Temporal_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+
+CREATE AGGREGATE temporalStats(tgeometry) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tgeometry, integer) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tgeography) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE temporalStats(tgeography, integer) (
+  SFUNC = temporalStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = temporalStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+
+-- The functions are not strict
+CREATE FUNCTION tspatialStatsTransition(internal, tgeometry)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION tspatialStatsTransition(internal, tgeometry, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION tspatialStatsTransition(internal, tgeography)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION tspatialStatsTransition(internal, tgeography, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION tspatialStatsFinal(internal)
+  RETURNS bytea
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_finalfn'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE AGGREGATE tspatialStats(tgeometry) (
+  SFUNC = tspatialStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = tspatialStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE tspatialStats(tgeometry, integer) (
+  SFUNC = tspatialStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = tspatialStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE tspatialStats(tgeography) (
+  SFUNC = tspatialStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = tspatialStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE tspatialStats(tgeography, integer) (
+  SFUNC = tspatialStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = tspatialStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+
+-- The functions are not strict
+CREATE FUNCTION geoStatsTransition(internal, geometry)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Geo_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION geoStatsTransition(internal, geometry, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Geo_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION geoStatsTransition(internal, geography)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Geo_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION geoStatsTransition(internal, geography, integer)
+  RETURNS internal
+  AS 'MODULE_PATHNAME', 'Geo_stats_transfn'
+  LANGUAGE C IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION geoStatsFinal(internal)
+  RETURNS bytea
+  AS 'MODULE_PATHNAME', 'Geo_stats_finalfn'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE AGGREGATE geoStats(geometry) (
+  SFUNC = geoStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = geoStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE geoStats(geometry, integer) (
+  SFUNC = geoStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = geoStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE geoStats(geography) (
+  SFUNC = geoStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = geoStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+CREATE AGGREGATE geoStats(geography, integer) (
+  SFUNC = geoStatsTransition,
+  STYPE = internal,
+  COMBINEFUNC = statsCombine,
+  FINALFUNC = geoStatsFinal,
+  SERIALFUNC = statsSerialize,
+  DESERIALFUNC = statsDeserialize,
+  PARALLEL = safe
+);
+
+CREATE FUNCTION tspatialStatsHistogram(bytea)
+  RETURNS TABLE(cell stbox, value float)
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_histogram'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geoStatsHistogram(bytea)
+  RETURNS TABLE(cell stbox, value float)
+  AS 'MODULE_PATHNAME', 'Geo_stats_histogram'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tspatialStatsSel(bytea, bytea, text, stbox)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_sel'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION tspatialStatsJoinsel(bytea, bytea, text, bytea, bytea)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Tspatial_stats_joinsel'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geoStatsSel(bytea, text, stbox)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Geo_stats_sel'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION geoStatsJoinsel(bytea, text, bytea)
+  RETURNS float
+  AS 'MODULE_PATHNAME', 'Geo_stats_joinsel'
+  LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+/*****************************************************************************/

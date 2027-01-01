@@ -137,7 +137,8 @@ stats_same(const NDStats *stats1, const NDStats *stats2)
   double *values1, *values2;
   int count1, count2;
   STBox *cells1 = tspatial_stats_histogram(stats1, &values1, &count1);
-  STBox *cells2 = tspatial_stats_histogram(stats2, &values2, &count2);
+  /* The two functions answer the same */
+  STBox *cells2 = geo_stats_histogram(stats2, &values2, &count2);
   bool result = count1 == count2;
   for (int i = 0; result && i < count1; i++)
     result = stbox_eq(&cells1[i], &cells2[i]) && values1[i] == values2[i];

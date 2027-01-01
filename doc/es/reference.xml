@@ -1535,6 +1535,32 @@
 				</listitem>
 			</itemizedlist>
 		</sect2>
+		<sect2>
+			<title>Estadísticas y selectividad</title>
+			<sect3>
+				<title>Estadísticas de una consulta</title>
+				<itemizedlist>
+					<listitem>
+						<para><link linkend="stats_agg"><varname>spanStats</varname>, <varname>temporalStats</varname>, <varname>tspatialStats</varname>, <varname>geoStats</varname></link>: Calcula las estadísticas de los rangos, de los valores temporales, de los valores espaciotemporales o de las geometrías o geografías</para>
+					</listitem>
+					<listitem>
+						<para><link linkend="stats_sel"><varname>spanStatsSel</varname>, <varname>temporalStatsSel</varname>, <varname>tspatialStatsSel</varname>, <varname>geoStatsSel</varname></link>: Devuelve la fracción de los valores que satisfacen un operador con una constante</para>
+					</listitem>
+					<listitem>
+						<para><link linkend="stats_joinsel"><varname>spanStatsJoinsel</varname>, <varname>temporalStatsJoinsel</varname>, <varname>tspatialStatsJoinsel</varname>, <varname>geoStatsJoinsel</varname></link>: Devuelve la fracción de los pares de valores de dos columnas que satisfacen un operador</para>
+					</listitem>
+					<listitem>
+						<para><link linkend="span_stats_bounds"><varname>intspanStatsBounds</varname>, <varname>bigintspanStatsBounds</varname>, <varname>floatspanStatsBounds</varname>, <varname>datespanStatsBounds</varname>, <varname>tstzspanStatsBounds</varname>, <varname>spanStatsLengths</varname></link>: Devuelve el histograma de los límites o el histograma de las longitudes de las estadísticas de rangos</para>
+					</listitem>
+					<listitem>
+						<para><link linkend="temporal_stats_time"><varname>temporalStatsTime</varname>, <varname>temporalStatsValue</varname></link>: Devuelve las estadísticas del tiempo o del valor de las estadísticas de valores temporales</para>
+					</listitem>
+					<listitem>
+						<para><link linkend="tspatial_stats_histogram"><varname>tspatialStatsHistogram</varname>, <varname>geoStatsHistogram</varname></link>: Devuelve las celdas del histograma de las estadísticas de valores espaciotemporales, o de geometrías o geografías, cada una como su cuadro y su valor &SRF;</para>
+					</listitem>
+				</itemizedlist>
+			</sect3>
+		</sect2>
 	</sect1>
 
 	<sect1>

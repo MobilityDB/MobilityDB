@@ -172,6 +172,7 @@ span_stats_free(SpanStats *stats)
  * @param[in] stats Statistics
  * @param[out] count Number of elements in the output array
  * @errval NULL
+ * @csqlfn #Span_stats_bounds()
  */
 Span *
 span_stats_bounds(const SpanStats *stats, int *count)
@@ -196,6 +197,7 @@ span_stats_bounds(const SpanStats *stats, int *count)
  * @param[in] stats Statistics
  * @param[out] count Number of elements in the output array
  * @errval NULL
+ * @csqlfn #Span_stats_lengths()
  */
 double *
 span_stats_lengths(const SpanStats *stats, int *count)
@@ -303,6 +305,29 @@ stats_get_header(const uint8 *bytes, size_t size, uint8_t kind,
 }
 
 /**
+ * @brief Read a span of a given type of the bytes of statistics
+ * @return False if the bytes are not those of such a span
+ */
+bool
+stats_get_span(meos_wkb_parse_state *reader, MeosType spantype, Span *result)
+{
+  size_t size = span_stats_entry_size(spantype_basetype(spantype));
+  if (wkb_bytes_left(reader) < size)
+    return false;
+  Span *s = span_from_wkb(reader->pos, size);
+  if (! s)
+  {
+    /* The function reading the WKB raises its own error */
+    reader->error = true;
+    return false;
+  }
+  *result = *s;
+  pfree(s);
+  reader->pos += size;
+  return result->spantype == spantype;
+}
+
+/**
  * @brief Return the size of the bytes that #span_stats_put writes
  */
 size_t
@@ -346,20 +371,11 @@ span_stats_get_histograms(meos_wkb_parse_state *reader, SpanStats *stats)
     stats->bounds = palloc0(sizeof(Span) * stats->nbounds);
   for (int i = 0; i < stats->nbounds; i++)
   {
-    Span *s = span_from_wkb(reader->pos, size);
-    if (! s)
-    {
-      reader->error = true;
-      return false;
-    }
-    stats->bounds[i] = *s;
-    pfree(s);
-    if (stats->bounds[i].spantype != stats->spantype ||
+    if (! stats_get_span(reader, stats->spantype, &stats->bounds[i]) ||
         (i > 0 &&
           (span_lower_cmp(&stats->bounds[i - 1], &stats->bounds[i]) > 0 ||
            span_upper_cmp(&stats->bounds[i - 1], &stats->bounds[i]) > 0)))
       return false;
-    reader->pos += size;
   }
 
   /* Histogram of the lengths */

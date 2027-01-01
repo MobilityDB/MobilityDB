@@ -2886,6 +2886,8 @@ ea_dwithin_tgeo_geo_intl(const Temporal *temp, const GSERIALIZED *gs,
 
   /* ALWAYS */
   GSERIALIZED *buffer = geom_buffer(gs, dist, "");
+  if (! buffer)
+    return -1;
   int result = spatialrel_tgeo_geo(temp, buffer, 0.0, true, SREL_COVERS,
     INVERT, ALWAYS);
   pfree(buffer);

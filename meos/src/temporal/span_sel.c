@@ -638,6 +638,7 @@ span_stats_has_histograms(const SpanStats *stats, MeosOper oper)
  * @param[in] oper Operator
  * @param[in] s Constant span
  * @errval DBL_MAX
+ * @csqlfn #Span_stats_sel()
  */
 double
 span_stats_sel(const SpanStats *stats, MeosOper oper, const Span *s)
@@ -895,6 +896,7 @@ span_joinsel_oper(const SpanBound *lower1, SpanBound *upper1, int nhist1,
  * @param[in] oper Operator
  * @param[in] stats2 Statistics of the spans of the second column
  * @errval DBL_MAX
+ * @csqlfn #Span_stats_joinsel()
  */
 double
 span_stats_joinsel(const SpanStats *stats1, MeosOper oper,

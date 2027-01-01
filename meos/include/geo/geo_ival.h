@@ -285,6 +285,29 @@ ival_dot(Ival ax, Ival ay, Ival bx, Ival by)
   return ival_add(ival_mul(ax, bx), ival_mul(ay, by));
 }
 
+/* Pi, between a double and the next one */
+static inline Ival
+ival_pi(void)
+{
+  Ival r = {0x1.921fb54442d18p+1, 0x1.921fb54442d19p+1};
+  return r;
+}
+
+/* The cosine and the sine of an angle in radians: the two change by at most
+ * the change of the angle, and the library gives each within a few units of
+ * the last place of 1 */
+static inline void
+ival_cos_sin(Ival th, Ival *c, Ival *s)
+{
+  double m = 0.5 * (th.lo + th.hi);
+  double r = ival_fmax(th.hi - m, m - th.lo) * (1.0 + 0x1p-50) + 0x1p-50;
+  double cm = cos(m), sm = sin(m);
+  c->lo = ival_fmax(cm - r, -1.0);
+  c->hi = ival_fmin(cm + r, 1.0);
+  s->lo = ival_fmax(sm - r, -1.0);
+  s->hi = ival_fmin(sm + r, 1.0);
+}
+
 /* The union of two intervals */
 static inline Ival
 ival_hull(Ival a, Ival b)

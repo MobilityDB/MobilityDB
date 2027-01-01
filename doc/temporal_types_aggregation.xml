@@ -362,6 +362,155 @@ WHERE eIntersects(T.Trip, R.Geom);
 
 			<para>MobilityDB also gives the planner the number of rows that the function <link linkend="ttype_occurrences"><varname>occurrences</varname></link> returns. The number is exact when all the arguments of the function are constant. When the origins are read from a column and the period is constant, the number is estimated from the statistics of the columns of the origins and of the temporal values. Otherwise, the planner uses its default number of rows. The number of rows influences the plan of a query, for example, the order of its joins, but never its result.</para>
 		</sect2>
+
+		<sect2 xml:id="query_statistics">
+			<title>Statistics of a Query</title>
+
+			<para>The statistics described above are also available to the user, for the values of a column or of any query. An aggregate computes them, and functions read them and estimate from them how many values an operator keeps. They are useful where the planner has no statistics, for example, to choose the order of the joins of an application.</para>
+
+			<para>The statistics are a <varname>bytea</varname>, whose bytes are the same on every machine. A function raises an error when they are not those of its kind: for example, <varname>spanStatsLengths</varname> does not read the statistics that <varname>temporalStats</varname> computes. An operator is given by its name, such as <varname>'&amp;&amp;'</varname>. A fraction lies between 0 and 1, and multiplied by the number of values that are not null it gives the number of rows.</para>
+
+			<itemizedlist>
+				<listitem xml:id="stats_agg">
+					<indexterm significance="normal"><primary><varname>spanStats</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>temporalStats</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>tspatialStats</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>geoStats</varname></primary></indexterm>
+					<para>Compute the statistics of the spans, temporal values, spatiotemporal values, or geometries or geographies</para>
+					<programlisting role="syntax" xml:space="preserve">
+spanStats(spans,bins integer=100) → bytea
+temporalStats(ttype,bins integer=100) → bytea
+tspatialStats(tspatial,bins integer=100) → bytea
+geoStats(geo,bins integer=100) → bytea
+</programlisting>
+					<para>The last argument is the maximum number of bins of a histogram. Null values are not counted, and the result is null when there is no value. <varname>temporalStats</varname> computes the statistics of the time and, for temporal numbers, of the value; <varname>tspatialStats</varname> those of the space of a spatiotemporal value, whose time <varname>temporalStats</varname> computes.</para>
+					<programlisting language="sql" xml:space="preserve">
+WITH periods(p) AS (
+  SELECT span(t, t + interval '1 day')
+  FROM generate_series(timestamptz '2001-01-01', '2001-12-31', '1 day') t )
+SELECT round(spanStatsSel(spanStats(p), '&amp;&amp;',
+    tstzspan '[2001-02-01, 2001-03-01]')::numeric, 3) AS estimate,
+  round(avg((p &amp;&amp; tstzspan '[2001-02-01, 2001-03-01]')::int), 3) AS fraction
+FROM periods;
+-- 0.080 | 0.079
+</programlisting>
+				</listitem>
+
+				<listitem xml:id="stats_sel">
+					<indexterm significance="normal"><primary><varname>spanStatsSel</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>temporalStatsSel</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>tspatialStatsSel</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>geoStatsSel</varname></primary></indexterm>
+					<para>Return the fraction of the values that satisfy an operator with a constant</para>
+					<programlisting role="syntax" xml:space="preserve">
+spanStatsSel(stats bytea,operator text,span) → float
+temporalStatsSel(stats bytea,operator text,tbox) → float
+tspatialStatsSel(space bytea,time bytea,operator text,stbox) → float
+geoStatsSel(stats bytea,operator text,stbox) → float
+</programlisting>
+					<programlisting language="sql" xml:space="preserve">
+WITH points(temp) AS (
+  SELECT tgeompoint(ST_Point(x, y), timestamptz '2001-01-01' + x * interval '1 day')
+  FROM generate_series(1, 30) x, generate_series(1, 30) y ),
+  stats(space, time) AS (SELECT tspatialStats(temp), temporalStats(temp) FROM points)
+SELECT round(tspatialStatsSel(space, time, '&amp;&amp;',
+  stbox 'STBOX X((1,1),(15,15))')::numeric, 2) AS estimate
+FROM stats;
+-- 0.23
+</programlisting>
+				</listitem>
+
+				<listitem xml:id="stats_joinsel">
+					<indexterm significance="normal"><primary><varname>spanStatsJoinsel</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>temporalStatsJoinsel</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>tspatialStatsJoinsel</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>geoStatsJoinsel</varname></primary></indexterm>
+					<para>Return the fraction of the pairs of values of two columns that satisfy an operator</para>
+					<programlisting role="syntax" xml:space="preserve">
+spanStatsJoinsel(stats1 bytea,operator text,stats2 bytea) → float
+temporalStatsJoinsel(stats1 bytea,operator text,stats2 bytea) → float
+tspatialStatsJoinsel(space1 bytea,time1 bytea,operator text,space2 bytea,
+  time2 bytea) → float
+geoStatsJoinsel(stats1 bytea,operator text,stats2 bytea) → float
+</programlisting>
+					<programlisting language="sql" xml:space="preserve">
+SELECT temporalStatsJoinsel(a.s, '&amp;&amp;', b.s)
+FROM (SELECT temporalStats(temp) FROM tbl_tfloat1) a(s),
+  (SELECT temporalStats(temp) FROM tbl_tfloat2) b(s);
+</programlisting>
+				</listitem>
+
+				<listitem xml:id="span_stats_bounds">
+					<indexterm significance="normal"><primary><varname>intspanStatsBounds</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>bigintspanStatsBounds</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>floatspanStatsBounds</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>datespanStatsBounds</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>tstzspanStatsBounds</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>spanStatsLengths</varname></primary></indexterm>
+					<para>Return the histogram of the bounds or the histogram of the lengths of the statistics of spans</para>
+					<programlisting role="syntax" xml:space="preserve">
+intspanStatsBounds(stats bytea) → intspan[]
+bigintspanStatsBounds(stats bytea) → bigintspan[]
+floatspanStatsBounds(stats bytea) → floatspan[]
+datespanStatsBounds(stats bytea) → datespan[]
+tstzspanStatsBounds(stats bytea) → tstzspan[]
+spanStatsLengths(stats bytea) → float[]
+</programlisting>
+					<para>The length of a <varname>tstzspan</varname> is in seconds. The result is null when there are fewer than two spans.</para>
+					<programlisting language="sql" xml:space="preserve">
+WITH spans(s) AS (
+  SELECT span(g, g + 1 + g % 5) FROM generate_series(1, 100) g )
+SELECT intspanStatsBounds(spanStats(s, 4)) AS bounds,
+  spanStatsLengths(spanStats(s, 4)) AS lengths
+FROM spans;
+-- {"[1, 3)","[25, 28)","[50, 53)","[75, 78)","[100, 104)"} | {1,2,3,4,5}
+</programlisting>
+				</listitem>
+
+				<listitem xml:id="temporal_stats_time">
+					<indexterm significance="normal"><primary><varname>temporalStatsTime</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>temporalStatsValue</varname></primary></indexterm>
+					<para>Return the statistics of the time or of the value of the statistics of temporal values</para>
+					<programlisting role="syntax" xml:space="preserve">
+temporalStatsTime(stats bytea) → bytea
+temporalStatsValue(stats bytea) → bytea
+</programlisting>
+					<para>They are statistics of spans, which the functions above read. Only the statistics of temporal numbers have a value.</para>
+					<programlisting language="sql" xml:space="preserve">
+WITH temps(temp) AS (
+  SELECT tfloatSeq(ARRAY[tfloat(g, t), tfloat(g + 1, t + interval '1 day')])
+  FROM generate_series(1, 365) g,
+    LATERAL (SELECT timestamptz '2001-01-01' + interval '1 day' * g) d(t) ),
+  stats(s) AS (SELECT temporalStats(temp) FROM temps)
+SELECT round(temporalStatsSel(s, '&amp;&amp;',
+    tbox 'TBOXFLOAT X([101, 200])')::numeric, 3) AS value,
+  round(spanStatsSel(temporalStatsValue(s), '&amp;&amp;',
+    floatspan '[101, 200]')::numeric, 3) AS same
+FROM stats;
+-- 0.274 | 0.274
+</programlisting>
+				</listitem>
+
+				<listitem xml:id="tspatial_stats_histogram">
+					<indexterm significance="normal"><primary><varname>tspatialStatsHistogram</varname></primary></indexterm>
+					<indexterm significance="normal"><primary><varname>geoStatsHistogram</varname></primary></indexterm>
+					<para>Return the cells of the histogram of the statistics of spatiotemporal values, or of geometries or geographies, each one as its box and its value &SRF;</para>
+					<programlisting role="syntax" xml:space="preserve">
+tspatialStatsHistogram(space bytea) → setof(cell stbox,value float)
+geoStatsHistogram(space bytea) → setof(cell stbox,value float)
+</programlisting>
+					<para>A box that meets several cells is shared among them, and the value of a cell is the sum of its shares.</para>
+					<programlisting language="sql" xml:space="preserve">
+WITH points(temp) AS (
+  SELECT tgeompoint(ST_Point(x, y), timestamptz '2001-01-01')
+  FROM generate_series(1, 30) x, generate_series(1, 30) y )
+SELECT count(*) AS cells, round(sum(value)) AS boxes
+FROM tspatialStatsHistogram((SELECT tspatialStats(temp) FROM points));
+-- 169 | 900
+</programlisting>
+				</listitem>
+			</itemizedlist>
+		</sect2>
 	</sect1>
 </chapter>
 

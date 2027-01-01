@@ -662,6 +662,99 @@ Tdwithin_trgeometry_trgeometry(PG_FUNCTION_ARGS)
 /* GENERATED-SPATIALRELS-BEGIN rgeo_t_rels — tools/codegen/inherited/generate.py from templates/spatialrels.c.tmpl;
  * DO NOT EDIT BY HAND; edit the template + manifest.d/spatialrel_families.yaml and re-run. */
 /*****************************************************************************
+ * Temporal contains
+ *****************************************************************************/
+
+PGDLLEXPORT Datum Tcontains_geo_trgeometry(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tcontains_geo_trgeometry);
+/**
+ * @ingroup mobilitydb_geo_rel_temp
+ * @brief Return a temporal boolean that states whether a geometry contains a
+ * temporal rigid geometry
+ * @sqlfn tContains()
+ */
+inline Datum
+Tcontains_geo_trgeometry(PG_FUNCTION_ARGS)
+{
+  return Tspatialrel_geo_tspatial(fcinfo, &tcontains_geo_trgeometry);
+}
+
+PGDLLEXPORT Datum Tcontains_trgeometry_geo(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tcontains_trgeometry_geo);
+/**
+ * @ingroup mobilitydb_geo_rel_temp
+ * @brief Return a temporal boolean that states whether a temporal rigid
+ * geometry contains a geometry
+ * @sqlfn tContains()
+ */
+inline Datum
+Tcontains_trgeometry_geo(PG_FUNCTION_ARGS)
+{
+  return Tspatialrel_tspatial_geo(fcinfo, &tcontains_trgeometry_geo);
+}
+
+PGDLLEXPORT Datum Tcontains_trgeometry_trgeometry(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tcontains_trgeometry_trgeometry);
+/**
+ * @ingroup mobilitydb_geo_rel_temp
+ * @brief Return a temporal boolean that states whether a temporal rigid
+ * geometry contains another one
+ * @sqlfn tContains()
+ */
+inline Datum
+Tcontains_trgeometry_trgeometry(PG_FUNCTION_ARGS)
+{
+  return Tspatialrel_tspatial_tspatial(fcinfo,
+    &tcontains_trgeometry_trgeometry);
+}
+
+/*****************************************************************************
+ * Temporal covers
+ *****************************************************************************/
+
+PGDLLEXPORT Datum Tcovers_geo_trgeometry(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tcovers_geo_trgeometry);
+/**
+ * @ingroup mobilitydb_geo_rel_temp
+ * @brief Return a temporal boolean that states whether a geometry covers a
+ * temporal rigid geometry
+ * @sqlfn tCovers()
+ */
+inline Datum
+Tcovers_geo_trgeometry(PG_FUNCTION_ARGS)
+{
+  return Tspatialrel_geo_tspatial(fcinfo, &tcovers_geo_trgeometry);
+}
+
+PGDLLEXPORT Datum Tcovers_trgeometry_geo(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tcovers_trgeometry_geo);
+/**
+ * @ingroup mobilitydb_geo_rel_temp
+ * @brief Return a temporal boolean that states whether a temporal rigid
+ * geometry covers a geometry
+ * @sqlfn tCovers()
+ */
+inline Datum
+Tcovers_trgeometry_geo(PG_FUNCTION_ARGS)
+{
+  return Tspatialrel_tspatial_geo(fcinfo, &tcovers_trgeometry_geo);
+}
+
+PGDLLEXPORT Datum Tcovers_trgeometry_trgeometry(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Tcovers_trgeometry_trgeometry);
+/**
+ * @ingroup mobilitydb_geo_rel_temp
+ * @brief Return a temporal boolean that states whether a temporal rigid
+ * geometry covers another one
+ * @sqlfn tCovers()
+ */
+inline Datum
+Tcovers_trgeometry_trgeometry(PG_FUNCTION_ARGS)
+{
+  return Tspatialrel_tspatial_tspatial(fcinfo, &tcovers_trgeometry_trgeometry);
+}
+
+/*****************************************************************************
  * Temporal disjoint
  *****************************************************************************/
 
@@ -753,6 +846,52 @@ Tintersects_trgeometry_trgeometry(PG_FUNCTION_ARGS)
 {
   return Tspatialrel_tspatial_tspatial(fcinfo,
     &tintersects_trgeometry_trgeometry);
+}
+
+/*****************************************************************************
+ * Temporal touches
+ *****************************************************************************/
+
+PGDLLEXPORT Datum Ttouches_geo_trgeometry(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Ttouches_geo_trgeometry);
+/**
+ * @ingroup mobilitydb_geo_rel_temp
+ * @brief Return a temporal boolean that states whether a geometry and a
+ * temporal rigid geometry touch
+ * @sqlfn tTouches()
+ */
+inline Datum
+Ttouches_geo_trgeometry(PG_FUNCTION_ARGS)
+{
+  return Tspatialrel_geo_tspatial(fcinfo, &ttouches_geo_trgeometry);
+}
+
+PGDLLEXPORT Datum Ttouches_trgeometry_geo(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Ttouches_trgeometry_geo);
+/**
+ * @ingroup mobilitydb_geo_rel_temp
+ * @brief Return a temporal boolean that states whether a temporal rigid
+ * geometry and a geometry touch
+ * @sqlfn tTouches()
+ */
+inline Datum
+Ttouches_trgeometry_geo(PG_FUNCTION_ARGS)
+{
+  return Tspatialrel_tspatial_geo(fcinfo, &ttouches_trgeometry_geo);
+}
+
+PGDLLEXPORT Datum Ttouches_trgeometry_trgeometry(PG_FUNCTION_ARGS);
+PG_FUNCTION_INFO_V1(Ttouches_trgeometry_trgeometry);
+/**
+ * @ingroup mobilitydb_geo_rel_temp
+ * @brief Return a temporal boolean that states whether two temporal rigid
+ * geometries touch
+ * @sqlfn tTouches()
+ */
+inline Datum
+Ttouches_trgeometry_trgeometry(PG_FUNCTION_ARGS)
+{
+  return Tspatialrel_tspatial_tspatial(fcinfo, &ttouches_trgeometry_trgeometry);
 }
 /* GENERATED-SPATIALRELS-END rgeo_t_rels */
 
