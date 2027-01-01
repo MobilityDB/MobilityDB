@@ -71,6 +71,8 @@ typedef struct
   double x2, y2;   /**< End */
   double mx, my;   /**< Middle of an arc */
   bool arc;        /**< An arc rather than a segment */
+  bool past;       /**< An arc whose positions show it pass half a turn, asked
+                        of one whose ends are close beside its radius */
 } ArrangePiece;
 
 /* What the merge pass told of a pair of segments between tangent points by

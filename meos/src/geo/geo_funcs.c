@@ -14396,6 +14396,8 @@ arc_edge_input_circle(Edge *e)
   e->ext->centred = e->ext->offset = true;
   e->ext->side = 1;
   e->ext->radius = 0.0;
+  /* The centre may be set after, with no bound */
+  e->ext->err = INFINITY;
   return;
 }
 
@@ -21786,6 +21788,7 @@ edges_add_offset_arc(MeosArray *edges, bool ccw, const TangentPoint *from,
   e->ext->diameter = arc->half;
   e->ext->cx = arc->cx;
   e->ext->cy = arc->cy;
+  e->ext->err = (arc->err < 0.0) ? INFINITY : arc->err;
   /* The arc carries no circle where no bound holds the one in doubles, as of
    * an arc nearly straight: the middle of a piece is still read off it, its
    * ends and its box never (#tangent_point_round) */
