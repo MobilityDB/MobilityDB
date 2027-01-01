@@ -77,13 +77,13 @@ pcpatch_filter_per_point(const Pcpatch *pa, pcpatch_pointpred_fn pred,
   /* Pcpatch is byte-compatible with SERIALIZED_PATCH (see pcpatch.h). */
   PCPATCH *patch = MEOS_PC_PATCH_DESERIALIZE(
     (const SERIALIZED_PATCH *) pa, schema);
-  if (! patch)
-    return NULL;
-
-  PCPOINTLIST *pl = pc_pointlist_from_patch(patch);
+  PCPOINTLIST *pl = patch ? pc_pointlist_from_patch(patch) : NULL;
   if (! pl)
   {
-    pc_patch_free(patch);
+    if (patch)
+      pc_patch_free(patch);
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "Could not read the points of the point cloud patch");
     return NULL;
   }
 
@@ -138,25 +138,27 @@ pcpatch_any_point_matches(const Pcpatch *pa, pcpatch_pointpred_fn pred,
 
   const PCSCHEMA *schema = meos_pc_schema(pa->pcid);
   if (! schema)
+  {
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "No schema registered for pcid %u", pa->pcid);
     return false;
+  }
 
   PCPATCH *patch = MEOS_PC_PATCH_DESERIALIZE(
     (const SERIALIZED_PATCH *) pa, schema);
-  if (! patch)
-    return false;
-
-  PCPOINTLIST *pl = pc_pointlist_from_patch(patch);
-  bool found = false;
-  if (pl)
+  PCPOINTLIST *pl = patch ? pc_pointlist_from_patch(patch) : NULL;
+  if (! pl)
   {
-    for (uint32_t i = 0; i < pl->npoints && ! found; i++)
-    {
-      PCPOINT *pt = pc_pointlist_get_point(pl, i);
-      if (pred(pt, extra))
-        found = true;
-    }
-    pc_pointlist_free(pl);
+    if (patch)
+      pc_patch_free(patch);
+    meos_error(ERROR, MEOS_ERR_INVALID_ARG_VALUE,
+      "Could not read the points of the point cloud patch");
+    return false;
   }
+  bool found = false;
+  for (uint32_t i = 0; i < pl->npoints && ! found; i++)
+    found = pred(pc_pointlist_get_point(pl, i), extra);
+  pc_pointlist_free(pl);
   pc_patch_free(patch);
   return found;
 }
@@ -233,9 +235,8 @@ pcpoint_intersects_geometry(const PCPOINT *pt, void *extra)
   if (! pc_point_get_x(pt, &x) || ! pc_point_get_y(pt, &y))
     return false;
 
-  /* Probe is a 2D point in the geometry's SRID; the wrapper layer is
-   * responsible for SRID-mismatch validation between patch schema and
-   * geometry before getting here. */
+  /* Probe is a 2D point in the SRID of the geometry, which the caller ensures
+   * is the one of the patch */
   GSERIALIZED *probe = geopoint_make(x, y, 0.0, false, false,
     gserialized_get_srid(gs));
   bool result = geom_intersects2d(probe, gs);

@@ -1319,8 +1319,7 @@ spatial_set_stbox(Datum d, MeosType basetype, STBox *result)
     case T_PCPATCH:
     {
       const Pcpatch *pa = DatumGetPcpatchP(d);
-      TPCBox *box = pcpatch_srid_to_tpcbox(pa,
-        meos_pc_schema_srid(pcpatch_get_pcid(pa)));
+      TPCBox *box = pcpatch_srid_to_tpcbox(pa, pcpatch_srid(pa));
       if (! box)
         return false;
       tpcbox_set_stbox(box, result);
