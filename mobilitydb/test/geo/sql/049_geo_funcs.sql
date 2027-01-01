@@ -400,6 +400,21 @@ SELECT contains(buffer(geometry 'Compoundcurve((8 -8,28 7),
   Circularstring(28 7,-12 7,-17 -8))', 12.5), ST_Point(-27, -13))
   AS in_end_cap;
 
+-- A geometry and a distance scaled by one power of two buffer to the scaled
+-- buffer: the area of the two arcs and, divided by the square of the scale,
+-- the same area far from 1, and with it the line whose bevel joins read an
+-- absolute tolerance
+SELECT e, round((area(buffer(ST_Scale(geometry
+  'Curvepolygon(Compoundcurve(Circularstring(23 14,14 -1,9 14),
+    Circularstring(9 14,18 17,23 14)))', s, s), 0.25 * s)) / s / s)::numeric, 6) AS arcs,
+  round((area(buffer(ST_Scale(geometry 'Linestring(0 0,10 0,10 10)', s, s), s,
+  'join=bevel')) / s / s)::numeric, 6) AS bevel
+FROM (VALUES (0), (-180), (-60), (60), (180)) t(e), power(2::float8, e) s
+ORDER BY e;
+/* Errors */
+-- A buffer that reaches beyond the largest double
+SELECT buffer(geometry 'Point(1.7e308 0)', 1e308);
+
 -- The buffer of a geometry of several components is their union
 SELECT ST_GeometryType(buffer(geometry 'Multipoint(0 0,10 0)', 1));
 SELECT ST_GeometryType(buffer(geometry 'Multilinestring((0 0,10 0),(0 20,10 20))', 1));
