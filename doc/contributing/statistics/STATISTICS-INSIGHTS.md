@@ -27,6 +27,8 @@ into the specification `doc/specs/meos-statistics.md`, and the plan closes with 
 | The state of the aggregates is in MEOS, one opaque type `StatsState` for the four families, with a transition and a final function per family and one combine, serialize and deserialize function | The aggregate model is the same in every binding and is read from the catalog. A state kept in the PostgreSQL extension leaves DuckDB and Spark without the aggregate | 2027-01-01 | ST13 |
 | The state of the aggregates keeps the box of each value, not the value, in a single block of memory | The statistics are computed from the boxes alone, so long trajectories take little memory; a single block is freed as any other value, without a function of its own | 2027-01-01 | ST13 |
 | The histogram of the bounds is read by one SQL function per type of span, `tstzspanStatsBounds(stats)`, `intspanStatsBounds(stats)`, and so on; statistics of another type are an error | The statistics are a `bytea`, from which PostgreSQL cannot tell the type of the result; the functions reading a `bytea` are named so, as `tstzspanFromBinary` | 2027-01-01 | ST13 |
+| The state takes at most the values whose boxes fit in 1 GB, and one value more is an error | PostgreSQL limits a block of memory to 1 GB. The limit is 44.7 million spans, 22.4 million temporal numbers, or 13.4 million spatial values; a larger table is read through a sample, as `ANALYZE` does | 2027-01-01 | ST13 |
+| A spatial value that is not finite counts as a value without a box | The histogram leaves such a box out, and the bytes of a state hold finite numbers only, so one process and parallel workers give the same statistics | 2027-01-01 | ST13 |
 | MobilitySpark estimates a filter with a rule of its optimizer, and the statistics of a table are kept in its table properties | The prototype of section 3 changes the plan, where a data source reporting statistics does not. The properties stay with the table and need no other file | 2027-01-01 | ST12 |
 
 ## 2. The alternatives left out
@@ -62,6 +64,18 @@ Three facts about Spark decide how the rule is written:
   the one it replaces, Spark keeps the old one, and the join is planned without the estimate.
 - The subclass is written in Scala, since the Java compiler refuses to extend that `Filter`.
 
+**The estimates read in SQL (ST13).** They are compared with the number of rows the operators keep.
+
+| Values | Operators | Rows kept | Estimate |
+|---|---|---|---|
+| 365 periods of one day, against one month | `&&` | 0.079 of them | 0.080 |
+| 20,000 periods of 1 to 720 hours, against two weeks | the seven of time | 189 to 15,069 | within a quarter |
+| 10,000 temporal numbers, against boxes of value, time, or both | `&&`, `<<`, `<<#` | 709 to 3,359 | within a quarter |
+| 10,000 temporal points, against boxes of space, time, or both | `&&`, `<<`, `<<#` | 621 to 3,359 | 0.7 to 1.4 times |
+| Two halves of 5,000 temporal numbers | the join on `&&` | 213 pairs | within a factor of two |
+
+Parallel workers build the same bytes as one process for spans and temporal numbers.
+
 **The count of `occurrences` in DuckDB (ST11).** With constant arguments the callback states the
 exact number of rows, where DuckDB by itself plans 1 row for 2. With a column as argument DuckDB hands the
 callback no value and no statistic, so its own estimate stays.
@@ -85,10 +99,13 @@ changes no estimate.
 | A join of a column with Z and one without is estimated on dimensions only one has | #4433 |
 | A position operator does not count the part of a cell that satisfies it | #4438 |
 | A join on a position operator is not estimated on the dimension it compares | #4439 |
+| A function reading the binary form of a span, set, span set or temporal value does not check its type: `intspanFromBinary` of the bytes of a `tstzspan` returns an `intspan` holding timestamps | To do |
 
 ## 5. What stays limited
 
 - DuckDB applies a fixed selectivity to a filter calling a function, and has no hook for another.
 - The rule of Spark has an effect only when the cost-based optimizer is on.
+- SQL does not read the histogram of the statistics of geometries: `tspatialStatsHistogram` reads
+  those of spatiotemporal values, and the function of geometries has no name decided.
 - A column whose values give no spatial histogram keeps no other statistic from
   `tspatial_compute_stats` and `spatialset_compute_stats`.
