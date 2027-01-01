@@ -38,8 +38,8 @@ SELECT cbuffer 'Cbuffer(Point(1 1), -2.0)';
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="cbuffer_asText"></a>
-					<a class="indexterm" name="id9673"></a>
-					<a class="indexterm" name="id9676"></a>
+					<a class="indexterm" name="id9677"></a>
+					<a class="indexterm" name="id9680"></a>
 					<p>Devuelve la representación de texto conocido (WKT) o la representación extendida de texto conocido (EWKT)</p>
 					<pre class="programlisting syntax">
 asText({cbuffer,cbuffer[]}) → {text,text[]}
@@ -57,10 +57,10 @@ SELECT asEWKT(ARRAY[cbuffer 'Cbuffer(SRID=5676;Point(1 1),0.2)',
 -- {"SRID=5676;Cbuffer(POINT(1 1),0.2)","SRID=5676;Cbuffer(POINT(1 1),0.5)"}
 </pre>
 				</li><li class="listitem"><a name="cbuffer_asBinary"></a>
-					<a class="indexterm" name="id9683"></a>
-					<a class="indexterm" name="id9686"></a>
-					<a class="indexterm" name="id9689"></a>
-					<a class="indexterm" name="id9692"></a>
+					<a class="indexterm" name="id9687"></a>
+					<a class="indexterm" name="id9690"></a>
+					<a class="indexterm" name="id9693"></a>
+					<a class="indexterm" name="id9696"></a>
 					<p>Devuelve la representación binaria conocida (WKB), la representación extendida binaria conocida (EWKB), la representación hexadecimal binaria conocida (HexWKB), o la representación hexadecimal extendida binaria conocida (HexEWKB)</p>
 					<pre class="programlisting syntax">
 asBinary(cbuffer,endian text='') → bytea
@@ -80,8 +80,8 @@ SELECT asHexEWKB(cbuffer 'Cbuffer(SRID=5676;Point(1 1),0.5)');
 -- 013900402C160000000000000000F03F000000000000F03F000000000000E03F
 </pre>
 				</li><li class="listitem"><a name="cbuffer_cbufferFromText"></a>
-					<a class="indexterm" name="id9704"></a>
-					<a class="indexterm" name="id9707"></a>
+					<a class="indexterm" name="id9708"></a>
+					<a class="indexterm" name="id9711"></a>
 					<p>Entrada desde la representación de texto conocido (WKT) o desde la representación extendida de texto conocido (EWKT)</p>
 					<pre class="programlisting syntax">
 cbufferFromText(text) → cbuffer
@@ -94,10 +94,10 @@ SELECT asEWKT(cbufferFromEWKT(text 'SRID=5676;Cbuffer(Point(1 1),0.5)'));
 -- SRID=5676;Cbuffer(POINT(1 1),0.5)
 </pre>
 				</li><li class="listitem"><a name="cbuffer_cbufferFromBinary"></a>
-					<a class="indexterm" name="id9714"></a>
-					<a class="indexterm" name="id9717"></a>
-					<a class="indexterm" name="id9720"></a>
-					<a class="indexterm" name="id9723"></a>
+					<a class="indexterm" name="id9718"></a>
+					<a class="indexterm" name="id9721"></a>
+					<a class="indexterm" name="id9724"></a>
+					<a class="indexterm" name="id9727"></a>
 					<p>Entrada desde la representación binaria conocida (WKB), desde la representación extendida binaria conocida (EWKB), desde la representación hexadecimal binaria conocida (HexWKB), o desde la representación hexadecimal extendida binaria conocida (HexEWKB)</p>
 					<pre class="programlisting syntax">
 cbufferFromBinary(bytea) → cbuffer
@@ -122,7 +122,7 @@ SELECT asEWKT(cbufferFromHexEWKB(
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="cbuffer_constructors"></a>12.1.2. Constructores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="cbuffer_cbuffer"></a>
-					<a class="indexterm" name="id9733"></a>
+					<a class="indexterm" name="id9737"></a>
 					<p>Constructor para búferes circulares</p>
 					<pre class="programlisting syntax">
 cbuffer(geompoint,float) → cbuffer
@@ -138,7 +138,7 @@ SELECT asText(cbuffer(ST_Point(1,1), 0.3));
 			
 			<p>Los valores del tipo <code class="varname">cbuffer</code> se pueden convertir al tipo <code class="varname">geometry</code> utilizando un <code class="varname">CAST</code> explícito o utilizando la notación <code class="varname">::</code> como se muestra a continuación. De manera similar, una <code class="varname">geometry</code> se puede convertir a un valor <code class="varname">cbuffer</code> utilizando la función <a class="ulink" href="https://postgis.net/docs/ST_MinimumBoundingRadius.html" target="_top"><code class="varname">ST_MinimumBoundingRadius</code></a> de PostGIS.</p>
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="cbuffer_geometry"></a>
-					<a class="indexterm" name="id9752"></a>
+					<a class="indexterm" name="id9756"></a>
 					<p>Convierte entre un búfer circular y una geometría</p>
 					<pre class="programlisting syntax">
 {geometry,cbuffer}::{cbuffer,geometry}
@@ -154,7 +154,7 @@ SELECT asText(geometry 'SRID=5676;LINESTRING(0 0,2 2)'::cbuffer);
 -- Cbuffer(POINT(1 1),1.414213562373095)
 </pre>
 				</li><li class="listitem"><a name="cbuffer_stbox"></a>
-				<a class="indexterm" name="id9762"></a>
+				<a class="indexterm" name="id9766"></a>
 				<p>Convierte un búfer circular y, opcionalmente, una marca de tiempo o un período, a un cuadro espaciotemporal</p>
 				<pre class="programlisting syntax">
 stbox(cbuffer) → stbox
@@ -174,7 +174,7 @@ SELECT stbox(cbuffer 'Cbuffer(Point(1 1),0.3)', tstzspan '[2001-01-01,2001-01-02
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="cbuffer_accessors"></a>12.1.4. Accesores</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="cbuffer_point"></a>
-					<a class="indexterm" name="id9772"></a>
+					<a class="indexterm" name="id9776"></a>
 					<p>Devuelve el punto</p>
 					<pre class="programlisting syntax">
 point(cbuffer) → geompoint
@@ -184,7 +184,7 @@ SELECT ST_AsText(point(cbuffer 'Cbuffer(Point(1 1), 0.3)'));
 -- POINT(1 1)
 </pre>
 				</li><li class="listitem"><a name="cbuffer_radius"></a>
-					<a class="indexterm" name="id9779"></a>
+					<a class="indexterm" name="id9783"></a>
 					<p>Devuelve el radio</p>
 					<pre class="programlisting syntax">
 radius(cbuffer) → float
@@ -199,7 +199,7 @@ SELECT radius(cbuffer 'Cbuffer(Point(1 1), 0.3)');
 		<div class="sect2"><div class="titlepage"><div><div><h3 class="title"><a name="cbuffer_transformations"></a>12.1.5. Transformaciones</h3></div></div></div>
 			
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="cbuffer_round"></a>
-					<a class="indexterm" name="id9789"></a>
+					<a class="indexterm" name="id9793"></a>
 					<p>Redondea el punto y el radio del búfer circular en el número de lugares decimales</p>
 					<pre class="programlisting syntax">
 round({cbuffer,cbuffer[]},integer=0) → {cbuffer,cbuffer[]}
@@ -218,8 +218,8 @@ SELECT asText(round(ARRAY[cbuffer(ST_Point(1.123456789,1.123456789), 0.123456789
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="cbuffer_SRID"></a>
-					<a class="indexterm" name="id9799"></a>
-					<a class="indexterm" name="id9802"></a>
+					<a class="indexterm" name="id9803"></a>
+					<a class="indexterm" name="id9806"></a>
 					<p>Devuelve o establece el identificador de referencia espacial</p>
 					<pre class="programlisting syntax">
 SRID(cbuffer) → integer
@@ -233,8 +233,8 @@ SELECT asEWKT(setSRID(cbuffer 'Cbuffer(Point(0 0),1)', 4326));
 -- SRID=4326;Cbuffer(POINT(0 0),1)
 </pre>
 				</li><li class="listitem"><a name="cbuffer_transform"></a>
-					<a class="indexterm" name="id9812"></a>
-					<a class="indexterm" name="id9815"></a>
+					<a class="indexterm" name="id9816"></a>
+					<a class="indexterm" name="id9819"></a>
 					<p>Transforma a una referencia espacial diferente</p>
 					<pre class="programlisting syntax">
 transform(cbuffer,integer) → cbuffer
@@ -264,7 +264,7 @@ SELECT transform(cbuffer 'SRID=25832;Cbuffer(Point(651337 6058377),10)', 4326);
 			
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="cbuffer_distance_op"></a>
-					<a class="indexterm" name="id9835"></a>
+					<a class="indexterm" name="id9839"></a>
 					<p>Devuelve la distancia</p>
 					<pre class="programlisting syntax">
 distance({geo,cbuffer},cbuffer) → float
@@ -281,7 +281,7 @@ SELECT round(cbuffer 'Cbuffer(Point(0 0),3)' &lt;-&gt; cbuffer 'Cbuffer(Point(3 
 -- 0
 </pre>
 				</li><li class="listitem"><a name="cbuffer_nearestApproachDistance"></a>
-					<a class="indexterm" name="id9844"></a>
+					<a class="indexterm" name="id9848"></a>
 					<p>Devuelve la distancia de aproximación más cercana</p>
 					<pre class="programlisting syntax">
 nearestApproachDistance({stbox,cbuffer},{cbuffer,stbox}) → float
@@ -303,12 +303,12 @@ SELECT round(cbuffer 'Cbuffer(Point(4 0),0.5)' |=| stbox 'STBOX X((1,-1),(3,1))'
 			<p>Los operadores de comparación (=, &lt; y así sucesivamente) están disponibles para búferes circulares. Comparan primero los puntos y luego el radio de los argumentos. Excepto la igualdad y la desigualdad, los otros operadores de comparación no son útiles en el mundo real pero permiten que los índices de árbol B se construyan en búferes circulares.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="cbuffer_comp"></a>
-					<a class="indexterm" name="id9857"></a>
-					<a class="indexterm" name="id9860"></a>
-					<a class="indexterm" name="id9863"></a>
-					<a class="indexterm" name="id9866"></a>
-					<a class="indexterm" name="id9869"></a>
-					<a class="indexterm" name="id9872"></a>
+					<a class="indexterm" name="id9861"></a>
+					<a class="indexterm" name="id9864"></a>
+					<a class="indexterm" name="id9867"></a>
+					<a class="indexterm" name="id9870"></a>
+					<a class="indexterm" name="id9873"></a>
+					<a class="indexterm" name="id9876"></a>
 					<p>Comparaciones tradicionales</p>
 					<pre class="programlisting syntax">
 cbuffer {=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=} cbuffer

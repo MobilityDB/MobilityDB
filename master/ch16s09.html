@@ -4,9 +4,9 @@
 		<p>These functions convert an ordinary (non-temporal) geometry into the cell or cell set that covers it at a given resolution, and test whether a temporal cell trajectory ever enters that cell set. The cell-set output together with the ever-intersects predicate form the cross-platform spatial prefilter used by the portable BerlinMOD queries.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tcell_geoToH3Cell"></a>
-				<a class="indexterm" name="id15820"></a>
-				<a class="indexterm" name="id15823"></a>
-				<a class="indexterm" name="id15826"></a>
+				<a class="indexterm" name="id15824"></a>
+				<a class="indexterm" name="id15827"></a>
+				<a class="indexterm" name="id15830"></a>
 				<p>Return the cell of a grid that contains a point geometry at the given resolution</p>
 				<pre class="programlisting syntax">
 geoToH3Cell(geometry,resolution integer) → h3index
@@ -23,10 +23,10 @@ SELECT geoToS2Cell(geography 'SRID=4326;Point(4.35 50.85)', 10);
 -- 47c3c3
 </pre>
 			</li><li class="listitem"><a name="tcell_geoToH3Set"></a>
-				<a class="indexterm" name="id15838"></a>
-				<a class="indexterm" name="id15841"></a>
-				<a class="indexterm" name="id15844"></a>
-				<a class="indexterm" name="id15847"></a>
+				<a class="indexterm" name="id15842"></a>
+				<a class="indexterm" name="id15845"></a>
+				<a class="indexterm" name="id15848"></a>
+				<a class="indexterm" name="id15851"></a>
 				<p>Return the set of cells of a grid covering a geometry at the given resolution</p>
 				<pre class="programlisting syntax">
 geoToH3Set(geometry,integer) → h3indexset
@@ -43,8 +43,8 @@ SELECT geoToS2Set(geography 'SRID=4326;Point(4.35 50.85)', 10);
 -- {"47c3c3"}
 </pre>
 			</li><li class="listitem"><a name="tcell_ever_always_set"></a>
-				<a class="indexterm" name="id15866"></a>
-				<a class="indexterm" name="id15869"></a>
+				<a class="indexterm" name="id15870"></a>
+				<a class="indexterm" name="id15873"></a>
 				<p>Return whether a temporal cell trajectory ever (always) takes one of the cells in a cell set</p>
 				<pre class="programlisting syntax">
 h3indexset ?= th3index → boolean

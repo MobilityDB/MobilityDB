@@ -89,10 +89,10 @@
 			<p>The statistics are a <code class="varname">bytea</code>, whose bytes are the same on every machine. A function raises an error when they are not those of its kind: for example, <code class="varname">spanStatsLengths</code> does not read the statistics that <code class="varname">temporalStats</code> computes. An operator is given by its name, such as <code class="varname">'&amp;&amp;'</code>. A fraction lies between 0 and 1, and multiplied by the number of values that are not null it gives the number of rows.</p>
 
 			<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="stats_agg"></a>
-					<a class="indexterm" name="id9233"></a>
-					<a class="indexterm" name="id9236"></a>
-					<a class="indexterm" name="id9239"></a>
-					<a class="indexterm" name="id9242"></a>
+					<a class="indexterm" name="id9237"></a>
+					<a class="indexterm" name="id9240"></a>
+					<a class="indexterm" name="id9243"></a>
+					<a class="indexterm" name="id9246"></a>
 					<p>Compute the statistics of the spans, temporal values, spatiotemporal values, or geometries or geographies</p>
 					<pre class="programlisting syntax">
 spanStats(spans,bins integer=100) → bytea
@@ -112,10 +112,10 @@ FROM periods;
 -- 0.080 | 0.079
 </pre>
 				</li><li class="listitem"><a name="stats_sel"></a>
-					<a class="indexterm" name="id9253"></a>
-					<a class="indexterm" name="id9256"></a>
-					<a class="indexterm" name="id9259"></a>
-					<a class="indexterm" name="id9262"></a>
+					<a class="indexterm" name="id9257"></a>
+					<a class="indexterm" name="id9260"></a>
+					<a class="indexterm" name="id9263"></a>
+					<a class="indexterm" name="id9266"></a>
 					<p>Return the fraction of the values that satisfy an operator with a constant</p>
 					<pre class="programlisting syntax">
 spanStatsSel(stats bytea,operator text,span) → float
@@ -134,10 +134,10 @@ FROM stats;
 -- 0.23
 </pre>
 				</li><li class="listitem"><a name="stats_joinsel"></a>
-					<a class="indexterm" name="id9269"></a>
-					<a class="indexterm" name="id9272"></a>
-					<a class="indexterm" name="id9275"></a>
-					<a class="indexterm" name="id9278"></a>
+					<a class="indexterm" name="id9273"></a>
+					<a class="indexterm" name="id9276"></a>
+					<a class="indexterm" name="id9279"></a>
+					<a class="indexterm" name="id9282"></a>
 					<p>Return the fraction of the pairs of values of two columns that satisfy an operator</p>
 					<pre class="programlisting syntax">
 spanStatsJoinsel(stats1 bytea,operator text,stats2 bytea) → float
@@ -152,12 +152,12 @@ FROM (SELECT temporalStats(temp) FROM tbl_tfloat1) a(s),
   (SELECT temporalStats(temp) FROM tbl_tfloat2) b(s);
 </pre>
 				</li><li class="listitem"><a name="span_stats_bounds"></a>
-					<a class="indexterm" name="id9285"></a>
-					<a class="indexterm" name="id9288"></a>
-					<a class="indexterm" name="id9291"></a>
-					<a class="indexterm" name="id9294"></a>
-					<a class="indexterm" name="id9297"></a>
-					<a class="indexterm" name="id9300"></a>
+					<a class="indexterm" name="id9289"></a>
+					<a class="indexterm" name="id9292"></a>
+					<a class="indexterm" name="id9295"></a>
+					<a class="indexterm" name="id9298"></a>
+					<a class="indexterm" name="id9301"></a>
+					<a class="indexterm" name="id9304"></a>
 					<p>Return the histogram of the bounds or the histogram of the lengths of the statistics of spans</p>
 					<pre class="programlisting syntax">
 intspanStatsBounds(stats bytea) → intspan[]
@@ -177,8 +177,8 @@ FROM spans;
 -- {"[1, 3)","[25, 28)","[50, 53)","[75, 78)","[100, 104)"} | {1,2,3,4,5}
 </pre>
 				</li><li class="listitem"><a name="temporal_stats_time"></a>
-					<a class="indexterm" name="id9309"></a>
-					<a class="indexterm" name="id9312"></a>
+					<a class="indexterm" name="id9313"></a>
+					<a class="indexterm" name="id9316"></a>
 					<p>Return the statistics of the time or of the value of the statistics of temporal values</p>
 					<pre class="programlisting syntax">
 temporalStatsTime(stats bytea) → bytea
@@ -199,8 +199,8 @@ FROM stats;
 -- 0.274 | 0.274
 </pre>
 				</li><li class="listitem"><a name="tspatial_stats_histogram"></a>
-					<a class="indexterm" name="id9320"></a>
-					<a class="indexterm" name="id9323"></a>
+					<a class="indexterm" name="id9324"></a>
+					<a class="indexterm" name="id9327"></a>
 					<p>Return the cells of the histogram of the statistics of spatiotemporal values, or of geometries or geographies, each one as its box and its value <span class="inlinemediaobject"><img src="images/srf.svg" width="13"></span>
 </p>
 					<pre class="programlisting syntax">

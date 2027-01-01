@@ -4,11 +4,11 @@
 		<p>Topological and position operators compare the spatiotemporal bounding boxes of the operands; both can be a <code class="varname">trgeometry</code>, an <code class="varname">stbox</code>, a <code class="varname">geometry</code>, or a <code class="varname">tstzspan</code>.</p>
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="trgeometry_topops"></a>
-				<a class="indexterm" name="id13428"></a>
-				<a class="indexterm" name="id13431"></a>
-				<a class="indexterm" name="id13434"></a>
-				<a class="indexterm" name="id13437"></a>
-				<a class="indexterm" name="id13440"></a>
+				<a class="indexterm" name="id13432"></a>
+				<a class="indexterm" name="id13435"></a>
+				<a class="indexterm" name="id13438"></a>
+				<a class="indexterm" name="id13441"></a>
+				<a class="indexterm" name="id13444"></a>
 				<p>Standard topological operators on bounding boxes</p>
 				<pre class="programlisting">
 SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
@@ -17,14 +17,14 @@ SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
 -- t
 </pre>
 			</li><li class="listitem"><a name="trgeometry_posops"></a>
-				<a class="indexterm" name="id13446"></a>
-				<a class="indexterm" name="id13449"></a>
-				<a class="indexterm" name="id13452"></a>
-				<a class="indexterm" name="id13455"></a>
-				<a class="indexterm" name="id13458"></a>
-				<a class="indexterm" name="id13461"></a>
-				<a class="indexterm" name="id13464"></a>
-				<a class="indexterm" name="id13467"></a>
+				<a class="indexterm" name="id13450"></a>
+				<a class="indexterm" name="id13453"></a>
+				<a class="indexterm" name="id13456"></a>
+				<a class="indexterm" name="id13459"></a>
+				<a class="indexterm" name="id13462"></a>
+				<a class="indexterm" name="id13465"></a>
+				<a class="indexterm" name="id13468"></a>
+				<a class="indexterm" name="id13471"></a>
 				<p>Spatial and temporal position operators</p>
 				<p>The full set <code class="varname">&lt;&lt;</code>, <code class="varname">&gt;&gt;</code>, <code class="varname">&amp;&lt;</code>, <code class="varname">&amp;&gt;</code>, <code class="varname">&lt;&lt;|</code>, <code class="varname">&amp;&lt;|</code>, <code class="varname">|&gt;&gt;</code>, <code class="varname">|&amp;&gt;</code>, <code class="varname">&lt;&lt;/</code>, <code class="varname">&amp;&lt;/</code>, <code class="varname">/&gt;&gt;</code>, <code class="varname">/&amp;&gt;</code>, <code class="varname">&lt;&lt;#</code>, <code class="varname">&amp;&lt;#</code>, <code class="varname">#&gt;&gt;</code>, <code class="varname">#&amp;&gt;</code> all accept <code class="varname">trgeometry</code> on either side. The operators <code class="varname">&lt;&lt;/</code>, <code class="varname">&amp;&lt;/</code>, <code class="varname">/&gt;&gt;</code> and <code class="varname">/&amp;&gt;</code> compare the Z axis and require both arguments to have a Z dimension.</p>
 							<pre class="programlisting">

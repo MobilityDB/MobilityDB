@@ -2,7 +2,7 @@
 		
 
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tjsonb_const"></a>
-				<a class="indexterm" name="id13768"></a>
+				<a class="indexterm" name="id13772"></a>
 				<p>Constructor de valores JSONB temporales que tienen un valor constante</p>
 				<pre class="programlisting syntax">
 tjsonb(jsonb,timestamptz) → tjsonbInst
@@ -30,7 +30,7 @@ SELECT tjsonb('{"vehicleId": 1, "location": "Point(1 1)"}',
    1}"@2001-01-04]} */
 </pre>
 			</li><li class="listitem"><a name="tjsonbSeq"></a>
-				<a class="indexterm" name="id13775"></a>
+				<a class="indexterm" name="id13779"></a>
 				<p>Constructor de valores JSONB temporales del subtipo secuencia</p>
 				<pre class="programlisting syntax">
 tjsonbSeq(tjsonbInst[],lowerInc boolean=true,upperInc boolean=true) → tjsonbSeq
@@ -45,8 +45,8 @@ SELECT tjsonbSeq(ARRAY[tjsonb '"{\"vehicleId\": 1,
    \"vehicleId\": 1}"@2001-01-03] */
 </pre>
 			</li><li class="listitem"><a name="tjsonbSeqSet"></a>
-				<a class="indexterm" name="id13782"></a>
-				<a class="indexterm" name="id13785"></a>
+				<a class="indexterm" name="id13786"></a>
+				<a class="indexterm" name="id13789"></a>
 				<p>Constructor de valores JSONB temporales del subtipo conjunto de secuencias</p>
 				<pre class="programlisting syntax">
 tjsonbSeqSet(tjsonb[]) → tjsonbSeqSet

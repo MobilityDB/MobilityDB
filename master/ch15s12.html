@@ -1,11 +1,11 @@
 <html><head><meta charset="UTF-8"><title>15.12. Bounding Box Operations</title><link rel="stylesheet" type="text/css" href="docbook.css"><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot"><link rel="home" href="index.html" title="MobilityDB 1.4 User's Manual"><link rel="up" href="ch15.html" title="Chapter 15. JSON Types in MobilityDB"><link rel="prev" href="ch15s11.html" title="15.11. Restrictions"><link rel="next" href="ch15s13.html" title="15.13. Comparisons"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">15.12. Bounding Box Operations</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="ch15s11.html">Prev</a> </td><th width="60%" align="center">Chapter 15. JSON Types in MobilityDB</th><td width="20%" align="right"> <a accesskey="n" href="ch15s13.html">Next</a></td></tr></table><hr></div><div class="sect1"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="tjsonb_bbox_ops"></a>15.12. Bounding Box Operations</h2></div></div></div>
 		
 		<div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><a name="tjsonb_topo"></a>
-				<a class="indexterm" name="id14728"></a>
-				<a class="indexterm" name="id14731"></a>
-				<a class="indexterm" name="id14734"></a>
-				<a class="indexterm" name="id14737"></a>
-				<a class="indexterm" name="id14740"></a>
+				<a class="indexterm" name="id14732"></a>
+				<a class="indexterm" name="id14735"></a>
+				<a class="indexterm" name="id14738"></a>
+				<a class="indexterm" name="id14741"></a>
+				<a class="indexterm" name="id14744"></a>
 				<p>Topological operators</p>
 				<pre class="programlisting syntax">
 {ttype,tstzspan} {&amp;&amp;, &lt;@#, #@&gt;, ~=, -|-} {ttype,tstzspan} → boolean
@@ -27,7 +27,7 @@ SELECT tjsonb '[{"vehicleId": 1, "location": "Point(1 1)"}@2001-01-01,
 -- true
 </pre>
 			</li><li class="listitem"><a name="tjsonb_pos"></a>
-				<a class="indexterm" name="id14749"></a>
+				<a class="indexterm" name="id14753"></a>
 				<p>Position operators</p>
 				<pre class="programlisting syntax">
 {ttype,tstzspan} {&lt;&lt;#, &amp;&lt;#, #&gt;&gt;, #&amp;&gt;} {ttype,tstzspan} → boolean
