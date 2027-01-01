@@ -188,8 +188,8 @@ items).
   coordinates, and every other one keeps its answer, uncertified. The certificate then changes no
   answer of a polygon, so it stays a draft and rewrites nothing of `fa099fb800`; it lands with a
   way to answer what it cannot prove, a boundary that touches itself first.
-- **The buffer of a surface by a distance its rounding hides**, branch
-  `fix/buffer-polygon-under-rounding`, not on GitHub, holds that decision for every geometry
+- **The buffer of a surface by a distance its rounding hides**, MobilityDB
+  #4502 (branch `fix/buffer-polygon-under-rounding`), holds that decision for every geometry
   holding a surface, asked at the scale the buffer is taken at: declined unless the distance
   exceeds 40 eps of the largest coordinate plus the distance, 32 eps being the most an arc bulges
   that is written as its chord and the rest the rounding of the points the bulge is read on. At 32
@@ -199,8 +199,7 @@ items).
   1 199 natural areas read the same, at the same cost. The rule is stated in section 8.1 of
   `doc/specs/meos-exact-geometry.md` and in the manual entry of `buffer`. The bound is that of a
   round join: the chord of a bevel join may pass a narrow tip by less than the rounding at any
-  distance, and is answered. The branch is stacked on the next one, without which it declines
-  distances `tDwithin` answers.
+  distance, and is answered.
 - **`tDwithin` where one argument alone has Z**: MobilityDB #4495, merged as `828a30a918`: the
   distance is the one in 2D, and is solved per edge as for two arguments without Z, where it was
   read off a buffer. Of up to 6 000 random pairs all read the 2D answer, where 1 060 did not, 156
@@ -214,7 +213,7 @@ items).
   from 2^-300 to 2^300, 10 000 of 10 000, where 20 had another and 50 were declined. CGAL agrees
   with 67 260 of 67 260 points asked against the bevel buffers of lines up to 2^48 from the
   origin, and with 58 387 without the change.
-- **The crossings of arcs of one curve**, MobilityDB #4498 (branch `perf/arc-crossing-placement`):
+- **The crossings of arcs of one curve**, MobilityDB #4498, merged as `79f4e7f485`:
   the exact bisection of a coordinate starts from its quotient read in pairs of doubles. The line
   buffer of a circle drawn as ten arcs takes 0.18 to 0.63 seconds on a loaded machine, where it
   takes 7.1 to 9.2 without the change. CGAL agrees with every answer of 13 corpora.
@@ -251,11 +250,22 @@ items).
   under bevel joins: a segment shorter than the distance (`LINESTRING(106 150,62 148,69 160)` by
   32) and a line running back along itself (`LINESTRING(0 0,10 0,2 0)` by 1, 14.2 for 20 under
   flat caps).
+- **The corner of a mitre join of a polygon**, branch `fix/buffer-mitre-thin-tip`, not on GitHub:
+  the corner is read off the cross product of its two edges, where the sum it was read off cancels
+  about a tip whose edges nearly turn back and at a nearly straight vertex cut at a limit near 1.
+  Of 2 800 triangles with a tip 1e-1 to 1e-14 high, each has the area of its closed form to 1e-14,
+  where 1 882 are off by more than 1e-9 without it, by up to 1.8 million times. CGAL agrees with
+  992 490 of 992 490 answers under the limits 5, 1.5 and 1.
+- **The older mitre route** (`buffer_add_mitre_join`) notches the corner it should fill, with no
+  error: every erosion of a polygon that turns inward (`POLYGON((0 0,4 0,4 2,2 2,2 4,0 4,0 0))` by
+  -0.3 reads 7.65 for 7.56), and a growth the arrangement leaves open
+  (`POLYGON((0 0,4 0,4 3,2 3.1,0 3,0 0))` by 1 under the limit 1 reads 26.20, and GEOS 29.51). Not
+  started; the mitre corner of a line is step 23a's.
 - **Left by these**, not started: a nearly closed arc at coordinates near 1e8 buffered by exactly
   its radius may come out larger by one disc, in 3 of 8 000; a mitre join of a triangle leaves the
   corner out, as that of a line does (step 23a), and a polygon does not; a curve ring that crosses
-  itself beside its rightmost point is read with the other sense and not refused; the mitre cut of
-  a tip narrower than about 1e-8 falls short of its limit; a polygon running back along itself may
+  itself beside its rightmost point is read with the other sense and not refused; the crossing
+  of the cuts of two thin tips is off by 4e-5 of the distance where they are 3e-12 high; a polygon running back along itself may
   write a ring 1e-15 wide that is not simple.
 - **The union a relationship reads for a collection** of areal members not shown apart
   (`relate_union_edges`) cuts an edge of one member only where an edge of another meets it,
