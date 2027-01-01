@@ -165,6 +165,9 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
  * Buffer utilities
  *****************************************************************************/
 
+/* Limit of the mitre joins, in distances of the buffer, where none is given */
+#define BUFFER_MITRE_LIMIT 5.0
+
 /**
  * @brief Return the 2D cross product of two vectors
  */
@@ -12928,6 +12931,38 @@ meos_erode_mpoly(const LWMPOLY *mpoly, double radius, JoinStyle join_style,
 }
 
 /**
+ * @brief Return the power of two of the largest coordinate of a geometry and
+ * a distance where scaling them by its inverse is exact and needed, 0
+ * otherwise
+ * @details As #segment_distance_scale_exponent reads it for two segments, but
+ * for the range left as it is, from 1 to 2^40: the joins that read an
+ * absolute tolerance state it for coordinates of that size. Scaling is not
+ * exact where it rounds the smallest nonzero coordinate below the normal range
+ */
+static int
+buffer_scale_exponent(const LWGEOM *geom, double radius)
+{
+  double big = fabs(radius), least = (radius != 0.0) ? big : INFINITY;
+  LWPOINTITERATOR *it = lwpointiterator_create(geom);
+  POINT4D p;
+  while (lwpointiterator_next(it, &p))
+  {
+    double x = fabs(p.x), y = fabs(p.y);
+    big = Max(big, Max(x, y));
+    if (x > 0.0)
+      least = Min(least, x);
+    if (y > 0.0)
+      least = Min(least, y);
+  }
+  lwpointiterator_destroy(it);
+  if (big == 0.0 || (big >= 1.0 && big <= 0x1p40) || ! isfinite(big))
+    return 0;
+  /* The inverse of a power below the normal range is no double */
+  int e = Max(ilogb(big), DBL_MIN_EXP - 1);
+  return (ilogb(least) - e < DBL_MIN_EXP - 1) ? 0 : e;
+}
+
+/**
  * @brief Native MEOS implementation of ST_Buffer
  * @details Currently supported:
  * - POINT
@@ -12951,7 +12986,7 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
   assert(geom);
   int32_t srid = lwgeom_get_srid(geom);
   if (mitre_limit <= 0.0)
-    mitre_limit = 5.0;
+    mitre_limit = BUFFER_MITRE_LIMIT;
 
   /* A buffer of a non-positive distance keeps the points of the geometry that
    * are at least that far from its exterior, which is nothing unless the
@@ -13036,6 +13071,93 @@ meos_buffer(const LWGEOM *geom, double radius, JoinStyle join_style,
 }
 
 /**
+ * @brief Return the buffer of a geometry at a given distance, serialized, or
+ * NULL where no route answers it (#geom_buffer)
+ * @param[in] lwg Geometry, freed
+ * @param[in] size Distance
+ * @param[in] join_style,cap_style Styles of the joins and of the caps
+ * @param[in] mitre_limit Limit of the mitre joins
+ */
+static GSERIALIZED *
+buffer_lwgeom_serialize(LWGEOM *lwg, double size, int join_style,
+  int cap_style, double mitre_limit)
+{
+  /* A multipoint, a polygon, a curve polygon, a curve or any collection of
+   * them and of lines, with round joins, a polygon or a multipolygon with
+   * bevel or mitre joins, the discs of a multipoint with any: the region the
+   * exact offset curves of its members wind around (#buffer_join_member_rings),
+   * serialized from the rings of their arrangement at once
+   * (#buffer_rings_serialize); where it leaves a question open, the older
+   * path, which writes the disc of a lone point as its whole circle */
+  bool joined = (join_style == JOIN_BEVEL || join_style == JOIN_MITRE) &&
+    (lwg->type == POLYGONTYPE || lwg->type == MULTIPOLYGONTYPE);
+  if (size > 0.0 && (join_style == JOIN_ROUND || joined ||
+      lwg->type == MULTIPOINTTYPE) &&
+      (lwg->type == MULTIPOINTTYPE ||
+       lwg->type == POLYGONTYPE || lwg->type == MULTIPOLYGONTYPE ||
+       lwg->type == CURVEPOLYTYPE || lwg->type == MULTISURFACETYPE ||
+       lwg->type == CIRCSTRINGTYPE || lwg->type == COMPOUNDTYPE ||
+       lwg->type == MULTICURVETYPE || lwg->type == COLLECTIONTYPE))
+  {
+    MeosArray **rings;
+    uint32_t nrings;
+    int32_t *owner;
+    if (buffer_join_member_rings(lwg, size,
+        joined ? join_style : JOIN_ROUND,
+        mitre_limit > 0.0 ? mitre_limit : BUFFER_MITRE_LIMIT, cap_style,
+        &rings, &nrings, &owner))
+    {
+      GSERIALIZED *result = buffer_rings_serialize(rings, nrings, owner,
+        lwgeom_get_srid(lwg));
+      if (result)
+      {
+        lwgeom_free(lwg);
+        return result;
+      }
+      arrange_rings_free(rings, nrings);
+      pfree(owner);
+    }
+  }
+  /* Round joins about the vertices of lines, with any cap: the region their
+   * exact offset curves wind around (#buffer_round_line_rings). Where the
+   * arrangement leaves it unanswered no other path answers it exactly, so
+   * the buffer is declined */
+  if (size > 0.0 && join_style == JOIN_ROUND &&
+      (lwg->type == LINETYPE || lwg->type == MULTILINETYPE))
+  {
+    MeosArray **rings;
+    uint32_t nrings;
+    int32_t *owner;
+    bool answered;
+    if (buffer_round_line_rings(lwg, size, cap_style, &rings, &nrings,
+        &owner, &answered))
+    {
+      GSERIALIZED *result = answered ? buffer_rings_serialize(rings, nrings,
+        owner, lwgeom_get_srid(lwg)) : NULL;
+      if (! result && answered)
+      {
+        arrange_rings_free(rings, nrings);
+        pfree(owner);
+      }
+      lwgeom_free(lwg);
+      return result;
+    }
+  }
+  LWGEOM *res = meos_buffer(lwg, size, join_style, cap_style, mitre_limit);
+  /* A geometry the arc-exact buffer does not cover, such as one whose offset
+   * ring collapses or self-intersects, which the boundary overlay resolves
+   * only for the configurations it reaches */
+  if (! res)
+  {
+    lwgeom_free(lwg);
+    return NULL;
+  }
+  GSERIALIZED *result = geo_serialize(res);
+  lwgeom_free(lwg); lwgeom_free(res);
+  return result;
+}
+
+/**
  * @ingroup meos_geo_base_spatial
  * @brief Return the buffer of a geometry/geography at a given distance
  * @details The result is a @p POLYGON or a @p MULTIPOLYGON that represents all
@@ -13058,10 +13180,9 @@ geom_buffer(const GSERIALIZED *gs, double size, const char *options)
   if (! ensure_not_geodetic_geo(gs))
     return NULL;
 
-  const double DEFAULT_MITRE_LIMIT = 5.0;
   const int DEFAULT_ENDCAP_STYLE = ENDCAP_ROUND;
   const int DEFAULT_JOIN_STYLE = JOIN_ROUND;
-  double mitre_limit = DEFAULT_MITRE_LIMIT;
+  double mitre_limit = BUFFER_MITRE_LIMIT;
   int cap_style = DEFAULT_ENDCAP_STYLE;
   int join_style  = DEFAULT_JOIN_STYLE;
 
@@ -13195,87 +13316,45 @@ geom_buffer(const GSERIALIZED *gs, double size, const char *options)
     return NULL;
   }
 
-  /* A multipoint, a polygon, a curve polygon, a curve or any collection of
-   * them and of lines, with round joins, a polygon or a multipolygon with
-   * bevel or mitre joins, the discs of a multipoint with any: the region the
-   * exact offset curves of its members wind around (#buffer_join_member_rings),
-   * serialized from the rings of their arrangement at once
-   * (#buffer_rings_serialize); where it leaves a question open, the older
-   * path, which writes the disc of a lone point as its whole circle */
-  bool joined = (join_style == JOIN_BEVEL || join_style == JOIN_MITRE) &&
-    (lwg->type == POLYGONTYPE || lwg->type == MULTIPOLYGONTYPE);
-  if (size > 0.0 && (join_style == JOIN_ROUND || joined ||
-      lwg->type == MULTIPOINTTYPE) &&
-      (lwg->type == MULTIPOINTTYPE ||
-       lwg->type == POLYGONTYPE || lwg->type == MULTIPOLYGONTYPE ||
-       lwg->type == CURVEPOLYTYPE || lwg->type == MULTISURFACETYPE ||
-       lwg->type == CIRCSTRINGTYPE || lwg->type == COMPOUNDTYPE ||
-       lwg->type == MULTICURVETYPE || lwg->type == COLLECTIONTYPE))
+  /* The bounds on the circles the offsets lie on read products of up to the
+   * sixth degree of the coordinates, which overflow or underflow far from 1,
+   * and some joins an absolute tolerance. A buffer scales with a power of two,
+   * which rounds no coordinate in the normal range, so it is read off the
+   * geometry brought near 1 and scaled back (#buffer_scale_exponent) */
+  int e = buffer_scale_exponent(lwg, size);
+  GSERIALIZED *result;
+  if (e == 0)
+    result = buffer_lwgeom_serialize(lwg, size, join_style, cap_style,
+      mitre_limit);
+  else
   {
-    MeosArray **rings;
-    uint32_t nrings;
-    int32_t *owner;
-    if (buffer_join_member_rings(lwg, size,
-        joined ? join_style : JOIN_ROUND,
-        mitre_limit > 0.0 ? mitre_limit : DEFAULT_MITRE_LIMIT, cap_style,
-        &rings, &nrings, &owner))
+    lwgeom_free(lwg);
+    double factor = ldexp(1.0, - e);
+    GSERIALIZED *scaled = geo_scale(gs, factor, factor, 1.0);
+    GSERIALIZED *unit = buffer_lwgeom_serialize(lwgeom_from_gserialized(scaled),
+      ldexp(size, - e), join_style, cap_style, mitre_limit);
+    pfree(scaled);
+    result = NULL;
+    if (unit)
     {
-      GSERIALIZED *result = buffer_rings_serialize(rings, nrings, owner,
-        lwgeom_get_srid(lwg));
-      if (result)
-      {
-        lwgeom_free(lwg);
-        return result;
-      }
-      arrange_rings_free(rings, nrings);
-      pfree(owner);
-    }
-  }
-  /* Round joins about the vertices of lines, with any cap: the region their
-   * exact offset curves wind around (#buffer_round_line_rings). Where the
-   * arrangement leaves it unanswered no other path answers it exactly, so
-   * the buffer is declined */
-  if (size > 0.0 && join_style == JOIN_ROUND &&
-      (lwg->type == LINETYPE || lwg->type == MULTILINETYPE))
-  {
-    MeosArray **rings;
-    uint32_t nrings;
-    int32_t *owner;
-    bool answered;
-    if (buffer_round_line_rings(lwg, size, cap_style, &rings, &nrings,
-        &owner, &answered))
-    {
-      GSERIALIZED *result = answered ? buffer_rings_serialize(rings, nrings,
-        owner, lwgeom_get_srid(lwg)) : NULL;
-      if (! result)
-      {
-        if (answered)
-        {
-          arrange_rings_free(rings, nrings);
-          pfree(owner);
-        }
-        meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
-          "The buffer of the geometry is not supported: %s",
-          geo_out(gs, &size_out));
-      }
+      factor = ldexp(1.0, e);
+      result = geo_scale(unit, factor, factor, 1.0);
+      pfree(unit);
+      /* A buffer reaching beyond the largest double has no coordinates */
+      lwg = lwgeom_from_gserialized(result);
+      bool finite = lwgeom_isfinite(lwg);
       lwgeom_free(lwg);
-      return result;
+      if (! finite)
+      {
+        pfree(result);
+        result = NULL;
+      }
     }
   }
-  LWGEOM *res = meos_buffer(lwg, size, join_style, cap_style, mitre_limit);
-  /* A geometry the arc-exact buffer does not cover, such as one whose offset
-   * ring collapses or self-intersects, which the boundary overlay resolves
-   * only for the configurations it reaches */
-  if (! res)
-  {
+  if (! result)
     meos_error(ERROR, MEOS_ERR_FEATURE_NOT_SUPPORTED,
       "The buffer of the geometry is not supported: %s",
       geo_out(gs, &size_out));
-    lwgeom_free(lwg);
-    return NULL;
-  }
-  GSERIALIZED *result = geo_serialize(res);
-  lwgeom_free(lwg); lwgeom_free(res);
   return result;
 }
 
