@@ -174,7 +174,8 @@ extern bool temptype_subtype(tempSubtype subtype);
 extern bool temptype_subtype_all(tempSubtype subtype);
 extern bool tempsubtype_parse(const char *str, int16 *subtype);
 extern const char *meosoper_name(MeosOper oper);
-extern MeosOper meosoper_from_string(const char *name);
+extern MeosOper meosoper_find(const char *str);
+extern MeosOper meosoper_from_string(const char *str);
 
 /* Type conversion functions */
 

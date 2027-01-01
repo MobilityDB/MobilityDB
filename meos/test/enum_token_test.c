@@ -38,6 +38,7 @@
  * unknown name and an unknown value are reported under the noexit error
  * handler.
  * It checks the subtype a host reads from a temporal value alike.
+ * It checks the operator of a selectivity, whose name is its symbol.
  *
  * The program can be built as follows
  * @code
@@ -50,6 +51,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <meos.h>
+#include <meos_catalog.h>
 #include <meos_json.h>
 #include <meos_raster.h>
 
@@ -169,6 +171,21 @@ main(void)
       name ? (int) tempsubtype_from_string(upper(name, buf, sizeof(buf))) : -1,
       SUBTYPE[i]);
   }
+
+  /* The name of an operator is its symbol, which has no case. An operator of a
+   * family the build leaves out has no name */
+  for (int i = EQ_OP; i <= ALWAYSOVERLAPS_OP; i++)
+  {
+    const char *name = meosoper_name((MeosOper) i);
+    if (name)
+      check("MeosOper", i, name, (int) meosoper_from_string(name),
+        (int) meosoper_from_string(name), name);
+  }
+  if (meosoper_from_string("&&") != OVERLAPS_OP || meos_errno() != 0)
+  {
+    printf("FAILED: && reads as another operator\n");
+    failures++;
+  }
   printf("every name reads back as its value\n");
 
   /* An unknown name and an unknown value are reported */
@@ -192,6 +209,16 @@ main(void)
   check_error("tempsubtype_from_string(Segment)");
   interptype_from_string("cubic");
   check_error("interptype_from_string(cubic)");
+  static const char *NOOPER[] = {"no such operator", "", " &&"};
+  for (size_t i = 0; i < sizeof(NOOPER) / sizeof(NOOPER[0]); i++)
+  {
+    if (meosoper_from_string(NOOPER[i]) != UNKNOWN_OP)
+    {
+      printf("FAILED: the unknown operator \"%s\" answers a value\n", NOOPER[i]);
+      failures++;
+    }
+    check_error("meosoper_from_string of an unknown operator");
+  }
   nullhandletype_from_string("ignore");
   check_error("nullhandletype_from_string(ignore)");
   if (interptype_name((interpType) 99) != NULL ||
