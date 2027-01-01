@@ -209,13 +209,30 @@ items).
   the centre lies far. On 1 020 arcs whose middle point stands from one rounding to a tenth of the
   chord off it, the area and the perimeter of the written ring, read at 60 digits, are right on
   1 020, and on 215 without it, none of which has a middle point within 1e-7 of the chord.
-- **The box of a tiny arc**: MobilityDB #4486. The box stored with a round buffer leaves out an arc
-  smaller than about 1e-54, the squares its radius is read from being under the smallest normal
-  double.
-- **Left by these**, not started: an open arc whose ends nearly meet is answered by an empty
-  surface (`CIRCULARSTRING(0 0,1 2,2e-16 -1e-16)` by 0.25); the mitre cut of a tip narrower than
-  about 1e-8 falls short of its limit; a polygon running back along itself may write a ring 1e-15
-  wide that is not simple.
+- **The box of a tiny arc**: MobilityDB #4486, merged as `61388c7c48`. The box stored with a round
+  buffer holds an arc smaller than about 1e-54, the squares its radius is read from being under the
+  smallest normal double.
+- **The arc whose ends nearly meet**, two branches stacked on `fix/arc-middle-far-centre`, not on
+  GitHub. `fix/buffer-nearly-closed-arc`: an arc whose two ends the middle point sees under an acute
+  angle, decided exactly, makes the whole turn its sweep rounds to nothing, where its buffer was
+  empty. `fix/buffer-nearly-closed-ring`: a piece of the ring written from one point back to it is
+  kept where it passes half a turn, and the offset of an arc carries the bound its centre is known
+  with. Of 6 000 arcs whose ends are 1 to 100 roundings apart, 2 075 buffers are off their closed
+  form 4πRr by more than 1e-6 on master, 249 with the arcs above, 37 with the first branch and none
+  with both.
+- **A negative distance of a curve polygon or a multisurface**, branch
+  `fix/buffer-negative-curve-surfaces` stacked on the two above, not on GitHub: eroded with round
+  joins as step 22 erodes a polygon, where the answer was an empty surface with no error. CGAL
+  agrees with 14 529 of 14 529 answers and 9 more are declined. A mitre or bevel join, a triangle, a
+  TIN, a polyhedral surface and a collection holding a surface raise an error for a negative
+  distance, and a zero distance answers the surface itself. Alone, without the two branches
+  beneath, it erodes a disc drawn as one nearly closed arc to a wrong area with no error.
+- **Left by these**, not started: a nearly closed arc at coordinates near 1e8 buffered by exactly
+  its radius may come out larger by one disc, in 3 of 8 000; a circle of 200 arcs about the origin
+  takes over half a minute to buffer; a curve ring that crosses itself beside its rightmost point is
+  read with the other sense and not refused; the mitre cut of a tip narrower than about 1e-8 falls
+  short of its limit; a polygon running back along itself may write a ring 1e-15 wide that is not
+  simple.
 - **The union a relationship reads for a collection** of areal members not shown apart
   (`relate_union_edges`) cuts an edge of one member only where an edge of another meets it,
   MobilityDB #3829 (merged as `9601c1c7da`): master cut a curve polygon's edge where an adjacent arc of the same
