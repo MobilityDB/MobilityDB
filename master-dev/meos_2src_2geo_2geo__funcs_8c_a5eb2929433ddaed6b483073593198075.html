@@ -390,7 +390,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_af1cf349f3ba8b1fb8bce4cd3b4429a11.html#af1cf349f3ba8b1fb8bce4cd3b4429a11">GEO_SORTKEY_STACK</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a1b15bb4bbec8baec5dae77af79d02d64.html#a1b15bb4bbec8baec5dae77af79d02d64">geo_sortkey_write</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_adbfb746454ad6208911dc84d255fceff.html#adbfb746454ad6208911dc84d255fceff">geo_walk_has_non_finite</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_aa0339617fa210ae0c3351848c557d0ad.html#aa0339617fa210ae0c3351848c557d0ad">geo_walk_magnitude</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a5eb2929433ddaed6b483073593198075.html#a5eb2929433ddaed6b483073593198075">geo_walk_magnitude</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_a9a5f5bd1c5e8190a96d22dde6f593d5b.html#a9a5f5bd1c5e8190a96d22dde6f593d5b">geocircle_make</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_ae0770594db36c3cf579b9d92a8f034f3.html#ae0770594db36c3cf579b9d92a8f034f3">geogpoint_eq</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="meos_2src_2geo_2geo__funcs_8c_abe68fda4b5697c040357e8b2def5e608.html#abe68fda4b5697c040357e8b2def5e608">GEOKEY_FRAMES</a></td></tr>
@@ -1290,31 +1290,40 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="aa0339617fa210ae0c3351848c557d0ad" name="aa0339617fa210ae0c3351848c557d0ad"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa0339617fa210ae0c3351848c557d0ad">&#9670;&#160;</a></span>geo_walk_magnitude()</h2>
+<a id="a5eb2929433ddaed6b483073593198075" name="a5eb2929433ddaed6b483073593198075"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5eb2929433ddaed6b483073593198075">&#9670;&#160;</a></span>geo_walk_magnitude()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static pg_noinline double geo_walk_magnitude </td>
+          <td class="memname">pg_noinline double geo_walk_magnitude </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> *&#160;</td>
-          <td class="paramname"><em>gs</em></td><td>)</td>
+          <td class="paramname"><em>gs</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>hasz</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
-<p>Return the largest magnitude of the X, Y and Z coordinates of a geometry, read in place as <a class="el" href="meos_2src_2geo_2geo__funcs_8c_adbfb746454ad6208911dc84d255fceff.html#adbfb746454ad6208911dc84d255fceff" title="Return 1 if a coordinate of a geometry/geography is not finite, 0 if none is, and -1 with an error fo...">geo_walk_has_non_finite</a> reads them (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_a563c33f4ff36d7c51dd368e0e628f4b5.html#a563c33f4ff36d7c51dd368e0e628f4b5" title="Walk a geometry serialized at a position, calling a function on each geometry it holds,...">gs_walk_coords</a>) </p>
+<p>Return the largest magnitude of the X, Y and, where asked, Z coordinates of a geometry, read in place as <a class="el" href="meos_2src_2geo_2geo__funcs_8c_adbfb746454ad6208911dc84d255fceff.html#adbfb746454ad6208911dc84d255fceff" title="Return 1 if a coordinate of a geometry/geography is not finite, 0 if none is, and -1 with an error fo...">geo_walk_has_non_finite</a> reads them (<a class="el" href="meos_2src_2geo_2geo__funcs_8c_a563c33f4ff36d7c51dd368e0e628f4b5.html#a563c33f4ff36d7c51dd368e0e628f4b5" title="Walk a geometry serialized at a position, calling a function on each geometry it holds,...">gs_walk_coords</a>) </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">gs</td><td>Geometry </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">hasz</td><td>True where the geometry has Z and it is read </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>

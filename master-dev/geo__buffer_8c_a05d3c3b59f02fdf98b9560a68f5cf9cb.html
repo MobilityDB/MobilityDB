@@ -153,6 +153,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_aa6a8c8717c806bca5e5973c9281ef27e.html#aa6a8c8717c806bca5e5973c9281ef27e">buffer_curvepoly_offsets</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a2cec50521d20585de0d68b3efc3f0bcf.html#a2cec50521d20585de0d68b3efc3f0bcf">buffer_curvepoly_straight</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_ad48af87758e737036bf40267ac0a7888.html#ad48af87758e737036bf40267ac0a7888">buffer_curvepoly_take</a></td></tr>
+          <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a0d0188603565ac81d2b75c07e0040914.html#a0d0188603565ac81d2b75c07e0040914">buffer_distance_is_told</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a113358f32b2a0332e3550a1194d285b5.html#a113358f32b2a0332e3550a1194d285b5">buffer_edge_end_tangent</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a756e123270d76579d17097ad39b4d97e.html#a756e123270d76579d17097ad39b4d97e">buffer_edge_normals</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a8b8a5dbe63f3737e8b91d18bdcad0749.html#a8b8a5dbe63f3737e8b91d18bdcad0749">buffer_edge_pairs</a></td></tr>
@@ -195,7 +196,7 @@ $(function() {
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a01b3bb60e73f627b1abd9e336d3caa9f.html#a01b3bb60e73f627b1abd9e336d3caa9f">buffer_locator_make</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_af9269b9c57ecd95b169715f91a0aae5e.html#af9269b9c57ecd95b169715f91a0aae5e">buffer_locator_make_edges</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_ac4e0865876d9181ce640766c5195130f.html#ac4e0865876d9181ce640766c5195130f">buffer_locator_point</a></td></tr>
-          <tr><td class="navtabHL"><a class="navtab" href="geo__buffer_8c_a9b84c47fb0b100721fcc43bca3bca05d.html#a9b84c47fb0b100721fcc43bca3bca05d">buffer_lwgeom_serialize</a></td></tr>
+          <tr><td class="navtabHL"><a class="navtab" href="geo__buffer_8c_a05d3c3b59f02fdf98b9560a68f5cf9cb.html#a05d3c3b59f02fdf98b9560a68f5cf9cb">buffer_lwgeom_serialize</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_af9af0cf6671ead3eff15a09a35ce6330.html#af9af0cf6671ead3eff15a09a35ce6330">buffer_make_arc</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a90a2d51bc6c20391a519fb60b9264a7a.html#a90a2d51bc6c20391a519fb60b9264a7a">buffer_make_segment</a></td></tr>
           <tr><td class="navtab"><a class="navtab" href="geo__buffer_8c_a556e4fbfdb3c97b22b08d720474d72f4.html#a556e4fbfdb3c97b22b08d720474d72f4">buffer_make_surfaces_from_pieces</a></td></tr>
@@ -406,8 +407,8 @@ $(function() {
       </div>
    </td>
    <td valign="top" class="mempage">
-<a id="a9b84c47fb0b100721fcc43bca3bca05d" name="a9b84c47fb0b100721fcc43bca3bca05d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9b84c47fb0b100721fcc43bca3bca05d">&#9670;&#160;</a></span>buffer_lwgeom_serialize()</h2>
+<a id="a05d3c3b59f02fdf98b9560a68f5cf9cb" name="a05d3c3b59f02fdf98b9560a68f5cf9cb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a05d3c3b59f02fdf98b9560a68f5cf9cb">&#9670;&#160;</a></span>buffer_lwgeom_serialize()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -418,6 +419,12 @@ $(function() {
         <tr>
           <td class="memname">static <a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> * buffer_lwgeom_serialize </td>
           <td>(</td>
+          <td class="paramtype">const <a class="el" href="structGSERIALIZED.html">GSERIALIZED</a> *&#160;</td>
+          <td class="paramname"><em>gs</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
           <td class="paramtype"><a class="el" href="structLWGEOM.html">LWGEOM</a> *&#160;</td>
           <td class="paramname"><em>lwg</em>, </td>
         </tr>
@@ -461,7 +468,7 @@ $(function() {
 <p>Return the buffer of a geometry at a given distance, serialized, or NULL where no route answers it (<a class="el" href="group__meos__geo__base__spatial_ga46c7ca5152c9fe4f84a06c5175ceb902.html#ga46c7ca5152c9fe4f84a06c5175ceb902" title="Return the buffer of a geometry/geography at a given distance.">geom_buffer</a>) </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">lwg</td><td>Geometry, freed </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">gs,lwg</td><td>Geometry, serialized and not, the latter freed </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">size</td><td>Distance </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">join_style,cap_style</td><td>Styles of the joins and of the caps </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">mitre_limit</td><td>Limit of the mitre joins </td></tr>
