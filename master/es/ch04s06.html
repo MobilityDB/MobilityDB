@@ -242,7 +242,7 @@ SELECT tintFromText(t) FROM (VALUES (text '[1@2001-01-01, 2@2001-01-02]')) v(t);
 				<a class="indexterm" name="id3839"></a>
 				<p>Entrada desde la representación JSON de características móviles (MF-JSON)</p>
 				<pre class="programlisting syntax">
-ttypeFromMFJSON(bytea) → ttype
+ttypeFromMFJSON(text) → ttype
 </pre>
 				<p>Hay una función por tipo temporal, el nombre de esta función tiene como prefijo el nombre del tipo, que son <code class="varname">tbool</code> o <code class="varname">tint</code> en los ejemplos a continuación</p>
 				<pre class="programlisting">

@@ -23,7 +23,7 @@ spanDistance({ttype,tbox,stbox},tstzspan) → interval
 spansetDistance(tstzspanset,{ttype,tbox,stbox}) → interval
 spansetDistance({ttype,tbox,stbox},tstzspanset) → interval
 </pre>
-				<p>El intervalo de tiempo de un valor temporal o de una caja con dimensión temporal tiene una distancia a un intervalo o un conjunto de intervalos de timestamptz, la que separa sus intervalos de tiempo delimitadores. Estas funciones no tienen operador, ya que el operador <code class="varname">&lt;-&gt;</code> con un operando temporal devuelve la distancia temporal (véase <a class="xref" href="ch18s03.html" title="18.3. Operaciones de distancia">Sección 18.3</a>).</p>
+				<p>El intervalo de tiempo de un valor temporal o de una caja con dimensión temporal tiene una distancia a un intervalo o un conjunto de intervalos de timestamptz, la que separa sus intervalos de tiempo delimitadores. Estas funciones no tienen operador, ya que el operador <code class="varname">&lt;-&gt;</code> con un operando temporal devuelve la distancia temporal (véase <a class="xref" href="ch18s02.html#portable_sql_distance" title="18.2.3. Operaciones de distancia">Sección 18.2.3</a>).</p>
 				<pre class="programlisting">
 SELECT spanDistance(tfloat '[1@2001-01-01, 2@2001-01-03]', tstzspan '[2001-01-05, 2001-01-06]');
 -- 2 days

@@ -23,7 +23,7 @@ spanDistance({ttype,tbox,stbox},tstzspan) → interval
 spansetDistance(tstzspanset,{ttype,tbox,stbox}) → interval
 spansetDistance({ttype,tbox,stbox},tstzspanset) → interval
 </pre>
-				<p>The time span of a temporal value or of a box with a time dimension has a distance to a timestamptz span or span set, the one between their bounding time spans. These functions have no operator, since the operator <code class="varname">&lt;-&gt;</code> with a temporal operand returns the temporal distance (see <a class="xref" href="ch18s03.html" title="18.3. Distance Operations">Section 18.3</a>).</p>
+				<p>The time span of a temporal value or of a box with a time dimension has a distance to a timestamptz span or span set, the one between their bounding time spans. These functions have no operator, since the operator <code class="varname">&lt;-&gt;</code> with a temporal operand returns the temporal distance (see <a class="xref" href="ch18s02.html#portable_sql_distance" title="18.2.3. Distance Operations">Section 18.2.3</a>).</p>
 				<pre class="programlisting">
 SELECT spanDistance(tfloat '[1@2001-01-01, 2@2001-01-03]', tstzspan '[2001-01-05, 2001-01-06]');
 -- 2 days
