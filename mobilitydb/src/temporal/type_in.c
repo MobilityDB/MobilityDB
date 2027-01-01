@@ -66,6 +66,7 @@ Temporal_from_wkb(PG_FUNCTION_ARGS)
   bytea *bytea_wkb = PG_GETARG_BYTEA_P(0);
   uint8_t *wkb = (uint8_t *) VARDATA(bytea_wkb);
   Temporal *result = temporal_from_wkb(wkb, VARSIZE(bytea_wkb) - VARHDRSZ);
+  ensure_wkb_type(result->temptype, fcinfo_rettype(fcinfo));
   PG_FREE_IF_COPY(bytea_wkb, 0);
   PG_RETURN_TEMPORAL_P(result);
 }
@@ -84,6 +85,7 @@ Temporal_from_hexwkb(PG_FUNCTION_ARGS)
   text *hexwkb_text = PG_GETARG_TEXT_P(0);
   char *hexwkb = text_to_cstring(hexwkb_text);
   Temporal *result = temporal_from_hexwkb(hexwkb);
+  ensure_wkb_type(result->temptype, fcinfo_rettype(fcinfo));
   pfree(hexwkb);
   PG_FREE_IF_COPY(hexwkb_text, 0);
   PG_RETURN_TEMPORAL_P(result);

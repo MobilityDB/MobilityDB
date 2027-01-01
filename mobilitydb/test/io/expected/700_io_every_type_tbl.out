@@ -30036,6 +30036,8 @@ SELECT asHexEWKB(trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1
 
 SELECT asEWKB(trgeometry 'SRID=5676;Polygon((1 1,2 2,3 1,1 1));Pose(Point(1 1),0.5)@2001-01-01', 'ABCD');
 ERROR:  Invalid value for endian flag
+SELECT trgeometryFromBinary(asBinary(tpose 'Pose(Point(1 1),0.5)@2001-01-01'));
+ERROR:  Invalid type in WKB string: tpose, expected trgeometry
 SELECT astext('{}'::geometry[]);
  astext 
 --------
@@ -33014,6 +33016,57 @@ SELECT ttextFromHexWKB(overlay(asHexWKB(ttext '{AAA@2001-01-01}', 'NDR') placing
 ERROR:  WKB structure does not match expected size!
 SELECT tintFromText('[1.5@2001-01-01]');
 ERROR:  invalid input syntax for type integer: "1.5"
+-------------------------------------------------------------------------------
+-- Extracted from temporal/sql/023_wkb_type.sql
+-------------------------------------------------------------------------------
+SELECT intspanFromBinary(asBinary(intspan '[1, 3)'));
+ intspanfrombinary 
+-------------------
+ [1, 3)
+(1 row)
+
+SELECT tstzspanFromHexWKB(asHexWKB(tstzspan '[2001-01-01, 2001-01-02]'));
+                      tstzspanfromhexwkb                      
+--------------------------------------------------------------
+ [Mon Jan 01 00:00:00 2001 PST, Tue Jan 02 00:00:00 2001 PST]
+(1 row)
+
+SELECT floatsetFromBinary(asBinary(floatset '{1.5, 2.5}'));
+ floatsetfrombinary 
+--------------------
+ {1.5, 2.5}
+(1 row)
+
+SELECT intspansetFromHexWKB(asHexWKB(intspanset '{[1, 3), [5, 7)}'));
+ intspansetfromhexwkb 
+----------------------
+ {[1, 3), [5, 7)}
+(1 row)
+
+SELECT tfloatFromBinary(asBinary(tfloat '1.5@2001-01-01'));
+         tfloatfrombinary         
+----------------------------------
+ 1.5@Mon Jan 01 00:00:00 2001 PST
+(1 row)
+
+SELECT tstzspanFromBinary(asBinary(intspan '[1, 3)'));
+ERROR:  Invalid type in WKB string: intspan, expected tstzspan
+SELECT intspanFromHexWKB(asHexWKB(tstzspan '[2001-01-01, 2001-01-02]'));
+ERROR:  Invalid type in WKB string: tstzspan, expected intspan
+SELECT intsetFromBinary(asBinary(floatset '{1.5, 2.5}'));
+ERROR:  Invalid type in WKB string: floatset, expected intset
+SELECT datesetFromHexWKB(asHexWKB(intset '{1, 2}'));
+ERROR:  Invalid type in WKB string: intset, expected dateset
+SELECT floatspansetFromBinary(asBinary(intspanset '{[1, 3), [5, 7)}'));
+ERROR:  Invalid type in WKB string: intspanset, expected floatspanset
+SELECT intspansetFromHexWKB(asHexWKB(floatspanset '{[1, 3), [5, 7)}'));
+ERROR:  Invalid type in WKB string: floatspanset, expected intspanset
+SELECT tfloatFromBinary(asBinary(tint '1@2001-01-01'));
+ERROR:  Invalid type in WKB string: tint, expected tfloat
+SELECT tintFromHexWKB(asHexWKB(tfloat '1.5@2001-01-01'));
+ERROR:  Invalid type in WKB string: tfloat, expected tint
+SELECT tgeometryFromBinary(asBinary(tgeompoint 'Point(1 1)@2001-01-01'));
+ERROR:  Invalid type in WKB string: tgeompoint, expected tgeometry
 -------------------------------------------------------------------------------
 -- Extracted from temporal/sql/040_temporal_aggfuncs.sql
 -------------------------------------------------------------------------------

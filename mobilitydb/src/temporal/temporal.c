@@ -451,6 +451,8 @@ Temporal_recv(PG_FUNCTION_ARGS)
 {
   StringInfo buf = (StringInfo) PG_GETARG_POINTER(0);
   Temporal *result = temporal_from_wkb((uint8_t *) buf->data, buf->len);
+  /* The second argument of a receive function is the type received */
+  ensure_wkb_type(result->temptype, PG_GETARG_OID(1));
   /* Set cursor to the end of buffer (so the backend is happy) */
   buf->cursor = buf->len;
   PG_RETURN_TEMPORAL_P(result);
