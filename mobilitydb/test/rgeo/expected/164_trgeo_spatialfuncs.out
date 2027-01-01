@@ -275,3 +275,41 @@ SELECT ST_Covers(traversedArea(
  f
 (1 row)
 
+-- Two sequences that meet at a timestamp with different poses each cover their
+-- own ground, whichever of the two holds the timestamp
+SELECT ST_AsText(round(traversedArea(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2026-01-01, Pose(Point(4 0),0)@2026-01-02), [Pose(Point(20 0),0)@2026-01-02, Pose(Point(24 0),0)@2026-01-03]}', TRUE), 6));
+                             st_astext                              
+--------------------------------------------------------------------
+ MULTIPOLYGON(((20 0,25 0,25 1,20 1,20 0)),((0 0,5 0,5 1,0 1,0 0)))
+(1 row)
+
+SELECT ST_AsText(round(traversedArea(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2026-01-01, Pose(Point(4 0),0)@2026-01-02], (Pose(Point(20 0),0)@2026-01-02, Pose(Point(24 0),0)@2026-01-03]}', TRUE), 6));
+                             st_astext                              
+--------------------------------------------------------------------
+ MULTIPOLYGON(((20 0,25 0,25 1,20 1,20 0)),((0 0,5 0,5 1,0 1,0 0)))
+(1 row)
+
+SELECT ST_AsText(round(traversedArea(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2026-01-01, Pose(Point(4 0),0)@2026-01-02), [Pose(Point(20 0),0)@2026-01-02, Pose(Point(24 0),0)@2026-01-03]}'), 6));
+                                                        st_astext                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ MULTIPOLYGON(((0 0,1 0,1 1,0 1,0 0)),((4 0,5 0,5 1,4 1,4 0)),((20 0,21 0,21 1,20 1,20 0)),((24 0,25 0,25 1,24 1,24 0)))
+(1 row)
+
+-- Two sequences that leave out the instant at which they meet, with one pose
+SELECT ST_AsText(round(traversedArea(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2026-01-01, Pose(Point(4 0),0)@2026-01-02), (Pose(Point(4 0),0)@2026-01-02, Pose(Point(4 8),0)@2026-01-03], [Pose(Point(50 0),0)@2026-01-04, Pose(Point(60 0),0)@2026-01-05]}', TRUE), 6));
+                                     st_astext                                      
+------------------------------------------------------------------------------------
+ MULTIPOLYGON(((50 0,61 0,61 1,50 1,50 0)),((0 0,4 0,5 0,5 1,5 9,4 9,4 1,0 1,0 0)))
+(1 row)
+
+SELECT ST_AsText(round(traversedArea(
+  trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));{[Pose(Point(0 0),0)@2026-01-01, Pose(Point(4 0),0)@2026-01-02), (Pose(Point(4 0),0)@2026-01-02, Pose(Point(4 8),0)@2026-01-03]}'), 6));
+                                       st_astext                                       
+---------------------------------------------------------------------------------------
+ MULTIPOLYGON(((0 0,1 0,1 1,0 1,0 0)),((4 0,5 0,5 1,4 1,4 0)),((4 8,5 8,5 9,4 9,4 8)))
+(1 row)
+
